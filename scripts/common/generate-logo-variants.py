@@ -5,7 +5,7 @@ Writes logo-<name>-dark.png (black), logo-<name>-medium.png (grey) and logo-<nam
 logo's alpha channel filled with one color, into every folder that carries the Armada logo:
 
   assets/                          logo-mono-*.png   full size
-  src/Armada.Server/wwwroot/img/   logo-mono-*.png   512 px
+  src/Armada.Core/Resources/img/   logo-mono-*.png   512 px
   src/Armada.Proxy/wwwroot/img/    logo-mono-*.png   512 px
   src/Armada.Harbor/Assets/        logo-tray-*.png   64 px square, for the menu bar or system tray
 
@@ -44,7 +44,7 @@ def main():
     alpha = Image.open(os.path.join(ROOT, "assets", "logo-black.png")).convert("RGBA").getchannel("A")
     targets = [
         ("assets", "mono", None),
-        ("src/Armada.Server/wwwroot/img", "mono", 512),
+        ("src/Armada.Core/Resources/img", "mono", 512),
         ("src/Armada.Proxy/wwwroot/img", "mono", 512),
         ("src/Armada.Harbor/Assets", "tray", 64),
     ]

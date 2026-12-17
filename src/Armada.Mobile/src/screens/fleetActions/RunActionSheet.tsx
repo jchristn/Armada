@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { enumerateFleetActions, getVessel, listPipelines, runAdHocFleetAction, runFleetAction } from '@dashboard/api/client';
-import type { FleetAction, FleetActionKind, FleetActionRunStartResult, FleetActionUpsertRequest, Pipeline, Vessel } from '@dashboard/types/models';
+import { enumerateFleetActions, getVessel, listPipelines, runAdHocFleetAction, runFleetAction } from '@armada/client';
+import type { FleetAction, FleetActionKind, FleetActionRunStartResult, FleetActionUpsertRequest, Pipeline, Vessel } from '@armada/client/types/models';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '@dashboard/lib/fleetActionLabels';
 import { findUnknownTemplateVariables, renderTemplatePreview } from '@dashboard/lib/fleetActionTemplate';
 import {
@@ -77,7 +77,7 @@ export function RunActionContent({ vesselIds, onClose, initialActionId, initialK
 
   useEffect(() => {
     let cancelled = false;
-    enumerateFleetActions({ pageNumber: 1, pageSize: 500 })
+    enumerateFleetActions({ maxResults: 500 })
       .then((result) => {
         if (cancelled) return;
         const list = result?.objects ?? [];
@@ -90,7 +90,7 @@ export function RunActionContent({ vesselIds, onClose, initialActionId, initialK
       })
       .catch((e: unknown) => { if (!cancelled) setActionsError(errorMessage(e) || t('Failed to load fleet actions.')); })
       .finally(() => { if (!cancelled) setActionsLoading(false); });
-    listPipelines({ pageSize: 9999 }).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
+    listPipelines({ maxResults: 9999 }).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [initialKind, t]);
 

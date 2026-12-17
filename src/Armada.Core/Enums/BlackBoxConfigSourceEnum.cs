@@ -40,10 +40,10 @@ namespace Armada.Core.Enums
         Captain,
 
         /// <summary>
-        /// The persona.
+        /// The employee.
         /// </summary>
-        [EnumMember(Value = "Persona")]
-        Persona,
+        [EnumMember(Value = "Employee")]
+        Employee,
 
         /// <summary>
         /// Global Armada settings.

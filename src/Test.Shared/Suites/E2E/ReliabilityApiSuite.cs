@@ -106,13 +106,13 @@ namespace Test.Shared.Suites.E2E
 
                     MissionAttemptHistory history = await OkAsync<MissionAttemptHistory>(user, "get_mission_attempts", new { missionId = mission.Id }).ConfigureAwait(false);
                     AssertEqual(2, history.Attempts.Count, "attempts over MCP");
-                    AssertTrue(history.Attempts[0].Escalated, "escalation flag");
+                    AssertTrue(history.Attempts[0].TieredUp, "tier-up flag");
                     await ErrorAsync(b, "get_mission_attempts", new { missionId = mission.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
 
-                    ReliabilitySummary summary = await OkAsync<ReliabilitySummary>(user, "get_reliability_summary", new { model, sort = "Escalations" }).ConfigureAwait(false);
-                    AssertEqual(1, summary.Rows.Single().Escalations, "summary over MCP");
+                    ReliabilitySummary summary = await OkAsync<ReliabilitySummary>(user, "get_reliability_summary", new { model, sort = "TierUps" }).ConfigureAwait(false);
+                    AssertEqual(1, summary.Rows.Single().TierUps, "summary over MCP");
                     await ErrorAsync(user, "list_gate_reports", new { }, McpToolErrorCodeEnum.Forbidden).ConfigureAwait(false);
-                    await OkAsync<EnumerationResult<GateReport>>(admin, "list_gate_reports", new { pageSize = 5 }).ConfigureAwait(false);
+                    await OkAsync<EnumerationResult<GateReport>>(admin, "list_gate_reports", new { maxResults = 5 }).ConfigureAwait(false);
 
                     ModelProfile updated = await OkAsync<ModelProfile>(admin, "update_model_profile", new { id = profile.Id, tiering = new { tier = "Premium" }, timeouts = new { stallThresholdMinutes = 20 } }).ConfigureAwait(false);
                     AssertEqual((CaptainTierEnum?)CaptainTierEnum.Premium, updated.Tiering.Tier, "tier set over MCP");
@@ -133,10 +133,10 @@ namespace Test.Shared.Suites.E2E
         {
             using (DatabaseDriver db = await OpenDatabaseAsync(fx).ConfigureAwait(false))
             {
-                Mission mission = await db.Missions.CreateAsync(new Mission { TenantId = tenantId, UserId = userId, Title = "Reliability " + model, Persona = "Worker", Status = MissionStatusEnum.Complete, EscalationCount = 1 }).ConfigureAwait(false);
+                Mission mission = await db.Missions.CreateAsync(new Mission { TenantId = tenantId, UserId = userId, Title = "Reliability " + model, EmployeeName = "Worker", Status = MissionStatusEnum.Complete, TierUpCount = 1 }).ConfigureAwait(false);
                 DateTime start = DateTime.UtcNow.AddMinutes(-20);
-                await db.StageOutcomes.CreateAsync(new StageOutcome { TenantId = tenantId, MissionId = mission.Id, Persona = "Worker", Model = model, Attempt = 1, Disposition = StageDispositionEnum.Escalated, StartedUtc = start, EndedUtc = start.AddMinutes(3) }).ConfigureAwait(false);
-                await db.StageOutcomes.CreateAsync(new StageOutcome { TenantId = tenantId, MissionId = mission.Id, Persona = "Worker", Model = model, Attempt = 2, Disposition = StageDispositionEnum.Completed, StartedUtc = start.AddMinutes(5), EndedUtc = start.AddMinutes(9) }).ConfigureAwait(false);
+                await db.StageOutcomes.CreateAsync(new StageOutcome { TenantId = tenantId, MissionId = mission.Id, EmployeeName = "Worker", Model = model, Attempt = 1, Disposition = StageDispositionEnum.TieredUp, StartedUtc = start, EndedUtc = start.AddMinutes(3) }).ConfigureAwait(false);
+                await db.StageOutcomes.CreateAsync(new StageOutcome { TenantId = tenantId, MissionId = mission.Id, EmployeeName = "Worker", Model = model, Attempt = 2, Disposition = StageDispositionEnum.Completed, StartedUtc = start.AddMinutes(5), EndedUtc = start.AddMinutes(9) }).ConfigureAwait(false);
                 return mission;
             }
         }

@@ -18,10 +18,11 @@ own machine or server and puts that fleet in your pocket.
 - See every voyage and mission as it runs, with its pipeline stages, logs, diffs, and test results.
 - Approve or deny work that needs you, from the app or straight from a notification.
 - Follow mixed pipelines that combine open models such as Qwen with frontier models such as Claude Opus and GPT,
-  including every attempt, repair, and escalation a mission went through.
+  including every attempt, repair, and tier-up a mission went through.
 - Compare model profiles by their recorded results, and see which models suit which roles.
 - Ask Armada questions about your fleet in plain language.
-- Dispatch new missions and voyages, and manage fleets, vessels, captains, and personas.
+- Dispatch new missions and voyages, and manage fleets, vessels, captains, and employees.
+- See the organization: who reports to whom, what each employee does, and every revision of its definition.
 - Lock the app with Face ID or your fingerprint, and save the server password securely on the device.
 
 Armada is open source and self-hosted. The app connects to your own Armada Admiral (version 1.7.0 or later) that you
@@ -36,7 +37,7 @@ ai,coding,agents,developer,llm,devops,automation,orchestration,git,pipeline,mcp,
 - App Store: Developer Tools
 - Google Play: Tools
 
-## What's new in 1.8.0
+## What's new in 2.0.0
 
 The same text goes in the App Store version's What's New (not shown on a first release), TestFlight's What to Test, and
 the Google Play release notes (500 characters max; this is under 500).

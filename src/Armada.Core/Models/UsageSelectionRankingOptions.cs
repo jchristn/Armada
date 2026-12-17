@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// How <see cref="Armada.Core.Services.UsageSelectionPolicy"/> ranks when a mission, voyage, stage or persona sets
+    /// How <see cref="Armada.Core.Services.UsageSelectionPolicy"/> ranks when a mission, voyage, stage or employee sets
     /// the strategy explicitly (ML-0.9, ML-5.7). With no options the policy ranks exactly as in 1.5.0. Not thread safe.
     /// </summary>
     public sealed class UsageSelectionRankingOptions

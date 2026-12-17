@@ -1,5 +1,5 @@
 import { endpointValues, endpointPayload, endpointValidate, endpointFields } from '../screens/configuration/endpointForm';
-import type { ModelEndpoint } from '@dashboard/types/models';
+import type { ModelEndpoint } from '@armada/client/types/models';
 import { defaultInferenceOptions } from '@dashboard/lib/inferenceOptions';
 
 const viewer = { isAdmin: true, isTenantAdmin: true, tenantId: 'ten_1', userId: 'usr_1' };

@@ -2,12 +2,12 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import CaptainUsageCard from './CaptainUsageCard';
-import { ApiError, captureCaptainUsage, getUsageLatest, updateCaptain } from '../../api/client';
-import type { Captain, UsageSnapshotView } from '../../types/models';
+import { ApiError, captureCaptainUsage, getUsageLatest, updateCaptain } from '@armada/client';
+import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
 import { USAGE_UNKNOWN_COOLDOWN_MS } from '../../lib/useUsage';
 
-vi.mock('../../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   getUsageLatest: vi.fn(),
   getUsageSeries: vi.fn(() => Promise.reject(new Error('no series in this test'))),
   captureCaptainUsage: vi.fn(),
@@ -31,11 +31,11 @@ const revision = { value: 0 };
 vi.mock('../../context/WebSocketContext', () => ({ useUsageRevision: () => revision.value }));
 
 function page<T>(objects: T[], totalPages = 1) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const baseCaptain = {
-  id: 'cpt_a', tenantId: 'default', name: 'alpha', runtime: 'ClaudeCode', model: null, state: 'Idle', allowedPersonas: null,
+  id: 'cpt_a', tenantId: 'default', name: 'alpha', runtime: 'ClaudeCode', model: null, state: 'Idle', allowedDuties: [],
   createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
   usageCaptureEnabled: true, usageCaptureMode: 'Auto', usageCaptureIntervalSeconds: 300, usageCaptureActive: true, usageCaptureCommand: null,
 } as unknown as Captain;
@@ -71,7 +71,7 @@ describe('CaptainUsageCard', () => {
     vi.mocked(getUsageLatest).mockResolvedValue(page([view('Ok')]) as never);
     renderCard();
     const bars = await screen.findAllByRole('progressbar');
-    expect(getUsageLatest).toHaveBeenCalledWith({ captainId: 'cpt_a', pageSize: 25 });
+    expect(getUsageLatest).toHaveBeenCalledWith({ captainId: 'cpt_a', maxResults: 25 });
     expect(bars[0].getAttribute('aria-valuenow')).toBe('91');
     expect(bars[0].getAttribute('aria-valuetext')).toContain('Near limit');
     expect(bars[1].getAttribute('aria-valuetext')).toContain('Normal');

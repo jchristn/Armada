@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Filters and paging for battery runs.
     /// </summary>
-    public class BatteryRunQuery
+    public class BatteryRunQuery : PagedQuery
     {
         #region Public-Members
 
@@ -23,17 +23,6 @@ namespace Armada.Core.Models
         /// Status filter, or null.
         /// </summary>
         public BatteryRunStatusEnum? Status { get; set; } = null;
-
-        /// <summary>
-        /// Page number (1-based).
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size (1 to 1000).
-        /// </summary>
-        public int PageSize { get; set; } = 25;
-
         #endregion
 
         #region Constructors-and-Factories
@@ -41,10 +30,9 @@ namespace Armada.Core.Models
         /// <summary>
         /// Instantiate.
         /// </summary>
-        public BatteryRunQuery()
+        public BatteryRunQuery() : base(25)
         {
         }
-
         #endregion
     }
 }

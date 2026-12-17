@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.Services
                     {
                         Decision = new CaptainSelectionDecisionView { Id = "csd_1", TenantId = "default", MissionId = "msn_1", Outcome = CaptainSelectionOutcomes.Admitted, Mode = UsageSelectionModeEnum.Enforce,
                             SelectedCaptainId = "cpt_a", SelectedCaptainName = "Alpha", ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom, EvaluatedUtc = DateTime.UtcNow },
-                        Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 10 }, new List<CaptainSelectionCandidateView>
+                        Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { MaxResults = 10 }, new List<CaptainSelectionCandidateView>
                             { new CaptainSelectionCandidateView { CaptainId = "cpt_a", CaptainName = "Alpha", Rank = 1, ActualSelection = true, AvailablePercent = 70 } }, 1),
                         OmittedCandidates = new List<CaptainSelectionOmittedReason>
                         {
@@ -177,9 +177,9 @@ namespace Test.Shared.Suites.Services
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    stub.Replies["GET /api/v1/vessels"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Vessel>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                    stub.Replies["GET /api/v1/vessels"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Vessel>.Create(new EnumerationQuery { MaxResults = 100 },
                         new List<Vessel> { new Vessel("demo", "https://example.com/demo.git") { Id = "vsl_1" } }, 1)));
-                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { MaxResults = 100 },
                         new List<Captain> { new Captain("claude-1") { Id = "cpt_1" } }, 1)));
                     stub.Replies["POST /api/v1/voyages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Voyage("Update dependencies") { Id = "vyg_1" }), 201);
                     HelmCliRun run = await Run(stub, "go", "Update dependencies", "--vessel", "demo", "--runtime", "claude", "--strategy", "lowest-usage").ConfigureAwait(false);
@@ -199,9 +199,9 @@ namespace Test.Shared.Suites.Services
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
                     stub.MissionCreateReply = ArmadaJson.Serialize(new Mission("Fix tests") { Id = "msn_9" });
-                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { MaxResults = 100 },
                         new List<Captain> { new Captain("claude-1") { Id = "cpt_1" } }, 1)));
-                    stub.Replies["GET /api/v1/runtime-logins"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<RuntimeLogin>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                    stub.Replies["GET /api/v1/runtime-logins"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<RuntimeLogin>.Create(new EnumerationQuery { MaxResults = 100 },
                         new List<RuntimeLogin> { new RuntimeLogin { Id = "rlg_f", Name = "foundation", AccountEmail = "foundation@example.org" } }, 1)));
 
                     HelmCliRun captain = await Run(stub, "mission", "create", "Fix tests", "--captain", "claude-1").ConfigureAwait(false);
@@ -277,7 +277,7 @@ namespace Test.Shared.Suites.Services
                         ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom, EvaluatedUtc = DateTime.UtcNow,
                         Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strict = true },
                         TargetSource = CaptainTargetSourceEnum.Mission, EffectiveStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance,
-                        StrategySource = CaptainTargetSourceEnum.Persona, SelectedLoginId = "rlg_f", SelectedBand = UsageSelectionBandEnum.Comfortable, SelectedAvailablePercent = 62
+                        StrategySource = CaptainTargetSourceEnum.Employee, SelectedLoginId = "rlg_f", SelectedBand = UsageSelectionBandEnum.Comfortable, SelectedAvailablePercent = 62
                     };
                     stub.Replies[Summary] = StubAdmiralReply.Json(ArmadaJson.Serialize(new CaptainSelectionSummary
                     {
@@ -286,7 +286,7 @@ namespace Test.Shared.Suites.Services
                     stub.Replies["GET /api/v1/captain-selection-decisions/csd_7"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new CaptainSelectionDecisionDetail
                     {
                         Decision = decision,
-                        Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 10 }, new List<CaptainSelectionCandidateView>
+                        Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { MaxResults = 10 }, new List<CaptainSelectionCandidateView>
                         {
                             new CaptainSelectionCandidateView { CaptainId = "cpt_b", CaptainName = "claude-2", Rank = 1, ActualSelection = true, AvailablePercent = 62, LoginId = "rlg_f" },
                             new CaptainSelectionCandidateView { CaptainId = "cpt_a", CaptainName = "claude-1", Rank = 2, AvailablePercent = 20, LoginId = "rlg_p", LossReasonCode = UsageSelectionReasonCodes.LessRemainingAllowance }
@@ -297,7 +297,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
                     string flat = String.Join(" ", run.Output.Split(new[] { ' ', '\n', '\r', '│', '|' }, StringSplitOptions.RemoveEmptyEntries));
                     AssertContains("Any Claude Code captain (strict) from the mission", flat, "target and its source");
-                    AssertContains("Lowest usage (from the persona)", flat, "strategy source in the words every surface uses");
+                    AssertContains("Lowest usage (from the employee)", flat, "strategy source in the words every surface uses");
                     AssertContains("foundation@example.org", flat, "chosen login account");
                     AssertContains("Comfortable, 62% left", flat, "band and remaining percent");
                     AssertContains("Another login has more remaining allowance.", flat, "why the runner-up lost");

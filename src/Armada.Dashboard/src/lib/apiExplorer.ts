@@ -47,7 +47,7 @@ export interface OpenApiParameter {
 
 export interface OpenApiSchema {
   $ref?: string;
-  type?: string;
+  type?: string | string[];
   format?: string;
   example?: JsonValue;
   default?: JsonValue;
@@ -131,22 +131,41 @@ export function resolveSchema(schema: OpenApiSchema | undefined | null, spec: Op
   return schema;
 }
 
-export function schemaExample(schema: OpenApiSchema | undefined | null, spec: OpenApiSpec | null): JsonValue {
-  const resolved = resolveSchema(schema, spec);
+/** The schema's type without null: OpenAPI 3.1 writes a nullable type as an array. */
+function schemaType(schema: OpenApiSchema): string | undefined {
+  return Array.isArray(schema.type) ? schema.type.find((type) => type !== 'null') : schema.type;
+}
+
+/** Whether a property may be null: the type array holds null, or one of the anyOf choices is null. */
+function acceptsNull(schema: OpenApiSchema): boolean {
+  return (Array.isArray(schema.type) && schema.type.includes('null')) || !!schema.anyOf?.some((choice) => choice.type === 'null');
+}
+
+/**
+ * An example value for a schema: its example, its default, or a placeholder of its type. Properties that may be null are
+ * null, which leaves the decision to the person who sends the body. A schema that contains itself stops at the first
+ * repeat (ancestors holds the component names already entered).
+ */
+export function schemaExample(schema: OpenApiSchema | undefined | null, spec: OpenApiSpec | null, ancestors = new Set<string>()): JsonValue {
+  const entered = new Set(ancestors);
+  const resolved = resolveSchema(schema, spec, entered);
   if (!resolved) return {};
   if (resolved.example !== undefined) return resolved.example;
   if (resolved.default !== undefined) return resolved.default;
 
-  switch (resolved.type) {
+  switch (schemaType(resolved)) {
     case 'object': {
       const value: Record<string, JsonValue> = {};
       Object.entries(resolved.properties || {}).forEach(([key, childSchema]) => {
-        value[key] = schemaExample(childSchema, spec);
+        value[key] = acceptsNull(childSchema) && childSchema.example === undefined ? null : schemaExample(childSchema, spec, entered);
       });
       return value;
     }
-    case 'array':
-      return resolved.items ? [schemaExample(resolved.items, spec)] : [];
+    case 'array': {
+      const itemName = resolved.items?.$ref?.split('/').pop();
+      if (!resolved.items || (itemName && entered.has(itemName))) return [];
+      return [schemaExample(resolved.items, spec, entered)];
+    }
     case 'integer':
     case 'number':
       return 0;
@@ -268,7 +287,8 @@ export function findOperationForReplay(operations: ExplorerOperation[], replay: 
   return null;
 }
 
-/** Every operation in an OpenAPI document (get, post, put, delete, patch, head), with path-level parameters merged. */
+/** Every operation in an OpenAPI document (get, post, put, delete, patch, head), with path-level parameters merged.
+ * Ids are method:path, as in the built-in catalog, so a link keeps working whichever of the two is loaded. */
 export function buildExplorerOperations(spec: OpenApiSpec | null): ExplorerOperation[] {
   if (!spec?.paths) return [];
   return Object.entries(spec.paths).flatMap(([path, pathItem]) =>
@@ -289,7 +309,7 @@ export function buildExplorerOperations(spec: OpenApiSpec | null): ExplorerOpera
           : Object.keys(requestBodyContent)[0] || '';
 
         return [{
-          id: operation.operationId || `${method}:${path}`,
+          id: `${method}:${path}`,
           method,
           path,
           summary: operation.summary || `${method.toUpperCase()} ${path}`,
@@ -323,7 +343,7 @@ export function editableHeaderParameter(parameter: OpenApiParameter): boolean {
   return parameter.in === 'header' && !['x-token', 'authorization', 'content-type'].includes(parameter.name.toLowerCase());
 }
 
-/** The built-in REST catalog (lib/apiCatalog.generated.json, generated from docs/api-surface-1.0.json). */
+/** The built-in REST catalog (lib/apiCatalog.generated.json, generated from docs/api-surface-2.0.json). */
 export interface ApiCatalog {
   contractVersion: string;
   routes: Array<{ method: string; path: string; summary: string; tag: string; requestType: string; auth: string }>;
@@ -332,7 +352,7 @@ export interface ApiCatalog {
 /**
  * Operations from the built-in catalog, for when the server's OpenAPI document has not loaded (or cannot): every route
  * with its summary and category, path parameters from the route's {placeholders}, and a JSON body for methods that take
- * one. Ids match the OpenAPI document's fallback ids (method:path), so a selection survives the switch to it.
+ * one. Ids are method:path, as buildExplorerOperations makes them, so a selection survives the switch to the document.
  */
 export function buildCatalogOperations(catalog: ApiCatalog): ExplorerOperation[] {
   return catalog.routes.map((route) => {

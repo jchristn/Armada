@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getRequestHistorySummary } from '../../api/client';
+import { getRequestHistorySummary } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { ACTIVITY_RANGE_OPTIONS, buildRequestHistorySummaryQuery, defaultRequestHistoryFilters, type ActivityRangeId } from '../../lib/requestHistory';
-import type { RequestHistorySummaryResult } from '../../types/models';
+import type { RequestHistorySummaryResult } from '@armada/client/types/models';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import RequestHistoryChart from './RequestHistoryChart';
 import TokenActivityHeatmap from './TokenActivityHeatmap';

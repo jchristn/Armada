@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
 import { biometricName, useBiometricSupport } from '../../auth/biometrics';
 import { hostedAdmiralUrl } from '../../auth/portal';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -39,7 +40,7 @@ export async function probeServer(baseUrl: string, timeoutMs = 8000, kind: Serve
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${baseUrl}${healthPath(kind)}`, { signal: controller.signal });
+    const res = await fetch(`${baseUrl}${healthPath(kind)}`, { headers: { [CONTRACT_HEADER]: CONTRACT_VERSION }, signal: controller.signal });
     return res.ok;
   } catch {
     return false;

@@ -588,14 +588,13 @@ namespace Test.Shared.Suites.E2E
 
                 string fleetId = await EnsureVesselsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/vessels?pageSize=10&pageNumber=1&fleetId=" + fleetId);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/vessels?maxResults=10&fleetId=" + fleetId);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
                 AssertEqual(10, result.Objects.Count);
                 AssertEqual(25, result.TotalRecords);
-                AssertEqual(3, result.TotalPages);
-                AssertEqual(1, result.PageNumber);
-                AssertEqual(10, result.PageSize);
+                AssertEqual(0, result.Skip);
+                AssertEqual(10, result.MaxResults);
             }));
 
             cases.Add(CaseAsync("list_vessels_25_items_pagesize_10_page_2_has_10_items", "List Vessels 25 Items PageSize 10 Page 2 Has 10 Items", TestTags.Positive, async () =>
@@ -605,11 +604,11 @@ namespace Test.Shared.Suites.E2E
 
                 string fleetId = await EnsureVesselsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/vessels?pageSize=10&pageNumber=2&fleetId=" + fleetId);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/vessels?maxResults=10&skip=10&fleetId=" + fleetId);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_vessels_25_items_pagesize_10_page_3_has_5_items", "List Vessels 25 Items PageSize 10 Page 3 Has 5 Items", TestTags.Positive, async () =>
@@ -619,11 +618,11 @@ namespace Test.Shared.Suites.E2E
 
                 string fleetId = await EnsureVesselsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/vessels?pageSize=10&pageNumber=3&fleetId=" + fleetId);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/vessels?maxResults=10&skip=20&fleetId=" + fleetId);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(3, result.PageNumber);
+                AssertEqual(20, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_vessels_25_items_verify_first_record_page_1_and_last_record_page_3", "List Vessels 25 Items Verify First Record Page 1 And Last Record Page 3", TestTags.Positive, async () =>
@@ -634,12 +633,12 @@ namespace Test.Shared.Suites.E2E
                 string fleetId = await EnsureVesselsSeededAsync(authClient);
 
                 HttpResponseMessage page1Resp = await authClient.GetAsync(
-                    "/api/v1/vessels?pageSize=10&pageNumber=1&order=CreatedAscending&fleetId=" + fleetId);
+                    "/api/v1/vessels?maxResults=10&order=CreatedAscending&fleetId=" + fleetId);
                 EnumerationResult<Vessel> page1Result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(page1Resp);
                 string firstItemName = page1Result.Objects[0].Name;
 
                 HttpResponseMessage page3Resp = await authClient.GetAsync(
-                    "/api/v1/vessels?pageSize=10&pageNumber=3&order=CreatedAscending&fleetId=" + fleetId);
+                    "/api/v1/vessels?maxResults=10&skip=20&order=CreatedAscending&fleetId=" + fleetId);
                 EnumerationResult<Vessel> page3Result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(page3Resp);
                 string lastItemName = page3Result.Objects[page3Result.Objects.Count - 1].Name;
 
@@ -655,7 +654,7 @@ namespace Test.Shared.Suites.E2E
                 string fleetId = await EnsureVesselsSeededAsync(authClient);
 
                 HttpResponseMessage response = await authClient.GetAsync(
-                    "/api/v1/vessels?pageSize=10&pageNumber=99&fleetId=" + fleetId);
+                    "/api/v1/vessels?maxResults=10&skip=980&fleetId=" + fleetId);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
                 AssertEqual(0, result.Objects.Count);
@@ -864,7 +863,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumAll2", fleetId: fleetId);
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumAll3", fleetId: fleetId);
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
@@ -889,28 +888,27 @@ namespace Test.Shared.Suites.E2E
                     await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumPag_" + i.ToString("D2"), fleetId: fleetId);
                 }
 
-                StringContent page1Content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 5, FleetId = fleetId });
+                StringContent page1Content = JsonHelper.ToJsonContent(new { MaxResults = 5, FleetId = fleetId });
                 HttpResponseMessage page1Resp = await authClient.PostAsync("/api/v1/vessels/enumerate", page1Content);
                 EnumerationResult<Vessel> page1Result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(page1Resp);
 
                 AssertEqual(5, page1Result.Objects.Count);
                 AssertEqual(15, page1Result.TotalRecords);
-                AssertEqual(3, page1Result.TotalPages);
-                AssertEqual(1, page1Result.PageNumber);
+                AssertEqual(0, page1Result.Skip);
 
-                StringContent page2Content = JsonHelper.ToJsonContent(new { PageNumber = 2, PageSize = 5, FleetId = fleetId });
+                StringContent page2Content = JsonHelper.ToJsonContent(new { Skip = 5, MaxResults = 5, FleetId = fleetId });
                 HttpResponseMessage page2Resp = await authClient.PostAsync("/api/v1/vessels/enumerate", page2Content);
                 EnumerationResult<Vessel> page2Result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(page2Resp);
 
                 AssertEqual(5, page2Result.Objects.Count);
-                AssertEqual(2, page2Result.PageNumber);
+                AssertEqual(5, page2Result.Skip);
 
-                StringContent page3Content = JsonHelper.ToJsonContent(new { PageNumber = 3, PageSize = 5, FleetId = fleetId });
+                StringContent page3Content = JsonHelper.ToJsonContent(new { Skip = 10, MaxResults = 5, FleetId = fleetId });
                 HttpResponseMessage page3Resp = await authClient.PostAsync("/api/v1/vessels/enumerate", page3Content);
                 EnumerationResult<Vessel> page3Result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(page3Resp);
 
                 AssertEqual(5, page3Result.Objects.Count);
-                AssertEqual(3, page3Result.PageNumber);
+                AssertEqual(10, page3Result.Skip);
             }));
 
             cases.Add(CaseAsync("enumerate_with_fleet_id_filter_returns_only_matching_vessels", "Enumerate With FleetId Filter Returns Only Matching Vessels", TestTags.Positive, async () =>
@@ -927,7 +925,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumFilter_A2", fleetId: fleetId1);
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumFilter_B1", fleetId: fleetId2);
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, FleetId = fleetId1 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, FleetId = fleetId1 });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
@@ -952,7 +950,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumOrdAsc_Second", fleetId: fleetId);
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumOrdAsc_Third", fleetId: fleetId);
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedAscending", FleetId = fleetId });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedAscending", FleetId = fleetId });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
@@ -972,7 +970,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumOrdDesc_Second", fleetId: fleetId);
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumOrdDesc_Third", fleetId: fleetId);
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedDescending", FleetId = fleetId });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedDescending", FleetId = fleetId });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
@@ -992,7 +990,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "CA_Second", fleetId: fleetId);
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "CA_Third", fleetId: fleetId);
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedAscending", FleetId = fleetId });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedAscending", FleetId = fleetId });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
@@ -1020,7 +1018,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "CD_Second", fleetId: fleetId);
                 await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "CD_Third", fleetId: fleetId);
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedDescending", FleetId = fleetId });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedDescending", FleetId = fleetId });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
@@ -1054,10 +1052,10 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 HttpResponseMessage getResp = await authClient.GetAsync(
-                    "/api/v1/vessels?pageSize=5&pageNumber=1&order=CreatedAscending&fleetId=" + fleetId);
+                    "/api/v1/vessels?maxResults=5&order=CreatedAscending&fleetId=" + fleetId);
                 EnumerationResult<Vessel> getResult = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(getResp);
 
-                StringContent enumContent = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 5, Order = "CreatedAscending", FleetId = fleetId });
+                StringContent enumContent = JsonHelper.ToJsonContent(new { MaxResults = 5, Order = "CreatedAscending", FleetId = fleetId });
                 HttpResponseMessage enumResp = await authClient.PostAsync("/api/v1/vessels/enumerate", enumContent);
                 EnumerationResult<Vessel> enumResult = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(enumResp);
 
@@ -1084,10 +1082,10 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 HttpResponseMessage getResp = await authClient.GetAsync(
-                    "/api/v1/vessels?pageSize=5&pageNumber=2&order=CreatedAscending&fleetId=" + fleetId);
+                    "/api/v1/vessels?maxResults=5&skip=5&order=CreatedAscending&fleetId=" + fleetId);
                 EnumerationResult<Vessel> getResult = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(getResp);
 
-                StringContent enumContent = JsonHelper.ToJsonContent(new { PageNumber = 2, PageSize = 5, Order = "CreatedAscending", FleetId = fleetId });
+                StringContent enumContent = JsonHelper.ToJsonContent(new { Skip = 5, MaxResults = 5, Order = "CreatedAscending", FleetId = fleetId });
                 HttpResponseMessage enumResp = await authClient.PostAsync("/api/v1/vessels/enumerate", enumContent);
                 EnumerationResult<Vessel> enumResult = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(enumResp);
 
@@ -1332,7 +1330,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
@@ -1354,7 +1352,7 @@ namespace Test.Shared.Suites.E2E
                     await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "EnumBeyond_" + i, fleetId: fleetId);
                 }
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 99, PageSize = 10, FleetId = fleetId });
+                StringContent content = JsonHelper.ToJsonContent(new { Skip = 980, MaxResults = 10, FleetId = fleetId });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 
@@ -1366,7 +1364,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, FleetId = "flt_doesnotexist" });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, FleetId = "flt_doesnotexist" });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/vessels/enumerate", content);
                 EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(response);
 

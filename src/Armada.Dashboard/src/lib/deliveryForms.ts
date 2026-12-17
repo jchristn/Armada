@@ -11,7 +11,7 @@ import type {
   RunbookParameter,
   RunbookStep,
   WorkflowProfile,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 /** Deployment statuses in the order the Deployments page filters by them. */
 export const DEPLOYMENT_STATUSES: DeploymentStatus[] = [

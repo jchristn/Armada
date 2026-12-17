@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Filters for listing handoff artifacts (newest first). Every filter is optional.
     /// </summary>
-    public class HandoffArtifactQuery
+    public class HandoffArtifactQuery : PagedQuery
     {
         #region Public-Members
 
@@ -23,17 +23,6 @@ namespace Armada.Core.Models
         /// Voyage, or null.
         /// </summary>
         public string? VoyageId { get; set; } = null;
-
-        /// <summary>
-        /// Page number, starting at 1.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size (1 to 1000).
-        /// </summary>
-        public int PageSize { get; set; } = 100;
-
         #endregion
 
         #region Constructors-and-Factories
@@ -41,10 +30,9 @@ namespace Armada.Core.Models
         /// <summary>
         /// Instantiate.
         /// </summary>
-        public HandoffArtifactQuery()
+        public HandoffArtifactQuery() : base(100)
         {
         }
-
         #endregion
     }
 }

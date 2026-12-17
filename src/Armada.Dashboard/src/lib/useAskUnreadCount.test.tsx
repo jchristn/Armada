@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { AskThread, EnumerationResult, WebSocketMessage } from '../types/models';
+import type { AskThread, EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
 
 const enumerateAskThreads = vi.fn();
 let socketHandler: ((msg: WebSocketMessage) => void) | null = null;
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   enumerateAskThreads: (...args: unknown[]) => enumerateAskThreads(...args),
 }));
 
@@ -24,8 +24,8 @@ function thread(id: string, unreadCount?: number, archived = false): AskThread {
   return { id, archived, ...(unreadCount === undefined ? {} : { unreadCount }) } as AskThread;
 }
 
-function page(objects: AskThread[], pageNumber = 1, totalPages = 1): EnumerationResult<AskThread> {
-  return { success: true, pageNumber, pageSize: 100, totalPages, totalRecords: objects.length, objects, totalMs: 1 };
+function page(objects: AskThread[], continuationToken?: string): EnumerationResult<AskThread> {
+  return { success: true, totalRecords: objects.length, objects, totalMs: 1, continuationToken };
 }
 
 describe('countUnreadAskThreads', () => {
@@ -56,17 +56,17 @@ describe('useAskUnreadCount', () => {
     enumerateAskThreads.mockResolvedValue(page([thread('a', 2), thread('b', 0), thread('c'), thread('d', 7)]));
     const { result } = renderHook(() => useAskUnreadCount());
     await waitFor(() => expect(result.current).toBe(2));
-    expect(enumerateAskThreads).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 100, includeArchived: false });
+    expect(enumerateAskThreads).toHaveBeenCalledWith({ maxResults: 100, includeArchived: false });
   });
 
   it('reads every page of the thread list', async () => {
     enumerateAskThreads
-      .mockResolvedValueOnce(page([thread('a', 1)], 1, 2))
-      .mockResolvedValueOnce(page([thread('b', 4), thread('c', 0)], 2, 2));
+      .mockResolvedValueOnce(page([thread('a', 1)], 'page_2'))
+      .mockResolvedValueOnce(page([thread('b', 4), thread('c', 0)]));
     const { result } = renderHook(() => useAskUnreadCount());
     await waitFor(() => expect(result.current).toBe(2));
     expect(enumerateAskThreads).toHaveBeenCalledTimes(2);
-    expect(enumerateAskThreads).toHaveBeenLastCalledWith({ pageNumber: 2, pageSize: 100, includeArchived: false });
+    expect(enumerateAskThreads).toHaveBeenLastCalledWith({ maxResults: 100, continuationToken: 'page_2', includeArchived: false });
   });
 
   it('returns 0 when the API fails', async () => {

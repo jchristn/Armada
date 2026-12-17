@@ -1,7 +1,7 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { createFleet, deleteFleet } from '@dashboard/api/client';
+import { createFleet, deleteFleet } from '@armada/client';
 import { buildFleetDuplicatePayload } from '@dashboard/lib/duplicates';
 import { ActionRow, InfoRow, useActionRunner } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';

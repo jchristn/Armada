@@ -31,7 +31,7 @@ Agent commit metadata works by injecting instructions into the agent's prompt as
 
 Placeholders that cannot be resolved (e.g., no voyage assigned) are replaced with an empty string. Unknown placeholders are left as-is in the output. The PR description and merge commit are rendered without a captain, so `{CaptainName}` is empty there; `{CaptainId}` still comes from the mission.
 
-These are the message-template placeholders only. Prompt templates (Configuration > Prompts) use their own set; see [PERSONAS_GUIDE.md](PERSONAS_GUIDE.md#available-placeholders).
+These are the message-template placeholders only. Prompt templates (Configuration > Prompts) use their own set; see [EMPLOYEES.md](EMPLOYEES.md#template-placeholders).
 
 ### Concurrency and Ownership Prompt Placeholders
 

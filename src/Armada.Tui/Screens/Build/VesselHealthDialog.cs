@@ -513,7 +513,8 @@ namespace Armada.Tui.Screens.Build
 
         private async Task<GridPage<VesselDependency>> LoadDependenciesAsync(GridQuery query, CancellationToken token)
         {
-            EnumerationQuery page = new EnumerationQuery { PageNumber = query.PageNumber, PageSize = query.PageSize };
+            EnumerationQuery page = new EnumerationQuery();
+            page.CopyPagingFrom(query.Paging);
             EnumerationResult<VesselDependency>? result = await _Screen.Context.Client.VesselHealth.ListDependenciesAsync(VesselId, page, token).ConfigureAwait(false);
             List<VesselDependency> rows = result?.Objects ?? new List<VesselDependency>();
             return new GridPage<VesselDependency>(rows, result?.TotalRecords ?? rows.Count);

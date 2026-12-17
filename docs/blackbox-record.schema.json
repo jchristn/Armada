@@ -852,7 +852,7 @@
             "Vessel",
             "WorkflowProfile",
             "Captain",
-            "Persona",
+            "Employee",
             "Global",
             "Default",
             "Unknown"
@@ -951,7 +951,7 @@
             "Vessel",
             "WorkflowProfile",
             "Captain",
-            "Persona",
+            "Employee",
             "Global",
             "Default",
             "Unknown"
@@ -5721,8 +5721,8 @@
           ],
           "maxLength": 2000
         },
-        "persona": {
-          "description": "Persona the mission routed as, or null.",
+        "employeeName": {
+          "description": "Employee the mission routed as, or null.",
           "type": [
             "string",
             "null"
@@ -6434,7 +6434,7 @@
           "enum": [
             "None",
             "RuntimeNotChecked",
-            "ReviewPersona",
+            "ReviewEmployee",
             "VerifierReportedBlocker",
             "NoDock",
             "NoWorkflowProfile",

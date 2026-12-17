@@ -1,4 +1,4 @@
-import type { FleetAction, FleetActionRun } from '../types/models';
+import type { FleetAction, FleetActionRun } from '@armada/client/types/models';
 import {
   DEFAULT_FOLLOW_UP_STATUSES,
   PACKAGE_INPUT_PATTERN,
@@ -19,7 +19,7 @@ import {
 
 const action: FleetAction = {
   id: 'fac_1', tenantId: 'ten', userId: 'usr', name: 'Build', description: 'Runs the build', kind: 'Command',
-  commandText: 'dotnet build', promptTemplate: null, pipelineId: null, persona: null,
+  commandText: 'dotnet build', promptTemplate: null, pipelineId: null, employeeName: null,
   timeoutSeconds: 600, defaultConcurrency: 8, requiresCleanWorkingTree: false, isBuiltIn: false, builtInKey: null, active: true,
   createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
 };
@@ -42,12 +42,12 @@ describe('fleet action form', () => {
   it('builds create bodies with nulls and edit bodies with empty strings for cleared optionals', () => {
     const form = { ...formFromAction(action, 'edit', 300, ''), description: ' ' };
     expect(buildActionUpsertPayload(form, 'edit')).toEqual({
-      Name: 'Build', Description: '', Kind: 'Command', CommandText: 'dotnet build', PromptTemplate: null, PipelineId: '', Persona: '',
+      Name: 'Build', Description: '', Kind: 'Command', CommandText: 'dotnet build', PromptTemplate: null, PipelineId: '', Employee: '',
       TimeoutSeconds: 600, DefaultConcurrency: 8, RequiresCleanWorkingTree: false,
       ApplicabilityCommand: '', ApplicabilityCommandWindows: '', MissionMode: 'Implementation',
     });
     const mission = { ...formFromAction(null, 'create', 300, ''), name: 'm', kind: 'Mission' as const, promptTemplate: 'p', pipelineId: 'ppl_1', requiresCleanWorkingTree: true };
-    expect(buildActionUpsertPayload(mission, 'create')).toMatchObject({ Description: null, CommandText: null, PromptTemplate: 'p', PipelineId: 'ppl_1', Persona: null, TimeoutSeconds: null, RequiresCleanWorkingTree: false });
+    expect(buildActionUpsertPayload(mission, 'create')).toMatchObject({ Description: null, CommandText: null, PromptTemplate: 'p', PipelineId: 'ppl_1', Employee: null, TimeoutSeconds: null, RequiresCleanWorkingTree: false });
   });
 });
 
@@ -82,7 +82,7 @@ it('includes Findings in completed progress', () => {
 
 it('retains scan, tool, platform and typed input snapshots through an ad hoc rerun', () => {
   const run: FleetActionRun = {
-    id: 'far_scan', tenantId: null, userId: null, actionId: null, promptTemplate: null, pipelineId: null, persona: null,
+    id: 'far_scan', tenantId: null, userId: null, actionId: null, promptTemplate: null, pipelineId: null, employeeName: null,
     concurrency: 1, status: 'Completed', targetCount: 1, succeededCount: 1, failedCount: 0, skippedCount: 0, cancelledCount: 0,
     startedUtc: null, completedUtc: null, createdUtc: '2026-10-27T00:00:00Z', lastUpdateUtc: '2026-10-27T00:00:00Z',
     actionName: 'Scan', kind: 'Command', commandText: 'scan {{input.version}}', commandWindows: 'scan.exe {{input.version}}',

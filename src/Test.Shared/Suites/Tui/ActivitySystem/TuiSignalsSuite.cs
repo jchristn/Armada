@@ -124,7 +124,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             stub.Json("GET", "/api/v1/signals", "{\"Objects\":["
                 + "{\"Id\":\"sig_1\",\"Type\":\"Progress\",\"ToCaptainId\":\"cpt_1\",\"Payload\":\"{\\\"step\\\":2}\",\"Read\":false,\"CreatedUtc\":\"2026-10-04T10:00:00Z\"},"
                 + "{\"Id\":\"sig_2\",\"Type\":\"Mail\",\"FromCaptainId\":\"cpt_1\",\"Payload\":\"hello\",\"Read\":true,\"CreatedUtc\":\"2026-10-04T09:00:00Z\"}"
-                + "],\"TotalRecords\":2,\"TotalPages\":1}");
+                + "],\"TotalRecords\":2}");
             stub.Json("GET", "/api/v1/signals/sig_1", "{\"Id\":\"sig_1\",\"Type\":\"Progress\",\"ToCaptainId\":\"cpt_1\",\"MissionId\":\"msn_9\",\"TenantId\":\"ten_default\",\"Payload\":\"{\\\"step\\\":2}\",\"Read\":false,\"CreatedUtc\":\"2026-10-04T10:00:00Z\"}");
             stub.Json("GET", "/api/v1/captains", "{\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"Alpha\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/users", "{\"Objects\":[{\"Id\":\"usr_admin\",\"Email\":\"admin@armada\"}],\"TotalRecords\":1}");

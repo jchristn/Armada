@@ -2,6 +2,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
 {
     using System;
     using System.Collections.Generic;
+    using System.Text.Json.Serialization;
 
     /// <summary>
     /// The WebSocket contract in the API surface.
@@ -39,6 +40,12 @@ namespace Test.Shared.Infrastructure.ApiSurface
         /// Command actions.
         /// </summary>
         public List<string> Commands { get; set; } = new List<string>();
+
+        /// <summary>
+        /// REST route of each command ("METHOD template"); a command without one is absent. Null in the frozen 1.0 file.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public SortedDictionary<string, string>? CommandRoutes { get; set; } = null;
 
         /// <summary>
         /// Server-pushed event types.

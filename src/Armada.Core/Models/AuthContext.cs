@@ -40,7 +40,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Set only on a failed email and password sign-in whose password was right but whose tenant is not Active
-        /// (1.8.0): the tenant's state, so the sign-in route can say the account is suspended instead of "wrong
+        /// (2.0.0): the tenant's state, so the sign-in route can say the account is suspended instead of "wrong
         /// password". Null otherwise.
         /// </summary>
         public Armada.Core.Enums.TenantStateEnum? BlockedTenantState { get; set; } = null;

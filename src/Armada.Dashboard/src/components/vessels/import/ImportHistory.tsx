@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { enumerateVesselImportBatches } from '../../../api/client';
-import type { VesselImportBatch, VesselImportBatchStatus } from '../../../types/models';
+import { enumerateVesselImportBatches } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { VesselImportBatch, VesselImportBatchStatus } from '@armada/client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import CodeStatusBadge from '../../shared/CodeStatusBadge';
 import DataTable, { type DataTableColumn } from '../../shared/DataTable';
@@ -27,9 +28,9 @@ export default function ImportHistory({ onOpen }: ImportHistoryProps) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await enumerateVesselImportBatches({ pageNumber, pageSize, status });
+      const result = await enumerateVesselImportBatches({ ...pageAt(pageNumber, pageSize), status });
       setRows(result.objects || []);
-      setTotalPages(Math.max(1, result.totalPages || 1));
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords || 0);
       setError('');
     } catch (err: unknown) {

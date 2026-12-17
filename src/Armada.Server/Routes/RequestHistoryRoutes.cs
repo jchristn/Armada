@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for persistent request-history capture and summaries.
@@ -50,8 +51,6 @@ namespace Armada.Server.Routes
                     ? new RequestHistoryQuery()
                     : JsonSerializer.Deserialize<RequestHistoryQuery>(body, _jsonOptions) ?? new RequestHistoryQuery();
                 ApplyQuerystringOverrides(req, query);
-                query.PageNumber = Math.Max(1, query.PageNumber);
-                query.PageSize = Math.Clamp(query.PageSize, 1, 500);
                 ApplyScope(ctx, query);
 
                 Stopwatch sw = Stopwatch.StartNew();
@@ -62,7 +61,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("RequestHistory")
                 .WithSummary("Enumerate request-history entries")
-                .WithDescription("One page of request-history entries scoped to the authenticated caller. The JSON body (RequestHistoryQuery) carries the filters, PageNumber, and PageSize (1 to 500, default 25); querystring values override it.")
+                .WithDescription("One page of request-history entries scoped to the authenticated caller. The JSON body (RequestHistoryQuery) carries the filters, MaxResults (1 to 1000, default 25), Skip and ContinuationToken; querystring values override it.")
                 .WithRequestBody(OpenApiJson.BodyFor<RequestHistoryQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RequestHistoryEntry>>("One page"))
                 .WithSecurity("ApiKey"));
@@ -84,8 +83,7 @@ namespace Armada.Server.Routes
                 .WithTag("RequestHistory")
                 .WithSummary("List request-history entries")
                 .WithDescription("Returns paginated captured REST requests scoped to the authenticated caller.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(25)
                 .WithParameter(OpenApiParameterMetadata.Query("method", "Optional HTTP method filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("route", "Optional route/path filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("statusCode", "Optional status-code filter", false, OpenApiSchemaMetadata.Integer()))
@@ -299,10 +297,7 @@ namespace Armada.Server.Routes
 
         private static RequestHistoryQuery ApplyQuerystringOverrides(ApiRequest req, RequestHistoryQuery query)
         {
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = Math.Clamp(pageSize, 1, 500);
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (int.TryParse(QueryValueReader.Read(req.Query, "statusCode"), out int statusCode))
                 query.StatusCode = statusCode;
             if (int.TryParse(QueryValueReader.Read(req.Query, "bucketMinutes"), out int bucketMinutes))

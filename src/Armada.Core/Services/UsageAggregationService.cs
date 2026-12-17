@@ -39,7 +39,6 @@ namespace Armada.Core.Services
             if (!query.FromUtc.HasValue || !query.ToUtc.HasValue) throw new ArgumentException("from and to are required.");
             if (query.FromUtc.Value.Kind != DateTimeKind.Utc || query.ToUtc.Value.Kind != DateTimeKind.Utc) throw new ArgumentException("Bounds must be UTC.");
             if (query.FromUtc >= query.ToUtc || query.ToUtc.Value - query.FromUtc.Value > TimeSpan.FromDays(90)) throw new ArgumentException("Range must be increasing and at most 90 days.");
-            if (query.PageNumber < 1 || query.PageSize < 1 || query.PageSize > 100) throw new ArgumentException("pageSize must be 1..100 and pageNumber positive.");
         }
 
         /// <summary>Read bounded account limits or deduplicated recorded token consumption.</summary>
@@ -96,7 +95,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(query.Provider)) throw new ArgumentException("provider is required.");
             if (!new[] { "totalTokens", "inputTokens", "outputTokens", "cachedTokens", "name", "completion", "cost" }.Contains(query.SortBy)) throw new ArgumentException("Invalid sortBy.");
             if (query.SortDirection != "ascending" && query.SortDirection != "descending") throw new ArgumentException("Invalid sortDirection.");
-            UsageMissionResult result = new UsageMissionResult { PageNumber = query.PageNumber, PageSize = query.PageSize };
+            UsageMissionResult result = new UsageMissionResult();
             List<TokenUsageRecord> records = await TokensAsync(query, result.Coverage, token).ConfigureAwait(false);
             bool priced = await PrepareCostAsync(records, token).ConfigureAwait(false);
             if (priced) result.Pricing = _Pricing!.Attribution();
@@ -114,8 +113,7 @@ namespace Armada.Core.Services
             Func<UsageMissionRow, IComparable?> costKey = priced ? r => r.Cost?.Amount : r => r.ReportedCost;
             Func<UsageMissionRow, IComparable?> selector = query.SortBy switch { "name" => r => r.Title, "completion" => r => r.CompletedUtc, "cost" => costKey, "inputTokens" => r => r.InputTokens, "outputTokens" => r => r.OutputTokens, "cachedTokens" => r => r.CachedTokens, _ => r => r.TotalTokens };
             IOrderedEnumerable<UsageMissionRow> ordered = query.SortDirection == "ascending" ? rows.OrderBy(selector) : rows.OrderByDescending(selector);
-            result.TotalRecords = rows.Count; result.TotalPages = (int)Math.Ceiling((double)rows.Count / query.PageSize);
-            result.Objects = ordered.ThenBy(r => r.MissionId, StringComparer.Ordinal).ThenBy(r => r.CaptainId, StringComparer.Ordinal).ThenBy(r => r.MembershipId, StringComparer.Ordinal).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToList();
+            result.TakePage(EnumerationResult<UsageMissionRow>.Page(query, ordered.ThenBy(r => r.MissionId, StringComparer.Ordinal).ThenBy(r => r.CaptainId, StringComparer.Ordinal).ThenBy(r => r.MembershipId, StringComparer.Ordinal).ToList()));
             telemetry.Complete();
             return result;
         }
@@ -157,13 +155,12 @@ namespace Armada.Core.Services
             Dictionary<string, UsageSeries> seriesByKey = new Dictionary<string, UsageSeries>();
             Dictionary<UsageSeriesPoint, double> weights = new Dictionary<UsageSeriesPoint, double>();
             List<UsageSnapshot> raw = new List<UsageSnapshot>();
-            UsageSnapshotQuery snapshots = new UsageSnapshotQuery { TenantId = query.TenantId, CaptainId = query.CaptainId, HarborId = query.HarborId, Runtime = query.Runtime, Provider = query.Provider, AccountKey = query.AccountKey, FromUtc = query.FromUtc, ToUtc = query.ToUtc, Status = query.Status, PageSize = 1000 };
+            UsageSnapshotQuery snapshots = new UsageSnapshotQuery { TenantId = query.TenantId, CaptainId = query.CaptainId, HarborId = query.HarborId, Runtime = query.Runtime, Provider = query.Provider, AccountKey = query.AccountKey, FromUtc = query.FromUtc, ToUtc = query.ToUtc, Status = query.Status, MaxResults = 1000 };
             while (true)
             {
                 EnumerationResult<UsageSnapshot> page = await _Database.UsageSnapshots.EnumerateAsync(snapshots, token).ConfigureAwait(false);
                 raw.AddRange(page.Objects);
-                if (snapshots.PageNumber >= page.TotalPages || page.Objects.Count == 0) break;
-                snapshots.PageNumber++;
+                if (!snapshots.MoveNext(page)) break;
             }
             raw = raw.Where(s => s.TenantId == query.TenantId && s.CapturedUtc >= query.FromUtc && s.CapturedUtc < query.ToUtc && (query.HostId == null || s.HostId == query.HostId)).GroupBy(s => s.Id).Select(g => g.First()).ToList();
             foreach (UsageSnapshot snapshot in raw.OrderBy(s => s.CapturedUtc).ThenBy(s => s.Id, StringComparer.Ordinal))
@@ -182,7 +179,7 @@ namespace Armada.Core.Services
                         {
                             TenantId = query.TenantId, HostId = snapshot.HostId, Runtime = snapshot.Runtime,
                             Provider = snapshot.Provider, AccountKey = snapshot.AccountKey,
-                            FromHourUtc = UsageRollupBuilder.Hour(snapshot.CapturedUtc), ToHourUtc = UsageRollupBuilder.Hour(snapshot.CapturedUtc).AddHours(1), PageSize = 1000
+                            FromHourUtc = UsageRollupBuilder.Hour(snapshot.CapturedUtc), ToHourUtc = UsageRollupBuilder.Hour(snapshot.CapturedUtc).AddHours(1), MaxResults = 1000
                         }, token).ConfigureAwait(false);
                         windows = known.Objects.Where(row => row.Provider == snapshot.Provider && row.RawPruned)
                             .Select(row => new UsageWindow { Name = row.WindowName, Model = row.Model.Length == 0 ? null : row.Model }).ToList();
@@ -200,7 +197,7 @@ namespace Armada.Core.Services
             }
             if (query.BucketMinutes >= 60)
             {
-                UsageRollupQuery rollups = new UsageRollupQuery { TenantId = query.TenantId, HostId = query.HostId, Runtime = query.Runtime, Provider = query.Provider, AccountKey = query.AccountKey, WindowName = query.Window, Model = query.Model, FromHourUtc = UsageRollupBuilder.Hour(query.FromUtc!.Value), ToHourUtc = query.ToUtc, PageSize = 1000 };
+                UsageRollupQuery rollups = new UsageRollupQuery { TenantId = query.TenantId, HostId = query.HostId, Runtime = query.Runtime, Provider = query.Provider, AccountKey = query.AccountKey, WindowName = query.Window, Model = query.Model, FromHourUtc = UsageRollupBuilder.Hour(query.FromUtc!.Value), ToHourUtc = query.ToUtc, MaxResults = 1000 };
                 while (true)
                 {
                     EnumerationResult<UsageHourlyRollup> page = await _Database.UsageRollups.EnumerateAsync(rollups, token).ConfigureAwait(false);
@@ -225,14 +222,13 @@ namespace Armada.Core.Services
                         }
                         if (query.CaptainId != null)
                         {
-                            UsageMembershipQuery membershipQuery = new UsageMembershipQuery { TenantId = query.TenantId, CaptainId = query.CaptainId, HostId = rollup.HostId, Runtime = rollup.Runtime, AccountKey = rollup.AccountKey, PageSize = 1000 };
+                            UsageMembershipQuery membershipQuery = new UsageMembershipQuery { TenantId = query.TenantId, CaptainId = query.CaptainId, HostId = rollup.HostId, Runtime = rollup.Runtime, AccountKey = rollup.AccountKey, MaxResults = 1000 };
                             bool member = false;
                             while (true)
                             {
                                 EnumerationResult<UsageAccountMembership> memberships = await _Database.UsageMemberships.EnumerateAsync(membershipQuery, token).ConfigureAwait(false);
                                 member = memberships.Objects.Any(m => m.TenantId == query.TenantId && m.EffectiveFromUtc <= rollup.HourUtc && (!m.EffectiveToUtc.HasValue || m.EffectiveToUtc >= rollup.HourUtc.AddHours(1)));
-                                if (member || membershipQuery.PageNumber >= memberships.TotalPages || memberships.Objects.Count == 0) break;
-                                membershipQuery.PageNumber++;
+                                if (member || !membershipQuery.MoveNext(memberships)) break;
                             }
                             if (!member) continue;
                         }
@@ -243,8 +239,7 @@ namespace Armada.Core.Services
                         Merge(point, weights, rollup.LastPercent, rollup.MinPercent, rollup.MaxPercent, rollup.MeanPercent, rollup.SampleCount, rollup.LastObservedUtc ?? rollup.HourUtc, rollup.LastResetUtc, rollup.LastStatus ?? (rollup.FailedCount > 0 ? "Failed" : rollup.AuthMissingCount > 0 ? "AuthMissing" : rollup.UnsupportedCount > 0 ? "Unsupported" : rollup.EstimatedCount > 0 ? "Estimated" : "Ok"), rollup.EstimatedCount > 0, rollup.RawPruned ? rollup.PercentSampleCount : null);
                         result.Resolution = "hourly";
                     }
-                    if (rollups.PageNumber >= page.TotalPages || page.Objects.Count == 0) break;
-                    rollups.PageNumber++;
+                    if (!rollups.MoveNext(page)) break;
                 }
             }
             foreach (UsageSeries series in seriesByKey.Values) series.Points = series.Points.OrderBy(p => p.BucketStartUtc).ToList();

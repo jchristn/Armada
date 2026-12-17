@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { createRunbook, deleteRunbook, listRunbookExecutions, listRunbooks } from '@dashboard/api/client';
-import type { Runbook, RunbookExecution } from '@dashboard/types/models';
+import { createRunbook, deleteRunbook, listRunbookExecutions, listRunbooks } from '@armada/client';
+import type { Runbook, RunbookExecution } from '@armada/client/types/models';
 import { buildRunbookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit as canEditScoped, resolveCreateScope, scopeLabel } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';

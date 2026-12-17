@@ -1,8 +1,8 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { cancelFleetActionRun, enumerateFleetActionRunTargets, getFleetAction, getFleetActionRun } from '@dashboard/api/client';
-import type { FleetActionRunTargetSummary, FleetActionTargetStatus, FleetActionUpsertRequest } from '@dashboard/types/models';
+import { cancelFleetActionRun, enumerateFleetActionRunTargets, getFleetAction, getFleetActionRun } from '@armada/client';
+import type { FleetActionRunTargetSummary, FleetActionTargetStatus, FleetActionUpsertRequest, PageParams } from '@armada/client/types/models';
 import {
   KIND_LABELS,
   TARGET_STATUSES,
@@ -62,7 +62,7 @@ export function FleetActionRunDetailView({ id, embedded, onChanged }: FleetActio
 
   const detail = useLiveResource(() => getFleetActionRun(id), [id]);
   const targets = usePagedList(
-    useCallback((pageNumber: number, pageSize: number) => enumerateFleetActionRunTargets(id, { pageNumber, pageSize, status: targetStatus }), [id, targetStatus]),
+    useCallback((page: PageParams) => enumerateFleetActionRunTargets(id, { ...page, status: targetStatus }), [id, targetStatus]),
     [id, targetStatus],
   );
   const run = detail.data?.run ?? null;
@@ -88,8 +88,8 @@ export function FleetActionRunDetailView({ id, embedded, onChanged }: FleetActio
     if (!run) return;
     const next = await runAction('rerun', async (): Promise<Rerun | null> => {
       const [failed, timedOut] = await Promise.all([
-        enumerateFleetActionRunTargets(run.id, { pageNumber: 1, pageSize: 500, status: 'Failed' }),
-        enumerateFleetActionRunTargets(run.id, { pageNumber: 1, pageSize: 500, status: 'TimedOut' }),
+        enumerateFleetActionRunTargets(run.id, { maxResults: 500, status: 'Failed' }),
+        enumerateFleetActionRunTargets(run.id, { maxResults: 500, status: 'TimedOut' }),
       ]);
       const vesselIds = Array.from(new Set([...(failed?.objects ?? []), ...(timedOut?.objects ?? [])].map((x) => x.vesselId)));
       if (vesselIds.length === 0) return null;

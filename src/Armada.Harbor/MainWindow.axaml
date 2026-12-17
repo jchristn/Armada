@@ -55,7 +55,7 @@
                       ToolTip.Tip="Open the Harbor install instructions" Click="OnUpdateHelpClick" />
             </Grid>
           </Border>
-          <SelectableTextBlock x:Name="DetailText" Classes="dim" FontSize="12" TextWrapping="Wrap" MaxLines="4"
+          <SelectableTextBlock x:Name="DetailText" Classes="dim" FontSize="12" TextWrapping="Wrap" MaxLines="6"
                                Margin="0,6,0,0"
                                Text="Not connected. Connect to start taking work from the Admiral." />
           <TextBlock x:Name="RuntimesText" Classes="dim" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" Text="" />

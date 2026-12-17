@@ -32,9 +32,9 @@ namespace Armada.Runtimes
         public StageSubmissionKindEnum Kind { get; }
 
         /// <summary>
-        /// Persona whose contract the submission is checked against.
+        /// Duty whose contract the submission is checked against.
         /// </summary>
-        public string Persona { get; }
+        public DutyEnum Duty { get; }
 
         /// <summary>
         /// True once a submission was accepted.
@@ -62,13 +62,13 @@ namespace Armada.Runtimes
         /// Instantiate.
         /// </summary>
         /// <param name="kind">What the tool submits.</param>
-        /// <param name="persona">Persona of the stage.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <param name="processId">Synthetic process id of the run, used in block ids.</param>
-        public NativeSubmitTool(StageSubmissionKindEnum kind, string? persona, int processId)
+        public NativeSubmitTool(StageSubmissionKindEnum kind, DutyEnum duty, int processId)
         {
             Kind = kind;
             Name = StageSubmissionTools.ToolFor(kind);
-            Persona = String.IsNullOrWhiteSpace(persona) ? PersonaCatalog.Worker : PersonaCatalog.NormalizeName(persona);
+            Duty = duty;
             _ProcessId = processId;
         }
 
@@ -76,15 +76,17 @@ namespace Armada.Runtimes
         /// The submit tool for a launch environment, or null when the Admiral named none or the names disagree.
         /// </summary>
         /// <param name="toolName">Value of <see cref="StageSubmissionTools.ToolEnvironmentVariable"/>.</param>
-        /// <param name="persona">Value of <see cref="StageSubmissionTools.PersonaEnvironmentVariable"/>.</param>
+        /// <param name="dutyName">Value of <see cref="StageSubmissionTools.DutyEnvironmentVariable"/>; blank is Build.</param>
         /// <param name="processId">Synthetic process id.</param>
         /// <returns>The tool, or null.</returns>
-        public static NativeSubmitTool? FromEnvironment(string? toolName, string? persona, int processId)
+        public static NativeSubmitTool? FromEnvironment(string? toolName, string? dutyName, int processId)
         {
             StageSubmissionKindEnum? kind = StageSubmissionTools.KindForTool(toolName);
             if (kind == null) return null;
-            if (StageSubmissionTools.KindFor(persona) != kind) return null;
-            return new NativeSubmitTool(kind.Value, persona, processId);
+            DutyEnum duty = DutyEnum.Build;
+            if (!String.IsNullOrWhiteSpace(dutyName) && (!Enum.TryParse(dutyName, true, out duty) || !Enum.IsDefined(duty))) return null;
+            if (StageSubmissionTools.KindFor(duty) != kind) return null;
+            return new NativeSubmitTool(kind.Value, duty, processId);
         }
 
         #endregion
@@ -112,7 +114,7 @@ namespace Armada.Runtimes
         public async Task<string> HandleAsync(string? argumentsJson, McpToolClient? mcpClient, Action<string> emit, CancellationToken token)
         {
             if (emit == null) throw new ArgumentNullException(nameof(emit));
-            StageSubmissionCheck check = StageSubmissionValidator.Check(Kind, Persona, argumentsJson, Armada.Core.Constants.DefaultMaxHierarchyDepth);
+            StageSubmissionCheck check = StageSubmissionValidator.Check(Kind, Duty, argumentsJson, Armada.Core.Constants.DefaultMaxHierarchyDepth);
             if (!check.Accepted)
             {
                 RejectedCalls++;

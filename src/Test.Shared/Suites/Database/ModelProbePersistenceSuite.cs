@@ -94,7 +94,7 @@ namespace Test.Shared.Suites.Database
                 ModelProbeRun run = new ModelProbeRun { Depth = ModelProbeDepthEnum.Full, Status = ModelProbeRunStatusEnum.Cancelled, BatteryRunId = "bat_full" };
                 run.Report = new ModelEvaluationReport { RunId = run.Id, Complete = false, IncompleteReason = "Cancelled by an administrator.", EvaluatorCaptainId = "cpt_eval" };
                 run.Report.Warnings.Add("same family");
-                run.Report.PersonaOutcomes.Add(new ModelEvaluationPersonaOutcome { Persona = "Worker", Totals = new ModelEvaluationCount { Key = "persona:Worker", Passed = 2, Failed = 1 } });
+                run.Report.EmployeeOutcomes.Add(new ModelEvaluationEmployeeOutcome { EmployeeName = "Worker", Totals = new ModelEvaluationCount { Key = "employee:Worker", Passed = 2, Failed = 1 } });
                 run.Report.Narrative = new ModelEvaluationNarrative { Status = ModelEvaluationNarrativeStatusEnum.Rejected, Reason = "wrong count", RejectedOutput = "{}" };
                 await db.ModelProbeRuns.CreateAsync(run).ConfigureAwait(false);
 
@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("Cancelled by an administrator.", read.Report.IncompleteReason, "reason");
                 AssertEqual("cpt_eval", read.Report.EvaluatorCaptainId, "evaluator");
                 AssertEqual("same family", read.Report.Warnings.Single(), "warning");
-                AssertEqual(3, read.Report.PersonaOutcomes.Single().Totals.Graded, "counts");
+                AssertEqual(3, read.Report.EmployeeOutcomes.Single().Totals.Graded, "counts");
                 AssertEqual(ModelEvaluationNarrativeStatusEnum.Rejected, read.Report.Narrative.Status, "narrative status");
 
                 read.Report.Complete = true;
@@ -329,7 +329,6 @@ namespace Test.Shared.Suites.Database
 
                 EnumerationResult<ModelProbeRun> empty = await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery { TenantId = "ten_none" }).ConfigureAwait(false);
                 AssertEqual(0L, empty.TotalRecords, "empty total");
-                AssertEqual(0, empty.TotalPages, "empty pages");
             }));
 
             cases.Add(CaseAsync("enumerate_paging_and_order", "EnumerateAsync pages newest first with totals; same-instant rows order by id descending; list rows have no results", TestTags.Positive, async () =>
@@ -356,19 +355,18 @@ namespace Test.Shared.Suites.Database
                 child.RunId = created[4].Id;
                 await db.ModelProbeResults.CreateAsync(child).ConfigureAwait(false);
 
-                EnumerationResult<ModelProbeRun> page1 = await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery { TenantId = "ten_p", PageNumber = 1, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<ModelProbeRun> page1 = await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery { TenantId = "ten_p", MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(5L, page1.TotalRecords, "total");
-                AssertEqual(3, page1.TotalPages, "pages");
-                AssertEqual(1, page1.PageNumber, "page number");
-                AssertEqual(2, page1.PageSize, "page size");
+                AssertEqual(0, page1.Skip, "page number");
+                AssertEqual(2, page1.MaxResults, "page size");
                 AssertIds(page1.Objects, "page 1", "mpr_page4", "mpr_page3");
                 AssertEqual(0, page1.Objects[0].Results.Count, "list rows carry no results");
 
-                EnumerationResult<ModelProbeRun> page3 = await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery { TenantId = "ten_p", PageNumber = 3, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<ModelProbeRun> page3 = await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery { TenantId = "ten_p", Skip = 4, MaxResults = 2 }).ConfigureAwait(false);
                 AssertIds(page3.Objects, "page 3", "mpr_page0");
                 AssertEqual(5L, page3.TotalRecords, "total on last page");
 
-                EnumerationResult<ModelProbeRun> beyond = await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery { TenantId = "ten_p", PageNumber = 4, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<ModelProbeRun> beyond = await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery { TenantId = "ten_p", Skip = 6, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, beyond.Objects.Count, "beyond last page");
 
                 AssertIds(await ListAsync(db, new ModelProbeRunQuery { TenantId = "ten_tie" }).ConfigureAwait(false), "tie by id desc", "mpr_tie_b", "mpr_tie_a");

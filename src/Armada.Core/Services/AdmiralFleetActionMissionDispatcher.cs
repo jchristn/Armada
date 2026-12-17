@@ -63,13 +63,13 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? persona, CancellationToken token = default)
+        public async Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? employee, CancellationToken token = default)
         {
-            return await DispatchAsync(vessel, title, prompt, pipelineId, persona, null, token).ConfigureAwait(false);
+            return await DispatchAsync(vessel, title, prompt, pipelineId, employee, null, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
-        public async Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? persona, RunApprovalOptions? approvalOptions, CancellationToken token = default)
+        public async Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? employee, RunApprovalOptions? approvalOptions, CancellationToken token = default)
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
             FleetActionMissionDispatch dispatch = new FleetActionMissionDispatch(vessel)
@@ -77,7 +77,7 @@ namespace Armada.Core.Services
                 Title = title,
                 Prompt = prompt ?? String.Empty,
                 PipelineId = pipelineId,
-                Persona = persona,
+                EmployeeName = employee,
                 ApprovalOptions = approvalOptions
             };
             return await DispatchAsync(dispatch, token).ConfigureAwait(false);
@@ -93,7 +93,8 @@ namespace Armada.Core.Services
             {
                 new MissionDescription(dispatch.Title, dispatch.Prompt)
                 {
-                    Persona = String.IsNullOrWhiteSpace(dispatch.Persona) ? null : dispatch.Persona.Trim(),
+                    Employee = dispatch.EmployeeId ?? (String.IsNullOrWhiteSpace(dispatch.EmployeeName) ? null : dispatch.EmployeeName.Trim()),
+                    Duty = dispatch.Duty,
                     Mode = dispatch.MissionMode
                 }
             };

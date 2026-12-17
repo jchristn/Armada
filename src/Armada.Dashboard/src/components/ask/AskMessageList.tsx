@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { AskActionProposal, AskMessage, AskTrackedWork, AskWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from '../../types/models';
+import type { AskActionProposal, AskMessage, AskTrackedWork, AskWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';

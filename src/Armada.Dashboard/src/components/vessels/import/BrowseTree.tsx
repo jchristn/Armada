@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiErrorCode, browseAllVesselImport } from '../../../api/client';
-import type { VesselBrowseEntry } from '../../../types/models';
+import { apiErrorCode, browseAllVesselImport } from '@armada/client';
+import type { VesselBrowseEntry } from '@armada/client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import CodeStatusBadge from '../../shared/CodeStatusBadge';
 import LoadingIndicator from '../../shared/LoadingIndicator';

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   createProjectProfile, deleteProjectProfile, listProjectProfiles, resolveProjectProfileForVessel, updateProjectProfile,
-} from '@dashboard/api/client';
-import type { ProjectProfile } from '@dashboard/types/models';
+} from '@armada/client';
+import type { ProjectProfile } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
@@ -20,7 +20,7 @@ import { blankProjectProfile, projectFields, projectPayload, projectValues } fro
 import { useProjectReferences } from './references';
 
 /**
- * Configuration > Project Profiles: per-project pipeline, workflow profile, persona overrides, and skills, resolved
+ * Configuration > Project Profiles: per-project pipeline, workflow profile, employee overrides, and skills, resolved
  * global to fleet to vessel. Create, edit, and delete follow the scope rules; Resolve for a vessel opens the profile
  * that applies to it.
  */
@@ -90,21 +90,21 @@ export function ProjectProfilesTab() {
             { label: t('Total Profiles'), value: profiles.length },
             { label: t('Active'), value: profiles.filter((p) => p.active).length },
             { label: t('Defaults'), value: profiles.filter((p) => p.isDefault).length },
-            { label: t('Persona Overrides'), value: profiles.reduce((n, p) => n + (p.personaOverrides?.length || 0), 0) },
+            { label: t('Employee Overrides'), value: profiles.reduce((n, p) => n + (p.employeeOverrides?.length || 0), 0) },
           ]} />
           <Button label={t('Project Profile')} icon="add" onPress={() => setEditing('new')} style={resourceStyles.create} testID="project-profiles-create" />
           <Button label={t('Resolve for vessel')} variant="secondary" icon="git-branch-outline" onPress={() => setResolving(true)} style={resourceStyles.create} testID="project-profiles-resolve" />
         </>
       )}
       emptyTitle={t('No project profiles match the current filters.')}
-      emptyMessage={canManage ? t('Create a project profile to customize personas, pipeline, and skills for a project.') : t('Ask a tenant administrator to define project profiles.')}
+      emptyMessage={canManage ? t('Create a project profile to customize employees, pipeline, and skills for a project.') : t('Ask a tenant administrator to define project profiles.')}
       renderItem={(p) => {
         const editable = canEditProfile(viewer, p);
         return (
           <ResourceRow
             testID={`project-row-${p.id}`}
             title={p.name}
-            subtitle={`${t(p.scope)}${p.isDefault ? ` \u2022 ${t('Default')}` : ''} \u2022 ${p.personaOverrides?.length || 0} ${t('personas')} \u2022 ${p.skills?.length || 0} ${t('skills')}`}
+            subtitle={`${t(p.scope)}${p.isDefault ? ` \u2022 ${t('Default')}` : ''} \u2022 ${p.employeeOverrides?.length || 0} ${t('employees')} \u2022 ${p.skills?.length || 0} ${t('skills')}`}
             badge={{ label: p.active ? t('Active') : t('Inactive'), tone: p.active ? 'success' : 'cancelled' }}
             meta={`${scopeBadge(t, p.ownershipScope).label} \u2022 ${formatRelativeTime(p.lastUpdateUtc)}`}
             selected={selection.selected === p.id}
@@ -136,7 +136,7 @@ export function ProjectProfilesTab() {
         onClose={() => setEditing(null)}
         onSubmit={async (v) => {
           if (existing) {
-            const updated = await updateProjectProfile(existing.id, projectPayload(viewer, v, existing.personaOverrides || [], existing.ownershipScope));
+            const updated = await updateProjectProfile(existing.id, projectPayload(viewer, v, existing.employeeOverrides || [], existing.ownershipScope));
             pushToast('success', t('Project profile "{{name}}" saved.', { name: updated.name }));
           } else {
             const created = await createProjectProfile(projectPayload(viewer, v, [], null));

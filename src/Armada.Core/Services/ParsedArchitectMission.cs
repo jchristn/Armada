@@ -32,11 +32,6 @@ namespace Armada.Core.Services
         public string Description { get; set; } = "";
 
         /// <summary>
-        /// Optional dependency reference emitted by the architect (legacy marker format: a "Depends on:" line).
-        /// </summary>
-        public string? DependsOnReference { get; set; } = null;
-
-        /// <summary>
         /// 1-based index of an earlier parsed mission this one depends on (structured armada-plan format).
         /// </summary>
         public int? DependsOnIndex { get; set; } = null;

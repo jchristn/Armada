@@ -5,7 +5,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Options a Full Evaluate passes to a battery run: a persona filter, its own token budget, a cancellation token and
+    /// Options a Full Evaluate passes to a battery run: an employee filter, its own token budget, a cancellation token and
     /// whether the caller already holds the evaluation concurrency slot for the inference host. The service writes the
     /// tokens spent and why it stopped early back into the instance.
     /// </summary>
@@ -14,9 +14,9 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Personas to run, or null for every task of the packs. Tasks of other personas are not dispatched.
+        /// Employees to run, or null for every task of the packs. Tasks of other employees are not dispatched.
         /// </summary>
-        public List<string>? Personas { get; set; } = null;
+        public List<string>? Employees { get; set; } = null;
 
         /// <summary>
         /// Pipeline to run each task under, or null for the built-in ModelEvaluation pipeline with one captain. With a
@@ -27,7 +27,7 @@ namespace Armada.Core.Services
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
-        /// Per-persona captains for <see cref="Pipeline"/> (for example Architect to an Opus captain, Worker to a Qwen
+        /// Per-employee captains for <see cref="Pipeline"/> (for example Architect to an Opus captain, Worker to a Qwen
         /// captain, Judge to a GPT captain). Required when <see cref="Pipeline"/> is set; each entry is strict.
         /// </summary>
         public List<CaptainAssignmentOverride>? CaptainOverrides { get; set; } = null;

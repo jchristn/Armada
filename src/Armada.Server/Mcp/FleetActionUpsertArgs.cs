@@ -1,5 +1,7 @@
 namespace Armada.Server.Mcp
 {
+    using Armada.Core.Enums;
+
     /// <summary>
     /// MCP tool arguments for creating or updating a fleet action.
     /// </summary>
@@ -59,9 +61,14 @@ namespace Armada.Server.Mcp
         public string? PipelineId { get; set; }
 
         /// <summary>
-        /// Optional persona name (Mission kind).
+        /// Optional employee name (Mission kind).
         /// </summary>
-        public string? Persona { get; set; }
+        public string? Employee { get; set; }
+
+        /// <summary>
+        /// Duty the work has. Null is the first duty of the employee named. With no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Per-target timeout in seconds (5 to 7200).

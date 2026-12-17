@@ -1,9 +1,10 @@
+import { nextToken, pageOf } from '../../test/asPage';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import VesselCleanupModal from './VesselCleanupModal';
-import { getVesselCleanupInventory, listVesselCleanupResources, runVesselCleanup, type VesselCleanupInventory, type VesselCleanupResource } from '../../api/client';
+import { getVesselCleanupInventory, listVesselCleanupResources, runVesselCleanup, type VesselCleanupInventory, type VesselCleanupResource } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getVesselCleanupInventory: vi.fn(),
   listVesselCleanupResources: vi.fn(),
   runVesselCleanup: vi.fn(),
@@ -50,11 +51,11 @@ function inventory(resources: VesselCleanupResource[]): VesselCleanupInventory {
 /** Serve the resources through the paged enumeration, filtered by status, exactly like the server. */
 function serve(resources: VesselCleanupResource[]) {
   vi.mocked(listVesselCleanupResources).mockImplementation(async (_id, params) => {
-    const pageNumber = params?.pageNumber ?? 1;
-    const pageSize = params?.pageSize ?? 10;
+    const pageNumber = pageOf(params);
+    const pageSize = params?.maxResults ?? 10;
     const rows = resources.filter(r => !params?.status || r.disposition === params.status);
     return {
-      pageNumber, pageSize, totalRecords: rows.length, totalPages: Math.ceil(rows.length / pageSize),
+      totalRecords: rows.length, continuationToken: nextToken(pageNumber, Math.ceil(rows.length / pageSize)),
       objects: rows.slice((pageNumber - 1) * pageSize, pageNumber * pageSize),
     } as never;
   });
@@ -216,7 +217,7 @@ describe('VesselCleanupModal', () => {
     expect(within(safe).getByRole('heading', { name: 'Safe to clean up (60)' })).toBeInTheDocument();
     expect(within(safe).queryByText('dck_s59')).toBeNull();
     await act(async () => { fireEvent.click(within(safe).getByRole('button', { name: 'Load more' })); });
-    expect(listVesselCleanupResources).toHaveBeenCalledWith('vsl_1', { pageNumber: 2, pageSize: 50, status: 'Safe' });
+    expect(listVesselCleanupResources).toHaveBeenCalledWith('vsl_1', { maxResults: 50, continuationToken: 'page_2', status: 'Safe' });
     expect(within(safe).getByText('dck_s59')).toBeInTheDocument();
     expect(within(safe).queryByRole('button', { name: 'Load more' })).toBeNull();
   });
@@ -227,8 +228,8 @@ describe('VesselCleanupModal', () => {
     vi.mocked(runVesselCleanup).mockResolvedValue({ results: [], deleted: 1500, skipped: 0, failed: 0, inventory: inventory([]) });
     await renderModal();
     await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Select all safe resources' })); });
-    expect(listVesselCleanupResources).toHaveBeenCalledWith('vsl_1', { pageNumber: 1, pageSize: 1000, status: 'Safe' });
-    expect(listVesselCleanupResources).toHaveBeenCalledWith('vsl_1', { pageNumber: 2, pageSize: 1000, status: 'Safe' });
+    expect(listVesselCleanupResources).toHaveBeenCalledWith('vsl_1', { maxResults: 1000, status: 'Safe' });
+    expect(listVesselCleanupResources).toHaveBeenCalledWith('vsl_1', { maxResults: 1000, continuationToken: 'page_2', status: 'Safe' });
     fireEvent.click(screen.getByRole('button', { name: 'Clean up selected (1500)' }));
     await act(async () => { fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Clean up' })); });
     expect(vi.mocked(runVesselCleanup).mock.calls[0][1]).toHaveLength(1500);

@@ -35,7 +35,7 @@ namespace Armada.Core.Services
         public string? UsageSelectionLocalHostId { get; set; }
 
         /// <summary>
-        /// Observed stage speed per captain and persona (R17-5.17), the instance routing reads; its reports are cached for
+        /// Observed stage speed per captain and employee (R17-5.17), the instance routing reads; its reports are cached for
         /// <see cref="StageSpeedService.CacheSeconds"/> seconds.
         /// </summary>
         public StageSpeedService StageSpeeds => _Context.StageSpeeds;
@@ -211,7 +211,7 @@ namespace Armada.Core.Services
         private readonly MissionFlagSet _LeftoverCommitted = new MissionFlagSet();
 
         /// <summary>
-        /// Note placed in the description when the persona template carries the prior stage's evidence.
+        /// Note placed in the description when the employee template carries the prior stage's evidence.
         /// </summary>
         internal const string HandoffInRoleNote = "The prior stage's handoff artifact is rendered in the role instructions above (prior stage evidence and diff).";
 
@@ -288,7 +288,7 @@ namespace Armada.Core.Services
             _Context.MissionAdmissionPipeline = new MissionAdmissionPipeline(this, _Context);
             _Context.MissionCaptainRouter = new MissionCaptainRouter(this, _Context);
             _Context.MissionDispatchPass = new MissionDispatchPass(this, _Context);
-            _Context.MissionEscalationService = new MissionEscalationService(this, _Context);
+            _Context.MissionTierUpService = new MissionTierUpService(this, _Context);
             _Context.MissionFailureCapture = new MissionFailureCapture(this, _Context);
             _Context.MissionHandoffService = new MissionHandoffService(this, _Context);
             _Context.MissionHierarchyService = new MissionHierarchyService(this, _Context);
@@ -304,7 +304,7 @@ namespace Armada.Core.Services
             _Context.ArchitectSizingService = new ArchitectSizingService(_Context);
             _Context.PromptSizeRecorder = new PromptSizeRecorder(_Context.Database, _Context.Logging);
             _Context.OutputRepairService = new OutputRepairService(this, _Context);
-            _Context.PersonaPriorityPreviewService = new PersonaPriorityPreviewService(_Context);
+            _Context.EmployeePriorityPreviewService = new EmployeePriorityPreviewService(_Context);
             _Context.StageCheckRunner = new StageCheckRunner(this, _Context);
             _Context.StageCompletionHandler = new StageCompletionHandler(this, _Context);
             _Context.WorkerEnvelopeService = new WorkerEnvelopeService(this, _Context);
@@ -331,20 +331,19 @@ namespace Armada.Core.Services
 
         /// <summary>Read-only current-state selection preview using shared readiness, eligibility and routing rules.</summary>
         /// <param name="mission">An already-authorized mission; its tenant/user scope bounds candidate evidence.</param>
-        /// <param name="pageNumber">One-based comparison page.</param>
-        /// <param name="pageSize">Comparison rows, 1..1000.</param>
+        /// <param name="page">Comparison page, or null for the first 25.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Authorized candidate explanations without account keys or writes.</returns>
-        public Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
-            => _Context.MissionUsageSelector.PreviewCaptainSelectionAsync(mission, pageNumber, pageSize, token);
+        public Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, PagedQuery? page = null, CancellationToken token = default)
+            => _Context.MissionUsageSelector.PreviewCaptainSelectionAsync(mission, page, token);
 
         /// <inheritdoc />
         public Task<CaptainSelectionPreview> PreviewCaptainTargetAsync(CaptainTargetPreviewRequest request, CancellationToken token = default)
             => _Context.MissionUsageSelector.PreviewCaptainTargetAsync(request, token);
 
         /// <inheritdoc />
-        public Task<PersonaPriorityPreview> PreviewPersonaPrioritiesAsync(PersonaPriorityPreviewRequest request, CancellationToken token = default)
-            => _Context.PersonaPriorityPreviewService.PreviewAsync(request, token);
+        public Task<EmployeePriorityPreview> PreviewEmployeePrioritiesAsync(EmployeePriorityPreviewRequest request, Employee? employee, string? userId, CancellationToken token = default)
+            => _Context.EmployeePriorityPreviewService.PreviewAsync(request, employee, userId, token);
 
         /// <inheritdoc />
         public Task<AutoLandDecision?> EvaluateAutoLandAsync(string missionId, CancellationToken token = default)
@@ -424,16 +423,16 @@ namespace Armada.Core.Services
             => MissionScopeGuard.FindOutOfScopeFiles(changedFiles, allowedFiles);
 
         /// <inheritdoc />
-        public Task<EscalationChoice?> ChooseEscalationAsync(Mission mission, string? failedCaptainId, CancellationToken token = default)
-            => _Context.MissionEscalationService.ChooseEscalationAsync(mission, failedCaptainId, token);
+        public Task<TierUpChoice?> ChooseTierUpAsync(Mission mission, string? failedCaptainId, CancellationToken token = default)
+            => _Context.MissionTierUpService.ChooseTierUpAsync(mission, failedCaptainId, token);
 
         /// <inheritdoc />
         public Task<StageRerouteOptions> EvaluateRerouteAsync(Mission mission, string slowCaptainId, CancellationToken token = default)
             => _Context.MissionCaptainRouter.EvaluateRerouteAsync(mission, slowCaptainId, token);
 
         /// <inheritdoc />
-        public Task<bool> ApplyEscalationAsync(Mission mission, Captain failedCaptain, EscalationChoice choice, EscalationMemory memory, CancellationToken token = default)
-            => _Context.MissionEscalationService.ApplyEscalationAsync(mission, failedCaptain, choice, memory, token);
+        public Task<bool> ApplyTierUpAsync(Mission mission, Captain failedCaptain, TierUpChoice choice, TierUpMemory memory, CancellationToken token = default)
+            => _Context.MissionTierUpService.ApplyTierUpAsync(mission, failedCaptain, choice, memory, token);
 
         internal Task<List<string>> RestoreDescendantsCancelledForParentAsync(Mission parent, CancellationToken token)
             => _Context.MissionHierarchyService.RestoreDescendantsCancelledForParentAsync(parent, token);
@@ -480,15 +479,15 @@ namespace Armada.Core.Services
             => _Context.MissionInstructionWriter.GenerateClaudeMdAsync(worktreePath, mission, vessel, captain, token);
 
         /// <summary>
-        /// Deliver the prior stage's handoff once (RS-6.11). The persona template's declared slots decide where it goes:
+        /// Deliver the prior stage's handoff once (RS-6.11). The employee template's declared slots decide where it goes:
         /// a template that declares <c>{PreviousStageOutput}</c> (or <c>{Diff}</c>) receives that part, and the
         /// description's prior-stage placeholder receives the rest, or a note that the evidence is in the role
         /// instructions. A rework description gets its findings and the rest of the handoff. When neither the template nor
         /// the description has a slot for the evidence (an operator-edited template and an older description), the
         /// handoff is returned for the composer to append after the mission section; otherwise null.
         /// </summary>
-        internal static string? DeliverHandoff(Dictionary<string, string> templateParams, HandoffRendering? handoff, string? personaTemplateContent)
-            => MissionInstructionWriter.DeliverHandoff(templateParams, handoff, personaTemplateContent);
+        internal static string? DeliverHandoff(Dictionary<string, string> templateParams, HandoffRendering? handoff, string? employeeTemplateContent)
+            => MissionInstructionWriter.DeliverHandoff(templateParams, handoff, employeeTemplateContent);
 
         /// <summary>
         /// Builds the papercut directive. A captain that meets broken friction -- a stale doc, a dead
@@ -557,18 +556,18 @@ namespace Armada.Core.Services
             => WorkerEnvelopeService.EffectiveWorkerEnvelope(mission, vessel);
 
         /// <summary>
-        /// Append the Worker envelope section to an Architect or Judge persona prompt whose template has no
+        /// Append the Worker envelope section to an Architect or Judge employee prompt whose template has no
         /// <c>{WorkerEnvelope}</c> placeholder (an operator-customized template from before Phase 6.1) while an envelope
         /// applies, and warn once per template. The stored template is not changed.
         /// </summary>
-        /// <param name="personaPrompt">Rendered persona prompt.</param>
+        /// <param name="employeePrompt">Rendered employee prompt.</param>
         /// <param name="mission">Mission.</param>
-        /// <param name="templateName">Name of the persona template that was rendered, for the warning.</param>
+        /// <param name="templateName">Name of the employee template that was rendered, for the warning.</param>
         /// <param name="templateParams">Template parameters (the rendered <c>WorkerEnvelope</c> value).</param>
-        /// <returns>The persona prompt, with the envelope section when it was missing.</returns>
+        /// <returns>The employee prompt, with the envelope section when it was missing.</returns>
         /// <exception cref="ArgumentNullException">The mission or parameters are null.</exception>
-        public string EnsureWorkerEnvelopeSection(string personaPrompt, Mission mission, string templateName, Dictionary<string, string> templateParams)
-            => _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(personaPrompt, mission, templateName, templateParams);
+        public string EnsureWorkerEnvelopeSection(string employeePrompt, Mission mission, string templateName, Dictionary<string, string> templateParams)
+            => _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(employeePrompt, mission, templateName, templateParams);
 
         /// <summary>
         /// Why an idle captain may not take a mission, or null when it may. Uses the same rules as the assignment
@@ -585,7 +584,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Add what each of the mission's tenant's captains is doing to a blocker (the first
         /// <see cref="MissionAssignmentBlocker.MaxListed"/> by name; the full count goes in CaptainCount). Idle captains
-        /// also say whether they may take the mission, for example "idle (not assigned: persona not allowed)".
+        /// also say whether they may take the mission, for example "idle (not assigned: employee not allowed)".
         /// </summary>
         /// <param name="blocker">Blocker to add captain statuses to.</param>
         /// <param name="captains">Captains to describe.</param>
@@ -594,24 +593,6 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">The blocker, captains or mission is null.</exception>
         internal Task DescribeCaptainsAsync(MissionAssignmentBlocker blocker, List<Captain> captains, Mission mission, CancellationToken token = default)
             => _Context.MissionCaptainRouter.DescribeCaptainsAsync(blocker, captains, mission, token);
-
-        /// <summary>
-        /// Deserialize a voyage's captain-override JSON into a list. Returns an empty list for null, empty, or
-        /// malformed input rather than throwing.
-        /// </summary>
-        /// <param name="json">Serialized override array, or null.</param>
-        /// <returns>The parsed overrides, or an empty list.</returns>
-        public static List<CaptainAssignmentOverride> DeserializeCaptainOverrides(string? json)
-            => MissionCaptainRouter.DeserializeCaptainOverrides(json);
-
-        /// <summary>
-        /// Serialize a list of captain overrides for voyage persistence. Returns null when the list is null or
-        /// empty so the column stays null rather than storing "[]".
-        /// </summary>
-        /// <param name="overrides">The overrides to serialize, or null.</param>
-        /// <returns>The serialized JSON array, or null.</returns>
-        public static string? SerializeCaptainOverrides(List<CaptainAssignmentOverride>? overrides)
-            => MissionCaptainRouter.SerializeCaptainOverrides(overrides);
 
         /// <inheritdoc />
         public Task<MissionAssignmentBlocker?> GetAssignmentBlockerAsync(Mission mission, CancellationToken token = default)

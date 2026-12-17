@@ -161,8 +161,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Landing mode for this vessel. Determines how completed mission work is integrated.
-        /// Null means use the voyage or global setting. When set, this takes precedence over
-        /// the legacy boolean flags (AutoPush, AutoCreatePullRequests, AutoMergePullRequests).
+        /// Null means use the voyage or global setting.
         /// </summary>
         public LandingModeEnum? LandingMode { get; set; } = null;
 

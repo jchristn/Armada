@@ -382,7 +382,7 @@ namespace Test.Shared.Suites.Services
             Mission mission = new Mission(title, "explain me");
             mission.VesselId = h.Vessel.Id;
             mission.VoyageId = h.Voyage.Id;
-            mission.Persona = "Worker";
+            mission.EmployeeName = "Worker";
             mission.Status = status;
             configure?.Invoke(mission);
             return await h.Db.Missions.CreateAsync(mission).ConfigureAwait(false);

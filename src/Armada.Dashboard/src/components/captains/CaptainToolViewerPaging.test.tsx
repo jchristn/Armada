@@ -1,10 +1,11 @@
+import { pageOf } from '../../test/asPage';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CaptainToolViewer from './CaptainToolViewer';
-import { getCaptainTools } from '../../api/client';
-import type { CaptainToolAccessResult, CaptainToolSummary } from '../../types/models';
+import { getCaptainTools } from '@armada/client';
+import type { CaptainToolAccessResult, CaptainToolSummary } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({ getCaptainTools: vi.fn() }));
+vi.mock('@armada/client', () => ({ getCaptainTools: vi.fn() }));
 import { translateTemplate } from '../../i18n/runtime';
 
 // Stable across renders (components keep `t` in effect dependencies).
@@ -25,7 +26,7 @@ function result(objects: CaptainToolSummary[], pageNumber: number, totalRecords:
     captainId: 'cpt_1', captainName: 'cap', runtime: 'ClaudeCode', toolsAccessible: true, availabilityVerified: true, availabilitySource: 'probe',
     summary: 'ok', endpointName: null, toolsEnabled: null, effectiveToolCount: totalRecords, armadaToolCount: 0, configuredServerCount: 1, reachableServerCount: 1,
     servers: [], toolCount: totalRecords, mcpToolCount: totalRecords, runtimeBuiltInToolCount: 0, snapshotUtc: '2026-01-01T00:00:00Z',
-    tools: { success: true, pageNumber, pageSize, totalPages: Math.ceil(totalRecords / pageSize), totalRecords, totalMs: 0, objects },
+    tools: { success: true, totalRecords, totalMs: 0, objects },
   } as CaptainToolAccessResult;
 }
 
@@ -38,20 +39,20 @@ describe('CaptainToolViewer tool paging', () => {
   it('reads each tool section a page at a time with the true total, and pages on Next without refreshing', async () => {
     vi.mocked(getCaptainTools).mockImplementation(async (_id, query) => {
       if (query?.sourceKind === 'RuntimeBuiltIn') return result([], 1, 0);
-      const page = query?.pageNumber ?? 1;
+      const page = pageOf(query);
       return result([tool(`mcp_tool_page_${page}`, 'McpServer')], page, 60);
     });
     const summary = result([], 1, 60, 1);
     render(<CaptainToolViewer open captainName="cap" captainId="cpt_1" loading={false} error="" data={summary} onClose={() => undefined} />);
 
     expect(await screen.findByText('mcp_tool_page_1')).toBeInTheDocument();
-    expect(getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'McpServer', pageNumber: 1, pageSize: 25 });
-    expect(getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'RuntimeBuiltIn', pageNumber: 1, pageSize: 25 });
+    expect(getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'McpServer', maxResults: 25 });
+    expect(getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'RuntimeBuiltIn', maxResults: 25 });
     expect(screen.getByText(/60 records/)).toBeInTheDocument();
 
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /Next/ })[0]); });
     await waitFor(() => expect(screen.getByText('mcp_tool_page_2')).toBeInTheDocument());
-    expect(getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'McpServer', pageNumber: 2, pageSize: 25 });
+    expect(getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'McpServer', maxResults: 25, skip: 25 });
     for (const call of vi.mocked(getCaptainTools).mock.calls) expect(call[1]?.refresh).toBeFalsy();
   });
 

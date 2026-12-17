@@ -4,7 +4,7 @@ import LoginStatusBadge from './LoginStatusBadge';
 import LoginUsageBars from './LoginUsageBars';
 import LoginIdentity from './LoginIdentity';
 import { loginUsageHeadline } from '../../lib/runtimeLogins';
-import type { UsageSnapshotView } from '../../types/models';
+import type { UsageSnapshotView } from '@armada/client/types/models';
 
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');

@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// The first user of a tenant created by POST /api/v1/tenants with Owner (1.8.0). The owner is a tenant admin.
+    /// The first user of a tenant created by POST /api/v1/tenants with Owner (2.0.0). The owner is a tenant admin.
     /// </summary>
     public class TenantOwnerRequest
     {

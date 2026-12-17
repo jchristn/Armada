@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import type { VesselCommitActivity } from '@dashboard/types/models';
+import type { VesselCommitActivity } from '@armada/client/types/models';
 import { buildMonthLabels, buildWeeks, formatIsoDay, heatLevel, HEAT_LEVELS } from '@dashboard/lib/vesselHistory';
 import { AppText } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';

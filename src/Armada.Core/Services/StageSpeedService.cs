@@ -7,13 +7,14 @@ namespace Armada.Core.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Settings;
 
     /// <summary>
-    /// Observed stage duration per captain and persona (R17-5.17): p50 and p95 (nearest rank) over each captain's most
-    /// recent completed stages of a persona (<see cref="ArmadaSettings.StageDurationObservationWindow"/>, default 50), the
-    /// fleet median per persona, and which captains are slow. Routing uses it as a tie-break and for the Fastest strategy
+    /// Observed stage duration per captain and employee (R17-5.17): p50 and p95 (nearest rank) over each captain's most
+    /// recent completed stages of an employee (<see cref="ArmadaSettings.StageDurationObservationWindow"/>, default 50), the
+    /// fleet median per employee, and which captains are slow. Routing uses it as a tie-break and for the Fastest strategy
     /// (R17-5.18); the captain surfaces show it (R17-5.20). Read only. Results are cached per tenant for
     /// <see cref="CacheSeconds"/> seconds. Thread safe.
     /// </summary>
@@ -21,10 +22,10 @@ namespace Armada.Core.Services
     {
         #region Public-Members
 
-        /// <summary>Completed stages of a persona a captain needs before routing compares its speed (3).</summary>
+        /// <summary>Completed stages of an employee a captain needs before routing compares its speed (3).</summary>
         public const int MinimumSamples = 3;
 
-        /// <summary>A captain is slow for a persona when its p50 is more than this many times the fleet median (5).</summary>
+        /// <summary>A captain is slow for an employee when its p50 is more than this many times the fleet median (5).</summary>
         public const int SlowFactor = 5;
 
         /// <summary>Seconds a computed report is reused (60).</summary>
@@ -78,7 +79,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// One captain's observed speed, per persona; empty when it has no completed stages.
+        /// One captain's observed speed, per employee; empty when it has no completed stages.
         /// </summary>
         /// <param name="tenantId">The captain's tenant, or null.</param>
         /// <param name="captainId">Captain identifier.</param>
@@ -94,6 +95,54 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The report narrowed to one employee, one duty, or both. The medians and slow flags stay those of the whole report.
+        /// </summary>
+        /// <param name="tenantId">Tenant, or null for every tenant.</param>
+        /// <param name="employee">Employee id or name, or null.</param>
+        /// <param name="duty">Duty, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The report. Captains with no such stages are left out.</returns>
+        public async Task<StageSpeedReport> ReadAsync(string? tenantId, string? employee, DutyEnum? duty, CancellationToken token = default)
+        {
+            StageSpeedReport report = await ReadAsync(tenantId, token).ConfigureAwait(false);
+            if (String.IsNullOrWhiteSpace(employee) && !duty.HasValue) return report;
+            Employee? definition = String.IsNullOrWhiteSpace(employee) || tenantId == null ? null : await EmployeeScopeLookup.ReadAsync(_Database, tenantId, employee.Trim(), null, token).ConfigureAwait(false);
+            EmployeeSelector selector = new EmployeeSelector(employee, duty, definition);
+            return new StageSpeedReport
+            {
+                Window = report.Window,
+                MinimumSamples = report.MinimumSamples,
+                SlowFactor = report.SlowFactor,
+                ComputedUtc = report.ComputedUtc,
+                Captains = report.Captains.Select(c => Narrow(c, selector)).Where(c => c.Employees.Count > 0).ToList()
+            };
+        }
+
+        /// <summary>
+        /// One captain's observed speed for one employee, one duty, or both.
+        /// </summary>
+        /// <param name="tenantId">The captain's tenant, or null.</param>
+        /// <param name="captainId">Captain identifier.</param>
+        /// <param name="employee">Employee id or name, or null.</param>
+        /// <param name="duty">Duty, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The captain's speed.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when captainId is null or empty.</exception>
+        public async Task<CaptainStageSpeed> ReadCaptainAsync(string? tenantId, string captainId, string? employee, DutyEnum? duty, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(captainId)) throw new ArgumentNullException(nameof(captainId));
+            StageSpeedReport report = await ReadAsync(tenantId, employee, duty, token).ConfigureAwait(false);
+            return report.Captains.FirstOrDefault(c => String.Equals(c.CaptainId, captainId, StringComparison.Ordinal))
+                ?? new CaptainStageSpeed { CaptainId = captainId, Window = report.Window, ComputedUtc = report.ComputedUtc };
+        }
+
+        private static CaptainStageSpeed Narrow(CaptainStageSpeed captain, EmployeeSelector selector)
+        {
+            List<StageDurationObservation> employees = captain.Employees.Where(o => selector.Matches(o.EmployeeId, o.EmployeeName, o.Duty)).ToList();
+            return new CaptainStageSpeed { CaptainId = captain.CaptainId, Window = captain.Window, Employees = employees, Slow = employees.Any(o => o.Slow), ComputedUtc = captain.ComputedUtc };
+        }
+
+        /// <summary>
         /// Drop every cached report (tests).
         /// </summary>
         public void Invalidate()
@@ -102,9 +151,9 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Compute a report from samples. Personas are compared without case.
+        /// Compute a report from samples. Employees are compared without case.
         /// </summary>
-        /// <param name="samples">Completed stage durations, at most the window per captain and persona.</param>
+        /// <param name="samples">Completed stage durations, at most the window per captain and employee.</param>
         /// <param name="window">The window size.</param>
         /// <param name="nowUtc">Computation time.</param>
         /// <returns>The report.</returns>
@@ -114,15 +163,17 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(samples);
             StageSpeedReport report = new StageSpeedReport { Window = window, MinimumSamples = MinimumSamples, SlowFactor = SlowFactor, ComputedUtc = nowUtc };
             List<StageDurationObservation> observations = new List<StageDurationObservation>();
-            foreach (IGrouping<string, StageDurationSample> group in samples.Where(s => s != null && !String.IsNullOrEmpty(s.CaptainId) && !String.IsNullOrEmpty(s.Persona))
-                .GroupBy(s => s.CaptainId + "\n" + s.Persona.ToLowerInvariant(), StringComparer.Ordinal))
+            foreach (IGrouping<string, StageDurationSample> group in samples.Where(s => s != null && !String.IsNullOrEmpty(s.CaptainId) && !String.IsNullOrEmpty(s.EmployeeName))
+                .GroupBy(s => s.CaptainId + "\n" + s.EmployeeName.ToLowerInvariant(), StringComparer.Ordinal))
             {
                 List<long> sorted = group.Select(s => s.DurationMs).OrderBy(d => d).ToList();
                 StageDurationSample first = group.First();
                 observations.Add(new StageDurationObservation
                 {
                     CaptainId = first.CaptainId,
-                    Persona = first.Persona,
+                    EmployeeName = first.EmployeeName,
+                    EmployeeId = first.EmployeeId,
+                    Duty = first.Duty ?? DutyResolver.OfName(first.EmployeeName),
                     Samples = sorted.Count,
                     P50Ms = NearestRank(sorted, 50),
                     P95Ms = NearestRank(sorted, 95),
@@ -130,12 +181,12 @@ namespace Armada.Core.Services
                 });
             }
 
-            foreach (IGrouping<string, StageDurationObservation> persona in observations.GroupBy(o => o.Persona, StringComparer.OrdinalIgnoreCase))
+            foreach (IGrouping<string, StageDurationObservation> employee in observations.GroupBy(o => o.EmployeeName, StringComparer.OrdinalIgnoreCase))
             {
-                List<long> p50s = persona.Where(o => o.Ranked && o.P50Ms.HasValue).Select(o => o.P50Ms!.Value).OrderBy(p => p).ToList();
+                List<long> p50s = employee.Where(o => o.Ranked && o.P50Ms.HasValue).Select(o => o.P50Ms!.Value).OrderBy(p => p).ToList();
                 if (p50s.Count < 2) continue;
                 long median = NearestRank(p50s, 50);
-                foreach (StageDurationObservation observation in persona)
+                foreach (StageDurationObservation observation in employee)
                 {
                     observation.FleetMedianMs = median;
                     observation.Slow = observation.Ranked && observation.P50Ms.HasValue && observation.P50Ms.Value > (long)SlowFactor * median;
@@ -149,7 +200,7 @@ namespace Armada.Core.Services
                 {
                     CaptainId = captain.Key,
                     Window = window,
-                    Personas = captain.OrderBy(o => o.Persona, StringComparer.OrdinalIgnoreCase).Take(CollectionLimits.MaxConfigItems).ToList(),
+                    Employees = captain.OrderBy(o => o.EmployeeName, StringComparer.OrdinalIgnoreCase).Take(CollectionLimits.MaxConfigItems).ToList(),
                     Slow = captain.Any(o => o.Slow),
                     ComputedUtc = nowUtc
                 });
@@ -159,21 +210,21 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The ranked p50 of each captain for a persona: only captains with at least <see cref="MinimumSamples"/> completed
+        /// The ranked p50 of each captain for an employee: only captains with at least <see cref="MinimumSamples"/> completed
         /// stages of it.
         /// </summary>
         /// <param name="report">The report.</param>
-        /// <param name="persona">Persona.</param>
+        /// <param name="employee">Employee.</param>
         /// <returns>p50 in milliseconds by captain identifier.</returns>
         /// <exception cref="ArgumentNullException">Thrown when report is null.</exception>
-        public static Dictionary<string, long> RankedP50(StageSpeedReport report, string? persona)
+        public static Dictionary<string, long> RankedP50(StageSpeedReport report, string? employee)
         {
             ArgumentNullException.ThrowIfNull(report);
             Dictionary<string, long> result = new Dictionary<string, long>(StringComparer.Ordinal);
-            if (String.IsNullOrEmpty(persona)) return result;
+            if (String.IsNullOrEmpty(employee)) return result;
             foreach (CaptainStageSpeed captain in report.Captains)
             {
-                StageDurationObservation? observation = captain.Personas.FirstOrDefault(o => String.Equals(o.Persona, persona, StringComparison.OrdinalIgnoreCase));
+                StageDurationObservation? observation = captain.Employees.FirstOrDefault(o => String.Equals(o.EmployeeName, employee, StringComparison.OrdinalIgnoreCase));
                 if (observation != null && observation.Ranked && observation.P50Ms.HasValue) result[captain.CaptainId] = observation.P50Ms.Value;
             }
 

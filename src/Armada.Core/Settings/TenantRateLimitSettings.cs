@@ -3,7 +3,7 @@ namespace Armada.Core.Settings
     using System;
 
     /// <summary>
-    /// Per-tenant request budget on a hosted Admiral (1.8.0). Applied only when <c>HostedMode</c> is on: each tenant's
+    /// Per-tenant request budget on a hosted Admiral (2.0.0). Applied only when <c>HostedMode</c> is on: each tenant's
     /// authenticated REST and MCP requests count against one budget per minute, and a request over it gets 429 with
     /// Retry-After. Global admins are not limited.
     /// </summary>

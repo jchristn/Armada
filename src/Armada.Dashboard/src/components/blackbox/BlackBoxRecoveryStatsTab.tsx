@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getBlackBoxRecoveryStats } from '../../api/client';
-import type { BlackBoxRecoveryStat } from '../../types/blackbox';
-import type { EnumerationResult, Vessel } from '../../types/models';
+import { getBlackBoxRecoveryStats } from '@armada/client';
+import { pageAt } from '@armada/client/paging';
+import type { BlackBoxRecoveryStat } from '@armada/client/types/blackbox';
+import type { EnumerationResult, Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -26,7 +27,7 @@ export default function BlackBoxRecoveryStatsTab({ vessels }: { vessels: Vessel[
   const [ruleId, setRuleId] = useState('');
   const paged = usePagedInsight<BlackBoxRecoveryStat, EnumerationResult<BlackBoxRecoveryStat>>(
     `${vesselId}|${ruleId}`,
-    (pageNumber, pageSize) => getBlackBoxRecoveryStats({ vesselId: vesselId || undefined, ruleId: ruleId || undefined, pageNumber, pageSize }),
+    (pageNumber, pageSize) => getBlackBoxRecoveryStats({ vesselId: vesselId || undefined, ruleId: ruleId || undefined, ...pageAt(pageNumber, pageSize) }),
     25,
   );
 
@@ -58,7 +59,7 @@ export default function BlackBoxRecoveryStatsTab({ vessels }: { vessels: Vessel[
     <div data-testid="blackbox-recovery-stats">
       <p className="text-dim" style={{ margin: '0 0 0.5rem', fontSize: '0.85rem' }}>
         {t('Every confirmed recovery run is followed until the mission\'s next terminal status. Paths with a higher success rate rank first among equally strong ones.')}
-        {' '}<Link to="/runbooks" title={t('Add a line "blackbox: <path id>" to a runbook\'s description to have that path start the runbook.')}>{t('Link a runbook to a path')}</Link>
+        {' '}<Link to="/delivery?tab=runbooks" title={t('Add a line "blackbox: <path id>" to a runbook\'s description to have that path start the runbook.')}>{t('Link a runbook to a path')}</Link>
       </p>
       <div className="blackbox-filters">
         <label>{t('Vessel')}

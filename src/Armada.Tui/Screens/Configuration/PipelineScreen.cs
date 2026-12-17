@@ -17,7 +17,7 @@ namespace Armada.Tui.Screens.Configuration
     /// Pipeline detail (dashboard <c>PipelineDetail.tsx</c>, route <c>/pipelines/:name</c>): actions Run (the Run
     /// Pipeline modal: vessel, title, objective; Launch Voyage opens the new voyage), View JSON, Edit stages, Duplicate,
     /// and Delete (not for built-in pipelines); panels Overview (ID, name, description, built-in, active, created, last
-    /// updated) and Flow (the stage chain and the stages table: order, persona, optional, review, on deny,
+    /// updated) and Flow (the stage chain and the stages table: order, employee, optional, review, on deny,
     /// description).
     /// </summary>
     public class PipelineScreen : EntityDetailScreen<Pipeline>
@@ -101,13 +101,13 @@ namespace Armada.Tui.Screens.Configuration
             Stages.MultiSelect = false;
             Stages.EmptyText = "No stages defined.";
             Stages.AddColumn(new GridColumn<PipelineStage>("order", "Order", s => s.Order.ToString(CultureInfo.InvariantCulture)) { Width = 6 });
-            Stages.AddColumn(new GridColumn<PipelineStage>("persona", "Persona Name", s => s.PersonaName) { Weight = 2 });
+            Stages.AddColumn(new GridColumn<PipelineStage>("employee", "Employee Name", s => s.EmployeeName) { Weight = 2 });
             Stages.AddColumn(new GridColumn<PipelineStage>("optional", "Optional", s => s.IsOptional ? T("Yes") : T("No")) { Width = 9 });
             Stages.AddColumn(new GridColumn<PipelineStage>("review", "Review", s => s.RequiresReview ? T("Required") : T("None")) { Width = 10, Style = (s, t) => s.RequiresReview ? t.Warning : t.Muted });
             Stages.AddColumn(new GridColumn<PipelineStage>("deny", "On Deny", s => s.RequiresReview ? PipelineForms.DenyLabel(Context, s.ReviewDenyAction) : "-") { Width = 14 });
             Stages.AddColumn(new GridColumn<PipelineStage>("target", "Target", s => CaptainTargetText.Describe(Context.Loc, s.CaptainTarget)) { Weight = 2 });
             Stages.AddColumn(new GridColumn<PipelineStage>("description", "Description", s => EntityUi.Dash(s.Description)) { Weight = 3 });
-            Stages.Activated += (s, stage) => Context.Navigate("/personas/" + Uri.EscapeDataString(stage.PersonaName));
+            Stages.Activated += (s, stage) => Context.Navigate("/employees/" + Uri.EscapeDataString(stage.EmployeeId ?? stage.EmployeeName));
             Flow.Translate = false;
             StackPanel flow = new StackPanel();
             flow.Add(Flow, 2, "Flow");
@@ -147,7 +147,7 @@ namespace Armada.Tui.Screens.Configuration
             Overview.Row("Last Updated", EntityUi.Date(Context, p.LastUpdateUtc));
             List<PipelineStage> ordered = p.Stages.OrderBy(s => s.Order).ToList();
             Flow.Text = ordered.Count == 0 ? T("No stages defined.") : String.Join("  ->  ", ordered.Select((s, i) =>
-                T("Stage") + " " + (i + 1).ToString(CultureInfo.InvariantCulture) + ": " + s.PersonaName
+                T("Stage") + " " + (i + 1).ToString(CultureInfo.InvariantCulture) + ": " + s.EmployeeName
                 + (s.IsOptional ? " [" + T("Optional") + "]" : "")
                 + (s.RequiresReview ? " [" + T("Review") + "]" : "")));
             Stages.SetLocalRows(ordered);

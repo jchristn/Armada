@@ -27,13 +27,13 @@ namespace Armada.Core.Database
 
         /// <inheritdoc />
         public Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes,
-            DateTime waitingSinceBeforeUtc, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+            DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(reasonCodes);
-            Paging(pageNumber, pageSize);
+            page ??= new PagedQuery(25);
+            page.BindTo(tenantId, userId, reasonCodes);
             if (userId != null && tenantId == null) throw new ArgumentException("A user scope requires its tenant.", nameof(userId));
-            EnumerationQuery paging = new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize };
-            if (reasonCodes.Count == 0) return Task.FromResult(EnumerationResult<CaptainSelectionWaitingItem>.Create(paging, new List<CaptainSelectionWaitingItem>(), 0));
+            if (reasonCodes.Count == 0) return Task.FromResult(EnumerationResult<CaptainSelectionWaitingItem>.Create(page, new List<CaptainSelectionWaitingItem>(), 0));
             return _Connector.RunAsync(async connection =>
             {
                 string[] reasons = Enumerable.Range(0, reasonCodes.Count).Select(i => "@reason" + i).ToArray();
@@ -66,8 +66,8 @@ namespace Armada.Core.Database
                     + where + " ORDER BY d.evaluated_utc,d.id" + PageSql(connection) + ";"))
                 {
                     Bind(select);
-                    Add(select, "@skip", (pageNumber - 1) * pageSize);
-                    Add(select, "@take", pageSize);
+                    Add(select, "@skip", page.Offset);
+                    Add(select, "@take", page.Limit);
                     using DbDataReader reader = await select.ExecuteReaderAsync(token).ConfigureAwait(false);
                     while (await reader.ReadAsync(token).ConfigureAwait(false))
                     {
@@ -84,7 +84,7 @@ namespace Armada.Core.Database
                     }
                 }
 
-                return EnumerationResult<CaptainSelectionWaitingItem>.Create(paging, items, total);
+                return EnumerationResult<CaptainSelectionWaitingItem>.Create(page, items, total);
             }, token);
         }
     }

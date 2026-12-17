@@ -12,7 +12,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Routes a mission to a captain: eligibility, persona and tier rules, preferred captains, and routing notes.
+    /// Routes a mission to a captain: eligibility, employee and tier rules, preferred captains, and routing notes.
     /// </summary>
     internal sealed class MissionCaptainRouter
     {
@@ -25,7 +25,7 @@ namespace Armada.Core.Services
         private readonly LoggingModule _Logging;
         private readonly ArmadaSettings _Settings;
 
-        private PersonaOutcomeStatsService? _OutcomeStats = null;
+        private EmployeeOutcomeStatsService? _OutcomeStats = null;
 
         /// <summary>Event recorded when observed stage speed decided which captain took a stage (R17-5.19).</summary>
         internal const string SpeedRankedEventType = "mission.routing_speed";
@@ -56,13 +56,13 @@ namespace Armada.Core.Services
         #region Internal-Methods
 
         /// <summary>
-        /// The persona a mission is routed as: its own, or Worker for a mission dispatched without one (a plain dispatch
-        /// with no pipeline, create_mission, a fleet action), so persona captain priorities and voyage captain
+        /// The employee a mission is routed as: its own, or Worker for a mission dispatched without one (a plain dispatch
+        /// with no pipeline, create_mission, a fleet action), so employee captain priorities and voyage captain
         /// assignments apply to it like any Worker stage.
         /// </summary>
-        internal static string RoutingPersona(Mission mission)
+        internal static string RoutingEmployeeName(Mission mission)
         {
-            return String.IsNullOrWhiteSpace(mission.Persona) ? PersonaCatalog.Worker : mission.Persona!.Trim();
+            return String.IsNullOrWhiteSpace(mission.EmployeeName) ? LegacyPersonaDuties.Worker : mission.EmployeeName!.Trim();
         }
 
         internal async Task<bool> HasStrictCaptainOverrideAsync(Mission mission, CancellationToken token)
@@ -80,7 +80,7 @@ namespace Armada.Core.Services
             if (own != null)
                 return own.Kind == CaptainTargetKindEnum.Captain && own.Strict && !String.IsNullOrEmpty(own.CaptainId)
                     && String.Equals(own.CaptainId, mission.RequestedCaptainId, StringComparison.Ordinal);
-            CaptainAssignmentOverride? chosen = CaptainTargetResolver.ChooseAssignment(overrides, RoutingPersona(mission));
+            CaptainAssignmentOverride? chosen = CaptainTargetResolver.ChooseAssignment(overrides, RoutingEmployeeName(mission), mission.EmployeeId);
             return chosen?.StrictCaptain == true && !String.IsNullOrEmpty(chosen.CaptainId);
         }
 
@@ -106,7 +106,7 @@ namespace Armada.Core.Services
         internal async Task<CaptainEligibilityContext> BuildCaptainEligibilityContextAsync(Mission mission, CancellationToken token)
         {
             CaptainEligibilityContext context = new CaptainEligibilityContext();
-            context.RoutingPersona = RoutingPersona(mission);
+            context.RoutingEmployeeName = RoutingEmployeeName(mission);
             if (!String.IsNullOrEmpty(mission.RequestedCaptainId))
             {
                 Captain? requested = await _Context.MissionDispatchPass.PassCaptainAsync(mission.RequestedCaptainId, token).ConfigureAwait(false);
@@ -120,27 +120,27 @@ namespace Armada.Core.Services
             await AddContextFitAsync(context, mission, visible, token).ConfigureAwait(false);
             await AddOutcomeScoresAsync(context, mission, visible, token).ConfigureAwait(false);
             await AddStageSpeedsAsync(context, mission, token).ConfigureAwait(false);
-            context.EscalatedToRequestedCaptain = !String.IsNullOrEmpty(mission.RequestedCaptainId) && (IntegrationBarrier.IsEscalatedRework(mission)
-                || mission.EscalationCount > 0);
+            context.TieredUpToRequestedCaptain = !String.IsNullOrEmpty(mission.RequestedCaptainId) && (IntegrationBarrier.IsTieredUpRework(mission)
+                || mission.TierUpCount > 0);
             context.UsageFallbackAuthorized = _Settings.EffectiveUsageSelection.Mode == UsageSelectionModeEnum.Enforce && mission.UsageRecovery?.AllowFallback == true;
             context.UsageFallbackRequired = _Settings.EffectiveUsageSelection.Mode == UsageSelectionModeEnum.Enforce
                 && !String.IsNullOrEmpty(mission.RequestedCaptainId) && mission.UsageRecovery?.AllowFallback != true;
             // One read of the voyage assignments serves the strict-pin check and the target resolution below.
             List<CaptainAssignmentOverride> assignments = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
             context.StrictCaptainOverride = IsStrictCaptainOverride(mission, assignments);
+            Employee? routingEmployee = await _Context.MissionDispatchPass.PassEmployeeAsync(mission, token).ConfigureAwait(false);
             if (String.IsNullOrEmpty(mission.RequestedCaptainId))
             {
-                context.DefaultCaptainId = await PersonaDefaultCaptainIdAsync(mission, context.RoutingPersona, token).ConfigureAwait(false);
-                context.Persona = await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, context.RoutingPersona, mission.UserId, token).ConfigureAwait(false);
+                context.Employee = routingEmployee;
+                // A list of priorities takes the place of the default captain.
+                context.DefaultCaptainId = routingEmployee == null || routingEmployee.CaptainPriorities.Count > 0 || String.IsNullOrEmpty(routingEmployee.DefaultCaptainId)
+                    ? null : routingEmployee.DefaultCaptainId;
             }
             context.EnvelopeGate = await _Context.WorkerEnvelopeService.BuildWorkerEnvelopeGateAsync(mission, token).ConfigureAwait(false);
 
             // ML-5.5: one resolution of target and strategy precedence, shared by eligibility, buckets and usage ranking.
-            CaptainAssignmentOverride? assignment = CaptainTargetResolver.ChooseAssignment(assignments, context.RoutingPersona);
-            // Without a requested captain the persona was read above, and a null result means it does not exist.
-            Persona? routingPersona = String.IsNullOrEmpty(mission.RequestedCaptainId) ? context.Persona
-                : await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, context.RoutingPersona, mission.UserId, token).ConfigureAwait(false);
-            context.Routing = CaptainTargetResolver.Resolve(mission, assignment, routingPersona, _Settings.EffectiveUsageSelection.Strategy);
+            CaptainAssignmentOverride? assignment = CaptainTargetResolver.ChooseAssignment(assignments, context.RoutingEmployeeName, mission.EmployeeId);
+            context.Routing = CaptainTargetResolver.Resolve(mission, assignment, routingEmployee, _Settings.EffectiveUsageSelection.Strategy);
             context.LoginFacts = await ReadLoginFactsAsync(mission.TenantId, visible, token).ConfigureAwait(false);
             context.EvaluatedUtc = DateTime.UtcNow;
             return context;
@@ -169,8 +169,8 @@ namespace Armada.Core.Services
         internal static CaptainEligibilityFailure? EvaluateCaptainIneligibility(Captain captain, Mission mission, CaptainEligibilityContext context)
         {
             CaptainEligibilityFailure Failure(string code, string summary) => new CaptainEligibilityFailure { Code = code, Summary = summary };
-            // The selector, diagnostics and repair admission all apply this predicate. Requested and persona-default
-            // captains bypass the ordinary persona/tier fence; safety, scope, authorship and envelopes still apply.
+            // The selector, diagnostics and repair admission all apply this predicate. Requested and employee-default
+            // captains bypass the ordinary employee/tier fence; safety, scope, authorship and envelopes still apply.
             if (context.InactiveRequestedCaptain && (!context.UsageFallbackAuthorized || captain.Id == mission.RequestedCaptainId)) return Failure("RequestedCaptainInactive", "requested captain is inactive; enable Active before assigning new work");
             if (!captain.Active) return Failure("CaptainInactive", "inactive; enable Active before assigning new work");
             if (context.ExcludedAuthors.Contains(captain.Id)) return Failure("ReviewAuthorExcluded", "authored an earlier stage");
@@ -185,13 +185,13 @@ namespace Armada.Core.Services
             if (context.EnvelopeGate != null && context.EnvelopeGate.Exclusions.TryGetValue(captain.Id, out string? envelopeReason)) return Failure("WorkerEnvelopeIncompatible", envelopeReason);
             if (context.ContextExclusions.TryGetValue(captain.Id, out string? contextReason)) return Failure("ContextTooSmall", contextReason);
             if (!String.IsNullOrEmpty(mission.RequestedCaptainId) && captain.Id == mission.RequestedCaptainId) return null;
-            if (context.EscalatedToRequestedCaptain) return Failure("RequestedCaptainEscalation", "escalated to another captain");
+            if (context.TieredUpToRequestedCaptain) return Failure("RequestedCaptainTierUp", "tiered up to another captain");
             if (context.StrictCaptainOverride) return Failure("StrictCaptainOverride", "the voyage requires another captain");
             if (context.UsageFallbackRequired) return Failure("FallbackPermissionRequired", "preferred captain fallback requires administrator authorization");
             if (context.JudgePolicy == JudgeStrengthPolicyEnum.Wait && !JudgeStrengthRule.Meets(captain, context.JudgeRequiredTier))
                 return Failure("JudgeStrength", "tier " + CaptainTierSelector.EffectiveTier(captain) + " is below the reviewed work's tier " + context.JudgeRequiredTier!.Value + " (Judge strength rule)");
             // ML-5.6: a Login or Runtime target is an explicit choice like a requested captain, so a matching captain
-            // bypasses the persona and tier fences; a strict target admits nothing else.
+            // bypasses the employee and tier fences; a strict target admits nothing else.
             CaptainTarget? target = String.IsNullOrEmpty(mission.RequestedCaptainId) ? context.Routing.BucketTarget : null;
             if (target != null)
             {
@@ -200,24 +200,24 @@ namespace Armada.Core.Services
                 if (target.Strict) return Failure(mismatch, "not " + target.Describe() + " (strict " + context.Routing.TargetSource.ToString().ToLowerInvariant() + " target)");
             }
             if (context.DefaultCaptainId != null && captain.Id == context.DefaultCaptainId) return null;
-            if (!String.IsNullOrEmpty(captain.AllowedPersonas) && !CaptainAllowsPersona(captain, context.RoutingPersona)) return Failure("PersonaNotAllowed", "persona not allowed");
+            if (!DutyResolver.Allows(captain, DutyResolver.OfOrBuild(mission))) return Failure("DutyNotAllowed", "duty not allowed");
             if (mission.Tier.HasValue && !CaptainTierSelector.CanHandle(captain, mission.Tier.Value)) return Failure("TierBelowRequirement", "tier below " + mission.Tier.Value);
-            if (context.Persona != null && context.Persona.CaptainPriorities.Count > 0
-                && !PersonaCaptainPrioritySelector.AllowsGeneralFallback(context.Persona)
-                && PersonaCaptainPrioritySelector.Select(context.Persona, new List<Captain> { captain }) == null
-                && !(context.EnvelopeGate != null && context.EnvelopeGate.CanEscalateTo(captain, mission)))
-                return Failure("PersonaPriorityMismatch", "not in persona " + context.Persona.Name + "'s captain priorities");
+            if (context.Employee != null && context.Employee.CaptainPriorities.Count > 0
+                && !EmployeeCaptainPrioritySelector.AllowsGeneralFallback(context.Employee)
+                && EmployeeCaptainPrioritySelector.Select(context.Employee, new List<Captain> { captain }) == null
+                && !(context.EnvelopeGate != null && context.EnvelopeGate.CanTierUpTo(captain, mission)))
+                return Failure("EmployeePriorityMismatch", "not in employee " + context.Employee.Name + "'s captain priorities");
             return null;
         }
 
-        // Whether the mission's strict pin (a strict Captain target or voyage assignment, an escalation to the requested
+        // Whether the mission's strict pin (a strict Captain target or voyage assignment, a tier-up to the requested
         // captain, or a strict Login or Runtime target) lets this captain take it at all. EvaluateCaptainIneligibility
         // reports a login hold before the pin, so a hold built from login reasons (an older Harbor, a full login) must skip
         // captains the pin rules out: freeing their login would not start the mission.
         internal static bool TargetAdmits(Captain captain, Mission mission, CaptainEligibilityContext context)
         {
             if (!String.IsNullOrEmpty(mission.RequestedCaptainId))
-                return captain.Id == mission.RequestedCaptainId || !(context.StrictCaptainOverride || context.EscalatedToRequestedCaptain);
+                return captain.Id == mission.RequestedCaptainId || !(context.StrictCaptainOverride || context.TieredUpToRequestedCaptain);
             CaptainTarget? target = context.Routing.BucketTarget;
             return target == null || !target.Strict || CaptainTargetResolver.MismatchReason(target, captain) == null;
         }
@@ -230,7 +230,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Add what each of the mission's tenant's captains is doing to a blocker (the first
         /// <see cref="MissionAssignmentBlocker.MaxListed"/> by name; the full count goes in CaptainCount). Idle captains
-        /// also say whether they may take the mission, for example "idle (not assigned: persona not allowed)".
+        /// also say whether they may take the mission, for example "idle (not assigned: duty not allowed)".
         /// </summary>
         /// <param name="blocker">Blocker to add captain statuses to.</param>
         /// <param name="captains">Captains to describe.</param>
@@ -339,7 +339,7 @@ namespace Armada.Core.Services
 
         internal async Task<Captain?> FindRoutedCaptainAsync(Mission mission, WorkerEnvelopeGate? envelopeGate, CaptainAdmissionSelection selection, CancellationToken token)
         {
-            string? persona = RoutingPersona(mission);
+            string? employee = RoutingEmployeeName(mission);
             CaptainTierEnum? requiredTier = mission.Tier;
             string? requestedCaptainId = mission.RequestedCaptainId;
             CaptainEligibilityContext context = selection.Eligibility;
@@ -350,7 +350,7 @@ namespace Armada.Core.Services
             async Task<bool> StrictRequestAsync()
             {
                 strictCache ??= !String.IsNullOrEmpty(requestedCaptainId)
-                    && (IntegrationBarrier.IsEscalatedRework(mission) || mission.EscalationCount > 0
+                    && (IntegrationBarrier.IsTieredUpRework(mission) || mission.TierUpCount > 0
                         || await HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false));
                 return strictCache.Value;
             }
@@ -363,7 +363,7 @@ namespace Armada.Core.Services
             {
                 List<Captain> pool = selection.RoutingEligible.Concat(fullEligible).ToList();
                 bool strictRequest = await StrictRequestAsync().ConfigureAwait(false);
-                foreach (CaptainRoutingBucket bucket in AssembleRoutingBuckets(mission, persona, requiredTier, requestedCaptainId, strictRequest, pool, reviewAuthors, context, _Settings.ExcludeReviewAuthorsFromJudge))
+                foreach (CaptainRoutingBucket bucket in AssembleRoutingBuckets(mission, employee, requiredTier, requestedCaptainId, strictRequest, pool, reviewAuthors, context, _Settings.ExcludeReviewAuthorsFromJudge))
                     foreach (Captain captain in bucket.Captains)
                         if (IsAtOwnCapacity(captain)) selection.CapacityRoutable.Add(captain.Id);
             }
@@ -389,7 +389,7 @@ namespace Armada.Core.Services
             }
 
             bool strict = await StrictRequestAsync().ConfigureAwait(false);
-            selection.RoutingBuckets.AddRange(AssembleRoutingBuckets(mission, persona, requiredTier, requestedCaptainId, strict, idleCaptains, reviewAuthors, context, _Settings.ExcludeReviewAuthorsFromJudge));
+            selection.RoutingBuckets.AddRange(AssembleRoutingBuckets(mission, employee, requiredTier, requestedCaptainId, strict, idleCaptains, reviewAuthors, context, _Settings.ExcludeReviewAuthorsFromJudge));
             return selection.RoutingBuckets.FirstOrDefault()?.Captains.FirstOrDefault();
         }
 
@@ -400,10 +400,10 @@ namespace Armada.Core.Services
                 && captain.ActiveMissionCount >= captain.MaxConcurrency;
         }
 
-        // The ordered routing buckets for a pool of eligible captains: requested captain or target, persona default,
-        // Judge rules, then persona priorities, tiers and the rest. A strict request or strict target has no fallback
+        // The ordered routing buckets for a pool of eligible captains: requested captain or target, employee default,
+        // Judge rules, then employee priorities, tiers and the rest. A strict request or strict target has no fallback
         // buckets. Pure: the same pool always yields the same buckets.
-        private static List<CaptainRoutingBucket> AssembleRoutingBuckets(Mission mission, string? persona, CaptainTierEnum? requiredTier,
+        private static List<CaptainRoutingBucket> AssembleRoutingBuckets(Mission mission, string? employee, CaptainTierEnum? requiredTier,
             string? requestedCaptainId, bool strictRequest, List<Captain> pool, HashSet<string> reviewAuthors, CaptainEligibilityContext context, bool excludeReviewAuthors)
         {
             List<CaptainRoutingBucket> groups = new List<CaptainRoutingBucket>();
@@ -415,7 +415,7 @@ namespace Armada.Core.Services
             }
             void AddGeneral(IEnumerable<Captain> captains)
             {
-                foreach (CaptainRoutingBucket group in BuildGeneralRoutingBuckets(mission, persona, requiredTier, requestedCaptainId,
+                foreach (CaptainRoutingBucket group in BuildGeneralRoutingBuckets(mission, employee, requiredTier, requestedCaptainId,
                     captains.Where(c => !grouped.Contains(c.Id)).ToList(), context)) AddGroup(group.ReasonCode, group.Captains);
             }
 
@@ -427,7 +427,7 @@ namespace Armada.Core.Services
             }
             else if (context.Routing.BucketTarget != null)
             {
-                // ML-5.6: the resolved Login or Runtime target is one bucket ahead of persona buckets, so usage ranking
+                // ML-5.6: the resolved Login or Runtime target is one bucket ahead of employee buckets, so usage ranking
                 // compares every matching login together. Judge rules still apply on top: a non-author that meets the
                 // Judge strength rule first, then a non-author that does not, then an author.
                 CaptainTarget target = context.Routing.BucketTarget;
@@ -441,10 +441,10 @@ namespace Armada.Core.Services
                 AddGroup("RequestedTargetAuthor", matching);
                 // A strict target has no fallback buckets, including when none of its captains is idle.
                 if (target.Strict) return groups;
-                if (context.DefaultCaptainId != null) AddGroup("PersonaDefaultCaptain", pool.Where(c => c.Id == context.DefaultCaptainId));
+                if (context.DefaultCaptainId != null) AddGroup("EmployeeDefaultCaptain", pool.Where(c => c.Id == context.DefaultCaptainId));
             }
             else if (context.DefaultCaptainId != null)
-                AddGroup("PersonaDefaultCaptain", pool.Where(c => c.Id == context.DefaultCaptainId));
+                AddGroup("EmployeeDefaultCaptain", pool.Where(c => c.Id == context.DefaultCaptainId));
 
             if (context.JudgePolicy != JudgeStrengthPolicyEnum.Off)
             {
@@ -462,11 +462,11 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Resolve and persist the preferred captain and fallback tier for a mission from an explicit value already
-        /// set or the voyage-level override for the mission's persona. A persona's default captain is not persisted:
-        /// it is a preference consulted on each dispatch tick (see PersonaDefaultCaptainIdAsync), so it never becomes
+        /// set or the voyage-level override for the mission's employee. An employee's default captain is not persisted:
+        /// it is a preference consulted on each dispatch tick (see BuildCaptainEligibilityContextAsync), so it never becomes
         /// a pin or a tier floor that keeps the mission waiting while other captains are idle. A dangling captain
         /// reference is left as-is and degrades to normal routing at assignment time. Best-effort: never throws for a
-        /// missing persona/voyage.
+        /// missing employee/voyage.
         /// </summary>
         internal async Task ResolvePreferredCaptainAsync(Mission mission, CancellationToken token, bool persist = true)
         {
@@ -474,17 +474,16 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(mission.RequestedCaptainId)) return;
             // ML-5.5: a mission's own target wins over the voyage assignment, so the assignment is not applied to it.
             if (CaptainTargetResolver.MissionTarget(mission) != null) return;
-            string routingPersona = RoutingPersona(mission);
 
             string? resolvedCaptainId = null;
             CaptainTierEnum? resolvedTier = null;
 
             List<CaptainAssignmentOverride> overrides = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
 
-            // An exact per-persona override wins; a wildcard override ("*" or empty persona) applies to every
+            // An exact per-employee override wins; a wildcard override ("*" or empty employee) applies to every
             // step and is the fallback. The wildcard lets a dispatch pin one captain regardless of pipeline
             // (including "Inherit", where the resolved stages are not known at dispatch time).
-            CaptainAssignmentOverride? chosen = CaptainTargetResolver.ChooseAssignment(overrides, routingPersona);
+            CaptainAssignmentOverride? chosen = CaptainTargetResolver.ChooseAssignment(overrides, RoutingEmployeeName(mission), mission.EmployeeId);
             if (chosen != null)
             {
                 resolvedCaptainId = String.IsNullOrEmpty(chosen.CaptainId) ? null : chosen.CaptainId;
@@ -550,78 +549,10 @@ namespace Armada.Core.Services
             return SliceAdmission.Evaluate(mission, missions, maxParallelSlices, SliceDisjointness.HostIgnoresCase(!String.IsNullOrEmpty(vessel.PreferredHarborId)));
         }
 
-        internal Task<Persona?> ReadPersonaByNameAsync(string? tenantId, string personaName, CancellationToken token, string? userId = null)
-        {
-            return PersonaScopeLookup.ReadAsync(_Database, tenantId, personaName, userId, token);
-        }
-
         internal async Task<List<CaptainAssignmentOverride>> ReadVoyageCaptainOverridesAsync(string? voyageId, CancellationToken token)
         {
             if (String.IsNullOrEmpty(voyageId)) return new List<CaptainAssignmentOverride>();
-            // ML-0.10: the relational rows first; a voyage without rows (written before 1.6.0) falls back to the JSON column.
-            // One database read (one connection) returns whichever applies.
             return await _Context.MissionDispatchPass.PassVoyageAssignmentsAsync(voyageId, token).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Deserialize a voyage's captain-override JSON into a list. Returns an empty list for null, empty, or
-        /// malformed input rather than throwing.
-        /// </summary>
-        /// <param name="json">Serialized override array, or null.</param>
-        /// <returns>The parsed overrides, or an empty list.</returns>
-        internal static List<CaptainAssignmentOverride> DeserializeCaptainOverrides(string? json)
-        {
-            if (String.IsNullOrWhiteSpace(json)) return new List<CaptainAssignmentOverride>();
-            try
-            {
-                List<CaptainAssignmentOverride>? parsed = JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>(json);
-                return parsed ?? new List<CaptainAssignmentOverride>();
-            }
-            catch (JsonException)
-            {
-                return new List<CaptainAssignmentOverride>();
-            }
-        }
-
-        /// <summary>
-        /// Serialize a list of captain overrides for voyage persistence. Returns null when the list is null or
-        /// empty so the column stays null rather than storing "[]".
-        /// </summary>
-        /// <param name="overrides">The overrides to serialize, or null.</param>
-        /// <returns>The serialized JSON array, or null.</returns>
-        internal static string? SerializeCaptainOverrides(List<CaptainAssignmentOverride>? overrides)
-        {
-            if (overrides == null || overrides.Count == 0) return null;
-            return JsonSerializer.Serialize(overrides);
-        }
-
-        internal static bool CaptainAllowsPersona(Captain captain, string persona)
-        {
-            if (captain == null) throw new ArgumentNullException(nameof(captain));
-            if (String.IsNullOrEmpty(persona)) return true;
-            if (String.IsNullOrEmpty(captain.AllowedPersonas)) return true;
-
-            try
-            {
-                List<string>? allowedPersonas = JsonSerializer.Deserialize<List<string>>(captain.AllowedPersonas);
-                if (allowedPersonas != null)
-                {
-                    foreach (string allowedPersona in allowedPersonas)
-                    {
-                        if (PersonaCatalog.Matches(allowedPersona, persona))
-                            return true;
-                    }
-
-                    return false;
-                }
-            }
-            catch (JsonException)
-            {
-            }
-
-            // AllowedPersonas is a JSON array of persona names. A value that does not deserialize is not searched as
-            // text: the captain is treated as allowing no restricted persona until the setting is corrected.
-            return false;
         }
 
         internal async Task RecordRoutingNotesAsync(Mission mission, Captain captain, CaptainAdmissionSelection selection, CancellationToken token)
@@ -639,8 +570,8 @@ namespace Armada.Core.Services
             if (bucket != null && bucket.Captains.Any(c => context.OutcomeScores.ContainsKey(c.Id)))
             {
                 List<CaptainOutcomeRank> ranks = bucket.Captains.Take(CaptainOutcomeRank.MaxListed).Select(c => CaptainOutcomeRank.From(c,
-                    context.OutcomeScores.TryGetValue(c.Id, out PersonaOutcomeScore? score) ? score : null)).ToList();
-                string message = "Outcome ranking (" + context.RoutingPersona + ", " + bucket.ReasonCode + ") chose " + captain.Name + ": "
+                    context.OutcomeScores.TryGetValue(c.Id, out EmployeeOutcomeScore? score) ? score : null)).ToList();
+                string message = "Outcome ranking (" + context.RoutingEmployeeName + ", " + bucket.ReasonCode + ") chose " + captain.Name + ": "
                     + String.Join("; ", ranks.Select(r => r.Describe()));
                 _Logging.Info(_Header + "mission " + mission.Id + ": " + message);
                 events.Add(RoutingEvent(mission, captain, CaptainOutcomeRank.EventType, message, JsonSerializer.Serialize(ranks)));
@@ -737,7 +668,7 @@ namespace Armada.Core.Services
         private async Task<HashSet<string>> ReviewAuthorCaptainIdsAsync(Mission mission, CancellationToken token)
         {
             HashSet<string> authors = new HashSet<string>(StringComparer.Ordinal);
-            if (!PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge)) return authors;
+            if (!DutyCatalog.For(DutyResolver.Of(mission)).Verifies) return authors;
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal) { mission.Id };
             string? parentId = mission.DependsOnMissionId;
             if (String.IsNullOrEmpty(parentId)) return authors;
@@ -754,14 +685,14 @@ namespace Armada.Core.Services
             while (!String.IsNullOrEmpty(parentId) && seen.Add(parentId))
             {
                 string? parentVoyageId;
-                string? parentPersona;
+                DutyEnum parentDuty;
                 string? parentCaptainId;
                 string? nextId;
                 if (voyage != null)
                 {
                     if (!voyage.TryGetValue(parentId, out MissionSummary? summary)) break;
                     parentVoyageId = summary.VoyageId;
-                    parentPersona = summary.Persona;
+                    parentDuty = DutyResolver.Of(summary);
                     parentCaptainId = summary.CaptainId;
                     nextId = summary.DependsOnMissionId;
                 }
@@ -770,19 +701,19 @@ namespace Armada.Core.Services
                     Mission? parent = await _Database.Missions.ReadAsync(parentId, token).ConfigureAwait(false);
                     if (parent == null) break;
                     parentVoyageId = parent.VoyageId;
-                    parentPersona = parent.Persona;
+                    parentDuty = DutyResolver.Of(parent);
                     parentCaptainId = parent.CaptainId;
                     nextId = parent.DependsOnMissionId;
                 }
-                if (parentVoyageId != mission.VoyageId || PersonaCatalog.Matches(parentPersona, PersonaCatalog.Judge)) break;
+                if (parentVoyageId != mission.VoyageId || DutyCatalog.For(parentDuty).Verifies) break;
                 if (!String.IsNullOrEmpty(parentCaptainId)) authors.Add(parentCaptainId);
-                if (PersonaCatalog.Matches(parentPersona, PersonaCatalog.Worker)) break;
+                if (parentDuty == DutyEnum.Build) break;
                 parentId = nextId;
             }
             return authors;
         }
 
-        private static List<CaptainRoutingBucket> BuildGeneralRoutingBuckets(Mission mission, string? persona, CaptainTierEnum? requiredTier,
+        private static List<CaptainRoutingBucket> BuildGeneralRoutingBuckets(Mission mission, string? employee, CaptainTierEnum? requiredTier,
             string? requestedCaptainId, List<Captain> candidates, CaptainEligibilityContext context)
         {
             List<CaptainRoutingBucket> groups = new List<CaptainRoutingBucket>();
@@ -790,39 +721,35 @@ namespace Armada.Core.Services
             void Add(string reason, IEnumerable<Captain> source, bool priority)
             {
                 List<Captain> available = source.Where(c => !grouped.Contains(c.Id)).ToList();
+                if (available.Count == 0) return;
                 // Priority definitions use active count then ID, whereas general routing also uses last update.
-                foreach (bool preferred in new[] { true, false })
-                {
-                    List<Captain> pool = available.Where(c => (!String.IsNullOrEmpty(persona) && PersonaCatalog.Matches(c.PreferredPersona, persona)) == preferred).ToList();
-                    // RS-8.6: with outcome ranking on, captains whose model has enough results for the persona come first, best
-                    // score first; the rest keep the load and last-update order. With no scores this is the 1.4.0 order.
-                    // R17-5.18: the Fastest strategy ranks by observed stage speed first; otherwise speed breaks a load tie
-                    // when every captain in the pool has a speed for the persona.
-                    Func<Captain, long> speed = StageSpeedOrder.TieBreak(context, pool);
-                    List<Captain> ordered = priority
-                        ? pool.OrderBy(c => StageSpeedOrder.Primary(context, c)).ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.Id, StringComparer.Ordinal).ToList()
-                        : pool.OrderBy(c => StageSpeedOrder.Primary(context, c))
-                            .ThenBy(c => context.OutcomeScores.ContainsKey(c.Id) ? 0 : 1)
-                            .ThenByDescending(c => context.OutcomeScores.TryGetValue(c.Id, out PersonaOutcomeScore? score) ? score.Score : 0)
-                            .ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
-                    if (ordered.Count == 0) continue;
-                    foreach (Captain captain in ordered) grouped.Add(captain.Id);
-                    groups.Add(new CaptainRoutingBucket { ReasonCode = reason + (preferred ? "PreferredPersona" : ""), Captains = ordered });
-                }
+                // RS-8.6: with outcome ranking on, captains whose model has enough results for the employee come first, best
+                // score first; the rest keep the load and last-update order. With no scores this is the 1.4.0 order.
+                // R17-5.18: the Fastest strategy ranks by observed stage speed first; otherwise speed breaks a load tie
+                // when every captain in the pool has a speed for the employee.
+                Func<Captain, long> speed = StageSpeedOrder.TieBreak(context, available);
+                List<Captain> ordered = priority
+                    ? available.OrderBy(c => StageSpeedOrder.Primary(context, c)).ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.Id, StringComparer.Ordinal).ToList()
+                    : available.OrderBy(c => StageSpeedOrder.Primary(context, c))
+                        .ThenBy(c => context.OutcomeScores.ContainsKey(c.Id) ? 0 : 1)
+                        .ThenByDescending(c => context.OutcomeScores.TryGetValue(c.Id, out EmployeeOutcomeScore? score) ? score.Score : 0)
+                        .ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
+                foreach (Captain captain in ordered) grouped.Add(captain.Id);
+                groups.Add(new CaptainRoutingBucket { ReasonCode = reason, Captains = ordered });
             }
-            if (String.IsNullOrEmpty(requestedCaptainId) && !String.IsNullOrEmpty(persona) && context.Persona != null && context.Persona.CaptainPriorities.Count > 0)
+            if (String.IsNullOrEmpty(requestedCaptainId) && !String.IsNullOrEmpty(employee) && context.Employee != null && context.Employee.CaptainPriorities.Count > 0)
             {
-                Persona definition = context.Persona;
-                if (PersonaCaptainPrioritySelector.Validate(definition) != null) return groups;
-                IEnumerable<PersonaCaptainPriority> priorities = definition.PriorityAvailability == PersonaPriorityAvailabilityEnum.WaitForFirstPriority
+                Employee definition = context.Employee;
+                if (EmployeeCaptainPrioritySelector.Validate(definition) != null) return groups;
+                IEnumerable<EmployeeCaptainPriority> priorities = definition.PriorityAvailability == EmployeePriorityAvailabilityEnum.WaitForFirstPriority
                     ? definition.CaptainPriorities.Take(1) : definition.CaptainPriorities;
                 int index = 0;
-                foreach (PersonaCaptainPriority priority in priorities)
+                foreach (EmployeeCaptainPriority priority in priorities)
                 {
-                    Add("PersonaPriority" + (++index), candidates.Where(c => c.Active && PersonaCaptainPrioritySelector.Matches(priority, c)
+                    Add("EmployeePriority" + (++index), candidates.Where(c => c.Active && EmployeeCaptainPrioritySelector.Matches(priority, c)
                         && (!requiredTier.HasValue || CaptainTierSelector.CanHandle(c, requiredTier.Value))), true);
                 }
-                if (!PersonaCaptainPrioritySelector.AllowsGeneralFallback(definition)) return groups;
+                if (!EmployeeCaptainPrioritySelector.AllowsGeneralFallback(definition)) return groups;
             }
             if (requiredTier.HasValue)
             {
@@ -842,15 +769,6 @@ namespace Armada.Core.Services
                 && String.Equals(m.BranchName, mission.BranchName, StringComparison.Ordinal)).ToList();
         }
 
-        private async Task<string?> PersonaDefaultCaptainIdAsync(Mission mission, string? routingPersona, CancellationToken token)
-        {
-            if (String.IsNullOrEmpty(routingPersona)) return null;
-            Persona? persona = await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, routingPersona, mission.UserId, token).ConfigureAwait(false);
-            // A nonempty hierarchy supersedes the legacy default captain.
-            if (persona == null || persona.CaptainPriorities.Count > 0 || String.IsNullOrEmpty(persona.DefaultCaptainId)) return null;
-            return persona.DefaultCaptainId;
-        }
-
         private async Task<CaptainTierEnum?> CaptainEffectiveTierAsync(string captainId, CancellationToken token)
         {
             if (String.IsNullOrEmpty(captainId)) return null;
@@ -859,11 +777,11 @@ namespace Armada.Core.Services
             return CaptainTierSelector.EffectiveTier(captain);
         }
 
-        private PersonaOutcomeStatsService OutcomeStats => _OutcomeStats ??= new PersonaOutcomeStatsService(_Database);
+        private EmployeeOutcomeStatsService OutcomeStats => _OutcomeStats ??= new EmployeeOutcomeStatsService(_Database);
 
         private async Task AddJudgeRulesAsync(CaptainEligibilityContext context, Mission mission, List<Captain> visible, CancellationToken token)
         {
-            if (!PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge)) return;
+            if (!DutyCatalog.For(DutyResolver.Of(mission)).Verifies) return;
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Context.MissionDispatchPass.PassVoyageAsync(mission.VoyageId, token).ConfigureAwait(false);
             context.JudgePolicy = JudgeStrengthRule.Effective(voyage);
             if (!_Settings.ExcludeReviewAuthorsFromJudge && context.JudgePolicy == JudgeStrengthPolicyEnum.Off) return;
@@ -909,11 +827,11 @@ namespace Armada.Core.Services
 
         private async Task AddStageSpeedsAsync(CaptainEligibilityContext context, Mission mission, CancellationToken token)
         {
-            if (String.IsNullOrEmpty(context.RoutingPersona)) return;
+            if (String.IsNullOrEmpty(context.RoutingEmployeeName)) return;
             try
             {
                 StageSpeedReport report = await _Context.StageSpeeds.ReadAsync(mission.TenantId, token).ConfigureAwait(false);
-                context.StageSpeeds = StageSpeedService.RankedP50(report, context.RoutingPersona);
+                context.StageSpeeds = StageSpeedService.RankedP50(report, context.RoutingEmployeeName);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {
@@ -925,8 +843,8 @@ namespace Armada.Core.Services
         private async Task AddOutcomeScoresAsync(CaptainEligibilityContext context, Mission mission, List<Captain> visible, CancellationToken token)
         {
             RoutingDataSettings settings = _Settings.RoutingData;
-            if (!settings.RankByOutcomes || String.IsNullOrEmpty(context.RoutingPersona)) return;
-            Dictionary<string, PersonaOutcomeScore> scores;
+            if (!settings.RankByOutcomes || String.IsNullOrEmpty(context.RoutingEmployeeName)) return;
+            Dictionary<string, EmployeeOutcomeScore> scores;
             try
             {
                 scores = await OutcomeStats.ReadAsync(mission.TenantId, settings.HalfLifeDays, token).ConfigureAwait(false);
@@ -940,8 +858,8 @@ namespace Armada.Core.Services
             {
                 ModelProfile? profile = await CaptainProfileAsync(captain, token).ConfigureAwait(false);
                 if (profile == null) continue;
-                string key = PersonaOutcomeStats.Key(ModelProfileRules.IdentityKey(profile.TenantId, profile.Identity), context.RoutingPersona);
-                if (scores.TryGetValue(key, out PersonaOutcomeScore? score) && score.Samples >= settings.MinimumSamples)
+                string key = EmployeeOutcomeStats.Key(ModelProfileRules.IdentityKey(profile.TenantId, profile.Identity), context.RoutingEmployeeName);
+                if (scores.TryGetValue(key, out EmployeeOutcomeScore? score) && score.Samples >= settings.MinimumSamples)
                     context.OutcomeScores[captain.Id] = score;
             }
         }

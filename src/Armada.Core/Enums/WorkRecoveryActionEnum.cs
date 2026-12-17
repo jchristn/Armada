@@ -28,16 +28,16 @@ namespace Armada.Core.Enums
         ResumeLanding,
 
         /// <summary>
-        /// Send the mission to a different captain of the same persona.
+        /// Send the mission to a different captain of the same employee.
         /// </summary>
         [EnumMember(Value = "Reroute")]
         Reroute,
 
         /// <summary>
-        /// Send the mission to a stronger captain (the escalation ladder).
+        /// Send the mission to a stronger captain (the tier-up ladder).
         /// </summary>
-        [EnumMember(Value = "Escalate")]
-        Escalate,
+        [EnumMember(Value = "TierUp")]
+        TierUp,
 
         /// <summary>
         /// Keep the work and flag it for a person; nothing is discarded.

@@ -52,7 +52,8 @@ namespace Test.Shared.Suites.Services
                 await using RemoteDashboardRelayService service = new RemoteDashboardRelayService(
                     CreateLogging(),
                     CreateSettings(7890, "localhost"),
-                    (_, _, _) => Task.CompletedTask);
+                    (_, _, _) => Task.CompletedTask,
+                    new RelayedTrafficGuard());
 
                 AssertEqual(IPAddress.Loopback.ToString(), service.ResolveLoopbackHost(), "localhost should normalize to IPv4 loopback for self-relay traffic");
             }));
@@ -63,7 +64,8 @@ namespace Test.Shared.Suites.Services
                 await using RemoteDashboardRelayService service = new RemoteDashboardRelayService(
                     CreateLogging(),
                     CreateSettings(host.Port),
-                    (_, _, _) => Task.CompletedTask);
+                    (_, _, _) => Task.CompletedTask,
+                    new RelayedTrafficGuard());
 
                 RemoteTunnelRequestResult getResult = await service.HandleAsync(
                     RemoteTunnelProtocol.CreateRequest(
@@ -189,7 +191,8 @@ namespace Test.Shared.Suites.Services
                 await using RemoteDashboardRelayService service = new RemoteDashboardRelayService(
                     CreateLogging(),
                     CreateSettings(host.Port),
-                    (_, _, _) => Task.CompletedTask);
+                    (_, _, _) => Task.CompletedTask,
+                    new RelayedTrafficGuard());
 
                 RemoteTunnelRequestResult collapsed = await service.HandleAsync(
                     RemoteTunnelProtocol.CreateRequest(
@@ -220,7 +223,8 @@ namespace Test.Shared.Suites.Services
                 await using RemoteDashboardRelayService service = new RemoteDashboardRelayService(
                     CreateLogging(),
                     CreateSettings(host.Port),
-                    collector.RecordAsync);
+                    collector.RecordAsync,
+                    new RelayedTrafficGuard());
 
                 RemoteTunnelRequestResult openResult = await service.HandleAsync(
                     RemoteTunnelProtocol.CreateRequest(
@@ -286,7 +290,8 @@ namespace Test.Shared.Suites.Services
                 await using RemoteDashboardRelayService service = new RemoteDashboardRelayService(
                     CreateLogging(),
                     CreateSettings(host.Port),
-                    collector.RecordAsync);
+                    collector.RecordAsync,
+                    new RelayedTrafficGuard());
 
                 RemoteTunnelRequestResult openResult = await service.HandleAsync(
                     RemoteTunnelProtocol.CreateRequest(
@@ -329,7 +334,8 @@ namespace Test.Shared.Suites.Services
                 await using RemoteDashboardRelayService service = new RemoteDashboardRelayService(
                     CreateLogging(),
                     CreateSettings(host.Port),
-                    collector.RecordAsync);
+                    collector.RecordAsync,
+                    new RelayedTrafficGuard());
 
                 const string proxySocketId = "sock-error-frame";
                 int errorStatus = 0;
@@ -394,7 +400,8 @@ namespace Test.Shared.Suites.Services
                 await using RemoteDashboardRelayService service = new RemoteDashboardRelayService(
                     CreateLogging(),
                     CreateSettings(host.Port),
-                    collector.RecordAsync);
+                    collector.RecordAsync,
+                    new RelayedTrafficGuard());
 
                 const string proxySocketId = "sock-replace";
                 int replacementOpenStatus = 0;

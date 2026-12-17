@@ -13,7 +13,7 @@ namespace Test.Shared.Infrastructure
     /// <summary>
     /// Maps every public API method of the <see cref="ArmadaClient"/> sub-clients to the HTTP requests it sends, by invoking it with
     /// synthesized arguments against a <see cref="StubHttpHandler"/> that records each request. Used to compare the client
-    /// with the server's route surface (docs/api-surface-1.0.json) and to list the methods the contract suites must cover.
+    /// with the server's route surface (docs/api-surface-2.0.json) and to list the methods the contract suites must cover.
     /// </summary>
     public static class ClientRouteMap
     {

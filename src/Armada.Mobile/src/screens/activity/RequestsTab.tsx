@@ -3,8 +3,8 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   deleteRequestHistoryByFilter, deleteRequestHistoryEntries, deleteRequestHistoryEntry, getRequestHistorySummary, listRequestHistory,
-} from '@dashboard/api/client';
-import type { RequestHistoryEntry } from '@dashboard/types/models';
+} from '@armada/client';
+import type { RequestHistoryEntry } from '@armada/client/types/models';
 import { formatBytes } from '@dashboard/lib/format';
 import {
   ACTIVITY_RANGE_OPTIONS, buildRequestHistoryDeleteQuery, buildRequestHistoryQuery, buildRequestHistorySummaryQuery,
@@ -67,7 +67,7 @@ export function RequestsTab() {
   const [selected, setSelected] = useState<string[]>([]);
   const key = JSON.stringify(filters);
 
-  const paged = usePagedLoad((pageNumber) => listRequestHistory(buildRequestHistoryQuery(filters, pageNumber, PAGE_SIZE)), [key], { fallbackError: t('Failed to load request history.') });
+  const paged = usePagedLoad((page) => listRequestHistory({ ...buildRequestHistoryQuery(filters, 1, PAGE_SIZE), ...page }), [key], { fallbackError: t('Failed to load request history.') });
   const summary = useLoad(() => getRequestHistorySummary(buildRequestHistorySummaryQuery(filters, range)), [key, range], { fallbackError: t('Failed to load request history summary.') });
   useReloadOnFocus(paged.reload);
   const active = hasActiveRequestFilters(filters);

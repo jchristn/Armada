@@ -18,14 +18,14 @@ namespace Armada.Client.Models
         public string? AdminPassword { get; set; } = null;
 
         /// <summary>
-        /// The tenant's first user (1.8.0). When set, the server creates this user as the tenant admin instead of
+        /// The tenant's first user (2.0.0). When set, the server creates this user as the tenant admin instead of
         /// seeding <c>admin@armada</c>, in one step with the tenant.
         /// </summary>
         public TenantOwnerRequest? Owner { get; set; } = null;
 
         /// <summary>
         /// Also create a bearer credential for the owner and return it once in <see cref="TenantCreateResult.Credential"/>
-        /// (1.8.0). Needs <see cref="Owner"/>.
+        /// (2.0.0). Needs <see cref="Owner"/>.
         /// </summary>
         public bool CreateCredential { get; set; } = false;
 

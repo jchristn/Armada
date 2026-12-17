@@ -41,8 +41,6 @@ namespace Armada.Server.Mcp.Tools
         public static void Register(RegisterToolDelegate register, BlackBoxInsightService? insights)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
-            object paging = new { type = "integer", description = "Page number (default 1)" };
-            object size = new { type = "integer", description = "Page size, 1 to 1000 (default 10)" };
 
             register(
                 "preview_mission_overlap",
@@ -77,8 +75,9 @@ namespace Armada.Server.Mcp.Tools
                     properties = new
                     {
                         vesselId = new { type = "string", description = "Vessel ID (vsl_ prefix)" },
-                        pageNumber = paging,
-                        pageSize = size
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "vesselId" }
                 },
@@ -116,8 +115,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         vesselId = new { type = "string", description = "Vessel ID (vsl_ prefix)" },
                         windowDays = new { type = "integer", description = "Window in days, 1 to 365 (default 30)" },
-                        pageNumber = paging,
-                        pageSize = size
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "vesselId" }
                 },
@@ -125,7 +125,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "diff_blackbox_entries",
-                "Compare two black box entries (two attempts of a mission, or any two you can see): what differs in captain, runtime, model, persona, status, phase and step, Armada version, failure kind and fingerprint, base commit and target tips, every effective configuration value, and the files each mission changed. At most 100 differences and 200 files per side.",
+                "Compare two black box entries (two attempts of a mission, or any two you can see): what differs in captain, runtime, model, employee, status, phase and step, Armada version, failure kind and fingerprint, base commit and target tips, every effective configuration value, and the files each mission changed. At most 100 differences and 200 files per side.",
                 new
                 {
                     type = "object",
@@ -147,8 +147,9 @@ namespace Armada.Server.Mcp.Tools
                     properties = new
                     {
                         entryId = new { type = "string", description = "Black box entry ID (bbx_ prefix)" },
-                        pageNumber = paging,
-                        pageSize = size
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "entryId" }
                 },
@@ -164,8 +165,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         entryId = new { type = "string", description = "Black box entry ID (bbx_ prefix)" },
                         order = new { type = "string", description = "CreatedAscending (default, oldest first) or CreatedDescending" },
-                        pageNumber = paging,
-                        pageSize = size
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "entryId" }
                 },
@@ -200,8 +202,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         ruleId = new { type = "string", description = "Rule filter, for example BBX-LAND-001" },
                         vesselId = new { type = "string", description = "Vessel filter (vsl_ prefix)" },
-                        pageNumber = paging,
-                        pageSize = size
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 (args) => RunAsync(insights, args, (svc, caller, a) => Wrap(svc.EnumerateRecoveryStatsAsync(caller, a.RuleId, a.VesselId, Page(a)))));
@@ -242,7 +245,7 @@ namespace Armada.Server.Mcp.Tools
             {
                 return McpToolError.NotFound(ex.Message);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException ex) when (!(ex is PagingException))
             {
                 return McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
             }
@@ -261,8 +264,7 @@ namespace Armada.Server.Mcp.Tools
         private static EnumerationQuery Page(BlackBoxInsightArgs a)
         {
             EnumerationQuery q = new EnumerationQuery();
-            if (a.PageNumber.HasValue) q.PageNumber = a.PageNumber.Value;
-            if (a.PageSize.HasValue) q.PageSize = a.PageSize.Value;
+            a.ApplyTo(q);
             return q;
         }
 

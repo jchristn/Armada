@@ -23,8 +23,8 @@ namespace Armada.Core.Models
         /// <summary>The stage's title.</summary>
         public string? MissionTitle { get; set; } = null;
 
-        /// <summary>The stage's persona, for example Worker.</summary>
-        public string? Persona { get; set; } = null;
+        /// <summary>The stage's employee, for example Worker.</summary>
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>The stage's status.</summary>
         public MissionStatusEnum? MissionStatus { get; set; } = null;

@@ -21,7 +21,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO stage_outcomes
-            (id, tenant_id, user_id, mission_id, voyage_id, vessel_id, captain_id, captain_name, persona, attempt, rework_round,
+            (id, tenant_id, user_id, mission_id, voyage_id, vessel_id, captain_id, captain_name, employee_name, employee_id, duty, revision_id, attempt, rework_round,
              runtime, model, model_provider, model_endpoint_id, harbor_id, context_tokens, temperature, top_p, tools_enabled,
              mcp_tools_enabled, reasoning_effort, runtime_version, model_digest, prompt_version, armada_version, exit_code,
              runtime_failure_kind, stage_check_status, stage_check_reason, disposition, failure_kind, failure_reason, judge_verdict,
@@ -29,7 +29,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
              suspected_cause, cause_source, cause_rule_id, cause_note, classified_by_user_id,
              classified_utc, is_evaluation, started_utc, ended_utc, duration_ms, created_utc, last_update_utc)
             VALUES
-            (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @captain_id, @captain_name, @persona, @attempt, @rework_round,
+            (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @captain_id, @captain_name, @employee_name, @employee_id, @duty, @revision_id, @attempt, @rework_round,
              @runtime, @model, @model_provider, @model_endpoint_id, @harbor_id, @context_tokens, @temperature, @top_p, @tools_enabled,
              @mcp_tools_enabled, @reasoning_effort, @runtime_version, @model_digest, @prompt_version, @armada_version, @exit_code,
              @runtime_failure_kind, @stage_check_status, @stage_check_reason, @disposition, @failure_kind, @failure_reason, @judge_verdict,
@@ -39,7 +39,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
 
         private static readonly string _Update = @"UPDATE stage_outcomes SET
             user_id = @user_id, mission_id = @mission_id, voyage_id = @voyage_id, vessel_id = @vessel_id, captain_id = @captain_id,
-            captain_name = @captain_name, persona = @persona, attempt = @attempt, rework_round = @rework_round, runtime = @runtime,
+            captain_name = @captain_name, employee_name = @employee_name, employee_id = @employee_id, duty = @duty, revision_id = @revision_id, attempt = @attempt, rework_round = @rework_round, runtime = @runtime,
             model = @model, model_provider = @model_provider, model_endpoint_id = @model_endpoint_id, harbor_id = @harbor_id,
             context_tokens = @context_tokens, temperature = @temperature, top_p = @top_p, tools_enabled = @tools_enabled,
             mcp_tools_enabled = @mcp_tools_enabled, reasoning_effort = @reasoning_effort, runtime_version = @runtime_version,
@@ -132,9 +132,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<StageOutcome>> EnumerateAsync(StageOutcomeQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
+            KeysetPage page = new KeysetPage("stage_outcomes", query, QueryBinding.Of(query), "ended_utc", false);
 
             List<string> conditions = new List<string>();
             if (query.TenantId != null) conditions.Add("tenant_id = @tenant_id");
@@ -142,7 +140,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (query.VoyageId != null) conditions.Add("voyage_id = @voyage_id");
             if (query.VesselId != null) conditions.Add("vessel_id = @vessel_id");
             if (query.CaptainId != null) conditions.Add("captain_id = @captain_id");
-            if (query.Persona != null) conditions.Add("LOWER(persona) = @persona");
+            if (query.Employee != null) conditions.Add("(LOWER(employee_name) = @employee_name OR employee_id = @employee_id)");
+            if (query.Duty.HasValue) conditions.Add("duty = @duty");
             if (query.Model != null) conditions.Add("LOWER(model) = @model");
             if (query.SuspectedCause.HasValue) conditions.Add("suspected_cause = @suspected_cause");
             if (query.CauseSource.HasValue) conditions.Add("cause_source = @cause_source");
@@ -158,7 +157,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 if (query.VoyageId != null) SqliteCommandHelper.Add(cmd, "@voyage_id", query.VoyageId);
                 if (query.VesselId != null) SqliteCommandHelper.Add(cmd, "@vessel_id", query.VesselId);
                 if (query.CaptainId != null) SqliteCommandHelper.Add(cmd, "@captain_id", query.CaptainId);
-                if (query.Persona != null) SqliteCommandHelper.Add(cmd, "@persona", query.Persona.ToLowerInvariant());
+                if (query.Employee != null) SqliteCommandHelper.Add(cmd, "@employee_name", query.Employee.ToLowerInvariant());
+                if (query.Employee != null) SqliteCommandHelper.Add(cmd, "@employee_id", query.Employee);
+                if (query.Duty.HasValue) SqliteCommandHelper.Add(cmd, "@duty", query.Duty.Value.ToString());
                 if (query.Model != null) SqliteCommandHelper.Add(cmd, "@model", query.Model.ToLowerInvariant());
                 if (query.SuspectedCause.HasValue) SqliteCommandHelper.Add(cmd, "@suspected_cause", query.SuspectedCause.Value.ToString());
                 if (query.CauseSource.HasValue) SqliteCommandHelper.Add(cmd, "@cause_source", query.CauseSource.Value.ToString());
@@ -175,16 +176,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM stage_outcomes" + where + ";", bind, token).ConfigureAwait(false);
                 List<StageOutcome> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM stage_outcomes" + where + " ORDER BY ended_utc DESC, id DESC" + SqliteCommandHelper.Page(offset, pageSize) + ";",
-                    bind, FromReader, token).ConfigureAwait(false);
-
-                EnumerationResult<StageOutcome> result = new EnumerationResult<StageOutcome>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                    "SELECT * FROM stage_outcomes" + page.Where(where) + page.Tail + ";",
+                    cmd => { bind(cmd); SqliteCommandHelper.Bind(cmd, page.Parameters); }, FromReader, token).ConfigureAwait(false);
+                return page.Result(rows, total, row => row.EndedUtc, row => row.Id);
             }
         }
 
@@ -256,7 +250,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@vessel_id", outcome.VesselId);
             SqliteCommandHelper.Add(cmd, "@captain_id", outcome.CaptainId);
             SqliteCommandHelper.Add(cmd, "@captain_name", outcome.CaptainName);
-            SqliteCommandHelper.Add(cmd, "@persona", outcome.Persona);
+            SqliteCommandHelper.Add(cmd, "@employee_name", outcome.EmployeeName);
+            EmployeeColumns.Add(cmd, outcome.EmployeeId, outcome.EmployeeName, outcome.Duty);
+            CaptainTargetColumns.Add(cmd, "@revision_id", outcome.RevisionId);
             SqliteCommandHelper.Add(cmd, "@attempt", outcome.Attempt);
             SqliteCommandHelper.Add(cmd, "@rework_round", outcome.ReworkRound);
             SqliteCommandHelper.Add(cmd, "@runtime", EnumName(outcome.Runtime));
@@ -314,7 +310,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
             outcome.VesselId = SqliteCommandHelper.ReadString(reader["vessel_id"]);
             outcome.CaptainId = SqliteCommandHelper.ReadString(reader["captain_id"]);
             outcome.CaptainName = SqliteCommandHelper.ReadString(reader["captain_name"]);
-            outcome.Persona = SqliteCommandHelper.ReadString(reader["persona"]);
+            outcome.EmployeeName = SqliteCommandHelper.ReadString(reader["employee_name"]);
+            outcome.EmployeeId = EmployeeColumns.ReadId(reader);
+            outcome.Duty = EmployeeColumns.ReadDuty(reader);
+            outcome.RevisionId = reader["revision_id"] as string;
             outcome.Attempt = SqliteCommandHelper.ReadInt(reader["attempt"], 1);
             outcome.ReworkRound = SqliteCommandHelper.ReadInt(reader["rework_round"], 0);
             outcome.Runtime = ReadNullableEnum<AgentRuntimeEnum>(reader["runtime"]);

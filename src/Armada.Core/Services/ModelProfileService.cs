@@ -119,7 +119,7 @@ namespace Armada.Core.Services
         /// Record a Full Evaluate report as an advisory profile update: a new immutable revision that repeats the
         /// provenance of the revision the run was recorded on, carries the report, and is marked compatible with that
         /// revision (or, when it already has <see cref="ModelProfileRevision.MaxCompatibleWith"/> marks, the newest
-        /// revision pooled with it that has room) so the scorecard pools the two. Nothing reads it for routing, persona captain lists or prompts. An
+        /// revision pooled with it that has room) so the scorecard pools the two. Nothing reads it for routing, employee captain lists or prompts. An
         /// incomplete report (cancelled or timed out) is recorded the same way and marked
         /// <see cref="ModelProfileRevision.EvaluationIncomplete"/>: it never changes an earlier revision, never fills
         /// the measured block and is never preferred over a complete report.

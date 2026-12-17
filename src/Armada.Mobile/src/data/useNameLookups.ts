@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { listCaptains, listFleets, listVessels } from '@dashboard/api/client';
-import type { Captain, Fleet, Vessel } from '@dashboard/types/models';
+import { listCaptains, listFleets, listVessels } from '@armada/client';
+import type { Captain, Fleet, Vessel } from '@armada/client/types/models';
 
 export interface NameLookups {
   vessels: Vessel[];
@@ -34,9 +34,9 @@ export function useNameLookups(which: { vessels?: boolean; captains?: boolean; f
 
   useEffect(() => {
     let cancelled = false;
-    if (wantVessels) listVessels({ pageSize: 9999 }).then((r) => { if (!cancelled) setVessels(r?.objects ?? []); }).catch(() => undefined);
-    if (wantCaptains) listCaptains({ pageSize: 9999 }).then((r) => { if (!cancelled) setCaptains(r?.objects ?? []); }).catch(() => undefined);
-    if (wantFleets) listFleets({ pageSize: 9999 }).then((r) => { if (!cancelled) setFleets(r?.objects ?? []); }).catch(() => undefined);
+    if (wantVessels) listVessels({ maxResults: 9999 }).then((r) => { if (!cancelled) setVessels(r?.objects ?? []); }).catch(() => undefined);
+    if (wantCaptains) listCaptains({ maxResults: 9999 }).then((r) => { if (!cancelled) setCaptains(r?.objects ?? []); }).catch(() => undefined);
+    if (wantFleets) listFleets({ maxResults: 9999 }).then((r) => { if (!cancelled) setFleets(r?.objects ?? []); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [wantVessels, wantCaptains, wantFleets, version]);
 

@@ -4,13 +4,13 @@
  * Strict default (on for the login and runtime modes, so "any Claude Code" never silently runs on another runtime),
  * validation, the voyage assignment form of a target, and the description shown in tables.
  */
-import type { CaptainAssignmentOverride, CaptainSelectionStrategy, CaptainTarget, CaptainTier } from '../types/models';
+import type { CaptainAssignmentOverride, CaptainSelectionStrategy, CaptainTarget, CaptainTier } from '@armada/client/types/models';
 import { runtimeLabel } from './runtimeLogins';
 
 type Translate = (message: string, params?: Record<string, string | number | null | undefined>) => string;
 
 /**
- * Picker modes. `auto` sends no target (1.5.0 routing: persona priorities, then general routing). The other four
+ * Picker modes. `auto` sends no target (1.5.0 routing: employee priorities, then general routing). The other four
  * are the plan's choices: this captain, any captain on a login, any captain of a runtime (first available), and the
  * captain of a runtime whose login has the most remaining allowance.
  */
@@ -29,7 +29,7 @@ export const CAPTAIN_TARGET_MODE_TEXT: Record<CaptainTargetMode, string> = {
 
 /** English catalog keys explaining each mode (shown under the control, so the common case needs no tooltip). */
 export const CAPTAIN_TARGET_MODE_HINT: Record<CaptainTargetMode, string> = {
-  auto: 'Armada picks a captain from the persona\'s priorities and the usual routing.',
+  auto: 'Armada picks a captain from the employee\'s priorities and the usual routing.',
   captain: 'Runs on the captain you choose, and so on its login.',
   login: 'Runs on whichever captain bound to this login is free first.',
   runtime: 'Runs on the first free captain of this runtime, optionally only those on one model.',
@@ -112,11 +112,11 @@ export function targetDraftFromTarget(target: CaptainTarget | null | undefined):
   }
 }
 
-/** A target as a voyage's per-persona assignment (CaptainAssignmentOverride), or null for automatic. */
-export function targetToAssignment(persona: string, draft: CaptainTargetDraft, fallbackTier: CaptainTier | null = null): CaptainAssignmentOverride | null {
+/** A target as a voyage's per-employee assignment (CaptainAssignmentOverride), or null for automatic. */
+export function targetToAssignment(employee: string, draft: CaptainTargetDraft, fallbackTier: CaptainTier | null = null): CaptainAssignmentOverride | null {
   const target = buildCaptainTarget(draft);
   if (!target) return null;
-  const assignment: CaptainAssignmentOverride = { persona, strictCaptain: target.strict ?? false };
+  const assignment: CaptainAssignmentOverride = { employeeName: employee, strictCaptain: target.strict ?? false };
   if (fallbackTier) assignment.fallbackTier = fallbackTier;
   if (target.kind === 'Captain') assignment.captainId = target.captainId;
   else if (target.kind === 'Login') assignment.loginId = target.loginId;

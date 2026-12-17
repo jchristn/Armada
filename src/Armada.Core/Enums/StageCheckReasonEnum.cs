@@ -22,13 +22,13 @@ namespace Armada.Core.Enums
         RuntimeNotChecked,
 
         /// <summary>
-        /// Skipped: the persona does not change code (Judge, Architect, Product Manager, Recorder).
+        /// Skipped: the employee does not change code (Judge, Architect, Product Manager, Recorder).
         /// </summary>
-        [EnumMember(Value = "ReviewPersona")]
-        ReviewPersona,
+        [EnumMember(Value = "ReviewEmployee")]
+        ReviewEmployee,
 
         /// <summary>
-        /// Skipped: a verifier persona reported a blocking product defect, so a failing check is its evidence.
+        /// Skipped: a verifier employee reported a blocking product defect, so a failing check is its evidence.
         /// </summary>
         [EnumMember(Value = "VerifierReportedBlocker")]
         VerifierReportedBlocker,

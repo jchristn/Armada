@@ -2,8 +2,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import * as Clipboard from 'expo-clipboard';
 import type { ReactElement } from 'react';
 import { Share, Text } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { Mission, Voyage } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Mission, Voyage } from '@armada/client/types/models';
 import BlackBoxEntryRoute from '../app/(app)/(work)/blackbox/[id]';
 import { useNotifications } from '../notifications/NotificationContext';
 import { BlackBoxPanel, type BlackBoxSource } from '../screens/blackbox/BlackBoxPanel';
@@ -26,7 +26,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => ({
+jest.mock('@armada/client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   listCheckRuns: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
   listDeployments: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
@@ -35,7 +35,7 @@ jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory()
 
 const api = client as jest.Mocked<typeof client>;
 const clipboard = Clipboard as jest.Mocked<typeof Clipboard>;
-const { ApiError } = jest.requireActual('@dashboard/api/client') as typeof client;
+const { ApiError } = jest.requireActual('@armada/client') as typeof client;
 
 const CANONICAL = 'Show me the pertinent details from the black box for mission msn_1 and give me your opinion on why it failed and what could have been done differently.';
 
@@ -333,7 +333,7 @@ describe('mission and voyage detail', () => {
   function mission(overrides: Partial<Mission> = {}): Mission {
     return {
       id: 'msn_1', tenantId: null, userId: null, voyageId: null, vesselId: 'vsl_1', captainId: null, title: 'Fix login', status: 'LandingFailed',
-      priority: 100, parentMissionId: null, persona: null, dependsOnMissionId: null, branchName: 'armada/msn_1', dockId: null, processId: null,
+      priority: 100, parentMissionId: null, employee: null, dependsOnMissionId: null, branchName: 'armada/msn_1', dockId: null, processId: null,
       prUrl: null, commitHash: null, failureReason: 'Landing blocked.', requiresReview: false, reviewDenyAction: 'RetryStage', reviewComment: null,
       reviewedByUserId: null, reviewRequestedUtc: null, reviewedUtc: null, createdUtc: '2026-10-07T10:00:00Z', startedUtc: null, completedUtc: null,
       totalRuntimeMs: null, lastUpdateUtc: '2026-10-07T10:00:00Z', description: 'Do the thing', mode: 'Implementation', diffSnapshot: null, ...overrides,
@@ -424,14 +424,14 @@ describe('black box list (the Missions hub Black Box tab)', () => {
 
   it('pages through recent entries and opens one', async () => {
     api.listBlackBox.mockImplementation(async (query) => {
-      if (query?.pageNumber === 2) return { ...page([blackBoxSummary('26')], 26), pageNumber: 2 };
+      if (query?.continuationToken) return { ...page([blackBoxSummary('26')], 26), continuationToken: null };
       return page(Array.from({ length: 25 }, (_v, i) => blackBoxSummary(String(i + 1))), 26);
     });
     await renderScreen(<MissionsHubScreen />);
     await waitFor(() => expect(screen.getByTestId('bbx-row-1')).toBeTruthy());
-    expect(api.listBlackBox).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25, vesselId: undefined, kind: undefined });
+    expect(api.listBlackBox).toHaveBeenCalledWith({ maxResults: 25, vesselId: undefined, kind: undefined });
     await act(async () => { fireEvent(screen.getByTestId('bbx-entries'), 'endReached'); });
-    await waitFor(() => expect(api.listBlackBox).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2 })));
+    await waitFor(() => expect(api.listBlackBox).toHaveBeenCalledWith(expect.objectContaining({ continuationToken: 'page_2' })));
     await waitFor(() => expect(screen.getByTestId('bbx-entries-count')).toHaveTextContent('Showing 26 of 26'));
     await act(async () => { await fireEvent.press(screen.getByTestId('bbx-row-1')); });
     expect(mockRouter.push).toHaveBeenCalledWith('/blackbox/1');
@@ -443,11 +443,11 @@ describe('black box list (the Missions hub Black Box tab)', () => {
     await waitFor(() => expect(screen.getByTestId('bbx-row-1')).toBeTruthy());
     await act(async () => { await fireEvent.press(screen.getByTestId('bbx-filter-vessel')); });
     await act(async () => { await fireEvent.press(screen.getByTestId('bbx-filter-vessel-option-vsl_2')); });
-    await waitFor(() => expect(api.listBlackBox).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, vesselId: 'vsl_2', kind: undefined }));
+    await waitFor(() => expect(api.listBlackBox).toHaveBeenLastCalledWith({ maxResults: 25, vesselId: 'vsl_2', kind: undefined }));
     api.listBlackBox.mockResolvedValue(page([]));
     await act(async () => { await fireEvent.press(screen.getByTestId('bbx-filter-kind')); });
     await act(async () => { await fireEvent.press(screen.getByTestId('bbx-filter-kind-option-LandingConflict')); });
-    await waitFor(() => expect(api.listBlackBox).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, vesselId: 'vsl_2', kind: 'LandingConflict' }));
+    await waitFor(() => expect(api.listBlackBox).toHaveBeenLastCalledWith({ maxResults: 25, vesselId: 'vsl_2', kind: 'LandingConflict' }));
     await waitFor(() => expect(screen.getByText('No black box entries match the current filters.')).toBeTruthy());
   });
 

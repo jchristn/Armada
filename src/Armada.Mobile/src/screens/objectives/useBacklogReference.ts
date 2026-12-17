@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { listBacklog, listCaptains, listFleets, listPipelines, listVessels } from '@dashboard/api/client';
-import type { Captain, Fleet, Objective, Pipeline, Vessel } from '@dashboard/types/models';
+import { listBacklog, listCaptains, listFleets, listPipelines, listVessels } from '@armada/client';
+import type { Captain, Fleet, Objective, Pipeline, Vessel } from '@armada/client/types/models';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { useLiveResource } from '../../build/useLiveResource';
 
@@ -17,7 +17,7 @@ export interface BacklogReference {
   error: string | null;
 }
 
-const ALL = { pageSize: 9999 };
+const ALL = { maxResults: 9999 };
 
 /**
  * Loads the backlog reference data once per screen (the dashboard's ObjectiveDetail does the same five calls) and

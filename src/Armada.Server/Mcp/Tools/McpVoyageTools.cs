@@ -67,10 +67,10 @@ namespace Armada.Server.Mcp.Tools
                                 {
                                     title = new { type = "string" },
                                     description = new { type = "string" },
-                                    requestedCaptainId = new { type = "string", description = "Optional captain (cpt_ prefix) to run this mission (the first stage in a pipeline); overrides persona captain priorities" },
+                                    requestedCaptainId = new { type = "string", description = "Optional captain (cpt_ prefix) to run this mission (the first stage in a pipeline); overrides employee captain priorities" },
                                     captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this mission (first stage): a captain, any captain on a login, or any captain of a runtime, with an optional strategy and strict flag. Wins over requestedCaptainId"),
                                     tier = new { type = "string", description = "Optional minimum captain tier for this mission: Economy, Standard, or Premium" },
-                                    persona = new { type = "string", description = "Optional persona (e.g. Worker, Judge, Test Engineer). When every mission names one and no pipeline is given, each runs as one stage with its persona; a single-stage pipeline takes it; a multi-stage pipeline ignores it" },
+                                    employee = new { type = "string", description = "Optional employee (e.g. Worker, Judge, Test Engineer). When every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it" },
                                     mode = new { type = "string", description = "Optional mode: Implementation (default), Audit, or Research. Audit and Research are read-only report modes whose empty diff counts as success; every stage of the mission gets this mode" },
                                     key = new { type = "string", description = "Optional key naming this mission so a later mission can name it as parentKey" },
                                     parentKey = new { type = "string", description = "Optional key of an earlier mission in this dispatch: this mission becomes its child and starts once the parent finishes, on its result. Use it only when this mission needs the parent's code; unrelated missions run in parallel. An unknown or later key creates nothing" },
@@ -106,22 +106,22 @@ namespace Armada.Server.Mcp.Tools
                         captainAssignments = new
                         {
                             type = "array",
-                            description = "Optional per-persona captain overrides. Each entry binds a pipeline step (persona) to a preferred captain, a login, or a runtime (with an optional model and strategy), and a fallback tier.",
+                            description = "Optional per-employee captain overrides. Each entry binds a pipeline step (employee) to a preferred captain, a login, or a runtime (with an optional model and strategy), and a fallback tier.",
                             items = new
                             {
                                 type = "object",
                                 properties = new
                                 {
-                                    persona = new { type = "string", description = "Persona name the override applies to (e.g. Worker, Architect, Judge)" },
+                                    employeeName = new { type = "string", description = "Employee name the override applies to (e.g. Worker, Architect, Judge)" },
                                     captainId = new { type = "string", description = "Preferred captain id (cpt_ prefix), or omit for tier-only routing" },
                                     fallbackTier = new { type = "string", description = "Fallback tier when the preferred captain is busy: Economy, Standard, or Premium" },
                                     strictCaptain = new { type = "boolean", description = "Wait for the named captain, login or runtime instead of falling back (default false)" },
                                     loginId = new { type = "string", description = "Any captain on this runtime login (rlg_ prefix); use instead of captainId" },
                                     runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>(), description = "Any captain of this runtime; use instead of captainId and loginId" },
                                     model = new { type = "string", description = "Optional exact model narrowing runtime" },
-                                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" }
+                                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this employee; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" }
                                 },
-                                required = new[] { "persona" }
+                                required = new[] { "employeeName" }
                             }
                         }
                     },
@@ -174,8 +174,6 @@ namespace Armada.Server.Mcp.Tools
                 {
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     VoyageStatusArgs request = JsonSerializer.Deserialize<VoyageStatusArgs>(args!.Value, _JsonOptions)!;
-                    if (request.IncludeMissions == true)
-                        return (object)McpToolError.InvalidArgument("includeMissions was removed: voyage_status never embeds missions. Read them one page at a time with enumerate (entityType missions, voyageId " + request.VoyageId + ").");
                     string voyageId = request.VoyageId;
                     Voyage? voyage = await McpCallerScope.ReadVoyageAsync(database, caller, voyageId).ConfigureAwait(false);
                     if (voyage == null) return (object)McpToolError.NotFound("Voyage not found");
@@ -229,17 +227,18 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_voyage_progress",
-                "Page through voyages with their mission counts (the voyages the status tool counts in ActiveVoyages). With no status the view is the active voyages: InProgress first, then Open, newest first within each. A status selects one voyage status. Returns PageNumber, PageSize, TotalPages, TotalRecords, and Objects (VoyageProgress).",
+                "Page through voyages with their mission counts (the voyages the status tool counts in ActiveVoyages). With no status the view is the active voyages: InProgress first, then Open, newest first within each. A status selects one voyage status. Returns ContinuationToken, TotalRecords, and Objects (VoyageProgress).",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        pageNumber = new { type = "integer", description = "Page number (1-based, default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1 to 1000, default 10; out-of-range values are normalized)" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken,
                         status = new { type = "string", description = "Optional voyage status: Building, Open, InProgress, Complete, Failed, or Cancelled" },
                         order = new { type = "string", description = "CreatedDescending (default) or CreatedAscending" },
-                        includeBlockers = new { type = "boolean", description = "Add each voyage's Blockers (VoyageBlockerReport); pageSize is then at most 100 (default false)." }
+                        includeBlockers = new { type = "boolean", description = "Add each voyage's Blockers (VoyageBlockerReport); maxResults is then at most 100 (default false)." }
                     }
                 },
                 async (args) =>
@@ -249,8 +248,7 @@ namespace Armada.Server.Mcp.Tools
                         ? new VoyageProgressListArgs()
                         : JsonSerializer.Deserialize<VoyageProgressListArgs>(args.Value, _JsonOptions) ?? new VoyageProgressListArgs();
                     EnumerationQuery query = new EnumerationQuery { Status = request.Status };
-                    if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-                    if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+                    request.ApplyTo(query);
                     if (!String.IsNullOrWhiteSpace(request.Order))
                     {
                         if (!Enum.TryParse<EnumerationOrderEnum>(request.Order.Trim(), true, out EnumerationOrderEnum order))
@@ -258,8 +256,8 @@ namespace Armada.Server.Mcp.Tools
                         query.Order = order;
                     }
 
-                    if (request.IncludeBlockers == true && query.PageSize > 100)
-                        return (object)McpToolError.InvalidArgument("includeBlockers explains at most 100 voyages per page; lower pageSize.");
+                    if (request.IncludeBlockers == true && query.Limit > 100)
+                        return (object)McpToolError.InvalidArgument("includeBlockers explains at most 100 voyages per page; lower maxResults.");
                     try
                     {
                         EnumerationResult<VoyageProgress> page = await VoyageProgressReader.EnumerateAsync(database, caller, query).ConfigureAwait(false);
@@ -267,7 +265,7 @@ namespace Armada.Server.Mcp.Tools
                             foreach (VoyageProgress progress in page.Objects) progress.Blockers = await blockers.ExplainAsync(progress.Voyage).ConfigureAwait(false);
                         return (object)page;
                     }
-                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                     {
                         return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                     }

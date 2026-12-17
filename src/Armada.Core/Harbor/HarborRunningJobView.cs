@@ -47,9 +47,16 @@ namespace Armada.Core.Harbor
 
         /// <summary>
         /// Who runs it: "Captain " and the captain's name, its model in parentheses, and the stage, for example
-        /// "Captain ada (claude-sonnet-4)  -  Implement stage"; null when the captain's name is unknown.
+        /// "Captain ada (claude-sonnet-4)  -  Implement stage". The stage is left out when <see cref="Employee"/> already
+        /// says it. Null when the captain's name is unknown.
         /// </summary>
         public string? Captain { get; set; } = null;
+
+        /// <summary>
+        /// Which employee it works as and its duty, for example "Ada  -  Judge duty"; only the name, or only the duty, when
+        /// the other is unknown; null when both are.
+        /// </summary>
+        public string? Employee { get; set; } = null;
 
         /// <summary>
         /// Label shown before <see cref="ConversationId"/> on an Ask turn's captain line ("conversation").
@@ -135,6 +142,7 @@ namespace Armada.Core.Harbor
 
             view.Title = TitleOf(job, display);
             view.Context = ContextOf(display);
+            view.Employee = EmployeeOf(display);
             view.Captain = CaptainOf(display, job.Model, job.Kind);
             if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.AskThreadId))
             {
@@ -188,13 +196,22 @@ namespace Armada.Core.Harbor
             return parts.Count == 0 ? null : String.Join("  >  ", parts);
         }
 
+        private static string? EmployeeOf(HarborLaunchDisplay display)
+        {
+            string? name = Blank(display.EmployeeName);
+            string? duty = Blank(display.Duty);
+            if (duty == null) return name;
+            return name == null ? duty + " duty" : name + _Separator + duty + " duty";
+        }
+
         private static string? CaptainOf(HarborLaunchDisplay display, string? launchModel, HarborJobKindEnum kind)
         {
             if (String.IsNullOrWhiteSpace(display.CaptainName)) return null;
             string text = "Captain " + display.CaptainName!.Trim();
             string? model = Blank(display.CaptainModel) ?? Blank(launchModel);
             if (model != null) text += " (" + model + ")";
-            if (kind == HarborJobKindEnum.Mission && !String.IsNullOrWhiteSpace(display.Stage)) text += _Separator + display.Stage!.Trim() + " stage";
+            bool stageShown = !String.IsNullOrWhiteSpace(display.Duty);
+            if (kind == HarborJobKindEnum.Mission && !stageShown && !String.IsNullOrWhiteSpace(display.Stage)) text += _Separator + display.Stage!.Trim() + " stage";
             return text;
         }
 

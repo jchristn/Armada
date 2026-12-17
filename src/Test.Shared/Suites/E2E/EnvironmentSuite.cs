@@ -88,7 +88,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(_EnvironmentId, loaded.Id);
 
                 HttpResponseMessage listResponse = await authClient.GetAsync(
-                    "/api/v1/environments?vesselId=" + Uri.EscapeDataString(_VesselId) + "&kind=Staging&pageSize=100").ConfigureAwait(false);
+                    "/api/v1/environments?vesselId=" + Uri.EscapeDataString(_VesselId) + "&kind=Staging&maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
                 EnumerationResult<DeploymentEnvironment> environments = await JsonHelper.DeserializeAsync<EnumerationResult<DeploymentEnvironment>>(listResponse).ConfigureAwait(false);
                 AssertTrue(environments.Objects.Exists(current => current.Id == _EnvironmentId), "Expected environment to appear in filtered list.");

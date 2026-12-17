@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, View } from 'react-native';
-import type { AskThread } from '@dashboard/types/models';
+import type { AskThread } from '@armada/client/types/models';
 import { isThreadReplying, isThreadWorking, type ThreadActivityMap } from '@dashboard/lib/askThreads';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';

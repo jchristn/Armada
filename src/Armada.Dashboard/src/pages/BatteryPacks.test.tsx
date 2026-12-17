@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import BatteryPacks from './BatteryPacks';
-import * as api from '../api/client';
-import type { BatteryPackDetail } from '../types/models';
-vi.mock('../api/client', () => ({ listBatteryPacks: vi.fn(), getBatteryPack: vi.fn(), updateBatteryPackManifest: vi.fn(), deleteBatteryPack: vi.fn(), validateBatteryPack: vi.fn(), createBatteryPack: vi.fn(), readBatteryPackFile: vi.fn(), writeBatteryPackFile: vi.fn(), deleteBatteryPackFile: vi.fn() }));
+import * as api from '@armada/client';
+import type { BatteryPackDetail } from '@armada/client/types/models';
+vi.mock('@armada/client', () => ({ listBatteryPacks: vi.fn(), getBatteryPack: vi.fn(), updateBatteryPackManifest: vi.fn(), deleteBatteryPack: vi.fn(), validateBatteryPack: vi.fn(), createBatteryPack: vi.fn(), readBatteryPackFile: vi.fn(), writeBatteryPackFile: vi.fn(), deleteBatteryPackFile: vi.fn() }));
 const auth = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => ({ t: (text: string, params?: Record<string, string>) => text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => params?.[key] ?? key) }) }));
@@ -10,7 +10,7 @@ const detail: BatteryPackDetail = { id: 'demo', manifestJson: '{}', info: { id: 
 beforeEach(() => {
   vi.clearAllMocks();
   auth.isAdmin = true;
-  vi.mocked(api.listBatteryPacks).mockResolvedValue({ objects: [detail.info], totalPages: 1 } as Awaited<ReturnType<typeof api.listBatteryPacks>>);
+  vi.mocked(api.listBatteryPacks).mockResolvedValue({ objects: [detail.info] } as Awaited<ReturnType<typeof api.listBatteryPacks>>);
   vi.mocked(api.getBatteryPack).mockResolvedValue(detail);
   vi.mocked(api.updateBatteryPackManifest).mockResolvedValue({ ...detail, manifestJson: '{"id":"demo"}' });
   vi.mocked(api.deleteBatteryPack).mockResolvedValue({ deleted: true });
@@ -48,18 +48,18 @@ it('shows API errors without discarding the manifest draft', async () => {
   expect(screen.getByRole('textbox', { name: 'Manifest JSON' })).toHaveValue('{');
 });
 it('renders through the shared PageHeader and DataTable with server paging', async () => {
-  vi.mocked(api.listBatteryPacks).mockResolvedValue({ objects: [detail.info], totalPages: 3, totalRecords: 60, pageNumber: 1, pageSize: 25 } as Awaited<ReturnType<typeof api.listBatteryPacks>>);
+  vi.mocked(api.listBatteryPacks).mockResolvedValue({ objects: [detail.info], continuationToken: 'page_2', totalRecords: 60 } as Awaited<ReturnType<typeof api.listBatteryPacks>>);
   const { container } = render(<BatteryPacks />);
   expect(await screen.findByText('Demo')).toBeInTheDocument();
   expect(container.querySelector('.page-header h2')).toHaveTextContent('Battery packs');
   expect(container.querySelector('.table-wrap table')).not.toBeNull();
   expect(container.querySelector('.pagination-bar')).not.toBeNull();
   expect(screen.getByText('Invalid')).toHaveClass('tag', 'invalid');
-  expect(api.listBatteryPacks).toHaveBeenCalledWith(25, 1);
+  expect(api.listBatteryPacks).toHaveBeenCalledWith({ maxResults: 25 });
   expect(container.querySelector('[style]')).toBeNull();
 });
 it('shows the shared empty placeholder when no packs are installed', async () => {
-  vi.mocked(api.listBatteryPacks).mockResolvedValue({ objects: [], totalPages: 0, totalRecords: 0 } as unknown as Awaited<ReturnType<typeof api.listBatteryPacks>>);
+  vi.mocked(api.listBatteryPacks).mockResolvedValue({ objects: [], totalRecords: 0 } as unknown as Awaited<ReturnType<typeof api.listBatteryPacks>>);
   render(<BatteryPacks />);
   expect(await screen.findByText('No battery packs are installed.')).toBeInTheDocument();
 });
@@ -69,7 +69,7 @@ it('shows a load failure with a retry that re-runs the same query', async () => 
   expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('Demo')).toBeInTheDocument();
-  expect(api.listBatteryPacks).toHaveBeenLastCalledWith(25, 1);
+  expect(api.listBatteryPacks).toHaveBeenLastCalledWith({ maxResults: 25 });
 });
 it('opens the editor in a dialog from a row click and reads a file from the files table', async () => {
   vi.mocked(api.readBatteryPackFile).mockResolvedValue({ path: 'fixture/a.txt', content: 'abc' });

@@ -366,7 +366,7 @@ namespace Test.Shared.Suites.E2E
                 _OtherTenantEntryId = otherTenantEntry!.Id;
 
                 HttpResponseMessage response = await _TenantAUserClient!.GetAsync(
-                    "/api/v1/request-history?route=/api/v1/status&pageSize=250").ConfigureAwait(false);
+                    "/api/v1/request-history?route=/api/v1/status&maxResults=250").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<RequestHistoryEntry> result =
@@ -385,7 +385,7 @@ namespace Test.Shared.Suites.E2E
                 await E2EServerFixture.AcquireAsync(this);
 
                 HttpResponseMessage response = await _TenantAAdminClient!.GetAsync(
-                    "/api/v1/request-history?route=/api/v1/status&pageSize=250").ConfigureAwait(false);
+                    "/api/v1/request-history?route=/api/v1/status&maxResults=250").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<RequestHistoryEntry> result =
@@ -413,7 +413,7 @@ namespace Test.Shared.Suites.E2E
                 HttpClient adminClient = fx.AuthClient;
 
                 HttpResponseMessage response = await adminClient.GetAsync(
-                    "/api/v1/request-history?route=/api/v1/status&tenantId=" + Uri.EscapeDataString(_TenantAId!) + "&pageSize=250").ConfigureAwait(false);
+                    "/api/v1/request-history?route=/api/v1/status&tenantId=" + Uri.EscapeDataString(_TenantAId!) + "&maxResults=250").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<RequestHistoryEntry> result =
@@ -504,7 +504,7 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(result.Deleted >= 2, "Expected at least the two scoped user requests to be deleted");
 
                 HttpResponseMessage listResponse = await _TenantAUserClient!.GetAsync(
-                    "/api/v1/request-history?route=/api/v1/status&pageSize=250").ConfigureAwait(false);
+                    "/api/v1/request-history?route=/api/v1/status&maxResults=250").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
 
                 EnumerationResult<RequestHistoryEntry> remaining =
@@ -645,7 +645,7 @@ namespace Test.Shared.Suites.E2E
             for (int attempt = 0; attempt < 15; attempt++)
             {
                 string url = "/api/v1/request-history?route=" + route
-                    + "&pageSize=250";
+                    + "&maxResults=250";
 
                 if (statusCode.HasValue)
                     url += "&statusCode=" + statusCode.Value;

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import * as Clipboard from 'expo-clipboard';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import { useNotifications } from '../notifications/NotificationContext';
 import { BlackBoxPanel } from '../screens/blackbox/BlackBoxPanel';
 import { armadaFixPrompt, changeBrief, isArmadaDefect, rankedChanges, resilienceOf, severityTone, topChange, type Resilience } from '../screens/blackbox/resilienceModel';
@@ -11,7 +11,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => ({
+jest.mock('@armada/client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
 }));
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());

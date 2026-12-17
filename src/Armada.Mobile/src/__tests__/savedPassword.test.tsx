@@ -4,9 +4,9 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { act, fireEvent, render, renderHook, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, Text } from 'react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import { AuthProvider, useAuth, type PasswordToRemember } from '../auth/AuthContext';
 import { biometricKindFor } from '../auth/biometrics';
 import { savedCredentialsKey } from '../auth/savedCredentials';
@@ -23,7 +23,7 @@ import { PREF_KEYS } from '../storage/prefs';
 import { tokenKey } from '../storage/secure';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client> & { __fireUnauthorized: () => void };
 const secureMock = SecureStore as unknown as {
@@ -261,7 +261,7 @@ describe('sign-in screen', () => {
   }
 
   async function toPasswordStep(user: ReturnType<typeof userEvent.setup>) {
-    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1 });
+    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], totalRecords: 1 });
     await user.clear(screen.getByTestId('sign-in-email'));
     await user.type(screen.getByTestId('sign-in-email'), 'admin@armada');
     await user.press(screen.getByTestId('sign-in-continue'));

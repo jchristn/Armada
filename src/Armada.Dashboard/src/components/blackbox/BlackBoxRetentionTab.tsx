@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getBlackBoxRetention, getBlackBoxStorage, purgeBlackBox, runBlackBoxGc } from '../../api/client';
-import type { BlackBoxGcReport, BlackBoxPurgeQuery, BlackBoxPurgeResult, BlackBoxResolution, BlackBoxRetentionStatus, BlackBoxStorageStatus } from '../../types/blackbox';
-import type { Vessel } from '../../types/models';
+import { getBlackBoxRetention, getBlackBoxStorage, purgeBlackBox, runBlackBoxGc } from '@armada/client';
+import type { BlackBoxGcReport, BlackBoxPurgeQuery, BlackBoxPurgeResult, BlackBoxResolution, BlackBoxRetentionStatus, BlackBoxStorageStatus } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';

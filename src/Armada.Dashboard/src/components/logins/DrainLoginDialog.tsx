@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, drainRuntimeLogin, listRuntimeLoginCaptains } from '../../api/client';
+import { apiErrorMessage, drainRuntimeLogin, listRuntimeLoginCaptains } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, RuntimeLogin, RuntimeLoginDrainResult } from '../../types/models';
+import type { Captain, RuntimeLogin, RuntimeLoginDrainResult } from '@armada/client/types/models';
 import { loginFailureText, loginIdentity } from '../../lib/runtimeLogins';
 import DialogShell from '../shared/DialogShell';
 import LoadingIndicator from '../shared/LoadingIndicator';
@@ -32,7 +32,7 @@ export default function DrainLoginDialog({ login, onClose, onDrained }: DrainLog
     let live = true;
     setCaptains(null);
     setError('');
-    listRuntimeLoginCaptains(login.id, 1, NAMED_CAPTAINS).then((page) => {
+    listRuntimeLoginCaptains(login.id, { maxResults: NAMED_CAPTAINS }).then((page) => {
       if (!live) return;
       setCaptains(page.objects ?? []);
       setTotal(page.totalRecords ?? (page.objects ?? []).length);

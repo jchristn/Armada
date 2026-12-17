@@ -1,8 +1,11 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listPipelines, listPersonas, createPipeline, updatePipeline, deletePipeline, apiErrorMessage } from '../api/client';
-import { listAll } from '../api/paging';
-import type { CaptainTarget, JudgeStrengthPolicy, Pipeline, PipelineStage, ScopeEnum } from '../types/models';
+import { listPipelines, createPipeline, updatePipeline, deletePipeline, apiErrorMessage } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import { DutySelect, EmployeeSelect } from '../components/employees/EmployeeSelect';
+import { listWorkingEmployees } from '../lib/employees';
+import { withStageEmployee } from '../lib/pipelineStageTargets';
+import type { CaptainTarget, Duty, Employee, JudgeStrengthPolicy, Pipeline, PipelineStage, ScopeEnum } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';
@@ -30,7 +33,9 @@ import MaxParallelSlicesField from '../components/pipelines/MaxParallelSlicesFie
 import { parallelSlicesFormError, parallelSlicesFormFrom, parallelSlicesPayload } from '../lib/parallelSlices';
 
 interface StageFormEntry {
-  personaName: string;
+  employeeName: string;
+  employeeId: string | null;
+  duty: Duty | null;
   isOptional: boolean;
   requiresReview: boolean;
   reviewDenyAction: 'RetryStage' | 'FailPipeline';
@@ -41,7 +46,7 @@ interface StageFormEntry {
 
 const PIPELINE_NAME_TIP = 'Unique pipeline name that vessels, fleets and dispatches refer to, for example Reviewed or FullPipeline. Required.';
 const PIPELINE_DESCRIPTION_TIP = 'Optional note on what this pipeline is for, shown in lists and pickers.';
-const STAGE_PERSONA_TIP = 'The persona (role) for this stage, such as Architect, Worker or Judge. The stage becomes a mission routed to a captain for that persona. Required.';
+const STAGE_EMPLOYEE_TIP = 'The employee (role) for this stage, such as Architect, Worker or Judge. The stage becomes a mission routed to a captain for that employee. Required.';
 const STAGE_OPTIONAL_TIP = 'Reserved: the setting is saved but has no effect today. Every stage runs whether or not it is marked optional.';
 const STAGE_REVIEW_TIP = 'Review gate: when this stage finishes, the pipeline pauses until a person approves its work in Review. Off lets the next stage start right away.';
 const STAGE_DENY_TIP = 'What happens when a reviewer denies this stage: Retry stage sends it back to rework the same mission; Fail pipeline fails it and cancels the stages after it. Needs Review gate on.';
@@ -60,9 +65,9 @@ export default function Pipelines() {
   // Modal state
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Pipeline | null>(null);
-  const [form, setForm] = useState<{ name: string; description: string; stages: StageFormEntry[]; scope: ScopeEnum; judgeStrength: JudgeStrengthPolicy; maxArchitectSlices: string; maxParallelSlices: string }>({ name: '', description: '', stages: [{ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '', maxParallelSlices: '' });
+  const [form, setForm] = useState<{ name: string; description: string; stages: StageFormEntry[]; scope: ScopeEnum; judgeStrength: JudgeStrengthPolicy; maxArchitectSlices: string; maxParallelSlices: string }>({ name: '', description: '', stages: [{ employeeName: '', employeeId: null, duty: null, isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '', maxParallelSlices: '' });
   const [templateName, setTemplateName] = useState('');
-  const [personaNames, setPersonaNames] = useState<string[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
   // JSON viewer
   const [jsonData, setJsonData] = useState<{ open: boolean; title: string; data: unknown }>({ open: false, title: '', data: null });
@@ -94,8 +99,7 @@ export default function Pipelines() {
       setLoading(true);
       const result = await listAll(listPipelines);
       setPipelines(result.objects);
-      const personaResult = await listAll(listPersonas);
-      setPersonaNames(personaResult.objects.map(p => p.name));
+      setEmployees(await listWorkingEmployees());
       setError('');
     } catch {
       setError(t('Failed to load pipelines.'));
@@ -109,7 +113,7 @@ export default function Pipelines() {
 
   // CRUD
   function openCreate() {
-    setForm({ name: '', description: '', stages: [{ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '', maxParallelSlices: '' });
+    setForm({ name: '', description: '', stages: [{ employeeName: '', employeeId: null, duty: null, isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '', maxParallelSlices: '' });
     setTemplateName('');
     setEditing(null);
     setShowForm(true);
@@ -118,8 +122,8 @@ export default function Pipelines() {
   function openEdit(p: Pipeline) {
     const stages: StageFormEntry[] = (p.stages ?? [])
       .sort((a, b) => a.order - b.order)
-      .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
-    if (stages.length === 0) stages.push({ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' });
+      .map(s => ({ employeeName: s.employeeName, employeeId: s.employeeId ?? null, duty: s.duty ?? null, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
+    if (stages.length === 0) stages.push({ employeeName: '', employeeId: null, duty: null, isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' });
     setForm({ name: p.name, description: p.description ?? '', stages, scope: p.scope, judgeStrength: p.judgeStrength ?? 'Off', maxArchitectSlices: sliceCapFormFrom(p.maxArchitectSlices), maxParallelSlices: parallelSlicesFormFrom(p.maxParallelSlices) });
     setEditing(p);
     setShowForm(true);
@@ -132,12 +136,12 @@ export default function Pipelines() {
     if (!template) return;
     const stages: StageFormEntry[] = (template.stages ?? []).slice()
       .sort((a, b) => a.order - b.order)
-      .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
+      .map(s => ({ employeeName: s.employeeName, employeeId: s.employeeId ?? null, duty: s.duty ?? null, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
     setForm(f => ({ ...f, description: template.description ?? '', stages: stages.length > 0 ? stages : f.stages, judgeStrength: template.judgeStrength ?? 'Wait', maxArchitectSlices: sliceCapFormFrom(template.maxArchitectSlices), maxParallelSlices: parallelSlicesFormFrom(template.maxParallelSlices) }));
   }
 
   function addStage() {
-    setForm(f => ({ ...f, stages: [...f.stages, { personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }] }));
+    setForm(f => ({ ...f, stages: [...f.stages, { employeeName: '', employeeId: null, duty: null, isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }] }));
   }
 
   function moveStage(index: number, direction: number) {
@@ -155,12 +159,12 @@ export default function Pipelines() {
   function removeStage(index: number) {
     setForm(f => {
       const stages = f.stages.filter((_, i) => i !== index);
-      if (stages.length === 0) stages.push({ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' });
+      if (stages.length === 0) stages.push({ employeeName: '', employeeId: null, duty: null, isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' });
       return { ...f, stages };
     });
   }
 
-  function updateStage(index: number, field: keyof StageFormEntry, value: string | boolean) {
+  function updateStage(index: number, field: 'isOptional' | 'requiresReview' | 'reviewDenyAction', value: string | boolean) {
     setForm(f => {
       const stages = [...f.stages];
       stages[index] = { ...stages[index], [field]: value };
@@ -172,8 +176,8 @@ export default function Pipelines() {
     e.preventDefault();
     try {
       const stagesPayload = form.stages
-        .filter(s => s.personaName.trim() !== '')
-        .map((s, i) => ({ personaName: s.personaName.trim(), isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1, captainTarget: s.captainTarget ?? null }));
+        .filter(s => s.employeeName.trim() !== '')
+        .map((s, i) => ({ employeeName: s.employeeName.trim(), employeeId: s.employeeId, duty: s.duty, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1, captainTarget: s.captainTarget ?? null }));
       const capError = sliceCapFormError(form.maxArchitectSlices);
       if (capError) throw new Error(t(capError));
       const parallelError = parallelSlicesFormError(form.maxParallelSlices);
@@ -224,7 +228,7 @@ export default function Pipelines() {
       ),
     },
     {
-      key: 'name', label: t('Name'), required: true, sortKey: 'name', headerTitle: t('Pipeline name, chosen on a vessel, fleet or dispatch to decide which persona stages the work goes through. Click to sort.'), cellClassName: 'cell-ident',
+      key: 'name', label: t('Name'), required: true, sortKey: 'name', headerTitle: t('Pipeline name, chosen on a vessel, fleet or dispatch to decide which employee stages the work goes through. Click to sort.'), cellClassName: 'cell-ident',
       filter: <input type="text" className="col-filter" aria-label={t('Name')} title={t('Show only pipelines whose name contains this text (not case sensitive).')} value={table.colFilters.name ?? ''} onChange={e => table.setColFilter('name', e.target.value)} placeholder={t('Search...')} />,
       render: (p) => <strong>{p.name}</strong>,
     },
@@ -234,7 +238,7 @@ export default function Pipelines() {
       filter: <input type="text" className="col-filter" aria-label={t('Description')} title={t('Show only pipelines whose description contains this text.')} value={table.colFilters.description ?? ''} onChange={e => table.setColFilter('description', e.target.value)} placeholder={t('Search...')} />,
       render: (p) => p.description ? <span className="truncate-text" title={p.description}>{p.description}</span> : '-',
     },
-    { key: 'stages', label: t('Stages'), sortKey: 'stages', headerTitle: t('The persona stages in run order, for example Architect, Worker, Judge. Each stage becomes a mission that waits for the one before it. Click to sort.'), cellClassName: 'cell-ident', render: (p) => formatStages(p.stages) },
+    { key: 'stages', label: t('Stages'), sortKey: 'stages', headerTitle: t('The employee stages in run order, for example Architect, Worker, Judge. Each stage becomes a mission that waits for the one before it. Click to sort.'), cellClassName: 'cell-ident', render: (p) => formatStages(p.stages) },
     { key: 'visibility', label: t('Visibility'), headerTitle: t('Tenant-wide pipelines are usable by everyone in the tenant and edited by admins; personal ones only by their owner.'), render: (p) => <ScopeBadge scope={p.scope} /> },
     { key: 'isBuiltIn', label: t('Built-in'), sortKey: 'isBuiltIn', headerTitle: t('Built-in pipelines ship with Armada and cannot be deleted. Click to sort.'), render: (p) => <BoolIcon value={!!p.isBuiltIn} falseVariant="dash" trueTitle={t('Built-in: ships with Armada and cannot be deleted.')} falseTitle={t('Custom: created by a user and can be deleted.')} /> },
     { key: 'active', label: t('Active'), sortKey: 'active', headerTitle: t('Marks the pipeline as in use or retired. It is a label only: dispatch does not skip inactive pipelines. Click to sort.'), render: (p) => <BoolIcon value={p.active !== false} falseVariant="cross" trueTitle={t('Active (a label only; it does not change dispatch).')} falseTitle={t('Inactive (a label only; dispatch can still use it).')} /> },
@@ -261,10 +265,10 @@ export default function Pipelines() {
     <div>
       <PageHeader
         title={t('Pipelines')}
-        subtitle={t('Multi-stage workflows combining different personas')}
+        subtitle={t('Multi-stage workflows combining different employees')}
         actions={(
           <>
-            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a pipeline: an ordered list of persona stages, such as Architect then Worker then Judge, that a dispatch runs through.')}>+ {t('Pipeline')}</button>
+            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a pipeline: an ordered list of employee stages, such as Architect then Worker then Judge, that a dispatch runs through.')}>+ {t('Pipeline')}</button>
           </>
         )}
       />
@@ -291,22 +295,15 @@ export default function Pipelines() {
             <MaxArchitectSlicesField value={form.maxArchitectSlices} onChange={(maxArchitectSlices) => setForm({ ...form, maxArchitectSlices })} />
             <MaxParallelSlicesField value={form.maxParallelSlices} onChange={(maxParallelSlices) => setForm({ ...form, maxParallelSlices })} />
             <div style={{ marginTop: '1rem' }}>
-              <strong title={t('Stages run top to bottom. Each stage creates a mission for its persona that starts when the stage before it finishes.')}>{t('Stages')}</strong>
+              <strong title={t('Stages run top to bottom. Each stage creates a mission for its employee that starts when the stage before it finishes.')}>{t('Stages')}</strong>
               {form.stages.map((stage, i) => (
                 <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem', marginTop: '0.5rem' }}>
                   <span className="text-dim" style={{ minWidth: '1.5rem' }}>{i + 1}.</span>
-                  <select aria-label={t('Select persona...')}
-                    title={t(STAGE_PERSONA_TIP)}
-                    value={stage.personaName}
-                    onChange={e => updateStage(i, 'personaName', e.target.value)}
-                    required
-                    style={{ flex: '0 1 200px', minWidth: '120px' }}
-                  >
-                    <option value="">{t('Select persona...')}</option>
-                    {personaNames.map(name => (
-                      <option key={name} value={name}>{name}</option>
-                    ))}
-                  </select>
+                  <EmployeeSelect aria-label={t('Select employee...')} title={t(STAGE_EMPLOYEE_TIP)} employees={employees} value={stage.employeeName} emptyLabel={t('Select employee...')}
+                    onChange={(name, employee) => setForm(f => ({ ...f, stages: f.stages.map((s, idx) => idx === i ? withStageEmployee(s, name, employee) : s) }))}
+                    required style={{ flex: '0 1 200px', minWidth: '120px' }} />
+                  <DutySelect employee={employees.find(e => e.name === stage.employeeName)} value={stage.duty} aria-label={t('Duty of stage {{index}}', { index: i + 1 })}
+                    onChange={duty => setForm(f => ({ ...f, stages: f.stages.map((s, idx) => idx === i ? { ...s, duty } : s) }))} style={{ flex: '0 1 170px', minWidth: '120px' }} />
                   <label title={t(STAGE_OPTIONAL_TIP)} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', margin: 0, whiteSpace: 'nowrap', lineHeight: 1, cursor: 'pointer' }}>
                     <input
                       type="checkbox"

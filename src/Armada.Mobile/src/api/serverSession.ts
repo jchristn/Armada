@@ -1,4 +1,5 @@
-import { ApiError, camelizeKeys } from '@dashboard/api/client';
+import { ApiError, camelizeKeys } from '@armada/client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
 import { proxySessionHeaders } from '../proxy/proxyApi';
 import type { ServerProfile } from '../profiles/types';
 import { readProxyToken, readToken } from '../storage/secure';
@@ -47,7 +48,7 @@ export async function sessionRequest<T>(
   fetchImpl: SessionFetch = (url, init) => fetch(url, init),
   timeoutMs = 20000,
 ): Promise<T> {
-  const headers: Record<string, string> = { ...(session.headers ?? {}), 'Content-Type': 'application/json', 'X-Token': session.token };
+  const headers: Record<string, string> = { ...(session.headers ?? {}), 'Content-Type': 'application/json', [CONTRACT_HEADER]: CONTRACT_VERSION, 'X-Token': session.token };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

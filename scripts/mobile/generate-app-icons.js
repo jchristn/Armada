@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regenerate the mobile app icons and splash image from the Armada logo (src/Armada.Server/wwwroot/img/logo.png).
+// Regenerate the mobile app icons and splash image from the Armada logo (src/Armada.Core/Resources/img/logo.png).
 // Run from anywhere after `npm ci` in src/Armada.Mobile:  node scripts/mobile/generate-app-icons.js
 // Outputs (committed): src/Armada.Mobile/assets/images/{icon,adaptive-foreground,adaptive-monochrome,splash-icon}.png
 const path = require('path');
@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..', '..');
 const mobile = path.join(root, 'src', 'Armada.Mobile');
 const Jimp = require(path.join(mobile, 'node_modules', 'jimp-compact'));
 
-const LOGO = path.join(root, 'src', 'Armada.Server', 'wwwroot', 'img', 'logo.png');
+const LOGO = path.join(root, 'src', 'Armada.Core', 'Resources', 'img', 'logo.png');
 const OUT = path.join(mobile, 'assets', 'images');
 const BRAND_BG = 0x111827ff; // app icon background (dark slate); the logo is light grey
 

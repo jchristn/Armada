@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from '../api/client';
+import { apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from '@armada/client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
-import type { InboxItem, InboxSeverity } from '../types/models';
+import type { InboxItem, InboxSeverity } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { notificationRoute } from '../lib/routing';
@@ -19,6 +19,7 @@ import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { CLI_PERMISSION_EVENT_PREFIX, isPendingRequest } from '../lib/cliPermissions';
 import CliPermissionDecisionControls from '../components/cliPermissions/CliPermissionDecisionControls';
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
+import EmployeeRef from '../components/employees/EmployeeRef';
 import ModelAlertActions from '../components/ModelAlertActions';
 import { APPROVAL_KINDS, CLI_PERMISSION_KIND, INBOX_KINDS, inboxActionLabel, inboxItemKey, splitInbox } from '../lib/inboxKinds';
 
@@ -128,6 +129,12 @@ export default function Inbox() {
               <div className="text-dim" style={{ marginTop: '0.2rem' }}>{item.detail}</div>
             )}
             {cli && cli.summaryText && <code className="inbox-cli-command">{cli.summaryText}</code>}
+            {item.kind === INBOX_KINDS.modelAlert && item.modelAlert?.employeeName && (
+              <div style={{ marginTop: '0.2rem' }}>
+                <span className="text-dim">{t('Employee')}</span>{' '}
+                <EmployeeRef name={item.modelAlert.employeeName} id={item.modelAlert.employeeId} duty={item.modelAlert.duty} />
+              </div>
+            )}
             {item.kind === INBOX_KINDS.modelAlert && item.modelAlert && (
               <ModelAlertActions alert={item.modelAlert} onApplied={(result) => {
                 if (result?.record?.result) pushToast('success', result.record.result);

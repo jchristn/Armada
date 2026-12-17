@@ -14,7 +14,7 @@ namespace Armada.Core.Services.Interfaces
         /// <summary>
         /// Resolve a template by name. Checks database first, falls back to embedded resource.
         /// </summary>
-        /// <param name="name">Template name (e.g. "mission.rules", "persona.worker").</param>
+        /// <param name="name">Template name (e.g. "mission.rules", "employee.worker").</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Resolved template, or null if not found.</returns>
         Task<PromptTemplate?> ResolveAsync(string name, CancellationToken token = default);
@@ -38,7 +38,7 @@ namespace Armada.Core.Services.Interfaces
         /// <summary>
         /// List all templates, optionally filtered by category.
         /// </summary>
-        /// <param name="category">Optional category filter (e.g. "mission", "persona").</param>
+        /// <param name="category">Optional category filter (e.g. "mission", "employee").</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>List of matching templates.</returns>
         Task<List<PromptTemplate>> ListAsync(string? category = null, CancellationToken token = default);

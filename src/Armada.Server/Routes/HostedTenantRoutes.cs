@@ -14,7 +14,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core.OpenApi;
 
     /// <summary>
-    /// Tenant routes for the hosted platform (1.8.0): state, entitlements, usage, exports, and the sysadmin password
+    /// Tenant routes for the hosted platform (2.0.0): state, entitlements, usage, exports, and the sysadmin password
     /// check that lets Armada.Onboarding sign in the owner of a suspended tenant. Tenant creation with an owner and the
     /// purge are on the existing tenant routes.
     /// </summary>
@@ -193,7 +193,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Tenants")
                 .WithSummary("Start a tenant data export")
-                .WithDescription("Starts writing the tenant's data to a zip (users without password hashes, credentials without tokens, fleets, vessels, captains, Harbors, voyages, missions, signals, events, personas, pipelines, entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a time. Kept 7 days after it completes. Global admins, or tenant admins of the tenant.")
+                .WithDescription("Starts writing the tenant's data to a zip (users without password hashes, credentials without tokens, fleets, vessels, captains, Harbors, voyages, missions, signals, events, employees, pipelines, entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a time. Kept 7 days after it completes. Global admins, or tenant admins of the tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)"))
                 .WithResponse(202, OpenApiJson.For<TenantExport>("The export"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
@@ -206,6 +206,7 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 EnumerationQuery query = EnumerationRequestReader.Read(req, _JsonOptions);
                 List<TenantExport> exports = await _Exports.ListAsync(id).ConfigureAwait(false);
+                query.BindTo(id);
                 return (object)EnumerationResult<TenantExport>.Page(query, exports);
             },
             api => api
@@ -222,6 +223,7 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 EnumerationQuery query = EnumerationRequestReader.Read(req, _JsonOptions);
                 List<TenantExport> exports = await _Exports.ListAsync(id).ConfigureAwait(false);
+                query.BindTo(id);
                 return (object)EnumerationResult<TenantExport>.Page(query, exports);
             },
             api => api

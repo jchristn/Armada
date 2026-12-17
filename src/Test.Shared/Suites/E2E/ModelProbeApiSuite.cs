@@ -25,7 +25,7 @@ namespace Test.Shared.Suites.E2E
     /// <summary>
     /// End-to-end Evaluate (probe-only Quick model probes) through the real server with canned probe answers (no model
     /// runs): the REST and MCP contract (201 queued run, a finished run with one result per probe, list filters and
-    /// paging), Full Evaluate parameter validation (unknown pack, disallowed persona, non-admin Full of an endpoint) and
+    /// paging), Full Evaluate parameter validation (unknown pack, disallowed employee, non-admin Full of an endpoint) and
     /// cancel, missing ids, authorization (a non-admin cannot evaluate a
     /// captain), tenant isolation (another tenant's run is not found; a global admin sees both), the could-not-run path
     /// (a runtime that cannot start gives CouldNotRun results in a Completed run, never Failed), and that an Evaluate run
@@ -56,22 +56,22 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(empty.CaptainId, "captain");
                 AssertNull(empty.ModelEndpointId, "endpoint");
                 AssertNull(empty.Status, "status");
-                AssertEqual(1, empty.PageNumber, "page number");
-                AssertEqual(100, empty.PageSize, "page size");
+                AssertEqual(0, empty.Offset, "page number");
+                AssertEqual(100, empty.Limit, "page size");
 
                 Dictionary<string, string?> full = new Dictionary<string, string?>
                 {
-                    ["captainId"] = " cpt_1 ", ["modelEndpointId"] = "  ", ["status"] = "completed", ["pageNumber"] = "2", ["pageSize"] = "5"
+                    ["captainId"] = " cpt_1 ", ["modelEndpointId"] = "  ", ["status"] = "completed", ["skip"] = "5", ["maxResults"] = "5"
                 };
                 ModelProbeRunQuery parsed = ModelProbeRoutes.ParseQuery(key => full.TryGetValue(key, out string? v) ? v : null);
                 AssertEqual("cpt_1", parsed.CaptainId, "trimmed");
                 AssertNull(parsed.ModelEndpointId, "blank is null");
                 AssertEqual(ModelProbeRunStatusEnum.Completed, parsed.Status, "status case-insensitive");
-                AssertEqual(2, parsed.PageNumber, "page number");
-                AssertEqual(5, parsed.PageSize, "page size");
+                AssertEqual(5, parsed.Offset, "skip");
+                AssertEqual(5, parsed.Limit, "page size");
 
                 AssertThrows<ArgumentException>(() => ModelProbeRoutes.ParseQuery(key => key == "status" ? "Done" : null), "bad status");
-                AssertThrows<ArgumentException>(() => ModelProbeRoutes.ParseQuery(key => key == "pageSize" ? "x" : null), "bad page size");
+                AssertThrows<ArgumentException>(() => ModelProbeRoutes.ParseQuery(key => key == "maxResults" ? "x" : null), "bad page size");
                 return Task.CompletedTask;
             }));
 
@@ -107,10 +107,9 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(6, done.PassedCount + done.FailedCount + done.CouldNotRunCount, "counts add up");
                 await WaitRestAsync(c, second.Id).ConfigureAwait(false);
 
-                EnumerationResult<ModelProbeRun> page = await GetAsync<EnumerationResult<ModelProbeRun>>(c, "/api/v1/model-probe-runs?captainId=" + captain.Id + "&pageSize=1").ConfigureAwait(false);
+                EnumerationResult<ModelProbeRun> page = await GetAsync<EnumerationResult<ModelProbeRun>>(c, "/api/v1/model-probe-runs?captainId=" + captain.Id + "&maxResults=1").ConfigureAwait(false);
                 AssertEqual(2, (int)page.TotalRecords, "two runs for the captain");
                 AssertEqual(1, page.Objects.Count, "page of one");
-                AssertEqual(2, page.TotalPages, "two pages");
                 EnumerationResult<ModelProbeRun> completed = await GetAsync<EnumerationResult<ModelProbeRun>>(c, "/api/v1/model-probe-runs?captainId=" + captain.Id + "&status=Completed").ConfigureAwait(false);
                 AssertEqual(2, (int)completed.TotalRecords, "status filter");
                 EnumerationResult<ModelProbeRun> none = await GetAsync<EnumerationResult<ModelProbeRun>>(c, "/api/v1/model-probe-runs?captainId=" + captain.Id + "&status=Failed").ConfigureAwait(false);
@@ -193,7 +192,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync("/api/v1/model-probe-runs/" + runA.Id).ConfigureAwait(false), "tenant B cannot read tenant A's run");
                 AssertStatusCode(HttpStatusCode.NotFound, await a.GetAsync("/api/v1/model-probe-runs/" + runB.Id).ConfigureAwait(false), "tenant A cannot read tenant B's run");
 
-                EnumerationResult<ModelProbeRun> listB = await GetAsync<EnumerationResult<ModelProbeRun>>(b, "/api/v1/model-probe-runs?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<ModelProbeRun> listB = await GetAsync<EnumerationResult<ModelProbeRun>>(b, "/api/v1/model-probe-runs?maxResults=1000").ConfigureAwait(false);
                 AssertTrue(listB.Objects.All(r => r.TenantId == adminB.TenantId), "tenant B lists only its runs");
                 AssertTrue(listB.Objects.Any(r => r.Id == runB.Id), "tenant B sees its run");
                 EnumerationResult<ModelProbeRun> filtered = await GetAsync<EnumerationResult<ModelProbeRun>>(b, "/api/v1/model-probe-runs?captainId=" + captainA.Id).ConfigureAwait(false);
@@ -201,7 +200,7 @@ namespace Test.Shared.Suites.E2E
 
                 AssertStatusCode(HttpStatusCode.OK, await fx.AuthClient.GetAsync("/api/v1/model-probe-runs/" + runA.Id).ConfigureAwait(false), "global admin reads A");
                 AssertStatusCode(HttpStatusCode.OK, await fx.AuthClient.GetAsync("/api/v1/model-probe-runs/" + runB.Id).ConfigureAwait(false), "global admin reads B");
-                EnumerationResult<ModelProbeRun> all = await GetAsync<EnumerationResult<ModelProbeRun>>(fx.AuthClient, "/api/v1/model-probe-runs?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<ModelProbeRun> all = await GetAsync<EnumerationResult<ModelProbeRun>>(fx.AuthClient, "/api/v1/model-probe-runs?maxResults=1000").ConfigureAwait(false);
                 AssertTrue(all.Objects.Any(r => r.Id == runA.Id) && all.Objects.Any(r => r.Id == runB.Id), "global admin lists both tenants");
 
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/model-probe-runs").ConfigureAwait(false), "anonymous");
@@ -258,13 +257,13 @@ namespace Test.Shared.Suites.E2E
                     await ErrorAsync(admin, "get_model_probe_run", new { id = "mpr_missing" }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     AssertEqual(run.Id, (await OkAsync<ModelProbeRun>(global, "get_model_probe_run", new { id = run.Id }).ConfigureAwait(false)).Id, "global admin reads any tenant");
 
-                    EnumerationResult<ModelProbeRun> page = await OkAsync<EnumerationResult<ModelProbeRun>>(admin, "list_model_probe_runs", new { pageSize = 1 }).ConfigureAwait(false);
+                    EnumerationResult<ModelProbeRun> page = await OkAsync<EnumerationResult<ModelProbeRun>>(admin, "list_model_probe_runs", new { maxResults = 1 }).ConfigureAwait(false);
                     AssertEqual(2, (int)page.TotalRecords, "tenant A has two runs");
                     AssertEqual(1, page.Objects.Count, "page of one");
                     EnumerationResult<ModelProbeRun> byEndpoint = await OkAsync<EnumerationResult<ModelProbeRun>>(admin, "list_model_probe_runs", new { modelEndpointId = endpointA.Id, status = "Completed" }).ConfigureAwait(false);
                     AssertEqual(endpointRun.Id, byEndpoint.Objects.Single().Id, "endpoint filter");
                     EnumerationResult<ModelProbeRun> defaults = await OkAsync<EnumerationResult<ModelProbeRun>>(admin, "list_model_probe_runs", new { }).ConfigureAwait(false);
-                    AssertEqual(25, defaults.PageSize, "MCP default page size");
+                    AssertEqual(25, defaults.MaxResults, "MCP default page size");
                     EnumerationResult<ModelProbeRun> leaked = await OkAsync<EnumerationResult<ModelProbeRun>>(b, "list_model_probe_runs", new { captainId = captainA.Id }).ConfigureAwait(false);
                     AssertEqual(0, (int)leaked.TotalRecords, "tenant B sees none of tenant A's runs");
                     await ErrorAsync(admin, "list_model_probe_runs", new { status = "Done" }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
@@ -345,7 +344,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<long> StageOutcomeCountAsync(HttpClient c)
         {
-            EnumerationResult<StageOutcome> page = await GetAsync<EnumerationResult<StageOutcome>>(c, "/api/v1/stage-outcomes?pageSize=1").ConfigureAwait(false);
+            EnumerationResult<StageOutcome> page = await GetAsync<EnumerationResult<StageOutcome>>(c, "/api/v1/stage-outcomes?maxResults=1").ConfigureAwait(false);
             return page.TotalRecords;
         }
 

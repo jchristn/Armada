@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Test.Shared.Infrastructure;
@@ -13,7 +14,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// The one prompt composer (RS-6.11): the whole-file budget trims sections in their declared order and never trims the
-    /// role, description or contract; the persona template's declared slots, not its rendered text, decide where the
+    /// role, description or contract; the employee template's declared slots, not its rendered text, decide where the
     /// handoff goes; and an edited template without the slot still gets the handoff once.
     /// </summary>
     public sealed class InstructionsComposerSuite : IArmadaTestSuite
@@ -73,9 +74,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(InstructionsComposer.MinimumBudgetTokens, InstructionsComposer.ResolveBudget(new HandoffReader { ContextTokens = 8192 }, 4000), "floor");
                 AssertNull(InstructionsComposer.ResolveBudget(new HandoffReader(), 4000), "unknown context");
                 AssertNull(InstructionsComposer.ResolveBudget(null, 0), "no reader");
-                long judge = PersonaToolScope.EstimateSchemaTokens(PersonaCatalog.Judge, true, true);
-                AssertEqual(PersonaToolScope.BuiltInToolSchemaTokens + (PersonaToolScope.ForPersona(PersonaCatalog.Judge).Count + 1) * PersonaToolScope.ArmadaToolSchemaTokens, judge, "built-in plus scoped plus discovery");
-                AssertEqual(0L, PersonaToolScope.EstimateSchemaTokens(PersonaCatalog.Judge, false, true), "no tools, no schemas");
+                long judge = DutyToolScope.EstimateSchemaTokens(DutyEnum.Judge, true, true);
+                AssertEqual(DutyToolScope.BuiltInToolSchemaTokens + (DutyToolScope.ForDuty(DutyEnum.Judge).Count + 1) * DutyToolScope.ArmadaToolSchemaTokens, judge, "built-in plus scoped plus discovery");
+                AssertEqual(0L, DutyToolScope.EstimateSchemaTokens(DutyEnum.Judge, false, true), "no tools, no schemas");
                 return Task.CompletedTask;
             }));
 
@@ -132,7 +133,7 @@ namespace Test.Shared.Suites.Services
                 new InstructionSection("mission", "# Mission Instructions\nFix the parser.\n## Acceptance criteria\n- AC-1: reject empty input\n"),
                 new InstructionSection("git anchors", "## Git anchors\n" + filler + "\n", InstructionsComposer.GitAnchorsRank, InstructionsComposer.TrimNote("The git anchors section")),
                 new InstructionSection("papercuts", "## Papercuts\n" + filler + "\n", InstructionsComposer.PapercutsRank, InstructionsComposer.TrimNote("The papercut directive")),
-                new InstructionSection("output contract", "\n\n" + StageOutputContract.For(PersonaCatalog.Worker))
+                new InstructionSection("output contract", "\n\n" + StageOutputContract.For(DutyEnum.Build))
             };
         }
 

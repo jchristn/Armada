@@ -2,7 +2,6 @@ namespace Armada.Server.Mcp.Tools
 {
     using System;
     using System.Collections.Generic;
-    using System.Globalization;
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -49,21 +48,23 @@ namespace Armada.Server.Mcp.Tools
                 voyageId = new { type = "string", description = "Voyage filter (vyg_ prefix)" },
                 vesselId = new { type = "string", description = "Vessel filter (vsl_ prefix)" },
                 captainId = new { type = "string", description = "Captain filter (cpt_ prefix)" },
-                persona = new { type = "string", description = "Persona name (exact, case-insensitive)" },
+                employee = new { type = "string", description = "Employee ID or name" },
+                duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty" },
                 model = new { type = "string", description = "Model (exact, case-insensitive)" },
                 suspectedCause = new { type = "string", description = "Protocol, InstructionFollowing, ToolUse, Context, Capability, NotTheModel, Unknown, Mixed, or None" },
                 causeSource = new { type = "string", description = "None, Rule, Judge, or Manual" },
-                disposition = new { type = "string", description = "Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, or Pending" },
+                disposition = new { type = "string", description = "Completed, Relaunched, OutputRepair, TieredUp, Failed, Interrupted, Cancelled, or Pending" },
                 isEvaluation = new { type = "boolean", description = "true for evaluation attempts only, false for production only" },
                 fromUtc = new { type = "string", description = "Ended at or after (ISO 8601 UTC)" },
                 toUtc = new { type = "string", description = "Ended before (ISO 8601 UTC)" },
-                pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                pageSize = new { type = "integer", description = "Page size (1-1000, default 25)" }
+                maxResults = McpPagingSchema.MaxResults(25),
+                skip = McpPagingSchema.Skip,
+                continuationToken = McpPagingSchema.ContinuationToken
             };
 
             register(
                 "list_stage_outcomes",
-                "List stage outcomes (one per stage attempt: who ran it, what was observed, what Armada did next, and the suspected cause of a shortfall), newest first, one page at a time. A global admin sees every tenant; everyone else sees their own tenant. Returns an enumeration result (objects, totalRecords, totalPages).",
+                "List stage outcomes (one per stage attempt: who ran it, what was observed, what Armada did next, and the suspected cause of a shortfall), newest first, one page at a time. A global admin sees every tenant; everyone else sees their own tenant. Returns an enumeration result (objects, totalRecords, maxResults, skip, continuationToken).",
                 new { type = "object", properties = filterProperties },
                 async (args) =>
                 {
@@ -71,7 +72,6 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     StageOutcomeListArgs request = Read<StageOutcomeListArgs>(args);
                     StageOutcomeQuery query = ToQuery(request);
-                    if (!request.PageSize.HasValue) query.PageSize = 25;
                     return (object)await service.ListOutcomesAsync(caller, query).ConfigureAwait(false);
                 });
 
@@ -136,7 +136,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "draft_failure_cause_rule",
-                "Draft (without storing) a failure-cause rule from a classified stage outcome: its cause and tenant, priority 5, and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and persona. Edit the draft and pass it to create_failure_cause_rule.",
+                "Draft (without storing) a failure-cause rule from a classified stage outcome: its cause and tenant, priority 5, and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and employee. Edit the draft and pass it to create_failure_cause_rule.",
                 new
                 {
                     type = "object",
@@ -159,8 +159,9 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-1000, default 100)" }
+                        maxResults = McpPagingSchema.MaxResults(100),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -168,7 +169,7 @@ namespace Armada.Server.Mcp.Tools
                     if (service == null) return (object)McpToolError.Unavailable(UnavailableMessage);
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     FailureCauseRuleListArgs request = Read<FailureCauseRuleListArgs>(args);
-                    EnumerationQuery page = new EnumerationQuery { PageNumber = request.PageNumber ?? 1, PageSize = request.PageSize ?? 100 };
+                    EnumerationQuery page = request.ApplyTo(new EnumerationQuery(100));
                     return (object)await service.ListRulesAsync(caller, page).ConfigureAwait(false);
                 });
 
@@ -274,18 +275,17 @@ namespace Armada.Server.Mcp.Tools
                 ["voyageId"] = request.VoyageId,
                 ["vesselId"] = request.VesselId,
                 ["captainId"] = request.CaptainId,
-                ["persona"] = request.Persona,
+                ["employee"] = request.Employee,
+                ["duty"] = request.Duty?.ToString(),
                 ["model"] = request.Model,
                 ["suspectedCause"] = request.SuspectedCause,
                 ["causeSource"] = request.CauseSource,
                 ["disposition"] = request.Disposition,
                 ["isEvaluation"] = request.IsEvaluation.HasValue ? (request.IsEvaluation.Value ? "true" : "false") : null,
                 ["fromUtc"] = request.FromUtc,
-                ["toUtc"] = request.ToUtc,
-                ["pageNumber"] = request.PageNumber.HasValue ? request.PageNumber.Value.ToString(CultureInfo.InvariantCulture) : null,
-                ["pageSize"] = request.PageSize.HasValue ? request.PageSize.Value.ToString(CultureInfo.InvariantCulture) : null
+                ["toUtc"] = request.ToUtc
             };
-            return StageOutcomeRoutes.ParseQuery(key => values.TryGetValue(key, out string? value) ? value : null);
+            return request.ApplyTo(StageOutcomeRoutes.ParseQuery(key => values.TryGetValue(key, out string? value) ? value : null), 25);
         }
 
         private static McpToolError? Apply(FailureCauseRuleArgs request, FailureCauseRule rule)
@@ -317,13 +317,13 @@ namespace Armada.Server.Mcp.Tools
                 description = "Criteria: every criterion given must match (AND); within a list any value matches (OR)",
                 properties = new
                 {
-                    personas = new { type = "array", items = new { type = "string" }, description = "Persona names (case-insensitive)" },
+                    employees = new { type = "array", items = new { type = "string" }, description = "Employee names (case-insensitive)" },
                     runtimes = new { type = "array", items = new { type = "string" }, description = "Runtimes (ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, Pi, ApiEndpoint, Custom)" },
                     failureKinds = new { type = "array", items = new { type = "string" }, description = "Mission failure kinds (MissionFailureKindEnum names, for example InvalidOutput, Timeout, Infra)" },
                     runtimeFailureKinds = new { type = "array", items = new { type = "string" }, description = "Runtime exit classifications (Clean, UsageLimit, AuthFailure, Crash, ModelUnavailable, TaskFailure, Transient, Unclassified)" },
                     stageCheckStatuses = new { type = "array", items = new { type = "string" }, description = "Stage check statuses (Passed, Failed, Skipped, CouldNotRun)" },
                     stageCheckReasons = new { type = "array", items = new { type = "string" }, description = "Stage check reasons (StageCheckReasonEnum names)" },
-                    dispositions = new { type = "array", items = new { type = "string" }, description = "Dispositions (Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, Pending)" },
+                    dispositions = new { type = "array", items = new { type = "string" }, description = "Dispositions (Completed, Relaunched, OutputRepair, TieredUp, Failed, Interrupted, Cancelled, Pending)" },
                     textPattern = new { type = "string", description = "Regular expression (case-insensitive) matched against the failure reason" }
                 }
             };

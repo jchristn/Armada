@@ -39,8 +39,7 @@ namespace Armada.Core.Models
         {
             PromptTemplateQuery result = new PromptTemplateQuery();
             if (query == null) return result;
-            result.PageNumber = query.PageNumber;
-            result.PageSize = query.PageSize;
+            result.CopyPagingFrom(query);
             result.Order = query.Order;
             result.CreatedAfter = query.CreatedAfter;
             result.CreatedBefore = query.CreatedBefore;

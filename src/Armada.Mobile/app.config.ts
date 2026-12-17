@@ -25,7 +25,7 @@ const GOOGLE_SERVICES_JSON: string | undefined =
 // development, preview, or production; set per build profile in eas.json. Local runs are development.
 const APP_VARIANT = process.env.APP_VARIANT || 'development';
 
-// Optional hosted Admiral (1.8.0 hosted platform): when set, adding a server offers it as a one-tap choice
+// Optional hosted Admiral (2.0.0 hosted platform): when set, adding a server offers it as a one-tap choice
 // (extra.hostedAdmiralUrl). Unset by default, so self-hosted builds look exactly as before.
 const HOSTED_ADMIRAL_URL: string | undefined = process.env.ARMADA_MOBILE_HOSTED_ADMIRAL_URL?.trim() || undefined;
 
@@ -44,8 +44,8 @@ const withoutPersonalTeamEntitlements: ConfigPlugin = (cfg) =>
 // Kept in step with the Armada release (no independent app versioning). The stores accept only numeric versions, so
 // STORE_VERSION is major.minor.patch and any pre-release label stays in RELEASE_VERSION (extra.releaseVersion). Build
 // numbers come from EAS remote versioning (eas.json appVersionSource remote, autoIncrement on store profiles).
-const RELEASE_VERSION = '1.8.0';
-const STORE_VERSION = '1.8.0';
+const RELEASE_VERSION = '2.0.0';
+const STORE_VERSION = '2.0.0';
 const SPLASH_BACKGROUND = '#111827';
 // One Face ID purpose string for the app lock (expo-local-authentication) and saved passwords (expo-secure-store).
 const FACE_ID_USAGE = 'Armada uses Face ID to unlock the app and to sign in with the password you saved on this device.';

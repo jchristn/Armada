@@ -294,7 +294,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/blackbox/enumerate") > before), "refetched");
                     AssertTrue(host.PumpUntil(() => stub.LastBody<BlackBoxEnumerateRequest>("POST", "/api/v1/blackbox/enumerate").Fingerprint == fx.Entry.Fingerprint), "fingerprint filter sent");
                     AssertEqual(EnumerationOrderEnum.CreatedDescending, screen.BuildRequest(2, 25).Order, "newest first");
-                    AssertEqual(2, screen.BuildRequest(2, 25).PageNumber, "server paging");
+                    AssertEqual(25, screen.BuildRequest(2, 25).Skip, "server paging");
                     host.Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/blackbox/" + fx.EntryId), "Enter opens the entry");
                 }

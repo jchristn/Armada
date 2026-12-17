@@ -379,8 +379,7 @@ namespace Armada.Tui.Screens.Operations
             }
 
             EnumerationQuery q = new EnumerationQuery();
-            q.PageNumber = 1;
-            q.PageSize = AttemptPageSize;
+            q.MaxResults = AttemptPageSize;
             Call((c, t) => c.BlackBox.EnumerateMissionEntriesAsync(missionId!, q, t), r =>
             {
                 OtherAttempts = (r?.Objects ?? new List<BlackBoxEntrySummary>()).Where(e => e.Id != EntryId).OrderByDescending(e => e.CreatedUtc).ToList();
@@ -452,8 +451,7 @@ namespace Armada.Tui.Screens.Operations
         private async Task<GridPage<BlackBoxTimelineItem>> LoadTimelineAsync(GridQuery query, CancellationToken token)
         {
             EnumerationQuery q = new EnumerationQuery();
-            q.PageNumber = Math.Max(1, query.PageNumber);
-            q.PageSize = Math.Max(1, query.PageSize);
+            q.CopyPagingFrom(query.Paging);
             q.Order = Armada.Core.Enums.EnumerationOrderEnum.CreatedAscending;
             BlackBoxTimelinePage? page = await Context.Client.BlackBoxInsights.GetTimelineAsync(EntryId, q, token).ConfigureAwait(false);
             List<BlackBoxTimelineItem> rows = page?.Objects ?? new List<BlackBoxTimelineItem>();
@@ -463,8 +461,7 @@ namespace Armada.Tui.Screens.Operations
         private async Task<GridPage<BlackBoxNearbySuccess>> LoadNearbyAsync(GridQuery query, CancellationToken token)
         {
             EnumerationQuery q = new EnumerationQuery();
-            q.PageNumber = Math.Max(1, query.PageNumber);
-            q.PageSize = Math.Max(1, query.PageSize);
+            q.CopyPagingFrom(query.Paging);
             EnumerationResult<BlackBoxNearbySuccess>? page = await Context.Client.BlackBoxInsights.ListNearbySuccessesAsync(EntryId, q, token).ConfigureAwait(false);
             List<BlackBoxNearbySuccess> rows = page?.Objects ?? new List<BlackBoxNearbySuccess>();
             return new GridPage<BlackBoxNearbySuccess>(rows, page?.TotalRecords ?? rows.Count);
@@ -472,14 +469,14 @@ namespace Armada.Tui.Screens.Operations
 
         private async Task<GridPage<BlackBoxObjectSummary>> LoadObjectsAsync(GridQuery query, CancellationToken token)
         {
-            EnumerationResult<BlackBoxObjectSummary>? result = await Context.Client.BlackBox.ListObjectsAsync(EntryId, query.PageNumber, query.PageSize, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxObjectSummary>? result = await Context.Client.BlackBox.ListObjectsAsync(EntryId, query.Paging, token).ConfigureAwait(false);
             List<BlackBoxObjectSummary> rows = result?.Objects ?? new List<BlackBoxObjectSummary>();
             return new GridPage<BlackBoxObjectSummary>(rows, result?.TotalRecords ?? rows.Count);
         }
 
         private void LoadNotes()
         {
-            Call((c, t) => c.BlackBox.ListNotesAsync(EntryId, 1, NotePageSize, t), r =>
+            Call((c, t) => c.BlackBox.ListNotesAsync(EntryId, new PagedQuery { MaxResults = NotePageSize }, t), r =>
             {
                 NoteRows = r?.Objects ?? new List<BlackBoxNote>();
                 Notes.Invalidate();

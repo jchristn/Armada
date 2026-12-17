@@ -89,18 +89,31 @@ namespace Test.Shared.Suites.Services
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
                     stub.Replies["POST " + GapsRoute] = StubAdmiralReply.Json(GapsPage());
-                    HelmCliRun json = await Run(stub, "blackbox", "gaps", "--vessel", "vsl_1", "--resolution", "open", "--phase", "landing", "--since", "30d", "--page", "2", "--page-size", "500", "--json").ConfigureAwait(false);
+                    HelmCliRun json = await Run(stub, "blackbox", "gaps", "--vessel", "vsl_1", "--resolution", "open", "--phase", "landing", "--since", "30d", "--skip", "50", "--max-results", "500", "--json").ConfigureAwait(false);
                     AssertEqual(0, json.ExitCode, json.StandardError);
                     BlackBoxResilienceGapRequest sent = Body<BlackBoxResilienceGapRequest>(stub, "POST", GapsRoute);
                     AssertEqual("vsl_1", sent.VesselId);
                     AssertEqual(BlackBoxResolutionEnum.Open, sent.Resolution);
                     AssertEqual(BlackBoxPhaseEnum.Landing, sent.Phase);
-                    AssertEqual(2, sent.PageNumber);
-                    AssertEqual(BlackBoxGapsCommand.MaxPageSize, sent.PageSize, "page size capped at 50");
+                    AssertEqual(50, sent.Offset);
+                    AssertEqual(500, sent.Limit, "the size as given; the server applies its maximum");
                     AssertTrue(sent.CreatedAfter.HasValue && Math.Abs((DateTime.UtcNow.AddDays(-30) - sent.CreatedAfter.Value).TotalMinutes) < 5, "since 30d");
                     EnumerationResult<BlackBoxResilienceGap>? page = JsonSerializer.Deserialize<EnumerationResult<BlackBoxResilienceGap>>(json.StandardOutput, ArmadaJson.Options);
                     AssertEqual("fp_gap1", page?.Objects.Single().Fingerprint, "--json prints the page alone");
                     AssertEqual("", json.Output.Trim(), "nothing else on the console");
+                    HelmCliRun tokenRun = await Run(stub, "blackbox", "gaps", "--max-results", "5", "--continuation-token", "abc", "--json").ConfigureAwait(false);
+                    AssertEqual(0, tokenRun.ExitCode, tokenRun.StandardError);
+                    BlackBoxResilienceGapRequest followed = Bodies<BlackBoxResilienceGapRequest>(stub, "POST", GapsRoute).Last();
+                    AssertEqual(5, followed.MaxResults, "--max-results");
+                    AssertEqual("abc", followed.ContinuationToken, "--continuation-token");
+                    int sentBefore = Bodies<BlackBoxResilienceGapRequest>(stub, "POST", GapsRoute).Count;
+                    foreach (string[] refusedArgs in new[] { new[] { "--page", "2" }, new[] { "--page-size=5" }, new[] { "--skip", "5", "--continuation-token", "abc" } })
+                    {
+                        HelmCliRun refused = await HelmCliHarness.RunHandledAsync(new[] { "blackbox", "gaps", "--server", stub.BaseUrl, "--token", "t" }.Concat(refusedArgs).ToArray()).ConfigureAwait(false);
+                        AssertTrue(refused.ExitCode != 0, "refused: " + String.Join(" ", refusedArgs));
+                    }
+
+                    AssertEqual(sentBefore, Bodies<BlackBoxResilienceGapRequest>(stub, "POST", GapsRoute).Count, "a refused command line sends nothing");
                     HelmCliRun table = await Run(stub, "blackbox", "gaps").ConfigureAwait(false);
                     AssertEqual(0, table.ExitCode, table.StandardError);
                     string text = Flat(table.Output);
@@ -108,7 +121,7 @@ namespace Test.Shared.Suites.Services
                     AssertContains("Recreate", text, "top change");
                     AssertContains("Critical", text, "severity");
                     AssertContains("bbx_g1", text, "newest entry");
-                    AssertEqual(25, Bodies<BlackBoxResilienceGapRequest>(stub, "POST", GapsRoute).Last().PageSize, "default page size 25");
+                    AssertEqual(25, Bodies<BlackBoxResilienceGapRequest>(stub, "POST", GapsRoute).Last().Limit, "default page size 25");
                 }
             }));
 
@@ -116,7 +129,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    stub.Replies["POST " + GapsRoute] = StubAdmiralReply.Json("{\"Success\":true,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
+                    stub.Replies["POST " + GapsRoute] = StubAdmiralReply.Json("{\"Success\":true,\"MaxResults\":25,\"TotalRecords\":0,\"Objects\":[]}");
                     HelmCliRun none = await Run(stub, "blackbox", "gaps").ConfigureAwait(false);
                     AssertEqual(0, none.ExitCode, none.StandardError);
                     AssertContains("No Armada resilience gaps recorded.", Flat(none.Output), "empty message");
@@ -159,9 +172,8 @@ namespace Test.Shared.Suites.Services
             gap.ArmadaVersions.Add("1.1.0");
             gap.ArmadaVersions.Add("1.2.0");
             EnumerationResult<BlackBoxResilienceGap> page = new EnumerationResult<BlackBoxResilienceGap>();
-            page.PageNumber = 2;
-            page.PageSize = 50;
-            page.TotalPages = 2;
+            page.Skip = 50;
+            page.MaxResults = 50;
             page.TotalRecords = 51;
             page.Objects = new List<BlackBoxResilienceGap> { gap };
             return ArmadaJson.Serialize(page);

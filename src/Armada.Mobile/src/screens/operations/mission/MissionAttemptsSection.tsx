@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { getMissionAttempts, listMissionSubmissions } from '@dashboard/api/client';
-import type { Mission, MissionAttempt, MissionAttemptHistory, StageSubmission } from '@dashboard/types/models';
+import { getMissionAttempts, listMissionSubmissions } from '@armada/client';
+import type { Mission, MissionAttempt, MissionAttemptHistory, StageSubmission } from '@armada/client/types/models';
 import { AppText, Section, StatusBadge } from '../../../components/ui';
 import { useLiveRefresh } from '../../../data/useLiveRefresh';
 import { useQuery } from '../../../data/useQuery';
@@ -11,20 +11,20 @@ import {
   attemptFacts,
   attemptsNewestFirst,
   decidingSubmissions,
-  dispositionTone,
+  dispositionText, dispositionTone,
   findingLocation,
   formatAttemptDuration,
   severityTone,
 } from './attemptsModel';
 
 /** WebSocket events that change a mission's attempts (RS-12.3). */
-export const ATTEMPT_EVENTS = ['mission.attempt_changed', 'mission.escalated', 'mission.repaired'] as const;
+export const ATTEMPT_EVENTS = ['mission.attempt_changed', 'mission.tiered_up', 'mission.repaired'] as const;
 
 type MissionRef = Pick<Mission, 'id' | 'lastUpdateUtc'>;
 
 /**
  * The mission's attempts timeline (GET /api/v1/missions/{id}/attempts), newest first: each attempt's captain, model,
- * disposition, failure kind, repair, escalation, Judge verdict, and duration, plus the escalation and recovery
+ * disposition, failure kind, repair, tier-up, Judge verdict, and duration, plus the tier-up and recovery
  * counters. Hidden while the mission has no recorded attempt.
  */
 export function MissionAttemptsSection({ mission }: { mission: MissionRef }) {
@@ -35,13 +35,13 @@ export function MissionAttemptsSection({ mission }: { mission: MissionRef }) {
   const history = query.data;
   if (!history || history.attempts.length === 0) return null;
   const counters = [
-    history.escalationCount > 0 ? t('Escalations: {{count}}', { count: history.escalationCount }) : null,
+    history.tierUpCount > 0 ? t('Tier-ups: {{count}}', { count: history.tierUpCount }) : null,
     history.redispatchAttempts > 0 ? t('Redispatches: {{count}}', { count: history.redispatchAttempts }) : null,
     history.outputRepairAttempts > 0 ? t('Output repairs: {{count}}', { count: history.outputRepairAttempts }) : null,
     history.stallRecoveryAttempts > 0 ? t('Stall recoveries: {{count}}', { count: history.stallRecoveryAttempts }) : null,
   ].filter((c): c is string => !!c);
-  const escalatedFrom = history.escalatedFromModel
-    ? t('Escalated from {{model}}', { model: history.escalatedFromModel })
+  const tieredUpFrom = history.tieredUpFromModel
+    ? t('Tiered up from {{model}}', { model: history.tieredUpFromModel })
     : null;
 
   const row = (a: MissionAttempt) => {
@@ -52,15 +52,15 @@ export function MissionAttemptsSection({ mission }: { mission: MissionRef }) {
     const title = a.reworkRound > 0
       ? t('Attempt {{attempt}}, rework {{round}}', { attempt: a.attempt, round: a.reworkRound })
       : t('Attempt {{attempt}}', { attempt: a.attempt });
-    const spoken = [title, t(a.disposition), who, ...facts.map(f => `${t(f.label)}: ${f.value}`), a.escalated ? t('Escalated') : null, when]
+    const spoken = [title, t(dispositionText(a.disposition)), who, ...facts.map(f => `${t(f.label)}: ${f.value}`), a.tieredUp ? t('Tiered up') : null, when]
       .filter(Boolean).join(', ');
     return (
       <View key={a.outcomeId || `${a.attempt}-${a.reworkRound}`} style={[styles.row, { borderBottomColor: colors.border }]}
         accessible accessibilityLabel={spoken} testID={`mission-attempt-${a.attempt}-${a.reworkRound}`}>
         <View style={styles.head}>
           <AppText variant="label" style={styles.flex}>{title}</AppText>
-          {a.escalated ? <StatusBadge label={t('Escalated')} tone="warning" /> : null}
-          <StatusBadge label={t(a.disposition)} tone={dispositionTone(a.disposition)} />
+          {a.tieredUp ? <StatusBadge label={t('Tiered up')} tone="warning" /> : null}
+          <StatusBadge label={t(dispositionText(a.disposition))} tone={dispositionTone(a.disposition)} />
         </View>
         {who ? <AppText variant="caption" muted selectable>{who}</AppText> : null}
         {facts.map(f => <AppText key={f.label} variant="caption">{`${t(f.label)}: ${f.value}`}</AppText>)}
@@ -71,7 +71,7 @@ export function MissionAttemptsSection({ mission }: { mission: MissionRef }) {
   };
 
   return (
-    <Section title={t('Attempts ({{count}})', { count: history.attempts.length })} footer={[escalatedFrom, ...counters].filter(Boolean).join('  ·  ') || undefined}>
+    <Section title={t('Attempts ({{count}})', { count: history.attempts.length })} footer={[tieredUpFrom, ...counters].filter(Boolean).join('  ·  ') || undefined}>
       <View testID="mission-attempts">{attemptsNewestFirst(history.attempts).map(row)}</View>
     </Section>
   );
@@ -94,8 +94,8 @@ export function MissionFindingsSection({ mission }: { mission: MissionRef }) {
       <View testID="mission-submissions">
         {views.map((v, index) => (
           <View key={`${v.attemptId}-${index}`} style={[styles.row, { borderBottomColor: colors.border }]} testID={`mission-submission-${index}`}>
-            <View style={styles.head} accessible accessibilityLabel={[`${v.persona} · ${t(v.kind)}`, v.outcome].filter(Boolean).join(', ')}>
-              <AppText variant="label" style={styles.flex}>{`${v.persona} · ${t(v.kind)}`}</AppText>
+            <View style={styles.head} accessible accessibilityLabel={[`${v.employee} · ${t(v.kind)}`, v.outcome].filter(Boolean).join(', ')}>
+              <AppText variant="label" style={styles.flex}>{`${v.employee} · ${t(v.kind)}`}</AppText>
               {v.outcome ? <StatusBadge label={v.outcome} tone={v.outcome === 'PASS' || v.outcome === 'Completed' ? 'success' : 'warning'} /> : null}
             </View>
             {v.summary ? <AppText selectable>{v.summary}</AppText> : null}

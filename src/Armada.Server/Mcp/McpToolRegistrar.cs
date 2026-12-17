@@ -96,6 +96,8 @@ namespace Armada.Server.Mcp
         /// <param name="webSocketHub">Optional WebSocket hub used for live MCP voyage updates.</param>
         /// <param name="runtimeLogins">Optional runtime login access; without it the runtime login tools answer Unavailable
         /// and enumerate entityType runtime_logins answers Unavailable.</param>
+        /// <param name="employees">Optional employee service; without it the employee tools use one of their own on the
+        /// same database, which tells no WebSocket client about a change.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -145,12 +147,15 @@ namespace Armada.Server.Mcp
             UsageSelectionConfigurationService? usageSelectionConfiguration = null,
             Func<string, string, string?, string?, string?, string?, string?, string?, Task>? emitEvent = null,
             Armada.Server.WebSocket.ArmadaWebSocketHub? webSocketHub = null,
-            RuntimeLoginAccessService? runtimeLogins = null)
+            RuntimeLoginAccessService? runtimeLogins = null,
+            EmployeeService? employees = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = MapToolExceptions(MarkExperimental(register));
+            employees ??= new EmployeeService(database, new OrganizationTreeService(database));
             McpStatusTools.Register(register, admiral, onStop, stopServerUnavailableMessage);
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees);
+            McpEmployeeTools.Register(register, employees);
             McpFleetTools.Register(register, database);
             McpVesselTools.Register(register, database, dockService, vesselService, settings, admiral, blackBoxCapture, blackBoxHooks);
             if (vesselImportService != null) McpVesselImportTools.Register(register, vesselImportService, fleetCategorizationService);
@@ -174,7 +179,6 @@ namespace Armada.Server.Mcp
             if (deploymentService != null) McpDeploymentTools.Register(register, deploymentService);
             if (runbookService != null) McpRunbookTools.Register(register, runbookService);
             if (templateService != null) McpPromptTemplateTools.Register(register, database, templateService);
-            McpPersonaTools.Register(register, database);
             McpPipelineTools.Register(register, database);
             McpWorkflowProfileTools.Register(register, logging != null ? new WorkflowProfileAccessService(database, new WorkflowProfileService(database, logging)) : null);
             if (logging != null) McpMemoryTools.Register(register, database, logging);
@@ -276,7 +280,7 @@ namespace Armada.Server.Mcp
             if (deploymentService != null) RegisterCatalogGroup("Armada MCP / Deployments", register => McpDeploymentTools.Register(register, deploymentService));
             if (runbookService != null) RegisterCatalogGroup("Armada MCP / Runbooks", register => McpRunbookTools.Register(register, runbookService));
             if (templateService != null) RegisterCatalogGroup("Armada MCP / Prompt Templates", register => McpPromptTemplateTools.Register(register, database, templateService));
-            RegisterCatalogGroup("Armada MCP / Personas", register => McpPersonaTools.Register(register, database));
+            RegisterCatalogGroup("Armada MCP / Employees", register => McpEmployeeTools.Register(register, new EmployeeService(database, new OrganizationTreeService(database))));
             RegisterCatalogGroup("Armada MCP / Pipelines", register => McpPipelineTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Workflow Profiles", register => McpWorkflowProfileTools.Register(register, null));
             if (logging != null) RegisterCatalogGroup("Armada MCP / Memory", register => McpMemoryTools.Register(register, database, logging));

@@ -102,7 +102,7 @@ slot** while the old server keeps running instead:
    slots\
       2026-09-11_143005_a1b2c3d\   <- new publish target (no lock conflict)
          Armada.Server.exe
-         wwwroot\ (dashboard)
+         dashboard\ (React build)
       2026-09-08_091500_f9e8d7c\   <- previous slot, retained for rollback
    current                     <- pointer file: contains the active slot name
 ```
@@ -254,7 +254,7 @@ slot until Phase 2 lands.
 
 - [x] **T4 -- `POST /api/v1/server/rebuild` route.**
   Add to `src/Armada.Server/Routes/StatusRoutes.cs` beside `server/restart`. Same
-  auth guard (`RequireAuthForShutdown` -> `authz.IsAuthorized`). Returns
+  auth guard (global admin). Returns
   `{ RebuildId, Slot, Sha, Status = "building" }` immediately; the build runs as a
   tracked background job so the request never blocks on `dotnet publish`. On build
   success, reuse the baton (T5) pointed at the new slot.

@@ -197,13 +197,12 @@ namespace Test.Shared.Suites.Database
                 await SeedAsync(testDb.Driver).ConfigureAwait(false);
 
                 VesselHealthEnumerateRequest request = new VesselHealthEnumerateRequest();
-                request.PageSize = 2;
-                request.PageNumber = 3;
+                request.MaxResults = 2;
+                request.Skip = 4;
                 EnumerationResult<VesselHealth> page = await testDb.Driver.VesselHealth.EnumerateAsync(Constants.DefaultTenantId, request).ConfigureAwait(false);
                 AssertEqual(5L, page.TotalRecords);
-                AssertEqual(3, page.TotalPages);
-                AssertEqual(3, page.PageNumber);
-                AssertEqual(2, page.PageSize);
+                AssertEqual(4, page.Skip);
+                AssertEqual(2, page.MaxResults);
                 AssertEqual(1, page.Objects.Count);
                 AssertEqual("gamma", page.Objects[0].VesselName, "default sort is vessel name ascending");
             }));
@@ -408,9 +407,8 @@ namespace Test.Shared.Suites.Database
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    EnumerationResult<VesselDependency> result = await db.VesselDependencies.EnumerateByVesselAsync(Constants.DefaultTenantId, a.Id, new EnumerationQuery { PageNumber = page, PageSize = 2 }).ConfigureAwait(false);
+                    EnumerationResult<VesselDependency> result = await db.VesselDependencies.EnumerateByVesselAsync(Constants.DefaultTenantId, a.Id, new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
                     AssertEqual(5L, result.TotalRecords, "exact count on page " + page);
-                    AssertEqual(3, result.TotalPages, "pages of two");
                     AssertEqual(page < 3 ? 2 : 1, result.Objects.Count, "rows on page " + page);
                     AssertTrue(result.Objects.All(d => d.VesselId == a.Id), "only vessel A");
                     seen.AddRange(result.Objects.Select(d => d.Id));
@@ -418,11 +416,11 @@ namespace Test.Shared.Suites.Database
 
                 AssertEqual(String.Join(",", expected), String.Join(",", seen), "pages follow the full ordered read without gaps or duplicates");
 
-                EnumerationResult<VesselDependency> past = await db.VesselDependencies.EnumerateByVesselAsync(Constants.DefaultTenantId, a.Id, new EnumerationQuery { PageNumber = 7, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<VesselDependency> past = await db.VesselDependencies.EnumerateByVesselAsync(Constants.DefaultTenantId, a.Id, new EnumerationQuery { Skip = 12, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
                 AssertEqual(5L, past.TotalRecords, "with the total");
-                EnumerationResult<VesselDependency> capped = await db.VesselDependencies.EnumerateByVesselAsync(Constants.DefaultTenantId, a.Id, new EnumerationQuery { PageSize = 5000 }).ConfigureAwait(false);
-                AssertEqual(1000, capped.PageSize, "page size capped");
+                EnumerationResult<VesselDependency> capped = await db.VesselDependencies.EnumerateByVesselAsync(Constants.DefaultTenantId, a.Id, new EnumerationQuery { MaxResults = 5000 }).ConfigureAwait(false);
+                AssertEqual(1000, capped.MaxResults, "page size capped");
                 AssertEqual(5, capped.Objects.Count, "all five on one capped page");
 
                 EnumerationResult<VesselDependency> foreign = await db.VesselDependencies.EnumerateByVesselAsync("ten_other", a.Id, new EnumerationQuery()).ConfigureAwait(false);
@@ -514,13 +512,13 @@ namespace Test.Shared.Suites.Database
             cases.Add(CaseAsync("request_and_settings_clamp", "Enumerate request and health settings clamp to their documented ranges", TestTags.Positive, () =>
             {
                 VesselHealthEnumerateRequest request = new VesselHealthEnumerateRequest();
-                AssertEqual(25, request.PageSize, "default page size");
-                request.PageSize = 0;
-                AssertEqual(1, request.PageSize);
-                request.PageSize = 10000;
-                AssertEqual(500, request.PageSize);
-                request.PageNumber = -2;
-                AssertEqual(1, request.PageNumber);
+                AssertEqual(25, request.Limit, "default page size");
+                request.MaxResults = 0;
+                AssertEqual(1, request.Limit);
+                request.MaxResults = 10000;
+                AssertEqual(1000, request.Limit);
+                request.Skip = -1;
+                AssertEqual(0, request.Offset);
                 request.OverallStatus = null!;
                 AssertNotNull(request.OverallStatus, "null-safe list");
                 request.MinBranchCount = -1;
@@ -712,7 +710,7 @@ namespace Test.Shared.Suites.Database
         private static VesselHealthEnumerateRequest Request(Action<VesselHealthEnumerateRequest> configure)
         {
             VesselHealthEnumerateRequest request = new VesselHealthEnumerateRequest();
-            request.PageSize = 100;
+            request.MaxResults = 100;
             configure(request);
             return request;
         }

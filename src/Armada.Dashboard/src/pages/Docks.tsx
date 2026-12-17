@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, listDocks, deleteDock, listCaptains, listVessels } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Dock, Captain, Vessel } from '../types/models';
+import { apiErrorMessage, listDocks, deleteDock, listCaptains, listVessels } from '@armada/client';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
+import type { Dock, Captain, Vessel } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import ActionMenu from '../components/shared/ActionMenu';
@@ -77,9 +77,9 @@ export default function Docks() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const result = await listDocks({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined });
+      const result = await listDocks({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
       setDocks(result.objects || []);
-      setTotalPages(result.totalPages || 1);
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords || 0);
       table.setSelected([]);
       setError('');

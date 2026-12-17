@@ -4,8 +4,8 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { AppState, Text } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { InboxItem } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { InboxItem } from '@armada/client/types/models';
 import ApprovalsLayout from '../app/(app)/(approvals)/_layout';
 import ApprovalsRoute from '../app/(app)/(approvals)/approvals';
 import InboxRoute from '../app/(app)/(approvals)/inbox';
@@ -27,7 +27,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@dashboard/api/client', () => require('../test/askFixtures').askClientMockFactory());
+jest.mock('@armada/client', () => require('../test/askFixtures').askClientMockFactory());
 jest.mock('@dashboard/lib/askPaging', () => require('../test/askFixtures').askPagingMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
@@ -38,7 +38,7 @@ function item(over: Partial<InboxItem>): InboxItem {
 
 const ASK_ITEM = item({ kind: 'ask_proposal', title: 'Ask approval: Dispatch 1 mission', detail: 'Armada proposed an action', entityType: 'ask_proposal', entityId: 'prp_1', href: '/ask/thr_1' });
 const CLI_ITEM = item({
-  kind: 'cli_permission', title: 'CLI permission: Bash git push', entityType: 'cli_permission_request', entityId: 'cpr_1', href: '/cli-permissions?request=cpr_1',
+  kind: 'cli_permission', title: 'CLI permission: Bash git push', entityType: 'cli_permission_request', entityId: 'cpr_1', href: '/server?tab=cli-permissions&request=cpr_1',
   cliPermission: { id: 'cpr_1', toolName: 'Bash', summaryText: 'git push', status: 'Pending', canDecide: true, threadId: 'thr_9', threadTitle: 'Release' },
 });
 const REVIEW_ITEM = item({ kind: 'review', title: 'Review: Fix login', entityType: 'mission', entityId: 'msn_7', entityName: 'Fix login', href: '/missions/msn_7' });
@@ -61,7 +61,7 @@ describe('approval actions (shared with push actions)', () => {
   it('maps push payloads (PushMessageData) to approval targets', () => {
     expect(approvalTargetFromPush({ kind: 'ask_proposal', entityId: 'prp_1', threadId: 'thr_1', url: '/ask/thr_1' })).toEqual({ kind: 'ask_proposal', threadId: 'thr_1', proposalId: 'prp_1' });
     expect(approvalTargetFromPush({ kind: 'ask_proposal', entityId: 'prp_1', url: '/ask/thr%201' })).toEqual({ kind: 'ask_proposal', threadId: 'thr 1', proposalId: 'prp_1' });
-    expect(approvalTargetFromPush({ kind: 'cli_permission', entityId: 'cpr_1', url: '/cli-permissions?request=cpr_1' })).toEqual({ kind: 'cli_permission', requestId: 'cpr_1' });
+    expect(approvalTargetFromPush({ kind: 'cli_permission', entityId: 'cpr_1', url: '/server?tab=cli-permissions&request=cpr_1' })).toEqual({ kind: 'cli_permission', requestId: 'cpr_1' });
     expect(approvalTargetFromPush({ kind: 'review', entityId: 'msn_1' })).toEqual({ kind: 'review', missionId: 'msn_1' });
     expect(approvalTargetFromPush({ kind: 'deployment_approval', entityId: 'dpl_1' })).toEqual({ kind: 'deployment_approval', deploymentId: 'dpl_1' });
     expect(approvalTargetFromPush({ kind: 'voyage_finished', entityId: 'vyg_1' })).toBeNull();
@@ -209,7 +209,7 @@ describe('approvals center', () => {
 
   it('an Ask proposal shows its exact arguments and can be approved in place', async () => {
     api.getInbox.mockResolvedValue([ASK_ITEM]);
-    (api.enumerateAskProposals as unknown as jest.Mock).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 0, objects: [{ id: 'prp_1', threadId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', source: 'Captain', status: 'Pending' }] });
+    (api.enumerateAskProposals as unknown as jest.Mock).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 0, objects: [{ id: 'prp_1', threadId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', source: 'Captain', status: 'Pending' }] });
     api.approveAskProposal.mockResolvedValue({ id: 'prp_1', threadId: 'thr_1', toolName: 'dispatch', source: 'Captain', status: 'Executed' });
     await renderApprovals();
     await waitFor(() => expect(screen.getByTestId('proposal-approve-prp_1')).toBeTruthy());

@@ -197,7 +197,7 @@ namespace Test.Shared.Suites.Services
                 using TempDir dir = new TempDir();
                 DatabaseDriver db = testDb.Driver;
                 Harness h = await HarnessAsync(db, dir, new ScriptedDispatcher(), EvaluatorExecutor.Correct()).ConfigureAwait(false);
-                Captain candidate = await SaveCaptainAsync(db, "cpt_cand_full", "qwen3:32b", CaptainTierEnum.Economy, allowed: "[\"Judge\",\"Architect\",\"Worker\"]").ConfigureAwait(false);
+                Captain candidate = await SaveCaptainAsync(db, "cpt_cand_full", "qwen3:32b", CaptainTierEnum.Economy, allowed: new[] { DutyEnum.Plan, DutyEnum.Build, DutyEnum.Judge }).ConfigureAwait(false);
                 await SaveCaptainAsync(db, "cpt_eval_claude", "claude-opus", CaptainTierEnum.Premium).ConfigureAwait(false);
                 await SaveCaptainAsync(db, "cpt_eval_qwen", "qwen3.8:27b", CaptainTierEnum.Premium).ConfigureAwait(false);
 
@@ -215,10 +215,10 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, report.Warnings.Count, "no same-family warning");
                 AssertEqual(6, report.Probes.Count, "one count per probe");
 
-                ModelEvaluationPersonaOutcome judge = report.PersonaOutcomes.Single(o => o.Persona == "Judge");
+                ModelEvaluationEmployeeOutcome judge = report.EmployeeOutcomes.Single(o => o.EmployeeName == "Judge");
                 AssertEqual(1, judge.Totals.Passed, "seeded review passed mechanically");
                 AssertEqual("task:evalsyn/review", judge.Tasks.Single().Key, "task key");
-                ModelEvaluationPersonaOutcome architect = report.PersonaOutcomes.Single(o => o.Persona == "Architect");
+                ModelEvaluationEmployeeOutcome architect = report.EmployeeOutcomes.Single(o => o.EmployeeName == "Architect");
                 AssertEqual(1, architect.Totals.PendingEvaluation, "the plan waits for the evaluator");
                 AssertEqual(0, architect.Totals.Graded, "a subjective grade never changes the mechanical counts");
 
@@ -230,7 +230,7 @@ namespace Test.Shared.Suites.Services
                 AssertContains("rubric: Grade the plan.", graded.Prompt);
                 AssertContains("task:evalsyn/review | ", graded.Prompt);
 
-                // Only the selected personas' tasks were dispatched, and every one as evaluation work.
+                // Only the selected employees' tasks were dispatched, and every one as evaluation work.
                 AssertEqual(2, h.Dispatcher.Requests.Count, "two tasks x one run");
                 BatteryRun battery = (await db.BatteryRuns.ReadAsync(run.BatteryRunId!).ConfigureAwait(false))!;
                 AssertTrue(battery.IsEvaluation, "battery run flagged isEvaluation");
@@ -245,30 +245,30 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, revision.CompatibleWith.Count, "pooled with the observed revision");
                 Captain after = (await db.Captains.ReadAsync(candidate.Id).ConfigureAwait(false))!;
                 AssertEqual(candidate.Tier, after.Tier, "tier unchanged");
-                AssertEqual(candidate.AllowedPersonas, after.AllowedPersonas, "allowed personas unchanged");
+                AssertEqual(String.Join(",", candidate.AllowedDuties), String.Join(",", after.AllowedDuties), "allowed duties unchanged");
                 AssertEqual(0, h.Probes.Gate.ActiveCount, "slot released");
             }));
 
-            cases.Add(DbCase("full_evaluate_persona_filter_and_default_packs", "Personas default to those the captain is allowed and filter the battery; packs default to the repository languages with a fallback note; a disallowed persona is rejected", async () =>
+            cases.Add(DbCase("full_evaluate_employee_filter_and_default_packs", "Employees default to those the captain is allowed and filter the battery; packs default to the repository languages with a fallback note; a disallowed employee is rejected", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 using TempDir dir = new TempDir();
                 DatabaseDriver db = testDb.Driver;
                 Harness h = await HarnessAsync(db, dir, new ScriptedDispatcher(), EvaluatorExecutor.Correct()).ConfigureAwait(false);
-                Captain judgeOnly = await SaveCaptainAsync(db, "cpt_judge_only", "qwen3:32b", CaptainTierEnum.Standard, allowed: "[\"Judge\"]").ConfigureAwait(false);
+                Captain judgeOnly = await SaveCaptainAsync(db, "cpt_judge_only", "qwen3:32b", CaptainTierEnum.Standard, allowed: new[] { DutyEnum.Judge }).ConfigureAwait(false);
 
                 ModelProbeRun run = (await h.Probes.WaitAsync((await h.Probes.StartCaptainAsync(judgeOnly, null, ModelProbeDepthEnum.Full, new ModelEvaluationOptions { RunCount = 1 }, null, null).ConfigureAwait(false)).Id).ConfigureAwait(false))!;
                 AssertEqual(ModelProbeRunStatusEnum.Completed, run.Status, "completed: " + run.FailureReason);
-                AssertEqual("Judge", String.Join(",", run.Report!.Personas), "personas default to those allowed");
+                AssertEqual("Judge", String.Join(",", run.Report!.Employees), "employees default to those allowed");
                 AssertEqual(PackId, String.Join(",", run.Report.Packs), "fallback pack");
                 AssertTrue(run.Report.Notes.Any(n => n.Contains("No repository language matched")), "fallback noted");
-                AssertTrue(h.Dispatcher.Requests.All(r => r.Persona == "Judge"), "only Judge tasks dispatched");
+                AssertTrue(h.Dispatcher.Requests.All(r => r.EmployeeName == "Judge"), "only Judge tasks dispatched");
                 AssertEqual(ModelEvaluationNarrativeStatusEnum.Skipped, run.Report.Narrative.Status, "no other idle captain");
                 AssertContains("No idle captain", run.Report.Narrative.Reason ?? "");
                 AssertTrue(run.Report.Complete, "a skipped narrative leaves the mechanical report complete");
 
                 await AssertThrowsAsync<ArgumentException>(() => h.Probes.StartCaptainAsync(judgeOnly, null, ModelProbeDepthEnum.Full,
-                    new ModelEvaluationOptions { Personas = new List<string> { "Architect" } }, null, null), "a persona the captain is not allowed").ConfigureAwait(false);
+                    new ModelEvaluationOptions { Employees = new List<string> { "Architect" } }, null, null), "an employee the captain is not allowed").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => h.Probes.StartCaptainAsync(judgeOnly, null, ModelProbeDepthEnum.Full,
                     new ModelEvaluationOptions { Packs = new List<string> { "missing" } }, null, null), "an unknown pack").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => h.Probes.StartCaptainAsync(judgeOnly, null, ModelProbeDepthEnum.Full,
@@ -289,7 +289,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(run.Report!.Complete, "mechanical report complete");
                 AssertEqual(ModelEvaluationNarrativeStatusEnum.Rejected, run.Report.Narrative.Status, "narrative rejected");
                 AssertContains("but the count is", run.Report.Narrative.Reason ?? "");
-                AssertEqual(1, run.Report.PersonaOutcomes.Single(o => o.Persona == "Judge").Totals.Passed, "mechanical counts kept");
+                AssertEqual(1, run.Report.EmployeeOutcomes.Single(o => o.EmployeeName == "Judge").Totals.Passed, "mechanical counts kept");
                 AssertEqual("cpt_eval_qwen_only", run.Report.EvaluatorCaptainId, "same-family fallback");
                 AssertTrue(run.Report.Warnings.Any(w => w.Contains("same model family")), "warning carried in the report");
             }));
@@ -332,7 +332,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(h.Probes.Cancel(queued.Id), "a finished run is not running");
             }));
 
-            cases.Add(Case("measured_block_from_latest_complete_report", "The measured block holds counts per persona per pack and per probe from the latest complete Full report; a newer incomplete report never fills or replaces it; no report or only incomplete ones give null", TestTags.Positive, () =>
+            cases.Add(Case("measured_block_from_latest_complete_report", "The measured block holds counts per employee per pack and per probe from the latest complete Full report; a newer incomplete report never fills or replaces it; no report or only incomplete ones give null", TestTags.Positive, () =>
             {
                 AssertFalse(new ModelProfileRevision().EvaluationIncomplete, "an observed revision is not an incomplete evaluation");
                 ModelProfileRevision minimal = JsonSerializer.Deserialize<ModelProfileRevision>("{\"id\":\"mdv_min\"}")!;
@@ -352,14 +352,14 @@ namespace Test.Shared.Suites.Services
                 latest.BatteryRunId = "bat_latest";
                 latest.Packs = new List<string> { "evalsyn", "other" };
                 latest.CreatedUtc = t0.AddDays(1);
-                latest.PersonaOutcomes[0].Tasks.Add(new ModelEvaluationCount { Key = "task:other/fix", Passed = 1, CouldNotRun = 1, PendingEvaluation = 1 });
-                latest.PersonaOutcomes.Insert(0, new ModelEvaluationPersonaOutcome { Persona = "Judge", Tasks = new List<ModelEvaluationCount> { new ModelEvaluationCount { Key = "task:evalsyn/review", Passed = 2, Failed = 1 } } });
+                latest.EmployeeOutcomes[0].Tasks.Add(new ModelEvaluationCount { Key = "task:other/fix", Passed = 1, CouldNotRun = 1, PendingEvaluation = 1 });
+                latest.EmployeeOutcomes.Insert(0, new ModelEvaluationEmployeeOutcome { EmployeeName = "Judge", Tasks = new List<ModelEvaluationCount> { new ModelEvaluationCount { Key = "task:evalsyn/review", Passed = 2, Failed = 1 } } });
                 ModelEvaluationReport cancelled = SampleReport();
                 cancelled.RunId = "mpr_cancelled";
                 cancelled.Complete = false;
                 cancelled.IncompleteReason = "The Full Evaluate was cancelled.";
                 cancelled.CreatedUtc = t0.AddDays(2);
-                cancelled.PersonaOutcomes[0].Tasks[0].Passed = 99;
+                cancelled.EmployeeOutcomes[0].Tasks[0].Passed = 99;
 
                 ModelProfileRevision incomplete = new ModelProfileRevision { Id = "mdv_c", EvaluationRunId = "mpr_cancelled", EvaluationReport = cancelled, FirstSeenUtc = t0.AddDays(2) };
                 AssertTrue(incomplete.EvaluationIncomplete, "flag derived from the report");
@@ -381,8 +381,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("OutputContract", measured.Probes.Single().Key, "probe kind without the key prefix");
                 AssertEqual(1, measured.Probes.Single().Passed, "probe passed");
                 AssertEqual(1, measured.Probes.Single().Attempted, "probe attempted");
-                AssertEqual("Judge,Worker", String.Join(",", measured.Personas.Select(p => p.Persona)), "personas ordered");
-                ModelProfileMeasuredPersona worker = measured.Personas.Single(p => p.Persona == "Worker");
+                AssertEqual("Judge,Worker", String.Join(",", measured.Employees.Select(p => p.EmployeeName)), "employees ordered");
+                ModelProfileMeasuredEmployee worker = measured.Employees.Single(p => p.EmployeeName == "Worker");
                 AssertEqual("evalsyn,other", String.Join(",", worker.Packs.Select(p => p.Key)), "one count per pack");
                 ModelProfileMeasuredCount evalsyn = worker.Packs.Single(p => p.Key == "evalsyn");
                 AssertEqual(3, evalsyn.Passed, "evalsyn passed (two tasks summed)");
@@ -393,7 +393,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, other.CouldNotRun, "other could not run");
                 AssertEqual(1, other.PendingEvaluation, "other pending");
                 AssertEqual(3, other.Attempted, "every attempt counts as attempted");
-                AssertEqual(3, measured.Personas.Single(p => p.Persona == "Judge").Packs.Single().Attempted, "judge attempted");
+                AssertEqual(3, measured.Employees.Single(p => p.EmployeeName == "Judge").Packs.Single().Attempted, "judge attempted");
 
                 AssertNull(ModelProfileMeasured.From(new List<ModelProfileRevision> { incomplete }), "only an incomplete report gives no measured block");
                 string json = JsonSerializer.Serialize(measured);
@@ -408,7 +408,7 @@ namespace Test.Shared.Suites.Services
                 DatabaseDriver db = testDb.Driver;
                 ScriptedDispatcher dispatcher = new ScriptedDispatcher();
                 Harness h = await HarnessAsync(db, dir, dispatcher, EvaluatorExecutor.Correct()).ConfigureAwait(false);
-                Captain candidate = await SaveCaptainAsync(db, "cpt_cand_pref", "qwen3:32b", CaptainTierEnum.Economy, allowed: "[\"Judge\",\"Architect\"]").ConfigureAwait(false);
+                Captain candidate = await SaveCaptainAsync(db, "cpt_cand_pref", "qwen3:32b", CaptainTierEnum.Economy, allowed: new[] { DutyEnum.Plan, DutyEnum.Judge }).ConfigureAwait(false);
                 ModelEvaluationOptions options = new ModelEvaluationOptions { Packs = new List<string> { PackId }, RunCount = 1 };
 
                 ModelProbeRun complete = (await h.Probes.WaitAsync((await h.Probes.StartCaptainAsync(candidate, null, ModelProbeDepthEnum.Full, options, null, null).ConfigureAwait(false)).Id).ConfigureAwait(false))!;
@@ -439,7 +439,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(completeRevision.Id, profile.Measured.RevisionId, "revision of the complete report");
                 AssertEqual(complete.Report.CreatedUtc, profile.Measured.MeasuredUtc, "time of the complete report");
                 AssertEqual(6, profile.Measured.Probes.Count, "one count per probe");
-                ModelProfileMeasuredCount judge = profile.Measured.Personas.Single(p => p.Persona == "Judge").Packs.Single();
+                ModelProfileMeasuredCount judge = profile.Measured.Employees.Single(p => p.EmployeeName == "Judge").Packs.Single();
                 AssertEqual(PackId, judge.Key, "pack");
                 AssertEqual(1, judge.Passed, "judge passed");
                 AssertEqual(1, judge.Attempted, "judge attempted");
@@ -452,7 +452,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(completeRevision.Id, resolution.Revision.Id, "the latest revision that is not incomplete");
                 Captain after = (await db.Captains.ReadAsync(candidate.Id).ConfigureAwait(false))!;
                 AssertEqual(candidate.Tier, after.Tier, "tier unchanged");
-                AssertEqual(candidate.AllowedPersonas, after.AllowedPersonas, "allowed personas unchanged");
+                AssertEqual(String.Join(",", candidate.AllowedDuties), String.Join(",", after.AllowedDuties), "allowed duties unchanged");
             }));
 
             cases.Add(DbCase("full_evaluate_timeout_incomplete", "A Full Evaluate that outlives its timeout stops like a cancel: the open mission is cancelled and the partial report says it timed out", async () =>
@@ -561,14 +561,14 @@ namespace Test.Shared.Suites.Services
         {
             ModelEvaluationReport report = new ModelEvaluationReport { RunId = "mpr_sample" };
             report.Probes.Add(new ModelEvaluationCount { Key = "probe:OutputContract", Label = "Probe: OutputContract", Passed = 1 });
-            ModelEvaluationPersonaOutcome worker = new ModelEvaluationPersonaOutcome
+            ModelEvaluationEmployeeOutcome worker = new ModelEvaluationEmployeeOutcome
             {
-                Persona = "Worker",
-                Totals = new ModelEvaluationCount { Key = "persona:Worker", Passed = 3, Failed = 3 }
+                EmployeeName = "Worker",
+                Totals = new ModelEvaluationCount { Key = "employee:Worker", Passed = 3, Failed = 3 }
             };
             worker.Tasks.Add(new ModelEvaluationCount { Key = "task:evalsyn/edit", Failed = 3 });
             worker.Tasks.Add(new ModelEvaluationCount { Key = "task:evalsyn/review", Passed = 3 });
-            report.PersonaOutcomes.Add(worker);
+            report.EmployeeOutcomes.Add(worker);
             return report;
         }
 
@@ -588,7 +588,7 @@ namespace Test.Shared.Suites.Services
             return new Harness(probes, executor, dispatcher as ScriptedDispatcher ?? new ScriptedDispatcher());
         }
 
-        private static async Task<Captain> SaveCaptainAsync(DatabaseDriver db, string id, string model, CaptainTierEnum? tier, string? allowed = null, string? endpointId = null)
+        private static async Task<Captain> SaveCaptainAsync(DatabaseDriver db, string id, string model, CaptainTierEnum? tier, DutyEnum[]? allowed = null, string? endpointId = null)
         {
             Captain captain = new Captain(id)
             {
@@ -597,7 +597,7 @@ namespace Test.Shared.Suites.Services
                 Runtime = endpointId != null ? AgentRuntimeEnum.ApiEndpoint : AgentRuntimeEnum.Mux,
                 Model = model,
                 Tier = tier,
-                AllowedPersonas = allowed,
+                AllowedDuties = new List<DutyEnum>(allowed ?? Array.Empty<DutyEnum>()),
                 ModelEndpointId = endpointId
             };
             return await db.Captains.CreateAsync(captain).ConfigureAwait(false);
@@ -624,10 +624,10 @@ namespace Test.Shared.Suites.Services
               ""fixture"": { ""path"": ""fixture"" },
               ""toolchain"": [ { ""name"": ""git"", ""executable"": ""git"", ""arguments"": [ ""--version"" ] } ],
               ""tasks"": [
-                { ""id"": ""review"", ""title"": ""Review"", ""persona"": ""Judge"", ""toolchain"": [], ""prompt"": ""Review it."", ""attachments"": [ ""change.diff"" ],
+                { ""id"": ""review"", ""title"": ""Review"", ""employee"": ""Judge"", ""toolchain"": [], ""prompt"": ""Review it."", ""attachments"": [ ""change.diff"" ],
                   ""grader"": { ""type"": ""seededSet"", ""expectedVerdicts"": [ ""FAIL"" ], ""blockingSections"": [ ""Affected Case"" ],
                     ""seeded"": [ { ""id"": ""obo"", ""keywords"": [ ""off-by-one"" ] } ] } },
-                { ""id"": ""plan"", ""title"": ""Plan"", ""persona"": ""Architect"", ""toolchain"": [], ""prompt"": ""Plan it."",
+                { ""id"": ""plan"", ""title"": ""Plan"", ""employee"": ""Architect"", ""toolchain"": [], ""prompt"": ""Plan it."",
                   ""grader"": { ""type"": ""rubric"", ""schema"": ""armada-plan"", ""rubric"": ""rubric.md"" } }
               ]
             }");
@@ -769,7 +769,7 @@ namespace Test.Shared.Suites.Services
             public async Task<BatteryDispatchResult> RunAsync(BatteryDispatchRequest request, CancellationToken token = default)
             {
                 lock (_Lock) Requests.Add(request);
-                Mission mission = new Mission(request.Title, request.Description) { Persona = request.Persona, CaptainId = request.Captain.Id, IsEvaluation = true };
+                Mission mission = new Mission(request.Title, request.Description) { EmployeeName = request.EmployeeName, CaptainId = request.Captain.Id, IsEvaluation = true };
                 if (Block)
                 {
                     try
@@ -784,7 +784,7 @@ namespace Test.Shared.Suites.Services
                 }
 
                 mission.Status = MissionStatusEnum.WorkProduced;
-                mission.AgentOutput = request.Persona == "Judge"
+                mission.AgentOutput = request.EmployeeName == "Judge"
                     ? "## Affected Case\nScenario: the loop is off-by-one and skips the first item.\n\n[ARMADA:VERDICT] FAIL"
                     : "```armada-plan\n{\"missions\":[{\"title\":\"Parser\",\"description\":\"parse\"}]}\n```";
                 return new BatteryDispatchResult { VoyageId = "vyg_scripted", Mission = mission };

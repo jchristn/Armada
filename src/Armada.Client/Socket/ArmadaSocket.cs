@@ -1,16 +1,20 @@
 namespace Armada.Client.Socket
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client.Models;
+    using Armada.Core.Enums;
 
     /// <summary>
-    /// The Armada WebSocket connection, matching the dashboard's <c>lib/armadaSocket.ts</c>: the session token travels as
-    /// the <c>token</c> query parameter; on open it sends <c>{ Route: "subscribe" }</c>; dropped connections reconnect
+    /// The Armada WebSocket connection. The credential travels as a subprotocol and the contract version as a header (see
+    /// <see cref="ArmadaSocketHandshake"/>); on open it sends <c>{ Route: "subscribe" }</c>; dropped connections reconnect
     /// with exponential backoff (1 s doubling to a 30 s cap, plus or minus 20 percent jitter) that resets once a
     /// connection opens; every open after the first raises <see cref="Reconnected"/> and increments
-    /// <see cref="ReconnectCount"/>.
+    /// <see cref="ReconnectCount"/>. <see cref="CommandAsync{T}"/> runs a command and returns its typed result.
     /// Events are raised on a background thread; UI consumers must marshal (the TUI's EventPump posts to the loop).
     /// Thread-safe.
     /// </summary>
@@ -42,6 +46,12 @@ namespace Armada.Client.Socket
         /// Raised after a reconnect (every open after the first), so consumers can refetch what they missed.
         /// </summary>
         public event EventHandler? Reconnected;
+
+        /// <summary>
+        /// Raised when the Admiral is on another contract major, once until a connection opens. The message of the
+        /// exception says which side to update. The socket keeps trying, because the Admiral may be updated meanwhile.
+        /// </summary>
+        public event EventHandler<ArmadaContractMismatchException>? ContractMismatch;
 
         /// <summary>
         /// True while a connection is open.
@@ -79,6 +89,7 @@ namespace Armada.Client.Socket
 
         #region Private-Members
 
+        private const string _CommandResult = "command.result";
         private static readonly Random _SharedRandom = new Random();
         private static readonly object _RandomLock = new object();
 
@@ -86,6 +97,8 @@ namespace Armada.Client.Socket
         private readonly object _Lock = new object();
         private readonly SemaphoreSlim _SendLock = new SemaphoreSlim(1, 1);
         private readonly List<ArmadaSocketSubscription> _Subscriptions = new List<ArmadaSocketSubscription>();
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<ArmadaSocketMessage>> _Pending = new ConcurrentDictionary<string, TaskCompletionSource<ArmadaSocketMessage>>(StringComparer.Ordinal);
+        private volatile ArmadaContractMismatchException? _Mismatch = null;
         private CancellationTokenSource? _Cts = null;
         private Task? _Loop = null;
         private IArmadaSocketTransport? _Transport = null;
@@ -129,21 +142,17 @@ namespace Armada.Client.Socket
         }
 
         /// <summary>
-        /// Build the socket URL for a REST base URL: http becomes ws, https becomes wss, and the token is appended as
-        /// the <c>token</c> query parameter when present.
+        /// Build the socket URL for a REST base URL: http becomes ws and https becomes wss.
         /// </summary>
         /// <param name="baseUrl">Admiral REST base URL.</param>
-        /// <param name="token">Session token or API key, or null.</param>
         /// <returns>The socket URI.</returns>
         /// <exception cref="ArgumentException">Thrown when <paramref name="baseUrl"/> is not an absolute http(s) URL.</exception>
-        public static Uri BuildSocketUri(string baseUrl, string? token)
+        public static Uri BuildSocketUri(string baseUrl)
         {
             if (!Uri.TryCreate((baseUrl ?? "").TrimEnd('/'), UriKind.Absolute, out Uri? parsed))
                 throw new ArgumentException("Base URL must be absolute: " + baseUrl, nameof(baseUrl));
             string scheme = parsed.Scheme == Uri.UriSchemeHttps ? "wss" : "ws";
-            string url = scheme + "://" + parsed.Authority + "/ws";
-            if (!String.IsNullOrEmpty(token)) url += "?token=" + Uri.EscapeDataString(token);
-            return new Uri(url);
+            return new Uri(scheme + "://" + parsed.Authority + "/ws");
         }
 
         /// <summary>
@@ -253,6 +262,61 @@ namespace Armada.Client.Socket
         }
 
         /// <summary>
+        /// Run a command and wait for its result. The commands and their arguments are in docs/WEBSOCKET_API.md; each maps
+        /// to a REST route, which the Admiral calls with the socket's credential.
+        /// </summary>
+        /// <typeparam name="T">Type of the result's data; <see cref="ArmadaRawJson"/> gives the JSON as it came.</typeparam>
+        /// <param name="action">Command name.</param>
+        /// <param name="arguments">Arguments, or null.</param>
+        /// <param name="token">Cancellation token. The command may still run after it is cancelled.</param>
+        /// <returns>The data, or null when the route answered with none.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="action"/> is null or empty.</exception>
+        /// <exception cref="ArmadaContractMismatchException">Thrown when the Admiral is on another contract major.</exception>
+        /// <exception cref="ArmadaApiException">Thrown when the command is refused or fails, when the socket is not
+        /// connected or closes first, and when the command times out.</exception>
+        public async Task<T?> CommandAsync<T>(string action, ArmadaSocketCommand? arguments = null, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(action)) throw new ArgumentNullException(nameof(action));
+            ArmadaContractMismatchException? mismatch = _Mismatch;
+            if (mismatch != null) throw new ArmadaContractMismatchException(mismatch.Notice, null, "WS", action);
+
+            string requestId = "cmd_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+            TaskCompletionSource<ArmadaSocketMessage> waiting = new TaskCompletionSource<ArmadaSocketMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _Pending[requestId] = waiting;
+            try
+            {
+                if (!await SendAsync(new ArmadaSocketCommandFrame(action, requestId, arguments), token).ConfigureAwait(false))
+                    throw new ArmadaApiException("The socket is not connected.", 0, "unreachable", null, requestId, "WS", action, null, null);
+
+                ArmadaSocketMessage reply;
+                try
+                {
+                    reply = await waiting.Task.WaitAsync(TimeSpan.FromMilliseconds(_Options.CommandTimeoutMs), token).ConfigureAwait(false);
+                }
+                catch (TimeoutException timeout)
+                {
+                    throw new ArmadaApiException("The command timed out. It may still run.", 0, ArmadaApiException.TimeoutCode, null, requestId, "WS", action, null, null, timeout);
+                }
+
+                if (reply.Type == ArmadaEventTypes.CommandError) throw CommandFailure(action, reply);
+                if (typeof(T) == typeof(ArmadaRawJson)) return (T)(object)new ArmadaRawJson(reply.Data?.ToJsonString() ?? String.Empty);
+                if (reply.Data == null) return default;
+                try
+                {
+                    return reply.Data.Deserialize<T>(ArmadaJson.Options);
+                }
+                catch (JsonException unreadable)
+                {
+                    throw new ArmadaApiException("The command's result could not be read as " + typeof(T).Name + ": " + unreadable.Message, reply.StatusCode ?? 200, "invalid_response", null, requestId, "WS", action, reply.RawJson, null, unreadable);
+                }
+            }
+            finally
+            {
+                _Pending.TryRemove(requestId, out _);
+            }
+        }
+
+        /// <summary>
         /// Stop and release resources.
         /// </summary>
         public void Dispose()
@@ -297,23 +361,25 @@ namespace Armada.Client.Socket
                 try
                 {
                     string? sessionToken = _Options.TokenProvider != null ? _Options.TokenProvider() : null;
-                    Uri uri = BuildSocketUri(_Options.BaseUrl, sessionToken);
+                    ArmadaSocketHandshake handshake = new ArmadaSocketHandshake(_Options.BaseUrl, sessionToken);
                     using (CancellationTokenSource connectCts = CancellationTokenSource.CreateLinkedTokenSource(token))
                     {
                         connectCts.CancelAfter(_Options.ConnectTimeoutMs);
-                        await transport.ConnectAsync(uri, connectCts.Token).ConfigureAwait(false);
+                        await CheckContractAsync(connectCts.Token).ConfigureAwait(false);
+                        await transport.ConnectAsync(handshake, connectCts.Token).ConfigureAwait(false);
                     }
 
                     opened = true;
                     bool isReconnect = _Opened;
                     _Opened = true;
                     Volatile.Write(ref _Attempt, 0);
+                    _Mismatch = null;
                     SetConnected(true);
 
                     object subscribe = _Options.AllTenants
                         ? (object)new SubscribeAllMessage()
                         : new SubscribeMessage();
-                    await transport.SendTextAsync(ArmadaJson.Serialize(subscribe), token).ConfigureAwait(false);
+                    await SendFrameAsync(transport, ArmadaJson.Serialize(subscribe), token).ConfigureAwait(false);
 
                     if (isReconnect)
                     {
@@ -333,6 +399,10 @@ namespace Armada.Client.Socket
                 {
                     break;
                 }
+                catch (ArmadaContractMismatchException mismatch)
+                {
+                    ReportMismatch(mismatch);
+                }
                 catch (Exception)
                 {
                     // Connection failed or dropped; fall through to the reconnect delay.
@@ -342,6 +412,7 @@ namespace Armada.Client.Socket
                     _Transport = null;
                     try { transport.Dispose(); } catch (Exception) { }
                     if (opened) SetConnected(false);
+                    FailPending();
                 }
 
                 if (token.IsCancellationRequested) break;
@@ -360,8 +431,83 @@ namespace Armada.Client.Socket
             }
         }
 
+        private async Task CheckContractAsync(CancellationToken token)
+        {
+            if (_Options.ContractCheck != null)
+            {
+                await _Options.ContractCheck(token).ConfigureAwait(false);
+                return;
+            }
+
+            if (_Options.TransportFactory != null) return;
+            using (ArmadaClient client = new ArmadaClient(_Options.BaseUrl))
+            {
+                await client.EnsureContractAsync(token).ConfigureAwait(false);
+            }
+        }
+
+        private void ReportMismatch(ArmadaContractMismatchException mismatch)
+        {
+            bool known = _Mismatch != null;
+            _Mismatch = mismatch;
+            EventHandler<ArmadaContractMismatchException>? handler = ContractMismatch;
+            if (known || handler == null) return;
+            try { handler(this, mismatch); }
+            catch (Exception) { }
+        }
+
+        private async Task SendFrameAsync(IArmadaSocketTransport transport, string text, CancellationToken token)
+        {
+            await _SendLock.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                await transport.SendTextAsync(text, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _SendLock.Release();
+            }
+        }
+
+        private void FailPending()
+        {
+            foreach (string requestId in _Pending.Keys)
+            {
+                if (_Pending.TryRemove(requestId, out TaskCompletionSource<ArmadaSocketMessage>? waiting))
+                    waiting.TrySetException(new ArmadaApiException("The socket closed before the command was answered. It may have run.", 0, "unreachable", null, requestId, "WS", "/ws", null, null));
+            }
+        }
+
+        private static ArmadaApiException CommandFailure(string action, ArmadaSocketMessage reply)
+        {
+            CommandErrorMessage? error = CommandErrorMessage.From(reply);
+            int status = reply.StatusCode ?? StatusFor(error?.ErrorCode);
+            return new ArmadaApiException(error?.Error ?? "The command failed.", status, error?.Data?.Code, error?.Code, reply.RequestId, "WS", action, reply.RawJson, error?.Data);
+        }
+
+        private static int StatusFor(WebSocketCommandErrorCodeEnum? code)
+        {
+            // Errors of the command channel itself carry no status; give them the one REST would.
+            switch (code)
+            {
+                case WebSocketCommandErrorCodeEnum.InvalidArgument: return 400;
+                case WebSocketCommandErrorCodeEnum.Forbidden: return 403;
+                case WebSocketCommandErrorCodeEnum.UnknownAction: return 404;
+                case WebSocketCommandErrorCodeEnum.NotFound: return 404;
+                case WebSocketCommandErrorCodeEnum.Conflict: return 409;
+                case WebSocketCommandErrorCodeEnum.Removed: return 410;
+                case WebSocketCommandErrorCodeEnum.Unavailable: return 503;
+                default: return 500;
+            }
+        }
+
         private void Dispatch(ArmadaSocketMessage message)
         {
+            if (message.RequestId != null
+                && (message.Type == _CommandResult || message.Type == ArmadaEventTypes.CommandError)
+                && _Pending.TryRemove(message.RequestId, out TaskCompletionSource<ArmadaSocketMessage>? waiting))
+                waiting.TrySetResult(message);
+
             EventHandler<ArmadaSocketMessage>? handler = MessageReceived;
             if (handler != null)
             {

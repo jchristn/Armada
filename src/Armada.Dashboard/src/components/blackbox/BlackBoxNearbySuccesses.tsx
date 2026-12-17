@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { listBlackBoxNearbySuccesses } from '../../api/client';
-import type { BlackBoxNearbySuccess } from '../../types/blackbox';
-import type { EnumerationResult } from '../../types/models';
+import { listBlackBoxNearbySuccesses } from '@armada/client';
+import { pageAt } from '@armada/client/paging';
+import type { BlackBoxNearbySuccess } from '@armada/client/types/blackbox';
+import type { EnumerationResult } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -23,7 +24,7 @@ export default function BlackBoxNearbySuccesses({ entryId }: { entryId: string }
   const { t, formatDateTime } = useLocale();
   const paged = usePagedInsight<BlackBoxNearbySuccess, EnumerationResult<BlackBoxNearbySuccess>>(
     entryId,
-    (pageNumber, pageSize) => listBlackBoxNearbySuccesses(entryId, { pageNumber, pageSize }),
+    (pageNumber, pageSize) => listBlackBoxNearbySuccesses(entryId, pageAt(pageNumber, pageSize)),
     10,
   );
 

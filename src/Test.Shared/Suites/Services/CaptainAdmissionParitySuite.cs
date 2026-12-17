@@ -43,7 +43,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(alternative.Id, (await h.Service.PreviewCaptainSelectionAsync((await h.Db.Missions.ReadAsync(h.Mission.Id))!)).ActualCaptainId);
                 preferred.Active = true; await h.Db.Captains.UpdateAsync(preferred, updateActive: true);
                 Voyage strict = await h.Db.Voyages.CreateAsync(new Voyage("strict recovery") { TenantId = tenant.Id, UserId = owner.Id,
-                    CaptainOverridesJson = JsonSerializer.Serialize(new[] { new CaptainAssignmentOverride { Persona = "*", CaptainId = preferred.Id, StrictCaptain = true } }) });
+                    CaptainAssignments = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride { EmployeeName = "*", CaptainId = preferred.Id, StrictCaptain = true } } });
                 h.Mission.VoyageId = strict.Id; await h.Db.Missions.UpdateAsync(h.Mission);
                 CaptainSelectionPreview pinned = await h.Service.PreviewCaptainSelectionAsync(h.Mission);
                 AssertNull(pinned.ActualCaptainId);
@@ -62,11 +62,11 @@ namespace Test.Shared.Suites.Services
                 Mission current = (await h.Db.Missions.ReadAsync(h.Mission.Id))!;
                 AssertEqual("LaunchRetryPending", (await h.Service.PreviewCaptainSelectionAsync(current)).ReasonCode);
                 Captain fallback = await h.Db.Captains.CreateAsync(new Captain("untried alternative") { TenantId = tenant.Id, UserId = owner.Id });
-                long history = (await h.Db.CaptainSelections.EnumerateByMissionAsync(tenant.Id, current.Id)).TotalRecords;
+                long history = (await h.Db.CaptainSelections.EnumerateHistoryAsync(tenant.Id, current.Id, null, new CaptainSelectionHistoryQuery())).TotalRecords;
                 int docks = (await h.Db.Docks.EnumerateAsync()).Count;
                 CaptainSelectionPreview preview = await h.Service.PreviewCaptainSelectionAsync(current);
                 AssertEqual(fallback.Id, preview.ActualCaptainId); AssertEqual(1, attempts);
-                AssertEqual(history, (await h.Db.CaptainSelections.EnumerateByMissionAsync(tenant.Id, current.Id)).TotalRecords);
+                AssertEqual(history, (await h.Db.CaptainSelections.EnumerateHistoryAsync(tenant.Id, current.Id, null, new CaptainSelectionHistoryQuery())).TotalRecords);
                 AssertEqual(docks, (await h.Db.Docks.EnumerateAsync()).Count);
             });
             Add("enforced_wait_records_one_event_and_notification_per_material_state", async () =>
@@ -83,7 +83,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(await h.Service.TryAssignAsync(h.Mission, h.Vessel), "unknown usage waits");
                 AssertFalse(await h.Service.TryAssignAsync((await h.Db.Missions.ReadAsync(h.Mission.Id))!, h.Vessel), "still waiting");
                 AssertEqual(0, h.Launches);
-                List<ArmadaEvent> events = (await h.Db.Events.EnumerateAsync(new EnumerationQuery { PageNumber = 1, PageSize = 100 })).Objects
+                List<ArmadaEvent> events = (await h.Db.Events.EnumerateAsync(new EnumerationQuery { MaxResults = 100 })).Objects
                     .Where(e => e.EventType == MissionService.SelectionWaitingEventType && e.MissionId == h.Mission.Id).ToList();
                 AssertEqual(1, events.Count, "unchanged evidence records one event");
                 CaptainSelectionWaitingEvent payload = JsonSerializer.Deserialize<CaptainSelectionWaitingEvent>(events[0].Payload!)!;
@@ -108,7 +108,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1L, preview.Candidates.TotalRecords);
                 AssertEqual(version, (await h.Db.Missions.ReadAsync(h.Mission.Id))!.LastUpdateUtc);
                 AssertEqual(0, h.Launches); AssertEqual(0, (await h.Db.Docks.EnumerateAsync()).Count);
-                AssertEqual(0L, (await h.Db.CaptainSelections.EnumerateByMissionAsync(tenant.Id, h.Mission.Id)).TotalRecords);
+                AssertEqual(0L, (await h.Db.CaptainSelections.EnumerateHistoryAsync(tenant.Id, h.Mission.Id, null, new CaptainSelectionHistoryQuery())).TotalRecords);
             });
             foreach (bool strict in new[] { true, false })
                 Add("unresolved_override_busy_" + strict, async () =>
@@ -128,7 +128,7 @@ namespace Test.Shared.Suites.Services
                             AssertEqual(pinned.Id, (await h.Db.Missions.ReadAsync(id))!.CaptainId);
                     }
                 });
-            Add("strict_free_override_bypasses_ordinary_persona_and_tier", async () =>
+            Add("strict_free_override_bypasses_ordinary_employee_and_tier", async () =>
             {
                 using Harness h = await Harness.CreateAsync();
                 Captain pinned = await h.Captain("operator choice", tier: CaptainTierEnum.Economy, allowed: "Judge");
@@ -142,10 +142,10 @@ namespace Test.Shared.Suites.Services
             Add("default_captain_uses_the_same_bypass_as_dispatch", async () =>
             {
                 using Harness h = await Harness.CreateAsync();
-                Captain preferred = await h.Captain("persona default", tier: CaptainTierEnum.Economy, allowed: "Judge");
+                Captain preferred = await h.Captain("employee default", tier: CaptainTierEnum.Economy, allowed: "Judge");
                 await h.Captain("premium alternative", tier: CaptainTierEnum.Premium);
-                Persona persona = await h.Db.Personas.CreateAsync(new Persona("ParityRole", "persona.worker") { DefaultCaptainId = preferred.Id });
-                h.Mission.Persona = persona.Name; h.Mission.Tier = CaptainTierEnum.Premium; await h.Db.Missions.UpdateAsync(h.Mission);
+                Employee employee = await h.Db.Employees.CreateAsync(new Employee("ParityRole", "employee.worker") { DefaultCaptainId = preferred.Id });
+                h.Mission.EmployeeName = employee.Name; h.Mission.Tier = CaptainTierEnum.Premium; await h.Db.Missions.UpdateAsync(h.Mission);
                 AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, (await h.ReadOnlyBlocker()).Reason);
                 AssertTrue(await h.Service.TryAssignAsync(h.Mission, h.Vessel)); AssertEqual(preferred.Id, (await h.Db.Missions.ReadAsync(h.Mission.Id))!.CaptainId);
             });
@@ -153,8 +153,8 @@ namespace Test.Shared.Suites.Services
             {
                 using Harness h = await Harness.CreateAsync(); Captain preferred = await h.Captain("default"); Captain fallback = await h.Captain("fallback");
                 await h.Occupy(preferred);
-                Persona persona = await h.Db.Personas.CreateAsync(new Persona("ParityRole", "persona.worker") { DefaultCaptainId = preferred.Id });
-                h.Mission.Persona = persona.Name; await h.Db.Missions.UpdateAsync(h.Mission);
+                Employee employee = await h.Db.Employees.CreateAsync(new Employee("ParityRole", "employee.worker") { DefaultCaptainId = preferred.Id });
+                h.Mission.EmployeeName = employee.Name; await h.Db.Missions.UpdateAsync(h.Mission);
                 AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, (await h.ReadOnlyBlocker()).Reason);
                 AssertTrue(await h.Service.TryAssignAsync(h.Mission, h.Vessel)); AssertEqual(fallback.Id, (await h.Db.Missions.ReadAsync(h.Mission.Id))!.CaptainId);
                 AssertNull((await h.Db.Missions.ReadAsync(h.Mission.Id))!.RequestedCaptainId);
@@ -165,12 +165,12 @@ namespace Test.Shared.Suites.Services
                     using Harness h = await Harness.CreateAsync();
                     Captain first = await h.Captain("first", runtime: AgentRuntimeEnum.Codex); Captain second = await h.Captain("second", runtime: AgentRuntimeEnum.ClaudeCode);
                     await h.Occupy(first);
-                    Persona persona = await h.Db.Personas.CreateAsync(new Persona("ParityRole", "persona.worker")
+                    Employee employee = await h.Db.Employees.CreateAsync(new Employee("ParityRole", "employee.worker")
                     {
-                        PriorityAvailability = wait ? PersonaPriorityAvailabilityEnum.WaitForFirstPriority : PersonaPriorityAvailabilityEnum.FallThrough,
-                        CaptainPriorities = new() { new PersonaCaptainPriority { Runtime = first.Runtime }, new PersonaCaptainPriority { Runtime = second.Runtime } }
+                        PriorityAvailability = wait ? EmployeePriorityAvailabilityEnum.WaitForFirstPriority : EmployeePriorityAvailabilityEnum.FallThrough,
+                        CaptainPriorities = new() { new EmployeeCaptainPriority { Runtime = first.Runtime }, new EmployeeCaptainPriority { Runtime = second.Runtime } }
                     });
-                    h.Mission.Persona = persona.Name; await h.Db.Missions.UpdateAsync(h.Mission);
+                    h.Mission.EmployeeName = employee.Name; await h.Db.Missions.UpdateAsync(h.Mission);
                     AssertEqual(wait ? MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit : MissionAssignmentBlockerReasonEnum.AwaitingDispatch, (await h.ReadOnlyBlocker()).Reason);
                     AssertEqual(!wait, await h.Service.TryAssignAsync(h.Mission, h.Vessel));
                     if (!wait) AssertEqual(second.Id, (await h.Db.Missions.ReadAsync(h.Mission.Id))!.CaptainId);
@@ -197,7 +197,7 @@ namespace Test.Shared.Suites.Services
             {
                 using Harness h = await Harness.CreateAsync(); Captain captain = await h.Captain("judge only", allowed: "Judge", max: 2); await h.Occupy(captain);
                 MissionAssignmentBlocker blocker = await h.ReadOnlyBlocker(); AssertEqual(MissionAssignmentBlockerReasonEnum.NoEligibleCaptain, blocker.Reason);
-                AssertEqual(false, blocker.Captains.Single().EligibleForMission); AssertContains("persona not allowed", blocker.Captains.Single().Detail);
+                AssertEqual(false, blocker.Captains.Single().EligibleForMission); AssertContains("duty not allowed", blocker.Captains.Single().Detail);
                 AssertFalse(await h.Service.TryAssignAsync(h.Mission, h.Vessel));
                 AssertEqual(blocker.Reason, h.Service.GetAdmissionResult(h.Mission.Id)!.Blocker.Reason, "dispatch records the reason the blocker shows");
             });
@@ -255,13 +255,13 @@ namespace Test.Shared.Suites.Services
 
                 AssertFalse(await h.Service.TryAssignAsync(h.Mission, h.Vessel), "a child waits for its parent");
                 AssertEqual(MissionAssignmentBlockerReasonEnum.ParentNotFinished, (await h.ReadOnlyBlocker()).Reason);
-                AssertEqual(0L, (await h.Db.CaptainSelections.EnumerateByMissionAsync(tenant.Id, h.Mission.Id)).TotalRecords, "the parent gate runs before captain selection, so no decision is recorded");
+                AssertEqual(0L, (await h.Db.CaptainSelections.EnumerateHistoryAsync(tenant.Id, h.Mission.Id, null, new CaptainSelectionHistoryQuery())).TotalRecords, "the parent gate runs before captain selection, so no decision is recorded");
                 AssertEqual(0, h.Launches);
 
                 parent.Status = MissionStatusEnum.Complete; await h.Db.Missions.UpdateAsync(parent);
                 Mission child = (await h.Db.Missions.ReadAsync(h.Mission.Id))!;
                 AssertTrue(await h.Service.TryAssignAsync(child, h.Vessel), "the child is admitted once its parent finished");
-                EnumerationResult<CaptainSelectionDecision> history = await h.Db.CaptainSelections.EnumerateByMissionAsync(tenant.Id, h.Mission.Id);
+                EnumerationResult<CaptainSelectionDecision> history = await h.Db.CaptainSelections.EnumerateHistoryAsync(tenant.Id, h.Mission.Id, null, new CaptainSelectionHistoryQuery());
                 AssertEqual(1L, history.TotalRecords, "one decision, for the admission itself");
                 CaptainSelectionDecision decision = (await h.Db.CaptainSelections.ReadCurrentDecisionAsync(tenant.Id, h.Mission.Id, owner.Id))!;
                 AssertEqual("Dispatch", decision.Trigger);
@@ -301,7 +301,7 @@ namespace Test.Shared.Suites.Services
                 Captain proposed = strategy == CaptainSelectionStrategyEnum.MostRemainingAllowance ? second : first;
                 CaptainSelectionPreview preview = await h.Service.PreviewCaptainSelectionAsync(h.Mission);
                 AssertEqual(actualCaptain.Id, preview.ActualCaptainId); AssertEqual(proposed.Id, preview.HypotheticalCaptainId);
-                AssertEqual(0L, (await h.Db.CaptainSelections.EnumerateByMissionAsync(tenant.Id, h.Mission.Id)).TotalRecords);
+                AssertEqual(0L, (await h.Db.CaptainSelections.EnumerateHistoryAsync(tenant.Id, h.Mission.Id, null, new CaptainSelectionHistoryQuery())).TotalRecords);
                 h.Captains.OnLaunchAgent = async (captain, mission, dock) =>
                 {
                     CaptainSelectionDecision committed = (await h.Db.CaptainSelections.ReadCurrentDecisionAsync(tenant.Id, mission.Id))!;
@@ -379,7 +379,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(eligible.Id, decision.SelectedCaptainId);
                 // The envelope filters captains before usage ranking: the roomier captain is not even a usage candidate,
                 // and the envelope decision records why it was excluded.
-                List<CaptainSelectionCandidateRecord> candidates = (await h.Db.CaptainSelections.EnumerateCandidatesAsync(tenant.Id, decision.Id, pageSize: 50)).Objects;
+                List<CaptainSelectionCandidateRecord> candidates = (await h.Db.CaptainSelections.EnumerateCandidatesAsync(tenant.Id, decision.Id, page: new PagedQuery { MaxResults = 50 })).Objects;
                 AssertEqual(eligible.Id, candidates.Single().CaptainId, "only the captain that meets the envelope is ranked by usage");
                 AssertTrue(candidates.Single().Eligible);
                 List<ArmadaEvent> events = await h.Db.Events.EnumerateByMissionAsync(h.Mission.Id);
@@ -399,12 +399,12 @@ namespace Test.Shared.Suites.Services
                 for (int i = 0; i < 3; i++)
                 {
                     DateTime started = now.AddHours(-3 + i);
-                    await h.Db.Missions.CreateAsync(new Mission("earlier stage " + i) { TenantId = tenant.Id, UserId = owner.Id, CaptainId = busy.Id, Persona = "Worker",
+                    await h.Db.Missions.CreateAsync(new Mission("earlier stage " + i) { TenantId = tenant.Id, UserId = owner.Id, CaptainId = busy.Id, EmployeeName = "Worker",
                         Status = MissionStatusEnum.Complete, StartedUtc = started, CompletedUtc = started.AddMinutes(10) });
                 }
                 for (int i = 0; i < 4; i++)
                 {
-                    Mission held = await h.Db.Missions.CreateAsync(new Mission("running " + i) { TenantId = tenant.Id, UserId = owner.Id, Persona = "Worker", StartedUtc = now.AddMinutes(-2 - i) });
+                    Mission held = await h.Db.Missions.CreateAsync(new Mission("running " + i) { TenantId = tenant.Id, UserId = owner.Id, EmployeeName = "Worker", StartedUtc = now.AddMinutes(-2 - i) });
                     AssertTrue(await h.Db.Captains.TryClaimAsync(busy.Id, held.Id, null), "slot " + i + " claimed");
                 }
                 h.Mission.TenantId = tenant.Id; h.Mission.UserId = owner.Id; h.Mission.RequestedCaptainId = busy.Id;
@@ -421,7 +421,7 @@ namespace Test.Shared.Suites.Services
                 AssertContains("4 of 4 mission slots in use", UsageSelectionText.CapacityDetail(row));
                 AssertEqual(0, h.Launches);
             });
-            Add("persona_priority_exclusion_still_reports_routing", async () =>
+            Add("employee_priority_exclusion_still_reports_routing", async () =>
             {
                 using Harness h = await Harness.CreateAsync();
                 TenantMetadata tenant = await h.Db.Tenants.CreateAsync(new TenantMetadata("routing-exclusion"));
@@ -429,12 +429,12 @@ namespace Test.Shared.Suites.Services
                 Captain codex = await h.Db.Captains.CreateAsync(new Captain("codex", AgentRuntimeEnum.Codex) { TenantId = tenant.Id, UserId = owner.Id, MaxConcurrency = 1 });
                 Captain claude = await h.Db.Captains.CreateAsync(new Captain("claude", AgentRuntimeEnum.ClaudeCode) { TenantId = tenant.Id, UserId = owner.Id, MaxConcurrency = 1 });
                 await h.Occupy(codex); await h.Occupy(claude);
-                Persona persona = await h.Db.Personas.CreateAsync(new Persona("ParityRole", "persona.worker")
+                Employee employee = await h.Db.Employees.CreateAsync(new Employee("ParityRole", "employee.worker")
                 {
-                    TenantId = tenant.Id, PriorityExhaustion = PersonaPriorityExhaustionEnum.Wait,
-                    CaptainPriorities = new() { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex } }
+                    TenantId = tenant.Id, PriorityExhaustion = EmployeePriorityExhaustionEnum.Wait,
+                    CaptainPriorities = new() { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex } }
                 });
-                h.Mission.TenantId = tenant.Id; h.Mission.UserId = owner.Id; h.Mission.Persona = persona.Name;
+                h.Mission.TenantId = tenant.Id; h.Mission.UserId = owner.Id; h.Mission.EmployeeName = employee.Name;
                 await h.Db.Missions.UpdateAsync(h.Mission);
 
                 CaptainSelectionPreview preview = await h.Service.PreviewCaptainSelectionAsync((await h.Db.Missions.ReadAsync(h.Mission.Id))!);
@@ -447,16 +447,16 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("usageSelection.reason.routing", UsageSelectionText.ReasonKey(excluded.ReasonCode), "its explanation is still routing, got " + excluded.ReasonCode);
                 AssertEqual(String.Empty, UsageSelectionText.CapacityDetail(excluded));
             });
-            Add("free_slot_estimate_uses_persona_median_when_known", () =>
+            Add("free_slot_estimate_uses_employee_median_when_known", () =>
             {
                 DateTime start = new DateTime(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
                 List<MissionDurationSample> samples = new List<MissionDurationSample>();
-                foreach (int minutes in new[] { 2, 4, 6 }) samples.Add(new MissionDurationSample { Persona = "Judge", StartedUtc = start, CompletedUtc = start.AddMinutes(minutes) });
-                foreach (int minutes in new[] { 30, 40 }) samples.Add(new MissionDurationSample { Persona = "TestEngineer", StartedUtc = start, CompletedUtc = start.AddMinutes(minutes) });
+                foreach (int minutes in new[] { 2, 4, 6 }) samples.Add(new MissionDurationSample { EmployeeName = "Judge", StartedUtc = start, CompletedUtc = start.AddMinutes(minutes) });
+                foreach (int minutes in new[] { 30, 40 }) samples.Add(new MissionDurationSample { EmployeeName = "TestEngineer", StartedUtc = start, CompletedUtc = start.AddMinutes(minutes) });
                 List<MissionSummary> running = new List<MissionSummary>
                 {
-                    new MissionSummary { Persona = "Judge", StartedUtc = start },
-                    new MissionSummary { Persona = "TestEngineer", StartedUtc = start }
+                    new MissionSummary { EmployeeName = "Judge", StartedUtc = start },
+                    new MissionSummary { EmployeeName = "TestEngineer", StartedUtc = start }
                 };
                 AssertEqual(start.AddMinutes(4), CaptainFreeSlotEstimator.Estimate(samples, running, 3), "the Judge median (3 samples) ends first");
                 AssertEqual(start.AddMinutes(6), CaptainFreeSlotEstimator.Estimate(samples, running.Skip(1).ToList(), 3), "TestEngineer has 2 samples, so the overall median (6) is used");
@@ -480,15 +480,15 @@ namespace Test.Shared.Suites.Services
                 h.Captains = new(log, h.Db, h.Settings, git, docks); h.Captains.OnLaunchAgent = (_, _, _) => { h.Launches++; return Task.FromResult(8001); };
                 h.Service = new(log, h.Db, h.Settings, docks, h.Captains, git: git);
                 h.Vessel = await h.Db.Vessels.CreateAsync(new Vessel("parity", "https://example.invalid/repo") { MaxParallelVoyages = 0, MaxParallelMissionsPerVoyage = 0 });
-                h.Mission = await h.Db.Missions.CreateAsync(new Mission("parity mission", "produce a report") { VesselId = h.Vessel.Id, Persona = "Worker", Mode = MissionModeEnum.Research }); return h;
+                h.Mission = await h.Db.Missions.CreateAsync(new Mission("parity mission", "produce a report") { VesselId = h.Vessel.Id, EmployeeName = "Worker", Mode = MissionModeEnum.Research }); return h;
             }
             internal Task<Captain> Captain(string name, AgentRuntimeEnum runtime = AgentRuntimeEnum.ClaudeCode, CaptainTierEnum? tier = null, string? allowed = null, int max = 1)
-                => Db.Captains.CreateAsync(new Captain(name, runtime) { Tier = tier, MaxConcurrency = max, AllowedPersonas = allowed == null ? null : JsonSerializer.Serialize(new[] { allowed }) });
+                => Db.Captains.CreateAsync(new Captain(name, runtime) { Tier = tier, MaxConcurrency = max, AllowedDuties = allowed == null ? new List<DutyEnum>() : new List<DutyEnum> { DutyResolver.OfName(allowed) } });
             internal async Task Occupy(Captain captain)
             { Mission held = await Db.Missions.CreateAsync(new Mission("held")); AssertTrue(await Db.Captains.TryClaimAsync(captain.Id, held.Id, null)); }
             internal async Task Override(Captain captain, bool strict)
             {
-                Voyage voyage = await Db.Voyages.CreateAsync(new Voyage("override") { CaptainOverridesJson = JsonSerializer.Serialize(new[] { new CaptainAssignmentOverride { Persona = "*", CaptainId = captain.Id, StrictCaptain = strict } }) });
+                Voyage voyage = await Db.Voyages.CreateAsync(new Voyage("override") { CaptainAssignments = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride { EmployeeName = "*", CaptainId = captain.Id, StrictCaptain = strict } } });
                 Mission.VoyageId = voyage.Id; await Db.Missions.UpdateAsync(Mission);
             }
             internal async Task<MissionAssignmentBlocker> ReadOnlyBlocker()

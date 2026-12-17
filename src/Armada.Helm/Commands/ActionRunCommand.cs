@@ -24,7 +24,7 @@ namespace Armada.Helm.Commands
         {
             string actionId = await ResolveActionIdAsync(settings.Action).ConfigureAwait(false);
 
-            EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels?pageSize=1000").ConfigureAwait(false);
+            EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels?maxResults=1000").ConfigureAwait(false);
             List<Vessel> allVessels = vesselResult?.Objects ?? new List<Vessel>();
 
             List<string> vesselIds = new List<string>();
@@ -114,7 +114,7 @@ namespace Armada.Helm.Commands
         {
             if (identifier.StartsWith("fac_", StringComparison.Ordinal)) return identifier;
 
-            FleetActionEnumerateRequest query = new FleetActionEnumerateRequest { PageSize = 1000 };
+            FleetActionEnumerateRequest query = new FleetActionEnumerateRequest { MaxResults = 1000 };
             EnumerationResult<FleetAction>? result = await PostAsync<EnumerationResult<FleetAction>>("/api/v1/fleet-actions/enumerate", query).ConfigureAwait(false);
             FleetAction? match = result?.Objects.FirstOrDefault(a => String.Equals(a.Name, identifier, StringComparison.OrdinalIgnoreCase))
                 ?? result?.Objects.FirstOrDefault(a => String.Equals(a.BuiltInKey, identifier, StringComparison.OrdinalIgnoreCase));

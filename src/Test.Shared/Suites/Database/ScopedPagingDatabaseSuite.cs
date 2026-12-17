@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Database
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Data-source paging for the Harbor, model endpoint, persona, skill, CLI permission rule, and Harbor job reads
+    /// Data-source paging for the Harbor, model endpoint, employee, skill, CLI permission rule, and Harbor job reads
     /// (docs/ENUMERATION.md): the page is counted and cut in the provider with the caller's visibility applied before the
     /// COUNT, pages traverse without gaps or overlap under equal timestamps (id tie-break), a page past the end is empty with
     /// accurate totals, and the created-time filters and order apply. Runs against every provider.
@@ -60,9 +60,8 @@ namespace Test.Shared.Suites.Database
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    EnumerationResult<Harbor> result = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { PageNumber = page, PageSize = 2 }, tenant).ConfigureAwait(false);
+                    EnumerationResult<Harbor> result = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2 }, tenant).ConfigureAwait(false);
                     AssertEqual(6L, result.TotalRecords, "tenant total on page " + page);
-                    AssertEqual(3, result.TotalPages, "pages");
                     AssertTrue(result.Objects.Count <= 2, "page bounded");
                     foreach (Harbor h in result.Objects)
                     {
@@ -77,18 +76,18 @@ namespace Test.Shared.Suites.Database
                 List<string> tied = seen.Skip(1).ToList();
                 AssertTrue(tied.SequenceEqual(tied.OrderByDescending(x => x, StringComparer.Ordinal)), "equal timestamps break by id, descending");
 
-                EnumerationResult<Harbor> past = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { PageNumber = 9, PageSize = 2 }, tenant).ConfigureAwait(false);
+                EnumerationResult<Harbor> past = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { Skip = 16, MaxResults = 2 }, tenant).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
                 AssertEqual(6L, past.TotalRecords, "past the end keeps the total");
 
-                EnumerationResult<Harbor> ascending = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { PageSize = 10, Order = EnumerationOrderEnum.CreatedAscending }, tenant).ConfigureAwait(false);
+                EnumerationResult<Harbor> ascending = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { MaxResults = 10, Order = EnumerationOrderEnum.CreatedAscending }, tenant).ConfigureAwait(false);
                 AssertEqual(late.Id, ascending.Objects.Last().Id, "oldest first puts the newest last");
                 AssertEqual(1, ascending.Objects.First().Capabilities.Count, "capabilities load with the page");
 
-                EnumerationResult<Harbor> after = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { PageSize = 10, CreatedAfter = _Fixed.AddMinutes(30) }, tenant).ConfigureAwait(false);
+                EnumerationResult<Harbor> after = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { MaxResults = 10, CreatedAfter = _Fixed.AddMinutes(30) }, tenant).ConfigureAwait(false);
                 AssertEqual(1L, after.TotalRecords, "createdAfter filters before counting");
 
-                EnumerationResult<Harbor> all = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { PageSize = 1000 }, new ScopedEnumerationFilter()).ConfigureAwait(false);
+                EnumerationResult<Harbor> all = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1000 }, new ScopedEnumerationFilter()).ConfigureAwait(false);
                 AssertTrue(all.TotalRecords >= 7, "an unrestricted filter sees every tenant");
             }));
 
@@ -105,53 +104,52 @@ namespace Test.Shared.Suites.Database
                 await db.ModelEndpoints.CreateAsync(Endpoint(tx, "usr_a", ScopeEnum.TenantWide, "other tenant")).ConfigureAwait(false);
 
                 AuthContext regular = new AuthContext { IsAuthenticated = true, TenantId = tme, UserId = "usr_a" };
-                EnumerationResult<ModelEndpoint> first = await db.ModelEndpoints.EnumeratePageAsync(new EnumerationQuery { PageSize = 1 }, ScopedEnumerationFilter.ForScopedEntity(regular)).ConfigureAwait(false);
+                EnumerationResult<ModelEndpoint> first = await db.ModelEndpoints.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, ScopedEnumerationFilter.ForScopedEntity(regular)).ConfigureAwait(false);
                 AssertEqual(2L, first.TotalRecords, "tenant-wide plus own, counted before paging");
-                AssertEqual(2, first.TotalPages, "pages over the visible rows only");
-                EnumerationResult<ModelEndpoint> second = await db.ModelEndpoints.EnumeratePageAsync(new EnumerationQuery { PageNumber = 2, PageSize = 1 }, ScopedEnumerationFilter.ForScopedEntity(regular)).ConfigureAwait(false);
+                EnumerationResult<ModelEndpoint> second = await db.ModelEndpoints.EnumeratePageAsync(new EnumerationQuery { Skip = 1, MaxResults = 1 }, ScopedEnumerationFilter.ForScopedEntity(regular)).ConfigureAwait(false);
                 AssertEqual(1, second.Objects.Count, "second page is full");
                 AssertTrue(new[] { first.Objects[0].Name, second.Objects[0].Name }.OrderBy(n => n).SequenceEqual(new[] { "mine", "shared" }), "the visible rows");
 
                 AuthContext tenantAdmin = new AuthContext { IsAuthenticated = true, TenantId = tme, UserId = "usr_c", IsTenantAdmin = true };
-                EnumerationResult<ModelEndpoint> tenantPage = await db.ModelEndpoints.EnumeratePageAsync(new EnumerationQuery { PageSize = 100 }, ScopedEnumerationFilter.ForScopedEntity(tenantAdmin)).ConfigureAwait(false);
+                EnumerationResult<ModelEndpoint> tenantPage = await db.ModelEndpoints.EnumeratePageAsync(new EnumerationQuery { MaxResults = 100 }, ScopedEnumerationFilter.ForScopedEntity(tenantAdmin)).ConfigureAwait(false);
                 AssertEqual(4L, tenantPage.TotalRecords, "a tenant admin counts the tenant");
             }));
 
-            cases.Add(CaseAsync("personas_page_with_viewer_scope", "Persona pages apply the viewer scope before counting and carry their captain priorities", async () =>
+            cases.Add(CaseAsync("employees_page_with_viewer_scope", "Employee pages apply the viewer scope before counting and carry their captain priorities", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
-                string tenantId = (await db.Tenants.CreateAsync(new TenantMetadata("paging-personas")).ConfigureAwait(false)).Id;
-                Persona shared = PersonaFor(tenantId, "usr_a", ScopeEnum.TenantWide, "pp-shared");
-                shared.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                shared.EscalationLadder.Add(new PersonaCaptainPriority { Model = "qwen3.8", MinimumTier = CaptainTierEnum.Economy });
-                shared.EscalationLadder.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Mux, Endpoint = "frontier" });
-                await db.Personas.CreateAsync(shared).ConfigureAwait(false);
-                await db.Personas.CreateAsync(PersonaFor(tenantId, "usr_a", ScopeEnum.UserSpecific, "pp-mine")).ConfigureAwait(false);
+                string tenantId = (await db.Tenants.CreateAsync(new TenantMetadata("paging-employees")).ConfigureAwait(false)).Id;
+                Employee shared = EmployeeFor(tenantId, "usr_a", ScopeEnum.TenantWide, "pp-shared");
+                shared.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                shared.Ladder.Add(new EmployeeCaptainPriority { Model = "qwen3.8", MinimumTier = CaptainTierEnum.Economy });
+                shared.Ladder.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Mux, Endpoint = "frontier" });
+                await db.Employees.CreateAsync(shared).ConfigureAwait(false);
+                await db.Employees.CreateAsync(EmployeeFor(tenantId, "usr_a", ScopeEnum.UserSpecific, "pp-mine")).ConfigureAwait(false);
                 for (int i = 0; i < 3; i++)
-                    await db.Personas.CreateAsync(PersonaFor(tenantId, "usr_b", ScopeEnum.UserSpecific, "pp-theirs-" + i)).ConfigureAwait(false);
+                    await db.Employees.CreateAsync(EmployeeFor(tenantId, "usr_b", ScopeEnum.UserSpecific, "pp-theirs-" + i)).ConfigureAwait(false);
 
                 AuthContext regular = new AuthContext { IsAuthenticated = true, TenantId = tenantId, UserId = "usr_a" };
-                EnumerationResult<Persona> page = await db.Personas.EnumeratePageAsync(new EnumerationQuery { PageSize = 10 }, ScopedEnumerationFilter.ForScopedEntity(regular)).ConfigureAwait(false);
-                AssertEqual(2L, page.TotalRecords, "invisible personas are not counted");
+                EnumerationResult<Employee> page = await db.Employees.EnumeratePageAsync(new EnumerationQuery { MaxResults = 10 }, ScopedEnumerationFilter.ForScopedEntity(regular)).ConfigureAwait(false);
+                AssertEqual(2L, page.TotalRecords, "invisible employees are not counted");
                 AssertEqual(2, page.Objects.Count, "and not returned");
-                Persona? loaded = page.Objects.FirstOrDefault(p => p.Name == "pp-shared");
-                AssertNotNull(loaded, "shared persona visible");
+                Employee? loaded = page.Objects.FirstOrDefault(p => p.Name == "pp-shared");
+                AssertNotNull(loaded, "shared employee visible");
                 AssertEqual(1, loaded!.CaptainPriorities.Count, "priorities load with the page");
-                AssertEqual(2, loaded.EscalationLadder.Count, "the escalation ladder loads with the page (RS-5.6)");
-                AssertEqual("qwen3.8", loaded.EscalationLadder[0].Model);
-                AssertEqual(CaptainTierEnum.Economy, loaded.EscalationLadder[0].MinimumTier);
-                AssertEqual("frontier", loaded.EscalationLadder[1].Endpoint, "rung order is kept");
-                loaded.EscalationLadder.RemoveAt(0);
-                await db.Personas.UpdateAsync(loaded).ConfigureAwait(false);
-                Persona reread = (await db.Personas.ReadAsync(loaded.Id).ConfigureAwait(false))!;
-                AssertEqual(1, reread.EscalationLadder.Count, "an update replaces the ladder");
-                AssertEqual(AgentRuntimeEnum.Mux, reread.EscalationLadder[0].Runtime);
+                AssertEqual(2, loaded.Ladder.Count, "the tier-up ladder loads with the page (RS-5.6)");
+                AssertEqual("qwen3.8", loaded.Ladder[0].Model);
+                AssertEqual(CaptainTierEnum.Economy, loaded.Ladder[0].MinimumTier);
+                AssertEqual("frontier", loaded.Ladder[1].Endpoint, "rung order is kept");
+                loaded.Ladder.RemoveAt(0);
+                await db.Employees.UpdateAsync(loaded).ConfigureAwait(false);
+                Employee reread = (await db.Employees.ReadAsync(loaded.Id).ConfigureAwait(false))!;
+                AssertEqual(1, reread.Ladder.Count, "an update replaces the ladder");
+                AssertEqual(AgentRuntimeEnum.Mux, reread.Ladder[0].Runtime);
                 AssertEqual(1, reread.CaptainPriorities.Count, "and keeps the priorities apart");
 
                 AuthContext admin = new AuthContext { IsAuthenticated = true, IsAdmin = true };
-                EnumerationResult<Persona> adminPage = await db.Personas.EnumeratePageAsync(new EnumerationQuery { PageSize = 1000 }, ScopedEnumerationFilter.ForScopedEntity(admin)).ConfigureAwait(false);
-                AssertTrue(adminPage.TotalRecords >= 5, "an admin counts every persona");
+                EnumerationResult<Employee> adminPage = await db.Employees.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1000 }, ScopedEnumerationFilter.ForScopedEntity(admin)).ConfigureAwait(false);
+                AssertTrue(adminPage.TotalRecords >= 5, "an admin counts every employee");
             }));
 
             cases.Add(CaseAsync("skills_restrict_to_viewer", "A skill query restricted to a viewer counts tenant-wide skills plus the viewer's own, ordered by name", async () =>
@@ -163,10 +161,10 @@ namespace Test.Shared.Suites.Database
                 await db.Skills.CreateAsync(SkillFor(tsk, "usr_a", ScopeEnum.UserSpecific, "a-mine")).ConfigureAwait(false);
                 await db.Skills.CreateAsync(SkillFor(tsk, "usr_b", ScopeEnum.UserSpecific, "c-theirs")).ConfigureAwait(false);
 
-                EnumerationResult<Skill> page = await db.Skills.EnumerateAsync(new SkillQuery { TenantId = tsk, RestrictToViewer = true, ViewerUserId = "usr_a", PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<Skill> page = await db.Skills.EnumerateAsync(new SkillQuery { TenantId = tsk, RestrictToViewer = true, ViewerUserId = "usr_a", MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(2L, page.TotalRecords, "viewer total");
                 AssertEqual("a-mine", page.Objects.Single().Name, "ordered by name");
-                EnumerationResult<Skill> tenant = await db.Skills.EnumerateAsync(new SkillQuery { TenantId = tsk, PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<Skill> tenant = await db.Skills.EnumerateAsync(new SkillQuery { TenantId = tsk, MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(3L, tenant.TotalRecords, "without the viewer restriction the tenant counts");
             }));
 
@@ -181,16 +179,14 @@ namespace Test.Shared.Suites.Database
                 await db.CliPermissionRules.CreateAsync(new CliPermissionRule { TenantId = null, Pattern = "Bash(ls:*)", CreatedUtc = _Fixed.AddMinutes(10) }).ConfigureAwait(false);
                 await db.CliPermissionRules.CreateAsync(new CliPermissionRule { TenantId = ts, Pattern = "Bash(pwd:*)", CreatedUtc = _Fixed }).ConfigureAwait(false);
 
-                CliPermissionRuleQuery query = new CliPermissionRuleQuery { TenantId = tr };
-                EnumerationResult<CliPermissionRule> first = await db.CliPermissionRules.EnumeratePageAsync(query, 1, 2).ConfigureAwait(false);
+                EnumerationResult<CliPermissionRule> first = await db.CliPermissionRules.EnumeratePageAsync(new CliPermissionRuleQuery { TenantId = tr, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(5L, first.TotalRecords, "tenant plus every-tenant");
-                AssertEqual(3, first.TotalPages, "pages");
                 AssertEqual("Bash(ls:*)", first.Objects[0].Pattern, "newest first");
-                EnumerationResult<CliPermissionRule> last = await db.CliPermissionRules.EnumeratePageAsync(query, 3, 2).ConfigureAwait(false);
+                EnumerationResult<CliPermissionRule> last = await db.CliPermissionRules.EnumeratePageAsync(new CliPermissionRuleQuery { TenantId = tr, Skip = 4, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(1, last.Objects.Count, "final page is partial");
-                EnumerationResult<CliPermissionRule> clamped = await db.CliPermissionRules.EnumeratePageAsync(query, 0, 5000).ConfigureAwait(false);
-                AssertEqual(1, clamped.PageNumber, "page number normalized");
-                AssertEqual(1000, clamped.PageSize, "page size clamped");
+                EnumerationResult<CliPermissionRule> clamped = await db.CliPermissionRules.EnumeratePageAsync(new CliPermissionRuleQuery { TenantId = tr, Skip = -5000, MaxResults = 5000 }).ConfigureAwait(false);
+                AssertEqual(0, clamped.Skip, "page number normalized");
+                AssertEqual(1000, clamped.MaxResults, "page size clamped");
                 AssertEqual(5, clamped.Objects.Count, "everything on one clamped page");
             }));
 
@@ -213,22 +209,22 @@ namespace Test.Shared.Suites.Database
                 await db.HarborJobs.CreateAsync(new HarborJobRecord { JobId = "job_other", HarborId = "hbr_other", LaunchedUtc = _Fixed }).ConfigureAwait(false);
 
                 DateTime far = new DateTime(9999, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-                EnumerationResult<HarborJobRecord> first = await db.HarborJobs.EnumeratePageAsync("hbr_pj", false, _Fixed.AddDays(-1), far, new EnumerationQuery { PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<HarborJobRecord> first = await db.HarborJobs.EnumeratePageAsync("hbr_pj", false, _Fixed.AddDays(-1), far, new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(5L, first.TotalRecords, "window total");
                 AssertEqual("job_4", first.Objects[0].JobId, "newest launch first");
-                EnumerationResult<HarborJobRecord> open = await db.HarborJobs.EnumeratePageAsync("hbr_pj", true, DateTime.MinValue, far, new EnumerationQuery { PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<HarborJobRecord> open = await db.HarborJobs.EnumeratePageAsync("hbr_pj", true, DateTime.MinValue, far, new EnumerationQuery { MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(2L, open.TotalRecords, "open jobs only");
-                EnumerationResult<HarborJobRecord> window = await db.HarborJobs.EnumeratePageAsync("hbr_pj", false, _Fixed.AddMinutes(3).AddSeconds(30), far, new EnumerationQuery { PageSize = 10, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
+                EnumerationResult<HarborJobRecord> window = await db.HarborJobs.EnumeratePageAsync("hbr_pj", false, _Fixed.AddMinutes(3).AddSeconds(30), far, new EnumerationQuery { MaxResults = 10, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
                 AssertEqual(2L, window.TotalRecords, "ended-before-window jobs are excluded");
                 AssertEqual("job_3", window.Objects[0].JobId, "oldest first on request");
-                EnumerationResult<HarborJobRecord> past = await db.HarborJobs.EnumeratePageAsync("hbr_pj", false, _Fixed.AddDays(-1), far, new EnumerationQuery { PageNumber = 4, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<HarborJobRecord> past = await db.HarborJobs.EnumeratePageAsync("hbr_pj", false, _Fixed.AddDays(-1), far, new EnumerationQuery { Skip = 6, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
                 AssertEqual(5L, past.TotalRecords, "with the total");
             }));
 
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
-                displayName: "Data-source paging for Harbors, endpoints, personas, skills, CLI rules, and Harbor jobs",
+                displayName: "Data-source paging for Harbors, endpoints, employees, skills, CLI rules, and Harbor jobs",
                 cases: cases);
         }
 
@@ -251,15 +247,15 @@ namespace Test.Shared.Suites.Database
             };
         }
 
-        private static Persona PersonaFor(string tenantId, string userId, ScopeEnum scope, string name)
+        private static Employee EmployeeFor(string tenantId, string userId, ScopeEnum scope, string name)
         {
-            return new Persona
+            return new Employee
             {
                 TenantId = tenantId,
                 UserId = userId,
                 Scope = scope,
                 Name = name,
-                PromptTemplateName = "persona.worker",
+                PromptTemplateName = "employee.worker",
                 CreatedUtc = _Fixed,
                 LastUpdateUtc = _Fixed
             };

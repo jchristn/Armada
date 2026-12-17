@@ -281,10 +281,9 @@ namespace Armada.Core.BlackBox
             {
                 MissionId = missionId.Trim(),
                 SubjectType = BlackBoxSubjectTypeEnum.Mission,
-                PageNumber = page.PageNumber,
-                PageSize = page.PageSize,
                 Order = page.Order
             };
+            request.CopyPagingFrom(page);
             return await EnumerateAsync(caller, request, token).ConfigureAwait(false);
         }
 
@@ -369,10 +368,10 @@ namespace Armada.Core.BlackBox
             {
                 using (ZipArchive zip = new ZipArchive(buffer, ZipArchiveMode.Create, true))
                 {
-                    int page = 1;
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
                     while (manifest.Objects.Count + manifest.MissingObjects.Count < BlackBoxLimits.MaxObjectsPerEntry)
                     {
-                        EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, new EnumerationQuery { PageNumber = page, PageSize = 100 }, token).ConfigureAwait(false);
+                        EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, query, token).ConfigureAwait(false);
                         foreach (BlackBoxObject obj in objects.Objects)
                         {
                             try
@@ -388,8 +387,7 @@ namespace Armada.Core.BlackBox
                                 if (manifest.MissingObjects.Count < BlackBoxLimits.MaxObjectsPerEntry) manifest.MissingObjects.Add(obj.Name);
                             }
                         }
-                        if (page >= objects.TotalPages) break;
-                        page++;
+                        if (!query.MoveNext(objects)) break;
                     }
                     ZipArchiveEntry manifestEntry = zip.CreateEntry(BlackBoxObjectNames.Manifest, CompressionLevel.Optimal);
                     byte[] manifestBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(manifest, BlackBoxJson.Options));
@@ -506,12 +504,13 @@ namespace Armada.Core.BlackBox
                 result.SkippedPinned = (int)Math.Min(Int32.MaxValue, await _Database.BlackBoxEntries.CountAsync(pinned, token).ConfigureAwait(false));
             }
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            int page = 1;
+            int skip = 0;
             int processed = 0;
             while (processed < max)
             {
-                filter.PageNumber = page;
-                filter.PageSize = Math.Min(200, max - processed);
+                int batchSize = Math.Min(200, max - processed);
+                filter.Skip = skip;
+                filter.MaxResults = batchSize;
                 EnumerationResult<BlackBoxEntry> batch = await _Database.BlackBoxEntries.EnumerateAsync(filter, token).ConfigureAwait(false);
                 List<BlackBoxEntry> fresh = batch.Objects.Where(e => seen.Add(e.Id)).ToList();
                 if (fresh.Count == 0) break;
@@ -529,7 +528,7 @@ namespace Armada.Core.BlackBox
                     if (deleted.Deleted) { result.Deleted++; result.BytesFreed += deleted.BytesFreed; }
                     else result.Pending++;
                 }
-                if (request.DryRun) page++;
+                if (request.DryRun) skip += batchSize;
             }
             return result;
         }
@@ -551,7 +550,7 @@ namespace Armada.Core.BlackBox
             status.PinnedEntries = await _Database.BlackBoxEntries.CountAsync(new BlackBoxEnumerateRequest { TenantId = tenant, Pinned = true }, token).ConfigureAwait(false);
             status.DeletingEntries = await _Database.BlackBoxEntries.CountAsync(new BlackBoxEnumerateRequest { TenantId = tenant, State = BlackBoxStateEnum.Deleting }, token).ConfigureAwait(false);
             status.TotalBytes = await _Database.BlackBoxEntries.SumBytesAsync(tenant, null, token).ConfigureAwait(false);
-            EnumerationResult<BlackBoxEntry> expired = await _Database.BlackBoxEntries.EnumerateExpiredAsync(DateTime.UtcNow, _Settings.BlackBox.Retention.KeepLatestPerMission, new EnumerationQuery { PageSize = 1 }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> expired = await _Database.BlackBoxEntries.EnumerateExpiredAsync(DateTime.UtcNow, _Settings.BlackBox.Retention.KeepLatestPerMission, new EnumerationQuery { MaxResults = 1 }, token).ConfigureAwait(false);
             status.ExpiredEntries = expired.TotalRecords;
             return status;
         }
@@ -575,7 +574,7 @@ namespace Armada.Core.BlackBox
             status.ActiveMigrationId = _Migrator.ActiveJobId;
             if (status.ActiveMigrationId == null && caller.IsAdmin)
             {
-                EnumerationResult<BlackBoxStorageMigrationJob> active = await _Database.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery { PageSize = 1 }, token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxStorageMigrationJob> active = await _Database.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery { MaxResults = 1 }, token).ConfigureAwait(false);
                 status.ActiveMigrationId = active.Objects.FirstOrDefault()?.Id;
             }
             return status;
@@ -784,8 +783,7 @@ namespace Armada.Core.BlackBox
                 filter.Triage = BlackBoxTriageEnum.ArmadaDefect;
                 filter.ResilienceScope = true;
             }
-            filter.PageNumber = 1;
-            filter.PageSize = max;
+            filter.MaxResults = max;
             filter.Order = EnumerationOrderEnum.CreatedDescending;
             EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.EnumerateAsync(filter, token).ConfigureAwait(false);
             List<BlackBoxEntry> entries = page.Objects.Take(max).ToList();
@@ -884,15 +882,13 @@ namespace Armada.Core.BlackBox
             if (String.IsNullOrWhiteSpace(fingerprint)) throw new ArgumentException("fingerprint is required.", nameof(fingerprint));
             BlackBoxFingerprintTrend trend = new BlackBoxFingerprintTrend { Fingerprint = fingerprint.Trim() };
             List<BlackBoxEntry> entries = new List<BlackBoxEntry>();
-            int pageNumber = 1;
+            BlackBoxEnumerateRequest query = Scope(caller, new BlackBoxEnumerateRequest { Fingerprint = trend.Fingerprint, MaxResults = 100, Order = EnumerationOrderEnum.CreatedDescending });
             while (entries.Count < BlackBoxLimits.MaxTrendEntries)
             {
-                BlackBoxEnumerateRequest query = Scope(caller, new BlackBoxEnumerateRequest { Fingerprint = trend.Fingerprint, PageNumber = pageNumber, PageSize = 100, Order = EnumerationOrderEnum.CreatedDescending });
                 EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.EnumerateAsync(query, token).ConfigureAwait(false);
                 entries.AddRange(page.Objects.Take(BlackBoxLimits.MaxTrendEntries - entries.Count));
-                if (page.Objects.Count == 0 || pageNumber >= page.TotalPages) break;
+                if (!query.MoveNext(page)) break;
                 if (entries.Count >= BlackBoxLimits.MaxTrendEntries) { trend.Truncated = page.TotalRecords > entries.Count; break; }
-                pageNumber++;
             }
             trend.Total = entries.Count;
             if (entries.Count > 0)
@@ -949,8 +945,6 @@ namespace Armada.Core.BlackBox
                 throw new ArgumentException("createdAfter must not be after createdBefore.");
             BlackBoxFingerprintEnumerateRequest q = new BlackBoxFingerprintEnumerateRequest
             {
-                PageNumber = r.PageNumber,
-                PageSize = Math.Min(r.PageSize, BlackBoxLimits.MaxResilienceGapPageSize),
                 CreatedAfter = r.CreatedAfter,
                 CreatedBefore = r.CreatedBefore,
                 VesselId = Blank(r.VesselId),
@@ -960,6 +954,7 @@ namespace Armada.Core.BlackBox
                 Triage = BlackBoxTriageEnum.ArmadaDefect,
                 ResilienceScope = true
             };
+            q.CopyPagingFrom(r, BlackBoxLimits.MaxResilienceGapPageSize);
             ScopeBase(caller, q);
             EnumerationResult<BlackBoxFingerprintSummary> page = await _Database.BlackBoxEntries.EnumerateFingerprintsAsync(q, token).ConfigureAwait(false);
             List<BlackBoxResilienceGap> gaps = new List<BlackBoxResilienceGap>();
@@ -1009,13 +1004,7 @@ namespace Armada.Core.BlackBox
                 }
                 gaps.Add(gap);
             }
-            EnumerationResult<BlackBoxResilienceGap> result = new EnumerationResult<BlackBoxResilienceGap>();
-            result.PageNumber = page.PageNumber;
-            result.PageSize = page.PageSize;
-            result.TotalRecords = page.TotalRecords;
-            result.TotalPages = page.TotalPages;
-            result.Objects = gaps.OrderByDescending(g => BlackBoxResilienceSeverity.Order(g.Severity)).ThenByDescending(g => g.Occurrences).ThenByDescending(g => g.LastSeenUtc).ToList();
-            return result;
+            return EnumerationResult<BlackBoxResilienceGap>.Mapped(page, gaps.OrderByDescending(g => BlackBoxResilienceSeverity.Order(g.Severity)).ThenByDescending(g => g.Occurrences).ThenByDescending(g => g.LastSeenUtc).ToList());
         }
 
         /// <summary>
@@ -1284,8 +1273,6 @@ namespace Armada.Core.BlackBox
                 throw new ArgumentException("createdAfter must not be after createdBefore.");
             BlackBoxEnumerateRequest q = new BlackBoxEnumerateRequest
             {
-                PageNumber = source.PageNumber,
-                PageSize = source.PageSize,
                 Order = source.Order,
                 CreatedAfter = source.CreatedAfter,
                 CreatedBefore = source.CreatedBefore,
@@ -1311,6 +1298,7 @@ namespace Armada.Core.BlackBox
                 Path = Blank(source.Path),
                 ResilienceScope = source.ResilienceScope
             };
+            q.CopyPagingFrom(source);
             ScopeBase(caller, q);
             return q;
         }
@@ -1385,19 +1373,13 @@ namespace Armada.Core.BlackBox
 
         private async Task<List<string>> NotesForBriefAsync(BlackBoxEntry entry, CancellationToken token)
         {
-            EnumerationResult<BlackBoxNote> notes = await _Database.BlackBoxNotes.EnumerateAsync(entry.Id, new EnumerationQuery { PageSize = 10 }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxNote> notes = await _Database.BlackBoxNotes.EnumerateAsync(entry.Id, new EnumerationQuery { MaxResults = 10 }, token).ConfigureAwait(false);
             return notes.Objects.Select(n => n.CreatedUtc.ToString("u") + " " + n.AuthorKind + ": " + (BlackBoxLimits.Clip(n.Body, 500) ?? String.Empty)).ToList();
         }
 
         private static EnumerationResult<TOut> Map<TIn, TOut>(EnumerationResult<TIn> page, Func<TIn, TOut> map)
         {
-            EnumerationResult<TOut> result = new EnumerationResult<TOut>();
-            result.PageNumber = page.PageNumber;
-            result.PageSize = page.PageSize;
-            result.TotalPages = page.TotalPages;
-            result.TotalRecords = page.TotalRecords;
-            result.Objects = page.Objects.Select(map).ToList();
-            return result;
+            return EnumerationResult<TOut>.Mapped(page, page.Objects.Select(map).ToList());
         }
 
         private static bool IsText(string? contentType)

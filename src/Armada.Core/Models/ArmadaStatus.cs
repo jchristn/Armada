@@ -17,7 +17,7 @@ namespace Armada.Core.Models
         public int TotalCaptains { get; set; } = 0;
 
         /// <summary>
-        /// Whether this Admiral runs in hosted mode (1.8.0), shared by unrelated tenants.
+        /// Whether this Admiral runs in hosted mode (2.0.0), shared by unrelated tenants.
         /// </summary>
         public bool HostedMode { get; set; } = false;
 

@@ -391,7 +391,7 @@ namespace Armada.Core.Services
             {
                 token.ThrowIfCancellationRequested();
                 string? path = !String.IsNullOrWhiteSpace(vessel.WorkingDirectory) ? vessel.WorkingDirectory : vessel.LocalPath;
-                // A hosted Admiral (1.8.0) never reads a vessel's paths on its own host; only a Harbor checkout is read.
+                // A hosted Admiral (2.0.0) never reads a vessel's paths on its own host; only a Harbor checkout is read.
                 bool exists = !_Settings.HostedMode && !String.IsNullOrWhiteSpace(path) && Directory.Exists(path);
 
                 // Not on this machine: a connected Harbor may have the checkout (split mode); read its manifests there.

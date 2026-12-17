@@ -1,15 +1,16 @@
+import { nextToken, pageOf } from '../test/asPage';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { getUsageLatest } from '../api/client';
+import { getUsageLatest } from '@armada/client';
 import { USAGE_MAX_PAGES_PER_BATCH, useLatestUsageForCaptains } from './useUsage';
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   getUsageLatest: vi.fn(),
 }));
 vi.mock('../context/WebSocketContext', () => ({ useUsageRevision: () => 0 }));
 
-function result(captainIds: string[], totalPages: number, id: string) {
-  return { success: true, pageNumber: 1, pageSize: 100, totalPages, totalRecords: totalPages, totalMs: 0,
+function result(captainIds: string[], totalRecords: number, id: string, continuationToken?: string) {
+  return { success: true, totalRecords, totalMs: 0, continuationToken,
     objects: [{ id, captainIds, status: 'Ok', windows: [], stale: false }] };
 }
 
@@ -23,13 +24,13 @@ describe('useLatestUsageForCaptains', () => {
     await waitFor(() => expect(hook.current.status).toBe('ready'));
     expect(getUsageLatest).toHaveBeenCalledTimes(2);
     expect(vi.mocked(getUsageLatest).mock.calls.map((c) => (c[0]?.captainIds ?? '').split(',').length)).toEqual([100, 50]);
-    expect(vi.mocked(getUsageLatest).mock.calls.every((c) => c[0]?.pageSize === 100 && c[0]?.pageNumber === 1 && c[0]?.captainId === undefined)).toBe(true);
+    expect(vi.mocked(getUsageLatest).mock.calls.every((c) => c[0]?.maxResults === 100 && pageOf(c[0]) === 1 && c[0]?.captainId === undefined)).toBe(true);
     expect(hook.current.byCaptain.has('cpt_hidden')).toBe(false);
     expect(hook.current.byCaptain.size).toBe(2);
   });
 
   it('follows account pages up to the bound and then reports truncation', async () => {
-    vi.mocked(getUsageLatest).mockImplementation((filter) => Promise.resolve(result(['cpt_a'], 9, `uss_${filter?.pageNumber}`) as never));
+    vi.mocked(getUsageLatest).mockImplementation((filter) => Promise.resolve(result(['cpt_a'], 9, `uss_${pageOf(filter)}`, nextToken(pageOf(filter), 9)) as never));
     const { result: hook } = renderHook(() => useLatestUsageForCaptains(['cpt_a']));
     await waitFor(() => expect(hook.current.status).toBe('ready'));
     expect(getUsageLatest).toHaveBeenCalledTimes(USAGE_MAX_PAGES_PER_BATCH);
@@ -55,7 +56,7 @@ describe('useLatestUsageForCaptains', () => {
     vi.mocked(getUsageLatest).mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }))
       .mockResolvedValueOnce(result(['cpt_b'], 1, 'uss_b') as never);
     const { result: hook, rerender } = renderHook(({ ids }) => useLatestUsageForCaptains(ids), { initialProps: { ids: ['cpt_a'] } });
-    expect(getUsageLatest).toHaveBeenCalledWith({ captainIds: 'cpt_a', pageNumber: 1, pageSize: 100 });
+    expect(getUsageLatest).toHaveBeenCalledWith({ captainIds: 'cpt_a', maxResults: 100 });
     rerender({ ids: ['cpt_b'] });
     await waitFor(() => expect(hook.current.byCaptain.has('cpt_b')).toBe(true));
     await act(async () => resolveOld(result(['cpt_a'], 1, 'uss_a') as never));

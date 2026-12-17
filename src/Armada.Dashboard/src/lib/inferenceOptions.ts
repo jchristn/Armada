@@ -1,4 +1,4 @@
-import type { InferenceOptions, InferenceStreamingMode } from '../types/models';
+import type { InferenceOptions, InferenceStreamingMode } from '@armada/client/types/models';
 
 export const defaultInferenceOptions: InferenceOptions = {
   toolsEnabled: true, readOnlyTools: false, mcpToolsEnabled: true, allowedTools: null,

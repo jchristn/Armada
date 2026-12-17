@@ -8,7 +8,7 @@ namespace Armada.Client.Socket
 
     /// <summary>
     /// A <c>command.error</c> reply on the WebSocket command route: <c>{ type, action, error, code }</c> at the top
-    /// level of the message (no <c>data</c>). Branch on <see cref="ErrorCode"/>, not on the English <see cref="Error"/>.
+    /// level of the message, with <c>data</c> when the route gave details. Branch on <see cref="ErrorCode"/>, not on the English <see cref="Error"/>.
     /// </summary>
     public class CommandErrorMessage
     {
@@ -34,6 +34,12 @@ namespace Armada.Client.Socket
         /// server.
         /// </summary>
         public string? Code { get; set; } = null;
+
+        /// <summary>
+        /// Details of the route's reply, whose code names the refusal, or what replaced a removed command; null when there
+        /// are none.
+        /// </summary>
+        public Armada.Client.Models.ApiErrorData? Data { get; set; } = null;
 
         /// <summary>
         /// <see cref="Code"/> as a typed reason, or null when absent or not a defined name.

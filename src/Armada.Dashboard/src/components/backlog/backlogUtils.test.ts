@@ -10,7 +10,7 @@ import {
   parseSuggestedPlaybooks,
   splitList,
 } from './backlogUtils';
-import type { Objective } from '../../types/models';
+import type { Objective } from '@armada/client/types/models';
 
 function createObjective(overrides: Partial<Objective> = {}): Objective {
   return {

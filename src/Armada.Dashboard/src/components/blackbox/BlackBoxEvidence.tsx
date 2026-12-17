@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listBlackBoxObjects, readBlackBoxObject } from '../../api/client';
-import type { BlackBoxObjectSummary } from '../../types/blackbox';
+import { listBlackBoxObjects, readBlackBoxObject } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { BlackBoxObjectSummary } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_OBJECT_CHUNK_BYTES, blackBoxErrorCode, blackBoxErrorStatus, formatBlackBoxBytes } from '../../lib/blackbox';
 import DialogShell from '../shared/DialogShell';
@@ -38,10 +39,10 @@ export default function BlackBoxEvidence({ entryId }: { entryId: string }) {
   const load = useCallback(async (pageNumber: number) => {
     setLoading(true);
     try {
-      const result = await listBlackBoxObjects(entryId, { pageNumber, pageSize: OBJECT_PAGE_SIZE });
+      const result = await listBlackBoxObjects(entryId, pageAt(pageNumber, OBJECT_PAGE_SIZE));
       setObjects(result.objects ?? []);
       setTotal(result.totalRecords ?? (result.objects ?? []).length);
-      setTotalPages(Math.max(1, result.totalPages ?? 1));
+      setTotalPages(pageCount(result.totalRecords, OBJECT_PAGE_SIZE));
       setError('');
     } catch (err: unknown) {
       setError(t('The evidence list could not be loaded: {{message}}', { message: err instanceof Error ? err.message : String(err) }));

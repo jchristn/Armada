@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import VoyageCascadeGraph from './VoyageCascadeGraph';
-import { getVoyageBlackBoxCascade } from '../../api/client';
+import { getVoyageBlackBoxCascade } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 import { CASCADE_NODE_WIDTH, cascadeStatusClass, layoutCascade } from '../../lib/cascadeLayout';
-import type { BlackBoxCascadeGraph } from '../../types/blackbox';
+import type { BlackBoxCascadeGraph } from '@armada/client/types/blackbox';
 
-vi.mock('../../api/client', () => ({ getVoyageBlackBoxCascade: vi.fn() }));
+vi.mock('@armada/client', () => ({ getVoyageBlackBoxCascade: vi.fn() }));
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
   locale: 'en',

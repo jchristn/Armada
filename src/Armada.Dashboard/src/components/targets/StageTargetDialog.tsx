@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, CaptainTarget, RuntimeLogin } from '../../types/models';
+import type { Captain, CaptainTarget, RuntimeLogin } from '@armada/client/types/models';
 import { buildCaptainTarget, targetDraftError, targetDraftFromTarget, type CaptainTargetDraft } from '../../lib/captainTarget';
 import CaptainTargetPicker from './CaptainTargetPicker';
 
 interface StageTargetDialogProps {
   /** Already-translated heading, for example "Stage 2: Judge". */
   stageLabel: string;
-  persona: string;
+  employee: string;
   initial: CaptainTarget | null | undefined;
   captains?: Captain[];
   logins?: RuntimeLogin[];
@@ -17,10 +17,10 @@ interface StageTargetDialogProps {
 }
 
 /**
- * Pin a pipeline stage to a captain target. A mission's own target or a voyage assignment for the stage's persona
+ * Pin a pipeline stage to a captain target. A mission's own target or a voyage assignment for the stage's employee
  * still wins over it. Warns when the preview finds no captain for the target right now.
  */
-export default function StageTargetDialog({ stageLabel, persona, initial, captains, logins, saving = false, onSave, onCancel }: StageTargetDialogProps) {
+export default function StageTargetDialog({ stageLabel, employee, initial, captains, logins, saving = false, onSave, onCancel }: StageTargetDialogProps) {
   const { t } = useLocale();
   const [draft, setDraft] = useState<CaptainTargetDraft>(() => targetDraftFromTarget(initial));
   const [tried, setTried] = useState(false);
@@ -45,9 +45,9 @@ export default function StageTargetDialog({ stageLabel, persona, initial, captai
       <form ref={formRef} className="modal stage-target-dialog" role="dialog" aria-modal="true" aria-label={t('Stage target')} onClick={(e) => e.stopPropagation()} onSubmit={submit} style={{ maxWidth: '760px', width: '92%' }}>
         <h3>{t('Who runs this stage')}</h3>
         <p className="text-dim" style={{ marginTop: 0 }}>
-          {stageLabel}. {t('A target set on the mission, or a voyage assignment for this persona, still wins over the stage target.')}
+          {stageLabel}. {t('A target set on the mission, or a voyage assignment for this employee, still wins over the stage target.')}
         </p>
-        <CaptainTargetPicker idPrefix="stage-target" value={draft} onChange={setDraft} persona={persona} captains={captains} logins={logins}
+        <CaptainTargetPicker idPrefix="stage-target" value={draft} onChange={setDraft} employee={employee} captains={captains} logins={logins}
           disabled={saving} showValidation={tried} onMatchesNothing={setMatchesNothing} />
         {matchesNothing && draft.mode !== 'auto' && (
           <div className="alert stage-target-warning" role="status" style={{ marginTop: '0.6rem' }}>

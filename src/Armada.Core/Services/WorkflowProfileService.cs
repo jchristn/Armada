@@ -328,8 +328,7 @@ namespace Armada.Core.Services
                 TenantId = auth.IsAdmin ? vessel.TenantId : auth.TenantId,
                 UserId = null,
                 Active = true,
-                PageNumber = 1,
-                PageSize = 1000
+                MaxResults = 1000
             };
 
             if (!String.IsNullOrWhiteSpace(explicitProfileId))

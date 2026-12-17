@@ -47,7 +47,7 @@ namespace Armada.Core.Models
         public bool IsProtected { get; set; } = false;
 
         /// <summary>
-        /// Lifecycle state (1.8.0). Sign-in and tokens work only while <see cref="Active"/> is true and the state is
+        /// Lifecycle state (2.0.0). Sign-in and tokens work only while <see cref="Active"/> is true and the state is
         /// <see cref="TenantStateEnum.Active"/>; see <see cref="AllowsAccess"/>.
         /// </summary>
         public TenantStateEnum State { get; set; } = TenantStateEnum.Active;

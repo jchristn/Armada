@@ -15,7 +15,7 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// URIs connected to.
         /// </summary>
-        public static ConcurrentQueue<Uri> Connected { get; } = new ConcurrentQueue<Uri>();
+        public static ConcurrentQueue<ArmadaSocketHandshake> Connected { get; } = new ConcurrentQueue<ArmadaSocketHandshake>();
 
         /// <summary>
         /// Text sent.
@@ -37,10 +37,10 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc />
-        public Task ConnectAsync(Uri uri, CancellationToken token)
+        public Task ConnectAsync(ArmadaSocketHandshake handshake, CancellationToken token)
         {
             if (_Fail) throw new System.Net.WebSockets.WebSocketException("refused");
-            Connected.Enqueue(uri);
+            Connected.Enqueue(handshake);
             return Task.CompletedTask;
         }
 

@@ -1,4 +1,4 @@
-import { ApiError } from '@dashboard/api/client';
+import { ApiError } from '@armada/client';
 import { performPushAction } from '../push/actions';
 import type { ApprovalActions } from '../push/approvalActions';
 import {
@@ -18,7 +18,7 @@ describe('push deep link validation', () => {
     ['/captains/cpt_1', '/captains/cpt_1'],
     ['/deployments/dpl_1', '/deployments/dpl_1'],
     ['/ask/ath_1', '/ask/ath_1'],
-    ['/cli-permissions?request=cpr_1', '/cli-permissions?request=cpr_1'],
+    ['/server?tab=cli-permissions&request=cpr_1', '/server?tab=cli-permissions&request=cpr_1'],
     ['/dashboard/missions/msn_1', '/missions/msn_1'],
     ['armada://missions/msn_1', '/missions/msn_1'],
     ['https://admiral.example/dashboard/missions/msn_1', '/missions/msn_1'],
@@ -106,8 +106,8 @@ describe('push payload parsing', () => {
   it('only Ask proposals (with their thread) and CLI permission requests are actionable', () => {
     expect(canAct(parsePushData(base)!)).toBe(true);
     expect(canAct(parsePushData({ ...base, threadId: undefined })!)).toBe(false);
-    expect(canAct(parsePushData({ url: '/cli-permissions?request=cpr_1', kind: 'cli_permission', entityId: 'cpr_1', category: 'CliPermission' })!)).toBe(true);
-    expect(canAct(parsePushData({ url: '/cli-permissions?request=cpr_1', kind: 'cli_permission', entityId: 'msn_1', category: 'CliPermission' })!)).toBe(false);
+    expect(canAct(parsePushData({ url: '/server?tab=cli-permissions&request=cpr_1', kind: 'cli_permission', entityId: 'cpr_1', category: 'CliPermission' })!)).toBe(true);
+    expect(canAct(parsePushData({ url: '/server?tab=cli-permissions&request=cpr_1', kind: 'cli_permission', entityId: 'msn_1', category: 'CliPermission' })!)).toBe(false);
     expect(canAct(parsePushData({ url: '/missions/msn_1', kind: 'failed', entityId: 'msn_1', category: 'MissionFailed' })!)).toBe(false);
     const alert = parsePushData({ url: '/inbox?modelAlert=mal_1', kind: 'model_alert', entityId: 'mal_1', category: 'ModelAlert' });
     expect(alert).not.toBeNull();
@@ -125,7 +125,7 @@ describe('Approve / Deny from a notification', () => {
     };
   }
   const proposal = parsePushData({ url: '/ask/ath_t1', kind: 'ask_proposal', entityId: 'aap_p1', category: 'AskProposal', threadId: 'ath_t1' }) as PushPayload;
-  const permission = parsePushData({ url: '/cli-permissions?request=cpr_r1', kind: 'cli_permission', entityId: 'cpr_r1', category: 'CliPermission' }) as PushPayload;
+  const permission = parsePushData({ url: '/server?tab=cli-permissions&request=cpr_r1', kind: 'cli_permission', entityId: 'cpr_r1', category: 'CliPermission' }) as PushPayload;
 
   it('approves and rejects Ask proposals through the thread routes', async () => {
     const actions = fakeActions();

@@ -12,7 +12,7 @@ namespace Armada.Tui.Screens.Entities
 
     /// <summary>
     /// Reference lists the entity screens need for pickers and name columns (the dashboard loads them with
-    /// <c>pageSize: 9999</c>): vessels, environments, releases, workflow profiles, deployments, personas, prompt
+    /// <c>pageSize: 9999</c>): vessels, environments, releases, workflow profiles, deployments, employees, prompt
     /// templates, captains, fleets, and pipelines. Every method reads all pages and returns an empty list when the
     /// call fails, so a missing permission never blocks a screen. Thread-safe (stateless; safe off the UI loop).
     /// </summary>
@@ -37,7 +37,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Vessels.</returns>
         public static Task<List<Vessel>> VesselsAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<Vessel>((p, ct) => client.Vessels.ListAsync(new ArmadaPageQuery(p, PageSize), ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.Vessels.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -48,7 +48,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Environments.</returns>
         public static Task<List<DeploymentEnvironment>> EnvironmentsAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<DeploymentEnvironment>((p, ct) => client.Environments.ListAsync(new DeploymentEnvironmentQuery { PageNumber = p, PageSize = PageSize }, ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new DeploymentEnvironmentQuery(), (q, ct) => client.Environments.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -59,7 +59,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Releases.</returns>
         public static Task<List<Release>> ReleasesAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<Release>((p, ct) => client.Releases.ListAsync(new ReleaseQuery { PageNumber = p, PageSize = PageSize }, ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new ReleaseQuery(), (q, ct) => client.Releases.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -70,7 +70,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Deployments.</returns>
         public static Task<List<Deployment>> DeploymentsAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<Deployment>((p, ct) => client.Deployments.ListAsync(new DeploymentQuery { PageNumber = p, PageSize = PageSize }, ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new DeploymentQuery(), (q, ct) => client.Deployments.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -81,18 +81,18 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Profiles.</returns>
         public static Task<List<WorkflowProfile>> WorkflowProfilesAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<WorkflowProfile>((p, ct) => client.WorkflowProfiles.ListAsync(new ArmadaPageQuery(p, PageSize), ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.WorkflowProfiles.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
-        /// All personas.
+        /// All employees.
         /// </summary>
         /// <param name="client">Client.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>Personas.</returns>
-        public static Task<List<Persona>> PersonasAsync(ArmadaClient client, CancellationToken token = default)
+        /// <returns>Employees.</returns>
+        public static Task<List<Employee>> EmployeesAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<Persona>((p, ct) => client.Personas.ListAsync(new ArmadaPageQuery(p, PageSize), ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new EmployeeEnumerateRequest { ExcludeRetired = true }, (q, ct) => client.Employees.EnumerateAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -103,7 +103,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Templates.</returns>
         public static Task<List<PromptTemplate>> PromptTemplatesAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<PromptTemplate>((p, ct) => client.PromptTemplates.ListAsync(new ArmadaPageQuery(p, PageSize), ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.PromptTemplates.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -114,7 +114,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Captains.</returns>
         public static Task<List<Captain>> CaptainsAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<Captain>((p, ct) => client.Captains.ListAsync(new ArmadaPageQuery(p, PageSize), ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.Captains.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -125,7 +125,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Fleets.</returns>
         public static Task<List<Fleet>> FleetsAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<Fleet>((p, ct) => client.Fleets.ListAsync(new ArmadaPageQuery(p, PageSize), ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.Fleets.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>
@@ -136,7 +136,7 @@ namespace Armada.Tui.Screens.Entities
         /// <returns>Pipelines.</returns>
         public static Task<List<Pipeline>> PipelinesAsync(ArmadaClient client, CancellationToken token = default)
         {
-            return Safe(() => ArmadaPaging.ReadAllAsync<Pipeline>((p, ct) => client.Pipelines.ListAsync(new ArmadaPageQuery(p, PageSize), ct), 20, token));
+            return Safe(() => ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.Pipelines.ListAsync(q, ct), 20, token));
         }
 
         /// <summary>

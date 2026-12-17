@@ -273,6 +273,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<PlanningSession>> EnumeratePageAsync(string? tenantId, string? userId, EnumerationQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, userId);
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             StringBuilder where = new StringBuilder("FROM planning_sessions WHERE 1 = 1");
             if (!String.IsNullOrEmpty(tenantId)) where.Append(" AND tenant_id = @tenant_id");

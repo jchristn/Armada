@@ -28,11 +28,11 @@ namespace Armada.Core.Models
         public string? RunnerUpCaptainId { get; set; }
         /// <summary>The captain target that routes the mission, or null when none applies.</summary>
         public CaptainTarget? Target { get; set; }
-        /// <summary>Where the target came from: Mission, Voyage, Stage or Persona; null without a target.</summary>
+        /// <summary>Where the target came from: Mission, Voyage, Stage or Employee; null without a target.</summary>
         public CaptainTargetSourceEnum? TargetSource { get; set; }
-        /// <summary>Strategy the evaluation ranks by (the target's, voyage's, stage's, persona's or the server's).</summary>
+        /// <summary>Strategy the evaluation ranks by (the target's, voyage's, stage's, employee's or the server's).</summary>
         public CaptainSelectionStrategyEnum? EffectiveStrategy { get; set; }
-        /// <summary>Where the effective strategy came from: Mission, Voyage, Stage, Persona or Server.</summary>
+        /// <summary>Where the effective strategy came from: Mission, Voyage, Stage, Employee or Server.</summary>
         public CaptainTargetSourceEnum? StrategySource { get; set; }
         /// <summary>Runtime login of the captain that would be picked; null for a host default login or no pick.</summary>
         public string? SelectedLoginId { get; set; }
@@ -40,7 +40,7 @@ namespace Armada.Core.Models
         public UsageSelectionBandEnum? SelectedBand { get; set; }
         /// <summary>Remaining allowance of that login's binding window, 0 to 100, or null when unknown.</summary>
         public double? SelectedAvailablePercent { get; set; }
-        /// <summary>Routing bucket (matcher) the pick came from, for example RequestedTarget or PersonaPriority1.</summary>
+        /// <summary>Routing bucket (matcher) the pick came from, for example RequestedTarget or EmployeePriority1.</summary>
         public string? SelectedRoutingBucket { get; set; }
         /// <summary>
         /// Every candidate the evaluation considered (all pages), the same number as <c>Candidates.TotalRecords</c>
@@ -49,7 +49,7 @@ namespace Armada.Core.Models
         public int CandidateCount { get; set; } = 0;
         /// <summary>
         /// How many of those candidates could be picked right now (<c>CanSelect</c>), counted across all pages, so a
-        /// surface can show exactly how many captains match a target or persona priority now (1.6.0).
+        /// surface can show exactly how many captains match a target or employee priority now (1.6.0).
         /// </summary>
         public int EligibleCount { get; set; } = 0;
         /// <summary>One page of caller-visible candidate explanations.</summary>

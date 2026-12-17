@@ -43,7 +43,7 @@ namespace Test.Shared.Suites.Client
                 VesselCleanupInventory? inventory = await c.Vessels.GetCleanupInventoryAsync(id);
                 AssertEqual(id, inventory?.VesselId, "inventory vessel");
                 AssertEqual(inventory!.ResourceCount, inventory.SafeCount + inventory.InUseCount + inventory.UnknownCount, "every resource is classified");
-                EnumerationResult<VesselCleanupResource>? resources = await c.Vessels.ListCleanupResourcesAsync(id, new EnumerationQuery { PageSize = 1000 });
+                EnumerationResult<VesselCleanupResource>? resources = await c.Vessels.ListCleanupResourcesAsync(id, new EnumerationQuery { MaxResults = 1000 });
                 AssertEqual((long)inventory.ResourceCount, resources?.TotalRecords, "resource page total matches the summary");
 
                 ArmadaApiException? tooMany = null;
@@ -84,11 +84,11 @@ namespace Test.Shared.Suites.Client
                 AssertFalse(tree!.Truncated, "a small tree is whole");
                 MissionTreeNode parent = tree.Roots.Single(n => n.Mission.Title == "parent");
                 string childId = parent.Children.Single().Mission.Id;
-                EnumerationResult<MissionWaitInterval>? waits = await c.Concurrency.GetMissionWaitsAsync(childId, 1, 10);
+                EnumerationResult<MissionWaitInterval>? waits = await c.Concurrency.GetMissionWaitsAsync(childId, new PagedQuery { MaxResults = 10 });
                 AssertNotNull(waits, "waits page");
-                AssertEqual(10, waits!.PageSize, "page size honored");
-                EnumerationResult<MissionWaitInterval>? newest = await c.Concurrency.EnumerateMissionWaitsAsync(childId, new EnumerationQuery { PageSize = 5, Order = EnumerationOrderEnum.CreatedDescending });
-                AssertEqual(5, newest?.PageSize, "enumerate page size honored");
+                AssertEqual(10, waits!.MaxResults, "page size honored");
+                EnumerationResult<MissionWaitInterval>? newest = await c.Concurrency.EnumerateMissionWaitsAsync(childId, new EnumerationQuery { MaxResults = 5, Order = EnumerationOrderEnum.CreatedDescending });
+                AssertEqual(5, newest?.MaxResults, "enumerate page size honored");
                 AssertEqual(waits.TotalRecords, newest!.TotalRecords, "both forms count the same waits");
                 VesselConcurrency? concurrency = await c.Concurrency.GetVesselAsync(id);
                 AssertEqual(id, concurrency?.VesselId, "vessel concurrency");
@@ -102,7 +102,7 @@ namespace Test.Shared.Suites.Client
                 VesselSetup setup = await LiveServerSetup.CreateVesselAsync(c, "vessel");
                 string id = setup.Vessel.Id;
                 AssertEqual(setup.Vessel.Name, (await c.Vessels.GetAsync(id))?.Name, "get vessel");
-                AssertTrue((await c.Vessels.ListAsync(new ArmadaPageQuery(1, 100)))!.Objects.Any(v => v.Id == id), "list vessels");
+                AssertTrue((await c.Vessels.ListAsync(new ArmadaPageQuery(100)))!.Objects.Any(v => v.Id == id), "list vessels");
                 Vessel edit = (await c.Vessels.GetAsync(id))!;
                 edit.ProjectContext = "Contract context";
                 AssertEqual("Contract context", (await c.Vessels.UpdateAsync(id, edit))?.ProjectContext, "update vessel");
@@ -247,13 +247,13 @@ namespace Test.Shared.Suites.Client
                 string id = setup.Vessel.Id;
                 AssertTrue((await c.Workspace.GetStatusAsync(id))?.HasWorkingDirectory == true, "status");
                 AssertTrue((await c.Workspace.ListDirectoryAsync(id)).Any(e => e.Name == "README.md"), "tree");
-                WorkspaceTreeResult? treePage = await c.Workspace.GetTreeAsync(id, null, new EnumerationQuery { PageNumber = 1, PageSize = 1 });
+                WorkspaceTreeResult? treePage = await c.Workspace.GetTreeAsync(id, null, new EnumerationQuery { MaxResults = 1 });
                 AssertEqual(1, treePage!.Entries.Count, "one entry per page of one");
-                AssertTrue(treePage.TotalRecords >= 1 && treePage.TotalPages == treePage.TotalRecords, "tree totals describe the whole directory");
+                AssertTrue(treePage.TotalRecords >= 1 && PageCount.Of(treePage) == treePage.TotalRecords, "tree totals describe the whole directory");
                 AssertEqual(0, (await c.Workspace.ListActiveMissionsAsync(id))!.TotalRecords, "no active missions");
                 AssertEqual(0, (await c.Workspace.ListAllActiveMissionsAsync(id)).Count, "no active missions across pages");
-                EnumerationResult<VesselDependency>? dependencies = await c.VesselHealth.ListDependenciesAsync(id, new EnumerationQuery { PageSize = 5 });
-                AssertEqual(5, dependencies!.PageSize, "dependency page size");
+                EnumerationResult<VesselDependency>? dependencies = await c.VesselHealth.ListDependenciesAsync(id, new EnumerationQuery { MaxResults = 5 });
+                AssertEqual(5, dependencies!.MaxResults, "dependency page size");
                 AssertEqual((await c.VesselHealth.GetAsync(id))!.DependencyCount, dependencies.TotalRecords, "dependency total matches the health count");
                 WorkspaceFileResponse readme = (await c.Workspace.GetFileAsync(id, "README.md"))!;
                 AssertEqual("hello\n", readme.Content, "file content");

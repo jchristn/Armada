@@ -51,12 +51,19 @@ namespace Armada.Server
         /// <returns>An OpenApiResponseMetadata for the application/json content type.</returns>
         public static OpenApiResponseMetadata For<T>(string description)
         {
-            OpenApiSchemaMetadata schema = new OpenApiSchemaMetadata
-            {
-                Type = "object",
-                Description = FriendlyName(typeof(T))
-            };
-            return OpenApiResponseMetadata.Json(description, schema);
+            return OpenApiResponseMetadata.Json(description, new OpenApi.OpenApiTypedSchema(typeof(T)));
+        }
+
+        /// <summary>
+        /// Create a JSON response descriptor for an answer that has one of two payload types.
+        /// </summary>
+        /// <typeparam name="TFirst">One payload type.</typeparam>
+        /// <typeparam name="TSecond">The other payload type.</typeparam>
+        /// <param name="description">Response description, which says when each is sent.</param>
+        /// <returns>An OpenApiResponseMetadata for the application/json content type.</returns>
+        public static OpenApiResponseMetadata ForEither<TFirst, TSecond>(string description)
+        {
+            return OpenApiResponseMetadata.Json(description, new OpenApi.OpenApiTypedSchema(typeof(TFirst), typeof(TSecond)));
         }
 
         /// <summary>
@@ -68,12 +75,7 @@ namespace Armada.Server
         /// <returns>An OpenApiRequestBodyMetadata for the application/json content type.</returns>
         public static OpenApiRequestBodyMetadata BodyFor<T>(string description, bool required = true)
         {
-            OpenApiSchemaMetadata schema = new OpenApiSchemaMetadata
-            {
-                Type = "object",
-                Description = FriendlyName(typeof(T))
-            };
-            return OpenApiRequestBodyMetadata.Json(schema, description, required);
+            return OpenApiRequestBodyMetadata.Json(new OpenApi.OpenApiTypedSchema(typeof(T)), description, required);
         }
 
         /// <summary>

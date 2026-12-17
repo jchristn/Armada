@@ -4,7 +4,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// Payload of <c>mission.stage_over_budget</c>, <c>mission.stage_rerouted</c> and
-    /// <c>mission.stage_escalated_for_time</c> (R17-4.6): the resolved settings with their sources, what happened, and why.
+    /// <c>mission.stage_tiered_up_for_time</c> (R17-4.6): the resolved settings with their sources, what happened, and why.
     /// </summary>
     public sealed class StageTimeEventPayload
     {
@@ -13,7 +13,7 @@ namespace Armada.Core.Models
         /// <summary>What made the stage overrun.</summary>
         public StageOverrunTriggerEnum Trigger { get; set; } = StageOverrunTriggerEnum.Budget;
 
-        /// <summary>What Armada did: Reroute, Escalate, HoldForPerson, Fail, or NoAction (WarnOnly).</summary>
+        /// <summary>What Armada did: Reroute, Tier up, HoldForPerson, Fail, or NoAction (WarnOnly).</summary>
         public WorkRecoveryActionEnum Action { get; set; } = WorkRecoveryActionEnum.NoAction;
 
         /// <summary>Why, for example "no first response in 300 s, 2 times".</summary>
@@ -32,7 +32,7 @@ namespace Armada.Core.Models
         public StageTimeSourceEnum StageBudgetSource { get; set; } = StageTimeSourceEnum.None;
 
         /// <summary>Effective overrun action.</summary>
-        public StageOverrunActionEnum OverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenEscalate;
+        public StageOverrunActionEnum OverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenTierUp;
 
         /// <summary>Where the overrun action came from.</summary>
         public StageTimeSourceEnum OverrunActionSource { get; set; } = StageTimeSourceEnum.Server;
@@ -49,7 +49,7 @@ namespace Armada.Core.Models
         /// <summary>That captain's name.</summary>
         public string? FromCaptainName { get; set; } = null;
 
-        /// <summary>The captain it moved to, when known (an escalation names it; a reroute is decided by routing).</summary>
+        /// <summary>The captain it moved to, when known (a tier-up names it; a reroute is decided by routing).</summary>
         public string? ToCaptainName { get; set; } = null;
 
         #endregion

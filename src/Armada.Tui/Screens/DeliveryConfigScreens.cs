@@ -3,7 +3,7 @@ namespace Armada.Tui.Screens
     using System;
 
     /// <summary>
-    /// Registers the DELIVERY (W5) and CONFIGURATION (W6) screens with the <see cref="ScreenFactory"/>.
+    /// Registers the DELIVERY (W5), CONFIGURATION (W6) and Organization screens with the <see cref="ScreenFactory"/>.
     /// </summary>
     public static class DeliveryConfigScreens
     {
@@ -14,7 +14,7 @@ namespace Armada.Tui.Screens
         /// </summary>
         public static readonly string[] ScreenNames = new[]
         {
-            "DeploymentsScreen", "DeploymentScreen", "EnvironmentsScreen", "EnvironmentScreen", "ReleasesScreen", "ReleaseScreen", "IncidentsScreen", "IncidentScreen", "ChecksScreen", "CheckRunScreen", "RunbooksScreen", "RunbookScreen", "WorkflowProfilesScreen", "WorkflowProfileScreen", "ProjectProfilesScreen", "ProjectProfileScreen", "SkillsScreen", "SkillScreen", "PersonasScreen", "PersonaScreen", "PipelinesScreen", "PipelineScreen", "PromptTemplatesScreen", "PromptTemplateScreen", "PlaybooksScreen", "PlaybookScreen", "EndpointsScreen", "HarborsScreen", "MemoryScreen"
+            "DeploymentsScreen", "DeploymentScreen", "EnvironmentsScreen", "EnvironmentScreen", "ReleasesScreen", "ReleaseScreen", "IncidentsScreen", "IncidentScreen", "ChecksScreen", "CheckRunScreen", "RunbooksScreen", "RunbookScreen", "WorkflowProfilesScreen", "WorkflowProfileScreen", "ProjectProfilesScreen", "ProjectProfileScreen", "SkillsScreen", "SkillScreen", "OrgTreeScreen", "EmployeesScreen", "EmployeeScreen", "PipelinesScreen", "PipelineScreen", "PromptTemplatesScreen", "PromptTemplateScreen", "PlaybooksScreen", "PlaybookScreen", "EndpointsScreen", "HarborsScreen", "MemoryScreen"
         };
 
         #endregion
@@ -47,8 +47,9 @@ namespace Armada.Tui.Screens
             factory.Register("ProjectProfileScreen", (m, c) => new Configuration.ProjectProfileScreen(m, c));
             factory.Register("SkillsScreen", (m, c) => new Configuration.SkillsScreen(m, c));
             factory.Register("SkillScreen", (m, c) => new Configuration.SkillScreen(m, c));
-            factory.Register("PersonasScreen", (m, c) => new Configuration.PersonasScreen(m, c));
-            factory.Register("PersonaScreen", (m, c) => new Configuration.PersonaScreen(m, c));
+            factory.Register("OrgTreeScreen", (m, c) => new Organization.OrgTreeScreen(m, c));
+            factory.Register("EmployeesScreen", (m, c) => new Configuration.EmployeesScreen(m, c));
+            factory.Register("EmployeeScreen", (m, c) => new Configuration.EmployeeScreen(m, c));
             factory.Register("PipelinesScreen", (m, c) => new Configuration.PipelinesScreen(m, c));
             factory.Register("PipelineScreen", (m, c) => new Configuration.PipelineScreen(m, c));
             factory.Register("PromptTemplatesScreen", (m, c) => new Configuration.PromptTemplatesScreen(m, c));

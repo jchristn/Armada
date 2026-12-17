@@ -31,9 +31,9 @@ namespace Armada.Core.Services
         public string Description { get; }
 
         /// <summary>
-        /// Persona the mission runs as.
+        /// Employee the mission runs as.
         /// </summary>
-        public string Persona { get; }
+        public string EmployeeName { get; }
 
         /// <summary>
         /// How long to wait for the mission to finish, in milliseconds.
@@ -41,7 +41,7 @@ namespace Armada.Core.Services
         public int TimeoutMs { get; }
 
         /// <summary>
-        /// Persona prompt variant the mission renders with, or null to use the captain's own setting. Dispatch records
+        /// Employee prompt variant the mission renders with, or null to use the captain's own setting. Dispatch records
         /// it on the voyage's captain override.
         /// </summary>
         public PromptVariantEnum? PromptVariant { get; set; } = null;
@@ -52,7 +52,7 @@ namespace Armada.Core.Services
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
-        /// Per-persona captains used with <see cref="Pipeline"/>; ignored without it.
+        /// Per-employee captains used with <see cref="Pipeline"/>; ignored without it.
         /// </summary>
         public List<CaptainAssignmentOverride>? CaptainOverrides { get; set; } = null;
 
@@ -63,16 +63,16 @@ namespace Armada.Core.Services
         /// <param name="captain">Captain.</param>
         /// <param name="title">Mission title.</param>
         /// <param name="description">Mission description.</param>
-        /// <param name="persona">Persona.</param>
+        /// <param name="employee">Employee.</param>
         /// <param name="timeoutMs">Timeout in milliseconds.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public BatteryDispatchRequest(Vessel vessel, Captain captain, string title, string description, string persona, int timeoutMs)
+        public BatteryDispatchRequest(Vessel vessel, Captain captain, string title, string description, string employee, int timeoutMs)
         {
             Vessel = vessel ?? throw new ArgumentNullException(nameof(vessel));
             Captain = captain ?? throw new ArgumentNullException(nameof(captain));
             Title = title ?? throw new ArgumentNullException(nameof(title));
             Description = description ?? throw new ArgumentNullException(nameof(description));
-            Persona = persona ?? throw new ArgumentNullException(nameof(persona));
+            EmployeeName = employee ?? throw new ArgumentNullException(nameof(employee));
             TimeoutMs = timeoutMs;
         }
     }

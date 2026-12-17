@@ -1,5 +1,5 @@
-import type { RebuildStatus } from '../api/client';
-import type { AskSettingsData, CliPermissionSettingsData, FleetActionSettingsData, RetentionSettingsData, VesselImportSettingsData } from '../types/models';
+import type { RebuildStatus } from '@armada/client';
+import type { AskSettingsData, CliPermissionSettingsData, FleetActionSettingsData, RetentionSettingsData, VesselImportSettingsData } from '@armada/client/types/models';
 import { DEFAULT_GLOBAL_LANDING_MODE } from './vesselForm';
 
 /**
@@ -43,9 +43,9 @@ export interface HealthInfo {
     webSocket: number;
   };
   remoteTunnel?: RemoteTunnelStatus;
-  /** Whether this Admiral runs in hosted mode (1.8.0). */
+  /** Whether this Admiral runs in hosted mode (2.0.0). */
   hostedMode?: boolean;
-  /** The hosted account portal's absolute URL without a trailing slash (1.8.0), or null. */
+  /** The hosted account portal's absolute URL without a trailing slash (2.0.0), or null. */
   portalUrl?: string | null;
 }
 
@@ -71,7 +71,6 @@ export interface ServerSettings {
   heartbeatIntervalSeconds: number;
   stallThresholdMinutes: number;
   stageCheckTimeoutMinutes?: number;
-  idleCaptainTimeoutSeconds: number;
   planningSessionInactivityTimeoutMinutes: number;
   planningSessionAbandonmentTimeoutMinutes: number;
   planningSessionRetentionDays: number;
@@ -93,15 +92,15 @@ export interface ServerSettings {
   fleetActions?: FleetActionSettingsData;
   retention?: RetentionSettingsData;
   /** Runtime login verification, renewal, identity display and launch settings (1.6.0). */
-  runtimeLogins?: import('../types/models').RuntimeLoginSettings;
-  storage?: import('../types/storage').StorageSettings;
+  runtimeLogins?: import('@armada/client/types/models').RuntimeLoginSettings;
+  storage?: import('@armada/client/types/storage').StorageSettings;
   permissions?: CliPermissionSettingsData;
   /** Absent on servers older than the Ask settings group. */
   ask?: AskSettingsData;
   /** Mission and voyage black box (storage target and retention); storage secrets read back masked. */
-  blackBox?: import('../types/blackbox').BlackBoxSettingsData;
+  blackBox?: import('@armada/client/types/blackbox').BlackBoxSettingsData;
   /** Optional Weathertop rate cards for API-equivalent cost on the Usage tab. Absent on older servers. */
-  weathertop?: import('../types/models').WeathertopSettingsData;
+  weathertop?: import('@armada/client/types/models').WeathertopSettingsData;
 }
 
 /** English tooltip of the Require Harbor for Launch setting (translate with t()). */

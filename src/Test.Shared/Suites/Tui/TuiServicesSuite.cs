@@ -251,13 +251,12 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "query_strings", "Query helpers match the dashboard's URL building", () =>
             {
-                ArmadaPageQuery page = new ArmadaPageQuery(2, 25).With("status", "InProgress").With("empty", "");
-                AssertEqual("?pageNumber=2&pageSize=25&status=InProgress", ArmadaQueryString.FromPage(page), "buildQuery");
+                ArmadaPageQuery page = new ArmadaPageQuery { MaxResults = 25, Skip = 25 }.With("status", "InProgress").With("empty", "");
+                AssertEqual("?maxResults=25&skip=25&status=InProgress", ArmadaQueryString.FromPage(page), "buildQuery");
                 HistoricalTimelineQuery history = new HistoricalTimelineQuery();
                 history.SourceTypes = new List<string> { "request", "event" };
-                history.PageNumber = 1;
                 string hq = ArmadaQueryString.FromObject(history);
-                AssertStartsWith("?sourceType=request%2Cevent&pageNumber=1", hq, "sourceType first, then paging");
+                AssertStartsWith("?sourceType=request%2Cevent&", hq, "sourceType first");
                 AssertFalse(QueryString.Parse(hq).ContainsKey("postmortemOnly"), "false booleans skipped");
                 RequestHistoryQuery req = new RequestHistoryQuery();
                 req.Route = "/api/v1/missions";
@@ -307,16 +306,10 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Async(Suite, "paging_helper", "ReadAllAsync walks pages until the last", async () =>
             {
                 int calls = 0;
-                List<int> all = await ArmadaPaging.ReadAllAsync<int>((page, ct) =>
+                List<int> all = await ArmadaPaging.ReadAllAsync(new EnumerationQuery { MaxResults = 10 }, (query, ct) =>
                 {
                     calls++;
-                    EnumerationResult<int> r = new EnumerationResult<int>();
-                    r.PageNumber = page;
-                    r.PageSize = 10;
-                    r.TotalPages = 3;
-                    r.TotalRecords = 25;
-                    r.Objects = Enumerable.Range((page - 1) * 10, page == 3 ? 5 : 10).ToList();
-                    return Task.FromResult<EnumerationResult<int>?>(r);
+                    return Task.FromResult<EnumerationResult<int>?>(EnumerationResult<int>.Page(query, Enumerable.Range(0, 25).ToList()));
                 });
                 AssertEqual(25, all.Count, "all rows");
                 AssertEqual(3, calls, "three pages");
@@ -326,15 +319,15 @@ namespace Test.Shared.Suites.Tui
                 AssertFalse(w.HasNext, "last page");
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "socket_backoff_and_url", "Socket backoff is 1-30 s with jitter; the URL carries the token", () =>
+            cases.Add(TuiCase.Sync(Suite, "socket_backoff_and_url", "Socket backoff is 1-30 s with jitter; the URL carries no token", () =>
             {
                 AssertEqual(800, ArmadaSocket.ReconnectDelayMs(0, 0.0), "1s minus 20%");
                 AssertEqual(1200, ArmadaSocket.ReconnectDelayMs(0, 1.0), "1s plus 20%");
                 AssertEqual(4000, ArmadaSocket.ReconnectDelayMs(2, 0.5), "doubling");
                 AssertEqual(30000, ArmadaSocket.ReconnectDelayMs(10, 1.0), "capped");
                 AssertEqual(30000, ArmadaSocket.ReconnectDelayMs(99, 0.5), "clamped attempt");
-                AssertEqual("ws://127.0.0.1:7890/ws?token=a%2Bb", ArmadaSocket.BuildSocketUri("http://127.0.0.1:7890/", "a+b").ToString(), "ws url");
-                AssertEqual("wss://h.example/ws", ArmadaSocket.BuildSocketUri("https://h.example", null).ToString(), "wss url");
+                AssertEqual("ws://127.0.0.1:7890/ws", ArmadaSocket.BuildSocketUri("http://127.0.0.1:7890/").ToString(), "ws url");
+                AssertEqual("wss://h.example/ws", ArmadaSocket.BuildSocketUri("https://h.example").ToString(), "wss url");
                 AssertEqual(29, ArmadaEventTypes.Parity.Count + 0, "parity event list");
                 foreach (string type in ArmadaEventTypes.Parity) AssertNotNull(ArmadaEventTypes.PayloadTypeFor(type), type);
             }));
@@ -394,7 +387,8 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(reconnected >= 2, "event");
                     lock (deltas) AssertTrue(deltas.Count >= 2 && deltas.All(d => d == "Hi"), "typed payloads");
                     AssertTrue(FakeSocketTransport.Sent.Any(t => JsonHelper.Deserialize<SocketRouteFrame>(t).Route == "subscribe"), "subscribe sent");
-                    AssertTrue(FakeSocketTransport.Connected.Any(u => QueryString.Get(u.Query, "token") == "tok_1"), "token in url");
+                    AssertTrue(FakeSocketTransport.Connected.Any(h => h.Uri.Query == "" && h.Subprotocols.Contains("armada-token.dG9rXzE")), "the token travels as a subprotocol, not in the URL");
+                    AssertTrue(FakeSocketTransport.Connected.All(h => h.Headers[Armada.Core.Constants.ContractHeader] == Armada.Core.Constants.ContractVersion), "the handshake names the contract");
                     AssertFalse(socket.IsConnected, "stopped");
                 }
             }));

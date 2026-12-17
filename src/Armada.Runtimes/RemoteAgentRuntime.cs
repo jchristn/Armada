@@ -110,6 +110,17 @@ namespace Armada.Runtimes
         public string? MissionId { get; set; } = null;
 
         /// <summary>
+        /// The employee (emp_) the mission runs as, or null; sent to the Harbor with the name and duty of
+        /// <see cref="Display"/>.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The revision (erv_) of that employee, or null.
+        /// </summary>
+        public string? RevisionId { get; set; } = null;
+
+        /// <summary>
         /// Whether a mission runs with its runtime's structured output (Claude Code, Codex, Mux; see
         /// <see cref="MissionStreamDecoder.Supports"/>). The Harbor is asked to stream the raw structured events
         /// (<see cref="HarborLaunchRequest.StreamJsonOutput"/> together with
@@ -283,6 +294,10 @@ namespace Armada.Runtimes
                 ReturnProviderErrors = true,
                 JobKind = JobKind.ToString(),
                 MissionId = String.IsNullOrWhiteSpace(MissionId) ? null : MissionId,
+                EmployeeId = String.IsNullOrWhiteSpace(EmployeeId) ? null : EmployeeId,
+                EmployeeName = Display?.EmployeeName,
+                Duty = Display?.Duty,
+                RevisionId = String.IsNullOrWhiteSpace(RevisionId) ? null : RevisionId,
                 CaptainId = captain != null && !String.IsNullOrWhiteSpace(captain.Id) ? captain.Id : null,
                 StructuredProgress = decodeHere,
                 Display = Display != null && !Display.IsEmpty() ? Display.Clone() : null,

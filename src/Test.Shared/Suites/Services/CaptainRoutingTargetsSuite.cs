@@ -18,10 +18,10 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Captain routing with targets (ML-5.5, ML-5.6, ML-5.10, ML-5.11): the RequestedTarget bucket ahead of persona
-    /// buckets, strict targets without fallback, login gates, persona login matchers and their routing explanation,
+    /// Captain routing with targets (ML-5.5, ML-5.6, ML-5.10, ML-5.11): the RequestedTarget bucket ahead of employee
+    /// buckets, strict targets without fallback, login gates, employee login matchers and their routing explanation,
     /// Judge author rules on top of a target, and gates A3 (any Claude Code spreads ten missions over three idle captains)
-    /// and A8 (persona priorities [login A, login B, runtime ClaudeCode] and a Judge stage targeting lowest usage Codex).
+    /// and A8 (employee priorities [login A, login B, runtime ClaudeCode] and a Judge stage targeting lowest usage Codex).
     /// </summary>
     public sealed class CaptainRoutingTargetsSuite : IArmadaTestSuite
     {
@@ -33,36 +33,36 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("gate_a8_persona_login_priorities", "Persona priorities [login A, login B, runtime ClaudeCode] route in order and the decision names the matcher", async token =>
+            cases.Add(CaseAsync("gate_a8_employee_login_priorities", "Employee priorities [login A, login B, runtime ClaudeCode] route in order and the decision names the matcher", async token =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 MissionService missions = BuildMissions(db.Driver);
                 Captain loginA = Idle("login-a", AgentRuntimeEnum.ClaudeCode, "rlg_a");
                 Captain loginB = Idle("login-b", AgentRuntimeEnum.ClaudeCode, "rlg_b");
                 Captain hostDefault = Idle("host-default", AgentRuntimeEnum.ClaudeCode, null);
-                Persona persona = new Persona("Worker", "persona.worker");
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_a" });
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_b" });
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                persona.PriorityExhaustion = PersonaPriorityExhaustionEnum.Wait;
-                Mission worker = new Mission("worker") { Persona = "Worker" };
+                Employee employee = new Employee("Worker", "employee.worker");
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { LoginId = "rlg_a" });
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { LoginId = "rlg_b" });
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                employee.PriorityExhaustion = EmployeePriorityExhaustionEnum.Wait;
+                Mission worker = new Mission("worker") { EmployeeName = "Worker" };
 
-                CaptainAdmissionSelection first = Selection(worker, persona, new List<Captain> { hostDefault, loginB, loginA });
+                CaptainAdmissionSelection first = Selection(worker, employee, new List<Captain> { hostDefault, loginB, loginA });
                 Captain? chosen = await missions.Context.MissionCaptainRouter.FindRoutedCaptainAsync(worker, null, first, token).ConfigureAwait(false);
                 AssertEqual(loginA.Id, chosen?.Id, "login A first");
-                AssertEqual("PersonaPriority1", Explain(first, chosen!).SelectedRoutingBucket, "the decision names the winning matcher");
+                AssertEqual("EmployeePriority1", Explain(first, chosen!).SelectedRoutingBucket, "the decision names the winning matcher");
 
-                CaptainAdmissionSelection second = Selection(worker, persona, new List<Captain> { hostDefault, loginB });
+                CaptainAdmissionSelection second = Selection(worker, employee, new List<Captain> { hostDefault, loginB });
                 chosen = await missions.Context.MissionCaptainRouter.FindRoutedCaptainAsync(worker, null, second, token).ConfigureAwait(false);
                 AssertEqual(loginB.Id, chosen?.Id, "login B when login A is busy");
-                AssertEqual("PersonaPriority2", Explain(second, chosen!).SelectedRoutingBucket);
+                AssertEqual("EmployeePriority2", Explain(second, chosen!).SelectedRoutingBucket);
 
-                CaptainAdmissionSelection third = Selection(worker, persona, new List<Captain> { hostDefault });
+                CaptainAdmissionSelection third = Selection(worker, employee, new List<Captain> { hostDefault });
                 chosen = await missions.Context.MissionCaptainRouter.FindRoutedCaptainAsync(worker, null, third, token).ConfigureAwait(false);
                 AssertEqual(hostDefault.Id, chosen?.Id, "any Claude Code last");
                 CaptainSelectionDecision explained = Explain(third, chosen!);
-                AssertEqual("PersonaPriority3", explained.SelectedRoutingBucket);
-                AssertEqual(CaptainTargetSourceEnum.Persona, explained.TargetSource, "persona priorities routed it");
+                AssertEqual("EmployeePriority3", explained.SelectedRoutingBucket);
+                AssertEqual(CaptainTargetSourceEnum.Employee, explained.TargetSource, "employee priorities routed it");
             }));
 
             cases.Add(CaseAsync("gate_a8_judge_stage_lowest_usage_codex", "A Judge stage targeting lowest usage Codex routes to the Codex login with the most remaining allowance", async token =>
@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.Services
                 Captain busyCodex = Idle("codex-busy", AgentRuntimeEnum.Codex, "rlg_codex_a");
                 Captain freshCodex = Idle("codex-fresh", AgentRuntimeEnum.Codex, "rlg_codex_b");
                 Captain claude = Idle("claude", AgentRuntimeEnum.ClaudeCode, "rlg_a");
-                Mission judge = new Mission("judge") { Persona = "Judge", CaptainTargetSource = CaptainTargetSourceEnum.Stage,
+                Mission judge = new Mission("judge") { EmployeeName = "Judge", CaptainTargetSource = CaptainTargetSourceEnum.Stage,
                     CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.Codex, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance } };
                 CaptainAdmissionSelection selection = Selection(judge, null, new List<Captain> { claude, busyCodex, freshCodex });
                 await missions.Context.MissionCaptainRouter.FindRoutedCaptainAsync(judge, null, selection, token).ConfigureAwait(false);
@@ -99,7 +99,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 MissionService missions = BuildMissions(db.Driver);
                 Captain other = Idle("other", AgentRuntimeEnum.ClaudeCode, "rlg_other");
-                Mission mission = new Mission("strict") { Persona = "Worker", CaptainTargetSource = CaptainTargetSourceEnum.Mission,
+                Mission mission = new Mission("strict") { EmployeeName = "Worker", CaptainTargetSource = CaptainTargetSourceEnum.Mission,
                     CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = "rlg_wanted", Strict = true } };
                 CaptainAdmissionSelection selection = Selection(mission, null, new List<Captain> { other });
                 AssertEqual(UsageSelectionReasonCodes.LoginMismatch, MissionCaptainRouter.EvaluateCaptainIneligibility(other, mission, selection.Eligibility)?.Code);
@@ -118,7 +118,7 @@ namespace Test.Shared.Suites.Services
                 Captain cooling = Idle("cooling", AgentRuntimeEnum.ClaudeCode, "rlg_cool");
                 Captain full = Idle("full", AgentRuntimeEnum.ClaudeCode, "rlg_full");
                 Captain ok = Idle("ok", AgentRuntimeEnum.ClaudeCode, "rlg_ok");
-                Mission mission = new Mission("any claude") { Persona = "Worker", CaptainTargetSource = CaptainTargetSourceEnum.Mission,
+                Mission mission = new Mission("any claude") { EmployeeName = "Worker", CaptainTargetSource = CaptainTargetSourceEnum.Mission,
                     CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode } };
                 CaptainAdmissionSelection selection = Selection(mission, null, new List<Captain> { signedOut, cooling, full, ok });
                 selection.Eligibility.LoginFacts["rlg_out"] = new RuntimeLoginRoutingFact { LoginId = "rlg_out", Status = RuntimeLoginStatusEnum.SignedOut };
@@ -136,7 +136,7 @@ namespace Test.Shared.Suites.Services
                 MissionService missions = BuildMissions(db.Driver);
                 Captain author = Idle("author", AgentRuntimeEnum.Codex, "rlg_author");
                 Captain reviewer = Idle("reviewer", AgentRuntimeEnum.ClaudeCode, "rlg_reviewer");
-                Mission judge = new Mission("judge") { Persona = "Judge", CaptainTargetSource = CaptainTargetSourceEnum.Stage,
+                Mission judge = new Mission("judge") { EmployeeName = "Judge", CaptainTargetSource = CaptainTargetSourceEnum.Stage,
                     CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.Codex, Strict = true } };
                 CaptainAdmissionSelection selection = Selection(judge, null, new List<Captain> { author, reviewer });
                 selection.Eligibility.ExcludedAuthors.Add(author.Id);
@@ -166,7 +166,7 @@ namespace Test.Shared.Suites.Services
                 List<Mission> work = new List<Mission>();
                 for (int i = 0; i < 10; i++)
                 {
-                    Mission mission = new Mission("any claude " + i, "do the work") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker",
+                    Mission mission = new Mission("any claude " + i, "do the work") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker",
                         CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strict = true } };
                     CaptainTargetResolver.Normalize(mission);
                     work.Add(await db.Driver.Missions.CreateAsync(mission, token).ConfigureAwait(false));
@@ -234,10 +234,10 @@ namespace Test.Shared.Suites.Services
         private static Captain Idle(string name, AgentRuntimeEnum runtime, string? loginId)
             => new Captain(name, runtime) { LoginId = loginId, State = CaptainStateEnum.Idle, MaxConcurrency = 1 };
 
-        private static CaptainAdmissionSelection Selection(Mission mission, Persona? persona, List<Captain> captains)
+        private static CaptainAdmissionSelection Selection(Mission mission, Employee? employee, List<Captain> captains)
         {
-            CaptainEligibilityContext context = new CaptainEligibilityContext { RoutingPersona = MissionCaptainRouter.RoutingPersona(mission), Persona = persona };
-            context.Routing = CaptainTargetResolver.Resolve(mission, null, persona, CaptainSelectionStrategyEnum.FirstAvailable);
+            CaptainEligibilityContext context = new CaptainEligibilityContext { RoutingEmployeeName = MissionCaptainRouter.RoutingEmployeeName(mission), Employee = employee };
+            context.Routing = CaptainTargetResolver.Resolve(mission, null, employee, CaptainSelectionStrategyEnum.FirstAvailable);
             return new CaptainAdmissionSelection { Mission = mission, Eligibility = context, Visible = captains.ToList(), Available = captains.ToList() };
         }
 

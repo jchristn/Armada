@@ -39,26 +39,6 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("startup_upgrades_legacy_hashes", "Admiral start rewrites legacy unsalted hashes to PBKDF2 and the password still works", TestTags.Positive, async () =>
-            {
-                using (SecurityTestServer server = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false))
-                {
-                    string legacy = UserMaster.ComputePasswordHash(AdminPassword);
-                    await WriteStoredHashAsync(server, Constants.DefaultUserId, legacy).ConfigureAwait(false);
-                    AssertEqual(legacy, await ReadStoredHashAsync(server, Constants.DefaultUserId).ConfigureAwait(false));
-
-                    await server.StartAsync().ConfigureAwait(false);
-                    string stored = await ReadStoredHashAsync(server, Constants.DefaultUserId).ConfigureAwait(false);
-                    AssertStartsWith("pbkdf2-sha256$600000$", stored);
-
-                    using (HttpClient rest = server.CreateRestClient(false))
-                    {
-                        HttpResponseMessage ok = await LoginAsync(rest, Constants.DefaultUserEmail, AdminPassword).ConfigureAwait(false);
-                        AssertEqual(200, (int)ok.StatusCode, "login after upgrade");
-                    }
-                }
-            }));
-
             cases.Add(CaseAsync("legacy_hash_rehashed_on_login", "New users are stored as PBKDF2; a legacy row logs in and is rewritten to PBKDF2", TestTags.Positive, async () =>
             {
                 using (SecurityTestServer server = await SecurityTestServer.PrepareAsync("127.0.0.1", AdminPassword).ConfigureAwait(false))

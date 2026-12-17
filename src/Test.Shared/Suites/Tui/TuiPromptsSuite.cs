@@ -26,18 +26,18 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "list_category_deep_link", "The category pill filter deep links and narrows the list", () =>
             {
                 StubHttpHandler stub = Server();
-                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=prompts&category=persona"))
+                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=prompts&category=employee"))
                 {
                     PromptTemplatesScreen screen = TuiEntityFixtures.Screen<PromptTemplatesScreen>(host);
-                    TuiEntityFixtures.WaitFor(host, () => screen.LoadCount > 0 && screen.Grid.Rows.Count == 1, "persona only");
-                    AssertEqual("persona.worker", screen.Grid.Rows[0].Name, "row");
+                    TuiEntityFixtures.WaitFor(host, () => screen.LoadCount > 0 && screen.Grid.Rows.Count == 1, "employee only");
+                    AssertEqual("employee.worker", screen.Grid.Rows[0].Name, "row");
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Content Length", "column");
                     TuiCase.Contains(frame, "chars", "length");
                     screen.Filters.SetValue("category", "");
                     screen.Reload();
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 2, "all categories");
-                    AssertEqual("mission.rules", screen.Grid.Rows[0].Name, "default sort by category");
+                    AssertEqual("employee.worker,mission.rules", String.Join(",", screen.Grid.Rows.Select(r => r.Name)), "default sort by category");
                 }
             }));
 
@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("/");
                     host.Press("tab");
                     host.Type("worker");
-                    TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 1 && screen.Grid.Rows[0].Name == "persona.worker", "filtered");
+                    TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 1 && screen.Grid.Rows[0].Name == "employee.worker", "filtered");
                 }
             }));
 
@@ -81,10 +81,10 @@ namespace Test.Shared.Suites.Tui
                     reset = true;
                     return StubHttpHandler.Response(HttpStatusCode.OK, Template("mission.rules", "mission", "Default", true));
                 });
-                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=prompts"))
+                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=prompts&category=mission"))
                 {
                     PromptTemplatesScreen screen = TuiEntityFixtures.Screen<PromptTemplatesScreen>(host);
-                    TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 2, "rows");
+                    TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 1, "rows");
                     host.Press(".");
                     string frame = host.Screen();
                     foreach (string item in new[] { "Edit", "Duplicate", "View JSON", "Reset to Default" }) TuiCase.Contains(frame, item, "menu " + item);
@@ -165,7 +165,7 @@ namespace Test.Shared.Suites.Tui
         {
             StubHttpHandler stub = TuiEntityFixtures.Server();
             stub.Json("GET", "/api/v1/prompt-templates", TuiEntityFixtures.Page(
-                Template("persona.worker", "persona", "Worker prompt", true),
+                Template("employee.worker", "employee", "Worker prompt", true),
                 Template("mission.rules", "mission", "Rules", true)));
             stub.Json("GET", "/api/v1/prompt-templates/mission.rules", Template("mission.rules", "mission", "Rules", true));
             return stub;

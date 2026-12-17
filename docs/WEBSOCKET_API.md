@@ -4,7 +4,7 @@
 
 Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Routing prefers the eligible captain with the fewest active missions; see [SCHEDULING.md](SCHEDULING.md#capacity). Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Planning/refinement/analysis are exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. See [testing](CONCURRENCY_TESTING.md).
 
-**Version:** 1.0.0
+**Contract:** 2.0
 **Default URL:** `ws://localhost:7890/ws`
 **Protocol:** WebSocket (RFC 6455) via Watson7
 **Transport:** JSON text frames
@@ -29,6 +29,8 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
 
 - [Connection](#connection)
   - [Authentication](#authentication)
+  - [Contract version](#contract-version)
+  - [How long a credential lasts](#how-long-a-credential-lasts)
   - [URL Construction](#url-construction)
   - [Port Discovery](#port-discovery)
   - [SSL/TLS](#ssltls)
@@ -39,7 +41,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
 - [Server-Pushed Events](#server-pushed-events)
   - [status.snapshot](#statussnapshot)
   - [mission.changed](#missionchanged)
-  - [mission.escalated, mission.repaired and mission.attempt_changed](#missionescalated-missionrepaired-and-missionattempt_changed)
+  - [mission.tiered_up, mission.repaired and mission.attempt_changed](#missiontiered_up-missionrepaired-and-missionattempt_changed)
   - [mission.activity](#missionactivity)
   - [captain-selection.changed](#captain-selectionchanged)
   - [mission.waiting_gate_changed](#missionwaiting_gate_changed)
@@ -48,6 +50,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [voyage.changed](#voyagechanged)
   - [voyage.blockers_changed](#voyageblockers_changed)
   - [captain.changed](#captainchanged)
+  - [employee.changed](#employeechanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -78,24 +81,10 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
     - [blackbox.recovery_run](#blackboxrecovery_run)
   - [Generic Events](#generic-events)
 - [Command Actions](#command-actions)
-  - [Status & Control](#status--control)
-  - [Fleet Actions](#fleet-actions)
-  - [Vessel Actions](#vessel-actions)
-  - [Voyage Actions](#voyage-actions)
-  - [Mission Actions](#mission-actions)
-  - [Captain Actions](#captain-actions)
-  - [Runtime Login Actions](#runtime-login-actions)
-  - [CLI Permission Actions](#cli-permission-actions)
-  - [Signal Actions](#signal-actions)
-  - [Event Actions](#event-actions)
-  - [Dock Actions](#dock-actions)
-  - [Merge Queue Actions](#merge-queue-actions)
-  - [Backup and Restore Actions](#backup-and-restore-actions)
-  - [Black Box Actions](#black-box-actions)
-    - [blackbox.get](#blackboxget)
-    - [blackbox.brief](#blackboxbrief)
-    - [blackbox.list](#blackboxlist)
-  - [Enumerate](#enumerate)
+  - [How a command fills its route](#how-a-command-fills-its-route)
+  - [enumerate](#enumerate)
+  - [backup and restore](#backup-and-restore)
+  - [Command reference](#command-reference)
 - [Pagination](#pagination)
 - [Mission Status Transitions](#mission-status-transitions)
 - [Error Handling](#error-handling)
@@ -123,9 +112,10 @@ handshake completes. The server accepts the same credentials as the REST API, in
    `+`, `/`, and `=`). **This is the recommended form for browsers.**
 3. The `Sec-WebSocket-Protocol` header: one protocol entry of the form `armada-token.<base64url(token)>` (an `armada`
    marker entry is ignored; any other entry is also tried as a raw token). Note that the Admiral's WebSocket server
-   (Watson 7.2) does not echo a selected subprotocol in its `101` response, and browsers fail a connection that offered
+   (Watson 7) does not echo a selected subprotocol in its `101` response, and browsers fail a connection that offered
    subprotocols but received none, so browsers should use the query parameter; .NET `ClientWebSocket` and similar
-   clients accept the protocol form.
+   clients accept the protocol form, and `ArmadaSocket` uses it. The query parameter is never logged and never recorded
+   in the request history.
 
 Scoped session tokens minted for a captain's MCP connection (thread-scoped Ask Armada tokens and mission-scoped tokens)
 are refused on `/ws` and on REST; they are accepted only by the MCP server.
@@ -135,16 +125,31 @@ entitled to:
 
 | Event family | Delivered to |
 |---|---|
-| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
+| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
 | Other entity changes (`objective.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, planning and objective-refinement session events, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`ask.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the Ask thread or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
 
-Commands (`Route: "command"`) require a global administrator (see [command](#command)).
+A command (`Route: "command"`) may do what its caller may do over REST (see [command](#command)).
 
 Through `Armada.Proxy`, the browser's query string and `Sec-WebSocket-Protocol` header are forwarded to the deployment's
 local `/ws` upgrade, so the same token authenticates the relayed socket.
+
+### Contract version
+
+A client may name the contract it was built for in the header `X-Armada-Contract` (for example `2.0`). An upgrade that names
+another major is refused with HTTP `422` before the handshake, with `Data.Code` `ContractMismatch` and a message that says
+which side to update. An upgrade without the header is served. Browsers cannot set headers on an upgrade; a browser client
+reads `ContractVersion` from `GET /api/v1/status/health` instead. See
+[REST_API.md](REST_API.md#contract-version).
+
+### How long a credential lasts
+
+The Admiral resolves the socket's credential again before each message, and every 30 seconds for sockets that only listen.
+It closes the socket with code `1008` (policy violation) and the reason `Credential no longer valid` when the credential was
+revoked or expired, when it now belongs to another tenant or user, or when its user lost a role. A message that arrives on
+such a credential does not run. A role the user gains applies from the next message. Sign in again and reconnect.
 
 ### URL Construction
 
@@ -186,10 +191,10 @@ All messages are JSON text frames.
 entities inside them) uses **camelCase** property names with enum values as strings. Client message field names are
 matched **case-insensitively**: `Route`/`route`, `action`, `id`, `data`, and so on are all accepted (the examples use
 `Route` for the route and camelCase for everything else). This differs from the REST API, whose bodies are PascalCase
-(see [REST_API.md](REST_API.md)); each transport is consistent within itself, and neither will change casing within 1.0.
+(see [REST_API.md](REST_API.md)), and a time may have fewer digits after the second; each transport is consistent within itself, and neither will change casing within 1.0.
 
 **Contract.** The endpoints, routes, command actions, and event types in this document are frozen for 1.0 and listed in
-[API_SURFACE_1.0.md](API_SURFACE_1.0.md) (compatibility rules: [COMPATIBILITY.md](COMPATIBILITY.md)). New event types,
+[API_SURFACE_2.0.md](API_SURFACE_2.0.md) (compatibility rules: [COMPATIBILITY.md](COMPATIBILITY.md)). New event types,
 payload fields, and command actions may be added in minor releases, so clients must ignore event types and fields they do
 not recognize. The Harbor link endpoint (`Harbor.LinkPath`, default `/v1.0/harbor/connect`) is a separate,
 **experimental** WebSocket used only by Harbor split mode ([HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)) and is excluded from
@@ -216,8 +221,8 @@ Messages sent from the client to the server must include a `Route` field to sele
 
 Every server message includes a `type` field. Pushed events use the envelope `type`, `message`, `data`, `timestamp`
 (UTC), where `message` is present only on events that carry one (generic, planning, refinement, and black box events);
-command replies use `type` (`command.result` or `command.error`), `action`, and `data` (results) or `error` and `code`
-(errors):
+command replies use `type` (`command.result` or `command.error`), `action`, `requestId` (when the command had one),
+`statusCode` (the HTTP status of the command's route), and `data` (results) or `error`, `code` and `data` (errors):
 
 ```json
 {
@@ -262,27 +267,39 @@ The client receives all broadcast events it is entitled to ([`mission.changed`](
 
 ### command
 
-Send a command to the Admiral for execution. The `action` field determines which command to run.
+Run one act of the REST API. `action` names the command; every command and its route are in
+[Command Actions](#command-actions).
 
 **Client sends:**
 
 ```json
 {
   "Route": "command",
-  "action": "<action_name>",
-  ...additional fields depending on action
+  "action": "get_mission_log",
+  "requestId": "r-17",
+  "id": "msn_abc123",
+  "query": { "lines": 200 }
 }
 ```
 
-**Server responds with:** a `command.result` or `command.error` message.
+**Server responds with:** a `command.result` or `command.error` message. `requestId` is yours to choose, up to the life of the
+socket; the reply repeats it. The commands of one socket run one after another, in the order they arrive. Events may arrive
+between a command and its reply.
 
-**Authorization:** WebSocket commands operate outside tenant scope (they read and write records by id across every
-tenant), so every command, reads included, requires a **global administrator** (the API key identity or an admin user).
-Tenant admins and regular users receive `command.error` with `code` `Forbidden` (error text `Forbidden: WebSocket
-commands require a global administrator. Use the REST API, which is tenant-scoped.`) and use the REST API instead. `stop_server`, `backup`, and
-`restore` are therefore admin-only.
+The call to the route stays on the Admiral's host. In one short run on a developer Mac (200 rounds of `whoami`) the REST call
+took 0.41 ms at p50 and 0.57 ms at p95, and the command 0.48 ms and 0.69 ms. These figures are advisory.
 
-See [Command Actions](#command-actions) for the current operational action set. This WebSocket surface focuses on real-time monitoring and core orchestration commands; newer REST-only helpers such as Workspace, planning sessions, request history, GitHub objective import, GitHub Actions sync, GitHub PR evidence, and runtime discovery remain HTTP-only.
+**Authorization:** the Admiral sends the command to its own REST route with the socket's credential. The route decides who
+may call it, scopes what it returns to the caller's tenant, counts the call against the same limits and records it in the
+request history with the address of the socket's client. A command that the caller may not run answers `command.error` with
+`code` `Forbidden`.
+
+Compared with 1.8.0: commands no longer need a global administrator, and a reply is the reply of the route. Deletes
+(`delete_fleet`, `cancel_merge` and others) therefore have `statusCode` `204` and `data` `null` in place of a status object, a
+refusal carries the route's category (`BadRequest` where 1.8.0 often said `InvalidArgument`), and a rule that only REST or
+only the socket had is now REST's: `delete_vessel` removes the vessel's missions and no longer lists
+warnings, a new captain belongs to the caller, and
+`transition_mission_status` lets an operator complete a read-only mission at a review gate.
 
 ---
 
@@ -362,21 +379,21 @@ Broadcast when a mission's status changes (e.g., assigned, started, completed, f
 | `data.status` | string | New [MissionStatusEnum](#missionstatusenum) value |
 | `data.voyageId` | string \| null | Parent voyage ID, or null for a standalone mission |
 | `data.activity` | object \| null | The captain's current activity while it runs (see [mission.activity](#missionactivity)), or null |
-| `data.persona` | string \| null | Persona the mission runs as (1.5.0) |
+| `data.employee` | string \| null | Employee the mission runs as (1.5.0) |
 | `data.mode` | string | Mission mode (1.5.0) |
 | `data.captainId` | string \| null | Current captain (1.5.0) |
 | `data.tier` | string \| null | Effective tier the mission was last routed at (1.5.0) |
-| `data.escalationCount` | integer | Escalation hops taken (1.5.0) |
+| `data.tierUpCount` | integer | Tier-up hops taken (1.5.0) |
 | `data.redispatchAttempts` | integer | Resumes and reruns so far (1.5.0) |
 | `data.outputRepairAttempts` | integer | Output repair reruns so far (1.5.0) |
 | `timestamp` | string | ISO 8601 UTC timestamp |
 
 ---
 
-### mission.escalated, mission.repaired and mission.attempt_changed
+### mission.tiered_up, mission.repaired and mission.attempt_changed
 
 Broadcast with `mission.changed`, to the same sockets, when a change raises one of the mission's recovery counters
-(1.5.0): `mission.escalated` when `escalationCount` goes up, `mission.repaired` when `outputRepairAttempts` goes up,
+(1.5.0): `mission.tiered_up` when `tierUpCount` goes up, `mission.repaired` when `outputRepairAttempts` goes up,
 and `mission.attempt_changed` when a redispatch, no-op redispatch or stall recovery starts a new attempt. One change
 can send more than one, in that order. The Admiral derives them from successive mission changes, so the first change
 it sees for a mission after a restart sends none. Not recorded as events; the attempt detail is
@@ -384,17 +401,17 @@ it sees for a mission after a restart sends none. Not recorded as events; the at
 
 ```json
 {
-  "type": "mission.escalated",
+  "type": "mission.tiered_up",
   "data": {
     "missionId": "msn_abc123def456ghi789jk",
     "voyageId": "vyg_abc123def456ghi789jk",
     "status": "Assigned",
     "captainId": "cpt_frontier",
-    "persona": "Worker",
+    "employee": "Worker",
     "tier": "Premium",
-    "escalationCount": 1,
-    "escalatedFromCaptainId": "cpt_open",
-    "escalatedFromModel": "qwen3.8",
+    "tierUpCount": 1,
+    "tieredUpFromCaptainId": "cpt_open",
+    "tieredUpFromModel": "qwen3.8",
     "redispatchAttempts": 2,
     "outputRepairAttempts": 1,
     "noOpRedispatchAttempts": 0,
@@ -662,6 +679,40 @@ login purposes, null for the Admiral host) and `LaunchesOnAdmiral`.
 | `data.name` | string \| null | Captain display name |
 | `data.loginId` | string \| null | Runtime login (`rlg_`) the captain runs as (1.6.0); null for the host default login |
 | `timestamp` | string | ISO 8601 UTC timestamp |
+
+---
+
+### employee.changed
+
+Broadcast (2.0.0) after an employee was created, updated, rolled back or retired. A tenant-wide employee goes to every
+socket of its tenant, and a user-specific one only to its owner and the admins. The payload carries no part of the
+definition: read the employee again for it. A retirement is one event, and the reports it moves raise none of their own, so
+a client that shows the tree reads it again.
+
+```json
+{
+  "type": "employee.changed",
+  "data": {
+    "employeeId": "emp_abc123",
+    "name": "Payments Builder",
+    "kind": "Updated",
+    "status": "Active",
+    "parentEmployeeId": "emp_def456",
+    "revisionId": "erv_abc123",
+    "changedUtc": "2026-12-16T09:00:00Z"
+  },
+  "timestamp": "2026-12-16T09:00:00Z"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `data.employeeId`, `data.name` | string | The employee |
+| `data.kind` | string | `Created`, `Updated`, `RolledBack` or `Retired` |
+| `data.status` | string | `Active`, `Frozen` or `Retired`, after the change |
+| `data.parentEmployeeId` | string? | Manager after the change, or null for a root |
+| `data.revisionId` | string? | Active revision after the change |
+| `data.changedUtc` | string | When it changed |
 
 ---
 
@@ -1376,7 +1427,7 @@ recommendation `Recommendation <id> ...` (with `recommendationId` set).
 
 Broadcast when the Admiral records an entity event that has no dedicated payload (deletions, purges, review
 decisions, landing outcomes, captain launches, planning and refinement session lifecycle). Every generic event has the
-same payload. The generic event types in 1.0 (also listed in [API_SURFACE_1.0.md](API_SURFACE_1.0.md#events)) are:
+same payload. The generic event types in 1.0 (also listed in [API_SURFACE_2.0.md](API_SURFACE_2.0.md#events)) are:
 
 | Entity | Generic event types |
 |---|---|
@@ -1385,7 +1436,7 @@ same payload. The generic event types in 1.0 (also listed in [API_SURFACE_1.0.md
 | Event | `event.deleted`, `event.batch_deleted` |
 | Fleet | `fleet.batch_deleted` |
 | Merge queue | `merge.purged`, `merge.batch_purged` |
-| Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_escalated_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
+| Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_tiered_up_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
 | Objective refinement session | `objective-refinement-session.created`, `objective-refinement-session.stopped` |
 | Planning session | `planning-session.created`, `planning-session.stopped` |
 | Signal | `signal.batch_deleted` |
@@ -1425,11 +1476,11 @@ New types may be added in minor releases; clients must ignore types they do not 
 The 1.7.0 stage time events are raised when a stage runs over its budget or keeps missing its first-response timeout:
 `mission.stage_over_budget` (the stage ran over; with `WarnOnly` it continues, once per running segment),
 `mission.stage_rerouted` (the stage moved to another eligible captain and kept its dock and work; the slow captain is
-excluded from the stage) and `mission.stage_escalated_for_time` (no other captain could take it, so it escalated one
+excluded from the stage) and `mission.stage_tiered_up_for_time` (no other captain could take it, so it tiered up one
 tier). A stage that can do neither is held `Blocked` for a person, which sends `mission.status_changed`. The socket
 message carries the generic fields; the stored event's payload (`GET /api/v1/events/{id}`) is a `StageTimeEventPayload`:
 `Trigger` (`Budget` or `FirstResponse`), `Action`, `Reason`, the effective `FirstResponseTimeoutMs`, `StageBudgetMinutes`
-and `OverrunAction` each with its `*Source` (`Stage`, `Persona`, `Captain`, `Endpoint`, `Server`), `ElapsedMinutes`,
+and `OverrunAction` each with its `*Source` (`Stage`, `Employee`, `Captain`, `Endpoint`, `Server`), `ElapsedMinutes`,
 `FirstResponseTimeouts`, `FromCaptainId`, `FromCaptainName` and `ToCaptainName`.
 
 Some planning and refinement session events (`planning-session.summary.created`, `planning-session.dispatch.created`,
@@ -1441,2067 +1492,731 @@ event with the same type. Tell them apart by the payload (`sessionId` versus `en
 
 ## Command Actions
 
-Commands are sent via the `command` route. Each command returns a `command.result` message on success or a `command.error` message on failure. The WebSocket command surface covers Armada's real-time and core operational flows; it does not currently expose the REST-only Workspace, planning-session, request-history, GitHub objective import, GitHub Actions sync, GitHub PR evidence, runtime-helper, or OpenAPI discovery surfaces.
+Every REST route has a command, except the routes listed under [Routes with no command](#routes-with-no-command). A command
+has the name of the MCP tool for the same act where there is one. [REST_API.md](REST_API.md) describes each route: its body,
+its reply and its errors are those of the command.
 
-### Command Actions Summary
+### How a command fills its route
 
-| Category | Action | Description | Required Fields |
-|---|---|---|---|
-| **Status & Control** | `status` | Get current ArmadaStatus | - |
-| | `stop_captain` | Stop specific captain | `captainId` |
-| | `stop_all` | Emergency stop all captains | - |
-| | `stop_server` | Stop the Admiral | - |
-| **Fleet** | `list_fleets` | List/enumerate fleets | optional `query` |
-| | `get_fleet` | Get fleet by ID | `id` |
-| | `create_fleet` | Create fleet | `data` |
-| | `update_fleet` | Update fleet | `id`, `data` |
-| | `delete_fleet` | Delete fleet | `id` |
-| **Vessel** | `list_vessels` | List/enumerate vessels | optional `query` |
-| | `get_vessel` | Get vessel by ID | `id` |
-| | `create_vessel` | Create vessel | `data` (with `RepoUrl`) |
-| | `update_vessel` | Update vessel | `id`, `data` |
-| | `update_vessel_context` | Update vessel project context and style guide | `id`, `data` |
-| | `delete_vessel` | Delete vessel | `id` |
-| **Voyage** | `list_voyages` | List/enumerate voyages | optional `query` |
-| | `list_voyage_progress` | One page of voyages with mission counts (active by default) | optional `query`, `status` |
-| | `get_voyage` | Get voyage by ID (with mission counts) | `id` |
-| | `create_voyage` | Create voyage | `data` |
-| | `cancel_voyage` | Cancel voyage | `id` |
-| | `purge_voyage` | Permanently delete voyage and all missions | `id` |
-| **Mission** | `list_missions` | List/enumerate full mission objects | optional `query` |
-| | `list_missions_summary` | List/enumerate lightweight mission summaries | optional `query` |
-| | `get_mission` | Get mission by ID | `id` |
-| | `create_mission` | Create and dispatch mission | `data` |
-| | `update_mission` | Update mission | `id`, `data` |
-| | `transition_mission_status` | Transition mission status | `id`, `status` |
-| | `cancel_mission` | Cancel mission | `id` |
-| | `purge_mission` | Permanently delete mission | `id` |
-| | `restart_mission` | Restart a `Failed`, `LandingFailed`, or `Cancelled` mission, or a stage held over its time budget | `id`, optional `data.title`, `data.description`, `data.stageBudgetMinutes`, `data.requestedCaptainId` |
-| **Captain** | `list_captains` | List/enumerate captains | optional `query` |
-| | `get_captain` | Get captain by ID | `id` |
-| | `create_captain` | Create captain | `data` |
-| | `update_captain` | Update captain (preserves operational fields) | `id`, `data` |
-| | `delete_captain` | Delete captain (refused while `Working` or with active missions) | `id` |
-| **Runtime Login** | `list_runtime_logins` | One page of runtime logins across every tenant | optional `query` (`pageNumber`, `pageSize`, `order`, `createdAfter`, `createdBefore`, `status`) |
-| | `get_runtime_login` | Get a runtime login by ID | `id` |
-| | `verify_runtime_login` | Probe a runtime login on its host now | `id` |
-| **CLI Permission** | `list_cli_permission_requests` | One page of CLI permission requests, newest first | optional `status`, `captainId`, `query` (`pageNumber`, `pageSize`) |
-| | `decide_cli_permission_request` | Allow once, allow and remember, or deny a pending request | `id`, `data` ([CliPermissionDecisionRequest](REST_API.md#clipermissiondecisionrequest)) |
-| **Signal** | `list_signals` | List/enumerate signals | optional `query` |
-| | `send_signal` | Create signal | `data` |
-| **Event** | `list_events` | List/enumerate events | optional `query` |
-| **Dock** | `list_docks` | List/enumerate docks | optional `query` |
-| **Merge Queue** | `list_merge_queue` | List merge queue entries | optional `query` |
-| | `get_merge_entry` | Get merge entry by ID | `id` |
-| | `enqueue_merge` | Enqueue branch for merge | `data` |
-| | `cancel_merge` | Cancel merge entry | `id` |
-| | `process_merge_queue` | Process the merge queue | - |
-| **Persona** | `get_persona` | Get a persona by name | `id` (persona name) |
-| | `create_persona` | Create a persona; same validation as `POST /api/v1/personas` (`Name` and `PromptTemplateName` required, routing fields and default captain checked) | `data` (Persona object) |
-| | `update_persona` | Update persona properties; same rules as `PUT /api/v1/personas/{name}` (`Description`, `PromptTemplateName`, `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `Scope`, `SelectionStrategy`, and the 1.7.0 `FirstResponseTimeoutMs`, `StageBudgetMinutes` and `OverrunAction`; an omitted `DefaultCaptainId` is kept and an explicit null clears it, and the same holds for the nullable routing and stage time fields) | `id` (persona name), `data` (PersonaUpdateRequest) |
-| | `delete_persona` | Delete a custom persona; a built-in persona answers `InvalidArgument` (REST `400`) | `id` (persona name) |
-| **Pipeline** | `get_pipeline` | Get a pipeline by name | `id` (pipeline name) |
-| | `create_pipeline` | Create a pipeline with stages | `data` (Pipeline object with Stages) |
-| | `update_pipeline` | Update pipeline and stages | `id` (pipeline name), `data` (partial Pipeline) |
-| | `delete_pipeline` | Delete a custom pipeline (blocked for built-in) | `id` (pipeline name) |
-| **Prompt Template** | `get_prompt_template` | Get a prompt template by name | `id` (template name) |
-| | `update_prompt_template` | Update template content | `id` (template name), `data` (partial PromptTemplate) |
-| **Logs and diffs** | `get_mission_diff` | Unified diff of a mission's changes | `id` |
-| | `get_mission_log` | Mission log lines | `id`, optional `lines`, `offset` |
-| | `get_captain_log` | Captain log lines | `id`, optional `lines`, `offset` |
-| **Enumerate** | `enumerate` | Paginated enumeration of any entity type | `entityType`, optional `query` |
-| **Backup** | `backup` | Create a backup ZIP | optional `outputPath` |
-| | `restore` | Restore from a backup ZIP | `filePath` |
-| **Black Box** | `blackbox.get` | Get a black box entry (with its record by default) | `id` (`msn_`, `vyg_` or `bbx_`) or `data.entryId` / `data.missionId` / `data.voyageId`; optional `data.includeRecord` |
-| | `blackbox.brief` | Get the Markdown FIX THIS brief of an entry | as `blackbox.get`; optional `data.redactHosts` |
-| | `blackbox.list` | One page of black box entries, newest first | optional `data` (BlackBoxEnumerateRequest filters), `query` |
+| Message field | Fills |
+|---|---|
+| `id` | The first parameter of the route's path: an id, or a name where the route takes a name |
+| `path` | Parameters of the path by name, for a route with more than one: `"path": { "jobId": "job_1" }` |
+| `query` | The query string. For a command that lists (its route ends in `/enumerate`), the body |
+| `data` | The body. For a `GET` route its members join the query string |
+| `requestId` | Nothing; the reply repeats it |
 
-Any other `action` is rejected with `command.error` code `UnknownAction` (`Unknown action: <action>`).
+Use the names [REST_API.md](REST_API.md) gives. Names in a body are read without regard to case; names in a query string are
+as written there. A list value in a query string is sent joined by commas. A path value is escaped, so a name may hold a
+slash. A missing or unusable path value answers `InvalidArgument` and calls nothing. A `POST`, `PUT` or `PATCH` without
+`data` sends `{}`.
 
----
+These fields of 1.8.0 still work where the reference names them: `status`, `captainId`, `lines` and `offset`.
 
-### Status & Control
+`data` in a reply is the route's reply with camelCase names. The keys of maps are left as they are. A route that answers text,
+such as `blackbox.brief`, gives a string; a route that answers nothing gives `null`.
 
-#### status
+### enumerate
 
-Get the current Armada status.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "status"
-}
-```
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "status",
-  "data": {
-    "totalCaptains": 4,
-    "idleCaptains": 1,
-    "workingCaptains": 2,
-    "stalledCaptains": 1,
-    "activeVoyages": 2,
-    "inProgressVoyages": 1,
-    "openVoyages": 1,
-    "missionsByStatus": { "Pending": 3, "InProgress": 2 },
-    "recentSignals": [],
-    "timestampUtc": "2026-03-07T12:34:56.789Z"
-  }
-}
-```
-
-**`data` field:** [ArmadaStatus](#armadastatus) object.
-
----
-
-#### stop_captain
-
-Stop a specific captain agent.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "stop_captain",
-  "captainId": "cpt_abc123def456ghi789jk"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"stop_captain"` |
-| `captainId` | string | Yes | ID of the captain to stop |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "stop_captain",
-  "data": {
-    "status": "stopped",
-    "captainId": "cpt_abc123def456ghi789jk"
-  }
-}
-```
-
----
-
-#### stop_all
-
-Emergency stop all running captains.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "stop_all"
-}
-```
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "stop_all",
-  "data": {
-    "status": "all_stopped"
-  }
-}
-```
-
----
-
-#### stop_server
-
-Initiate a graceful shutdown of the Admiral server. The server will respond before shutting down after a brief delay.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "stop_server"
-}
-```
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "stop_server",
-  "data": {
-    "status": "shutting_down"
-  }
-}
-```
-
----
-
-### Fleet Actions
-
-#### list_fleets
-
-List or enumerate fleets with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_fleets",
-  "query": {
-    "pageNumber": 1,
-    "pageSize": 25,
-    "order": "CreatedDescending"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_fleets"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "list_fleets",
-  "data": {
-    "success": true,
-    "pageNumber": 1,
-    "pageSize": 25,
-    "totalPages": 1,
-    "totalRecords": 3,
-    "objects": [
-      { "id": "flt_abc123", "name": "my-fleet", "...": "..." }
-    ],
-    "totalMs": 1.23
-  }
-}
-```
-
----
-
-#### get_fleet
-
-Get a fleet by ID and the number of vessels it holds (`vesselCount`). The vessels are not embedded; page them with
-`list_vessels` and `query.fleetId`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_fleet",
-  "id": "flt_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_fleet"` |
-| `id` | string | Yes | Fleet ID (prefix `flt_`) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "get_fleet",
-  "data": {
-    "fleet": { "id": "flt_abc123", "name": "my-fleet", "...": "..." },
-    "vesselCount": 1
-  }
-}
-```
-
----
-
-#### create_fleet
-
-Create a new fleet.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "create_fleet",
-  "data": {
-    "Name": "my-fleet"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"create_fleet"` |
-| `data` | object | Yes | Fleet creation data |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "create_fleet",
-  "data": {
-    "id": "flt_abc123",
-    "name": "my-fleet",
-    "...": "..."
-  }
-}
-```
-
----
-
-#### update_fleet
-
-Update an existing fleet.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "update_fleet",
-  "id": "flt_abc123",
-  "data": {
-    "Name": "renamed-fleet"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"update_fleet"` |
-| `id` | string | Yes | Fleet ID (prefix `flt_`) |
-| `data` | object | Yes | The full fleet: the editable fields (`name`, `description`, `defaultPipelineId`, `active`) are replaced, so send every field you want to keep. `id`, `tenantId`, `userId`, and `createdUtc` are server-owned and always kept from the stored record (same rules as `PUT /api/v1/fleets/{id}`) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "update_fleet",
-  "data": {
-    "id": "flt_abc123",
-    "name": "renamed-fleet",
-    "...": "..."
-  }
-}
-```
-
----
-
-#### delete_fleet
-
-Delete a fleet. Its vessels are kept.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "delete_fleet",
-  "id": "flt_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"delete_fleet"` |
-| `id` | string | Yes | Fleet ID (prefix `flt_`) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "delete_fleet",
-  "data": {
-    "status": "deleted"
-  }
-}
-```
-
----
-
-### Vessel Actions
-
-#### list_vessels
-
-List or enumerate vessels with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_vessels",
-  "query": {
-    "pageNumber": 1,
-    "pageSize": 50,
-    "fleetId": "flt_abc123"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_vessels"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "list_vessels",
-  "data": {
-    "success": true,
-    "pageNumber": 1,
-    "pageSize": 50,
-    "totalPages": 1,
-    "totalRecords": 5,
-    "objects": [
-      { "id": "vsl_abc123", "name": "my-repo", "...": "..." }
-    ],
-    "totalMs": 0.89
-  }
-}
-```
-
----
-
-#### get_vessel
-
-Get a vessel by ID.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_vessel",
-  "id": "vsl_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_vessel"` |
-| `id` | string | Yes | Vessel ID (prefix `vsl_`) |
-
----
-
-#### create_vessel
-
-Create a new vessel.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "create_vessel",
-  "data": {
-    "Name": "my-repo",
-    "FleetId": "flt_abc123",
-    "RepoUrl": "https://github.com/org/repo.git"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"create_vessel"` |
-| `data` | object | Yes | Vessel creation data ([Vessel](#vessel) fields). `RepoUrl` is required (`command.error` `InvalidArgument` otherwise). Each configuration list (`ProtectedBranchPatterns`, `ProtectedPathPatterns`, `PrivateIdentifierDenylist`, `AutoLandPathAllowGlobs`, `AutoLandPathDenyGlobs`) holds at most 256 entries; more is `command.error` `InvalidArgument` (the same limit applies to `update_vessel`) |
-
----
-
-#### update_vessel
-
-Update an existing vessel.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "update_vessel",
-  "id": "vsl_abc123",
-  "data": {
-    "Name": "renamed-repo",
-    "RepoUrl": "https://github.com/org/repo.git",
-    "DefaultBranch": "main"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"update_vessel"` |
-| `id` | string | Yes | Vessel ID (prefix `vsl_`) |
-| `data` | object | Yes | The full vessel: the record is replaced (send every field you want to keep). `id`, `tenantId`, and `userId` are always kept from the stored record, and the stored GitHub token override is preserved unless `GitHubTokenOverride` is sent (same rules as `PUT /api/v1/vessels/{id}`). `data` without `Name` or `RepoUrl`, or with `DefaultBranch` null, is `command.error` `InvalidArgument` naming the missing fields; read the vessel first and send it back whole |
-
----
-
-#### update_vessel_context
-
-Partial update of a vessel's project context and style guide fields only. Unlike `update_vessel`, this only modifies the `projectContext` and `styleGuide` fields.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "update_vessel_context",
-  "id": "vsl_abc123",
-  "data": {
-    "ProjectContext": "C#/.NET multi-agent orchestration system...",
-    "StyleGuide": "Use explicit types, no var keyword..."
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"update_vessel_context"` |
-| `id` | string | Yes | Vessel ID (prefix `vsl_`) |
-| `data.ProjectContext` | string | No | Project context describing architecture, key files, and dependencies |
-| `data.StyleGuide` | string | No | Style guide describing naming conventions, patterns, and library preferences |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "update_vessel_context",
-  "data": {
-    "id": "vsl_abc123",
-    "name": "my-repo",
-    "projectContext": "C#/.NET multi-agent orchestration system...",
-    "styleGuide": "Use explicit types, no var keyword...",
-    "...": "..."
-  }
-}
-```
-
-**Errors:** `command.error` if vessel not found.
-
----
-
-#### delete_vessel
-
-Delete a vessel. Its `Pending`, `Blocked`, `Assigned`, `InProgress`, `Review`, and `Testing` missions are cancelled
-through the same path as REST and MCP, which stops each running agent first and records one `VesselDeleted` black box
-entry. Its docks and their worktrees are removed, and its bare repository is deleted when it lives under the Admiral's
-repos directory. A mission whose agent did not confirm it stopped is left unchanged and listed in `warnings`; the vessel
-is still deleted.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "delete_vessel",
-  "id": "vsl_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"delete_vessel"` |
-| `id` | string | Yes | Vessel ID (prefix `vsl_`) |
-
-**Response:** `{ "type": "command.result", "action": "delete_vessel", "data": { "status": "deleted", "vesselId": "vsl_abc123", "warningCount": 0, "warnings": null } }`
-
-`warningCount` is the number of cleanup steps that could not complete; `warnings` lists the first 50 of them (for
-example `"Mission msn_abc: The mission was not cancelled because its agent process ... did not confirm it stopped."`),
-or is null when there are none.
-
----
-
-### Voyage Actions
-
-#### list_voyages
-
-List or enumerate voyages with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_voyages",
-  "query": {
-    "pageNumber": 1,
-    "pageSize": 25,
-    "status": "InProgress"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_voyages"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
----
-
-#### list_voyage_progress
-
-One page of voyages with mission counts ([VoyageProgress](#voyageprogress)), the same view as REST
-`POST /api/v1/voyages/progress/enumerate`: with no status, the active voyages (InProgress first, then Open, newest first
-within each); `status` (or `query.status`) selects one voyage status. Scoped to the connection's identity; needs an
-authenticated connection.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_voyage_progress",
-  "query": { "pageNumber": 1, "pageSize": 10 }
-}
-```
-
-**Response:** `data` is an [EnumerationResult](#enumerationresult) of [VoyageProgress](#voyageprogress).
-
----
-
-#### get_voyage
-
-Get a voyage by ID. Returns the voyage with counts of its missions ([VoyageProgress](#voyageprogress)); the missions are
-not embedded: page them with `list_missions` and `query.voyageId`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_voyage",
-  "id": "vyg_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_voyage"` |
-| `id` | string | Yes | Voyage ID (prefix `vyg_`) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "get_voyage",
-  "data": {
-    "voyage": { "id": "vyg_abc123", "title": "Feature batch", "...": "..." },
-    "totalMissions": 3,
-    "completedMissions": 1,
-    "failedMissions": 0,
-    "inProgressMissions": 1,
-    "missionCountsByStatus": { "Complete": 1, "InProgress": 1, "Pending": 1 },
-    "vesselId": "vsl_abc123",
-    "vesselCount": 1
-  }
-}
-```
-
----
-
-#### create_voyage
-
-Create a new voyage. When `data` includes both a `VesselId` and a non-empty `Missions` array, the voyage is dispatched
-(missions are created and assigned); otherwise an empty voyage is created. The reply's `data` is the voyage.
-
-**Request (basic):**
-
-```json
-{
-  "Route": "command",
-  "action": "create_voyage",
-  "data": {
-    "Title": "Feature batch 1",
-    "Description": "Implement auth features"
-  }
-}
-```
-
-**Request (with missions for dispatch):**
-
-```json
-{
-  "Route": "command",
-  "action": "create_voyage",
-  "data": {
-    "Title": "Feature batch 1",
-    "VesselId": "vsl_abc123",
-    "Missions": [
-      { "Title": "Add login page", "Description": "Create login form" },
-      { "Title": "Add signup page", "Description": "Create signup form" }
-    ]
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"create_voyage"` |
-| `data` | object | Yes | Voyage creation data |
-| `data.Title` | string | No | Voyage title |
-| `data.Description` | string | No | Voyage description |
-| `data.VesselId` | string | No | Target vessel for missions |
-| `data.Missions` | array | No | Missions to create and dispatch: `Title`, `Description`, optional `Tier` and `RequestedCaptainId` |
-
----
-
-#### cancel_voyage
-
-Cancel a voyage. Its `Pending`, `Assigned`, and `Blocked` missions are also cancelled the same way `cancel_mission`
-cancels one (a running agent is stopped first; an assigned captain with no other active mission returns to `Idle`);
-`InProgress` missions keep running. A mission whose agent did not confirm it stopped is left unchanged and counted in
-the reply's `notCancelledMissions`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "cancel_voyage",
-  "id": "vyg_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"cancel_voyage"` |
-| `id` | string | Yes | Voyage ID (prefix `vyg_`) |
-
-**Response:** `data` is `{ "voyage": { ... }, "cancelledMissions": 2, "notCancelledMissions": 0, "firstNotCancelledReason": null }`.
-
----
-
-#### purge_voyage
-
-Permanently delete a voyage and all of its missions (with their docks, worktrees, logs, and saved diffs). Refused with
-`code` `Conflict` while the voyage is `Open` or `InProgress` (cancel it first) or while any of its missions is `Assigned`
-or `InProgress`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "purge_voyage",
-  "id": "vyg_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"purge_voyage"` |
-| `id` | string | Yes | Voyage ID (prefix `vyg_`) |
-
-**Response:** `data` is `{ "status": "deleted", "voyageId": "vyg_abc123", "missionsDeleted": 3 }`.
-
----
-
-### Mission Actions
-
-#### list_missions
-
-List or enumerate full mission objects with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_missions",
-  "query": {
-    "pageNumber": 1,
-    "pageSize": 50,
-    "voyageId": "vyg_abc123",
-    "status": "InProgress"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_missions"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
----
-
-#### list_missions_summary
-
-List or enumerate lightweight mission summaries with optional pagination and filtering.
-
-This action returns `MissionSummary` rows instead of full `Mission` objects. Use it for dashboards and status views that need IDs, status, routing fields, timestamps, and payload length hints without transferring `Description`, `DiffSnapshot`, or `AgentOutput`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_missions_summary",
-  "query": {
-    "pageNumber": 1,
-    "pageSize": 50,
-    "voyageId": "vyg_abc123",
-    "status": "InProgress"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_missions_summary"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
-**Summary object fields:**
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | string | Mission ID |
-| `tenantId` | string \| null | Owning tenant |
-| `userId` | string \| null | Owning user |
-| `title` | string | Mission title |
-| `status` | string | [MissionStatusEnum](#missionstatusenum) value |
-| `vesselId` | string \| null | Linked vessel ID |
-| `voyageId` | string \| null | Linked voyage ID |
-| `captainId` | string \| null | Assigned captain ID |
-| `branchName` | string \| null | Working branch name |
-| `dockId` | string \| null | Linked dock ID |
-| `processId` | int \| null | Local process ID when active |
-| `prUrl` | string \| null | Pull request URL |
-| `commitHash` | string \| null | Last recorded commit hash |
-| `priority` | int | Mission priority |
-| `parentMissionId` | string \| null | Parent mission ID |
-| `persona` | string \| null | Assigned persona |
-| `dependsOnMissionId` | string \| null | Dependency mission ID |
-| `failureReason` | string \| null | Human-readable failure detail (not stable; do not parse) |
-| `failureKind` | string \| null | Structured failure classification (see [Mission](#mission)) |
-| `requiresReview` | bool | Whether the mission stops at a review gate |
-| `reviewDenyAction` | string | `RetryStage` or `FailPipeline` |
-| `reviewComment` | string \| null | Reviewer comment |
-| `reviewedByUserId` | string \| null | Reviewer user ID |
-| `reviewRequestedUtc` | string \| null | When review was requested |
-| `reviewedUtc` | string \| null | When the review decision was made |
-| `createdUtc` | string | Creation timestamp |
-| `lastUpdateUtc` | string | Last update timestamp |
-| `startedUtc` | string \| null | Start timestamp |
-| `completedUtc` | string \| null | Completion timestamp |
-| `totalRuntimeMs` | int \| null | Total captain runtime in milliseconds |
-| `descriptionLength` | int | Saved description length |
-| `diffSnapshotLength` | int | Saved diff length |
-| `agentOutputLength` | int | Saved agent output length |
-
----
-
-#### get_mission
-
-Get a mission by ID.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_mission",
-  "id": "msn_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_mission"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-
----
-
-#### create_mission
-
-Create a new mission and dispatch it for assignment. When no captain can take it yet, the mission stays `Pending` and
-the reply carries an extra top-level `warning` string ("Mission created but could not be assigned to any captain...");
-it is retried as soon as capacity frees (a completion, review, or cancel wakes the dispatcher) and at the latest
-on the next health check cycle.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "create_mission",
-  "data": {
-    "Title": "Implement feature X",
-    "Description": "Add the feature X to the system",
-    "VesselId": "vsl_abc123",
-    "VoyageId": "vyg_abc123",
-    "Priority": 50
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"create_mission"` |
-| `data` | object | Yes | Mission creation data |
-
-A `data.CaptainTarget` (1.6.0) of kind `Captain` or `Login` must name a captain or runtime login that exists; an
-unknown id is a `command.error` with code `InvalidArgument` naming the field and the id, and no mission is created.
-`create_pipeline` and `update_pipeline` apply the same check to every stage `CaptainTarget`, and `create_persona` and
-`update_persona` to the `CaptainId` and `LoginId` of `CaptainPriorities` and `EscalationLadder` rows.
-
-`update_pipeline` keeps a stage's stored `Description`, `CaptainTarget`, `IsOptional`, `RequiresReview` and
-`ReviewDenyAction` when the sent stage omits them (matched by `Id`, else `Order`, else position, for the same persona);
-an explicit `"CaptainTarget": null` clears the target. See `PUT /api/v1/pipelines/{name}` in REST_API.md.
-`MaxArchitectSlices` (1.7.0) changes only when `data` carries it: 0 is unlimited, 1 to 50 caps the Architect, and an
-explicit `"MaxArchitectSlices": null` clears it so the size probe decides. `MaxParallelSlices` (1.7.0) works the same way:
-0 is no slice limit, 1 to 20 limits how many disjoint slices of one plan run at once, and an explicit
-`"MaxParallelSlices": null` clears it so the server's `MaxParallelSlices` applies.
-
----
-
-#### update_mission
-
-Update an existing mission.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "update_mission",
-  "id": "msn_abc123",
-  "data": {
-    "Title": "Updated title",
-    "Priority": 10
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"update_mission"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-| `data` | object | Yes | Mission metadata. Only `title`, `description`, `priority`, `vesselId`, `voyageId`, `branchName`, `prUrl`, and `parentMissionId` are applied (each is set to the value sent, so omitting one clears it); status, captain, dock, process, commit, diff, tenant, owner, and timestamps are kept (same rules as `PUT /api/v1/missions/{id}`). Use `transition_mission_status` to change status |
-
----
-
-#### transition_mission_status
-
-Transition a mission to a new status. The transition must be valid according to the [Mission Status Transitions](#mission-status-transitions) rules.
-
-The same gates as `PUT /api/v1/missions/{id}/status` and the MCP `transition_mission_status` tool apply, each returning a `command.error` with code `Conflict`:
-
-- A mission at a `Review` gate cannot be moved to any status other than `Cancelled`; use `approve_mission_review` or `deny_mission_review`.
-- A manual `WorkProduced` or `Complete` is refused while the agent or its exit/stage-check handoff still owns the mission (`InProgress`, `Testing`, `Verifying`, or a process ID is set), and any transition other than `Cancelled` is refused while `Verifying`.
-- For a write mission (any mode except `Audit` and `Research`), `WorkProduced` and `Complete` land the branch through the normal landing handler instead of writing the status. This needs an active dock; when landing is unavailable or the branch head cannot be resolved, the status is left unchanged. The response carries the mission as landing left it.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "transition_mission_status",
-  "id": "msn_abc123",
-  "status": "Complete"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"transition_mission_status"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-| `status` | string | Yes | Target [MissionStatusEnum](#missionstatusenum) value |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "transition_mission_status",
-  "data": {
-    "id": "msn_abc123",
-    "status": "Complete",
-    "...": "..."
-  }
-}
-```
-
----
-
-#### cancel_mission
-
-Cancel a mission. Cancelling stops the mission's agent first: the captain's process is stopped through the lifecycle that owns it (on its Harbor when it runs there) and the exit is confirmed, then the captain is released when it holds no other active mission, then the mission is set to `Cancelled`. The dock is kept for inspection. When the stop is not confirmed (for example the owning Harbor is disconnected), nothing changes and the cancel is refused, so no other work is assigned to a captain whose agent may still run. The reply's `data` is the cancelled mission; an unconfirmed stop
-answers `command.error` with code `Conflict`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "cancel_mission",
-  "id": "msn_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"cancel_mission"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-
----
-
-#### purge_mission
-
-Permanently delete a mission from the database. This action is irreversible.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "purge_mission",
-  "id": "msn_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"purge_mission"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "purge_mission",
-  "data": {
-    "status": "deleted",
-    "missionId": "msn_abc123"
-  }
-}
-```
-
-**Errors:** `command.error` if mission not found.
-
----
-
-#### restart_mission
-
-Restart a `Failed`, `LandingFailed`, or `Cancelled` mission, resetting it to `Pending` for re-dispatch (captain, branch,
-pull request URL, and timestamps are cleared). Optionally update the title and description before restarting.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "restart_mission",
-  "id": "msn_abc123",
-  "data": {
-    "title": "Updated title",
-    "description": "Updated instructions"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"restart_mission"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-| `data.title` | string | No | New title. Omit to keep original. |
-| `data.description` | string | No | New description. Omit to keep original. |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "restart_mission",
-  "data": {
-    "id": "msn_abc123",
-    "status": "Pending",
-    "title": "Updated title",
-    "...": "..."
-  }
-}
-```
-
-**Errors:** `command.error` with `code` `NotFound` when the mission does not exist, or `Conflict` when it is not
-`Failed`, `LandingFailed`, or `Cancelled`.
-
----
-
-#### get_mission_diff
-
-Get the git diff for a mission. Returns the saved diff file if one exists, then the mission's `diffSnapshot`, and
-otherwise a live diff of the mission's worktree against the vessel's default branch. When none is available the reply is
-`command.error` with `code` `Unavailable`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_mission_diff",
-  "id": "msn_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_mission_diff"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "get_mission_diff",
-  "data": {
-    "missionId": "msn_abc123",
-    "branch": "armada/msn_abc123",
-    "diff": "diff --git a/file.cs..."
-  }
-}
-```
-
----
-
-#### get_mission_log
-
-Get the session log for a mission with pagination support. A mission without a log file returns an empty `log` with
-`lines` and `totalLines` of 0.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_mission_log",
-  "id": "msn_abc123",
-  "lines": 50,
-  "offset": 0
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_mission_log"` |
-| `id` | string | Yes | Mission ID (prefix `msn_`) |
-| `lines` | integer | No | Number of lines to return (default 100) |
-| `offset` | integer | No | Line offset to start from (default 0) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "get_mission_log",
-  "data": {
-    "missionId": "msn_abc123",
-    "log": "line1\nline2\n...",
-    "lines": 50,
-    "totalLines": 200
-  }
-}
-```
-
----
-
-### Captain Actions
-
-#### list_captains
-
-List or enumerate captains with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_captains",
-  "query": {
-    "pageNumber": 1,
-    "pageSize": 25
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_captains"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
----
-
-#### get_captain
-
-Get a captain by ID.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_captain",
-  "id": "cpt_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_captain"` |
-| `id` | string | Yes | Captain ID (prefix `cpt_`) |
-
----
-
-#### create_captain
-
-Create a new captain.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "create_captain",
-  "data": {
-    "Name": "captain-1",
-    "Runtime": "ClaudeCode"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"create_captain"` |
-| `data` | object | Yes | Captain creation data |
-
-Server-owned operational fields in the body are ignored: a new captain always starts `Idle` with no active missions, session, process, recovery attempts, quarantine, heartbeat or model profile, and with server creation timestamps. Configuration fields (including `MaxConcurrency`, the usage capture settings and `Active`) and an optional `Id` are kept.
-
----
-
-#### update_captain
-
-Update an existing captain. The configuration fields are replaced by `data` (send every field you want to keep);
-`tenantId`, `userId`, the operational fields (`state`, `currentMissionId`, `currentDockId`, `processId`,
-`recoveryAttempts`, `quarantineUntilUtc`, `quarantineReason`, `lastHeartbeatUtc`, `lastProcessAliveUtc`), and
-`createdUtc` are always kept from the stored record, and runtime options are normalized for the runtime (same rules as
-`PUT /api/v1/captains/{id}`).
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "update_captain",
-  "id": "cpt_abc123",
-  "data": {
-    "Name": "captain-primary"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"update_captain"` |
-| `id` | string | Yes | Captain ID (prefix `cpt_`) |
-| `data` | object | Yes | Fields to update |
-
----
-
-#### delete_captain
-
-Delete a captain. Refused with `code` `Conflict` while the captain is `Working` (stop it first) or while any of its
-missions is `Assigned` or `InProgress`. On success `data` is `{ "status": "deleted" }`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "delete_captain",
-  "id": "cpt_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"delete_captain"` |
-| `id` | string | Yes | Captain ID (prefix `cpt_`) |
-
----
-
-#### get_captain_log
-
-Get the current session log for a captain with pagination support. The log is resolved via the `.current` pointer file.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_captain_log",
-  "id": "cpt_abc123",
-  "lines": 50,
-  "offset": 0
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_captain_log"` |
-| `id` | string | Yes | Captain ID (prefix `cpt_`) |
-| `lines` | integer | No | Number of lines to return (default 100) |
-| `offset` | integer | No | Line offset to start from (default 0) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "get_captain_log",
-  "data": {
-    "captainId": "cpt_abc123",
-    "log": "line1\nline2\n...",
-    "lines": 50,
-    "totalLines": 150
-  }
-}
-```
-
----
-
-### Runtime Login Actions
-
-Runtime logins (1.6.0) are the vendor accounts captains run as; see [REST_API.md](REST_API.md#runtime-logins). Like every
-command these require a global administrator, so they see every tenant. Account emails follow
-`RuntimeLogins.IdentityDisplay`, and no reply carries an API key (only `HasApiKey` and `ApiKeyPreview`).
-
-#### list_runtime_logins
-
-```json
-{ "Route": "command", "action": "list_runtime_logins", "query": { "pageNumber": 1, "pageSize": 25, "status": "SignedIn" } }
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_runtime_logins"` |
-| `query` | object | No | Paging (`pageNumber`, `pageSize` 1 to 1000, `order`, `createdAfter`, `createdBefore`) and `status` (a login status: `Unverified`, `SignedIn`, `SignedOut`, `Expired`, `Unreachable`, `Error`) |
-
-**Response:** `command.result` whose `data` is an `EnumerationResult` of `RuntimeLogin`. An unknown status answers
-`command.error` with `code` `InvalidArgument`.
-
----
-
-#### get_runtime_login
-
-```json
-{ "Route": "command", "action": "get_runtime_login", "id": "rlg_abc123def456ghi789jk" }
-```
-
-**Response:** `command.result` whose `data` is the `RuntimeLogin`; a missing login answers `command.error` with
-`code` `NotFound`.
-
----
-
-#### verify_runtime_login
-
-Probe the login on its host now and record the observed status, account and expiry.
-
-```json
-{ "Route": "command", "action": "verify_runtime_login", "id": "rlg_abc123def456ghi789jk" }
-```
-
-**Response:** `command.result` whose `data` is the `RuntimeLogin` with its observed status. `command.error` with
-`code` `NotFound` for a missing login, or `Unavailable` when this Admiral has no host-side login operations or the
-login's host cannot be reached.
-
----
-
-### CLI Permission Actions
-
-Global administrators only, like every command. People who are not global admins decide CLI permission requests over
-REST (`POST /api/v1/cli-permissions/requests/{id}/decide`) or MCP.
-
-#### list_cli_permission_requests
-
-List one page of CLI permission requests, newest first. The command never returns the whole list: paging comes from
-`query.pageNumber` (default 1) and `query.pageSize` (1 to 1000, default 10).
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_cli_permission_requests",
-  "status": "Pending",
-  "captainId": "cpt_abc123",
-  "query": { "pageNumber": 1, "pageSize": 25 }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_cli_permission_requests"` |
-| `status` | string | No | `Pending`, `Allowed`, `Denied`, `Expired`, or `Cancelled` (`InvalidArgument` otherwise) |
-| `captainId` | string | No | Captain filter |
-| `query` | object | No | `pageNumber` (default 1) and `pageSize` (1 to 1000, default 10) |
-
-**Response:** `command.result` whose `data` is an enumeration result (`success`, `pageNumber`, `pageSize`, `totalPages`,
-`totalRecords`, `objects`) of [CliPermissionRequest](REST_API.md#clipermissionrequest).
-
-```json
-{
-  "type": "command.result",
-  "action": "list_cli_permission_requests",
-  "data": { "success": true, "pageNumber": 1, "pageSize": 25, "totalPages": 1, "totalRecords": 1, "objects": [ { "id": "cpr_abc123", "status": "Pending" } ] }
-}
-```
-
-> **Breaking change** (see [DEPRECATION.md](../archive/DEPRECATION.md), D-018): `data` used to be a bare array of up to 100
-> requests; it is now one page with `totalRecords`.
-
----
-
-#### decide_cli_permission_request
-
-Decide a pending request; the waiting captain continues with the answer.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "decide_cli_permission_request",
-  "id": "cpr_abc123",
-  "data": { "decision": "AllowAndRemember", "rulePattern": "Bash(npm test:*)", "ruleScope": "Captain" }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"decide_cli_permission_request"` |
-| `id` | string | Yes | Request ID (`cpr_`) |
-| `data.decision` | string | Yes | `AllowOnce`, `AllowAndRemember`, `AllowForConversation` (the admin owner of the Ask thread; also sets the thread to `Bypass`), or `Deny` |
-| `data.message` | string | No | Returned to the captain with a denial |
-| `data.rulePattern` | string | No | Rule stored by `AllowAndRemember` (defaults to the suggested rule) |
-| `data.ruleScope` | string | No | `Global`, `Vessel`, or `Captain` (default `Captain`) |
-
-**Response:** `command.result` whose `data` is the decided request. A request that is no longer pending answers
-`command.error` with `code` `Conflict`; a missing one `NotFound`; an invalid rule pattern `InvalidArgument`.
-
----
-
-### Signal Actions
-
-#### list_signals
-
-List or enumerate signals with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_signals",
-  "query": {
-    "toCaptainId": "cpt_abc123",
-    "unreadOnly": true
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_signals"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
----
-
-#### send_signal
-
-Create and send a signal.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "send_signal",
-  "data": {
-    "ToCaptainId": "cpt_abc123",
-    "Type": "Nudge",
-    "Payload": "{\"message\": \"Please check the test failures\"}"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"send_signal"` |
-| `data` | object | Yes | Signal creation data |
-
----
-
-### Event Actions
-
-#### list_events
-
-List or enumerate events with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_events",
-  "query": {
-    "pageSize": 50,
-    "eventType": "mission.status_changed"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_events"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
----
-
-### Dock Actions
-
-#### list_docks
-
-List or enumerate docks (git worktrees) with optional pagination and filtering.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_docks",
-  "query": {
-    "vesselId": "vsl_abc123"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_docks"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
----
-
-### Merge Queue Actions
-
-#### list_merge_queue
-
-List merge queue entries with optional pagination. Only `pageNumber` and `pageSize` from `query` are applied; the
-other filters are ignored for the merge queue.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "list_merge_queue",
-  "query": {
-    "pageNumber": 1,
-    "pageSize": 25
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"list_merge_queue"` |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
-
----
-
-#### get_merge_entry
-
-Get a merge queue entry by ID.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "get_merge_entry",
-  "id": "mrg_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"get_merge_entry"` |
-| `id` | string | Yes | Merge entry ID (prefix `mrg_`) |
-
----
-
-#### enqueue_merge
-
-Enqueue a branch for merge.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "enqueue_merge",
-  "data": {
-    "VesselId": "vsl_abc123",
-    "BranchName": "feature/my-feature",
-    "MissionId": "msn_abc123"
-  }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"enqueue_merge"` |
-| `data` | object | Yes | Merge entry creation data |
-
----
-
-#### cancel_merge
-
-Cancel a merge queue entry.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "cancel_merge",
-  "id": "mrg_abc123"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"cancel_merge"` |
-| `id` | string | Yes | Merge entry ID (prefix `mrg_`) |
-
-**Response:** `data` is `{ "status": "cancelled" }`.
-
----
-
-#### process_merge_queue
-
-Trigger processing of the merge queue.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "process_merge_queue"
-}
-```
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "process_merge_queue",
-  "data": {
-    "status": "processed"
-  }
-}
-```
-
----
-
-### Backup and Restore Actions
-
-#### backup
-
-Create a backup of the Armada database and settings as a ZIP archive.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "backup",
-  "outputPath": "/home/alex/.armada/backups/my-backup.zip"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"backup"` |
-| `outputPath` | string | No | Path on the Admiral host for the backup ZIP (a top-level field, not inside `data`). Defaults to `{DataDirectory}/backups/armada-backup-{yyyy-MM-dd-HHmmss}.zip` |
-
-Backup and restore support the SQLite database provider only.
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "backup",
-  "data": {
-    "path": "/home/alex/.armada/backups/armada-backup-2026-03-11-120000.zip",
-    "timestampUtc": "2026-03-11T12:00:00.0000000Z",
-    "schemaVersion": 9,
-    "sizeBytes": 245760,
-    "recordCounts": {
-      "Fleets": 2,
-      "Vessels": 5,
-      "Captains": 3,
-      "Missions": 42,
-      "Voyages": 8
-    }
-  }
-}
-```
-
----
-
-#### restore
-
-Restore Armada from a previously created backup ZIP file.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "restore",
-  "filePath": "/home/alex/.armada/backups/armada-backup-2026-03-11-120000.zip"
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"restore"` |
-| `filePath` | string | Yes | Path on the Admiral host of the backup ZIP to restore from (a top-level field, not inside `data`). Missing: `command.error` `InvalidArgument` |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "restore",
-  "data": {
-    "status": "restored",
-    "backupPath": "/home/alex/.armada/backups/pre-restore-2026-03-11-120500.zip",
-    "schemaVersion": 9,
-    "message": "Database restored from armada-backup-2026-03-11-120000.zip. Restart the server to reload the restored data."
-  }
-}
-```
-
-> **Note:** A safety backup of the current state (`backupPath`, `pre-restore-{timestamp}.zip` under
-> `{DataDirectory}/backups`) is created before overwriting. Restart the server after restoring.
-
----
-
-### Black Box Actions
-
-Read-only mirrors of the black box read routes and tools ([REST_API.md](REST_API.md#black-box),
-[MCP_API.md](MCP_API.md#black-box)). Global administrators only, like every command; tenant admins and regular users
-read black box entries over REST or MCP, which scope them. Replies are camelCase. Errors: `NotFound` for a missing
-entry (or a mission or voyage without one), `InvalidArgument` for a missing target, a bad filter or body, `Conflict` while the
-entry is being deleted, and `Unavailable` when the black box is not running or its store is unreachable.
-
-#### blackbox.get
-
-Get one entry. Name it with `id` (a `msn_` id means that mission's current entry, a `vyg_` id that voyage's current
-entry, anything else an entry id) or with `data.entryId`, `data.missionId` or `data.voyageId`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "blackbox.get",
-  "id": "msn_mvu1fjp0_9Wd6Uuyp262",
-  "data": { "includeRecord": false }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"blackbox.get"` |
-| `id` | string | One of `id` or `data.*Id` | `msn_`, `vyg_` or `bbx_` id |
-| `data.entryId`, `data.missionId`, `data.voyageId` | string | One of `id` or `data.*Id` | The entry, or a mission's or voyage's current entry (used instead of `id` when present) |
-| `data.includeRecord` | boolean | No | Include the record (default `true`) |
-
-**Response:** `command.result` whose `data` is the `BlackBoxEntry` (trimmed):
-
-```json
-{
-  "type": "command.result",
-  "action": "blackbox.get",
-  "data": {
-    "id": "bbx_mvu1ftcv_zcdofOBmjhY",
-    "tenantId": "default",
-    "userId": "default",
-    "subjectType": "Mission",
-    "missionId": "msn_mvu1fjp0_9Wd6Uuyp262",
-    "voyageId": "vyg_mvu1fjoz_xO6urNkcaHp",
-    "vesselId": "vsl_mvu1ffz5_4Vb0gY5fhKv",
-    "missionTitle": "Retry landings deferred on a dirty checkout",
-    "attempt": 1,
-    "isCurrent": true,
-    "phase": "Execution",
-    "step": "ProcessCrash",
-    "failureKind": "Crash",
-    "statusAfter": "Failed",
-    "triage": "Transient",
-    "fingerprint": "9eab364095ddc8148f79ed0e7a81303bb19a5f115eba491962241d1a1403cead",
-    "captureMode": "Backfill",
-    "state": "Analyzed",
-    "resolution": "Resolved",
-    "pinned": false,
-    "storageTarget": "Disk",
-    "totalBytes": 9979,
-    "objectCount": 5,
-    "createdUtc": "2026-10-29T21:11:05.310433Z",
-    "record": null
-  }
-}
-```
-
-```json
-{
-  "type": "command.error",
-  "action": "blackbox.get",
-  "error": "Black box entry bbx_doesnotexist_0000000000 not found.",
-  "code": "NotFound"
-}
-```
-
-#### blackbox.brief
-
-Get the Markdown FIX THIS brief of one entry, rendered live. The entry is named as for `blackbox.get`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "blackbox.brief",
-  "id": "bbx_mvu1ftcv_zcdofOBmjhY",
-  "data": { "redactHosts": false }
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `action` | string | Yes | `"blackbox.brief"` |
-| `id` or `data.entryId` / `data.missionId` / `data.voyageId` | string | Yes | The entry |
-| `data.redactHosts` | boolean | No | Strip absolute paths, host names and user names (default `false`) |
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "blackbox.brief",
-  "data": {
-    "entryId": "bbx_mvu1ftcv_zcdofOBmjhY",
-    "contentType": "text/markdown",
-    "brief": "# FIX THIS: Retry landings deferred on a dirty checkout (mission msn_mvu1fjp0_9Wd6Uuyp262)\n\nYou are asked to FIX THIS. This brief is a self-contained black box entry from Armada, a multi-agent orchestration system. ...\n\n## Summary\n\n..."
-  }
-}
-```
-
-```json
-{
-  "type": "command.error",
-  "action": "blackbox.brief",
-  "error": "Give a missionId, voyageId or entryId.",
-  "code": "InvalidArgument"
-}
-```
-
-#### blackbox.list
-
-One page of entries, newest first. The filters are a `BlackBoxEnumerateRequest` in `data` (`vesselId`, `voyageId`,
-`missionId`, `captainId`, `fleetId`, `harborId`, `subjectType`, `phase`, `step`, `kind`, `triage`, `resolution`,
-`state`, `captureMode`, `fingerprint`, `pinned`, `isCurrent`, `path`, `createdAfter`, `createdBefore`); paging comes
-from `query` (`pageNumber`, `pageSize` 1 to 1000, `order`). When `query` is present it replaces the paging and order in
-`data`.
-
-**Request:**
-
-```json
-{
-  "Route": "command",
-  "action": "blackbox.list",
-  "data": { "vesselId": "vsl_mvu1ffz5_4Vb0gY5fhKv", "isCurrent": true },
-  "query": { "pageNumber": 1, "pageSize": 5 }
-}
-```
-
-**Response:** `command.result` whose `data` is an enumeration result of `BlackBoxEntrySummary` (trimmed to one row):
-
-```json
-{
-  "type": "command.result",
-  "action": "blackbox.list",
-  "data": {
-    "success": true,
-    "pageNumber": 1,
-    "pageSize": 5,
-    "totalPages": 1,
-    "totalRecords": 3,
-    "objects": [
-      {
-        "id": "bbx_mvu1ftew_95PyT7WmtrV",
-        "subjectType": "Voyage",
-        "missionId": null,
-        "voyageId": "vyg_mvu1fjoz_xO6urNkcaHp",
-        "vesselId": "vsl_mvu1ffz5_4Vb0gY5fhKv",
-        "captainId": null,
-        "missionTitle": "Harden landing retries",
-        "vesselName": "demo-api",
-        "attempt": 1,
-        "isCurrent": true,
-        "phase": "Voyage",
-        "step": "SettlementFailed",
-        "failureKind": "Crash",
-        "statusBefore": null,
-        "statusAfter": "Failed",
-        "triage": "Transient",
-        "fingerprint": "bcb7be821991076ba7d7551c9c5714b099bddaa13843c800b1bd4ee271e37329",
-        "captureMode": "Backfill",
-        "state": "Analyzed",
-        "resolution": "Open",
-        "pinned": false,
-        "reasonExcerpt": "Mission msn_mvu1fjp0_9Wd6Uuyp262 failed: Captain process exited with code 134 after 4m12s while running dotnet test ...",
-        "totalBytes": 9199,
-        "objectCount": 5,
-        "createdUtc": "2026-10-29T21:11:05.382585Z",
-        "expiresUtc": "2027-04-27T21:11:05.382585Z"
-      }
-    ],
-    "totalMs": 0
-  }
-}
-```
-
-The `enumerate` command does not take `blackbox`; use `blackbox.list`.
-
----
-
-
-### Enumerate
-
-#### enumerate
-
-Generic paginated enumeration of any entity type with filtering and sorting. This is the WebSocket equivalent of the REST `POST /api/v1/{entity}/enumerate` endpoints and the MCP `enumerate` tool.
-
-**Request:**
+Reads one page of any collection. `entityType` names it, `query` filters and pages it, and `id` fills the route for a type
+that belongs to something. The types are those of MCP's `enumerate`; a hyphen reads as an underscore.
 
 ```json
 {
   "Route": "command",
   "action": "enumerate",
   "entityType": "missions",
-  "query": {
-    "pageNumber": 2,
-    "pageSize": 25,
-    "status": "InProgress"
-  }
+  "query": { "maxResults": 25, "status": "InProgress" }
 }
 ```
 
-| Field | Type | Required | Description |
+### backup and restore
+
+`backup` writes a backup of the database and settings to `outputPath` on the Admiral's host (default: the backups folder of the
+data directory), and `restore` reads one from `filePath`. They have no route, because REST sends and takes the archive itself.
+They need a global administrator signed in with a session; the installation's API key counts as one in 2.0.
+
+```json
+{ "Route": "command", "action": "backup", "outputPath": "/backups/armada.zip" }
+```
+
+### Command reference
+
+Generated from `WebSocketSurface`. Do not edit between the markers.
+
+<!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
+
+426 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+
+### Collections
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `enumerate` | None. Calls the list route of the entity type it names | `entityType`, `query`, and `id` where the type's route has one | | As the type's route |
+
+### Backup and restore
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `backup` | None. Writes the backup to a path on the Admiral's host; the REST route returns the archive | `outputPath` (optional) | | AdminOnly, with a session |
+| `restore` | None. Reads the backup from a path on the Admiral's host; the REST route takes the archive | `filePath` | | AdminOnly, with a session |
+
+### Status and server
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `status` | `GET /api/v1/status` |  |  | Authenticated |
+| `get_doctor` | `GET /api/v1/doctor` |  |  | Authenticated |
+| `stop_server` | `POST /api/v1/server/stop` |  |  | AdminOnly |
+| `restart_server` | `POST /api/v1/server/restart` |  |  | AdminOnly |
+| `rebuild_server` | `POST /api/v1/server/rebuild` |  | `ServerRebuildRequest` | AdminOnly |
+| `get_server_rebuild_status` | `GET /api/v1/server/rebuild/status` |  |  | AdminOnly |
+| `rollback_server` | `POST /api/v1/server/rollback` |  |  | AdminOnly |
+| `reset_server` | `POST /api/v1/server/reset` |  |  | AdminOnly |
+| `get_settings` | `GET /api/v1/settings` |  |  | AdminOnly |
+| `update_settings` | `PUT /api/v1/settings` |  | `SettingsUpdateRequest` | AdminOnly |
+| `get_storage` | `GET /api/v1/storage` |  |  | AdminOnly |
+| `refresh_storage` | `POST /api/v1/storage/refresh` |  | `StorageRefreshRequest` | AdminOnly |
+| `list_storage_hosts` | `POST /api/v1/storage/hosts/enumerate` |  | `EnumerationQuery` | AdminOnly |
+| `whoami` | `GET /api/v1/whoami` |  |  | Authenticated |
+| `generate_synthetic_activity` | `POST /api/v1/activity/synthetic` |  | `SyntheticActivityRequest` | AdminOnly |
+
+### Tenants, users and credentials
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_tenants` | `POST /api/v1/tenants/enumerate` |  | `EnumerationQuery` | AdminOnly |
+| `get_tenant` | `GET /api/v1/tenants/{id}` | `id` |  | Authenticated |
+| `create_tenant` | `POST /api/v1/tenants` |  | `TenantCreateRequest` | AdminOnly |
+| `update_tenant` | `PUT /api/v1/tenants/{id}` | `id` | `TenantMetadata` | AdminOnly |
+| `delete_tenant` | `DELETE /api/v1/tenants/{id}` | `id` |  | AdminOnly |
+| `set_tenant_state` | `PUT /api/v1/tenants/{id}/state` | `id` | `TenantStateRequest` | AdminOnly |
+| `get_tenant_entitlements` | `GET /api/v1/tenants/{id}/entitlements` | `id` |  | TenantAdmin |
+| `update_tenant_entitlements` | `PUT /api/v1/tenants/{id}/entitlements` | `id` | `TenantEntitlements` | AdminOnly |
+| `get_tenant_usage` | `GET /api/v1/tenants/{id}/usage` | `id` |  | TenantAdmin |
+| `list_tenant_exports` | `POST /api/v1/tenants/{id}/exports/enumerate` | `id` | `EnumerationQuery` | TenantAdmin |
+| `create_tenant_export` | `POST /api/v1/tenants/{id}/exports` | `id` |  | TenantAdmin |
+| `get_tenant_export` | `GET /api/v1/tenants/{id}/exports/{exportId}` | `id`, `path.exportId` |  | TenantAdmin |
+| `list_users` | `POST /api/v1/users/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_user` | `GET /api/v1/users/{id}` | `id` |  | Authenticated |
+| `create_user` | `POST /api/v1/users` |  | `UserUpsertRequest` | TenantAdmin |
+| `update_user` | `PUT /api/v1/users/{id}` | `id` | `UserUpsertRequest` | Authenticated |
+| `delete_user` | `DELETE /api/v1/users/{id}` | `id` |  | Authenticated |
+| `list_credentials` | `POST /api/v1/credentials/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_credential` | `GET /api/v1/credentials/{id}` | `id` |  | Authenticated |
+| `create_credential` | `POST /api/v1/credentials` |  | `Credential` | Authenticated |
+| `update_credential` | `PUT /api/v1/credentials/{id}` | `id` | `Credential` | Authenticated |
+| `delete_credential` | `DELETE /api/v1/credentials/{id}` | `id` |  | Authenticated |
+
+### Fleets
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_fleets` | `POST /api/v1/fleets/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_fleet` | `GET /api/v1/fleets/{id}` | `id` |  | Authenticated |
+| `create_fleet` | `POST /api/v1/fleets` |  | `Fleet` | TenantAdmin |
+| `update_fleet` | `PUT /api/v1/fleets/{id}` | `id` | `Fleet` | TenantAdmin |
+| `delete_fleet` | `DELETE /api/v1/fleets/{id}` | `id` |  | TenantAdmin |
+| `delete_fleets` | `POST /api/v1/fleets/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+
+### Vessels
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_vessels` | `POST /api/v1/vessels/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_vessel` | `GET /api/v1/vessels/{id}` | `id` |  | Authenticated |
+| `create_vessel` | `POST /api/v1/vessels` |  | `Vessel` | TenantAdmin |
+| `update_vessel` | `PUT /api/v1/vessels/{id}` | `id` | `Vessel` | TenantAdmin |
+| `update_vessel_context` | `PATCH /api/v1/vessels/{id}/context` | `id` | `Vessel` | TenantAdmin |
+| `build_vessel_context` | `POST /api/v1/vessels/{id}/build-context` | `id` | `VesselBuildContextRequest` | TenantAdmin |
+| `delete_vessel` | `DELETE /api/v1/vessels/{id}` | `id` |  | TenantAdmin |
+| `delete_vessels` | `POST /api/v1/vessels/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `get_vessel_git_status` | `GET /api/v1/vessels/{id}/git-status` | `id` |  | Authenticated |
+| `get_vessel_readiness` | `GET /api/v1/vessels/{id}/readiness` | `id` |  | Authenticated |
+| `get_vessel_landing_preview` | `GET /api/v1/vessels/{id}/landing-preview` | `id` |  | Authenticated |
+| `get_vessel_activity_history` | `GET /api/v1/vessels/{id}/history/activity` | `id` |  | Authenticated |
+| `get_vessel_commit_history` | `GET /api/v1/vessels/{id}/history/commits` | `id` |  | Authenticated |
+| `list_vessel_branches` | `POST /api/v1/vessels/{id}/branches/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `merge_vessel_branches` | `POST /api/v1/vessels/{id}/branches/merge` | `id` | `BranchMergeRequest` | TenantAdmin |
+| `push_vessel_branches` | `POST /api/v1/vessels/{id}/branches/push` | `id` | `BranchActionRequest` | TenantAdmin |
+| `vessel_concurrency` | `GET /api/v1/vessels/{id}/concurrency` | `id` |  | Authenticated |
+| `list_vessel_reservations` | `POST /api/v1/vessels/{id}/reservations/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `preview_mission_overlap` | `POST /api/v1/vessels/{id}/overlap-preview` | `id` | `MissionOverlapPreviewRequest` | Authenticated |
+| `get_vessel_cleanup` | `GET /api/v1/vessels/{id}/cleanup` | `id` |  | Authenticated |
+| `list_vessel_cleanup_resources` | `POST /api/v1/vessels/{id}/cleanup/resources/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `clean_up_vessel` | `POST /api/v1/vessels/{id}/cleanup` | `id` | `VesselCleanupRequest` | TenantAdmin |
+| `get_vessel_blackbox_doctor` | `POST /api/v1/vessels/{id}/blackbox-doctor/enumerate` | `id` | `BlackBoxDoctorRequest` | Authenticated |
+
+### Vessel import
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `discover_vessels` | `POST /api/v1/vessels/import/discover` |  | `VesselDiscoveryRequest` | TenantAdmin |
+| `browse_vessel_import_directories` | `GET /api/v1/vessels/import/browse` |  |  | TenantAdmin |
+| `import_vessels` | `POST /api/v1/vessels/import` |  | `VesselImportRequest` | TenantAdmin |
+| `get_vessel_import_batch` | `GET /api/v1/vessels/import/batches/{id}` | `id` |  | Authenticated |
+| `categorize_vessel_import` | `POST /api/v1/vessels/import/batches/{id}/categorize` | `id` | `VesselImportCategorizationRequest` | TenantAdmin |
+| `get_vessel_import_default_prompt` | `GET /api/v1/vessels/import/categorization/default-prompt` |  |  | TenantAdmin |
+| `apply_fleet_recommendations` | `POST /api/v1/vessels/import/batches/{id}/fleet-recommendations/apply` | `id` | `FleetRecommendationApplyRequest` | TenantAdmin |
+
+### Vessel health
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_vessel_health_summary` | `GET /api/v1/vessel-health/summary` |  |  | Authenticated |
+| `vessel_health` | `GET /api/v1/vessels/{id}/health` | `id` |  | Authenticated |
+| `evaluate_vessel_health` | `POST /api/v1/vessel-health/evaluate` |  | `VesselHealthEvaluateRequest` | TenantAdmin |
+| `list_vessel_dependencies` | `POST /api/v1/vessels/{id}/health/dependencies/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `set_vessel_health_override` | `PUT /api/v1/vessels/{id}/health/overrides/{criterion}` | `id`, `path.criterion` | `VesselHealthOverrideRequest` | TenantAdmin |
+| `delete_vessel_health_override` | `DELETE /api/v1/vessels/{id}/health/overrides/{criterion}` | `id`, `path.criterion` |  | TenantAdmin |
+
+### Workspace
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_workspace_status` | `GET /api/v1/workspace/vessels/{vesselId}/status` | `id` |  | Authenticated |
+| `get_workspace_tree` | `GET /api/v1/workspace/vessels/{vesselId}/tree` | `id` |  | Authenticated |
+| `get_workspace_file` | `GET /api/v1/workspace/vessels/{vesselId}/file` | `id` |  | Authenticated |
+| `save_workspace_file` | `PUT /api/v1/workspace/vessels/{vesselId}/file` | `id` | `WorkspaceSaveRequest` | Authenticated |
+| `create_workspace_directory` | `POST /api/v1/workspace/vessels/{vesselId}/directory` | `id` | `WorkspaceCreateDirectoryRequest` | Authenticated |
+| `rename_workspace_entry` | `POST /api/v1/workspace/vessels/{vesselId}/rename` | `id` | `WorkspaceRenameRequest` | Authenticated |
+| `delete_workspace_entry` | `DELETE /api/v1/workspace/vessels/{vesselId}/entry` | `id` |  | Authenticated |
+| `get_workspace_changes` | `GET /api/v1/workspace/vessels/{vesselId}/changes` | `id` |  | Authenticated |
+| `get_workspace_diff` | `GET /api/v1/workspace/vessels/{vesselId}/diff` | `id` |  | Authenticated |
+| `search_workspace` | `GET /api/v1/workspace/vessels/{vesselId}/search` | `id` |  | Authenticated |
+| `list_workspace_active_missions` | `POST /api/v1/workspace/vessels/{vesselId}/active-missions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `run_workspace_command` | `POST /api/v1/workspace/vessels/{vesselId}/exec` | `id` | `WorkspaceExecRequest` | TenantAdmin |
+| `open_workspace_terminal` | `POST /api/v1/workspace/vessels/{vesselId}/open-terminal` | `id` |  | Authenticated |
+
+### Voyages
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_voyages` | `POST /api/v1/voyages/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `list_voyage_progress` | `POST /api/v1/voyages/progress/enumerate` | `status` | `EnumerationQuery` | Authenticated |
+| `get_voyage` | `GET /api/v1/voyages/{id}` | `id` |  | Authenticated |
+| `create_voyage` | `POST /api/v1/voyages` |  | `VoyageRequest` | TenantAdmin |
+| `cancel_voyage` | `DELETE /api/v1/voyages/{id}` | `id` |  | TenantAdmin |
+| `purge_voyage` | `DELETE /api/v1/voyages/{id}/purge` | `id` |  | TenantAdmin |
+| `delete_voyages` | `POST /api/v1/voyages/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `get_voyage_blockers` | `GET /api/v1/voyages/{id}/blockers` | `id` |  | Authenticated |
+| `voyage_tree` | `GET /api/v1/voyages/{id}/tree` | `id` |  | Authenticated |
+
+### Missions
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_missions` | `POST /api/v1/missions/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `list_missions_summary` | `POST /api/v1/missions/summaries/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_mission` | `GET /api/v1/missions/{id}` | `id` |  | Authenticated |
+| `create_mission` | `POST /api/v1/missions` |  | `Mission` | TenantAdmin |
+| `update_mission` | `PUT /api/v1/missions/{id}` | `id` | `Mission` | TenantAdmin |
+| `transition_mission_status` | `PUT /api/v1/missions/{id}/status` | `id`, `status` | `StatusTransitionRequest` | TenantAdmin |
+| `cancel_mission` | `DELETE /api/v1/missions/{id}` | `id` |  | TenantAdmin |
+| `purge_mission` | `DELETE /api/v1/missions/{id}/purge` | `id` |  | TenantAdmin |
+| `delete_missions` | `POST /api/v1/missions/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `restart_mission` | `POST /api/v1/missions/{id}/restart` | `id` | `MissionRestartRequest` | TenantAdmin |
+| `retry_landing` | `POST /api/v1/missions/{id}/retry-landing` | `id` |  | TenantAdmin |
+| `approve_mission_review` | `POST /api/v1/missions/{id}/review/approve` | `id` | `MissionReviewDecisionRequest` | TenantAdmin |
+| `deny_mission_review` | `POST /api/v1/missions/{id}/review/deny` | `id` | `MissionReviewDecisionRequest` | TenantAdmin |
+| `get_mission_diff` | `GET /api/v1/missions/{id}/diff` | `id` |  | Authenticated |
+| `get_mission_log` | `GET /api/v1/missions/{id}/log` | `id`, `lines`, `offset` |  | Authenticated |
+| `get_mission_instructions` | `GET /api/v1/missions/{id}/instructions` | `id` |  | Authenticated |
+| `get_mission_landing_preview` | `GET /api/v1/missions/{id}/landing-preview` | `id` |  | Authenticated |
+| `evaluate_autoland` | `GET /api/v1/missions/{id}/evaluate-autoland` | `id` |  | Authenticated |
+| `get_mission_attempts` | `GET /api/v1/missions/{id}/attempts` | `id` |  | Authenticated |
+| `get_mission_submissions` | `GET /api/v1/missions/{id}/submissions` | `id` |  | Authenticated |
+| `list_mission_waits` | `POST /api/v1/missions/{id}/waits/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `list_handoff_artifacts` | `POST /api/v1/missions/{id}/handoff-artifacts/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_handoff_artifact` | `GET /api/v1/handoff-artifacts/{id}` | `id` |  | Authenticated |
+| `get_mission_history` | `GET /api/v1/missions/history` |  |  | Authenticated |
+| `lint_mission_brief` | `POST /api/v1/missions/lint-brief` |  | `BriefLintRequest` | Authenticated |
+| `get_mission_pull_request` | `GET /api/v1/missions/{id}/github/pull-request` | `id` |  | Authenticated |
+| `list_mission_pull_request_checks` | `POST /api/v1/missions/{id}/github/pull-request/checks/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `list_mission_pull_request_comments` | `POST /api/v1/missions/{id}/github/pull-request/comments/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `list_mission_pull_request_reviews` | `POST /api/v1/missions/{id}/github/pull-request/reviews/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_concurrency_metrics` | `GET /api/v1/metrics/concurrency` |  |  | Authenticated |
+
+### Captains
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_captains` | `POST /api/v1/captains/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_captain` | `GET /api/v1/captains/{id}` | `id` |  | Authenticated |
+| `create_captain` | `POST /api/v1/captains` |  | `Captain` | TenantAdmin |
+| `update_captain` | `PUT /api/v1/captains/{id}` | `id` | `Captain` | TenantAdmin |
+| `delete_captain` | `DELETE /api/v1/captains/{id}` | `id` |  | TenantAdmin |
+| `delete_captains` | `POST /api/v1/captains/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `stop_captain` | `POST /api/v1/captains/{id}/stop` | `id` or `captainId` |  | TenantAdmin |
+| `stop_all` | `POST /api/v1/captains/stop-all` |  |  | TenantAdmin |
+| `release_captain` | `POST /api/v1/captains/{id}/unquarantine` | `id` |  | TenantAdmin |
+| `chat_with_captain` | `POST /api/v1/captains/{id}/chat` | `id` | `CaptainChatRequest` | TenantAdmin |
+| `get_captain_log` | `GET /api/v1/captains/{id}/log` | `id`, `lines`, `offset` |  | Authenticated |
+| `get_captain_tools` | `POST /api/v1/captains/{id}/tools/enumerate` | `id` | `CaptainToolsQuery` | Authenticated |
+| `evaluate_captain` | `POST /api/v1/captains/{id}/evaluate` | `id` | `EvaluateCaptainRequest` | TenantAdmin |
+| `get_captain_first_response` | `GET /api/v1/captains/{id}/first-response` | `id` |  | Authenticated |
+| `get_captain_stage_speed` | `GET /api/v1/captains/{id}/stage-speed` | `id` |  | Authenticated |
+| `get_stage_speed` | `GET /api/v1/stage-speed` |  |  | Authenticated |
+| `capture_captain_usage` | `POST /api/v1/captains/{id}/usage/capture` | `id` | `UsageCaptureArgs` | TenantAdmin |
+| `set_captain_cli_permission_policy` | `PUT /api/v1/captains/{id}/cli-permission-policy` | `id` | `CliPermissionPolicyUpdateRequest` | TenantAdmin |
+| `list_installed_runtimes` | `GET /api/v1/runtimes/installed` |  |  | Authenticated |
+| `list_mux_endpoints` | `POST /api/v1/runtimes/mux/endpoints/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_mux_endpoint` | `GET /api/v1/runtimes/mux/endpoints/{name}` | `id` |  | Authenticated |
+
+### Captain selection
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `preview_captain_selection` | `POST /api/v1/captain-selection/preview` |  | `CaptainTargetPreviewRequest` | Authenticated |
+| `preview_mission_captain_selection` | `POST /api/v1/missions/{id}/captain-selection/preview` | `id` |  | Authenticated |
+| `get_captain_selection` | `GET /api/v1/missions/{id}/captain-selection` | `id` |  | Authenticated |
+| `get_captain_selection_history` | `POST /api/v1/missions/{id}/captain-selection/history/enumerate` | `id` | `CaptainSelectionHistoryQuery` | Authenticated |
+| `authorize_captain_selection_recovery` | `POST /api/v1/missions/{id}/captain-selection/recovery` | `id` | `UsageSelectionRecoveryRequest` | TenantAdmin |
+| `get_captain_selection_decision` | `GET /api/v1/captain-selection-decisions/{id}` | `id` |  | Authenticated |
+| `list_captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` | `CaptainSelectionHistoryQuery` | Authenticated |
+
+### Runtime logins
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_runtime_logins` | `POST /api/v1/runtime-logins/enumerate` |  | `RuntimeLoginEnumerateRequest` | Authenticated |
+| `get_runtime_login` | `GET /api/v1/runtime-logins/{id}` | `id` |  | Authenticated |
+| `create_runtime_login` | `POST /api/v1/runtime-logins` |  | `RuntimeLoginRequest` | TenantAdmin |
+| `update_runtime_login` | `PUT /api/v1/runtime-logins/{id}` | `id` | `RuntimeLoginRequest` | TenantAdmin |
+| `delete_runtime_login` | `DELETE /api/v1/runtime-logins/{id}` | `id` | `RuntimeLoginDeleteOptions` | TenantAdmin |
+| `verify_runtime_login` | `POST /api/v1/runtime-logins/{id}/verify` | `id` |  | TenantAdmin |
+| `drain_runtime_login` | `POST /api/v1/runtime-logins/{id}/drain` | `id` |  | TenantAdmin |
+| `get_runtime_logins_summary` | `GET /api/v1/runtime-logins/summary` |  |  | Authenticated |
+| `discover_runtime_logins` | `GET /api/v1/runtime-logins/discover` |  |  | TenantAdmin |
+| `adopt_runtime_login` | `POST /api/v1/runtime-logins/adopt` |  | `RuntimeLoginAdoptRequest` | TenantAdmin |
+| `import_runtime_login` | `POST /api/v1/runtime-logins/{id}/import` | `id` | `RuntimeLoginImportRequest` | TenantAdmin |
+| `get_runtime_login_sign_in` | `GET /api/v1/runtime-logins/{id}/sign-in` | `id` |  | TenantAdmin |
+| `open_runtime_login_terminal` | `POST /api/v1/runtime-logins/{id}/open-terminal` | `id` |  | TenantAdmin |
+| `set_runtime_login_api_key` | `PUT /api/v1/runtime-logins/{id}/api-key` | `id` | `RuntimeLoginApiKeyRequest` | TenantAdmin |
+| `get_runtime_login_usage` | `GET /api/v1/runtime-logins/{id}/usage` | `id` |  | Authenticated |
+| `list_runtime_login_captains` | `POST /api/v1/runtime-logins/{id}/captains/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+
+### CLI permissions
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_cli_permission_requests` | `POST /api/v1/cli-permissions/requests/enumerate` | `status`, `captainId` | `CliPermissionRequestEnumerateRequest` | Authenticated |
+| `get_cli_permission_request` | `GET /api/v1/cli-permissions/requests/{id}` | `id` |  | Authenticated |
+| `decide_cli_permission_request` | `POST /api/v1/cli-permissions/requests/{id}/decide` | `id` | `CliPermissionDecisionRequest` | Authenticated |
+| `get_cli_permission_rule` | `GET /api/v1/cli-permissions/rules/{id}` | `id` |  | Authenticated |
+| `create_cli_permission_rule` | `POST /api/v1/cli-permissions/rules` |  | `CliPermissionRule` | TenantAdmin |
+| `update_cli_permission_rule` | `PUT /api/v1/cli-permissions/rules/{id}` | `id` | `CliPermissionRule` | TenantAdmin |
+| `delete_cli_permission_rule` | `DELETE /api/v1/cli-permissions/rules/{id}` | `id` |  | TenantAdmin |
+
+### Signals and events
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_signals` | `POST /api/v1/signals/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `send_signal` | `POST /api/v1/signals` |  | `Signal` | TenantAdmin |
+| `list_events` | `POST /api/v1/events/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_event` | `GET /api/v1/events/{id}` | `id` |  | Authenticated |
+| `delete_event` | `DELETE /api/v1/events/{id}` | `id` |  | TenantAdmin |
+| `delete_events` | `POST /api/v1/events/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `list_history` | `POST /api/v1/history/enumerate` |  | `HistoricalTimelineQuery` | Authenticated |
+
+### Docks
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_docks` | `POST /api/v1/docks/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_dock` | `GET /api/v1/docks/{id}` | `id` |  | Authenticated |
+| `delete_dock` | `DELETE /api/v1/docks/{id}` | `id` |  | TenantAdmin |
+| `purge_dock` | `DELETE /api/v1/docks/{id}/purge` | `id` |  | TenantAdmin |
+| `delete_docks` | `POST /api/v1/docks/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `repair_dock` | `POST /api/v1/docks/{id}/repair` | `id` |  | TenantAdmin |
+| `unstick_dock` | `POST /api/v1/docks/{id}/unstick` | `id` |  | TenantAdmin |
+
+### Merge queue
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_merge_queue` | `POST /api/v1/merge-queue/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_merge_entry` | `GET /api/v1/merge-queue/{id}` | `id` |  | Authenticated |
+| `enqueue_merge` | `POST /api/v1/merge-queue` |  | `MergeEntry` | TenantAdmin |
+| `cancel_merge` | `DELETE /api/v1/merge-queue/{id}` | `id` |  | TenantAdmin |
+| `process_merge_queue` | `POST /api/v1/merge-queue/process` |  |  | TenantAdmin |
+| `process_merge_entry` | `POST /api/v1/merge-queue/{id}/process` | `id` |  | TenantAdmin |
+| `purge_merge_entry` | `DELETE /api/v1/merge-queue/{id}/purge` | `id` |  | TenantAdmin |
+| `purge_merge_entries` | `POST /api/v1/merge-queue/purge` |  | `PurgeMergeEntriesRequest` | TenantAdmin |
+
+### Employees and the organization
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_employee` | `GET /api/v1/employees/{id}` | `id` |  | Authenticated |
+| `get_employee_by_name` | `GET /api/v1/employees/by-name/{name}` | `id` |  | Authenticated |
+| `create_employee` | `POST /api/v1/employees` |  | `EmployeeCreateRequest` | Authenticated |
+| `update_employee` | `PUT /api/v1/employees/{id}` | `id` | `EmployeeUpdateRequest` | Authenticated |
+| `retire_employee` | `DELETE /api/v1/employees/{id}` | `id` |  | Authenticated |
+| `get_employee_duties` | `GET /api/v1/employees/{id}/duties` | `id` |  | Authenticated |
+| `get_employee_revision` | `GET /api/v1/employees/{id}/revisions/{number}` | `id`, `path.number` |  | Authenticated |
+| `rollback_employee` | `POST /api/v1/employees/{id}/revisions/{number}/rollback` | `id`, `path.number` | `EmployeeChangeNote` | Authenticated |
+| `get_organization_tree` | `GET /api/v1/organization/tree`; `GET /api/v1/organization/tree/{id}` for an id that starts with `emp_` | `id` (optional) or `data.employeeId` |  | Authenticated |
+| `preview_employee_priorities` | `POST /api/v1/captain-selection/employee-priorities/preview` |  | `EmployeePriorityPreviewRequest` | Authenticated |
+
+### Prompt templates and pipelines
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_prompt_templates` | `POST /api/v1/prompt-templates/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_prompt_template` | `GET /api/v1/prompt-templates/{name}` | `id` |  | Authenticated |
+| `create_prompt_template` | `POST /api/v1/prompt-templates` |  | `PromptTemplate` | Authenticated |
+| `update_prompt_template` | `PUT /api/v1/prompt-templates/{name}` | `id` | `PromptTemplate` | Authenticated |
+| `reset_prompt_template` | `POST /api/v1/prompt-templates/{name}/reset` | `id` |  | Authenticated |
+| `get_pipeline` | `GET /api/v1/pipelines/{name}` | `id` |  | Authenticated |
+| `create_pipeline` | `POST /api/v1/pipelines` |  | `Pipeline` | Authenticated |
+| `update_pipeline` | `PUT /api/v1/pipelines/{name}` | `id` | `Pipeline` | Authenticated |
+| `delete_pipeline` | `DELETE /api/v1/pipelines/{name}` | `id` |  | Authenticated |
+
+### Objectives
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_objectives` | `POST /api/v1/objectives/enumerate` |  | `ObjectiveQuery` | Authenticated |
+| `get_objective` | `GET /api/v1/objectives/{id}` | `id` |  | Authenticated |
+| `create_objective` | `POST /api/v1/objectives` |  | `ObjectiveUpsertRequest` | TenantAdmin |
+| `update_objective` | `PUT /api/v1/objectives/{id}` | `id` | `ObjectiveUpsertRequest` | TenantAdmin |
+| `delete_objective` | `DELETE /api/v1/objectives/{id}` | `id` |  | TenantAdmin |
+| `reorder_objectives` | `POST /api/v1/objectives/reorder` |  | `ObjectiveReorderRequest` | TenantAdmin |
+| `import_github_objectives` | `POST /api/v1/objectives/import/github` |  | `GitHubObjectiveImportRequest` | TenantAdmin |
+
+### Playbooks, profiles, skills and memories
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_playbook` | `GET /api/v1/playbooks/{id}` | `id` |  | Authenticated |
+| `create_playbook` | `POST /api/v1/playbooks` |  | `Playbook` | TenantAdmin |
+| `update_playbook` | `PUT /api/v1/playbooks/{id}` | `id` | `Playbook` | TenantAdmin |
+| `delete_playbook` | `DELETE /api/v1/playbooks/{id}` | `id` |  | TenantAdmin |
+| `get_workflow_profile` | `GET /api/v1/workflow-profiles/{id}` | `id` |  | Authenticated |
+| `create_workflow_profile` | `POST /api/v1/workflow-profiles` |  | `WorkflowProfile` | TenantAdmin |
+| `update_workflow_profile` | `PUT /api/v1/workflow-profiles/{id}` | `id` | `WorkflowProfile` | TenantAdmin |
+| `delete_workflow_profile` | `DELETE /api/v1/workflow-profiles/{id}` | `id` |  | TenantAdmin |
+| `delete_workflow_profiles` | `POST /api/v1/workflow-profiles/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `validate_workflow_profile` | `POST /api/v1/workflow-profiles/validate` |  | `WorkflowProfile` | TenantAdmin |
+| `resolve_workflow_profile` | `GET /api/v1/workflow-profiles/resolve/vessels/{vesselId}` | `id` |  | Authenticated |
+| `preview_workflow_profile` | `GET /api/v1/workflow-profiles/preview/vessels/{vesselId}` | `id` |  | Authenticated |
+| `get_project_profile` | `GET /api/v1/project-profiles/{id}` | `id` |  | Authenticated |
+| `create_project_profile` | `POST /api/v1/project-profiles` |  | `ProjectProfile` | Authenticated |
+| `update_project_profile` | `PUT /api/v1/project-profiles/{id}` | `id` | `ProjectProfile` | Authenticated |
+| `delete_project_profile` | `DELETE /api/v1/project-profiles/{id}` | `id` |  | Authenticated |
+| `validate_project_profile` | `POST /api/v1/project-profiles/validate` |  | `ProjectProfile` | Authenticated |
+| `resolve_project_profile` | `GET /api/v1/project-profiles/resolve/vessels/{vesselId}` | `id` |  | Authenticated |
+| `preview_employee_prompt` | `GET /api/v1/project-profiles/{id}/employee-preview/{employee}` | `id`, `path.employee` |  | Authenticated |
+| `get_skill` | `GET /api/v1/skills/{id}` | `id` |  | Authenticated |
+| `create_skill` | `POST /api/v1/skills` |  | `Skill` | Authenticated |
+| `update_skill` | `PUT /api/v1/skills/{id}` | `id` | `Skill` | Authenticated |
+| `delete_skill` | `DELETE /api/v1/skills/{id}` | `id` |  | Authenticated |
+| `get_memory` | `GET /api/v1/memories/{id}` | `id` |  | Authenticated |
+| `create_memory` | `POST /api/v1/memories` |  | `Memory` | Authenticated |
+| `update_memory` | `PUT /api/v1/memories/{id}` | `id` | `Memory` | Authenticated |
+| `delete_memory` | `DELETE /api/v1/memories/{id}` | `id` |  | Authenticated |
+
+### Check runs and failure causes
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `run_check` | `POST /api/v1/check-runs` |  | `CheckRunRequest` | TenantAdmin |
+| `import_check_run` | `POST /api/v1/check-runs/import` |  | `CheckRunImportRequest` | TenantAdmin |
+| `sync_github_actions` | `POST /api/v1/check-runs/sync/github-actions` |  | `GitHubActionsSyncRequest` | TenantAdmin |
+| `get_check_run` | `GET /api/v1/check-runs/{id}` | `id` |  | Authenticated |
+| `retry_check_run` | `POST /api/v1/check-runs/{id}/retry` | `id` |  | TenantAdmin |
+| `delete_check_run` | `DELETE /api/v1/check-runs/{id}` | `id` |  | TenantAdmin |
+| `list_stage_outcomes` | `POST /api/v1/stage-outcomes/enumerate` |  | `StageOutcomeQuery` | Authenticated |
+| `get_stage_outcome` | `GET /api/v1/stage-outcomes/{id}` | `id` |  | Authenticated |
+| `classify_stage_outcome` | `PUT /api/v1/stage-outcomes/{id}/cause` | `id` | `StageOutcomeClassifyRequest` | Authenticated |
+| `reclassify_stage_outcomes` | `POST /api/v1/stage-outcomes/reclassify` |  | `StageOutcomeQuery` | TenantAdmin |
+| `draft_failure_cause_rule` | `POST /api/v1/stage-outcomes/{id}/rule` | `id` |  | Authenticated |
+| `list_failure_cause_rules` | `POST /api/v1/failure-cause-rules/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_failure_cause_rule` | `GET /api/v1/failure-cause-rules/{id}` | `id` |  | Authenticated |
+| `create_failure_cause_rule` | `POST /api/v1/failure-cause-rules` |  | `FailureCauseRule` | Authenticated |
+| `update_failure_cause_rule` | `PUT /api/v1/failure-cause-rules/{id}` | `id` | `FailureCauseRule` | Authenticated |
+| `delete_failure_cause_rule` | `DELETE /api/v1/failure-cause-rules/{id}` | `id` |  | Authenticated |
+
+### Releases, deployments and environments
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_release` | `GET /api/v1/releases/{id}` | `id` |  | Authenticated |
+| `create_release` | `POST /api/v1/releases` |  | `ReleaseUpsertRequest` | TenantAdmin |
+| `update_release` | `PUT /api/v1/releases/{id}` | `id` | `ReleaseUpsertRequest` | TenantAdmin |
+| `delete_release` | `DELETE /api/v1/releases/{id}` | `id` |  | TenantAdmin |
+| `refresh_release` | `POST /api/v1/releases/{id}/refresh` | `id` |  | TenantAdmin |
+| `list_release_pull_requests` | `POST /api/v1/releases/{id}/github/pull-requests/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_deployment` | `GET /api/v1/deployments/{id}` | `id` |  | Authenticated |
+| `create_deployment` | `POST /api/v1/deployments` |  | `DeploymentUpsertRequest` | TenantAdmin |
+| `update_deployment` | `PUT /api/v1/deployments/{id}` | `id` | `DeploymentUpsertRequest` | TenantAdmin |
+| `delete_deployment` | `DELETE /api/v1/deployments/{id}` | `id` |  | TenantAdmin |
+| `approve_deployment` | `POST /api/v1/deployments/{id}/approve` | `id` | `DeploymentApprovalBody` | TenantAdmin |
+| `deny_deployment` | `POST /api/v1/deployments/{id}/deny` | `id` | `DeploymentApprovalBody` | TenantAdmin |
+| `verify_deployment` | `POST /api/v1/deployments/{id}/verify` | `id` |  | TenantAdmin |
+| `rollback_deployment` | `POST /api/v1/deployments/{id}/rollback` | `id` |  | TenantAdmin |
+| `list_environments` | `POST /api/v1/environments/enumerate` |  | `DeploymentEnvironmentQuery` | Authenticated |
+| `get_environment` | `GET /api/v1/environments/{id}` | `id` |  | Authenticated |
+| `create_environment` | `POST /api/v1/environments` |  | `DeploymentEnvironmentUpsertRequest` | TenantAdmin |
+| `update_environment` | `PUT /api/v1/environments/{id}` | `id` | `DeploymentEnvironmentUpsertRequest` | TenantAdmin |
+| `delete_environment` | `DELETE /api/v1/environments/{id}` | `id` |  | TenantAdmin |
+
+### Incidents and runbooks
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_incident` | `GET /api/v1/incidents/{id}` | `id` |  | Authenticated |
+| `create_incident` | `POST /api/v1/incidents` |  | `IncidentUpsertRequest` | TenantAdmin |
+| `update_incident` | `PUT /api/v1/incidents/{id}` | `id` | `IncidentUpsertRequest` | TenantAdmin |
+| `delete_incident` | `DELETE /api/v1/incidents/{id}` | `id` |  | TenantAdmin |
+| `get_runbook` | `GET /api/v1/runbooks/{id}` | `id` |  | Authenticated |
+| `create_runbook` | `POST /api/v1/runbooks` |  | `RunbookUpsertRequest` | TenantAdmin |
+| `update_runbook` | `PUT /api/v1/runbooks/{id}` | `id` | `RunbookUpsertRequest` | TenantAdmin |
+| `delete_runbook` | `DELETE /api/v1/runbooks/{id}` | `id` |  | TenantAdmin |
+| `start_runbook_execution` | `POST /api/v1/runbooks/{id}/executions` | `id` | `RunbookExecutionStartRequest` | TenantAdmin |
+| `get_runbook_execution` | `GET /api/v1/runbook-executions/{id}` | `id` |  | Authenticated |
+| `update_runbook_execution` | `PUT /api/v1/runbook-executions/{id}` | `id` | `RunbookExecutionUpdateRequest` | TenantAdmin |
+| `delete_runbook_execution` | `DELETE /api/v1/runbook-executions/{id}` | `id` |  | TenantAdmin |
+
+### Jobs and fleet actions
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_job` | `GET /api/v1/jobs/{id}` | `id` |  | Authenticated |
+| `cancel_job` | `POST /api/v1/jobs/{id}/cancel` | `id` |  | Authenticated |
+| `get_fleet_action` | `GET /api/v1/fleet-actions/{id}` | `id` |  | Authenticated |
+| `create_fleet_action` | `POST /api/v1/fleet-actions` |  | `FleetActionUpsertRequest` | TenantAdmin |
+| `update_fleet_action` | `PUT /api/v1/fleet-actions/{id}` | `id` | `FleetActionUpsertRequest` | TenantAdmin |
+| `delete_fleet_action` | `DELETE /api/v1/fleet-actions/{id}` | `id` |  | TenantAdmin |
+| `run_fleet_action` | `POST /api/v1/fleet-actions/run` |  | `FleetActionRunRequest` | TenantAdmin |
+| `run_saved_fleet_action` | `POST /api/v1/fleet-actions/{id}/run` | `id` | `FleetActionRunRequest` | TenantAdmin |
+| `fleet_action_run_status` | `GET /api/v1/fleet-action-runs/{id}` | `id` |  | Authenticated |
+| `cancel_fleet_action_run` | `POST /api/v1/fleet-action-runs/{id}/cancel` | `id` |  | TenantAdmin |
+| `get_fleet_action_run_target` | `GET /api/v1/fleet-action-runs/{id}/targets/{targetId}` | `id`, `path.targetId` |  | Authenticated |
+
+### Harbors
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_harbor` | `GET /api/v1/harbors/{id}` | `id` |  | Authenticated |
+| `create_harbor` | `POST /api/v1/harbors` |  | `Harbor` | Authenticated |
+| `update_harbor` | `PUT /api/v1/harbors/{id}` | `id` | `Harbor` | Authenticated |
+| `delete_harbor` | `DELETE /api/v1/harbors/{id}` | `id` |  | Authenticated |
+| `enable_harbor` | `POST /api/v1/harbors/{id}/enable` | `id` |  | Authenticated |
+| `disable_harbor` | `POST /api/v1/harbors/{id}/disable` | `id` |  | Authenticated |
+| `probe_harbor` | `POST /api/v1/harbors/{id}/probe` | `id` | `HarborProbeRequest` | TenantAdmin |
+| `get_harbor_metrics` | `GET /api/v1/harbors/{id}/metrics` | `id` |  | Authenticated |
+| `list_harbor_jobs` | `POST /api/v1/harbors/{id}/jobs/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `stop_harbor_job` | `POST /api/v1/harbors/{id}/jobs/{jobId}/stop` | `id`, `path.jobId` |  | TenantAdmin |
+
+### Models
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_model_endpoint` | `GET /api/v1/model-endpoints/{id}` | `id` |  | Authenticated |
+| `create_model_endpoint` | `POST /api/v1/model-endpoints` |  | `ModelEndpoint` | Authenticated |
+| `update_model_endpoint` | `PUT /api/v1/model-endpoints/{id}` | `id` | `ModelEndpoint` | Authenticated |
+| `delete_model_endpoint` | `DELETE /api/v1/model-endpoints/{id}` | `id` |  | Authenticated |
+| `duplicate_model_endpoint` | `POST /api/v1/model-endpoints/{id}/duplicate` | `id` | `ModelEndpoint` | Authenticated |
+| `validate_model_endpoint` | `POST /api/v1/model-endpoints/{id}/validate` | `id` |  | Authenticated |
+| `evaluate_model_endpoint` | `POST /api/v1/model-endpoints/{id}/evaluate` | `id` | `EvaluateCaptainRequest` | Authenticated |
+| `get_model_endpoint_first_response` | `GET /api/v1/model-endpoints/{id}/first-response` | `id` |  | Authenticated |
+| `health_check_model_endpoints` | `POST /api/v1/model-endpoints/health-check` |  |  | Authenticated |
+| `list_model_probe_runs` | `POST /api/v1/model-probe-runs/enumerate` |  | `ModelProbeRunQuery` | Authenticated |
+| `get_model_probe_run` | `GET /api/v1/model-probe-runs/{id}` | `id` |  | Authenticated |
+| `cancel_model_probe_run` | `POST /api/v1/model-probe-runs/{id}/cancel` | `id` |  | TenantAdmin |
+| `list_model_profiles` | `POST /api/v1/model-profiles/enumerate` |  | `ModelProfileQuery` | Authenticated |
+| `get_model_profile` | `GET /api/v1/model-profiles/{id}` | `id` |  | Authenticated |
+| `update_model_profile` | `PUT /api/v1/model-profiles/{id}` | `id` | `ModelProfileUpdateRequest` | TenantAdmin |
+| `set_model_profile_revision_compatibility` | `PUT /api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with` | `id`, `path.revisionId` | `ModelProfileCompatibilityRequest` | TenantAdmin |
+| `get_model_scorecard` | `GET /api/v1/model-profiles/{id}/scorecard` | `id` |  | Authenticated |
+| `list_model_alerts` | `POST /api/v1/model-alerts/enumerate` |  | `ModelAlertQuery` | Authenticated |
+| `get_model_alert` | `GET /api/v1/model-alerts/{id}` | `id` |  | Authenticated |
+| `evaluate_model_alerts` | `POST /api/v1/model-alerts/evaluate` |  |  | Authenticated |
+| `apply_model_alert_action` | `POST /api/v1/model-alerts/{id}/apply` | `id` | `ModelAlertApplyRequest` | Authenticated |
+| `ignore_model_alert` | `POST /api/v1/model-alerts/{id}/ignore` | `id` | `ModelAlertIgnoreRequest` | Authenticated |
+| `get_model_alert_thresholds` | `GET /api/v1/model-alerts/thresholds` |  |  | Authenticated |
+| `update_model_alert_thresholds` | `PUT /api/v1/model-alerts/thresholds` |  | `ModelAlertThresholds` | Authenticated |
+
+### Batteries and reliability
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_battery_packs` | `POST /api/v1/battery/packs/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_battery_pack` | `GET /api/v1/battery/packs/{packId}` | `id` |  | Authenticated |
+| `create_battery_pack` | `POST /api/v1/battery/packs` |  | `BatteryPackEditRequest` | AdminOnly |
+| `delete_battery_pack` | `DELETE /api/v1/battery/packs/{packId}` | `id` |  | AdminOnly |
+| `update_battery_pack_manifest` | `PUT /api/v1/battery/packs/{packId}/manifest` | `id` | `BatteryPackEditRequest` | AdminOnly |
+| `validate_battery_pack` | `POST /api/v1/battery/packs/{packId}/validate` | `id` |  | Authenticated |
+| `read_battery_pack_file` | `GET /api/v1/battery/packs/{packId}/files` | `id` |  | Authenticated |
+| `write_battery_pack_file` | `PUT /api/v1/battery/packs/{packId}/files` | `id` | `BatteryPackTextFile` | AdminOnly |
+| `delete_battery_pack_file` | `DELETE /api/v1/battery/packs/{packId}/files` | `id` |  | AdminOnly |
+| `list_battery_runs` | `POST /api/v1/battery/runs/enumerate` |  | `BatteryRunQuery` | Authenticated |
+| `get_battery_run` | `GET /api/v1/battery/runs/{id}` | `id` |  | Authenticated |
+| `run_battery` | `POST /api/v1/battery/runs` |  | `BatteryRunRequest` | TenantAdmin |
+| `cancel_battery_run` | `POST /api/v1/battery/runs/{id}/cancel` | `id` | `BatteryRunCancelRequest` | TenantAdmin |
+| `list_battery_results` | `POST /api/v1/battery/runs/{id}/results/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_reliability_summary` | `GET /api/v1/reliability/summary` |  |  | Authenticated |
+| `list_gate_reports` | `POST /api/v1/reliability/gate-reports/enumerate` |  | `GateReportQuery` | TenantAdmin |
+| `get_gate_report` | `GET /api/v1/reliability/gate-reports/{id}` | `id` |  | TenantAdmin |
+| `create_gate_report` | `POST /api/v1/reliability/gate-reports` |  | `GateReport` | AdminOnly |
+
+### Usage
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `usage_status` | `POST /api/v1/usage/latest/enumerate` |  | `UsageQuery` | Authenticated |
+| `list_usage_snapshots` | `POST /api/v1/usage/snapshots/enumerate` |  | `UsageQuery` | Authenticated |
+| `list_usage_missions` | `POST /api/v1/usage/missions/enumerate` |  | `UsageQuery` | Authenticated |
+| `get_usage_series` | `GET /api/v1/usage/series` |  |  | Authenticated |
+| `get_usage_pricing_status` | `GET /api/v1/usage/pricing` |  |  | Authenticated |
+| `refresh_usage_pricing` | `POST /api/v1/usage/pricing/refresh` |  |  | AdminOnly |
+| `token_usage_summary` | `GET /api/v1/token-usage/summary` |  |  | Authenticated |
+| `list_token_usage` | `POST /api/v1/token-usage/enumerate` |  | `TokenUsageQuery` | Authenticated |
+| `delete_token_usage_by_filter` | `POST /api/v1/token-usage/delete/by-filter` |  | `TokenUsageQuery` | Authenticated |
+| `generate_synthetic_token_usage` | `POST /api/v1/token-usage/synthetic` |  | `TokenUsageSyntheticRequest` | AdminOnly |
+
+### Request history
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_request_history` | `POST /api/v1/request-history/enumerate` |  | `RequestHistoryQuery` | Authenticated |
+| `get_request_history` | `GET /api/v1/request-history/{id}` | `id` |  | Authenticated |
+| `get_request_history_summary` | `GET /api/v1/request-history/summary` |  |  | Authenticated |
+| `delete_request_history` | `DELETE /api/v1/request-history/{id}` | `id` |  | TenantAdmin |
+| `delete_request_histories` | `POST /api/v1/request-history/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+| `delete_request_history_by_filter` | `POST /api/v1/request-history/delete/by-filter` |  | `RequestHistoryQuery` | TenantAdmin |
+
+### Push devices
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_push_devices` | `POST /api/v1/push/devices/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `register_push_device` | `POST /api/v1/push/devices` |  | `PushDeviceRegisterRequest` | Authenticated |
+| `update_push_device` | `PUT /api/v1/push/devices/{id}` | `id` | `PushDeviceUpdateRequest` | Authenticated |
+| `delete_push_device` | `DELETE /api/v1/push/devices/{id}` | `id` |  | Authenticated |
+| `test_push_device` | `POST /api/v1/push/devices/{id}/test` | `id` |  | Authenticated |
+
+### Black box
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `blackbox.get` | `GET /api/v1/blackbox/{id}`; `GET /api/v1/missions/{id}/blackbox` for an id that starts with `msn_`; `GET /api/v1/voyages/{id}/blackbox` for an id that starts with `vyg_` | `id` or `data.entryId` or `data.missionId` or `data.voyageId` |  | Authenticated |
+| `blackbox.brief` | `GET /api/v1/blackbox/{id}/brief`; `GET /api/v1/missions/{id}/blackbox/brief` for an id that starts with `msn_`; `GET /api/v1/voyages/{id}/blackbox/brief` for an id that starts with `vyg_` | `id` or `data.entryId` or `data.missionId` or `data.voyageId` |  | Authenticated |
+| `blackbox.list` | `POST /api/v1/blackbox/enumerate` |  | `BlackBoxEnumerateRequest` | Authenticated |
+| `list_mission_blackbox_entries` | `POST /api/v1/missions/{id}/blackbox/entries/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_voyage_blackbox_cascade` | `GET /api/v1/voyages/{id}/blackbox/cascade` | `id` |  | Authenticated |
+| `search_blackbox` | `POST /api/v1/blackbox/search` |  | `BlackBoxSearchRequest` | Authenticated |
+| `get_blackbox_bundle` | `POST /api/v1/blackbox/bundle` |  | `BlackBoxBundleRequest` | Authenticated |
+| `read_blackbox_section` | `GET /api/v1/blackbox/{id}/sections/{section}` | `id`, `path.section` |  | Authenticated |
+| `get_blackbox_timeline` | `POST /api/v1/blackbox/{id}/timeline/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `list_blackbox_objects` | `POST /api/v1/blackbox/{id}/objects/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `list_blackbox_notes` | `POST /api/v1/blackbox/{id}/notes/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `annotate_blackbox` | `POST /api/v1/blackbox/{id}/notes` | `id` | `BlackBoxNoteAddRequest` | Authenticated |
+| `list_blackbox_nearby_successes` | `POST /api/v1/blackbox/{id}/nearby-successes/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `diff_blackbox_entries` | `GET /api/v1/blackbox/{id}/diff/{otherId}` | `id`, `path.otherId` |  | Authenticated |
+| `reanalyze_blackbox` | `POST /api/v1/blackbox/{id}/reanalyze` | `id` |  | TenantAdmin |
+| `run_blackbox_recovery` | `POST /api/v1/blackbox/{id}/recovery/{pathId}` | `id`, `path.pathId` | `BlackBoxRecoveryRunRequest` | Authenticated |
+| `apply_blackbox_recommendation` | `POST /api/v1/blackbox/{id}/recommendations/{recommendationId}/apply` | `id`, `path.recommendationId` | `BlackBoxRecommendationApplyRequest` | Authenticated |
+| `resolve_blackbox` | `POST /api/v1/blackbox/{id}/resolve` | `id` | `BlackBoxResolveRequest` | Authenticated |
+| `pin_blackbox` | `POST /api/v1/blackbox/{id}/pin` | `id` |  | Authenticated |
+| `unpin_blackbox` | `POST /api/v1/blackbox/{id}/unpin` | `id` |  | Authenticated |
+| `delete_blackbox_entry` | `DELETE /api/v1/blackbox/{id}` | `id` |  | TenantAdmin |
+| `delete_blackbox_entries` | `POST /api/v1/blackbox/delete` |  | `BlackBoxDeleteManyRequest` | TenantAdmin |
+| `purge_blackbox` | `POST /api/v1/blackbox/purge` |  | `BlackBoxPurgeRequest` | AdminOnly |
+| `run_blackbox_gc` | `POST /api/v1/blackbox/gc` |  | `BlackBoxGcRunRequest` | AdminOnly |
+| `backfill_blackbox` | `POST /api/v1/blackbox/backfill` |  | `BlackBoxBackfillRequest` | AdminOnly |
+| `export_blackbox_fixture` | `POST /api/v1/blackbox/{id}/export-fixture` | `id` | `BlackBoxFixtureExportRequest` | AdminOnly |
+| `get_blackbox_retention` | `GET /api/v1/blackbox/retention` |  |  | TenantAdmin |
+| `get_blackbox_storage` | `GET /api/v1/blackbox/storage` |  |  | AdminOnly |
+| `migrate_blackbox_storage` | `POST /api/v1/blackbox/storage/migrate` |  | `BlackBoxStorageMigrationRequest` | AdminOnly |
+| `get_blackbox_storage_migration` | `GET /api/v1/blackbox/storage/migrations/{id}` | `id` |  | AdminOnly |
+| `get_blackbox_recovery_stats` | `POST /api/v1/blackbox/recovery-stats/enumerate` |  | `BlackBoxRecoveryStatsRequest` | Authenticated |
+| `list_blackbox_fingerprints` | `POST /api/v1/blackbox/fingerprints/enumerate` |  | `BlackBoxFingerprintEnumerateRequest` | Authenticated |
+| `get_blackbox_fingerprint_trend` | `GET /api/v1/blackbox/fingerprints/{fingerprint}/trend` | `id` |  | Authenticated |
+| `list_blackbox_hotspots` | `POST /api/v1/blackbox/hotspots/enumerate` |  | `BlackBoxHotspotEnumerateRequest` | Authenticated |
+| `list_blackbox_resilience_gaps` | `POST /api/v1/blackbox/resilience-gaps/enumerate` |  | `BlackBoxResilienceGapRequest` | Authenticated |
+
+### Entity types of enumerate
+
+| entityType | Also accepted | Route | Fields |
 |---|---|---|---|
-| `action` | string | Yes | `"enumerate"` |
-| `entityType` | string | Yes | Entity type to enumerate (see table below) |
-| `query` | object | No | [EnumerationQuery](#enumerationquery) for pagination/filtering |
+| `fleets` | `fleet` | `POST /api/v1/fleets/enumerate` |  |
+| `vessels` | `vessel` | `POST /api/v1/vessels/enumerate` |  |
+| `captains` | `captain` | `POST /api/v1/captains/enumerate` |  |
+| `missions` | `mission` | `POST /api/v1/missions/enumerate` |  |
+| `voyages` | `voyage` | `POST /api/v1/voyages/enumerate` |  |
+| `docks` | `dock` | `POST /api/v1/docks/enumerate` |  |
+| `signals` | `signal` | `POST /api/v1/signals/enumerate` |  |
+| `events` | `event` | `POST /api/v1/events/enumerate` |  |
+| `merge_queue` | `mergequeue`, `merge_entries` | `POST /api/v1/merge-queue/enumerate` |  |
+| `objectives` | `objective`, `backlog`, `backlog_item`, `backlog_items` | `POST /api/v1/objectives/enumerate` |  |
+| `jobs` | `job` | `POST /api/v1/jobs/enumerate` |  |
+| `inbox` |  | `POST /api/v1/inbox/enumerate` |  |
+| `model_endpoints` | `model_endpoint`, `endpoints` | `POST /api/v1/model-endpoints/enumerate` |  |
+| `cli_permission_rules` |  | `POST /api/v1/cli-permissions/rules/enumerate` |  |
+| `cli_permission_requests` |  | `POST /api/v1/cli-permissions/requests/enumerate` |  |
+| `harbors` | `harbor` | `POST /api/v1/harbors/enumerate` |  |
+| `vessel_health` | `health` | `POST /api/v1/vessel-health/enumerate` |  |
+| `runtime_logins` | `runtime_login`, `logins` | `POST /api/v1/runtime-logins/enumerate` |  |
+| `releases` | `release` | `POST /api/v1/releases/enumerate` |  |
+| `deployments` | `deployment` | `POST /api/v1/deployments/enumerate` |  |
+| `incidents` | `incident` | `POST /api/v1/incidents/enumerate` |  |
+| `runbooks` | `runbook` | `POST /api/v1/runbooks/enumerate` |  |
+| `runbook_executions` | `runbook_execution`, `runbookexecution` | `POST /api/v1/runbook-executions/enumerate` |  |
+| `memories` | `memory` | `POST /api/v1/memories/enumerate` |  |
+| `employees` | `employee` | `POST /api/v1/employees/enumerate` |  |
+| `employee_revisions` | `employee_revision` | `POST /api/v1/employees/{id}/revisions/enumerate` | `id` |
+| `prompt_templates` | `prompt_template`, `templates`, `template` | `POST /api/v1/prompt-templates/enumerate` |  |
+| `pipelines` | `pipeline` | `POST /api/v1/pipelines/enumerate` |  |
+| `playbooks` | `playbook` | `POST /api/v1/playbooks/enumerate` |  |
+| `workflow_profiles` | `workflow_profile`, `workflowprofiles` | `POST /api/v1/workflow-profiles/enumerate` |  |
+| `project_profiles` | `project_profile`, `projectprofiles` | `POST /api/v1/project-profiles/enumerate` |  |
+| `skills` | `skill` | `POST /api/v1/skills/enumerate` |  |
+| `check_runs` | `check_run`, `checkruns` | `POST /api/v1/check-runs/enumerate` |  |
+| `vessel_import_batch` | `vessel_import_batches`, `import_batches` | `POST /api/v1/vessels/import/batches/enumerate` |  |
+| `fleet_action` | `fleet_actions` | `POST /api/v1/fleet-actions/enumerate` |  |
+| `fleet_action_run` | `fleet_action_runs` | `POST /api/v1/fleet-action-runs/enumerate` |  |
+| `fleet_action_run_target` | `fleet_action_run_targets` | `POST /api/v1/fleet-action-runs/{id}/targets/enumerate` | `id` |
+| `captain_selection_decision` | `captain_selection_decisions` | `POST /api/v1/missions/{id}/captain-selection/history/enumerate` | `id` |
+| `captain_selection_candidate` | `captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` |
+| `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 
-**Supported entity types:**
+### Routes with no command
 
-| `entityType` value | Supported filters |
+| Route | Why |
 |---|---|
-| `fleets` | `createdAfter`, `createdBefore` |
-| `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
-| `captains` | `status` ([CaptainStateEnum](#captainstateenum)), `createdAfter`, `createdBefore` |
-| `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
-| `voyages` | `status` ([VoyageStatusEnum](#voyagestatusenum)), `createdAfter`, `createdBefore` |
-| `docks` | `vesselId`, `createdAfter`, `createdBefore` |
-| `signals` | `signalType`, `captainId`, `toCaptainId`, `unreadOnly`, `createdAfter`, `createdBefore` |
-| `events` | `eventType`, `captainId`, `missionId`, `vesselId`, `voyageId`, `createdAfter`, `createdBefore` |
-| `merge_queue` | Paging only (`pageNumber`, `pageSize`); filters are ignored |
+| `POST /api/v1/authenticate` | Sign-in: a password stays off the socket, and a socket needs a credential to open |
+| `POST /api/v1/onboarding` | Sign-in: it creates the first credential of a person and takes a password |
+| `POST /api/v1/tenants/lookup` | Sign-in: it is asked before there is a credential |
+| `PUT /api/v1/account/password` | Sign-in: a password stays off the socket |
+| `POST /api/v1/users/verify-password` | Sign-in: a password stays off the socket |
+| `GET /api/v1/backup` | Download: it returns an archive. The command backup writes one on the Admiral's host |
+| `POST /api/v1/restore` | Upload: it takes an archive. The command restore reads one on the Admiral's host |
+| `GET /api/v1/blackbox/{id}/download` | Download: it returns an archive |
+| `GET /api/v1/blackbox/{id}/objects/{name}` | Download: it returns the bytes of a stored object |
+| `GET /api/v1/tenants/{id}/exports/{exportId}/download` | Download: it returns an archive |
+| `GET /api/v1/status/health` | Health probe, for a caller with no credential |
+| `GET /openapi.json` | The OpenAPI document |
+| `GET /swagger` | The viewer of the OpenAPI document |
 
-Singular forms (e.g., `"fleet"`, `"mission"`) are also accepted, as are `merge-queue` and `mergequeue`. Entity type
-names are case-insensitive.
-
-**Response:**
-
-```json
-{
-  "type": "command.result",
-  "action": "enumerate",
-  "data": {
-    "objects": [ ... ],
-    "totalRecords": 42,
-    "pageSize": 25,
-    "pageNumber": 2,
-    "totalPages": 2,
-    "success": true,
-    "totalMs": 1.23
-  }
-}
-```
-
-**Error (unknown entity type):**
-
-```json
-{
-  "type": "command.error",
-  "action": "enumerate",
-  "error": "Unknown entity type: bananas. Valid types: fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue",
-  "code": "InvalidArgument"
-}
-```
+<!-- END GENERATED: commands -->
 
 ---
 
 ## Pagination
 
-All `list_*` actions and the `enumerate` action support an optional `query` object (field names case-insensitive) for pagination and filtering via [EnumerationQuery](#enumerationquery).
+All `list_*` actions and the `enumerate` action support an optional `query` object (field names case-insensitive) for pagination and filtering. The fields below are common to most; the route of the command lists its own in [REST_API.md](REST_API.md).
 
 ### EnumerationQuery
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `pageNumber` | int | 1 | Page number (1-based) |
-| `pageSize` | int | 10 | Results per page (min 1, max 1000; out-of-range values are clamped) |
+| `maxResults` | int | 10 | Most results in the page (min 1, max 1000; out-of-range values are clamped) |
+| `skip` | int | 0 | Records to pass over from the start. Not with `continuationToken` |
+| `continuationToken` | string | null | `continuationToken` of the last reply, to read the next page with the same filter and order |
 | `order` | string | `"CreatedDescending"` | Sort order: `"CreatedAscending"` or `"CreatedDescending"` |
 | `createdAfter` | string | null | Filter: only records created after this ISO 8601 datetime |
 | `createdBefore` | string | null | Filter: only records created before this ISO 8601 datetime |
@@ -3526,9 +2241,9 @@ All `list_*` actions return a paginated response:
   "action": "list_missions",
   "data": {
     "success": true,
-    "pageNumber": 1,
-    "pageSize": 100,
-    "totalPages": 3,
+    "maxResults": 100,
+    "skip": 0,
+    "continuationToken": "eyJ2IjoxLCJsIjoi...",
     "totalRecords": 245,
     "objects": [ "..." ],
     "totalMs": 2.45
@@ -3539,9 +2254,9 @@ All `list_*` actions return a paginated response:
 | Field | Type | Description |
 |---|---|---|
 | `success` | bool | Whether the query succeeded |
-| `pageNumber` | int | Current page number |
-| `pageSize` | int | Results per page |
-| `totalPages` | int | Total number of pages |
+| `maxResults` | int | Most results in a page, as used |
+| `skip` | int | Records passed over, or null when a token was followed |
+| `continuationToken` | string | Reads the next page, or null on the last one |
 | `totalRecords` | int | Total matching records |
 | `objects` | array | Array of result objects |
 | `totalMs` | float | Query execution time in milliseconds |
@@ -3565,7 +2280,7 @@ transition out of `Complete`, `Failed`, or `Cancelled`, is rejected.
 | `Review` | `Complete`, `InProgress`, `Failed` |
 | `LandingFailed` | `WorkProduced`, `Complete`, `Failed`, `Cancelled` |
 
-An invalid transition returns `command.error` with `code` `Conflict`; an unknown status name returns `InvalidArgument`.
+An invalid transition or an unknown status name returns `command.error` with `code` `BadRequest`, as the route does.
 
 ---
 
@@ -3573,51 +2288,52 @@ An invalid transition returns `command.error` with `code` `Conflict`; an unknown
 
 ### Command Errors
 
-When a command fails, the server returns a `command.error` message. `code` is the machine-readable reason; branch on
-it, never on the English `error` text (which is not stable).
+When a command fails, the server returns a `command.error` message. `code` is the category, the same words REST uses in
+`Error`; `data.code` names the refusal where there is one, as in REST's `Data.Code`. Branch on these, never on the English
+`error` text (which is not stable).
 
 ```json
 {
   "type": "command.error",
-  "action": "get_fleet",
-  "error": "Fleet not found",
-  "code": "NotFound"
-}
-```
-
-If a command throws (for example a `data` object that cannot be deserialized into the target model), `action` is null
-and `code` comes from the exception type: `NotFound` for a missing key, `InvalidArgument` for an invalid argument or a
-`data` object that cannot be deserialized, `Forbidden`, `Unavailable` for an unsupported operation (such as backup on a
-non-SQLite database), `Conflict` for an invalid operation, and `InternalError` otherwise:
-
-```json
-{
-  "type": "command.error",
-  "action": null,
-  "error": "Built-in backup and restore support SQLite only. Back up Postgresql with its own tools (pg_dump); see docs/UPGRADING.md.",
-  "code": "Unavailable"
+  "action": "create_fleet",
+  "requestId": "r-18",
+  "statusCode": 409,
+  "error": "A fleet named 'core' already exists.",
+  "code": "Conflict",
+  "data": { "code": "DuplicateEntity", "entityType": "fleet", "field": "name" }
 }
 ```
 
 | Field | Type | Description |
 |---|---|---|
 | `type` | string | Always `"command.error"` |
-| `action` | string \| null | The command action that failed, or null when it could not be read |
+| `action` | string \| null | The command that failed, or null when it could not be read |
+| `requestId` | string | The command's request id, when it had one |
+| `statusCode` | int | HTTP status of the route; absent when no route was called |
 | `error` | string | Human-readable message (not stable; do not parse) |
-| `code` | string | One of the codes below (added in 1.0; absent from older servers) |
+| `code` | string | One of the codes below |
+| `data` | object | The route's `Data`; for a removed action `code`, `kind`, `name`, `replacement`, `removedIn` and `link` |
 
 | `code` | Meaning |
 |---|---|
-| `UnknownAction` | The `action` is not a command the handler accepts |
-| `NotFound` | The entity the command names does not exist |
-| `InvalidArgument` | A required field is missing or a value is invalid |
-| `Conflict` | The entity's current state does not allow the command (for example an invalid status transition) |
-| `Forbidden` | The caller may not run the command (WebSocket commands require a global administrator) |
-| `Unavailable` | A service or data the command needs is not available on this server (for example no saved diff) |
+| `UnknownAction` | There is no such command |
+| `Removed` | The command or its route left in a major release; `data.replacement` names what to use instead |
+| `InvalidArgument` | The message does not fill the route: a path value is missing, or a field has the wrong type. No route was called |
+| `BadRequest` | The route refused a value |
+| `NotAuthorized` | The socket's credential is no longer valid |
+| `Forbidden` | The caller may not do this |
+| `NotFound` | The entity does not exist, or the caller cannot see it |
+| `Conflict` | The entity's state does not allow the act, or a unique value is taken |
+| `UnprocessableEntity` | The request is well formed and cannot be carried out |
+| `SlowDown` | Too many requests |
+| `RequestTimeout`, `GatewayTimeout` | It took too long |
+| `NotImplemented`, `ServiceUnavailable` | The operation, or a service it needs, is not available here |
+| `Unavailable` | The command channel cannot run the command, for example `backup` on PostgreSQL |
 | `InternalError` | The command failed unexpectedly |
 
 New codes may be added in minor releases; treat an unrecognized code like `InternalError`. The .NET client reads this
-reply with `Armada.Client.Socket.CommandErrorMessage.From(message)` (`ErrorCode` is the typed value).
+reply with `Armada.Client.Socket.CommandErrorMessage.From(message)` (`ErrorCode` is the typed value), and
+`ArmadaSocket.CommandAsync` raises it as an `ArmadaApiException`.
 
 ### Unknown Actions
 
@@ -3723,8 +2439,6 @@ recognize.
 | `createdUtc` | string | ISO 8601 creation timestamp |
 | `completedUtc` | string \| null | ISO 8601 completion timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
-| `autoPush` | bool \| null | Legacy; ignored since 1.0.1 (use `landingMode`) |
-| `autoCreatePullRequests` | bool \| null | Legacy; ignored since 1.0.1 (use `landingMode` `PullRequest`) |
 | `autoMergePullRequests` | bool \| null | Override the global auto-merge setting for pull requests opened by the `PullRequest` landing mode |
 | `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) -- per-voyage landing policy override |
 | `sourcePlanningSessionId` | string \| null | Planning session that dispatched the voyage |
@@ -3768,7 +2482,7 @@ recognize.
 | `prUrl` | string \| null | Pull request URL |
 | `commitHash` | string \| null | Git commit hash (HEAD) captured at mission completion |
 | `diffSnapshot` | string \| null | Saved git diff snapshot captured at mission completion |
-| `persona` | string \| null | Persona for this mission (for example `Worker`, `Architect`, `Judge`) |
+| `employee` | string \| null | Employee for this mission (for example `Worker`, `Architect`, `Judge`) |
 | `failureReason` | string \| null | Human-readable failure detail (not stable; do not parse) |
 | `requiresReview` | bool | Whether the mission stops at a review gate |
 | `failureKind` | string \| null | Structured failure classification (`MissionFailureKindEnum`: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`). Branch on this, not on `failureReason` |
@@ -3964,8 +2678,8 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 ## Client Examples
 
 Every example authenticates with a token (see [Authentication](#authentication)); `ARMADA_TOKEN` stands for a bearer
-credential token, a session token from `POST /api/v1/authenticate`, or the API key. The commands shown require a global
-administrator; a tenant user's socket still receives its tenant's events.
+credential token, a session token from `POST /api/v1/authenticate`, or the API key. A command may do what its caller
+may do over REST.
 
 ### JavaScript
 
@@ -4006,7 +2720,7 @@ function sendCommands() {
   ws.send(JSON.stringify({
     Route: "command",
     action: "list_fleets",
-    query: { pageNumber: 1, pageSize: 25 }
+    query: { maxResults: 25 }
   }));
 
   // Get a specific fleet
@@ -4064,6 +2778,21 @@ function sendCommands() {
 
 ### C# / .NET
 
+With the `Armada.Client` package:
+
+```csharp
+ArmadaSocket socket = new ArmadaSocket(new ArmadaSocketOptions("http://localhost:7890", () => token));
+socket.ContractMismatch += (sender, mismatch) => Console.Error.WriteLine(mismatch.Message);
+socket.Start();
+
+// Once socket.IsConnected (ConnectionChanged tells when):
+Mission? mission = await socket.CommandAsync<Mission>("get_mission", new ArmadaSocketCommand("msn_abc123"));
+EnumerationResult<Fleet>? fleets = await socket.CommandAsync<EnumerationResult<Fleet>>(
+    "list_fleets", new ArmadaSocketCommand { Query = new { MaxResults = 25 } });
+```
+
+Without it:
+
 ```csharp
 using System.Net.WebSockets;
 using System.Text;
@@ -4086,8 +2815,7 @@ string listMissions = JsonSerializer.Serialize(new
     action = "list_missions",
     query = new
     {
-        pageNumber = 1,
-        pageSize = 50,
+        maxResults = 50,
         voyageId = "vyg_abc123def456ghi789jk",
         status = "InProgress"
     }
@@ -4171,7 +2899,7 @@ async def main():
         await ws.send(json.dumps({
             "Route": "command",
             "action": "list_fleets",
-            "query": {"pageNumber": 1, "pageSize": 25}
+            "query": {"maxResults": 25}
         }))
 
         # Get a specific voyage

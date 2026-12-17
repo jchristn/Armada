@@ -71,20 +71,14 @@ namespace Armada.Core.Harbor
         public string? Query { get; set; } = null;
 
         /// <summary>
-        /// Largest number of matches (Search).
+        /// Most matches (Search) or directory entries (List) in the result. A List lowers a larger value to 1000.
         /// </summary>
         public int MaxResults { get; set; } = 200;
 
         /// <summary>
-        /// Page number of a directory listing (List), 1-based. Null means 1.
+        /// Directory entries to pass over (List). Null means none.
         /// </summary>
-        public int? PageNumber { get; set; } = null;
-
-        /// <summary>
-        /// Page size of a directory listing (List), 1 to 1000. Null means 1000 (an Admiral that predates paged
-        /// listings); out-of-range values are normalized.
-        /// </summary>
-        public int? PageSize { get; set; } = null;
+        public int? Skip { get; set; } = null;
 
         /// <summary>
         /// Largest file returned by Read with a <see cref="Root"/>, in bytes; a larger file is reported with

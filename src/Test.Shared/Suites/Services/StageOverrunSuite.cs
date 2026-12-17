@@ -18,7 +18,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// R17-4.9: a stage over its time budget, driven through the health check. With an eligible alternative it reroutes
-    /// and keeps its branch; a strict pin escalates; with nothing eligible it is held Blocked for a person; WarnOnly
+    /// and keeps its branch; a strict pin tiers up; with nothing eligible it is held Blocked for a person; WarnOnly
     /// warns once and keeps running; Fail fails the stage; first-response timeouts on a rerouted stage spend the
     /// model-timeout allowance once; and with nothing set the stage behaves as in 1.6.0. Also the budget clock and the
     /// observed first-response summary.
@@ -44,7 +44,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("reroute_keeps_branch", "Over budget with an eligible alternative: the slow captain is stopped and excluded, and the stage requeues on its branch", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenEscalate).ConfigureAwait(false);
+                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenTierUp).ConfigureAwait(false);
                 Captain alternative = await AddIdleCaptainAsync(testDb.Driver, "alt", CaptainTierEnum.Standard).ConfigureAwait(false);
                 Mission before = (await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!;
 
@@ -85,7 +85,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("reroute_excludes_slow_captain_from_routing", "After a reroute the router never offers the stage to the captain it was taken from", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenEscalate).ConfigureAwait(false);
+                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenTierUp).ConfigureAwait(false);
                 await AddIdleCaptainAsync(testDb.Driver, "alt", CaptainTierEnum.Standard).ConfigureAwait(false);
                 await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
 
@@ -95,10 +95,10 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(String.Equals(again.AlternativeCaptainName, fixture.Captain.Name, StringComparison.Ordinal), "the excluded captain is never the alternative");
             }));
 
-            cases.Add(CaseAsync("strict_pin_never_moves", "A stage strictly pinned to the slow captain is not rerouted or escalated to another model; it is held for a person", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("strict_pin_never_moves", "A stage strictly pinned to the slow captain is not rerouted or tiered up to another model; it is held for a person", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenEscalate, pinStrict: true).ConfigureAwait(false);
+                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenTierUp, pinStrict: true).ConfigureAwait(false);
                 await AddIdleCaptainAsync(testDb.Driver, "premium", CaptainTierEnum.Premium).ConfigureAwait(false);
                 await AddIdleCaptainAsync(testDb.Driver, "standard", CaptainTierEnum.Standard).ConfigureAwait(false);
 
@@ -106,26 +106,26 @@ namespace Test.Shared.Suites.Services
 
                 Mission mission = (await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!;
                 AssertEqual(0, mission.StageReroutes, "a strict pin is never rerouted");
-                AssertEqual(0, mission.EscalationCount, "a strict pin keeps its model, as MissionEscalationService requires");
+                AssertEqual(0, mission.TierUpCount, "a strict pin keeps its model, as MissionTierUpService requires");
                 AssertEqual(MissionStatusEnum.Blocked, mission.Status, "the stage waits for a person to extend, re-pin or cancel");
                 AssertEqual(MissionFailureKindEnum.MaxRuntimeExceeded, mission.FailureKind);
                 AssertFalse(await HasEventAsync(testDb.Driver, mission.Id, "mission.stage_rerouted").ConfigureAwait(false));
             }));
 
-            cases.Add(CaseAsync("overrun_decision_table", "The overrun decision reroutes when it can, escalates when it cannot, and holds when neither is possible", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("overrun_decision_table", "The overrun decision reroutes when it can, tiers up when it cannot, and holds when neither is possible", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 StallTestFixture fixture = await StallTestFixture.CreateAsync(testDb.Driver, CreateSettings(), DateTime.UtcNow).ConfigureAwait(false);
                 DateTime now = DateTime.UtcNow;
                 Mission mission = new Mission("decide") { StageBudgetMinutes = 20, StageElapsedMs = (long)TimeSpan.FromMinutes(21).TotalMilliseconds };
                 StageTimeSettings reroute = StageTimeResolver.Resolve(new ArmadaSettings(), mission, null, null, null);
-                AssertEqual(StageOverrunActionEnum.RerouteThenEscalate, reroute.OverrunAction, "the server default");
+                AssertEqual(StageOverrunActionEnum.RerouteThenTierUp, reroute.OverrunAction, "the server default");
                 StageRerouteOptions free = new StageRerouteOptions { AlternativeEligible = true, AlternativeCaptainName = "alt" };
                 StageRerouteOptions none = new StageRerouteOptions();
                 StageRerouteOptions strict = new StageRerouteOptions { Strict = true, AlternativeEligible = true };
                 AssertEqual(WorkRecoveryActionEnum.Reroute, fixture.Admiral.WorkRecovery.DecideOverrun(mission, reroute, StageOverrunTriggerEnum.Budget, free, true, now).Action);
-                AssertEqual(WorkRecoveryActionEnum.Escalate, fixture.Admiral.WorkRecovery.DecideOverrun(mission, reroute, StageOverrunTriggerEnum.Budget, none, true, now).Action);
-                AssertEqual(WorkRecoveryActionEnum.Escalate, fixture.Admiral.WorkRecovery.DecideOverrun(mission, reroute, StageOverrunTriggerEnum.Budget, strict, true, now).Action, "strict skips the reroute");
+                AssertEqual(WorkRecoveryActionEnum.TierUp, fixture.Admiral.WorkRecovery.DecideOverrun(mission, reroute, StageOverrunTriggerEnum.Budget, none, true, now).Action);
+                AssertEqual(WorkRecoveryActionEnum.TierUp, fixture.Admiral.WorkRecovery.DecideOverrun(mission, reroute, StageOverrunTriggerEnum.Budget, strict, true, now).Action, "strict skips the reroute");
                 AssertEqual(WorkRecoveryActionEnum.HoldForPerson, fixture.Admiral.WorkRecovery.DecideOverrun(mission, reroute, StageOverrunTriggerEnum.Budget, none, false, now).Action);
                 StageOverrunVerdict verdict = fixture.Admiral.WorkRecovery.DecideOverrun(mission, reroute, StageOverrunTriggerEnum.Budget, none, false, now);
                 AssertEqual("over its 20 min budget (Stage) after 21 min", verdict.Reason);
@@ -143,7 +143,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("nothing_eligible_holds_blocked", "With no other captain and no higher tier the stage is held Blocked for a person", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenEscalate).ConfigureAwait(false);
+                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.RerouteThenTierUp).ConfigureAwait(false);
 
                 await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
 

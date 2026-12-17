@@ -73,6 +73,7 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(entryId)) throw new ArgumentNullException(nameof(entryId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(entryId, role);
             string where = " WHERE entry_id = @entry_id" + (role.HasValue ? " AND role = @role" : String.Empty);
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_files" + where,
                 "SELECT * FROM blackbox_files" + where + " ORDER BY path ASC, id ASC",
@@ -80,7 +81,7 @@ namespace Armada.Core.Database.BlackBox
                 {
                     _Sql.Add(cmd, "@entry_id", entryId);
                     if (role.HasValue) _Sql.Add(cmd, "@role", role.Value.ToString());
-                }, query.PageNumber, query.PageSize, FromReader, token);
+                }, query, FromReader, token);
         }
 
         /// <inheritdoc />
@@ -108,7 +109,7 @@ namespace Armada.Core.Database.BlackBox
                 "SELECT COUNT(*) FROM (SELECT f.vessel_id, f.directory" + from + " GROUP BY f.vessel_id, f.directory) t",
                 "SELECT f.vessel_id AS vessel_id, f.directory AS directory, COUNT(*) AS file_count, COUNT(DISTINCT f.entry_id) AS entry_count, MAX(f.created_utc) AS last_seen"
                 + from + " GROUP BY f.vessel_id, f.directory ORDER BY COUNT(*) DESC, f.vessel_id ASC, f.directory ASC",
-                bind, query.PageNumber, query.PageSize, r => new BlackBoxHotspot
+                bind, query, r => new BlackBoxHotspot
                 {
                     VesselId = BlackBoxSqlDialect.ReadString(r["vessel_id"]),
                     Directory = BlackBoxSqlDialect.ReadString(r["directory"]) ?? String.Empty,

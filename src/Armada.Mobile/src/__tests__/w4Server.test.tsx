@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import { REDACTED_SECRET } from '@dashboard/lib/serverSettings';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ServerRoute from '../app/(app)/(more)/server';
@@ -8,20 +8,20 @@ import { diagnosticsSummary } from '../screens/system/DiagnosticsTab';
 import { intOr, mergePush, pushPayload, remoteControlPayload, secretDraft, secretToSend } from '../screens/system/settingsModel';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 jest.mock('../platform/files', () => ({ ensureNativePlatform: jest.fn(), pickBackupFile: jest.fn(), reauthenticateForExport: jest.fn(async () => true) }));
 
 const api = client as jest.Mocked<typeof client>;
 const platform = files as jest.Mocked<typeof files>;
 
-const HEALTH = {
+const HEALTH = { contractVersion: '2.0',
   status: 'Healthy', timestamp: '2026-10-07T10:00:00Z', startUtc: '2026-10-07T09:00:00Z', uptime: '1.00:00:00', version: '1.0.0',
   ports: { admiral: 7890, mcp: 7891, webSocket: 7892 },
 };
 
 function settings(over: Record<string, unknown> = {}) {
   return {
-    admiralPort: 7890, mcpPort: 7891, maxCaptains: 5, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10, idleCaptainTimeoutSeconds: 0,
+    admiralPort: 7890, mcpPort: 7891, maxCaptains: 5, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10, 
     planningSessionInactivityTimeoutMinutes: 60, planningSessionAbandonmentTimeoutMinutes: 240, planningSessionRetentionDays: 30,
     landingMode: 'MergeAndPush', dataDirectory: '/data', databasePath: '/data/armada.db', logDirectory: '/data/logs', docksDirectory: '/data/docks',
     reposDirectory: '/data/repos', selfVesselId: null, rebuildSlotRetentionCount: 3,
@@ -96,7 +96,7 @@ describe('Settings > Server', () => {
     await waitFor(() => expect(screen.getByTestId('settings-landing-mode-option-LocalMerge')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('settings-landing-mode-option-LocalMerge'));
     await act(async () => { await fireEvent.press(screen.getByTestId('settings-agent-save')); });
-    expect(api.updateSettings).toHaveBeenCalledWith({ heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10, stageCheckTimeoutMinutes: 15, idleCaptainTimeoutSeconds: 0, landingMode: 'LocalMerge' });
+    expect(api.updateSettings).toHaveBeenCalledWith({ heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10, stageCheckTimeoutMinutes: 15, landingMode: 'LocalMerge' });
     await waitFor(() => expect(h.notifications().toasts.map((x) => x.message)).toContain('Agent settings saved'));
   });
 

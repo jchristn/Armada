@@ -154,7 +154,7 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token (for creating the run, not for the background work).</param>
         /// <returns>The queued run.</returns>
         /// <exception cref="ArgumentNullException">Thrown when captain is null.</exception>
-        /// <exception cref="ArgumentException">Thrown for Full without a battery, an unknown or malformed pack, a persona the
+        /// <exception cref="ArgumentException">Thrown for Full without a battery, an unknown or malformed pack, an employee the
         /// captain is not allowed, or a run count outside 1 to 10.</exception>
         public Task<ModelProbeRun> StartCaptainAsync(Captain captain, ModelEndpoint? endpoint, ModelProbeDepthEnum depth, ModelEvaluationOptions? options, string? tenantId, string? userId, CancellationToken token = default)
         {
@@ -269,7 +269,7 @@ namespace Armada.Core.Services
             {
                 while (true)
                 {
-                    ModelProbeRunQuery query = new ModelProbeRunQuery { Status = status, PageNumber = 1, PageSize = 100 };
+                    ModelProbeRunQuery query = new ModelProbeRunQuery { Status = status, MaxResults = 100 };
                     EnumerationResult<ModelProbeRun> page = await _Database.ModelProbeRuns.EnumerateAsync(query, token).ConfigureAwait(false);
                     List<ModelProbeRun> stale = page.Objects.FindAll(r => !_Running.ContainsKey(r.Id));
                     if (stale.Count == 0) break;
@@ -452,7 +452,7 @@ namespace Armada.Core.Services
         private async Task<FullPlan> PlanFullAsync(ModelProbeTargetEnum kind, Captain captain, ModelEndpoint? endpoint, ModelEvaluationOptions options, string? tenantId, CancellationToken token)
         {
             CollectionLimits.RequireConfigItems(options.Packs, "packs");
-            CollectionLimits.RequireConfigItems(options.Personas, "personas");
+            CollectionLimits.RequireConfigItems(options.Employees, "employees");
             if (options.RunCount.HasValue && (options.RunCount.Value < 1 || options.RunCount.Value > BatteryRunService.MaxRunCount))
                 throw new ArgumentException("runCount must be 1 to " + BatteryRunService.MaxRunCount + ".", nameof(options));
 
@@ -464,17 +464,20 @@ namespace Armada.Core.Services
                 EvaluatorCaptainId = String.IsNullOrWhiteSpace(options.EvaluatorCaptainId) ? null : options.EvaluatorCaptainId!.Trim()
             };
 
-            // Personas: the requested ones, each of which the captain must be allowed; by default all it is allowed.
-            List<string>? allowed = AllowedPersonas(captain);
-            List<string> requested = (options.Personas ?? new List<string>())
-                .Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => PersonaCatalog.NormalizeName(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            foreach (string persona in requested)
+            // Employees: the requested ones, each of whose duty the captain must be allowed; by default the built-in
+            // employees of every duty it is allowed.
+            List<string>? allowed = captain.AllowedDuties.Count == 0 ? null
+                : captain.AllowedDuties.Select(d => DutyCatalog.For(d).BuiltInEmployeeName).Where(name => name != null).Select(name => name!).ToList();
+            List<string> requested = (options.Employees ?? new List<string>())
+                .Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => LegacyPersonaDuties.NormalizeName(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (string employee in requested)
             {
-                if (allowed != null && !allowed.Any(a => PersonaCatalog.Matches(a, persona)))
-                    throw new ArgumentException("The captain is not allowed the persona '" + persona + "' (allowed: " + String.Join(", ", allowed) + ").", nameof(options));
+                DutyEnum duty = DutyResolver.OfName(employee);
+                if (!DutyResolver.Allows(captain, duty))
+                    throw new ArgumentException("The captain is not allowed the duty " + duty + " of the employee '" + employee + "' (allowed: " + String.Join(", ", captain.AllowedDuties) + ").", nameof(options));
             }
 
-            plan.PersonaFilter = requested.Count > 0 ? requested : allowed;
+            plan.EmployeeFilter = requested.Count > 0 ? requested : allowed;
 
             // Packs: the requested ones, or those matching the languages of the tenant's vessels.
             List<BatteryPack> all = Battery!.LoadPacks();
@@ -507,13 +510,13 @@ namespace Armada.Core.Services
 
             plan.Packs = packIds;
             List<BatteryPack> chosen = all.Where(p => packIds.Contains(p.Id, StringComparer.Ordinal) && p.Manifest != null).ToList();
-            List<string> tested = chosen.SelectMany(p => p.Manifest!.Tasks).Select(t => PersonaCatalog.NormalizeName(t.Persona))
+            List<string> tested = chosen.SelectMany(p => p.Manifest!.Tasks).Select(t => LegacyPersonaDuties.NormalizeName(t.EmployeeName))
                 .Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p, StringComparer.Ordinal).ToList();
-            plan.Personas = plan.PersonaFilter == null
+            plan.Employees = plan.EmployeeFilter == null
                 ? tested
-                : plan.PersonaFilter.Where(p => tested.Any(t => PersonaCatalog.Matches(t, p))).ToList();
-            if (plan.PersonaFilter != null && plan.Personas.Count == 0)
-                throw new ArgumentException("No task of the packs (" + String.Join(", ", packIds) + ") tests the selected personas (" + String.Join(", ", plan.PersonaFilter) + ").", nameof(options));
+                : plan.EmployeeFilter.Where(p => tested.Any(t => LegacyPersonaDuties.Matches(t, p))).ToList();
+            if (plan.EmployeeFilter != null && plan.Employees.Count == 0)
+                throw new ArgumentException("No task of the packs (" + String.Join(", ", packIds) + ") tests the selected employees (" + String.Join(", ", plan.EmployeeFilter) + ").", nameof(options));
 
             // The battery dispatches real missions, so it needs a saved captain: the candidate, or for a model endpoint a
             // captain of the tenant that drives it.
@@ -555,7 +558,7 @@ namespace Armada.Core.Services
             {
                 BatteryRunOptions options = new BatteryRunOptions
                 {
-                    Personas = plan.PersonaFilter,
+                    Employees = plan.EmployeeFilter,
                     TokenBudget = await BatteryBudgetAsync(run).ConfigureAwait(false),
                     Cancellation = stop.Token,
                     HoldsEvaluationSlot = true
@@ -700,9 +703,9 @@ namespace Armada.Core.Services
         private async Task<HashSet<string>> VesselLanguagesAsync(string tenantId, CancellationToken token)
         {
             HashSet<string> languages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            VesselHealthEnumerateRequest request = new VesselHealthEnumerateRequest { MaxResults = 500 };
             for (int page = 1; page <= 20; page++)
             {
-                VesselHealthEnumerateRequest request = new VesselHealthEnumerateRequest { PageNumber = page, PageSize = 500 };
                 EnumerationResult<VesselHealth> result = await _Database.VesselHealth.EnumerateAsync(tenantId, request, token).ConfigureAwait(false);
                 foreach (VesselHealth health in result.Objects)
                 {
@@ -710,7 +713,7 @@ namespace Armada.Core.Services
                     if (language != null) languages.Add(language);
                 }
 
-                if (result.Objects.Count < request.PageSize || page >= result.TotalPages) break;
+                if (!request.MoveNext(result)) break;
             }
 
             return languages;
@@ -737,22 +740,6 @@ namespace Armada.Core.Services
             return LanguagePack(packId) ?? packId;
         }
 
-        private static List<string>? AllowedPersonas(Captain captain)
-        {
-            if (String.IsNullOrWhiteSpace(captain.AllowedPersonas)) return null;
-            try
-            {
-                List<string>? parsed = JsonSerializer.Deserialize<List<string>>(captain.AllowedPersonas!);
-                if (parsed == null) return null;
-                List<string> names = parsed.Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => PersonaCatalog.NormalizeName(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                return names.Count == 0 ? null : names;
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
-        }
-
         private static ModelEvaluationReport NewReport(ModelProbeRun run, FullPlan plan)
         {
             ModelEvaluationReport report = new ModelEvaluationReport
@@ -760,7 +747,7 @@ namespace Armada.Core.Services
                 RunId = run.Id,
                 CandidateFamily = plan.CandidateFamily,
                 Packs = new List<string>(plan.Packs),
-                Personas = new List<string>(plan.Personas),
+                Employees = new List<string>(plan.Employees),
                 CreatedUtc = DateTime.UtcNow
             };
             report.Notes.AddRange(plan.Notes);
@@ -1072,8 +1059,8 @@ namespace Armada.Core.Services
             public string TenantId { get; set; } = Constants.DefaultTenantId;
             public string CandidateFamily { get; set; } = "";
             public List<string> Packs { get; set; } = new List<string>();
-            public List<string>? PersonaFilter { get; set; } = null;
-            public List<string> Personas { get; set; } = new List<string>();
+            public List<string>? EmployeeFilter { get; set; } = null;
+            public List<string> Employees { get; set; } = new List<string>();
             public int? RunCount { get; set; } = null;
             public string? EvaluatorCaptainId { get; set; } = null;
             public Captain? BatteryCaptain { get; set; } = null;

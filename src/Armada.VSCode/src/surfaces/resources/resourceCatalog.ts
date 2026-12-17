@@ -1,14 +1,14 @@
 /*
  * Every kind of Armada record the native resource views cover, grouped by sidebar view: Backlog, Fleet Actions,
- * Delivery (releases, deployments, environments, incidents, runbooks, checks), Configuration (personas, pipelines,
- * playbooks, prompt templates, workflow and project profiles, skills, model endpoints), Activity (events, signals) and
+ * Delivery (releases, deployments, environments, incidents, runbooks, checks), the organization (employees,
+ * organization/employeeSpec.ts), Configuration (pipelines, playbooks, prompt templates, workflow and project profiles, skills, model endpoints), Activity (events, signals) and
  * System (Harbors, docks, CLI permission rules, tenants, users, credentials, battery packs). Calls go through the
  * shared dashboard client.
  */
 
 import * as vscode from 'vscode';
-import * as api from '@dashboard/api/client';
-import type { Credential, Harbor, UsageCost } from '@dashboard/types/models';
+import * as api from '@armada/client';
+import type { Credential, Harbor, UsageCost } from '@armada/client/types/models';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
@@ -17,6 +17,8 @@ import { t, tf } from '../../i18n';
 import { HARNESS_RUNTIMES, loginKey, loginOptionLabel, runtimeLoginDescription, statusText, usageText } from '../ops/captainTargets';
 import { drainResultText, terminalResultText } from '../ops/loginCommands';
 import { costText } from '../ops/usageCost';
+import { employeeSpec } from '../organization/employeeSpec';
+import { STAGES_HINT } from '../organization/organizationText';
 
 /** Interactive helpers the catalog's actions need. */
 export interface CatalogDeps {
@@ -32,8 +34,8 @@ export interface CatalogDeps {
   openRefinement(sessionId: string): Promise<void>;
 }
 
-const page = { pageNumber: 1, pageSize: 1000 };
-const recent = { pageNumber: 1, pageSize: 200 };
+const page = { maxResults: 1000 };
+const recent = { maxResults: 200 };
 const str = (r: ResourceRecord, k: string): string => (typeof r[k] === 'string' ? (r[k] as string) : '');
 const id = (r: ResourceRecord): string => String(r.id ?? '');
 const asRecord = (value: unknown): ResourceRecord => (value && typeof value === 'object' ? (value as ResourceRecord) : {});
@@ -175,11 +177,11 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       ],
       actions: [
         { label: 'Show Git Status', showResult: 'Git status', run: (r) => api.getVesselGitStatus(id(r)) },
-        { label: 'Show Recent Commits', showResult: 'Recent commits', run: (r) => api.getVesselCommits(id(r), { pageSize: 50 } as never) },
+        { label: 'Show Recent Commits', showResult: 'Recent commits', run: (r) => api.getVesselCommits(id(r), { limit: 50 }) },
         { label: 'Show Readiness', showResult: 'Readiness', run: (r) => api.getVesselReadiness(id(r)) },
         { label: 'Show Health', showResult: 'Health', run: (r) => api.getVesselHealth(id(r)) },
         { label: 'Show Concurrency', showResult: 'Concurrency', run: (r) => api.getVesselConcurrency(id(r)) },
-        { label: 'Show Reservations', showResult: 'Reservations', run: (r) => api.listVesselReservations(id(r), { pageNumber: 1, pageSize: 200 }) },
+        { label: 'Show Reservations', showResult: 'Reservations', run: (r) => api.listVesselReservations(id(r), { maxResults: 200 }) },
       ],
       route: (r) => `/vessels/${id(r)}`,
     },
@@ -332,7 +334,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
           },
         },
         { label: L.showUsage, showResult: L.usage, run: (r) => host.getRuntimeLoginUsage(id(r)) },
-        { label: L.showCaptains, showResult: L.captainsOnLogin, run: (r) => host.listRuntimeLoginCaptains(id(r), 1, 100) },
+        { label: L.showCaptains, showResult: L.captainsOnLogin, run: (r) => host.listRuntimeLoginCaptains(id(r), { maxResults: 100 }) },
         {
           label: L.drain,
           adminOnly: true,
@@ -355,7 +357,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
           adminOnly: true,
           // Names the captains that go back to the host default login (UX1-T53).
           confirm: async (r) => {
-            const captains = await host.listRuntimeLoginCaptains(id(r), 1, 100).catch(() => undefined);
+            const captains = await host.listRuntimeLoginCaptains(id(r), { maxResults: 100 }).catch(() => undefined);
             const names = (captains?.objects ?? []).map((c) => (typeof c.name === 'string' ? c.name : String(c.id ?? '')));
             return deleteLoginConfirm(str(r, 'name'), names, captains?.totalRecords ?? names.length);
           },
@@ -368,7 +370,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Backlog
     {
       key: 'backlog', label: 'Backlog Item', plural: 'Backlog', icon: 'lightbulb', view: 'backlog',
-      list: async () => rowsOf(await api.listBacklog({ pageNumber: 1, pageSize: 500 } as never)),
+      list: async () => rowsOf(await api.listBacklog({ maxResults: 500 } as never)),
       get: async (i) => asRecord(await api.getBacklogItem(i)),
       create: (d) => api.createBacklogItem(d as never),
       update: (i, d) => api.updateBacklogItem(i, d as never),
@@ -407,7 +409,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'planningSession', label: 'Planning Session', plural: 'Planning Sessions', icon: 'comment-discussion', view: 'backlog',
-      list: async () => rowsOf(await api.listPlanningSessions({ pageNumber: 1, pageSize: 200 } as never)),
+      list: async () => rowsOf(await api.listPlanningSessions({ maxResults: 200 } as never)),
       remove: (i) => api.deletePlanningSession(i),
       describe: (r) => join(str(r, 'status'), str(r, 'createdUtc').slice(0, 10)),
       open: (r) => deps.openPlanning(id(r)),
@@ -418,7 +420,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Fleet Actions
     {
       key: 'fleetAction', label: 'Fleet Action', plural: 'Actions', icon: 'run-all', view: 'fleetActions',
-      list: async () => rowsOf(await api.enumerateFleetActions({ pageNumber: 1, pageSize: 500 } as never)),
+      list: async () => rowsOf(await api.enumerateFleetActions({ maxResults: 500 } as never)),
       get: async (i) => asRecord(await api.getFleetAction(i)),
       update: (i, d) => api.updateFleetAction(i, d as never),
       remove: (i) => api.deleteFleetAction(i),
@@ -438,7 +440,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'fleetActionRun', label: 'Fleet Action Run', plural: 'Runs', icon: 'play-circle', view: 'fleetActions',
-      list: async () => rowsOf(await api.enumerateFleetActionRuns({ pageNumber: 1, pageSize: 100 } as never)),
+      list: async () => rowsOf(await api.enumerateFleetActionRuns({ maxResults: 100 } as never)),
       get: async (i) => asRecord(await api.getFleetActionRun(i)),
       describe: (r) => join(str(r, 'status'), str(r, 'actionName')),
       actions: [{
@@ -535,23 +537,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       route: (r) => `/checks/${id(r)}`,
     },
 
+    // Organization
+    employeeSpec(),
+
     // Configuration
-    {
-      key: 'persona', label: 'Persona', plural: 'Personas', icon: 'account', view: 'configuration', idKey: 'name',
-      list: async () => rowsOf(await api.listPersonas(page)),
-      get: async (i) => asRecord(await api.getPersona(i)),
-      create: (d) => api.createPersona(d as never),
-      update: (i, d) => api.updatePersona(i, d as never),
-      remove: (i) => api.deletePersona(i),
-      readOnly: ['isBuiltIn', 'name'],
-      describe: (r) => join(str(r, 'promptTemplateName'), r.isBuiltIn ? 'built in' : ''),
-      createFields: [
-        { key: 'name', label: 'Name', type: 'text', required: true },
-        { key: 'description', label: 'Description', type: 'textarea' },
-        { key: 'promptTemplateName', label: 'Prompt template', type: 'text', required: true, hint: 'The name of the prompt template the persona uses.' },
-      ],
-      route: (r) => `/personas/${encodeURIComponent(str(r, 'name'))}`,
-    },
     {
       key: 'pipeline', label: 'Pipeline', plural: 'Pipelines', icon: 'type-hierarchy', view: 'configuration',
       list: async () => rowsOf(await api.listPipelines(page)),
@@ -564,7 +553,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'textarea' },
-        { key: 'stages', label: 'Stages', type: 'textarea', kind: 'json', value: '[\n  { "personaName": "Worker", "order": 1 }\n]', hint: 'JSON array of stages.' },
+        { key: 'stages', label: 'Stages', type: 'textarea', kind: 'json', value: '[\n  { "employeeName": "Worker", "order": 1 }\n]', hint: STAGES_HINT },
       ],
       route: (r) => `/pipelines/${id(r)}`,
     },
@@ -593,7 +582,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       describe: (r) => join(str(r, 'category'), r.isBuiltIn ? 'built in' : ''),
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
-        { key: 'category', label: 'Category', type: 'text', required: true, value: 'persona' },
+        { key: 'category', label: 'Category', type: 'text', required: true, value: 'employee' },
         { key: 'description', label: 'Description', type: 'text' },
         { key: 'content', label: 'Content', type: 'textarea', required: true },
       ],
@@ -661,7 +650,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
 
     {
       key: 'memory', label: 'Memory', plural: 'Memories', icon: 'database', view: 'configuration',
-      list: async () => rowsOf(await api.listMemories({ pageNumber: 1, pageSize: 500 })),
+      list: async () => rowsOf(await api.listMemories({ maxResults: 500 })),
       get: async (i) => asRecord(await api.getMemory(i)),
       create: (d) => api.createMemory(d as never),
       update: (i, d) => api.updateMemory(i, d as never),
@@ -704,7 +693,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'stageOutcome', label: 'Stage Outcome', plural: 'Stage Outcomes', icon: 'milestone', view: 'activity',
-      list: async () => rowsOf(await api.listStageOutcomes({ pageNumber: 1, pageSize: 200 } as never)),
+      list: async () => rowsOf(await api.listStageOutcomes({ maxResults: 200 } as never)),
       get: async (i) => asRecord(await api.getStageOutcome(i)),
       describe: (r) => join(str(r, 'outcome'), str(r, 'causeCategory') || str(r, 'category'), str(r, 'missionId')),
       actions: [{ label: 'Reclassify All Outcomes', confirm: () => 'Reclassify every stage outcome with the current failure cause rules?', showResult: 'Reclassification', run: () => api.reclassifyStageOutcomes({}) }],
@@ -712,7 +701,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'job', label: 'Background Job', plural: 'Background Jobs', icon: 'gear', view: 'activity',
-      list: async () => rowsOf(await api.listJobs({ pageNumber: 1, pageSize: 200 })),
+      list: async () => rowsOf(await api.listJobs({ maxResults: 200 })),
       get: async (i) => asRecord(await api.getJob(i)),
       describe: (r) => join(str(r, 'status'), str(r, 'kind')),
       actions: [{ label: 'Cancel Job', when: (r) => ['Queued', 'Running', 'Pending'].includes(str(r, 'status')), confirm: () => 'Cancel this background job?', run: (r) => api.cancelJob(id(r)) }],
@@ -720,14 +709,14 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'event', label: 'Event', plural: 'Events', icon: 'pulse', view: 'activity',
-      list: async () => rowsOf(await api.listEvents({ pageNumber: 1, pageSize: 200 })),
+      list: async () => rowsOf(await api.listEvents({ maxResults: 200 })),
       get: async (i) => asRecord(await api.getEvent(i)),
       describe: (r) => join(str(r, 'eventType'), str(r, 'createdUtc').replace('T', ' ').slice(0, 19)),
       route: (r) => `/events/${id(r)}`,
     },
     {
       key: 'signal', label: 'Signal', plural: 'Signals', icon: 'broadcast', view: 'activity',
-      list: async () => rowsOf(await api.listSignals({ pageNumber: 1, pageSize: 200 })),
+      list: async () => rowsOf(await api.listSignals({ maxResults: 200 })),
       get: async (i) => asRecord(await api.getSignal(i)),
       describe: (r) => join(str(r, 'type'), r.read === false ? 'unread' : '', str(r, 'createdUtc').replace('T', ' ').slice(0, 19)),
       actions: [{ label: 'Mark Read', when: (r) => r.read === false, run: (r) => api.markSignalRead(id(r)) }],
@@ -736,14 +725,14 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
 
     {
       key: 'requestHistory', label: 'Request', plural: 'Request History', icon: 'history', view: 'activity',
-      list: async () => rowsOf(await api.listRequestHistory({ pageNumber: 1, pageSize: 200 })),
+      list: async () => rowsOf(await api.listRequestHistory({ maxResults: 200 })),
       get: async (i) => asRecord(await api.getRequestHistoryEntry(i)),
       describe: (r) => join(`${String(r.statusCode ?? '')}`, `${String(r.durationMs ?? '')} ms`, str(r, 'principalDisplay')),
       route: () => '/activity?source=requests',
     },
     {
       key: 'evaluation', label: 'Evaluation', plural: 'Evaluations', icon: 'beaker', view: 'activity',
-      list: async () => rowsOf(await api.listModelProbeRuns({ pageNumber: 1, pageSize: 100 })),
+      list: async () => rowsOf(await api.listModelProbeRuns({ maxResults: 100 })),
       get: async (i) => asRecord(await api.getModelProbeRun(i, true)),
       describe: (r) => join(str(r, 'status'), str(r, 'captainName') || str(r, 'model'), str(r, 'depth')),
       actions: [{ label: 'Cancel Evaluation', when: (r) => ['Queued', 'Running'].includes(str(r, 'status')), confirm: () => 'Cancel this evaluation?', run: (r) => api.cancelModelProbeRun(id(r)) }],
@@ -751,7 +740,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'vesselHealth', label: 'Vessel Health', plural: 'Vessel Health', icon: 'heart', view: 'activity', idKey: 'vesselId',
-      list: async () => rowsOf(await api.enumerateVesselHealth({ PageNumber: 1, PageSize: 1000 })).map((r) => ({ name: r.vesselName ?? r.vesselId, ...r })),
+      list: async () => rowsOf(await api.enumerateVesselHealth({ MaxResults: 1000 })).map((r) => ({ name: r.vesselName ?? r.vesselId, ...r })),
       get: async (i) => asRecord(await api.getVesselHealth(i)),
       describe: (r) => join(str(r, 'overallStatus'), str(r, 'currentBranch'), r.isDirty ? 'dirty' : ''),
       actions: [{ label: 'Evaluate All Vessels', run: () => api.evaluateVesselHealth({}) }],
@@ -817,7 +806,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       actions: [
         { label: 'Enable', when: (r) => (r as unknown as Harbor).enabled === false, run: (r) => api.enableHarbor(id(r)) },
         { label: 'Disable', when: (r) => (r as unknown as Harbor).enabled !== false, confirm: (r) => `Disable the Harbor "${str(r, 'name')}"? It stops taking jobs.`, run: (r) => api.disableHarbor(id(r)) },
-        { label: 'Show Jobs', showResult: 'Harbor jobs', run: (r) => api.listHarborJobs(id(r), { pageNumber: 1, pageSize: 200 }) },
+        { label: 'Show Jobs', showResult: 'Harbor jobs', run: (r) => api.listHarborJobs(id(r), { maxResults: 200 }) },
         { label: 'Show Metrics (24 hours)', showResult: 'Harbor metrics', run: (r) => api.getHarborMetrics(id(r), '24h') },
       ],
       route: (r) => `/harbors/${id(r)}`,

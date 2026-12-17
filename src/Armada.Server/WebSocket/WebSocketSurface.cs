@@ -6,9 +6,9 @@ namespace Armada.Server.WebSocket
 
     /// <summary>
     /// The declared public WebSocket contract of the Admiral: endpoints, client routes, the fields a client message may
-    /// carry, the command actions <see cref="WebSocketCommandHandler"/> accepts (it rejects any other action), and the
-    /// server-pushed event types with their payload fields. docs/API_SURFACE_1.0.md is generated from this class and the
-    /// API contract test compares it to docs/api-surface-1.0.json. When adding an event or command, add it here in the
+    /// carry, the commands <see cref="WebSocketCommandDispatcher"/> sends on to their REST routes (it rejects any other
+    /// action), and the server-pushed event types with their payload fields. docs/API_SURFACE_2.0.md is generated from this class and the
+    /// API contract test compares it to docs/api-surface-2.0.json. When adding an event or command, add it here in the
     /// same change.
     /// </summary>
     public static class WebSocketSurface
@@ -36,7 +36,7 @@ namespace Armada.Server.WebSocket
         /// </summary>
         public static readonly IReadOnlyList<string> CommandReplyFields = new List<string>
         {
-            "type", "action", "data", "error", "code"
+            "type", "action", "requestId", "statusCode", "data", "error", "code"
         };
 
         /// <summary>
@@ -54,39 +54,34 @@ namespace Armada.Server.WebSocket
         public static readonly IReadOnlyList<string> Routes = new List<string> { "subscribe", "command" };
 
         /// <summary>
-        /// Fields a client message may carry (matched case-insensitively). data is the typed body of create/update
-        /// actions.
+        /// Fields a client message may carry (matched case-insensitively). id and path fill the parameters of the command's
+        /// route, query its query string (or the body of a list route) and data its body; requestId comes back in the reply.
         /// </summary>
         public static readonly IReadOnlyList<string> ClientMessageFields = new List<string>
         {
-            "route", "allTenants", "action", "id", "status", "captainId", "query", "entityType", "lines", "offset", "filePath", "outputPath", "data"
+            "route", "allTenants", "action", "requestId", "id", "path", "status", "captainId", "query", "entityType", "lines", "offset", "filePath", "outputPath", "data"
         };
 
         /// <summary>
-        /// Command actions accepted on the command route, in documentation order.
+        /// Every command with the REST route it maps to, in the order of the reference. A command calls its route with the
+        /// socket's credential, so the route authorizes, limits and records it like any other request.
         /// </summary>
-        public static readonly IReadOnlyList<string> CommandActions = new List<string>
-        {
-            "status", "stop_captain", "stop_all", "stop_server",
-            "list_fleets", "get_fleet", "create_fleet", "update_fleet", "delete_fleet",
-            "list_vessels", "get_vessel", "create_vessel", "update_vessel", "update_vessel_context", "delete_vessel",
-            "list_voyages", "list_voyage_progress", "get_voyage", "create_voyage", "cancel_voyage", "purge_voyage",
-            "list_missions", "list_missions_summary", "get_mission", "create_mission", "update_mission", "transition_mission_status",
-            "cancel_mission", "purge_mission", "restart_mission", "get_mission_diff", "get_mission_log",
-            "list_captains", "get_captain", "create_captain", "update_captain", "delete_captain", "get_captain_log",
-            "list_runtime_logins", "get_runtime_login", "verify_runtime_login",
-            "list_signals", "send_signal",
-            "list_events",
-            "list_docks",
-            "list_merge_queue", "get_merge_entry", "enqueue_merge", "cancel_merge", "process_merge_queue",
-            "enumerate",
-            "backup", "restore",
-            "get_persona", "create_persona", "update_persona", "delete_persona",
-            "get_prompt_template", "update_prompt_template",
-            "get_pipeline", "create_pipeline", "update_pipeline", "delete_pipeline",
-            "list_cli_permission_requests", "decide_cli_permission_request",
-            "blackbox.get", "blackbox.brief", "blackbox.list"
-        };
+        public static readonly IReadOnlyList<WebSocketCommandDescriptor> Commands = WebSocketCommandCatalog.BuildCommands();
+
+        /// <summary>
+        /// Names of <see cref="Commands"/>.
+        /// </summary>
+        public static readonly IReadOnlyList<string> CommandActions = Commands.Select(c => c.Name).ToList();
+
+        /// <summary>
+        /// Entity types of the enumerate command, the same as MCP's, with the list route each mirrors.
+        /// </summary>
+        public static readonly IReadOnlyList<WebSocketEnumerateType> EnumerateTypes = WebSocketCommandCatalog.BuildEnumerateTypes();
+
+        /// <summary>
+        /// REST routes that have no command, with the reason for each.
+        /// </summary>
+        public static readonly IReadOnlyList<WebSocketRouteException> RouteExceptions = WebSocketCommandCatalog.BuildRouteExceptions();
 
         /// <summary>
         /// Server-pushed event types.
@@ -97,7 +92,8 @@ namespace Armada.Server.WebSocket
 
         #region Private-Members
 
-        private static readonly HashSet<string> _CommandActionSet = new HashSet<string>(CommandActions, StringComparer.Ordinal);
+        private static readonly Dictionary<string, WebSocketCommandDescriptor> _CommandsByName = Commands.ToDictionary(c => c.Name, StringComparer.Ordinal);
+        private static readonly Dictionary<string, WebSocketEnumerateType> _EnumerateTypesByName = IndexEnumerateTypes();
 
         #endregion
 
@@ -111,7 +107,30 @@ namespace Armada.Server.WebSocket
         public static bool IsCommandAction(string? action)
         {
             if (String.IsNullOrEmpty(action)) return false;
-            return _CommandActionSet.Contains(action);
+            return _CommandsByName.ContainsKey(action);
+        }
+
+        /// <summary>
+        /// Find a declared command.
+        /// </summary>
+        /// <param name="action">Action.</param>
+        /// <returns>The command, or null when it is not declared.</returns>
+        public static WebSocketCommandDescriptor? FindCommand(string? action)
+        {
+            if (String.IsNullOrEmpty(action)) return null;
+            return _CommandsByName.TryGetValue(action, out WebSocketCommandDescriptor? command) ? command : null;
+        }
+
+        /// <summary>
+        /// Find an entity type of the enumerate command by its name or another name of it, ignoring case and reading a
+        /// hyphen as an underscore.
+        /// </summary>
+        /// <param name="entityType">Type name.</param>
+        /// <returns>The type, or null when there is none.</returns>
+        public static WebSocketEnumerateType? FindEnumerateType(string? entityType)
+        {
+            if (String.IsNullOrWhiteSpace(entityType)) return null;
+            return _EnumerateTypesByName.TryGetValue(entityType.Trim().Replace('-', '_'), out WebSocketEnumerateType? type) ? type : null;
         }
 
         /// <summary>
@@ -129,6 +148,18 @@ namespace Armada.Server.WebSocket
 
         #region Private-Methods
 
+        private static Dictionary<string, WebSocketEnumerateType> IndexEnumerateTypes()
+        {
+            Dictionary<string, WebSocketEnumerateType> index = new Dictionary<string, WebSocketEnumerateType>(StringComparer.OrdinalIgnoreCase);
+            foreach (WebSocketEnumerateType type in EnumerateTypes)
+            {
+                index.Add(type.Name, type);
+                foreach (string alias in type.Aliases) index.Add(alias, type);
+            }
+
+            return index;
+        }
+
         private static List<WebSocketEventDescriptor> BuildEvents()
         {
             List<WebSocketEventDescriptor> events = new List<WebSocketEventDescriptor>();
@@ -138,9 +169,9 @@ namespace Armada.Server.WebSocket
 
             // Entity change events with dedicated payloads
             events.Add(new WebSocketEventDescriptor("usage.snapshot", "tenant", false, null, new[] { "tenantId", "snapshotId", "hostId", "runtime", "provider", "captainIds", "capturedUtc", "status" }, false));
-            events.Add(new WebSocketEventDescriptor("mission.changed", "tenant", false, null, new[] { "id", "title", "status", "voyageId", "activity", "persona", "mode", "captainId", "tier", "escalationCount", "redispatchAttempts", "outputRepairAttempts" }, false));
-            string[] attemptFields = new[] { "missionId", "voyageId", "status", "captainId", "persona", "tier", "escalationCount", "escalatedFromCaptainId", "escalatedFromModel", "redispatchAttempts", "outputRepairAttempts", "noOpRedispatchAttempts", "stallRecoveryAttempts", "modelTimeoutRecoveries", "processExitRecoveries", "admiralRestartRecoveries", "hostLostRecoveries" };
-            events.Add(new WebSocketEventDescriptor("mission.escalated", "tenant", false, "MissionAttemptChange", attemptFields, false));
+            events.Add(new WebSocketEventDescriptor("mission.changed", "tenant", false, null, new[] { "id", "title", "status", "voyageId", "activity", "employee", "mode", "captainId", "tier", "tierUpCount", "redispatchAttempts", "outputRepairAttempts" }, false));
+            string[] attemptFields = new[] { "missionId", "voyageId", "status", "captainId", "employee", "tier", "tierUpCount", "tieredUpFromCaptainId", "tieredUpFromModel", "redispatchAttempts", "outputRepairAttempts", "noOpRedispatchAttempts", "stallRecoveryAttempts", "modelTimeoutRecoveries", "processExitRecoveries", "admiralRestartRecoveries", "hostLostRecoveries" };
+            events.Add(new WebSocketEventDescriptor("mission.tiered_up", "tenant", false, "MissionAttemptChange", attemptFields, false));
             events.Add(new WebSocketEventDescriptor("mission.repaired", "tenant", false, "MissionAttemptChange", attemptFields, false));
             events.Add(new WebSocketEventDescriptor("mission.attempt_changed", "tenant", false, "MissionAttemptChange", attemptFields, false));
             events.Add(new WebSocketEventDescriptor("mission.activity", "tenant", false, null, new[] { "id", "voyageId", "activity" }, false));
@@ -151,6 +182,7 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("voyage.changed", "tenant", false, null, new[] { "id", "title", "status" }, false));
             events.Add(new WebSocketEventDescriptor("captain.changed", "tenant", false, null, new[] { "id", "name", "state", "loginId" }, false));
             events.Add(new WebSocketEventDescriptor("login.changed", "tenant", false, null, new[] { "loginId", "name", "runtime", "harborId", "kind", "status", "captainId", "changedUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("employee.changed", "tenant", false, null, new[] { "employeeId", "name", "kind", "status", "parentEmployeeId", "revisionId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("login.renewal_failed", "tenant", false, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("check-run.changed", "tenant", false, "CheckRun", null, false));
             events.Add(new WebSocketEventDescriptor("objective.changed", "tenant", false, "Objective", null, false));
@@ -204,7 +236,7 @@ namespace Armada.Server.WebSocket
                 "mission.batch_deleted", "mission.completed", "mission.deleted", "mission.landing_failed", "mission.manual_complete_no_dock",
                 "mission.pull_request_open", "mission.restarted", "mission.review_approved", "mission.review_denied",
                 "mission.work_produced",
-                "mission.stage_escalated_for_time", "mission.stage_over_budget", "mission.stage_rerouted",
+                "mission.stage_tiered_up_for_time", "mission.stage_over_budget", "mission.stage_rerouted",
                 "objective-refinement-session.created", "objective-refinement-session.stopped",
                 "planning-session.created", "planning-session.stopped",
                 "signal.batch_deleted",

@@ -175,10 +175,9 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(Ids(b, c, a), Ids(await Page(testDb, new MemoryEnumerateRequest { SortBy = MemorySortEnum.Salience }).ConfigureAwait(false)), "salience descending");
                 AssertEqual(Ids(b, c, a), Ids(await Page(testDb, new MemoryEnumerateRequest { SortBy = MemorySortEnum.Topic, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false)), "topic ascending (case-insensitive: billing, ci_gate, Deploy)");
 
-                EnumerationResult<Memory> page2 = await Page(testDb, new MemoryEnumerateRequest { PageNumber = 2, PageSize = 2, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
+                EnumerationResult<Memory> page2 = await Page(testDb, new MemoryEnumerateRequest { Skip = 2, MaxResults = 2, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
                 AssertEqual(Ids(c), Ids(page2), "second page");
                 AssertEqual(3L, page2.TotalRecords, "total");
-                AssertEqual(2, page2.TotalPages, "total pages");
 
                 AssertEqual(Ids(c, b), Ids(await Page(testDb, new MemoryEnumerateRequest { VesselId = "vsl_f" }).ConfigureAwait(false)), "vessel or source vessel");
                 AssertEqual(Ids(a), Ids(await Page(testDb, new MemoryEnumerateRequest { VoyageId = "vyg_f" }).ConfigureAwait(false)), "voyage");

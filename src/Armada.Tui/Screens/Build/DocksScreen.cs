@@ -96,7 +96,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override async Task<GridPage<Dock>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("userId", UserScope?.Value);
             EnumerationResult<Dock>? result = await Context.Client.Docks.ListAsync(q, token).ConfigureAwait(false);
             List<Dock> rows = result?.Objects ?? new List<Dock>();

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiErrorMessage, getGateReport, getReliabilitySummary } from '../api/client';
-import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from '../types/reliability';
+import { apiErrorMessage, getGateReport, getReliabilitySummary } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from '@armada/client/types/reliability';
+import type { Employee } from '@armada/client/types/models';
+import DutyBadges from '../components/employees/DutyBadges';
+import EmployeeRef from '../components/employees/EmployeeRef';
+import { listWorkingEmployees } from '../lib/employees';
 import DataTable, { type DataTableColumn, type DataTableSort } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';
@@ -13,12 +18,12 @@ import { formatDurationMs, formatRate, summarizeKinds, windowStartUtc } from '..
 export const RELIABILITY_WINDOWS = [7, 14, 30, 90];
 
 const SORT_KEYS: Record<string, ReliabilitySort> = {
-  model: 'Model', persona: 'Persona', attempts: 'Attempts', completion: 'CompletionRate', unclassified: 'UnclassifiedRate',
-  repairs: 'Repairs', escalations: 'Escalations', failed: 'Failures',
+  model: 'Model', employee: 'Employee', attempts: 'Attempts', completion: 'CompletionRate', unclassified: 'UnclassifiedRate',
+  repairs: 'Repairs', tierUps: 'TierUps', failed: 'Failures',
 };
 
 /**
- * Reliability per model and persona: completion rate, failure kinds, repairs, escalations and the Unclassified rate
+ * Reliability per model and employee: completion rate, failure kinds, repairs, tier-ups and the Unclassified rate
  * over a recent window, from recorded stage outcomes. The Admiral filters, sorts and pages. The latest acceptance gate
  * report is shown above the table for administrators. A Captains hub tab.
  */
@@ -32,7 +37,8 @@ export default function Reliability() {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = usePersistedPageSize('reliability', 50);
   const [model, setModel] = useState('');
-  const [persona, setPersona] = useState('');
+  const [employee, setEmployee] = useState('');
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [days, setDays] = useState(14);
   const [includeEvaluation, setIncludeEvaluation] = useState(false);
   const [sortField, setSortField] = useState('attempts');
@@ -42,8 +48,8 @@ export default function Reliability() {
     try {
       setLoading(true);
       const result = await getReliabilitySummary({
-        model: model.trim() || undefined, persona: persona.trim() || undefined, includeEvaluation,
-        fromUtc: windowStartUtc(days), sort: SORT_KEYS[sortField], descending: sortDir === 'desc', pageNumber, pageSize,
+        model: model.trim() || undefined, employee: employee.trim() || undefined, includeEvaluation,
+        fromUtc: windowStartUtc(days), sort: SORT_KEYS[sortField], descending: sortDir === 'desc', ...pageAt(pageNumber, pageSize),
       });
       setSummary(result);
       setError('');
@@ -52,7 +58,7 @@ export default function Reliability() {
     } finally {
       setLoading(false);
     }
-  }, [model, persona, includeEvaluation, days, sortField, sortDir, pageNumber, pageSize, t]);
+  }, [model, employee, includeEvaluation, days, sortField, sortDir, pageNumber, pageSize, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -68,12 +74,15 @@ export default function Reliability() {
     return () => { cancelled = true; };
   }, []);
 
+  // Only for the duties and the links: a summary row carries just the name, also of an employee that is gone.
+  useEffect(() => { listWorkingEmployees().then(setEmployees).catch(() => {}); }, []);
+
   const sort: DataTableSort = {
     field: sortField,
     dir: sortDir,
     onSort: (field) => {
       if (field === sortField) setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
-      else { setSortField(field); setSortDir(field === 'model' || field === 'persona' ? 'asc' : 'desc'); }
+      else { setSortField(field); setSortDir(field === 'model' || field === 'employee' ? 'asc' : 'desc'); }
       setPageNumber(1);
     },
   };
@@ -87,11 +96,14 @@ export default function Reliability() {
       render: (r) => <strong>{r.model || '-'}</strong>,
     },
     {
-      key: 'persona', label: t('Persona'), sortKey: 'persona', cellClassName: 'cell-nowrap',
-      headerTitle: t('Persona the stage ran as.'),
-      clearFilter: () => { setPersona(''); setPageNumber(1); },
-      filter: <input type="text" className="col-filter" aria-label={t('Persona')} value={persona} onChange={e => { setPersona(e.target.value); setPageNumber(1); }} placeholder={t('Filter...')} />,
-      render: (r) => r.persona || '-',
+      key: 'employee', label: t('Employee'), sortKey: 'employee', cellClassName: 'cell-nowrap',
+      headerTitle: t('Employee the stage ran as.'),
+      clearFilter: () => { setEmployee(''); setPageNumber(1); },
+      filter: <input type="text" className="col-filter" aria-label={t('Employee')} value={employee} onChange={e => { setEmployee(e.target.value); setPageNumber(1); }} placeholder={t('Filter...')} />,
+      render: (r) => {
+        const known = employees.find((e) => e.name === r.employeeName);
+        return <><EmployeeRef name={r.employeeName} id={known?.id} />{known && <> <DutyBadges duties={known.duties} /></>}</>;
+      },
     },
     { key: 'attempts', label: t('Attempts'), sortKey: 'attempts', cellClassName: 'cell-nowrap', headerTitle: t('Stage attempts recorded in the window.'), render: (r) => r.attempts.toLocaleString() },
     {
@@ -102,7 +114,7 @@ export default function Reliability() {
     },
     { key: 'failed', label: t('Failed'), sortKey: 'failed', cellClassName: 'cell-nowrap', headerTitle: t('Attempts that failed.'), render: (r) => r.failed.toLocaleString() },
     { key: 'repairs', label: t('Repairs'), sortKey: 'repairs', cellClassName: 'cell-nowrap', headerTitle: t('Attempts Armada repaired: contract repairs and output repair reruns.'), render: (r) => r.repairs.toLocaleString() },
-    { key: 'escalations', label: t('Escalations'), sortKey: 'escalations', cellClassName: 'cell-nowrap', headerTitle: t('Attempts that ended in an escalation to a stronger captain.'), render: (r) => r.escalations.toLocaleString() },
+    { key: 'tierUps', label: t('Tier-ups'), sortKey: 'tierUps', cellClassName: 'cell-nowrap', headerTitle: t('Attempts that ended in a move to a stronger captain (a tier-up).'), render: (r) => r.tierUps.toLocaleString() },
     {
       key: 'unclassified', label: t('Unclassified'), sortKey: 'unclassified', cellClassName: 'cell-nowrap',
       headerTitle: t('Share of attempts whose failure Armada could not classify. A high rate means the failure taxonomy is missing a case.'),
@@ -124,7 +136,7 @@ export default function Reliability() {
     <div>
       <PageHeader
         title={t('Reliability')}
-        subtitle={t('How each model does per persona: completion, failure kinds, repairs, escalations and the Unclassified rate, from recorded stage outcomes.')}
+        subtitle={t('How each model does per employee: completion, failure kinds, repairs, tier-ups and the Unclassified rate, from recorded stage outcomes.')}
       />
       <ErrorModal error={error} onClose={() => setError('')} />
 
@@ -163,9 +175,9 @@ export default function Reliability() {
 
       {totals && (
         <p style={{ margin: '0.5rem 0' }} data-testid="reliability-totals">
-          {t('{{attempts}} attempts, {{completion}} completed, {{repairs}} repairs, {{escalations}} escalations, {{unclassified}} unclassified', {
+          {t('{{attempts}} attempts, {{completion}} completed, {{repairs}} repairs, {{tierUps}} tier-ups, {{unclassified}} unclassified', {
             attempts: totals.attempts.toLocaleString(), completion: formatRate(totals.completionRate, totals.attempts),
-            repairs: totals.repairs.toLocaleString(), escalations: totals.escalations.toLocaleString(), unclassified: formatRate(totals.unclassifiedRate, totals.attempts),
+            repairs: totals.repairs.toLocaleString(), tierUps: totals.tierUps.toLocaleString(), unclassified: formatRate(totals.unclassifiedRate, totals.attempts),
           })}
           {summary?.truncated && <span className="text-dim" title={t('The window held more outcomes than the Admiral reads at once; narrow the window or filters for exact totals.')}> {t('(partial)')}</span>}
         </p>
@@ -175,17 +187,17 @@ export default function Reliability() {
         tableKey="reliability"
         columns={columns}
         rows={summary?.rows ?? []}
-        rowKey={(r) => `${r.model}|${r.persona}`}
+        rowKey={(r) => `${r.model}|${r.employeeName}`}
         sort={sort}
         pagination={{
-          pageNumber, pageSize, totalPages: summary?.totalPages || 1, totalRecords: summary?.totalRecords || 0,
+          pageNumber, pageSize, totalPages: pageCount(summary?.totalRecords, pageSize), totalRecords: summary?.totalRecords || 0,
           onPageChange: (p) => setPageNumber(p),
           onPageSizeChange: (size) => { setPageSize(size); setPageNumber(1); },
         }}
         onRefresh={load}
         refreshTitle={t('Reload the reliability summary now.')}
         loading={loading}
-        ariaLabel={t('Reliability per model and persona')}
+        ariaLabel={t('Reliability per model and employee')}
         toolbarExtra={(
           <>
             <label className="cell-nowrap" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }} title={t('How far back the summary reads outcomes.')}>

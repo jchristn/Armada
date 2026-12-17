@@ -102,6 +102,15 @@ namespace Armada.Tui.Routing
                 }
 
                 if (best == null) return new RouteMatch(RouteTable.NotFound, path, new Dictionary<string, string>(), query);
+                if (best.Hub != null && query.TryGetValue(best.Hub.QueryParam, out string? tab)
+                    && RetiredAddresses.Tabs.TryGetValue(best.Pattern + "?" + best.Hub.QueryParam + "=" + tab, out string? successor))
+                {
+                    query.Remove(best.Hub.QueryParam);
+                    carriedQuery = query;
+                    current = successor;
+                    continue;
+                }
+
                 if (best.RedirectTo == null) return new RouteMatch(best, "/" + String.Join("/", segments), bestParams, query);
 
                 carriedQuery = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -225,7 +234,10 @@ namespace Armada.Tui.Routing
         private static string ExpandRedirect(string target, Dictionary<string, string> parameters)
         {
             int q = target.IndexOf('?');
-            if (q < 0 || parameters.Count == 0) return target;
+            if (parameters.Count == 0) return target;
+            string path = String.Join("/", (q < 0 ? target : target.Substring(0, q)).Split('/')
+                .Select(s => s.StartsWith(':') && parameters.TryGetValue(s.Substring(1), out string? segment) ? Uri.EscapeDataString(segment) : s));
+            if (q < 0) return path;
             List<string> pairs = new List<string>();
             foreach (string pair in target.Substring(q + 1).Split('&', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -236,7 +248,7 @@ namespace Armada.Tui.Routing
                     pairs.Add(pair);
             }
 
-            return target.Substring(0, q) + "?" + String.Join("&", pairs);
+            return path + "?" + String.Join("&", pairs);
         }
 
                 private static string StripLast(string path)

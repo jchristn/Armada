@@ -3,7 +3,7 @@ namespace Armada.Core.Models
     using System;
 
     /// <summary>
-    /// What a tenant has and used (1.8.0), returned by GET /api/v1/tenants/{id}/usage. Range counts cover
+    /// What a tenant has and used (2.0.0), returned by GET /api/v1/tenants/{id}/usage. Range counts cover
     /// [FromUtc, ToUtc).
     /// </summary>
     public class TenantUsageSummary

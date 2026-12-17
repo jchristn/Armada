@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, CaptainAssignmentOverride, CaptainTarget } from '../../types/models';
+import type { Captain, CaptainAssignmentOverride, CaptainTarget } from '@armada/client/types/models';
+import EmployeeRef from '../employees/EmployeeRef';
 import CaptainRef from '../shared/CaptainRef';
 import { describeCaptainTarget, STRATEGY_TEXT } from '../../lib/captainTarget';
 import { loginIdentity, runtimeLabel } from '../../lib/runtimeLogins';
@@ -14,7 +15,7 @@ interface VoyageAssignmentsCardProps {
 }
 
 /**
- * Who a voyage asked to run its work: the default captain target, and per persona a captain, any captain on a login,
+ * Who a voyage asked to run its work: the default captain target, and per employee a captain, any captain on a login,
  * or any captain of a runtime (with model and strategy), and whether it waits for that match or falls back.
  */
 export default function VoyageAssignmentsCard({ assignments, target, captains }: VoyageAssignmentsCardProps) {
@@ -37,7 +38,7 @@ export default function VoyageAssignmentsCard({ assignments, target, captains }:
 
   return (
     <div className="card voyage-assignments-card">
-      <h3 title={t('Who this voyage asked to run its work, by persona. Strict assignments wait for their match; the others fall back to the usual routing when it is busy.')}>{t('Captain Assignments')}</h3>
+      <h3 title={t('Who this voyage asked to run its work, by employee. Strict assignments wait for their match; the others fall back to the usual routing when it is busy.')}>{t('Captain Assignments')}</h3>
       <div style={{ display: 'grid', gap: 8 }}>
         {target && (
           <div data-testid="voyage-default-target">
@@ -46,8 +47,8 @@ export default function VoyageAssignmentsCard({ assignments, target, captains }:
           </div>
         )}
         {assignments.map((a, index) => (
-          <div key={`${a.persona}-${index}`} data-testid="voyage-assignment">
-            <span className="text-muted" style={{ fontSize: 12 }}>{a.persona}</span>
+          <div key={`${a.employeeName}-${index}`} data-testid="voyage-assignment">
+            <span className="text-muted" style={{ fontSize: 12 }}><EmployeeRef name={a.employeeName} id={a.employeeId} /></span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
               {who(a)}
               {a.strategy && a.strategy !== 'MostRemainingAllowance' && <span className="text-muted" style={{ fontSize: 11 }}>{t(STRATEGY_TEXT[a.strategy])}</span>}

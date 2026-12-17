@@ -10,10 +10,10 @@ namespace Armada.Core.Enums
     public enum StageOverrunActionEnum
     {
         /// <summary>
-        /// Stop the run, keep the dock, and requeue the stage on another eligible captain; escalate one tier when none is eligible; pause for a person when neither is possible.
+        /// Stop the run, keep the dock, and requeue the stage on another eligible captain; tier up one tier when none is eligible; pause for a person when neither is possible.
         /// </summary>
-        [EnumMember(Value = "RerouteThenEscalate")]
-        RerouteThenEscalate,
+        [EnumMember(Value = "RerouteThenTierUp")]
+        RerouteThenTierUp,
 
         /// <summary>
         /// Record and notify; the run continues.

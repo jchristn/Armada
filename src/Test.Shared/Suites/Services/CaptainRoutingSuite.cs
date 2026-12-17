@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -19,7 +20,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Descriptors for per-step captain selection: the voyage captain-override serialization contract and the
-    /// persistence round-trip of the persona default captain, mission requested captain, and voyage captain
+    /// persistence round-trip of the employee default captain, mission requested captain, and voyage captain
     /// overrides across create/read/update. Covers both positive round-trips and negative (null / malformed)
     /// inputs.
     /// </summary>
@@ -50,36 +51,19 @@ namespace Test.Shared.Suites.Services
                     new CaptainAssignmentOverride("Architect", null, CaptainTierEnum.Standard)
                 };
 
-                string? json = MissionService.SerializeCaptainOverrides(overrides);
-                AssertNotNull(json, "Serialized overrides should not be null");
-
-                List<CaptainAssignmentOverride> parsed = MissionService.DeserializeCaptainOverrides(json);
+                string json = JsonSerializer.Serialize(overrides);
+                List<CaptainAssignmentOverride> parsed = JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>(json)!;
                 AssertEqual(3, parsed.Count, "Round-trip should preserve every override");
                 AssertTrue(parsed[0].StrictCaptain, "Strict pin survives storage");
                 AssertFalse(parsed[1].StrictCaptain, "Legacy fallback remains default");
-                AssertEqual("Worker", parsed[0].Persona, "First persona should round-trip");
+                AssertEqual("Worker", parsed[0].EmployeeName, "First employee should round-trip");
                 AssertEqual("cpt_worker", parsed[0].CaptainId, "First captain id should round-trip");
                 AssertEqual(CaptainTierEnum.Economy, parsed[0].FallbackTier, "First fallback tier should round-trip");
                 AssertNull(parsed[2].CaptainId, "A tier-only override should round-trip with a null captain id");
                 return Task.CompletedTask;
             }));
 
-            cases.Add(CaseAsync("empty_overrides_serialize_to_null", "Empty or null overrides serialize to null (column stays null)", TestTags.Positive, () =>
-            {
-                AssertNull(MissionService.SerializeCaptainOverrides(null), "Null overrides should serialize to null");
-                AssertNull(MissionService.SerializeCaptainOverrides(new List<CaptainAssignmentOverride>()), "Empty overrides should serialize to null");
-                return Task.CompletedTask;
-            }));
-
-            cases.Add(CaseAsync("malformed_overrides_deserialize_to_empty", "Malformed override JSON deserializes to an empty list, never throws", TestTags.Negative, () =>
-            {
-                AssertEqual(0, MissionService.DeserializeCaptainOverrides("this is not json").Count, "Malformed JSON should yield an empty list");
-                AssertEqual(0, MissionService.DeserializeCaptainOverrides(null).Count, "Null JSON should yield an empty list");
-                AssertEqual(0, MissionService.DeserializeCaptainOverrides("   ").Count, "Whitespace JSON should yield an empty list");
-                return Task.CompletedTask;
-            }));
-
-            cases.Add(CaseAsync("persona_default_captain_persists", "Persona default captain persists and round-trips through create and read", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_default_captain_persists", "Employee default captain persists and round-trips through create and read", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
@@ -87,30 +71,30 @@ namespace Test.Shared.Suites.Services
                     captain.Tier = CaptainTierEnum.Premium;
                     captain = await testDb.Driver.Captains.CreateAsync(captain).ConfigureAwait(false);
 
-                    Persona persona = new Persona("Worker", "persona.worker");
-                    persona.DefaultCaptainId = captain.Id;
-                    persona = await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    Employee employee = new Employee("Worker", "employee.worker");
+                    employee.DefaultCaptainId = captain.Id;
+                    employee = await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
 
-                    Persona? read = await testDb.Driver.Personas.ReadAsync(persona.Id).ConfigureAwait(false);
-                    AssertNotNull(read, "Persona should be readable");
+                    Employee? read = await testDb.Driver.Employees.ReadAsync(employee.Id).ConfigureAwait(false);
+                    AssertNotNull(read, "Employee should be readable");
                     AssertEqual(captain.Id, read!.DefaultCaptainId, "Default captain id should persist");
 
                     read.DefaultCaptainId = null;
-                    await testDb.Driver.Personas.UpdateAsync(read).ConfigureAwait(false);
-                    Persona? cleared = await testDb.Driver.Personas.ReadAsync(persona.Id).ConfigureAwait(false);
+                    await testDb.Driver.Employees.UpdateAsync(read).ConfigureAwait(false);
+                    Employee? cleared = await testDb.Driver.Employees.ReadAsync(employee.Id).ConfigureAwait(false);
                     AssertNull(cleared!.DefaultCaptainId, "Clearing the default captain should persist as null");
                 }
             }));
 
-            cases.Add(CaseAsync("persona_null_default_persists_as_null", "Persona with no default captain persists as null", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("employee_null_default_persists_as_null", "Employee with no default captain persists as null", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    Persona persona = new Persona("Judge", "persona.judge");
-                    persona = await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    Employee employee = new Employee("Judge", "employee.judge");
+                    employee = await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
 
-                    Persona? read = await testDb.Driver.Personas.ReadAsync(persona.Id).ConfigureAwait(false);
-                    AssertNotNull(read, "Persona should be readable");
+                    Employee? read = await testDb.Driver.Employees.ReadAsync(employee.Id).ConfigureAwait(false);
+                    AssertNotNull(read, "Employee should be readable");
                     AssertNull(read!.DefaultCaptainId, "Default captain should be null when unset");
                 }
             }));
@@ -154,70 +138,68 @@ namespace Test.Shared.Suites.Services
                     };
 
                     Voyage voyage = new Voyage("routing voyage", "carries overrides");
-                    voyage.CaptainOverridesJson = MissionService.SerializeCaptainOverrides(overrides);
+                    voyage.CaptainAssignments = overrides;
                     voyage = await testDb.Driver.Voyages.CreateAsync(voyage).ConfigureAwait(false);
 
                     Voyage? read = await testDb.Driver.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false);
                     AssertNotNull(read, "Voyage should be readable");
-                    AssertNotNull(read!.CaptainOverridesJson, "Overrides JSON should persist");
-
-                    List<CaptainAssignmentOverride> parsed = MissionService.DeserializeCaptainOverrides(read.CaptainOverridesJson);
+                    List<CaptainAssignmentOverride> parsed = await testDb.Driver.Voyages.ReadCaptainAssignmentsAsync(voyage.Id).ConfigureAwait(false);
                     AssertEqual(1, parsed.Count, "Persisted overrides should deserialize");
                     AssertTrue(parsed[0].StrictCaptain, "Strict pin survives storage");
-                    AssertEqual("Worker", parsed[0].Persona, "Persisted persona should round-trip");
+                    AssertEqual("Worker", parsed[0].EmployeeName, "Persisted employee should round-trip");
                     AssertEqual("cpt_w", parsed[0].CaptainId, "Persisted captain id should round-trip");
                     AssertEqual(CaptainTierEnum.Economy, parsed[0].FallbackTier, "Persisted fallback tier should round-trip");
                 }
             }));
 
-            cases.Add(CaseAsync("preferred_idle_captain_is_assigned", "Preferred captain, when idle, is assigned even against the persona fence", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("preferred_idle_captain_is_assigned", "Preferred captain, when idle, is assigned even against the employee fence", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     RoutingHarness harness = await BuildHarnessAsync(testDb.Driver).ConfigureAwait(false);
                     // The preferred captain only allows "Judge", yet the mission is a "RoutingWorker" -- the
-                    // explicit choice must override the AllowedPersonas fence.
-                    Captain preferred = await AddCaptainAsync(testDb.Driver, "pref-idle", CaptainStateEnum.Idle, "[\"Judge\"]", null).ConfigureAwait(false);
+                    // explicit choice must override the AllowedDuties fence.
+                    Captain preferred = await AddCaptainAsync(testDb.Driver, "pref-idle", CaptainStateEnum.Idle, DutyEnum.Judge, null).ConfigureAwait(false);
                     Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, "RoutingWorker", preferred.Id, null).ConfigureAwait(false);
 
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertTrue(assigned, "Idle preferred captain should be assignable");
 
                     Mission? read = await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
-                    AssertEqual(preferred.Id, read!.CaptainId, "Idle preferred captain should be assigned despite the persona fence");
+                    AssertEqual(preferred.Id, read!.CaptainId, "Idle preferred captain should be assigned despite the employee fence");
                 }
             }));
 
-            cases.Add(CaseAsync("persona_default_applies_at_assignment", "Persona default captain is preferred at assignment without being persisted as a pin", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_default_applies_at_assignment", "Employee default captain is preferred at assignment without being persisted as a pin", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     RoutingHarness harness = await BuildHarnessAsync(testDb.Driver).ConfigureAwait(false);
-                    Captain defaultCaptain = await AddCaptainAsync(testDb.Driver, "persona-default", CaptainStateEnum.Idle, null, null).ConfigureAwait(false);
-                    Persona persona = new Persona("RoutingDefaultRole", "persona.worker");
-                    persona.DefaultCaptainId = defaultCaptain.Id;
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    Captain defaultCaptain = await AddCaptainAsync(testDb.Driver, "employee-default", CaptainStateEnum.Idle, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("RoutingDefaultRole", "employee.worker");
+                    employee.DefaultCaptainId = defaultCaptain.Id;
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
 
                     Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, "RoutingDefaultRole", null, null).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
-                    AssertTrue(assigned, "Persona default captain should be assignable");
+                    AssertTrue(assigned, "Employee default captain should be assignable");
 
                     Mission? read = await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
-                    AssertNull(read!.RequestedCaptainId, "A persona default is a preference, never persisted as a pin");
-                    AssertNull(read.Tier, "A persona default never becomes a tier floor");
-                    AssertEqual(defaultCaptain.Id, read.CaptainId, "Mission should be assigned to the persona default captain");
+                    AssertNull(read!.RequestedCaptainId, "An employee default is a preference, never persisted as a pin");
+                    AssertNull(read.Tier, "An employee default never becomes a tier floor");
+                    AssertEqual(defaultCaptain.Id, read.CaptainId, "Mission should be assigned to the employee default captain");
                 }
             }));
 
-            cases.Add(CaseAsync("busy_persona_default_falls_back_without_tier_floor", "A busy Premium persona default does not keep its mission waiting while a Standard captain is idle", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("busy_employee_default_falls_back_without_tier_floor", "A busy Premium employee default does not keep its mission waiting while a Standard captain is idle", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 RoutingHarness harness = await BuildHarnessAsync(testDb.Driver).ConfigureAwait(false);
                 Captain premiumDefault = await AddCaptainAsync(testDb.Driver, "premium-default", CaptainStateEnum.Working, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                 Captain standard = await AddCaptainAsync(testDb.Driver, "standard-idle", CaptainStateEnum.Idle, null, CaptainTierEnum.Standard).ConfigureAwait(false);
-                Persona persona = new Persona("RoutingBusyDefaultRole", "persona.worker");
-                persona.DefaultCaptainId = premiumDefault.Id;
-                await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                Employee employee = new Employee("RoutingBusyDefaultRole", "employee.worker");
+                employee.DefaultCaptainId = premiumDefault.Id;
+                await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
 
                 Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, "RoutingBusyDefaultRole", null, null).ConfigureAwait(false);
                 AssertTrue(await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false), "An idle Standard captain takes the work while the Premium default is busy");
@@ -227,14 +209,14 @@ namespace Test.Shared.Suites.Services
                 AssertNull(read.Tier, "No tier floor is inherited from the busy default");
             }));
 
-            cases.Add(CaseAsync("escalated_busy_waits_for_alternative", "An escalated mission cannot fall back to the original captain while its alternative is busy", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("tiered up_busy_waits_for_alternative", "A tiered-up mission cannot fall back to the original captain while its alternative is busy", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 RoutingHarness harness = await BuildHarnessAsync(testDb.Driver).ConfigureAwait(false);
                 Captain failed = await AddCaptainAsync(testDb.Driver, "failed", CaptainStateEnum.Idle, null, null).ConfigureAwait(false);
                 Captain alternative = await AddCaptainAsync(testDb.Driver, "alternative", CaptainStateEnum.Working, null, null).ConfigureAwait(false);
                 Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, "Worker", alternative.Id, null).ConfigureAwait(false);
-                mission.Title = "[Worker] Rework 3 (escalated): Finish";
+                mission.Title = "[Worker] Rework 3 (tiered up): Finish";
                 await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                 AssertFalse(await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false), "Wait for the alternative instead of redispatching the failed captain");
                 alternative.State = CaptainStateEnum.Idle;
@@ -251,8 +233,8 @@ namespace Test.Shared.Suites.Services
                 Captain alternative = await AddCaptainAsync(testDb.Driver, "alternative", CaptainStateEnum.Working, null, null).ConfigureAwait(false);
                 Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, "Worker", alternative.Id, null).ConfigureAwait(false);
                 Voyage voyage = new Voyage("Strict run");
-                voyage.CaptainOverridesJson = MissionService.SerializeCaptainOverrides(new List<CaptainAssignmentOverride>
-                    { new CaptainAssignmentOverride("Worker", alternative.Id, null) { StrictCaptain = true } });
+                voyage.CaptainAssignments = new List<CaptainAssignmentOverride>
+                    { new CaptainAssignmentOverride("Worker", alternative.Id, null) { StrictCaptain = true } };
                 voyage = await testDb.Driver.Voyages.CreateAsync(voyage).ConfigureAwait(false);
                 mission.VoyageId = voyage.Id;
                 await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
@@ -292,10 +274,8 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 RoutingHarness harness = await BuildHarnessAsync(testDb.Driver).ConfigureAwait(false);
-                // The author is created first and also prefers the Judge persona, so without the preference it would win.
+                // The author is created first, so without the preference for another captain it would win.
                 Captain author = await AddCaptainAsync(testDb.Driver, "author", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                author.PreferredPersona = "Judge";
-                await testDb.Driver.Captains.UpdateAsync(author).ConfigureAwait(false);
                 Captain reviewer = await AddCaptainAsync(testDb.Driver, "independent reviewer", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                 Mission judge = await AddJudgeOfWorkerAsync(testDb.Driver, harness.Vessel, author.Id, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                 AssertTrue(await harness.Missions.TryAssignAsync(judge, harness.Vessel).ConfigureAwait(false), "The Judge is assigned");
@@ -362,7 +342,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse((blocker.Summary ?? "").Contains("ExcludeReviewAuthorsFromJudge", StringComparison.Ordinal), "Authors are not named when they are not excluded");
             }));
 
-            cases.Add(CaseAsync("judge_cannot_review_own_escalated_work", "With ExcludeReviewAuthorsFromJudge on, Judge routing excludes the preceding implementation captain even when explicitly requested", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("judge_cannot_review_own_tiered up_work", "With ExcludeReviewAuthorsFromJudge on, Judge routing excludes the preceding implementation captain even when explicitly requested", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 RoutingHarness harness = await BuildHarnessAsync(testDb.Driver, true).ConfigureAwait(false);
@@ -394,9 +374,9 @@ namespace Test.Shared.Suites.Services
                 Mission judge = await AddMissionAsync(testDb.Driver, harness.Vessel, "Judge", author.Id, null).ConfigureAwait(false);
                 Captain contributor = await AddCaptainAsync(testDb.Driver, "contributor", CaptainStateEnum.Idle, null, null).ConfigureAwait(false);
                 Mission preceding = worker;
-                foreach (string persona in new[] { "Usability Engineer", "Test Engineer", "Linter" })
+                foreach (string employee in new[] { "Usability Engineer", "Test Engineer", "Linter" })
                 {
-                    Mission stage = await AddMissionAsync(testDb.Driver, harness.Vessel, persona, null, null).ConfigureAwait(false);
+                    Mission stage = await AddMissionAsync(testDb.Driver, harness.Vessel, employee, null, null).ConfigureAwait(false);
                     stage.Status = MissionStatusEnum.WorkProduced;
                     stage.CaptainId = contributor.Id;
                     stage.DependsOnMissionId = preceding.Id;
@@ -430,19 +410,19 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("deleted_preferred_captain_falls_back_to_normal_routing", "A preferred captain that no longer exists falls back to normal persona routing", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("deleted_preferred_captain_falls_back_to_normal_routing", "A preferred captain that no longer exists falls back to normal employee routing", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     RoutingHarness harness = await BuildHarnessAsync(testDb.Driver).ConfigureAwait(false);
-                    Captain normal = await AddCaptainAsync(testDb.Driver, "normal-worker", CaptainStateEnum.Idle, "[\"RoutingWorker\"]", null).ConfigureAwait(false);
+                    Captain normal = await AddCaptainAsync(testDb.Driver, "normal-worker", CaptainStateEnum.Idle, DutyEnum.General, null).ConfigureAwait(false);
 
                     Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, "RoutingWorker", "cpt_does_not_exist", null).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertTrue(assigned, "A deleted preferred captain should not block normal routing");
 
                     Mission? read = await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
-                    AssertEqual(normal.Id, read!.CaptainId, "Deleted preferred captain should fall back to a persona-eligible idle captain");
+                    AssertEqual(normal.Id, read!.CaptainId, "Deleted preferred captain should fall back to an employee-eligible idle captain");
                 }
             }));
 
@@ -465,19 +445,19 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("no_preference_routes_normally", "A mission with no preferred captain and no persona default routes normally (regression guard)", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("no_preference_routes_normally", "A mission with no preferred captain and no employee default routes normally (regression guard)", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     RoutingHarness harness = await BuildHarnessAsync(testDb.Driver).ConfigureAwait(false);
-                    Captain worker = await AddCaptainAsync(testDb.Driver, "plain-worker", CaptainStateEnum.Idle, "[\"RoutingPlainRole\"]", null).ConfigureAwait(false);
+                    Captain worker = await AddCaptainAsync(testDb.Driver, "plain-worker", CaptainStateEnum.Idle, DutyEnum.General, null).ConfigureAwait(false);
 
                     Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, "RoutingPlainRole", null, null).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
-                    AssertTrue(assigned, "Normal persona routing should still assign");
+                    AssertTrue(assigned, "Normal employee routing should still assign");
 
                     Mission? read = await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
-                    AssertEqual(worker.Id, read!.CaptainId, "Mission should route to the persona-eligible idle captain");
+                    AssertEqual(worker.Id, read!.CaptainId, "Mission should route to the employee-eligible idle captain");
                     AssertNull(read.RequestedCaptainId, "No preferred captain should be recorded when there is no default");
                 }
             }));
@@ -490,14 +470,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
 
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -522,10 +502,10 @@ namespace Test.Shared.Suites.Services
                 selected.Runtime = AgentRuntimeEnum.ApiEndpoint; selected.ModelEndpointId = "mep_selected";
                 await testDb.Driver.Captains.UpdateAsync(other).ConfigureAwait(false);
                 await testDb.Driver.Captains.UpdateAsync(selected).ConfigureAwait(false);
-                Persona persona = new Persona("SpecificApiRole", "persona.worker");
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint, Endpoint = "mep_selected" });
-                await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
-                Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                Employee employee = new Employee("SpecificApiRole", "employee.worker");
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint, Endpoint = "mep_selected" });
+                await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
+                Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                 AssertTrue(await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false));
                 AssertEqual(selected.Id, (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.CaptainId);
             }));
@@ -537,14 +517,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                     first.State = CaptainStateEnum.Working;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -567,14 +547,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
-                    first.State = CaptainStateEnum.Working; persona.PriorityAvailability = PersonaPriorityAvailabilityEnum.WaitForFirstPriority;
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
+                    first.State = CaptainStateEnum.Working; employee.PriorityAvailability = EmployeePriorityAvailabilityEnum.WaitForFirstPriority;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(false, assigned);
@@ -597,14 +577,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
-                    first.Runtime = AgentRuntimeEnum.Gemini; persona.PriorityAvailability = PersonaPriorityAvailabilityEnum.WaitForFirstPriority;
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
+                    first.Runtime = AgentRuntimeEnum.Gemini; employee.PriorityAvailability = EmployeePriorityAvailabilityEnum.WaitForFirstPriority;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(false, assigned);
@@ -627,14 +607,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Gemini; second.Runtime = AgentRuntimeEnum.Gemini;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(false, assigned);
@@ -657,14 +637,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
-                    first.Runtime = AgentRuntimeEnum.Gemini; second.Runtime = AgentRuntimeEnum.Gemini; persona.PriorityExhaustion = PersonaPriorityExhaustionEnum.UseEligibleCaptain;
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
+                    first.Runtime = AgentRuntimeEnum.Gemini; second.Runtime = AgentRuntimeEnum.Gemini; employee.PriorityExhaustion = EmployeePriorityExhaustionEnum.UseEligibleCaptain;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -687,14 +667,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                     first.Tier = CaptainTierEnum.Economy; mission.Tier = CaptainTierEnum.Premium;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -709,7 +689,7 @@ namespace Test.Shared.Suites.Services
                     }
                 }
             }));
-            cases.Add(CaseAsync("priority_persona_fence", "priority persona fence", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("priority_employee_fence", "priority employee fence", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
@@ -717,14 +697,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
-                    first.AllowedPersonas = "[\"OtherRole\"]";
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
+                    first.AllowedDuties = new List<DutyEnum> { DutyEnum.Judge };
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -747,14 +727,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                     mission.RequestedCaptainId = second.Id;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -777,14 +757,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
-                    persona.DefaultCaptainId = second.Id;
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
+                    employee.DefaultCaptainId = second.Id;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -807,14 +787,14 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                     first.QuarantineUntilUtc = DateTime.UtcNow.AddHours(1);
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -837,16 +817,16 @@ namespace Test.Shared.Suites.Services
                     Captain first = await AddCaptainAsync(testDb.Driver, "first", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
                     first.Runtime = AgentRuntimeEnum.Codex;
                     Captain second = await AddCaptainAsync(testDb.Driver, "second", CaptainStateEnum.Idle, null, CaptainTierEnum.Premium).ConfigureAwait(false);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                     TenantMetadata tenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("OtherOwner")).ConfigureAwait(false);
                     UserMaster other = await testDb.Driver.Users.CreateAsync(new UserMaster(tenant.Id, "other@example.com", "password")).ConfigureAwait(false);
                     first.UserId = other.Id;
                     await testDb.Driver.Captains.UpdateAsync(first).ConfigureAwait(false);
                     await testDb.Driver.Captains.UpdateAsync(second).ConfigureAwait(false);
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                     bool assigned = await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false);
                     AssertEqual(true, assigned);
@@ -870,10 +850,10 @@ namespace Test.Shared.Suites.Services
                     Captain foreign = new Captain("foreign", AgentRuntimeEnum.Codex);
                     foreign.TenantId = tenant.Id;
                     await testDb.Driver.Captains.CreateAsync(foreign).ConfigureAwait(false);
-                    Persona persona = new Persona("TenantPriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
-                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, persona.Name, null, null).ConfigureAwait(false);
+                    Employee employee = new Employee("TenantPriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
+                    Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, employee.Name, null, null).ConfigureAwait(false);
                     AssertFalse(await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false));
                     AssertNull((await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.CaptainId);
                 }
@@ -928,20 +908,20 @@ namespace Test.Shared.Suites.Services
             return new RoutingHarness { Missions = missionService, Vessel = vessel };
         }
 
-        private static async Task<Captain> AddCaptainAsync(DatabaseDriver db, string name, CaptainStateEnum state, string? allowedPersonasJson, CaptainTierEnum? tier)
+        private static async Task<Captain> AddCaptainAsync(DatabaseDriver db, string name, CaptainStateEnum state, DutyEnum? allowedDuty, CaptainTierEnum? tier)
         {
             Captain captain = new Captain(name);
             captain.State = state;
-            captain.AllowedPersonas = allowedPersonasJson;
+            if (allowedDuty.HasValue) captain.AllowedDuties.Add(allowedDuty.Value);
             captain.Tier = tier;
             return await db.Captains.CreateAsync(captain).ConfigureAwait(false);
         }
 
-        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string persona, string? requestedCaptainId, CaptainTierEnum? tier)
+        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string employee, string? requestedCaptainId, CaptainTierEnum? tier)
         {
-            Mission mission = new Mission("route " + persona, "do the work");
+            Mission mission = new Mission("route " + employee, "do the work");
             mission.VesselId = vessel.Id;
-            mission.Persona = persona;
+            mission.EmployeeName = employee;
             mission.RequestedCaptainId = requestedCaptainId;
             mission.Tier = tier;
             mission.Status = MissionStatusEnum.Pending;

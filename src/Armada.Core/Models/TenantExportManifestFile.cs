@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// One file of a tenant export archive and how many records it holds (1.8.0).
+    /// One file of a tenant export archive and how many records it holds (2.0.0).
     /// </summary>
     public class TenantExportManifestFile
     {

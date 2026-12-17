@@ -81,6 +81,13 @@ namespace Armada.Client
         /// </summary>
         public string? AcceptLanguage { get; set; } = null;
 
+        /// <summary>
+        /// Whether the client reads the Admiral's contract version before its first request and refuses another major with
+        /// <see cref="ArmadaContractMismatchException"/>. Null (the default) does so unless the client was built on a
+        /// handler of the caller's.
+        /// </summary>
+        public bool? CheckContract { get; set; } = null;
+
         #endregion
 
         #region Private-Members

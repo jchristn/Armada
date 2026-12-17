@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
-import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, getCaptainSelectionCandidates, previewCaptainSelection } from '@dashboard/api/client';
+import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, getCaptainSelectionCandidates, previewCaptainSelection } from '@armada/client';
 import { selectionOutcomeKey, selectionStrategyKey } from '@dashboard/lib/usageSelection';
 import { reasonKey as selectionReasonKey } from '../../captains/logins/loginsMobile';
-import type { CaptainSelectionCandidateView, CaptainSelectionDecisionView, CaptainSelectionSummary, CaptainSelectionDecisionDetail, CaptainSelectionPreview, EnumerationResult } from '@dashboard/types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionDecisionView, CaptainSelectionSummary, CaptainSelectionDecisionDetail, CaptainSelectionPreview, EnumerationResult } from '@armada/client/types/models';
 import { JsonSheet } from '../../../components/app/JsonSheet';
 import { AppText, Button, IconButton, KeyValueRow, Section, SegmentedControl } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
@@ -15,6 +15,10 @@ import { SelectionRecoverySheet } from './SelectionRecoverySheet';
 import { SelectionExplanationView, hasExplanation } from './SelectionExplanationView';
 import { useLoginLookup } from '../../../data/useLoginLookup';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
+import { pageAt, pageCount } from '@armada/client/paging';
+
+/** Rows per page of the history, comparison and preview lists. */
+const SELECTION_PAGE_SIZE = 10;
 
 type ViewMode = 'comparison' | 'history' | 'preview';
 /** Mission-owned inspection with shared native controls; retained names never create dead captain links. */
@@ -57,16 +61,16 @@ function CaptainSelectionBody({ missionId, status, revision, onOpen }: Selection
       setSummary(current);
       if (!expanded) return;
       if (view === 'history') {
-        const result = await getCaptainSelectionHistory(missionId, { outcome: outcome || undefined, pageNumber: page, pageSize: 10 }, request.signal);
+        const result = await getCaptainSelectionHistory(missionId, { outcome: outcome || undefined, ...pageAt(page, SELECTION_PAGE_SIZE) }, request.signal);
         if (!request.signal.aborted) setHistory(result);
       } else if (view === 'preview') {
-        const result = await previewCaptainSelection(missionId, page, 10, request.signal);
+        const result = await previewCaptainSelection(missionId, pageAt(page, SELECTION_PAGE_SIZE), request.signal);
         if (!request.signal.aborted) { setCandidates(result.candidates); setRecord(null); setEvidence(result); }
       } else {
         const target = selected ?? current.currentAttempt ?? current.latestDecision;
         if (!target) { setCandidates(null); setRecord(null); return; }
-        const detail = await getCaptainSelectionDecision(target.id, target.tenantId, 1, 10, request.signal);
-        const rows = page === 1 ? detail.candidates : await getCaptainSelectionCandidates(target.id, target.tenantId, page, 10, request.signal);
+        const detail = await getCaptainSelectionDecision(target.id, target.tenantId, pageAt(1, SELECTION_PAGE_SIZE), request.signal);
+        const rows = page === 1 ? detail.candidates : await getCaptainSelectionCandidates(target.id, target.tenantId, pageAt(page, SELECTION_PAGE_SIZE), request.signal);
         if (!request.signal.aborted) { setRecord(detail.decision); setCandidates(rows); setEvidence({ ...detail, candidates: rows }); }
       }
     } catch (failure) {
@@ -174,8 +178,8 @@ function CaptainSelectionBody({ missionId, status, revision, onOpen }: Selection
         </View> : null}
         <View style={styles.actions}>
           <Button label={t('Previous')} variant="secondary" disabled={busy || page <= 1} onPress={() => setPage(page - 1)} />
-          <AppText variant="caption">{page} / {Math.max(1, rows?.totalPages ?? 1)}</AppText>
-          <Button label={t('Next')} variant="secondary" disabled={busy || page >= (rows?.totalPages ?? 1)} onPress={() => setPage(page + 1)} />
+          <AppText variant="caption">{page} / {pageCount(rows?.totalRecords, SELECTION_PAGE_SIZE)}</AppText>
+          <Button label={t('Next')} variant="secondary" disabled={busy || page >= pageCount(rows?.totalRecords, SELECTION_PAGE_SIZE)} onPress={() => setPage(page + 1)} />
           <Button label={t('View JSON')} variant="secondary" disabled={!rows} onPress={() => setJson(view === 'history' ? history : evidence)} />
         </View>
       </> : null}

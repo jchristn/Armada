@@ -149,10 +149,10 @@ namespace Armada.Tui.Screens.Ask
                 try
                 {
                     FleetActionEnumerateQuery aq = new FleetActionEnumerateQuery();
-                    aq.PageSize = 500;
+                    aq.MaxResults = 500;
                     EnumerationResult<FleetAction>? actions = await client.FleetActions.EnumerateAsync(aq).ConfigureAwait(false);
                     ArmadaPageQuery vq = new ArmadaPageQuery();
-                    vq.PageSize = 9999;
+                    vq.MaxResults = 1000;
                     EnumerationResult<Vessel>? vessels = await client.Vessels.ListAsync(vq).ConfigureAwait(false);
                     Context.Dispatcher.Post(() => SetChoices(actions?.Objects ?? new List<FleetAction>(), vessels?.Objects ?? new List<Vessel>()));
                 }

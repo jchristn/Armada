@@ -1,15 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import * as client from '@dashboard/api/client';
-import type { Captain, PlanningSession, PlanningSessionView } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Captain, PlanningSession, PlanningSessionView } from '@armada/client/types/models';
 import PlanningIndexRoute from '../app/(app)/(work)/planning/index';
 import PlanningSessionRoute from '../app/(app)/(work)/planning/[id]';
 import DispatchRoute from '../app/(app)/(work)/dispatch';
 import { BuildProviders, buildSockets, page } from '../test/buildFixtures';
 import { serveTranscriptsFromDetails } from '../test/transcripts';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 // An iPad in landscape (1180 x 820).
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,

@@ -3,7 +3,7 @@ namespace Armada.Core.Models
     using System;
 
     /// <summary>
-    /// The stored outcome of a tenant creation sent with an Idempotency-Key (1.8.0), kept 24 hours. A record with no
+    /// The stored outcome of a tenant creation sent with an Idempotency-Key (2.0.0), kept 24 hours. A record with no
     /// response is a creation still in progress.
     /// </summary>
     public class TenantCreateRecord

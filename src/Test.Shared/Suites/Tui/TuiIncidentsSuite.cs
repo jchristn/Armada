@@ -71,7 +71,7 @@ namespace Test.Shared.Suites.Tui
                     IncidentsScreen screen = TuiEntityFixtures.Screen<IncidentsScreen>(host);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 25, "first page");
                     host.Press(">");
-                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/incidents", "pageNumber", "2");
+                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/incidents", "skip", "25");
                     host.Press("<");
                     screen.Grid.SortBy("title", true);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count > 0 && screen.Grid.Rows[0].Title == "Incident 25", "sorted descending");

@@ -23,8 +23,7 @@ namespace Armada.Helm.Commands
             return await RunBlackBoxAsync(settings.Json, async client =>
             {
                 BlackBoxEnumerateRequest request = BlackBoxCli.ApplyFilters(new BlackBoxEnumerateRequest(), settings, DateTime.UtcNow);
-                request.PageNumber = settings.Page ?? 1;
-                request.PageSize = settings.PageSize ?? 25;
+                settings.ApplyPaging(request, 25);
                 request.Order = Armada.Core.Enums.EnumerationOrderEnum.CreatedDescending;
                 EnumerationResult<BlackBoxEntrySummary>? result = await client.BlackBox.EnumerateAsync(request, cancellationToken).ConfigureAwait(false);
                 if (settings.Json)
@@ -39,7 +38,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+                TableRenderer.RenderPaginationHeader(result);
                 Table table = TableRenderer.CreateTable("Black Box", null);
                 table.AddColumn("Id");
                 table.AddColumn("Captured");

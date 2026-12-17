@@ -1,4 +1,4 @@
-import type { Captain, CliPermissionPolicy } from '../types/models';
+import type { Captain, CliPermissionPolicy, Duty } from '@armada/client/types/models';
 import { applyAutoApprove, autoApproveFromCaptain, supportsAutoApproveSwitch } from './captainApproval';
 import { isHarnessRuntime } from './runtimeLogins';
 import { stageTimeFormError, stageTimeFormFrom, stageTimePayload, type StageTimeForm } from './stageTime';
@@ -6,7 +6,7 @@ import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, muxFi
 
 /**
  * Captain create / edit form shared by the dashboard (Captains list modal, captain detail modal) and the mobile app.
- * `modelEndpointId` (API-endpoint captains) and the persona fields are optional: a form without the key leaves the
+ * `modelEndpointId` (API-endpoint captains) and the employee fields are optional: a form without the key leaves the
  * value out of the payload, exactly as the page without that field did.
  */
 export type CaptainFormState = {
@@ -17,8 +17,7 @@ export type CaptainFormState = {
   modelEndpointId?: string;
   reasoningEffort: string;
   tier: string;
-  allowedPersonas?: string;
-  preferredPersona?: string;
+  allowedDuties?: Duty[];
   active?: boolean;
   maxConcurrency?: string;
   autoApprove: boolean;
@@ -95,8 +94,8 @@ export function emptyCaptainForm(): CaptainFormState {
   return { active: true, name: '', runtime: '', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', autoApprove: true, cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM };
 }
 
-/** The form for editing a captain. `withPersonas` adds the persona fields (the detail page's form). */
-export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boolean; withPersonas?: boolean; withLogin?: boolean; withStageTime?: boolean; defaultRuntime?: string } = {}): CaptainFormState {
+/** The form for editing a captain. `withDuties` adds the allowed duties. */
+export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boolean; withDuties?: boolean; withLogin?: boolean; withStageTime?: boolean; defaultRuntime?: string } = {}): CaptainFormState {
   const form: CaptainFormState = {
     name: c.name,
     active: c.active ?? true,
@@ -113,9 +112,8 @@ export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boo
   if (options.withEndpoint) form.modelEndpointId = c.modelEndpointId ?? '';
   if (options.withLogin) form.loginId = c.loginId ?? '';
   if (options.withStageTime) form.stageTime = stageTimeFormFrom(c);
-  if (options.withPersonas) {
-    form.allowedPersonas = c.allowedPersonas ?? '';
-    form.preferredPersona = c.preferredPersona ?? '';
+  if (options.withDuties) {
+    form.allowedDuties = [...(c.allowedDuties ?? [])];
   }
   return form;
 }
@@ -142,7 +140,7 @@ export function captainFormErrorMessage(error: CaptainFormError): string {
 
 /**
  * The update request body. The server changes only the fields the body carries, so a field the form edits is always
- * sent (blank as null, which clears it) and a field the form does not have (no `modelEndpointId` or persona keys) is
+ * sent (blank as null, which clears it) and a field the form does not have (no `modelEndpointId` or `allowedDuties` key) is
  * left out and keeps its stored value. The CLI tool permission policy is never part of it (it changes through its own
  * admin endpoint on edit; `buildCaptainCreatePayload` adds it on create).
  */
@@ -153,13 +151,10 @@ export function buildCaptainPayload(form: CaptainFormState): Record<string, unkn
   if ('modelEndpointId' in form) payload.modelEndpointId = form.runtime === 'ApiEndpoint' ? (form.modelEndpointId || null) : null;
   payload.reasoningEffort = form.reasoningEffort ? form.reasoningEffort : null;
   payload.tier = form.tier ? form.tier : null;
-  if ('allowedPersonas' in form) payload.allowedPersonas = form.allowedPersonas?.trim() ? form.allowedPersonas : null;
-  if ('preferredPersona' in form) payload.preferredPersona = form.preferredPersona?.trim() ? form.preferredPersona.trim() : null;
   payload.runtimeOptionsJson = applyAutoApprove(buildMuxRuntimeOptionsJson(form.runtime, form), form.autoApprove || !supportsAutoApproveSwitch(form.runtime));
   delete payload.autoApprove;
   if (form.maxConcurrency?.trim()) payload.maxConcurrency = Math.min(256, Math.max(1, Math.trunc(Number(form.maxConcurrency) || 1)));
   else delete payload.maxConcurrency;
-  delete payload.muxConfigDirectory;
   delete payload.muxEndpoint;
   delete payload.muxBaseUrl;
   delete payload.muxAdapterType;
@@ -182,8 +177,6 @@ export function buildCaptainCreatePayload(form: CaptainFormState): Record<string
   const payload = buildCaptainPayload(form);
   // A new captain has nothing to clear: leave blank optional text out of the create body.
   if (payload.systemInstructions === null) delete payload.systemInstructions;
-  if (payload.allowedPersonas === null) delete payload.allowedPersonas;
-  if (payload.preferredPersona === null) delete payload.preferredPersona;
   if (form.cliPermissionPolicy) payload.cliPermissionPolicy = form.cliPermissionPolicy;
   // A new captain with no login uses the host default: send loginId only when one is chosen.
   if (!payload.loginId) delete payload.loginId;

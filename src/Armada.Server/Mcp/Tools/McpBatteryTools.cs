@@ -41,14 +41,15 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_battery_packs",
-                "List the fixture battery packs (each a fixture repository plus its tasks, defined as data), with each task's persona, grader (command, byteComparison, seededSet, mutation, rubric) and toolchain. Malformed packs are listed with valid false and their validation errors. Returns an enumeration result (objects, totalRecords, totalPages).",
+                "List the fixture battery packs (each a fixture repository plus its tasks, defined as data), with each task's employee, grader (command, byteComparison, seededSet, mutation, rubric) and toolchain. Malformed packs are listed with valid false and their validation errors. Returns an enumeration result (objects, totalRecords, maxResults, skip, continuationToken).",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-1000, default 100)" }
+                        maxResults = McpPagingSchema.MaxResults(100),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 (args) =>
@@ -56,7 +57,7 @@ namespace Armada.Server.Mcp.Tools
                     if (service == null) return Task.FromResult((object)McpToolError.Unavailable(UnavailableMessage));
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     BatteryPackListArgs request = Read<BatteryPackListArgs>(args);
-                    return Task.FromResult((object)service.ListPacks(caller, request.PageNumber, request.PageSize));
+                    return Task.FromResult((object)service.ListPacks(caller, request.ApplyTo(new PagedQuery(100))));
                 });
 
             register("get_battery_pack", "Get battery pack. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
@@ -176,21 +177,21 @@ namespace Armada.Server.Mcp.Tools
                         runCount = new { type = "integer", description = "Runs of each task (1-10, default 3)" },
                         seed = new { type = "integer", description = "Seed to record with the run (default: picked at random)" },
                         createFixtureVessel = new { type = "boolean", description = "Create a pack's fixture vessel when it does not exist yet (default false)" },
-                        promptVariant = new { type = "string", @enum = new[] { "Current", "Lean", "Compact" }, description = "Persona prompt variant every task renders with (default: the captain's own setting, else Current). Runs that differ only in this compare the variants." },
+                        promptVariant = new { type = "string", @enum = new[] { "Current", "Lean", "Compact" }, description = "Employee prompt variant every task renders with (default: the captain's own setting, else Current). Runs that differ only in this compare the variants." },
                         pipeline = new { type = "string", description = "Pipeline name to run each Worker task under as a full voyage (default: the built-in ModelEvaluation pipeline with captainId). Measures a mixed pipeline of models." },
                         captainOverrides = new
                         {
                             type = "array",
-                            description = "Required with pipeline: the captain for each persona, for example [{\"persona\":\"Worker\",\"captainId\":\"cpt_...\"},{\"persona\":\"Judge\",\"captainId\":\"cpt_...\"}]",
+                            description = "Required with pipeline: the captain for each employee, for example [{\"employeeName\":\"Worker\",\"captainId\":\"cpt_...\"},{\"employeeName\":\"Judge\",\"captainId\":\"cpt_...\"}]",
                             items = new
                             {
                                 type = "object",
                                 properties = new
                                 {
-                                    persona = new { type = "string", description = "Persona name" },
+                                    employeeName = new { type = "string", description = "Employee name" },
                                     captainId = new { type = "string", description = "Captain ID (cpt_ prefix)" }
                                 },
-                                required = new[] { "persona", "captainId" }
+                                required = new[] { "employeeName", "captainId" }
                             }
                         }
                     },
@@ -234,7 +235,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_battery_runs",
-                "List one page of fixture battery runs visible to the caller, newest first, without their per-task results. A global admin sees every tenant (tenantId filters); everyone else their own tenant. Returns an enumeration result (objects, totalRecords, totalPages).",
+                "List one page of fixture battery runs visible to the caller, newest first, without their per-task results. A global admin sees every tenant (tenantId filters); everyone else their own tenant. Returns an enumeration result (objects, totalRecords, maxResults, skip, continuationToken).",
                 new
                 {
                     type = "object",
@@ -243,8 +244,9 @@ namespace Armada.Server.Mcp.Tools
                         tenantId = new { type = "string", description = "Tenant filter (global admins only)" },
                         captainId = new { type = "string", description = "Captain filter (cpt_ prefix)" },
                         status = new { type = "string", @enum = Enum.GetNames<BatteryRunStatusEnum>(), description = "Status filter" },
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-1000, default 25)" }
+                        maxResults = McpPagingSchema.MaxResults(25),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -260,8 +262,7 @@ namespace Armada.Server.Mcp.Tools
                         query.Status = status;
                     }
 
-                    if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-                    if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+                    request.ApplyTo(query);
                     return (object)await service.EnumerateRunsAsync(caller, query).ConfigureAwait(false);
                 });
 
@@ -288,15 +289,16 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_battery_results",
-                "List one page of a fixture battery run's per-task results (Passed, Failed, CouldNotRun or PendingEvaluation), each with the grader's evidence and the captain's raw output. Paged in the database; returns an enumeration result (objects, totalRecords, totalPages).",
+                "List one page of a fixture battery run's per-task results (Passed, Failed, CouldNotRun or PendingEvaluation), each with the grader's evidence and the captain's raw output. Paged in the database; returns an enumeration result (objects, totalRecords, maxResults, skip, continuationToken).",
                 new
                 {
                     type = "object",
                     properties = new
                     {
                         runId = new { type = "string", description = "Run ID (bat_ prefix)" },
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-1000, default 10)" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken,
                         status = new { type = "string", @enum = new[] { "Passed", "Failed", "CouldNotRun", "PendingEvaluation" }, description = "Outcome filter" },
                         order = new { type = "string", @enum = new[] { "CreatedDescending", "CreatedAscending" }, description = "Order by creation (default CreatedDescending)" }
                     },
@@ -308,8 +310,7 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     BatteryResultListArgs request = Read<BatteryResultListArgs>(args);
                     EnumerationQuery query = new EnumerationQuery { Status = request.Status };
-                    if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-                    if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+                    request.ApplyTo(query);
                     if (!String.IsNullOrWhiteSpace(request.Order))
                     {
                         if (!Enum.TryParse(request.Order.Trim(), true, out EnumerationOrderEnum order) || !Enum.IsDefined(order))

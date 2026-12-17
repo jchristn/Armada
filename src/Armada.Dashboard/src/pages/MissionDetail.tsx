@@ -24,9 +24,10 @@ import {
   listCaptains,
   listDeployments,
   getHarbor,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { Captain, CheckRun, Deployment, Harbor, LandingPreviewResult, Mission, Vessel } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import EmployeeRef from '../components/employees/EmployeeRef';
+import type { Captain, CheckRun, Deployment, Harbor, LandingPreviewResult, Mission, Vessel } from '@armada/client/types/models';
 
 import { loadPullRequestEvidence, type PullRequestEvidence } from '../lib/pullRequestEvidence';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -91,7 +92,7 @@ export default function MissionDetail() {
   // Transition
   const [showTransition, setShowTransition] = useState(false);
   const [transitionStatus, setTransitionStatus] = useState('');
-  const [reviewApproval, setReviewApproval] = useState<import('../types/models').RunApprovalOptions | null>(null);
+  const [reviewApproval, setReviewApproval] = useState<import('@armada/client/types/models').RunApprovalOptions | null>(null);
   useEffect(() => {
     let cancelled = false;
     setReviewApproval(null);
@@ -479,7 +480,7 @@ export default function MissionDetail() {
             <button className="btn btn-sm" onClick={handleViewLog} title={t('Show the captain\'s session log for this mission, newest 200 lines by default.')}>{t('Log')}</button>
             <button className="btn btn-sm" onClick={handleViewInstructions} title={t('Show the instruction file Armada generated for the captain, such as CLAUDE.md or AGENTS.md, including the mission description.')}>{t('Instructions')}</button>
             {mission.vesselId && (
-              <button className="btn btn-sm" onClick={() => navigate('/checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } })} title={t('Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.')}>
+              <button className="btn btn-sm" onClick={() => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } })} title={t('Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.')}>
                 {t('Run Check')}
               </button>
             )}
@@ -500,7 +501,7 @@ export default function MissionDetail() {
               { label: 'View Diff', title: 'Show the code changes this mission made, from its worktree or the snapshot saved when it finished.', onClick: handleViewDiff },
               { label: 'View Log', title: 'Show the captain\'s session log for this mission, newest 200 lines by default.', onClick: handleViewLog },
               { label: 'View Instructions', title: 'Show the instruction file Armada generated for the captain, such as CLAUDE.md or AGENTS.md, including the mission description.', onClick: handleViewInstructions },
-              ...(mission.vesselId ? [{ label: 'Run Check', title: 'Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.', onClick: () => navigate('/checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } }) }] : []),
+              ...(mission.vesselId ? [{ label: 'Run Check', title: 'Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } }) }] : []),
               { label: 'Transition Status', title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => setShowTransition(true) },
               { label: 'View JSON', title: 'Show the raw mission record as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Mission: {{title}}', { title: mission.title }), data: mission }) },
               { label: 'Restart', title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: handleRestart },
@@ -901,8 +902,8 @@ export default function MissionDetail() {
             : <span>-</span>}
         </div>
         <div className="detail-field">
-          <span className="detail-label" title={t('Role the captain plays, such as Worker, Architect or Judge. It sets the prompt and which captains may take it. Blank means Worker.')}>{t('Persona')}</span>
-          <span>{mission.persona || <span className="text-dim">{t('Worker')}</span>}</span>
+          <span className="detail-label" title={t('The employee this mission runs as, with the duty it has here. It sets the instructions and which captains may take it. Blank means Worker.')}>{t('Employee')}</span>
+          <EmployeeRef name={mission.employeeName} id={mission.employeeId} duty={mission.duty} empty={t('Worker')} />
         </div>
         {mission.dependsOnMissionId && (
           <div className="detail-field">
@@ -910,7 +911,7 @@ export default function MissionDetail() {
             <Link to={`/missions/${mission.dependsOnMissionId}`} className="mono">{mission.dependsOnMissionId}</Link>
           </div>
         )}
-        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.persona && mission.persona !== 'Worker' && (
+        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.employeeName && mission.employeeName !== 'Worker' && (
           <div className="detail-field" style={{ gridColumn: '1 / -1' }}>
             <span className="detail-label" title={t('Where this stage stands in its pipeline.')}>{t('Pipeline Status')}</span>
             <span className="text-dim">{t('Work complete -- handed off to the next pipeline stage')}</span>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { usageWindowLabel } from '@dashboard/lib/usageWindowLabel';
-import { ApiError, captureCaptainUsage, getUsageLatest } from '@dashboard/api/client';
+import { ApiError, captureCaptainUsage, getUsageLatest } from '@armada/client';
 import { accountAlias, captainCaptureActive, reservationEstimateFor, USAGE_KIND_HINT, USAGE_KIND_TEXT, USAGE_LEVEL_TEXT, usageLevel, viewKind, type UsageDisplayKind } from '@dashboard/lib/usage';
-import type { Captain, UsageSnapshotView, UsageWindow } from '@dashboard/types/models';
+import type { Captain, UsageSnapshotView, UsageWindow } from '@armada/client/types/models';
 import { useLiveResource } from '../../build/useLiveResource';
 import { useAuth } from '../../auth/AuthContext';
 import { DetailBody } from '../../components/resource/DetailParts';
@@ -13,6 +13,10 @@ import { useLocale } from '../../i18n/LocaleContext';
 import type { Palette } from '../../theme/palette';
 import { radius, spacing } from '../../theme/typography';
 import { useTheme } from '../../theme/ThemeContext';
+import { pageAt, pageCount } from '@armada/client/paging';
+
+/** Accounts per page of the fleet view. */
+const USAGE_PAGE_SIZE = 25;
 
 const KIND_TONE: Record<UsageDisplayKind, StatusTone> = {
   loading: 'info', error: 'error', disabled: 'skipped', empty: 'skipped', ok: 'success', stale: 'warning',
@@ -36,7 +40,7 @@ export function UsageView({ captain }: { captain?: Captain }) {
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
-  const resource = useLiveResource(() => getUsageLatest({ captainId: captain?.id, pageNumber: page, pageSize: 25 }), [captain?.id, page], { live: ['usage.'] });
+  const resource = useLiveResource(() => getUsageLatest({ captainId: captain?.id, ...pageAt(page, USAGE_PAGE_SIZE) }), [captain?.id, page], { live: ['usage.'] });
   useEffect(() => {
     if (!cooldown) return;
     const timer = setTimeout(() => setCooldown(0), Math.max(0, cooldown - Date.now()));
@@ -139,7 +143,7 @@ export function UsageView({ captain }: { captain?: Captain }) {
         <Button label={t('Refresh')} icon="refresh" variant="secondary" onPress={() => void resource.reload()} style={styles.button} />
       </View>
       {message ? <AppText variant="caption" color={message.error ? 'danger' : 'textMuted'} accessibilityRole={message.error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={styles.message}>{message.text}</AppText> : null}
-      {!captain ? <Pager page={page} pages={resource.data?.totalPages ?? 1} onChange={setPage} testID="usage-pager" /> : null}
+      {!captain ? <Pager page={page} pages={pageCount(resource.data?.totalRecords, USAGE_PAGE_SIZE)} onChange={setPage} testID="usage-pager" /> : null}
     </View>
   );
   return captain ? body : <DetailBody embedded refreshing={resource.refreshing} onRefresh={() => void resource.refresh()} testID="activity-usage">{body}</DetailBody>;

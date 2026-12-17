@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { VesselCommitActivity } from '../../../types/models';
+import type { VesselCommitActivity } from '@armada/client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import { addDays, buildMonthLabels, buildWeeks, formatIsoDay, heatLevel } from '../../../lib/vesselHistory';
 

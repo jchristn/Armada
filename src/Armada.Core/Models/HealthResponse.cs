@@ -50,12 +50,12 @@ namespace Armada.Core.Models
         public HealthPorts? Ports { get; set; }
 
         /// <summary>
-        /// Whether this Admiral runs in hosted mode (1.8.0).
+        /// Whether this Admiral runs in hosted mode (2.0.0).
         /// </summary>
         public bool HostedMode { get; set; }
 
         /// <summary>
-        /// The hosted account portal's URL (1.8.0), or null.
+        /// The hosted account portal's URL (2.0.0), or null.
         /// </summary>
         public string? PortalUrl { get; set; }
     }

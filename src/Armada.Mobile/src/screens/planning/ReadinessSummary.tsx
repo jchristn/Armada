@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { VesselReadinessResult } from '@dashboard/types/models';
+import type { VesselReadinessResult } from '@armada/client/types/models';
 import { readinessLabel, readinessTone } from '@dashboard/lib/readiness';
 import { AppText, StatusBadge } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';

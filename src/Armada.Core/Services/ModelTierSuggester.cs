@@ -8,7 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Suggests a model profile tier from its outcome scores (RS-8.5). Only personas with at least the minimum samples
+    /// Suggests a model profile tier from its outcome scores (RS-8.5). Only employees with at least the minimum samples
     /// count; their scores are pooled weighted by samples. A pooled score of at least <see cref="PremiumScore"/> suggests
     /// Premium, at least <see cref="StandardScore"/> Standard, otherwise Economy. A suggestion is only made when it differs
     /// from the tier routing uses today. Advisory: nothing here changes routing. Side-effect free.
@@ -34,27 +34,27 @@ namespace Armada.Core.Services
         /// <summary>
         /// The suggestion for a profile, or null when there is not enough data or the data agrees with the current tier.
         /// </summary>
-        /// <param name="scores">The profile's scores, one per persona.</param>
-        /// <param name="minimumSamples">Samples a persona needs to count.</param>
+        /// <param name="scores">The profile's scores, one per employee.</param>
+        /// <param name="minimumSamples">Samples an employee needs to count.</param>
         /// <param name="halfLifeDays">Half-life the scores used, for the reason text.</param>
         /// <param name="currentTier">The tier routing uses for the profile today.</param>
         /// <returns>A tiering with the suggestion fields set (not <see cref="ModelProfileTiering.SuggestedUtc"/>), or null.</returns>
         /// <exception cref="ArgumentNullException">The scores are null.</exception>
-        public static ModelProfileTiering? Suggest(IEnumerable<PersonaOutcomeScore> scores, int minimumSamples, int halfLifeDays, CaptainTierEnum currentTier)
+        public static ModelProfileTiering? Suggest(IEnumerable<EmployeeOutcomeScore> scores, int minimumSamples, int halfLifeDays, CaptainTierEnum currentTier)
         {
             if (scores == null) throw new ArgumentNullException(nameof(scores));
-            List<PersonaOutcomeScore> counted = scores.Where(s => s != null && s.Samples >= minimumSamples).ToList();
+            List<EmployeeOutcomeScore> counted = scores.Where(s => s != null && s.Samples >= minimumSamples).ToList();
             int samples = counted.Sum(s => s.Samples);
             if (counted.Count == 0 || samples < minimumSamples) return null;
             double pooled = counted.Sum(s => s.Score * s.Samples) / samples;
             CaptainTierEnum suggested = TierFor(pooled);
             if (suggested == currentTier) return null;
-            string personas = String.Join(", ", counted.OrderByDescending(s => s.Samples).Select(s => s.Persona + " " + Percent(s.Score) + " (" + s.Samples + ")"));
+            string employees = String.Join(", ", counted.OrderByDescending(s => s.Samples).Select(s => s.EmployeeName + " " + Percent(s.Score) + " (" + s.Samples + ")"));
             return new ModelProfileTiering
             {
                 SuggestedTier = suggested,
                 SuggestedSamples = samples,
-                SuggestedReason = "Outcome score " + Percent(pooled) + " over " + samples + " attempts (" + personas + "; " + halfLifeDays
+                SuggestedReason = "Outcome score " + Percent(pooled) + " over " + samples + " attempts (" + employees + "; " + halfLifeDays
                     + "-day half-life) suggests " + suggested + " instead of " + currentTier + ". Premium needs " + Percent(PremiumScore)
                     + ", Standard " + Percent(StandardScore) + "."
             };

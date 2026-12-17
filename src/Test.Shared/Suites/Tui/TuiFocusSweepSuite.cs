@@ -68,7 +68,7 @@ namespace Test.Shared.Suites.Tui
                     using (TuiTestHost host = TuiCase.SignedIn(120, 40, path))
                     {
                         // Screens rebuild their forms when background data arrives (Dispatch rebuilds on pipelines,
-                        // captains, and personas), which replaces the widgets the audit is walking; start after.
+                        // captains, and employees), which replaces the widgets the audit is walking; start after.
                         host.SettleRequests();
                         audited += Audit(host, path, problems);
                     }
@@ -90,18 +90,18 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "focus_audit_slow_reference_data", "FocusAudit on Dispatch waits for slow reference data, which rebuilds the form when it arrives", () =>
             {
-                // A slow runner delivered Dispatch's pipelines, captains, and personas after the audit had started; the
+                // A slow runner delivered Dispatch's pipelines, captains, and employees after the audit had started; the
                 // form rebuild replaced the stop the audit began from, so Tab could never return to it.
                 StubHttpHandler stub = TuiFixtures.SignedInServer()
                     .Delay("GET", "/api/v1/pipelines", 400)
                     .Delay("GET", "/api/v1/captains", 400)
-                    .Delay("GET", "/api/v1/personas", 400);
+                    .Delay("POST", "/api/v1/employees/enumerate", 400);
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/dispatch?tab=dispatch", stub))
                 {
                     AssertTrue(host.SettleRequests(), "requests settled\n" + String.Join("\n", stub.Requests));
                     AssertEqual(0, stub.InFlight, "nothing in flight after settling");
                     DispatchScreen dispatch = (DispatchScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
-                    foreach (string name in new[] { "pipelines", "captains", "personas" })
+                    foreach (string name in new[] { "pipelines", "captains", "employees" })
                         AssertTrue(dispatch.Reference.Loaded.Contains(name), name + " arrived (and the form rebuilt) before the audit starts");
                     List<string> problems = new List<string>();
                     AssertEqual(1, Audit(host, "/dispatch?tab=dispatch (slow data)", problems), "audited");
@@ -327,7 +327,9 @@ namespace Test.Shared.Suites.Tui
             routes.Add(new TuiFocusRoute("/incidents/inc_1", 150, 45, TuiIncidentsSuite.Server));
             routes.Add(new TuiFocusRoute("/releases/rel_1", 150, 45, TuiReleasesSuite.Server));
             routes.Add(new TuiFocusRoute("/runbooks/rbk_1?executionId=rex_1", 150, 45, TuiRunbooksSuite.Server));
-            routes.Add(new TuiFocusRoute("/personas/Worker", 150, 45, TuiPersonasSuite.Server));
+            routes.Add(new TuiFocusRoute("/employees/Worker", 150, 45, TuiEmployeesSuite.Server));
+            routes.Add(new TuiFocusRoute("/organization", 150, 45, TuiOrganizationSuite.Server));
+            routes.Add(new TuiFocusRoute("/employees/emp_worker?tab=history", 150, 45, TuiOrganizationSuite.Server));
             routes.Add(new TuiFocusRoute("/pipelines/Default", 150, 45, TuiPipelinesSuite.Server));
             routes.Add(new TuiFocusRoute("/prompt-templates/mission.rules", 150, 45, TuiPromptsSuite.Server));
             routes.Add(new TuiFocusRoute("/playbooks/pbk_1", 150, 45, TuiPlaybooksSuite.Server));
@@ -348,7 +350,7 @@ namespace Test.Shared.Suites.Tui
             routes.Add(new TuiFocusRoute("/vessels/import", 170, 50, () => TuiBuildImportSuite.Stub(() => 0)));
             routes.Add(new TuiFocusRoute("/activity?source=history", 170, 44, TuiActivityHistorySuite.Stub));
             routes.Add(new TuiFocusRoute("/server?tab=users", 160, 40, TuiAdminSuite.Stub));
-            routes.Add(new TuiFocusRoute("/api-explorer/updateMission", 160, 50, TuiApiExplorerSuite.Stub));
+            routes.Add(new TuiFocusRoute("/api-explorer/put%3A%2Fapi%2Fv1%2Fmissions%2F%7Bid%7D", 160, 50, TuiApiExplorerSuite.Stub));
             routes.Add(new TuiFocusRoute("/events/evt_1", 140, 40, TuiEventsJobsSuite.Stub));
             routes.Add(new TuiFocusRoute("/server?tab=server", 160, 50, TuiServerSettingsSuite.Stub));
             routes.Add(new TuiFocusRoute("/signals/sig_1", 140, 40, TuiSignalsSuite.Stub));

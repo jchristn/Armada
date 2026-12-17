@@ -40,7 +40,7 @@ namespace Armada.Tui.Screens.Build
             InputField grace = form.Number("Transient grace minutes", r.TransientGraceMinutes, 0, 120, false, "0 to 120; blank uses the global setting");
             InputField rework = form.Number("Judge rework rounds", r.JudgeReworkRounds, 1, 5, false, "1 to 5; raises but never lowers the global value");
             InputField repairs = form.Number("Output repair attempts", r.OutputRepairAttempts, 0, 3, false, "0 to 3; blank uses the global setting");
-            InputField escalate = form.Number("Escalate after resumes", r.EscalateAfterResumes, 0, 10, false, "0 to 10; hands a task failure to the persona escalation ladder");
+            InputField tierUp = form.Number("Tier up after resumes", r.TierUpAfterResumes, 0, 10, false, "0 to 10; hands a task failure to the employee tier-up ladder");
             ModelProfileTimeouts t = profile.Timeouts;
             InputField stall = form.Number("Stall threshold minutes", t.StallThresholdMinutes, 1, 240, false, "1 to 240; blank uses the global setting");
             InputField toolWait = form.Number("Tool wait hard limit minutes", t.ToolWaitHardLimitMinutes, 1, 1440, false, "1 to 1440; blank uses the global setting");
@@ -61,7 +61,7 @@ namespace Armada.Tui.Screens.Build
                     TransientGraceMinutes = EntityForm.IntValue(grace),
                     JudgeReworkRounds = EntityForm.IntValue(rework),
                     OutputRepairAttempts = EntityForm.IntValue(repairs),
-                    EscalateAfterResumes = EntityForm.IntValue(escalate)
+                    TierUpAfterResumes = EntityForm.IntValue(tierUp)
                 };
                 request.Timeouts = new ModelProfileTimeouts
                 {

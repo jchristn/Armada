@@ -3,6 +3,7 @@ namespace Armada.Core.Database.Sqlite
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
     using System.Text.Json;
     using System.Text.RegularExpressions;
     using System.Threading;
@@ -103,7 +104,9 @@ namespace Armada.Core.Database.Sqlite
             Credentials = new CredentialMethods(this, _Settings, _Logging);
             PromptTemplates = new PromptTemplateMethods(this, _Settings, _Logging);
             Playbooks = new PlaybookMethods(this, _Settings, _Logging);
-            Personas = new PersonaMethods(this, _Settings, _Logging);
+            Employees = new EmployeeMethods(this);
+            EmployeeRevisions = new EmployeeRevisionMethods(this);
+            UpgradeReports = new UpgradeReportMethods(new SqliteBlackBoxSqlDialect(this), DatabaseTypeEnum.Sqlite);
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -134,6 +137,7 @@ namespace Armada.Core.Database.Sqlite
             BlackBoxLinks = new BlackBoxLinkMethods(this);
             BlackBoxNotes = new BlackBoxNoteMethods(this);
             RecoveryState = new RecoveryStateMethods(this);
+            EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
             BlackBoxSuccesses = new BlackBoxSuccessMethods(this);
@@ -203,7 +207,9 @@ namespace Armada.Core.Database.Sqlite
             Credentials = new CredentialMethods(this, _Settings, _Logging);
             PromptTemplates = new PromptTemplateMethods(this, _Settings, _Logging);
             Playbooks = new PlaybookMethods(this, _Settings, _Logging);
-            Personas = new PersonaMethods(this, _Settings, _Logging);
+            Employees = new EmployeeMethods(this);
+            EmployeeRevisions = new EmployeeRevisionMethods(this);
+            UpgradeReports = new UpgradeReportMethods(new SqliteBlackBoxSqlDialect(this), DatabaseTypeEnum.Sqlite);
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -234,6 +240,7 @@ namespace Armada.Core.Database.Sqlite
             BlackBoxLinks = new BlackBoxLinkMethods(this);
             BlackBoxNotes = new BlackBoxNoteMethods(this);
             RecoveryState = new RecoveryStateMethods(this);
+            EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
             BlackBoxSuccesses = new BlackBoxSuccessMethods(this);
@@ -341,7 +348,7 @@ namespace Armada.Core.Database.Sqlite
                 }
 
                 // Apply pending migrations
-                List<SchemaMigration> migrations = TableQueries.GetMigrations();
+                List<SchemaMigration> migrations = Migrations();
                 RecordMigrationLedger("SQLite", migrations, appliedVersions, _Logging, _Header);
                 int applied = 0;
 
@@ -368,6 +375,19 @@ namespace Armada.Core.Database.Sqlite
 
                         tx.Commit();
                         applied++;
+                    }
+                }
+
+                // The end of the upgrade (AG-1.6): verify, then drop what SchemaRemovals lists, all of it or nothing. A
+                // database that a newer build migrated is left alone.
+                if (currentVersion <= migrations[migrations.Count - 1].Version
+                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
+                {
+                    using (SqliteTransaction tx = conn.BeginTransaction())
+                    {
+                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false);
+                        tx.Commit();
+                        _Logging.Info(_Header + "upgrade verified, dropped: " + String.Join(", ", dropped.Select(r => r.Label)));
                     }
                 }
 
@@ -453,7 +473,7 @@ namespace Armada.Core.Database.Sqlite
         /// <inheritdoc />
         public override int GetLatestSchemaVersion()
         {
-            List<SchemaMigration> migrations = TableQueries.GetMigrations();
+            List<SchemaMigration> migrations = Migrations();
             return migrations.Count == 0 ? 0 : migrations[migrations.Count - 1].Version;
         }
 
@@ -474,13 +494,26 @@ namespace Armada.Core.Database.Sqlite
         /// <inheritdoc />
         internal override IReadOnlyList<SchemaMigration> GetMigrationsForVerification()
         {
-            return TableQueries.GetMigrations();
+            return Migrations();
         }
 
         /// <inheritdoc />
         internal override Task ApplyMigrationAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction transaction, SchemaMigration migration, CancellationToken token)
         {
             return ExecuteMigrationAsync((SqliteConnection)connection, (SqliteTransaction)transaction, migration, token);
+        }
+
+        /// <inheritdoc />
+        internal override async Task<List<SchemaRemoval>> GetPendingRemovalsAsync(CancellationToken token = default)
+        {
+            if (SchemaPlan.Removals.Count == 0) return new List<SchemaRemoval>();
+            int version = await GetSchemaVersionAsync(token).ConfigureAwait(false);
+            if (version <= 0 || version > GetLatestSchemaVersion()) return new List<SchemaRemoval>();
+            using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc />
@@ -491,8 +524,12 @@ namespace Armada.Core.Database.Sqlite
             using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                foreach (SchemaMigration migration in TableQueries.GetMigrations())
+                List<SchemaMigration> migrations = Migrations();
+                SchemaReplayFilter filter = await SchemaReplayFilter.CreateAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite), migrations, SchemaPlan.Removals, token).ConfigureAwait(false);
+                foreach (SchemaMigration migration in migrations)
                 {
+                    if (filter.Skips(migration)) continue;
+
                     // v121 is a destructive boundary: verify historical migrations on an upgrade fixture, never recreate removed columns.
                     if (version >= 121 && migration.Version < 119) continue;
                     using (SqliteTransaction tx = conn.BeginTransaction())
@@ -756,8 +793,7 @@ namespace Armada.Core.Database.Sqlite
             try { captain.LastProcessAliveUtc = FromIso8601Nullable(reader["last_process_alive_utc"]); } catch { }
             captain.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
             captain.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
-            try { captain.AllowedPersonas = NullableString(reader["allowed_personas"]); } catch { }
-            try { captain.PreferredPersona = NullableString(reader["preferred_persona"]); } catch { }
+            CaptainAllowedDutiesSchema.Read(reader, captain);
             try
             {
                 string? reasoningEffort = NullableString(reader["reasoning_effort"]);
@@ -844,7 +880,7 @@ namespace Armada.Core.Database.Sqlite
             try { mission.IsEvaluation = reader["is_evaluation"] != DBNull.Value && Convert.ToInt64(reader["is_evaluation"]) == 1; } catch { }
             try { mission.WorkerEnvelope = Armada.Core.Services.WorkerEnvelopeRules.FromJson(NullableString(reader["worker_envelope_json"])); } catch { }
             try { mission.ReworkRound = reader["rework_round"] != DBNull.Value ? Convert.ToInt32(reader["rework_round"]) : 0; } catch { }
-            try { mission.ReworkEscalated = reader["rework_escalated"] != DBNull.Value && Convert.ToInt64(reader["rework_escalated"]) == 1; } catch { }
+            try { mission.ReworkTieredUp = reader["rework_tiered_up"] != DBNull.Value && Convert.ToInt64(reader["rework_tiered_up"]) == 1; } catch { }
             try
             {
                 string? missionTier = NullableString(reader["tier"]);
@@ -857,9 +893,9 @@ namespace Armada.Core.Database.Sqlite
             mission.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
             mission.StartedUtc = FromIso8601Nullable(reader["started_utc"]);
             mission.RescueOfMissionId = reader["rescue_of_mission_id"] == DBNull.Value ? null : reader["rescue_of_mission_id"].ToString();
-            mission.EscalationCount = reader["escalation_count"] == DBNull.Value ? 0 : Convert.ToInt32(reader["escalation_count"]);
-            mission.EscalatedFromCaptainId = reader["escalated_from_captain_id"] == DBNull.Value ? null : reader["escalated_from_captain_id"].ToString();
-            mission.EscalatedFromModel = reader["escalated_from_model"] == DBNull.Value ? null : reader["escalated_from_model"].ToString();
+            mission.TierUpCount = reader["tier_up_count"] == DBNull.Value ? 0 : Convert.ToInt32(reader["tier_up_count"]);
+            mission.TieredUpFromCaptainId = reader["tiered_up_from_captain_id"] == DBNull.Value ? null : reader["tiered_up_from_captain_id"].ToString();
+            mission.TieredUpFromModel = reader["tiered_up_from_model"] == DBNull.Value ? null : reader["tiered_up_from_model"].ToString();
             mission.FanOutCompletedUtc = FromIso8601Nullable(reader["fan_out_completed_utc"]);
             mission.ArchitectSourceMissionId = reader["architect_source_mission_id"] == DBNull.Value ? null : reader["architect_source_mission_id"].ToString();
             mission.ArchitectPlanIndex = reader["architect_plan_index"] == DBNull.Value ? null : Convert.ToInt32(reader["architect_plan_index"]);
@@ -878,7 +914,7 @@ namespace Armada.Core.Database.Sqlite
             mission.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
             mission.StallRecoveryAttempts = Convert.ToInt32(reader["stall_recovery_attempts"]);
             try { mission.LastHeartbeatUtc = reader["last_heartbeat_utc"] == DBNull.Value ? null : FromIso8601(reader["last_heartbeat_utc"].ToString()!); } catch (IndexOutOfRangeException) { }
-            try { mission.Persona = NullableString(reader["persona"]); } catch { }
+            try { mission.EmployeeName = NullableString(reader["employee_name"]); } catch { }
             try { mission.DependsOnMissionId = NullableString(reader["depends_on_mission_id"]); } catch { }
             try { mission.FailureReason = NullableString(reader["failure_reason"]); } catch { }
             try { mission.FailureKind = MissionFailureKindColumn.FromDbValue(reader["failure_kind"]); } catch { }
@@ -920,15 +956,12 @@ namespace Armada.Core.Database.Sqlite
             voyage.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
             voyage.CompletedUtc = FromIso8601Nullable(reader["completed_utc"]);
             voyage.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
-            voyage.AutoPush = NullableBool(reader, "auto_push");
-            voyage.AutoCreatePullRequests = NullableBool(reader, "auto_create_pull_requests");
             voyage.AutoMergePullRequests = NullableBool(reader, "auto_merge_pull_requests");
             string? voyageLandingModeStr = NullableString(reader["landing_mode"]);
             if (!String.IsNullOrEmpty(voyageLandingModeStr) && Enum.TryParse<LandingModeEnum>(voyageLandingModeStr, out LandingModeEnum vlm))
                 voyage.LandingMode = vlm;
             try { voyage.SourcePlanningSessionId = NullableString(reader["source_planning_session_id"]); } catch { }
             try { voyage.SourcePlanningMessageId = NullableString(reader["source_planning_message_id"]); } catch { }
-            try { voyage.CaptainOverridesJson = NullableString(reader["captain_overrides_json"]); } catch { }
             voyage.ApprovalOptions = RunApprovalOptions.FromJson(NullableString(reader["approval_options_json"]));
             try { voyage.IsEvaluation = reader["is_evaluation"] != DBNull.Value && Convert.ToInt64(reader["is_evaluation"]) == 1; } catch { }
             try { voyage.JudgeStrength = Armada.Core.Services.JudgeStrengthRule.Parse(reader["judge_strength"]); } catch { }
@@ -1150,6 +1183,11 @@ namespace Armada.Core.Database.Sqlite
 
         #region Private-Methods
 
+        private List<SchemaMigration> Migrations()
+        {
+            return SchemaPlan.Extend(DatabaseTypeEnum.Sqlite, TableQueries.GetMigrations());
+        }
+
         private async Task ExecuteMigrationAsync(SqliteConnection conn, SqliteTransaction tx, SchemaMigration migration, CancellationToken token)
         {
             if (!String.IsNullOrEmpty(migration.AlreadyAppliedCheckSql))
@@ -1167,8 +1205,12 @@ namespace Armada.Core.Database.Sqlite
                 }
             }
 
-            foreach (string sql in migration.Statements)
+            SchemaStepContext context = new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite);
+            for (int i = 0; i < migration.Statements.Count; i++)
             {
+                string sql = migration.Statements[i];
+                if (await SchemaStepRunner.TryRunAsync(context, migration, i, token).ConfigureAwait(false)) continue;
+
                 // Columns that a migration adds may already exist: later CREATE TABLE definitions include them, and a
                 // migration can be re-run against a schema that already contains it. Check the schema instead of
                 // matching the provider's error text.

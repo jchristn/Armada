@@ -2,8 +2,9 @@ namespace Armada.Server.Mcp
 {
     /// <summary>
     /// Arguments that name a black box entry directly (entryId) or through its mission (missionId) or voyage (voyageId): the base of every black box tool that acts on one entry. entryId wins, then missionId, then voyageId.
+    /// Only the tools that answer with a list read the paging arguments.
     /// </summary>
-    public class BlackBoxTargetArgs
+    public class BlackBoxTargetArgs : PagingArgs
     {
         /// <summary>
         /// Black box entry (bbx_ prefix), or null.

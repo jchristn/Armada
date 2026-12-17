@@ -6,8 +6,8 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Core.Models;
 
     /// <summary>
-    /// Renders a mission's attempt history (RS-12.9): recovery counters, escalation state, and one row per attempt with
-    /// its captain, model, disposition, failure kind, repair, escalation, Judge verdict and duration.
+    /// Renders a mission's attempt history (RS-12.9): recovery counters, tier-up state, and one row per attempt with
+    /// its captain, model, disposition, failure kind, repair, tier-up, Judge verdict and duration.
     /// </summary>
     public static class MissionAttemptsText
     {
@@ -27,9 +27,9 @@ namespace Armada.Tui.Screens.Operations
 
             doc.Section("Recovery");
             doc.Field("Tier", history.Tier?.ToString() ?? "-");
-            string escalations = history.EscalationCount.ToString(CultureInfo.InvariantCulture);
-            if (!String.IsNullOrEmpty(history.EscalatedFromModel)) escalations += " (" + tr("from") + " " + history.EscalatedFromModel + ")";
-            doc.Field("Escalations", escalations);
+            string tierUps = history.TierUpCount.ToString(CultureInfo.InvariantCulture);
+            if (!String.IsNullOrEmpty(history.TieredUpFromModel)) tierUps += " (" + tr("from") + " " + history.TieredUpFromModel + ")";
+            doc.Field("Tier-ups", tierUps);
             doc.Field("Redispatches", history.RedispatchAttempts.ToString(CultureInfo.InvariantCulture));
             doc.Field("Output repairs", history.OutputRepairAttempts.ToString(CultureInfo.InvariantCulture));
             doc.Field("No-op redispatches", history.NoOpRedispatchAttempts.ToString(CultureInfo.InvariantCulture));
@@ -58,19 +58,19 @@ namespace Armada.Tui.Screens.Operations
                     a.Disposition.ToString(),
                     a.FailureKind?.ToString() ?? "-",
                     Repair(a),
-                    a.Escalated ? tr("Yes") : "",
+                    a.TieredUp ? tr("Yes") : "",
                     a.JudgeVerdict ?? "",
                     Duration(a.DurationMs)
                 });
                 List<string> extra = new List<string>();
                 if (a.RuntimeFailureKind.HasValue) extra.Add(tr("Runtime exit") + ": " + a.RuntimeFailureKind.Value);
                 if (!String.IsNullOrEmpty(a.FailureReason)) extra.Add(a.FailureReason!);
-                if (a.Escalated && !String.IsNullOrEmpty(a.NextCaptainId)) extra.Add(tr("Escalated to") + " " + a.NextCaptainId);
+                if (a.TieredUp && !String.IsNullOrEmpty(a.NextCaptainId)) extra.Add(tr("Tiered up to") + " " + a.NextCaptainId);
                 details.Add(extra.Count == 0 ? null : String.Join(Environment.NewLine, extra));
             }
 
             doc.TableWithDetails(
-                new List<string> { tr("#"), tr("Captain"), tr("Model"), tr("Disposition"), tr("Failure"), tr("Repair"), tr("Escalated"), tr("Judge"), tr("Duration") },
+                new List<string> { tr("#"), tr("Captain"), tr("Model"), tr("Disposition"), tr("Failure"), tr("Repair"), tr("TieredUp"), tr("Judge"), tr("Duration") },
                 rows, details, 28);
             return doc;
         }

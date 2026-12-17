@@ -45,10 +45,10 @@ namespace Armada.Tui.Screens.Activity
         /// <inheritdoc />
         public override void Load()
         {
-            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainId = _CaptainId, PageNumber = _Page, PageSize = 25 }, token), result =>
+            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainId = _CaptainId, MaxResults = 25, Skip = (_Page - 1) * 25 }, token), result =>
             {
                 _Views = result?.Objects ?? new List<UsageSnapshotView>();
-                _Pages = result?.TotalPages ?? 1;
+                _Pages = ArmadaPaging.Window(_Page, 25, result?.TotalRecords ?? 0).TotalPages;
                 Loaded = true; LoadError = null; _Message = null; Heading = Tr("Limits");
                 _Usage.Invalidate();
             }, null, error => { Loaded = true; Heading = Tr("Limits"); _Message = Tr("Usage could not be loaded."); _Usage.Invalidate(); });
@@ -69,7 +69,7 @@ namespace Armada.Tui.Screens.Activity
 
         private void LoadLogins()
         {
-            Call((client, token) => client.Captains.ListAsync(new ArmadaPageQuery(1, 9999), token), result =>
+            Call((client, token) => client.Captains.ListAsync(new ArmadaPageQuery(1000), token), result =>
             {
                 Dictionary<string, RuntimeLoginSummary> map = new Dictionary<string, RuntimeLoginSummary>(StringComparer.Ordinal);
                 foreach (Captain captain in result?.Objects ?? new List<Captain>())

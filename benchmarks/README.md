@@ -56,7 +56,7 @@ while this harness stays black-box.
 
 Two files configure it. `config/reference-pipelines.json` is committed and names roles only: which runtime and model
 each role uses, the stages of each reference pipeline (Gate-A to Gate-D and the Gate-D variants for other open
-families), which role staffs each persona, and how many runs each gets. `config/gate-endpoints.local.json` is
+families), which role staffs each employee, and how many runs each gets. `config/gate-endpoints.local.json` is
 git-ignored and says where the open models are served (Conductor first, Ollama Cloud as a fallback) with their
 credentials; copy `config/gate-endpoints.example.json` to start one. Nothing from the local file reaches a report or
 a log.

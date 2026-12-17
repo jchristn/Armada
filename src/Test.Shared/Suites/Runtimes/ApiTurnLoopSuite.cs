@@ -183,7 +183,7 @@ namespace Test.Shared.Suites.Runtimes
             }));
             cases.Add(Case("forced_submit_turn", "A stage that stops without submitting gets one turn offering only the submit tool with a required tool call", TestTags.Positive, async () =>
             {
-                NativeSubmitTool submit = new NativeSubmitTool(StageSubmissionKindEnum.Verdict, "Judge", 1);
+                NativeSubmitTool submit = new NativeSubmitTool(StageSubmissionKindEnum.Verdict, DutyEnum.Judge, 1);
                 Harness h = new Harness(Text("Looks fine."), Text("All checks pass.\n[ARMADA:VERDICT] PASS"));
                 h.SubmitTool = submit;
                 h.Tools.Add(submit.Definition());

@@ -1,13 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import type { DashboardStatusData } from '@dashboard/lib/dashboardStatus';
-import type { MissionSummary } from '@dashboard/types/models';
+import type { MissionSummary } from '@armada/client/types/models';
 import { HomeScreen } from '../screens/operations/HomeScreen';
 import { page } from '../test/operationsClient';
 import { mockRouter } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const mockWindow = { width: 390, height: 844 };
@@ -37,7 +37,7 @@ beforeEach(() => {
   // The status snapshot carries only counts; the active voyages come from the paged progress enumeration.
   api.enumerateVoyageProgress.mockResolvedValue(page([{ voyage: { id: 'vyg_1', title: 'Batch one', status: 'InProgress' }, totalMissions: 4, completedMissions: 1, failedMissions: 1, vesselId: 'vsl_1', vesselCount: 1 }]) as never);
   api.enumerateFleetActionRuns.mockImplementation(async (q) => ({ ...page([]), totalRecords: q?.status === 'Running' ? 2 : 5 }) as never);
-  api.getHealth.mockResolvedValue({ status: 'healthy', version: '1.0.0', uptime: '0.01:00:00' });
+  api.getHealth.mockResolvedValue({ status: 'healthy', contractVersion: '2.0', version: '1.0.0', uptime: '0.01:00:00' });
   api.getVesselHealthSummary.mockResolvedValue({ totalVessels: 2, fail: 1, warn: 0, notEvaluated: 1, outdatedMajorVessels: 0, highOrCriticalVulnerabilityVessels: 1 } as never);
   api.getMissionHistory.mockResolvedValue({ totalCount: 3, completeCount: 2, failedCount: 1, otherCount: 0, fromUtc: '', toUtc: '', bucketMinutes: 60,
     buckets: [{ startUtc: '2026-10-07T08:00:00Z', completeCount: 2, failedCount: 1, otherCount: 0, totalCount: 3 }] });

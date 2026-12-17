@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { Captain, Fleet, Harbor, Pipeline, SelectedPlaybook, Vessel } from '../../types/models';
+import type { Captain, Fleet, Harbor, Pipeline, SelectedPlaybook, Vessel } from '@armada/client/types/models';
 import { canCaptainStartPlanning } from '../../lib/captains';
 import PlaybookSelector from '../shared/PlaybookSelector';
 
@@ -160,7 +160,7 @@ export default function PlanningStartCard(props: PlanningStartCardProps) {
             <div className="form-group">
               <div className="form-label-row">
                 <label title={t('Pipeline to use when you dispatch from this session. Inherit leaves it to the vessel or fleet setting at dispatch time.')}>{t('Pipeline')}</label>
-                <Link to="/pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
+                <Link to="/configuration?tab=pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
               </div>
               <select aria-label={t('Pipeline')} title={t('Pipeline to use when you dispatch from this session. Inherit leaves it to the vessel or fleet setting at dispatch time.')} value={pipelineId} disabled={creating} onChange={(event) => onPipelineChange(event.target.value)}>
                 <option value="">{t('Inherit later during dispatch')}</option>

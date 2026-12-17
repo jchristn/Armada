@@ -107,7 +107,7 @@ namespace Armada.Benchmark.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>The first page of up to 100 rows (one row per account; the scenario uses at most a few accounts).</returns>
         public Task<BenchUsagePage> LatestUsageAsync(CancellationToken token = default)
-            => SendAsync<BenchUsagePage>(HttpMethod.Get, "api/v1/usage/latest?pageSize=100", null, token);
+            => SendAsync<BenchUsagePage>(HttpMethod.Get, "api/v1/usage/latest?maxResults=100", null, token);
 
         /// <summary>Read settings.</summary>
         /// <param name="token">Cancellation token.</param>
@@ -142,7 +142,7 @@ namespace Armada.Benchmark.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>The missions.</returns>
         public Task<BenchMissionPage> MissionsAsync(string vesselId, CancellationToken token = default)
-            => SendAsync<BenchMissionPage>(HttpMethod.Get, "api/v1/missions?vesselId=" + Uri.EscapeDataString(vesselId) + "&pageSize=1000", null, token);
+            => SendAsync<BenchMissionPage>(HttpMethod.Get, "api/v1/missions?vesselId=" + Uri.EscapeDataString(vesselId) + "&maxResults=1000", null, token);
 
         /// <summary>Cancel a mission that did not finish.</summary>
         /// <param name="missionId">Mission identifier.</param>

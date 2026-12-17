@@ -60,15 +60,14 @@ namespace Armada.Core.BlackBox.Enrichment
             if (context.Entry.SubjectType != BlackBoxSubjectTypeEnum.Voyage || String.IsNullOrEmpty(context.Entry.VoyageId)) return;
             BlackBoxRecord record = context.Record;
             List<Mission> missions = new List<Mission>();
-            EnumerationQuery query = new EnumerationQuery { VoyageId = context.Entry.VoyageId, PageSize = 100, PageNumber = 1, Order = EnumerationOrderEnum.CreatedAscending };
+            EnumerationQuery query = new EnumerationQuery { VoyageId = context.Entry.VoyageId, MaxResults = 100, Order = EnumerationOrderEnum.CreatedAscending };
             long total = 0;
             while (missions.Count < _MaxVoyageMissions)
             {
                 EnumerationResult<Mission> page = await _Database.Missions.EnumerateAsync(query, token).ConfigureAwait(false);
                 total = page.TotalRecords;
                 missions.AddRange(page.Objects.Where(m => context.Entry.TenantId == null || m.TenantId == context.Entry.TenantId));
-                if (page.Objects.Count < query.PageSize || query.PageNumber >= page.TotalPages) break;
-                query.PageNumber++;
+                if (!query.MoveNext(page)) break;
             }
             if (missions.Count == 0) return;
             if (total > missions.Count) BlackBoxRecordBounder.AddNote(record.Truncation, "The voyage roll-up counts the first " + missions.Count + " of " + total + " missions.");

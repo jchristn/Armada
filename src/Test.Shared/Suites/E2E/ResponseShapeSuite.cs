@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.E2E
         private static readonly string[] _EnumerateEntityTypes = new[]
         {
             "objectives", "model_endpoints", "harbors", "fleets", "vessels", "captains", "missions", "voyages", "docks",
-            "signals", "events", "merge_queue", "personas", "prompt_templates", "pipelines", "playbooks",
+            "signals", "events", "merge_queue", "employees", "prompt_templates", "pipelines", "playbooks",
             "workflow_profiles", "project_profiles", "skills", "check_runs", "releases", "deployments", "incidents",
             "runbooks", "runbook_executions", "vessel_import_batch", "fleet_action", "fleet_action_run", "vessel_health",
         };
@@ -268,7 +268,7 @@ namespace Test.Shared.Suites.E2E
                     List<Dictionary<string, object>> calls = new List<Dictionary<string, object>>();
                     if (tool.Name == "enumerate")
                     {
-                        foreach (string entityType in _EnumerateEntityTypes) calls.Add(new Dictionary<string, object> { ["entityType"] = entityType, ["pageSize"] = 1000, ["includeDescription"] = true, ["includeContext"] = true });
+                        foreach (string entityType in _EnumerateEntityTypes) calls.Add(new Dictionary<string, object> { ["entityType"] = entityType, ["maxResults"] = 1000, ["includeDescription"] = true, ["includeContext"] = true });
                     }
                     else
                     {
@@ -313,7 +313,7 @@ namespace Test.Shared.Suites.E2E
                 string suffix = Guid.NewGuid().ToString("N").Substring(0, 8);
                 RuntimeLogin login = await CreateAsync<RuntimeLogin>(fx, "/api/v1/runtime-logins", new { Name = "shape-login-" + suffix, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("shape-" + suffix) }).ConfigureAwait(false);
                 List<string> bodies = new List<string>();
-                foreach (string path in new[] { "/api/v1/runtime-logins?pageSize=1000", "/api/v1/runtime-logins?includeUsage=true&pageSize=1000", "/api/v1/runtime-logins/" + login.Id })
+                foreach (string path in new[] { "/api/v1/runtime-logins?maxResults=1000", "/api/v1/runtime-logins?includeUsage=true&maxResults=1000", "/api/v1/runtime-logins/" + login.Id })
                 {
                     using HttpResponseMessage response = await fx.AuthClient.GetAsync(path).ConfigureAwait(false);
                     string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -321,7 +321,7 @@ namespace Test.Shared.Suites.E2E
                     bodies.Add("GET " + path + "\n" + text);
                 }
 
-                using (HttpResponseMessage enumerated = await fx.AuthClient.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false))
+                using (HttpResponseMessage enumerated = await fx.AuthClient.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false))
                     bodies.Add("POST enumerate\n" + await enumerated.Content.ReadAsStringAsync().ConfigureAwait(false));
                 using (HttpResponseMessage updated = await fx.AuthClient.PutAsync("/api/v1/runtime-logins/" + login.Id, JsonHelper.ToJsonContent(new { Notes = "shape" })).ConfigureAwait(false))
                     bodies.Add("PUT\n" + await updated.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -333,7 +333,7 @@ namespace Test.Shared.Suites.E2E
                 foreach (KeyValuePair<string, object> call in new Dictionary<string, object>
                 {
                     ["get_runtime_login"] = new { loginId = login.Id },
-                    ["enumerate"] = new { entityType = "runtime_logins", pageSize = 100 }
+                    ["enumerate"] = new { entityType = "runtime_logins", maxResults = 100 }
                 })
                 {
                     string rpc = await McpTestCalls.CallToolAsync(mcp, call.Key, call.Value).ConfigureAwait(false);

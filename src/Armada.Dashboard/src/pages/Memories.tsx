@@ -5,9 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import { resolveCreateScope } from '../lib/scoping';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, enumerateMemories, deleteMemory, createMemory, listVessels } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Memory, MemoryEnumerateQuery, MemorySortField, MemoryType, ScopeEnum, Vessel } from '../types/models';
+import { apiErrorMessage, enumerateMemories, deleteMemory, createMemory, listVessels } from '@armada/client';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
+import type { Memory, MemoryEnumerateQuery, MemorySortField, MemoryType, ScopeEnum, Vessel } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import PageHeader from '../components/shared/PageHeader';
@@ -99,8 +99,7 @@ export default function Memories() {
     setLoading(true);
     try {
       const query: MemoryEnumerateQuery = {
-        pageNumber,
-        pageSize,
+        ...pageAt(pageNumber, pageSize),
         sortBy: SORT_FIELDS[sortField],
         order: sortDir === 'asc' ? 'CreatedAscending' : 'CreatedDescending',
       };
@@ -114,7 +113,7 @@ export default function Memories() {
       if (!Number.isNaN(minSalience)) query.minSalience = minSalience;
       const result = await enumerateMemories(query);
       if (!request.isCurrent()) return;
-      const decision = reconcileServerPage(pageNumber, result.totalPages);
+      const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
         setPageNumber(decision.pageNumber);
         return;

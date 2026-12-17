@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import { DispatchHubScreen } from '../screens/operations/DispatchHubScreen';
 import { DispatchForm } from '../screens/operations/DispatchForm';
 import { dispatchHref, dispatchPrefillFromParams, parsePlaybooksParam } from '../screens/operations/w24/dispatchLink';
@@ -7,7 +7,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => ({
+jest.mock('@armada/client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   getVesselReadiness: jest.fn(),
 }));
@@ -18,8 +18,8 @@ const api = client as jest.Mocked<typeof client>;
 const PIPELINE = {
   id: 'ppl_1', name: 'Reviewed',
   stages: [
-    { id: 's1', pipelineId: 'ppl_1', order: 1, personaName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
-    { id: 's2', pipelineId: 'ppl_1', order: 2, personaName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 's1', pipelineId: 'ppl_1', order: 1, employeeName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 's2', pipelineId: 'ppl_1', order: 2, employeeName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
   ],
 };
 
@@ -28,7 +28,7 @@ beforeEach(() => {
   api.listVessels.mockResolvedValue(page([{ id: 'vsl_b', name: 'web' }, { id: 'vsl_a', name: 'api' }]) as never);
   api.listPipelines.mockResolvedValue(page([PIPELINE]) as never);
   api.listCaptains.mockResolvedValue(page([{ id: 'cpt_1', name: 'claude-1', tier: 'Premium', runtime: 'ClaudeCode' }]) as never);
-  api.listPersonas.mockResolvedValue(page([{ name: 'Worker', defaultCaptainId: 'cpt_1' }, { name: 'Judge' }]) as never);
+  api.enumerateEmployees.mockResolvedValue(page([{ name: 'Worker', defaultCaptainId: 'cpt_1' }, { name: 'Judge' }]) as never);
   api.listPlaybooks.mockResolvedValue(page([{ id: 'pbk_1', fileName: 'style.md', active: true, description: 'Style' }]) as never);
   (api.getVesselReadiness as jest.Mock).mockResolvedValue({
     vesselId: 'vsl_a', hasWorkingDirectory: true, hasRepositoryContext: true, availableCheckTypes: [], issues: [], errorCount: 0, warningCount: 0,
@@ -127,8 +127,8 @@ describe('Dispatch', () => {
       pipeline: 'Reviewed',
       selectedPlaybooks: [{ playbookId: 'pbk_1', deliveryMode: 'InstructionWithReference' }],
       captainAssignments: [
-        { persona: 'Worker', captainId: 'cpt_1', fallbackTier: null, strictCaptain: true },
-        { persona: 'Judge', captainId: null, fallbackTier: 'Standard' },
+        { employeeName: 'Worker', captainId: 'cpt_1', fallbackTier: null, strictCaptain: true },
+        { employeeName: 'Judge', captainId: null, fallbackTier: 'Standard' },
       ],
     }));
     expect(await screen.findByText('Dispatched voyage with 2 pipeline stages')).toBeTruthy();

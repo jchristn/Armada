@@ -34,7 +34,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("opens_with_handshake_and_runs_git", "Client handshakes then executes a git request", TestTags.Positive, async () =>
             {
                 FakeTransport transport = new FakeTransport();
-                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true, McpBaseUrl = "http://127.0.0.1:7891/mcp" }));
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true, McpBaseUrl = "http://127.0.0.1:7891/mcp" }));
                 transport.Enqueue(HarborProtocol.Serialize(new HarborGitRequest { RequestId = "r1", Executable = "git", WorkingDirectory = "/repo", Arguments = new List<string> { "status" } }));
 
                 StubExecutor executor = new StubExecutor(new HostCommandResult { ExitCode = 0, StandardOutput = "clean" });
@@ -69,7 +69,7 @@ namespace Test.Shared.Suites.Services
                     }).ConfigureAwait(false);
 
                     FakeTransport transport = new FakeTransport { HoldUntilGitResult = true };
-                    transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true }));
+                    transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                     transport.Enqueue(HarborProtocol.Serialize(new HarborGitRequest { RequestId = "rz", Executable = "git", WorkingDirectory = dir, Arguments = arguments }));
                     HarborLinkClient client = new HarborLinkClient("hbr_lcz", "Rig", new List<HarborCapability> { new HarborCapability { Name = "git" } }, 4, new LocalHostCommandExecutor(), CreateLogging(), 0);
 
@@ -89,6 +89,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("launch_request_is_refused", "Client refuses a launch request with an error", TestTags.Negative, async () =>
             {
                 FakeTransport transport = new FakeTransport();
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                 transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest { JobId = "job-1", Runtime = "claude", WorkingDirectory = "/repo" }));
 
                 StubExecutor executor = new StubExecutor(new HostCommandResult { ExitCode = 0 });
@@ -167,6 +168,7 @@ namespace Test.Shared.Suites.Services
                 JumpingTimeProvider time = new JumpingTimeProvider();
                 ScriptedJobRunner runner = new ScriptedJobRunner(time);
                 FakeTransport transport = new FakeTransport();
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                 transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest { JobId = "job-m", Runtime = "claude", WorkingDirectory = "/repo" }));
                 HarborLinkClient client = new HarborLinkClient("hbr_lc6", "Rig", new List<HarborCapability>(), 4, new StubExecutor(new HostCommandResult()), CreateLogging(), 0, null, runner);
                 client.Time = time;
@@ -195,6 +197,7 @@ namespace Test.Shared.Suites.Services
                     JumpingTimeProvider time = new JumpingTimeProvider();
                     ActivityJobRunner runner = new ActivityJobRunner(time);
                     FakeTransport transport = new FakeTransport();
+                    transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                     transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest
                     {
                         JobId = "job-a",
@@ -251,6 +254,7 @@ namespace Test.Shared.Suites.Services
                     JumpingTimeProvider time = new JumpingTimeProvider();
                     ActivityJobRunner runner = new ActivityJobRunner(time);
                     FakeTransport transport = new FakeTransport();
+                    transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                     transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest { JobId = "job-a", Runtime = "ClaudeCode", WorkingDirectory = "/repo", JobKind = "AskTurn", StreamJsonOutput = streamsJson }));
                     HarborLinkClient client = new HarborLinkClient("hbr_lc_raw", "Rig", new List<HarborCapability>(), 4, new StubExecutor(new HostCommandResult()), CreateLogging(), 0, null, runner);
                     client.Time = time;
@@ -275,6 +279,7 @@ namespace Test.Shared.Suites.Services
                     LoggingModule logging = CreateLogging();
                     ResolvingJobRunner runner = new ResolvingJobRunner(new LocalHarborJobRunner(logging, new AgentRuntimeFactory(logging), scratchRoot));
                     FakeTransport transport = new FakeTransport();
+                    transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                     transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest { JobId = "job-chat", Runtime = "ClaudeCode", WorkingDirectory = "", ScratchWorkingDirectory = true }));
                     transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest { JobId = "job-plan", Runtime = "ClaudeCode", WorkingDirectory = "/app/data/docks/PrettyId/msn_x", ScratchWorkingDirectory = true }));
                     transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest { JobId = "job-dock", Runtime = "ClaudeCode", WorkingDirectory = existing }));
@@ -303,6 +308,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("git_work_log_names_current_directory", "A git request with no working directory says it runs in the Harbor's current directory", TestTags.Positive, async () =>
             {
                 FakeTransport transport = new FakeTransport();
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                 transport.Enqueue(HarborProtocol.Serialize(new HarborGitRequest { RequestId = "req-probe", WorkingDirectory = "", Arguments = new List<string> { "-C", "/app/data/docks/x", "rev-parse", "--git-dir" } }));
                 List<string> lines = new List<string>();
                 HarborLinkClient client = new HarborLinkClient("hbr_lc8", "Rig", new List<HarborCapability>(), 4, new StubExecutor(new HostCommandResult { ExitCode = 128 }), CreateLogging(), 0,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CaptainChatMetrics } from '../../types/models';
+import type { CaptainChatMetrics } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { chatTurnStatistics, type TurnStatistic } from '../../lib/chatMetrics';
 import type { ToolEvent } from './ChatToolChips';

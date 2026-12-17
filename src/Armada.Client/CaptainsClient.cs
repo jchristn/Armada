@@ -8,6 +8,7 @@ namespace Armada.Client
     using Armada.Client.Http;
     using Armada.Client.Models;
     using Armada.Core.Enums;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -74,29 +75,33 @@ namespace Armada.Client
 
         /// <summary>
         /// Dashboard <c>getCaptainStageSpeed</c>: GET `/api/v1/captains/${id}/stage-speed`, the captain's observed stage
-        /// duration per persona (p50, p95, samples, fleet median, slow) over its most recent completed stages (R17-5.17).
+        /// duration per employee (p50, p95, samples, fleet median, slow) over its most recent completed stages (R17-5.17).
         /// </summary>
         /// <param name="id">id.</param>
+        /// <param name="employee">Employee id or name, or null for every employee.</param>
+        /// <param name="duty">Duty, or null for every duty.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("getCaptainStageSpeed")]
-        public Task<CaptainStageSpeed?> GetStageSpeedAsync(string id, CancellationToken token = default)
+        public Task<CaptainStageSpeed?> GetStageSpeedAsync(string id, string? employee = null, DutyEnum? duty = null, CancellationToken token = default)
         {
-            return _Transport.GetAsync<CaptainStageSpeed>($"/api/v1/captains/{ArmadaQueryString.Escape(id)}/stage-speed", null, token);
+            return _Transport.GetAsync<CaptainStageSpeed>($"/api/v1/captains/{ArmadaQueryString.Escape(id)}/stage-speed{SpeedQuery(employee, duty)}", null, token);
         }
 
         /// <summary>
-        /// Dashboard <c>getStageSpeed</c>: GET `/api/v1/stage-speed`, the observed stage duration per persona of every captain
+        /// Dashboard <c>getStageSpeed</c>: GET `/api/v1/stage-speed`, the observed stage duration per employee of every captain
         /// with completed stages (R17-5.20).
         /// </summary>
+        /// <param name="employee">Employee id or name, or null for every employee.</param>
+        /// <param name="duty">Duty, or null for every duty.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("getStageSpeed")]
-        public Task<StageSpeedReport?> GetStageSpeedReportAsync(CancellationToken token = default)
+        public Task<StageSpeedReport?> GetStageSpeedReportAsync(string? employee = null, DutyEnum? duty = null, CancellationToken token = default)
         {
-            return _Transport.GetAsync<StageSpeedReport>("/api/v1/stage-speed", null, token);
+            return _Transport.GetAsync<StageSpeedReport>("/api/v1/stage-speed" + SpeedQuery(employee, duty), null, token);
         }
 
         /// <summary>
@@ -110,23 +115,22 @@ namespace Armada.Client
         [DashboardExport("getCaptainTools")]
         public Task<CaptainToolAccessResult?> GetToolsAsync(string id, CancellationToken token = default)
         {
-            return EnumerateToolsAsync(id, 1, 10, null, false, token);
+            return EnumerateToolsAsync(id, new PagedQuery { MaxResults = 1000 }, null, false, token);
         }
 
         /// <summary>
         /// GET `/api/v1/captains/${id}/tools` with paging: the captain's tool sources and counts with one page of its tools.
         /// </summary>
         /// <param name="id">Captain id.</param>
-        /// <param name="pageNumber">One-based page of tools.</param>
-        /// <param name="pageSize">Tools per page, 1 to 1000.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="sourceKind">Only tools of this source kind, or null for all.</param>
         /// <param name="refresh">True to probe the runtime again instead of reusing the recent snapshot.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        public Task<CaptainToolAccessResult?> EnumerateToolsAsync(string id, int pageNumber, int pageSize, CaptainToolSourceKindEnum? sourceKind = null, bool refresh = false, CancellationToken token = default)
+        public Task<CaptainToolAccessResult?> EnumerateToolsAsync(string id, PagedQuery? page, CaptainToolSourceKindEnum? sourceKind = null, bool refresh = false, CancellationToken token = default)
         {
-            string query = "?pageNumber=" + pageNumber + "&pageSize=" + pageSize
+            string query = PagingArguments.Querystring(page ?? new PagedQuery())
                 + (sourceKind.HasValue ? "&sourceKind=" + sourceKind.Value : "")
                 + (refresh ? "&refresh=true" : "");
             return _Transport.GetAsync<CaptainToolAccessResult>($"/api/v1/captains/{ArmadaQueryString.Escape(id)}/tools" + query, ArmadaRequestOptions.WithTimeout(120000), token);
@@ -275,10 +279,18 @@ namespace Armada.Client
             replacement.Runtime = captain.Runtime;
             replacement.SystemInstructions = captain.SystemInstructions;
             replacement.Model = captain.Model;
-            replacement.AllowedPersonas = captain.AllowedPersonas;
-            replacement.PreferredPersona = captain.PreferredPersona;
+            replacement.AllowedDuties = captain.AllowedDuties;
             replacement.RuntimeOptionsJson = captain.RuntimeOptionsJson;
             return await CreateAsync(replacement, token).ConfigureAwait(false);
+        }
+
+        private static string SpeedQuery(string? employee, DutyEnum? duty)
+        {
+            return ArmadaQueryString.FromPairs(new List<KeyValuePair<string, string?>>
+            {
+                new KeyValuePair<string, string?>("employee", employee),
+                new KeyValuePair<string, string?>("duty", duty?.ToString())
+            });
         }
 
         #endregion

@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import DockDetail from './DockDetail';
-import { getDock, listCaptains, listVessels } from '../api/client';
+import { getDock, listCaptains, listVessels } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Dock } from '../types/models';
+import type { Dock } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getDock: vi.fn(),
   deleteDock: vi.fn(),
   listCaptains: vi.fn(),
@@ -21,7 +21,7 @@ const localeValue = {
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 
-const emptyPage = { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] };
+const emptyPage = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
 
 interface Deferred<T> { promise: Promise<T>; resolve: (value: T) => void }
 

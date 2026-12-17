@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { decideCliPermissionRequest } from '../../api/client';
-import type { CliPermissionDecision, CliPermissionRequest, CliPermissionRuleScope } from '../../types/models';
+import { decideCliPermissionRequest } from '@armada/client';
+import type { CliPermissionDecision, CliPermissionRequest, CliPermissionRuleScope } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DialogShell from '../shared/DialogShell';
 import { bypassWarning } from '../../lib/cliPermissions';

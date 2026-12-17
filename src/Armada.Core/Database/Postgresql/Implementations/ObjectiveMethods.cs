@@ -245,15 +245,13 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<Objective>> EnumeratePageAsync(string? tenantId, string? userId, ObjectiveQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, userId);
             ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, query);
-            EnumerationQuery page = new EnumerationQuery();
-            page.PageNumber = query.PageNumber;
-            page.PageSize = query.PageSize;
             using (NpgsqlConnection conn = _Driver.CreateConnection())
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 return await PostgresqlBoundedPage.ReadAsync(conn, filter.FromWhere, "last_update_utc DESC, id DESC",
-                    cmd => BindFilter(cmd, filter), ObjectiveFromReader, page, token).ConfigureAwait(false);
+                    cmd => BindFilter(cmd, filter), ObjectiveFromReader, query, token).ConfigureAwait(false);
             }
         }
 

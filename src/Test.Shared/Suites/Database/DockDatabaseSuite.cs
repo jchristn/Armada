@@ -81,7 +81,7 @@ namespace Test.Shared.Suites.Database
                         List<string> seen = new List<string>();
                         for (int page = 1; page <= 3; page++)
                         {
-                            EnumerationResult<Dock> result = await db.Docks.EnumerateAsync(new EnumerationQuery { VesselId = setup.Vessel.Id, Order = order, PageNumber = page, PageSize = 2 });
+                            EnumerationResult<Dock> result = await db.Docks.EnumerateAsync(new EnumerationQuery { VesselId = setup.Vessel.Id, Order = order, Skip = (page - 1) * 2, MaxResults = 2 });
                             AssertEqual(5L, result.TotalRecords, order + " total");
                             seen.AddRange(result.Objects.Select(d => d.Id));
                         }
@@ -297,8 +297,7 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 1;
+                    query.MaxResults = 2;
 
                     EnumerationResult<Dock> result = await db.Docks.EnumerateAsync(query);
 
@@ -306,18 +305,17 @@ namespace Test.Shared.Suites.Database
                     AssertTrue(result.Success);
                     AssertEqual(2, result.Objects.Count);
                     AssertEqual(5, (int)result.TotalRecords);
-                    AssertEqual(3, result.TotalPages);
-                    AssertEqual(1, result.PageNumber);
-                    AssertEqual(2, result.PageSize);
+                    AssertEqual(0, result.Skip);
+                    AssertEqual(2, result.MaxResults);
 
                     EnumerationQuery queryPage2 = new EnumerationQuery();
-                    queryPage2.PageSize = 2;
-                    queryPage2.PageNumber = 2;
+                    queryPage2.MaxResults = 2;
+                    queryPage2.Skip = 2;
 
                     EnumerationResult<Dock> page2 = await db.Docks.EnumerateAsync(queryPage2);
 
                     AssertEqual(2, page2.Objects.Count);
-                    AssertEqual(2, page2.PageNumber);
+                    AssertEqual(2, page2.Skip);
                 }
             }));
 

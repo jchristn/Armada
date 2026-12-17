@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+# A working name. The classifier below makes PyPI refuse an upload until a name is approved.
+name = "armada-client"
+version = "2.0.0"
+description = "Python client for an Armada Admiral: typed REST calls, paging, errors and the event socket."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+classifiers = [
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3",
+    "Typing :: Typed",
+]
+dependencies = [
+    "attrs>=22.2.0",
+    "httpx2>=2.13.1,<3",
+    "websockets>=14.0",
+]
+
+[tool.hatch.build.targets.sdist]
+include = ["armada_client", "README.md"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["armada_client"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.mypy]
+python_version = "3.11"
+files = ["armada_client", "tests", "generator"]
+strict = true
+# Generated code casts more often than it has to.
+warn_redundant_casts = false
+
+[[tool.mypy.overrides]]
+module = ["armada_client.api.*", "armada_client.models.*"]
+disable_error_code = ["no-any-return"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["armada_client/api", "armada_client/models", "armada_client/types.py"]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP", "W"]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 125

@@ -11,7 +11,7 @@ namespace Armada.Server.Mcp
         public string? Id { get; set; } = null;
 
         /// <summary>
-        /// Action: MoveDown, RemoveFromPersona, CompactTemplate, Reevaluate or Ignore (apply_model_alert_action only).
+        /// Action: MoveDown, RemoveFromEmployee, CompactTemplate, Reevaluate or Ignore (apply_model_alert_action only).
         /// </summary>
         public string? Action { get; set; } = null;
 

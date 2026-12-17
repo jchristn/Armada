@@ -14,7 +14,7 @@ import {
   retryMissionLanding,
   transitionMission,
   updateMission,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import {
   MISSION_TRANSITION_STATUSES,
   formatMissionDuration,
@@ -23,7 +23,7 @@ import {
   type ReviewVerdict,
 } from '@dashboard/lib/missionActions';
 import { loadPullRequestEvidence } from '@dashboard/lib/pullRequestEvidence';
-import type { Mission } from '@dashboard/types/models';
+import type { Mission } from '@armada/client/types/models';
 import { CliPermissionCountdown } from '../../components/cliPermissions/CliPermissionCountdown';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { JsonSheet } from '../../components/app/JsonSheet';
@@ -46,6 +46,7 @@ import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
 import { useQuery } from '../../data/useQuery';
 import { useLocale } from '../../i18n/LocaleContext';
+import { dutyName } from '../../lib/duties';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing, useLargeText } from '../../theme/typography';
@@ -115,8 +116,8 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   );
   const linkedQuery = useQuery(async () => {
     const [checks, deployments] = await Promise.all([
-      listCheckRuns({ pageSize: 1000, filters: { missionId: id } }).catch(() => null),
-      listDeployments({ pageSize: 1000, missionId: id }).catch(() => null),
+      listCheckRuns({ maxResults: 1000, filters: { missionId: id } }).catch(() => null),
+      listDeployments({ maxResults: 1000, missionId: id }).catch(() => null),
     ]);
     return { checks: checks?.objects ?? [], deployments: deployments?.objects ?? [] };
   }, [id]);
@@ -163,7 +164,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
     { severity: 'success', message: t('Landing succeeded! Mission status updated.') },
     'Landing failed: {{message}}',
   );
-  const runCheck = () => open('/checks');
+  const runCheck = () => open('/delivery?tab=checks');
   const manualMerge = () => { if (mission.vesselId) open(`/vessels/${mission.vesselId}`); };
   const markComplete = () => confirm({
     title: t('Mark Complete'),
@@ -363,11 +364,12 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         <KeyValueRow label={t('Actual Captain')} value={mission.captainId ? names.captainName(mission.captainId) : null} onPress={mission.captainId ? () => open(`/captains/${mission.captainId}`) : undefined} />
         {mission.rescueOfMissionId ? <KeyValueRow label={t('Rescue of')} value={mission.rescueOfMissionId} mono onPress={() => open(`/missions/${mission.rescueOfMissionId}`)} /> : null}
         <KeyValueRow label={t('Parent Mission')} value={mission.parentMissionId} mono onPress={mission.parentMissionId ? () => open(`/missions/${mission.parentMissionId}`) : undefined} />
-        <KeyValueRow label={t('Persona')} value={mission.persona || t('Worker')} />
+        <KeyValueRow label={t('Employee')} value={mission.employeeName || t('Worker')} />
+        {mission.duty ? <KeyValueRow label={t('Duty')} value={dutyName(mission.duty, t)} testID="mission-duty" /> : null}
         {mission.dependsOnMissionId ? (
           <KeyValueRow label={t('Depends On')} value={mission.dependsOnMissionId} mono onPress={() => open(`/missions/${mission.dependsOnMissionId}`)} />
         ) : null}
-        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.persona && mission.persona !== 'Worker' ? (
+        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.employeeName && mission.employeeName !== 'Worker' ? (
           <KeyValueRow label={t('Pipeline Status')} value={t('Work complete -- handed off to the next pipeline stage')} />
         ) : null}
         <KeyValueRow label={t('Branch Name')} value={mission.branchName} mono />

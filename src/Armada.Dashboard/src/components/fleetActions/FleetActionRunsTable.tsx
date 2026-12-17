@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { cancelFleetActionRun, enumerateFleetActionRuns } from '../../api/client';
-import type { FleetActionRun, FleetActionRunStatus } from '../../types/models';
+import { cancelFleetActionRun, enumerateFleetActionRuns } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { FleetActionRun, FleetActionRunStatus } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
@@ -60,9 +61,9 @@ export default function FleetActionRunsTable() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await enumerateFleetActionRuns({ pageNumber, pageSize, status, order });
+      const result = await enumerateFleetActionRuns({ ...pageAt(pageNumber, pageSize), status, order });
       setRows(result.objects || []);
-      setTotalPages(Math.max(1, result.totalPages || 1));
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords || 0);
       setTotalMs(result.totalMs);
       setError('');

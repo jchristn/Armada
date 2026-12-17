@@ -15,7 +15,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// The display fields of a mission launch: the mission and its vessel, its voyage and its position in it (by
-        /// creation order), the captain and its model, the pipeline stage (the mission's persona), and the branch.
+        /// creation order), the captain and its model, the pipeline stage (the mission's employee), and the branch.
         /// </summary>
         /// <param name="mission">Mission.</param>
         /// <param name="captain">Captain running it.</param>
@@ -37,7 +37,9 @@ namespace Armada.Core.Services
                 VoyageTitle = voyage != null && String.Equals(voyage.Id, mission.VoyageId, StringComparison.Ordinal) ? Blank(voyage.Title) : null,
                 CaptainName = Blank(captain.Name),
                 CaptainModel = Blank(captain.Model),
-                Stage = Blank(mission.Persona),
+                Stage = Blank(mission.EmployeeName),
+                EmployeeName = Blank(mission.EmployeeName),
+                Duty = DutyResolver.OfOrBuild(mission).ToString(),
                 BranchName = Blank(branchName) ?? Blank(mission.BranchName)
             };
 

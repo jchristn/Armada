@@ -5,11 +5,11 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Pipeline reliability per model and persona over a window (GET /api/v1/reliability/summary, MCP
-    /// get_reliability_summary): completion, failure kinds, repairs, escalations and the Unclassified rate, filtered,
+    /// Pipeline reliability per model and employee over a window (GET /api/v1/reliability/summary, MCP
+    /// get_reliability_summary): completion, failure kinds, repairs, tier-ups and the Unclassified rate, filtered,
     /// sorted and paged on the server.
     /// </summary>
-    public class ReliabilitySummary
+    public class ReliabilitySummary : PagedReply
     {
         /// <summary>
         /// Start of the window.
@@ -33,29 +33,9 @@ namespace Armada.Core.Models
         public bool Truncated { get; set; } = false;
 
         /// <summary>
-        /// Totals over every row (Model and Persona are "(all)").
+        /// Totals over every row (Model and Employee are "(all)").
         /// </summary>
         public ReliabilitySummaryRow Totals { get; set; } = new ReliabilitySummaryRow();
-
-        /// <summary>
-        /// Page number.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size.
-        /// </summary>
-        public int PageSize { get; set; } = 50;
-
-        /// <summary>
-        /// Rows across all pages.
-        /// </summary>
-        public int TotalRecords { get; set; } = 0;
-
-        /// <summary>
-        /// Pages.
-        /// </summary>
-        public int TotalPages { get; set; } = 0;
 
         /// <summary>
         /// This page's rows.

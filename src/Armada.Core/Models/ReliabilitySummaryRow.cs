@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Reliability of one (model, persona) pair over the summary window, counted from stage outcomes (one per attempt).
+    /// Reliability of one (model, employee) pair over the summary window, counted from stage outcomes (one per attempt).
     /// </summary>
     public class ReliabilitySummaryRow
     {
@@ -15,9 +15,9 @@ namespace Armada.Core.Models
         public string Model { get; set; } = "";
 
         /// <summary>
-        /// Persona, or "(none)" when the mission had none.
+        /// Employee, or "(none)" when the mission had none.
         /// </summary>
-        public string Persona { get; set; } = "";
+        public string EmployeeName { get; set; } = "";
 
         /// <summary>
         /// Attempts recorded.
@@ -45,9 +45,9 @@ namespace Armada.Core.Models
         public int Repairs { get; set; } = 0;
 
         /// <summary>
-        /// Attempts after which the mission escalated to another captain.
+        /// Attempts after which the mission tiered up to another captain.
         /// </summary>
-        public int Escalations { get; set; } = 0;
+        public int TierUps { get; set; } = 0;
 
         /// <summary>
         /// Attempts whose exit the runtime could not classify (RuntimeFailureKind Unclassified).
@@ -55,7 +55,7 @@ namespace Armada.Core.Models
         public int Unclassified { get; set; } = 0;
 
         /// <summary>
-        /// Completed divided by finished attempts (Completed, Failed, Escalated), 0 to 1; 0 when none finished.
+        /// Completed divided by finished attempts (Completed, Failed, Tiered up), 0 to 1; 0 when none finished.
         /// </summary>
         public double CompletionRate { get; set; } = 0;
 

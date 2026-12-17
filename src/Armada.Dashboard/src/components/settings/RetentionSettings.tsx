@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { updateSettings } from '../../api/client';
-import type { RetentionSettingsData } from '../../types/models';
+import { updateSettings } from '@armada/client';
+import type { RetentionSettingsData } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { RETENTION_DEFAULTS, RETENTION_RANGE, validateRetentionDraft, type RetentionDraft, type RetentionField } from '../../lib/settingsRanges';
 

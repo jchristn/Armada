@@ -10,12 +10,12 @@ import {
   listCaptains,
   listFleets,
   listPipelines,
-} from '../../../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../../../i18n/runtime';
-import type { Captain, VesselImportBatch, VesselImportItem } from '../../../types/models';
+import type { Captain, VesselImportBatch, VesselImportItem } from '@armada/client/types/models';
 import { onlyCallArgs } from '../../../test/mockCalls';
 
-vi.mock('../../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   apiErrorCode: vi.fn(() => null),
   browseVesselImport: vi.fn(),
   browseAllVesselImport: vi.fn(),
@@ -87,8 +87,8 @@ describe('parsePastedPaths', () => {
 describe('ImportWizard', () => {
   beforeEach(() => {
     vi.mocked(apiErrorCode).mockReturnValue(null);
-    vi.mocked(listFleets).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ id: 'flt_1', name: 'Main fleet', tenantId: 'ten', description: null, defaultPipelineId: null, active: true, createdUtc: '', lastUpdateUtc: '' }] });
-    vi.mocked(listPipelines).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listFleets).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ id: 'flt_1', name: 'Main fleet', tenantId: 'ten', description: null, defaultPipelineId: null, active: true, createdUtc: '', lastUpdateUtc: '' }] });
+    vi.mocked(listPipelines).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     vi.mocked(discoverVesselImport).mockResolvedValue({ batchId: 'vib_1', batch: batch(), candidates, truncated: false, hints: [] });
   });
 
@@ -246,7 +246,7 @@ describe('ImportWizard', () => {
   });
 
   it('offers captain categorization with a prefilled, resettable prompt and validates the captain', async () => {
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 2, totalPages: 1, totalRecords: 2, totalMs: 1, objects: [captain('cpt_idle', 'Ada', 'Idle'), captain('cpt_busy', 'Bo', 'Working')] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 2, totalMs: 1, objects: [captain('cpt_idle', 'Ada', 'Idle'), captain('cpt_busy', 'Bo', 'Working')] });
     vi.mocked(getFleetCategorizationDefaultPrompt).mockResolvedValue({ templateName: 'import.fleet_categorization', prompt: 'Group the repos.', timeoutMinutes: 20 });
     vi.mocked(importVessels).mockResolvedValue({
       batchId: 'vib_1', jobId: null, runsInBackground: false,
@@ -285,7 +285,7 @@ describe('ImportWizard', () => {
   });
 
   it('sends no custom prompt when the default instructions are unchanged', async () => {
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [captain('cpt_idle', 'Ada', 'Idle')] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [captain('cpt_idle', 'Ada', 'Idle')] });
     vi.mocked(getFleetCategorizationDefaultPrompt).mockResolvedValue({ templateName: 'import.fleet_categorization', prompt: 'Group the repos.', timeoutMinutes: 20 });
     vi.mocked(importVessels).mockResolvedValue({ batchId: 'vib_1', jobId: null, runsInBackground: false, batch: batch({ status: 'Completed', createdCount: 2 }), items: [] });
     renderWizard();
@@ -317,7 +317,7 @@ describe('ImportWizard', () => {
   });
 
   it('only offers captains from the caller\'s tenant', async () => {
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 2, totalPages: 1, totalRecords: 2, totalMs: 1, objects: [captain('cpt_mine', 'Mine', 'Idle'), { ...captain('cpt_other', 'Other', 'Idle'), tenantId: 'ten_other' }] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 2, totalMs: 1, objects: [captain('cpt_mine', 'Mine', 'Idle'), { ...captain('cpt_other', 'Other', 'Idle'), tenantId: 'ten_other' }] });
     vi.mocked(getFleetCategorizationDefaultPrompt).mockResolvedValue({ templateName: 'import.fleet_categorization', prompt: 'Group the repos.', timeoutMinutes: 20 });
     render(
       <MemoryRouter>
@@ -351,7 +351,7 @@ describe('ImportWizard', () => {
 function captain(id: string, name: string, state: string): Captain {
   return {
     id, tenantId: 'ten', name, runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null, systemInstructions: null,
-    model: null, allowedPersonas: null, preferredPersona: null, state, processId: null,
+    model: null, allowedDuties: [], state, processId: null,
     recoveryAttempts: 0, lastHeartbeatUtc: null, createdUtc: '', lastUpdateUtc: '',
   };
 }

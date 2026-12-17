@@ -1,4 +1,4 @@
-import { ApiError, NetworkError } from '@dashboard/api/client';
+import { ApiError, NetworkError } from '@armada/client';
 import type { ServerSession } from '../api/serverSession';
 import { createPushApi, type PushApi } from '../push/pushApi';
 import {

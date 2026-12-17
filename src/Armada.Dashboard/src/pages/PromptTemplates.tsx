@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from '../api/client';
-import { listAll } from '../api/paging';
+import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import { PROMPT_TEMPLATE_CATEGORIES } from '../lib/configuration';
-import type { PromptTemplate } from '../types/models';
+import type { PromptTemplate } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';
@@ -150,8 +150,8 @@ export default function PromptTemplates() {
 
   const columns: DataTableColumn<PromptTemplate>[] = [
     {
-      key: 'name', label: translate('Name'), required: true, sortKey: 'name', headerTitle: translate('Template name, the key Armada looks it up by, for example mission.rules or persona.worker. Click to sort.'),
-      filter: <input type="text" className="col-filter" aria-label={translate('Filter by name')} title={translate('Show only templates whose name contains this text, for example persona.')} value={colFilters.name} onChange={e => { setColFilters(f => ({ ...f, name: e.target.value })); setPageNumber(1); }} placeholder={translate('Filter...')} />,
+      key: 'name', label: translate('Name'), required: true, sortKey: 'name', headerTitle: translate('Template name, the key Armada looks it up by, for example mission.rules or employee.worker. Click to sort.'),
+      filter: <input type="text" className="col-filter" aria-label={translate('Filter by name')} title={translate('Show only templates whose name contains this text, for example employee.')} value={colFilters.name} onChange={e => { setColFilters(f => ({ ...f, name: e.target.value })); setPageNumber(1); }} placeholder={translate('Filter...')} />,
       render: (template) => <strong>{template.name}</strong>,
     },
     {
@@ -162,7 +162,7 @@ export default function PromptTemplates() {
       filter: <input type="text" className="col-filter" aria-label={translate('Filter by description')} title={translate('Show only templates whose description contains this text.')} value={colFilters.description} onChange={e => { setColFilters(f => ({ ...f, description: e.target.value })); setPageNumber(1); }} placeholder={translate('Filter...')} />,
       render: (template) => <span className="truncate-text">{template.description || '-'}</span>,
     },
-    { key: 'category', label: translate('Category'), sortKey: 'category', headerTitle: translate('The part of Armada that uses the template: mission, persona, structure, commit, landing, agent or import. Click to sort.'), render: (template) => <StatusBadge status={template.category} /> },
+    { key: 'category', label: translate('Category'), sortKey: 'category', headerTitle: translate('The part of Armada that uses the template: mission, employee, structure, commit, landing, agent or import. Click to sort.'), render: (template) => <StatusBadge status={template.category} /> },
     { key: 'visibility', label: translate('Visibility'), headerTitle: translate('Tenant-wide templates are used by everyone in the tenant and edited by admins; personal ones only by their owner.'), render: (template) => <ScopeBadge scope={template.scope} /> },
     {
       key: 'isBuiltIn', label: translate('Built-in'), sortKey: 'isBuiltIn', headerTitle: translate('Built-in templates ship with Armada. They cannot be deleted, but can be edited and reset to their default text. Click to sort.'),
@@ -204,7 +204,7 @@ export default function PromptTemplates() {
         subtitle={translate('Prompt templates define the instructions and structure used when generating prompts for captains and missions.')}
         actions={(
           <>
-            <button className="btn btn-primary btn-sm" onClick={() => navigate('/prompt-templates/create')} title={translate('Create a prompt template, for example the role instructions for a new persona.')}>
+            <button className="btn btn-primary btn-sm" onClick={() => navigate('/prompt-templates/create')} title={translate('Create a prompt template, for example the role instructions for a new employee.')}>
               + {translate('Prompt Template')}
             </button>
           </>

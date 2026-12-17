@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateBlackBoxHotspots } from '../../api/client';
-import type { BlackBoxFileRole, BlackBoxHotspot } from '../../types/blackbox';
-import type { Vessel } from '../../types/models';
+import { enumerateBlackBoxHotspots } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { BlackBoxFileRole, BlackBoxHotspot } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { EmptyState, ErrorState, LoadingState } from '../shared/StateBlocks';
@@ -27,10 +28,10 @@ export default function BlackBoxHotspotsTab({ vessels }: { vessels: Vessel[] }) 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await enumerateBlackBoxHotspots({ pageNumber, pageSize, vesselId: vesselId || undefined, role: role || undefined });
+      const result = await enumerateBlackBoxHotspots({ ...pageAt(pageNumber, pageSize), vesselId: vesselId || undefined, role: role || undefined });
       setRows(result.objects ?? []);
       setTotalRecords(result.totalRecords ?? 0);
-      setTotalPages(Math.max(1, result.totalPages ?? 1));
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setError('');
     } catch (err: unknown) {
       setError(t('Hotspots could not be loaded: {{message}}', { message: err instanceof Error ? err.message : String(err) }));

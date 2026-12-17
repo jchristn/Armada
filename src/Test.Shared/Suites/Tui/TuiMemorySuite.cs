@@ -59,7 +59,7 @@ namespace Test.Shared.Suites.Tui
                     MemoryScreen screen = TuiEntityFixtures.Screen<MemoryScreen>(host);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 25, "first page");
                     host.Press(">");
-                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/memories", "pageNumber", "2");
+                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/memories", "skip", "25");
                     host.Press("<");
                     screen.Grid.SortBy("salience", true);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count > 0 && screen.Grid.Rows[0].Id == "mem_25", "sorted by salience");

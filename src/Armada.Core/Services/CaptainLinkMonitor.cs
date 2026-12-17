@@ -522,7 +522,7 @@ namespace Armada.Core.Services
             {
                 MissionId = missionId,
                 EventType = eventType,
-                PageSize = 5,
+                MaxResults = 5,
                 Order = EnumerationOrderEnum.CreatedDescending
             }, token).ConfigureAwait(false);
             return events.Objects.FirstOrDefault(e => String.IsNullOrEmpty(e.CaptainId) || String.Equals(e.CaptainId, captainId, StringComparison.Ordinal));

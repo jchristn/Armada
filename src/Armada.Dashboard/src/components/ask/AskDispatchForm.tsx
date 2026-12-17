@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { listPipelines, listVessels } from '../../api/client';
-import { listAll } from '../../api/paging';
-import type { Pipeline, Vessel } from '../../types/models';
+import { listPipelines, listVessels } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Pipeline, Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { buildDispatchArguments, validateDispatch, type DispatchDraft } from '../../lib/askQuickActions';
 

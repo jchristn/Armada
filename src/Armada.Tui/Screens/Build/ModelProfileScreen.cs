@@ -144,7 +144,7 @@ namespace Armada.Tui.Screens.Build
             doc.Field("Transient grace minutes", Pair(r.TransientGraceMinutes, e?.TransientGraceMinutes));
             doc.Field("Judge rework rounds", Pair(r.JudgeReworkRounds, e?.JudgeReworkRounds));
             doc.Field("Output repair attempts", Pair(r.OutputRepairAttempts, e?.OutputRepairAttempts));
-            doc.Field("Escalate after resumes", Pair(r.EscalateAfterResumes, e?.EscalateAfterResumes));
+            doc.Field("Tier up after resumes", Pair(r.TierUpAfterResumes, e?.TierUpAfterResumes));
 
             ModelProfileTimeouts t = p.Timeouts;
             TimeoutPolicy? te = p.EffectiveTimeouts;

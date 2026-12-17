@@ -111,7 +111,7 @@ namespace Armada.Server.Routes
         /// <returns>The bare repository path, or null when it cannot be resolved or does not exist.</returns>
         private string? ResolveRepoPath(Vessel vessel)
         {
-            // A hosted Admiral (1.8.0) never uses a repository on its own host; branch routes go to a Harbor checkout.
+            // A hosted Admiral (2.0.0) never uses a repository on its own host; branch routes go to a Harbor checkout.
             if (Hosted) return null;
             if (!String.IsNullOrEmpty(vessel.LocalPath) && Directory.Exists(vessel.LocalPath)) return vessel.LocalPath;
             // A local-clone vessel (e.g. one created from a file:// URL, as the Armada self-rebuild vessel is)
@@ -204,6 +204,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate vessels")
                 .WithDescription("Paginated enumeration of vessels with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Vessel>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Post<Vessel>("/api/v1/vessels", async (ApiRequest req) =>
@@ -214,9 +215,6 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
-                using (JsonDocument legacyCheck = JsonDocument.Parse(req.Http.Request.DataAsString))
-                    if (RemovedConcurrencyFields.Contains(legacyCheck.RootElement))
-                    { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = RemovedConcurrencyFields.Message }; }
                 Vessel vessel = JsonSerializer.Deserialize<Vessel>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Vessel.");
                 using (JsonDocument body = JsonDocument.Parse(req.Http.Request.DataAsString))
@@ -305,9 +303,6 @@ namespace Armada.Server.Routes
                         ? await _database.Vessels.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
                         : await _database.Vessels.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (existing == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Vessel not found" }; }
-                using (JsonDocument legacyCheck = JsonDocument.Parse(req.Http.Request.DataAsString))
-                    if (RemovedConcurrencyFields.Contains(legacyCheck.RootElement))
-                    { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = RemovedConcurrencyFields.Message }; }
                 string? missingFields = VesselReplacementFields.MissingFieldsMessage(
                     JsonSerializer.Deserialize<VesselReplacementFields>(req.Http.Request.DataAsString, _jsonOptions), "PUT /api/v1/vessels/{id}");
                 if (missingFields != null)
@@ -357,9 +352,6 @@ namespace Armada.Server.Routes
                         ? await _database.Vessels.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
                         : await _database.Vessels.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (existing == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Vessel not found" }; }
-                using (JsonDocument legacyCheck = JsonDocument.Parse(req.Http.Request.DataAsString))
-                    if (RemovedConcurrencyFields.Contains(legacyCheck.RootElement))
-                    { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = RemovedConcurrencyFields.Message }; }
                 Vessel patch = JsonSerializer.Deserialize<Vessel>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Vessel.");
                 if (patch.ProjectContext != null)
@@ -402,7 +394,7 @@ namespace Armada.Server.Routes
                 return (object)await _GitStatusCache.GetAsync(id + "\n" + (ctx.UserId ?? ""), () => ReadGitStatusAsync(vessel, ctx.UserId)).ConfigureAwait(false);
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<VesselGitStatusResponse>("Commits ahead of and behind the remote"))
                 .WithTag("Vessels")
                 .WithSummary("Get vessel git status")
                 .WithDescription("Returns commits ahead/behind the remote default branch for the vessel's working directory. The result (which fetches from the remote) is reused for up to two minutes, or 15 seconds when it is an error.")
@@ -449,6 +441,7 @@ namespace Armada.Server.Routes
                     catch (Exception ex) { error = "Git error: " + ex.Message; }
                 }
 
+                query.BindTo(id);
                 EnumerationResult<BranchInfo> page = EnumerationResult<BranchInfo>.Page(query, all);
                 // Divergence costs one git command per branch, so it is measured only for the branches on this page.
                 if (repo.Found && error == null && page.Objects.Count > 0)
@@ -456,16 +449,14 @@ namespace Armada.Server.Routes
                     try { await repo.Git!.MeasureBranchDivergenceAsync(repo.Path!, defaultBranch, page.Objects).ConfigureAwait(false); }
                     catch (Exception ex) { error = "Git error: " + ex.Message; }
                 }
-                return new BranchEnumerationResult
-                {
-                    VesselId = id, DefaultBranch = defaultBranch, Error = error,
-                    PageNumber = page.PageNumber, PageSize = page.PageSize, TotalPages = page.TotalPages, TotalRecords = page.TotalRecords, Objects = page.Objects
-                };
+                BranchEnumerationResult branches = new BranchEnumerationResult { VesselId = id, DefaultBranch = defaultBranch, Error = error };
+                branches.TakePage(page);
+                return branches;
             },
             api => api
                 .WithTag("Vessels")
                 .WithSummary("Enumerate vessel branches")
-                .WithDescription("One page of a vessel's branches (in git order, the default branch first), with its default branch and a git error when they could not be read. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10). The ref list is read with one git command and cut to the page; ahead/behind is measured only for the branches on the page. A malformed body is 400.")
+                .WithDescription("One page of a vessel's branches (in git order, the default branch first), with its default branch and a git error when they could not be read. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken). The ref list is read with one git command and cut to the page; ahead/behind is measured only for the branches on the page. A malformed body is 400.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
@@ -672,7 +663,7 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<BranchPushResponse>("The pushed branch"))
                 .WithTag("Vessels")
                 .WithSummary("Push a vessel branch")
                 .WithDescription("Pushes the named local branch to the vessel's remote.")
@@ -681,6 +672,7 @@ namespace Armada.Server.Routes
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(422, OpenApiJson.For<ApiStatusErrorResponse>("Rejected by the remote (Error UnprocessableEntity)"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))
+                .WithRequestBody(OpenApiJson.BodyFor<BranchActionRequest>("Branch to push", true))
                 .WithSecurity("ApiKey"));
 
             app.Post<BranchMergeRequest>("/api/v1/vessels/{id}/branches/merge", async (ApiRequest req) =>
@@ -730,7 +722,7 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<BranchMergeResponse>("The merged branches"))
                 .WithTag("Vessels")
                 .WithSummary("Merge a vessel branch into another")
                 .WithDescription("Merges the source branch into the target branch, optionally pushing the target.")
@@ -739,6 +731,7 @@ namespace Armada.Server.Routes
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(422, OpenApiJson.For<ApiStatusErrorResponse>("Rejected by the remote (Error UnprocessableEntity)"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))
+                .WithRequestBody(OpenApiJson.BodyFor<BranchMergeRequest>("Branches to merge", true))
                 .WithSecurity("ApiKey"));
 
             app.Get("/api/v1/vessels/{id}/readiness", async (ApiRequest req) =>
@@ -1022,7 +1015,7 @@ namespace Armada.Server.Routes
                     {
                         // Stop the agent before the mission row goes away; a failed stop blocks the delete. The cancel
                         // records the single VesselDeleted entry.
-                        try { await _Admiral.CancelMissionAsync(mission, BlackBoxOperatorCapture.VesselDeletedCancel(statusBefore, vessel, mission.VesselId, "REST")).ConfigureAwait(false); }
+                        try { await _Admiral.CancelMissionAsync(mission, BlackBoxOperatorCapture.VesselDeletedCancel(statusBefore, vessel, mission.VesselId, Armada.Server.WebSocket.WebSocketJson.CallerSurface)).ConfigureAwait(false); }
                         catch (InvalidOperationException ex) { errors.Add("Mission " + mission.Id + ": " + ex.Message); continue; }
                     }
                     else
@@ -1031,7 +1024,7 @@ namespace Armada.Server.Routes
                         mission.FailureReason = "Vessel deleted";
                         mission.CompletedUtc = DateTime.UtcNow;
                         await new Armada.Core.Services.MissionTransitions(_database).TryTransitionAsync(mission, new[] { statusBefore }, Armada.Core.Enums.MissionStatusEnum.Cancelled).ConfigureAwait(false);
-                        await BlackBoxOperatorCapture.RecordVesselDeletedAsync(BlackBox, mission, statusBefore, vessel, "REST").ConfigureAwait(false);
+                        await BlackBoxOperatorCapture.RecordVesselDeletedAsync(BlackBox, mission, statusBefore, vessel, Armada.Server.WebSocket.WebSocketJson.CallerSurface).ConfigureAwait(false);
                     }
                 }
                 try { await _database.Missions.DeleteAsync(mission.Id).ConfigureAwait(false); }
@@ -1062,7 +1055,7 @@ namespace Armada.Server.Routes
                 catch (Exception ex) { errors.Add("Dock " + dock.Id + ": " + ex.Message); }
             }
 
-            // A hosted Admiral (1.8.0) has no docks or clones of its own, and vessel names are unique only per tenant, so
+            // A hosted Admiral (2.0.0) has no docks or clones of its own, and vessel names are unique only per tenant, so
             // it never removes anything from its own disk for a vessel.
             if (Hosted) return;
 

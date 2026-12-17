@@ -108,7 +108,7 @@ namespace Armada.Core.BlackBox
             BlackBoxEnricherCatalog.Register(Pipeline, database, settings, Inspector, logging);
             Advisor = new BlackBoxAdvisor(BlackBoxRuleCatalog.Default, logging);
             Pipeline.Advisor = Advisor;
-            // On a hosted Admiral (1.8.0) the summary endpoint is called through the outbound URL guard.
+            // On a hosted Admiral (2.0.0) the summary endpoint is called through the outbound URL guard.
             OutboundUrlGuard summaryGuard = new OutboundUrlGuard(settings);
             Pipeline.SummaryWriter = new ModelEndpointBlackBoxSummaryWriter(database, logging, (endpoint, log) => ModelEndpointClientFactory.CreateCompletion(endpoint, log, null, summaryGuard.TransportOrNull()));
             Pipeline.AddEnricher(new BlackBoxConfigurationEnricher(database, settings, logging));

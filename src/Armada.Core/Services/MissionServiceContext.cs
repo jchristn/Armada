@@ -80,7 +80,7 @@ namespace Armada.Core.Services
         /// <summary>Runtime login facts for routing; the default reports no constraint.</summary>
         internal IRuntimeLoginRoutingFacts RuntimeLoginFacts { get; set; } = NoRuntimeLoginRoutingFacts.Instance;
 
-        /// <summary>Observed stage speed per captain and persona, shared by routing and the server's speed routes (R17-5.17).</summary>
+        /// <summary>Observed stage speed per captain and employee, shared by routing and the server's speed routes (R17-5.17).</summary>
         internal StageSpeedService StageSpeeds { get; set; } = default!;
 
         /// <summary>Shared VesselAdmissionLocks.</summary>
@@ -107,8 +107,8 @@ namespace Armada.Core.Services
         /// <summary>The MissionDispatchPass.</summary>
         internal MissionDispatchPass MissionDispatchPass { get; set; } = null!;
 
-        /// <summary>The MissionEscalationService.</summary>
-        internal MissionEscalationService MissionEscalationService { get; set; } = null!;
+        /// <summary>The MissionTierUpService.</summary>
+        internal MissionTierUpService MissionTierUpService { get; set; } = null!;
 
         /// <summary>The MissionFailureCapture.</summary>
         internal MissionFailureCapture MissionFailureCapture { get; set; } = null!;
@@ -155,8 +155,8 @@ namespace Armada.Core.Services
         /// <summary>The OutputRepairService.</summary>
         internal OutputRepairService OutputRepairService { get; set; } = null!;
 
-        /// <summary>The PersonaPriorityPreviewService.</summary>
-        internal PersonaPriorityPreviewService PersonaPriorityPreviewService { get; set; } = null!;
+        /// <summary>The EmployeePriorityPreviewService.</summary>
+        internal EmployeePriorityPreviewService EmployeePriorityPreviewService { get; set; } = null!;
 
         /// <summary>The StageCheckRunner.</summary>
         internal StageCheckRunner StageCheckRunner { get; set; } = null!;

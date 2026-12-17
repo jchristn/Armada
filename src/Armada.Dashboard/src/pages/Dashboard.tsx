@@ -11,15 +11,15 @@ import {
   restartMission,
   enumerateFleetActionRuns,
   enumerateVoyageProgress,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import { useAuth } from '../context/AuthContext';
-import type { MissionSummary, Vessel, Captain, Signal, Fleet } from '../types/models';
+import type { MissionSummary, Vessel, Captain, Signal, Fleet } from '@armada/client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
-import type { WebSocketMessage } from '../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import StatusBadge from '../components/shared/StatusBadge';
 import ActionMenu from '../components/shared/ActionMenu';
 import RefreshButton from '../components/shared/RefreshButton';
@@ -125,7 +125,7 @@ export default function Dashboard() {
       // captain's ten most recent missions instead of filtering only the ten most recent overall.
       // Recent missions load on their own: the page shows as soon as status, runs and voyages arrive, and the table
       // fills in when its rows do (a large mission table can take much longer than the rest).
-      const missionLoad = listMissionSummaries({ pageSize: 10, filters: { status: statusFilter, vesselId: vesselFilter, captainId: captainFilter } })
+      const missionLoad = listMissionSummaries({ maxResults: 10, filters: { status: statusFilter, vesselId: vesselFilter, captainId: captainFilter } })
         .catch(() => null)
         .then((missionRes) => {
           if (missionRes) setRecentMissions(missionRes.objects || []);
@@ -134,9 +134,9 @@ export default function Dashboard() {
         });
       const [statusRes, pendingRuns, runningRuns, voyageRes] = await Promise.all([
         getStatus().catch(() => null),
-        enumerateFleetActionRuns({ status: 'Pending', pageSize: 1 }).catch(() => null),
-        enumerateFleetActionRuns({ status: 'Running', pageSize: 1 }).catch(() => null),
-        enumerateVoyageProgress({ pageSize: HOME_VOYAGE_PAGE_SIZE }).catch(() => null),
+        enumerateFleetActionRuns({ status: 'Pending', maxResults: 1 }).catch(() => null),
+        enumerateFleetActionRuns({ status: 'Running', maxResults: 1 }).catch(() => null),
+        enumerateVoyageProgress({ maxResults: HOME_VOYAGE_PAGE_SIZE }).catch(() => null),
       ]);
       if (voyageRes) setActiveVoyages({ rows: (voyageRes.objects || []) as unknown as VoyageProgress[], total: voyageRes.totalRecords });
       setActiveRuns(pendingRuns && runningRuns ? { pending: pendingRuns.totalRecords, running: runningRuns.totalRecords } : null);

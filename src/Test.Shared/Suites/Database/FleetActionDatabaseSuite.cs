@@ -48,7 +48,7 @@ namespace Test.Shared.Suites.Database
                 action.CommandText = null;
                 action.PromptTemplate = "Update {{vessel.name}}";
                 action.PipelineId = "ppl_x";
-                action.Persona = "Worker";
+                action.EmployeeName = "Worker";
                 action.TimeoutSeconds = 600;
                 action.DefaultConcurrency = 6;
                 action.RequiresCleanWorkingTree = false;
@@ -71,7 +71,7 @@ namespace Test.Shared.Suites.Database
                 AssertNull(read.CommandText, "CommandText");
                 AssertEqual("Update {{vessel.name}}", read.PromptTemplate);
                 AssertEqual("ppl_x", read.PipelineId);
-                AssertEqual("Worker", read.Persona);
+                AssertEqual("Worker", read.EmployeeName);
                 AssertEqual(600, read.TimeoutSeconds);
                 AssertEqual(6, read.DefaultConcurrency);
                 AssertFalse(read.RequiresCleanWorkingTree, "RequiresCleanWorkingTree");
@@ -180,11 +180,10 @@ namespace Test.Shared.Suites.Database
                 }
 
                 EnumerationQuery query = new EnumerationQuery();
-                query.PageSize = 2;
+                query.MaxResults = 2;
                 query.Order = EnumerationOrderEnum.CreatedAscending;
                 EnumerationResult<FleetAction> first = await testDb.Driver.FleetActions.EnumerateAsync(Constants.DefaultTenantId, query).ConfigureAwait(false);
                 AssertEqual(5L, first.TotalRecords);
-                AssertEqual(3, first.TotalPages);
                 AssertEqual("A0", first.Objects[0].Name);
                 AssertEqual("A1", first.Objects[1].Name);
             }));
@@ -332,17 +331,16 @@ namespace Test.Shared.Suites.Database
                     await db.FleetActionRunTargets.CreateAsync(target).ConfigureAwait(false);
                 }
 
-                EnumerationResult<FleetActionRunTarget> page2 = await db.FleetActionRunTargets.EnumerateByRunAsync(Constants.DefaultTenantId, run.Id, null, 2, 2).ConfigureAwait(false);
+                EnumerationResult<FleetActionRunTarget> page2 = await db.FleetActionRunTargets.EnumerateByRunAsync(Constants.DefaultTenantId, run.Id, null, new PagedQuery { Skip = 2, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(5L, page2.TotalRecords);
-                AssertEqual(3, page2.TotalPages);
                 AssertEqual(2, page2.Objects.Count);
                 AssertEqual("vessel-2", page2.Objects[0].VesselName, "ordered by vessel name");
 
-                EnumerationResult<FleetActionRunTarget> failed = await db.FleetActionRunTargets.EnumerateByRunAsync(Constants.DefaultTenantId, run.Id, FleetActionTargetStatusEnum.Failed, 1, 50).ConfigureAwait(false);
+                EnumerationResult<FleetActionRunTarget> failed = await db.FleetActionRunTargets.EnumerateByRunAsync(Constants.DefaultTenantId, run.Id, FleetActionTargetStatusEnum.Failed, new PagedQuery(50)).ConfigureAwait(false);
                 AssertEqual(2L, failed.TotalRecords, "status filter");
                 AssertTrue(failed.Objects.All(t => t.Status == FleetActionTargetStatusEnum.Failed), "only failed");
 
-                EnumerationResult<FleetActionRunTarget> cross = await db.FleetActionRunTargets.EnumerateByRunAsync(other, run.Id, null, 1, 50).ConfigureAwait(false);
+                EnumerationResult<FleetActionRunTarget> cross = await db.FleetActionRunTargets.EnumerateByRunAsync(other, run.Id, null, new PagedQuery(50)).ConfigureAwait(false);
                 AssertEqual(0L, cross.TotalRecords, "cross-tenant enumerate");
 
                 List<FleetActionRunTarget> all = await db.FleetActionRunTargets.ReadAllByRunAsync(run.Id).ConfigureAwait(false);
@@ -405,7 +403,7 @@ namespace Test.Shared.Suites.Database
                 await AssertThrowsAsync<ArgumentNullException>(() => testDb.Driver.FleetActions.CreateAsync(null!));
                 await AssertThrowsAsync<ArgumentNullException>(() => testDb.Driver.FleetActions.ReadByBuiltInKeyAsync(Constants.DefaultTenantId, null!));
                 await AssertThrowsAsync<ArgumentNullException>(() => testDb.Driver.FleetActionRuns.ReadAsync(null!));
-                await AssertThrowsAsync<ArgumentNullException>(() => testDb.Driver.FleetActionRunTargets.EnumerateByRunAsync(Constants.DefaultTenantId, null!, null, 1, 10));
+                await AssertThrowsAsync<ArgumentNullException>(() => testDb.Driver.FleetActionRunTargets.EnumerateByRunAsync(Constants.DefaultTenantId, null!, null, new PagedQuery()));
             }));
 
             cases.Add(CaseAsync("run_engine_extensions_roundtrip", "Action options, inputs, findings and safe summaries survive create and update", TestTags.Positive, async () =>

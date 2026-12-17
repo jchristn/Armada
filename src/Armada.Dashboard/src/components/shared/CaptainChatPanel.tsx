@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import type { CaptainChatMetrics } from '../../types/models';
+import type { CaptainChatMetrics } from '@armada/client/types/models';
 import Markdown from './Markdown';
 import ChatMetricsInfo from './ChatMetricsInfo';
 import ChatToolChips, { type ToolEvent } from './ChatToolChips';

@@ -1,5 +1,5 @@
 import { buildDispatchSeed, getLatestAssistantMessage, mergeCaptainState, removeSession, resolveDispatchSeedUpdate, upsertMessage, upsertSession } from './planningUtils';
-import type { Captain, PlanningSession, PlanningSessionMessage } from '../../types/models';
+import type { Captain, PlanningSession, PlanningSessionMessage } from '@armada/client/types/models';
 
 function session(id: string, lastUpdateUtc: string): PlanningSession {
   return {
@@ -49,8 +49,8 @@ function captain(id: string, state: string, name = `Captain ${id}`): Captain {
     planningSessionSupportReason: null,
     systemInstructions: null,
     model: null,
-    allowedPersonas: null,
-    preferredPersona: null,
+    allowedDuties: [],
+   
     state,
     processId: null,
     recoveryAttempts: 0,

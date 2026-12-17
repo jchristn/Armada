@@ -1,11 +1,11 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getHealth, listRuntimeLogins } from '../api/client';
-import type { RuntimeLogin } from '../types/models';
+import { getHealth, listRuntimeLogins } from '@armada/client';
+import type { RuntimeLogin } from '@armada/client/types/models';
 import { countLoginAttention, useRuntimeLoginAttention } from './useRuntimeLoginAttention';
 import { loginAttentionFromHealth, runtimeLoginAlerts } from './dashboardStatus';
 
-vi.mock('../api/client', () => ({ getHealth: vi.fn(), listRuntimeLogins: vi.fn() }));
+vi.mock('@armada/client', () => ({ getHealth: vi.fn(), listRuntimeLogins: vi.fn() }));
 
 const t = (s: string, p?: Record<string, string | number | null | undefined>) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => String(p?.[k] ?? ''));
 const login = (over: Partial<RuntimeLogin>): RuntimeLogin => ({
@@ -48,7 +48,7 @@ describe('Home runtime login attention', () => {
 
   it('falls back to the login list when health does not report logins, and stays null when both fail', async () => {
     vi.mocked(getHealth).mockResolvedValue({ status: 'healthy' });
-    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [login({ status: 'SignedOut' })] });
+    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [login({ status: 'SignedOut' })] });
     const { result, unmount } = renderHook(() => useRuntimeLoginAttention());
     await waitFor(() => expect(result.current?.signedOut).toBe(1));
     unmount();

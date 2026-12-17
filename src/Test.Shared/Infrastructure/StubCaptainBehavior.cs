@@ -69,6 +69,17 @@ namespace Test.Shared.Infrastructure
         public Func<StubMissionLaunch, StubMissionScript>? OnMission { get; set; } = null;
 
         /// <summary>
+        /// Script of every mission and conversation turn, played step by step with the launch's own MCP token. When set it
+        /// replaces <see cref="OnTurn"/> and <see cref="OnMission"/>. <see cref="ScriptedOrganization"/> sets it.
+        /// </summary>
+        public Func<ScriptedCaptainRun, ScriptedCaptainScript>? OnLaunch { get; set; } = null;
+
+        /// <summary>
+        /// Counts a captain's launch by name, for <see cref="ScriptedCaptainRun.LaunchNumber"/>.
+        /// </summary>
+        public Func<string, int> NextCaptainLaunch { get; set; } = name => 1;
+
+        /// <summary>
         /// Mission launches seen so far (used for <see cref="StubMissionLaunch.LaunchNumber"/>).
         /// </summary>
         public int MissionLaunches => _MissionLaunches;

@@ -2,13 +2,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PipelineDetail from './PipelineDetail';
 import Pipelines from './Pipelines';
-import { createVoyage, getPipeline, listCaptains, listPersonas, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection, updatePipeline } from '../api/client';
+import { createVoyage, getPipeline, listCaptains, enumerateEmployees, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection, updatePipeline } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Pipeline } from '../types/models';
+import type { Pipeline } from '@armada/client/types/models';
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
-  listPipelines: vi.fn(), listPersonas: vi.fn(), listVessels: vi.fn(), createPipeline: vi.fn(), updatePipeline: vi.fn(), getPipeline: vi.fn(),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
+  listPipelines: vi.fn(), enumerateEmployees: vi.fn(), listVessels: vi.fn(), createPipeline: vi.fn(), updatePipeline: vi.fn(), getPipeline: vi.fn(),
   createVoyage: vi.fn(), listCaptains: vi.fn(), listRuntimeLogins: vi.fn(), listHarbors: vi.fn(async () => []), previewCaptainTargetSelection: vi.fn(),
 }));
 
@@ -24,15 +24,15 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isTenantAdmin: true
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const judgeTarget = { kind: 'Runtime' as const, runtime: 'Codex', strategy: 'MostRemainingAllowance' as const, strict: true };
 const pipeline: Pipeline = {
   id: 'ppl_1', tenantId: 'default', userId: 'usr_1', scope: 'TenantWide', name: 'Reviewed', description: null,
   stages: [
-    { id: 'stg_1', pipelineId: 'ppl_1', order: 1, personaName: 'Worker', isOptional: false, description: 'Build it', requiresReview: false, reviewDenyAction: 'RetryStage' },
-    { id: 'stg_2', pipelineId: 'ppl_1', order: 2, personaName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', captainTarget: judgeTarget },
+    { id: 'stg_1', pipelineId: 'ppl_1', order: 1, employeeName: 'Worker', isOptional: false, description: 'Build it', requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 'stg_2', pipelineId: 'ppl_1', order: 2, employeeName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', captainTarget: judgeTarget },
   ],
   isBuiltIn: false, active: true, judgeStrength: 'Wait', createdUtc: '2026-11-01T00:00:00Z', lastUpdateUtc: '2026-11-01T00:00:00Z',
 };
@@ -40,7 +40,7 @@ const pipeline: Pipeline = {
 beforeEach(() => {
   vi.mocked(getPipeline).mockReset().mockResolvedValue(pipeline);
   vi.mocked(listPipelines).mockReset().mockResolvedValue(page([pipeline]) as never);
-  vi.mocked(listPersonas).mockReset().mockResolvedValue(page([{ name: 'Worker' }, { name: 'Judge' }]) as never);
+  vi.mocked(enumerateEmployees).mockReset().mockResolvedValue(page([{ name: 'Worker' }, { name: 'Judge' }]) as never);
   vi.mocked(listVessels).mockReset().mockResolvedValue(page([{ id: 'vsl_1', name: 'gateway' }]) as never);
   vi.mocked(listCaptains).mockReset().mockResolvedValue(page([{ id: 'cpt_1', name: 'claude-1', runtime: 'ClaudeCode', loginId: null, login: null }]) as never);
   vi.mocked(listRuntimeLogins).mockReset().mockResolvedValue(page([{ id: 'rlg_p', name: 'Personal', runtime: 'ClaudeCode', harborId: null, accountEmail: 'personal@example.com', status: 'SignedIn', active: true }]) as never);
@@ -78,7 +78,7 @@ describe('pipeline stage targets', () => {
     expect(screen.getByRole('button', { name: 'Stage 1 target: Any captain on personal@example.com (strict)' })).toBeInTheDocument();
     fireEvent.submit(screen.getByRole('heading', { name: 'Edit Pipeline' }).closest('form')!);
     await waitFor(() => expect(updatePipeline).toHaveBeenCalledTimes(1));
-    const stages = (vi.mocked(updatePipeline).mock.calls[0][1] as unknown as { stages: { personaName: string; captainTarget: unknown; description: string | null }[] }).stages;
+    const stages = (vi.mocked(updatePipeline).mock.calls[0][1] as unknown as { stages: { employeeName: string; captainTarget: unknown; description: string | null }[] }).stages;
     expect(stages.map((s) => s.captainTarget)).toEqual([{ kind: 'Login', loginId: 'rlg_p', strict: true }, judgeTarget]);
     expect(stages[0].description).toBe('Build it');
   });

@@ -86,7 +86,7 @@ namespace Armada.Core.Database.BlackBox
             string where = " WHERE state IN ('Pending', 'Running')";
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_migrations" + where,
                 "SELECT " + _Columns + " FROM blackbox_migrations" + where + " ORDER BY created_utc ASC, id ASC",
-                null, query.PageNumber, query.PageSize, FromReader, token);
+                null, query, FromReader, token);
         }
 
         /// <inheritdoc />
@@ -95,7 +95,7 @@ namespace Armada.Core.Database.BlackBox
             if (query == null) throw new ArgumentNullException(nameof(query));
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_migrations",
                 "SELECT " + _Columns + " FROM blackbox_migrations ORDER BY created_utc DESC, id DESC",
-                null, query.PageNumber, query.PageSize, FromReader, token);
+                null, query, FromReader, token);
         }
 
         #endregion

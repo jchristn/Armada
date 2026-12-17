@@ -203,24 +203,22 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery page1Query = new EnumerationQuery();
-                    page1Query.PageNumber = 1;
-                    page1Query.PageSize = 2;
+                    page1Query.MaxResults = 2;
                     page1Query.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<Vessel> page1 = await db.Vessels.EnumerateAsync(page1Query);
 
-                    AssertEqual(1, page1.PageNumber);
-                    AssertEqual(2, page1.PageSize);
+                    AssertEqual(0, page1.Skip);
+                    AssertEqual(2, page1.MaxResults);
                     AssertEqual(5, (int)page1.TotalRecords);
-                    AssertEqual(3, page1.TotalPages);
                     AssertEqual(2, page1.Objects.Count);
 
                     EnumerationQuery page3Query = new EnumerationQuery();
-                    page3Query.PageNumber = 3;
-                    page3Query.PageSize = 2;
+                    page3Query.Skip = 4;
+                    page3Query.MaxResults = 2;
                     page3Query.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<Vessel> page3 = await db.Vessels.EnumerateAsync(page3Query);
 
-                    AssertEqual(3, page3.PageNumber);
+                    AssertEqual(4, page3.Skip);
                     AssertEqual(1, page3.Objects.Count);
                 }
             }));

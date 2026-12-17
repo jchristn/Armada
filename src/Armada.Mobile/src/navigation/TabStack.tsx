@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { HeaderActions } from '../components/app/HeaderActions';
+import { LegacyScreen } from '../contract/LegacyScreen';
 import { useLayout } from './useLayout';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -12,6 +13,7 @@ export function TabStack() {
   const { isTablet } = useLayout();
   return (
     <Stack
+      screenLayout={({ route, children }) => <LegacyScreen routeName={route.name}>{children}</LegacyScreen>}
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.primary,

@@ -34,10 +34,10 @@ namespace Armada.Core.Enums
         Rework,
 
         /// <summary>
-        /// Hand the work, on the same branch, to a stronger captain on the escalation ladder.
+        /// Hand the work, on the same branch, to a stronger captain on the tier-up ladder.
         /// </summary>
-        [EnumMember(Value = "Escalate")]
-        Escalate,
+        [EnumMember(Value = "TierUp")]
+        TierUp,
 
         /// <summary>
         /// Dispatch a rescue mission for the failed mission.

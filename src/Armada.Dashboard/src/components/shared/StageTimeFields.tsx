@@ -1,4 +1,4 @@
-import type { FirstResponseObservation, StageOverrunAction } from '../../types/models';
+import type { FirstResponseObservation, StageOverrunAction } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
   FIRST_RESPONSE_MAX_SECONDS,
@@ -11,9 +11,9 @@ import {
   type StageTimeForm,
 } from '../../lib/stageTime';
 
-const FIRST_RESPONSE_TIP = 'Seconds to wait for the first output of an attempt before it counts as a slow start. Blank inherits (stage, then persona, captain, endpoint, server). Armada never changes it for you.';
+const FIRST_RESPONSE_TIP = 'Seconds to wait for the first output of an attempt before it counts as a slow start. Blank inherits (stage, then employee, captain, endpoint, server). Armada never changes it for you.';
 const BUDGET_TIP = 'Total minutes the stage may run, counted across relaunches and not while it waits for a person or a captain. Blank inherits.';
-const ACTION_TIP = 'What happens when the stage runs over: reroute to another eligible captain and keep the work, then escalate one tier, else hold for a person; warn only; or fail the stage. Blank inherits (server default: reroute, then escalate).';
+const ACTION_TIP = 'What happens when the stage runs over: reroute to another eligible captain and keep the work, then move up one tier, else hold for a person; warn only; or fail the stage. Blank inherits (server default: reroute, then tier up).';
 
 export interface StageTimeFieldsProps {
   value: StageTimeForm;
@@ -23,7 +23,7 @@ export interface StageTimeFieldsProps {
   disabled?: boolean;
 }
 
-/** Editor for the stage time settings (1.7.0) of a pipeline stage, persona or captain. */
+/** Editor for the stage time settings (1.7.0) of a pipeline stage, employee or captain. */
 export default function StageTimeFields({ value, onChange, observation, disabled }: StageTimeFieldsProps) {
   const { t } = useLocale();
   const hint = observedFirstResponseHint(observation);

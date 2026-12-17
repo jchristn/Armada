@@ -162,8 +162,7 @@ namespace Armada.Tui.Screens.Operations
         public BlackBoxEnumerateRequest BuildRequest(int pageNumber, int pageSize)
         {
             BlackBoxEnumerateRequest q = new BlackBoxEnumerateRequest();
-            q.PageNumber = Math.Max(1, pageNumber);
-            q.PageSize = Math.Max(1, pageSize);
+            q.CopyPagingFrom(new GridQuery { PageNumber = pageNumber, PageSize = pageSize }.Paging);
             q.Order = EnumerationOrderEnum.CreatedDescending;
             if (!String.IsNullOrEmpty(VesselFilter.Value)) q.VesselId = VesselFilter.Value;
             if (_MissionId != null) q.MissionId = _MissionId;
@@ -183,8 +182,7 @@ namespace Armada.Tui.Screens.Operations
         public void ShowFingerprints()
         {
             BlackBoxFingerprintEnumerateRequest request = new BlackBoxFingerprintEnumerateRequest();
-            request.PageNumber = 1;
-            request.PageSize = FingerprintPageSize;
+            request.MaxResults = FingerprintPageSize;
             if (!String.IsNullOrEmpty(VesselFilter.Value)) request.VesselId = VesselFilter.Value;
             Call((c, t) => c.BlackBox.EnumerateFingerprintsAsync(request, t), r =>
             {
@@ -215,8 +213,7 @@ namespace Armada.Tui.Screens.Operations
         public void ShowRecoveryStats()
         {
             BlackBoxRecoveryStatsRequest request = new BlackBoxRecoveryStatsRequest();
-            request.PageNumber = 1;
-            request.PageSize = RecoveryStatsPageSize;
+            request.MaxResults = RecoveryStatsPageSize;
             if (!String.IsNullOrEmpty(VesselFilter.Value)) request.VesselId = VesselFilter.Value;
             Call((c, t) => c.BlackBoxInsights.GetRecoveryStatsAsync(request, t), r =>
             {

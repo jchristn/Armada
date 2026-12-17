@@ -114,19 +114,23 @@ namespace Armada.Core.Database.Postgresql.Implementations
             if (String.IsNullOrEmpty(threadId)) throw new ArgumentNullException(nameof(threadId));
             if (String.IsNullOrEmpty(messageId)) throw new ArgumentNullException(nameof(messageId));
             if (query == null) throw new ArgumentNullException(nameof(query));
-            string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+            string where = " WHERE tenant_id = @tenant_id AND thread_id = @thread_id AND message_id = @message_id";
+            KeysetPage page = new KeysetPage("ask_message_tool_calls", query, QueryBinding.Of(query, new string?[] { tenantId, threadId, messageId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
+            Action<NpgsqlCommand> bind = cmd =>
+            {
+                PostgresqlCommandHelper.Add(cmd, "@tenant_id", tenantId);
+                PostgresqlCommandHelper.Add(cmd, "@thread_id", threadId);
+                PostgresqlCommandHelper.Add(cmd, "@message_id", messageId);
+            };
+
             using (NpgsqlConnection conn = new NpgsqlConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                return await PostgresqlBoundedPage.ReadAsync(conn,
-                    "FROM ask_message_tool_calls WHERE tenant_id = @tenant_id AND thread_id = @thread_id AND message_id = @message_id",
-                    "created_utc " + direction + ", id " + direction,
-                    cmd =>
-                    {
-                        PostgresqlCommandHelper.Add(cmd, "@tenant_id", tenantId);
-                        PostgresqlCommandHelper.Add(cmd, "@thread_id", threadId);
-                        PostgresqlCommandHelper.Add(cmd, "@message_id", messageId);
-                    }, FromReader, query, token).ConfigureAwait(false);
+                long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM ask_message_tool_calls" + where + ";", bind, token).ConfigureAwait(false);
+                List<AskMessageToolCall> rows = await PostgresqlCommandHelper.QueryAsync(conn,
+                    "SELECT * FROM ask_message_tool_calls" + page.Where(where) + page.Tail + ";",
+                    cmd => { bind(cmd); PostgresqlCommandHelper.Bind(cmd, page.Parameters); }, FromReader, token).ConfigureAwait(false);
+                return page.Result(rows, total, row => row.CreatedUtc, row => row.Id);
             }
         }
 

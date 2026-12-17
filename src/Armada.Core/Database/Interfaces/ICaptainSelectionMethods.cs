@@ -42,7 +42,7 @@ namespace Armada.Core.Database.Interfaces
         /// </summary>
         /// <exception cref="ArgumentException">A user scope is given without its tenant, or paging is invalid.</exception>
         Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes,
-            DateTime waitingSinceBeforeUtc, int pageNumber = 1, int pageSize = 25, CancellationToken token = default);
+            DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default);
         /// <summary>Preserve legacy routing while tracking an unmeasured execution on its actual credential host, without selection history.</summary>
         Task<bool> TryAdmitLegacyAsync(string captainId, string missionId, string? executionHostId, int ceiling = 256, CancellationToken token = default);
         /// <summary>Readmit a legacy verification repair and track operational uncertainty on its credential host.</summary>
@@ -65,14 +65,12 @@ namespace Armada.Core.Database.Interfaces
         Task<CaptainSelectionDecision?> ReadDecisionAsync(string tenantId, string decisionId, string? ownerUserId = null, CancellationToken token = default);
         /// <summary>Read the immutable effective policy referenced by an authorized decision.</summary>
         Task<CaptainSelectionPolicyRevision?> ReadPolicyAsync(string tenantId, string policyId, CancellationToken token = default);
-        /// <summary>Page a visible mission's history in descending evaluation/ID order; page size 1..1000.</summary>
-        Task<EnumerationResult<CaptainSelectionDecision>> EnumerateByMissionAsync(string tenantId, string missionId, string? ownerUserId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default);
         /// <summary>Filter and page a visible mission's history in SQL, preserving scope in totals.</summary>
         Task<EnumerationResult<CaptainSelectionDecision>> EnumerateHistoryAsync(string tenantId, string missionId, string? ownerUserId, CaptainSelectionHistoryQuery query, CancellationToken token = default);
         /// <summary>Read one scoped historical candidate by captain, including whether its current record is still visible.</summary>
         Task<CaptainSelectionCandidateRecord?> ReadCandidateByCaptainAsync(string tenantId, string decisionId, string captainId, string? ownerUserId = null, string? candidateOwnerUserId = null, CancellationToken token = default);
         /// <summary>Page candidate rows after mission and candidate-owner scope, before totals. Null owner scope is administrator-only.</summary>
-        Task<EnumerationResult<CaptainSelectionCandidateRecord>> EnumerateCandidatesAsync(string tenantId, string decisionId, string? ownerUserId = null, string? candidateOwnerUserId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default);
+        Task<EnumerationResult<CaptainSelectionCandidateRecord>> EnumerateCandidatesAsync(string tenantId, string decisionId, string? ownerUserId = null, string? candidateOwnerUserId = null, PagedQuery? page = null, CancellationToken token = default);
         /// <summary>Read one authorized candidate's immutable windows; never perform an unscoped lookup.</summary>
         Task<List<CaptainSelectionWindowRecord>> ReadWindowsAsync(string tenantId, string decisionId, string candidateId, string? ownerUserId = null, string? candidateOwnerUserId = null, CancellationToken token = default);
         /// <summary>Read immutable reasons of one authorized candidate.</summary>
@@ -85,7 +83,7 @@ namespace Armada.Core.Database.Interfaces
         /// <summary>Sum the visible per-reason counts of candidates the decision evaluated but did not store individually.</summary>
         Task<List<CaptainSelectionOmittedReason>> ReadOmittedCandidatesAsync(string tenantId, string decisionId, string? ownerUserId = null, string? candidateOwnerUserId = null, CancellationToken token = default);
         /// <summary>Read a bounded page of execution evidence for an authorized decision, ordered oldest first.</summary>
-        Task<EnumerationResult<CaptainSelectionExecutionEvent>> EnumerateExecutionEventsAsync(string tenantId, string decisionId, string? ownerUserId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default);
+        Task<EnumerationResult<CaptainSelectionExecutionEvent>> EnumerateExecutionEventsAsync(string tenantId, string decisionId, string? ownerUserId = null, PagedQuery? page = null, CancellationToken token = default);
         /// <summary>Read the latest actual model report for an authorized decision, preserving reporting provenance.</summary>
         Task<CaptainSelectionExecutionEvent?> ReadLastModelReportAsync(string tenantId, string decisionId, string? ownerUserId = null, CancellationToken token = default);
         /// <summary>Adopt a bounded page of running unreserved executions at startup, without inventing historical selections.</summary>

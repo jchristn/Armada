@@ -62,6 +62,7 @@ namespace Armada.Helm.Commands
                     new Markup($"[dodgerblue1]Priority:[/]    {mission.Priority}"),
                     new Markup($"[dodgerblue1]Voyage:[/]      {Markup.Escape(mission.VoyageId ?? "-")}"),
                     new Markup($"[dodgerblue1]Vessel:[/]      {Markup.Escape(mission.VesselId ?? "-")}"),
+                    new Markup($"[dodgerblue1]Employee:[/]    {Markup.Escape((mission.EmployeeName ?? "-") + (mission.Duty.HasValue ? " (" + mission.Duty.Value + ")" : ""))}"),
                     new Markup($"[dodgerblue1]Captain:[/]     {Markup.Escape(mission.CaptainId ?? "-")}"),
                     new Markup($"[dodgerblue1]Branch:[/]      {Markup.Escape(mission.BranchName ?? "-")}"),
                     new Markup($"[dodgerblue1]PR:[/]          {Markup.Escape(mission.PrUrl ?? "-")}"),

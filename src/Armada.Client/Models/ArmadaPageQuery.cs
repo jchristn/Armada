@@ -2,32 +2,15 @@ namespace Armada.Client.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Models;
 
     /// <summary>
-    /// Paging and filter parameters for the list endpoints that take <c>pageNumber</c>, <c>pageSize</c>, and free-form
-    /// filters on the query string (the dashboard's <c>buildQuery</c>).
+    /// Paging and filter parameters for the list endpoints that take paging and free-form filters on the query string
+    /// (the dashboard's <c>buildQuery</c>). With no paging member set, none is sent and the server default applies.
     /// </summary>
-    public class ArmadaPageQuery
+    public class ArmadaPageQuery : PagedQuery
     {
         #region Public-Members
-
-        /// <summary>
-        /// Page number (1-based), or null for the server default. Values below 1 are clamped to 1.
-        /// </summary>
-        public int? PageNumber
-        {
-            get { return _PageNumber; }
-            set { _PageNumber = value.HasValue ? Math.Max(1, value.Value) : null; }
-        }
-
-        /// <summary>
-        /// Page size, or null for the server default. Clamped to 1..1000 when set.
-        /// </summary>
-        public int? PageSize
-        {
-            get { return _PageSize; }
-            set { _PageSize = value.HasValue ? Math.Clamp(value.Value, 1, 1000) : null; }
-        }
 
         /// <summary>
         /// Additional query-string filters (for example <c>status</c>, <c>vesselId</c>, <c>order</c>). Empty values are
@@ -43,8 +26,6 @@ namespace Armada.Client.Models
 
         #region Private-Members
 
-        private int? _PageNumber = null;
-        private int? _PageSize = null;
         private Dictionary<string, string> _Filters = new Dictionary<string, string>(StringComparer.Ordinal);
 
         #endregion
@@ -59,14 +40,22 @@ namespace Armada.Client.Models
         }
 
         /// <summary>
-        /// Instantiate for one page.
+        /// Instantiate for the first rows of a list.
         /// </summary>
-        /// <param name="pageNumber">Page number (1-based).</param>
-        /// <param name="pageSize">Page size.</param>
-        public ArmadaPageQuery(int pageNumber, int pageSize)
+        /// <param name="maxResults">Records to return, clamped to 1..1000.</param>
+        public ArmadaPageQuery(int maxResults)
         {
-            PageNumber = pageNumber;
-            PageSize = pageSize;
+            MaxResults = maxResults;
+        }
+
+        /// <summary>
+        /// Instantiate with the paging of another query.
+        /// </summary>
+        /// <param name="paging">Query whose paging members are copied.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="paging"/> is null.</exception>
+        public ArmadaPageQuery(PagedQuery paging)
+        {
+            CopyPagingFrom(paging);
         }
 
         #endregion
@@ -86,20 +75,6 @@ namespace Armada.Client.Models
             if (String.IsNullOrEmpty(value)) _Filters.Remove(key);
             else _Filters[key] = value;
             return this;
-        }
-
-        /// <summary>
-        /// A copy of this query for a different page.
-        /// </summary>
-        /// <param name="pageNumber">Page number.</param>
-        /// <returns>The copy.</returns>
-        public ArmadaPageQuery ForPage(int pageNumber)
-        {
-            ArmadaPageQuery copy = new ArmadaPageQuery();
-            copy.PageNumber = pageNumber;
-            copy.PageSize = PageSize;
-            copy.Filters = new Dictionary<string, string>(_Filters, StringComparer.Ordinal);
-            return copy;
         }
 
         #endregion

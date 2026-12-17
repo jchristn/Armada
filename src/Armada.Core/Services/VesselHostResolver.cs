@@ -22,7 +22,7 @@ namespace Armada.Core.Services
     /// vessel's most recent docks first, then the vessel's preferred Harbor, then the others by name. Harbors are scoped
     /// like launch routing: the vessel's tenant or a shared Harbor, and with requireHarborForLaunch only the requesting
     /// user's Harbors. A Harbor's answer is remembered for a short time so Workspace browsing does not ask on every click.
-    /// On a hosted Admiral (1.8.0, see <see cref="HostedModePolicy"/>) the Admiral host is never used, whatever the
+    /// On a hosted Admiral (2.0.0, see <see cref="HostedModePolicy"/>) the Admiral host is never used, whatever the
     /// vessel's working directory: only a connected Harbor serves the checkout. Thread-safe.
     /// </summary>
     public class VesselHostResolver

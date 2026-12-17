@@ -116,7 +116,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1L, pr.Runs); AssertEqual(1L, pr.Succeeded); AssertEqual(1.0, pr.SuccessRate);
                 BlackBoxRecoveryStat stash = stats.Objects.Single(s => s.PathId == StashPath);
                 AssertEqual(1L, stash.Failed); AssertEqual(0.0, stash.SuccessRate);
-                AssertEqual(1L, (await f.Runtime.Insights.Service.EnumerateRecoveryStatsAsync(f.Admin, "BBX-LAND-001", null, new EnumerationQuery { PageSize = 1 }).ConfigureAwait(false)).Objects.Count, "paged");
+                AssertEqual(1L, (await f.Runtime.Insights.Service.EnumerateRecoveryStatsAsync(f.Admin, "BBX-LAND-001", null, new EnumerationQuery { MaxResults = 1 }).ConfigureAwait(false)).Objects.Count, "paged");
                 AssertEqual(0L, (await f.Runtime.Insights.Service.EnumerateRecoveryStatsAsync(f.Admin, "BBX-NONE", null, null).ConfigureAwait(false)).TotalRecords, "rule filter");
                 AssertEqual(0L, (await f.Runtime.Insights.Service.EnumerateRecoveryStatsAsync(BlackBoxTestKit.User("ten_bb", "usr_someone_else"), null, null, null).ConfigureAwait(false)).TotalRecords, "a user sees their own runs");
                 AssertEqual(0L, (await f.Runtime.Insights.Service.EnumerateRecoveryStatsAsync(BlackBoxTestKit.User("ten_other", "usr_x", true), null, null, null).ConfigureAwait(false)).TotalRecords, "another tenant sees nothing");

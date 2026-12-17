@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { setRuntimeLoginApiKey, updateRuntimeLogin } from '../../api/client';
+import { setRuntimeLoginApiKey, updateRuntimeLogin } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
-import type { RuntimeLogin, RuntimeLoginRequest } from '../../types/models';
+import type { RuntimeLogin, RuntimeLoginRequest } from '@armada/client/types/models';
 import { LOGIN_MODE_TEXT, loginFailureText, runtimeLabel } from '../../lib/runtimeLogins';
 import DialogShell from '../shared/DialogShell';
 import ApiKeyInput from './ApiKeyInput';

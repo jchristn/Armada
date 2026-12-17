@@ -159,10 +159,22 @@ namespace Armada.Core.Database.BlackBox
             List<string> conditions = new List<string>();
             Action<DbCommand> bind = BuildFilter(query, conditions);
             string where = " WHERE " + String.Join(" AND ", conditions);
-            string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
-            return await PageAsync("SELECT COUNT(*) FROM blackbox_entries e" + where,
-                "SELECT e.* FROM blackbox_entries e" + where + " ORDER BY e.created_utc " + direction + ", e.id " + direction,
-                bind, query.PageNumber, query.PageSize, FromReader, token).ConfigureAwait(false);
+            KeysetPage page = new KeysetPage("blackbox_entries", query, QueryBinding.Of(query), "e.created_utc", query.Order == EnumerationOrderEnum.CreatedAscending, "e.id");
+            using (DbConnection conn = _Sql.CreateConnection())
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                long total = await _Sql.ScalarLongAsync(conn, null, "SELECT COUNT(*) FROM blackbox_entries e" + where + ";", bind, token).ConfigureAwait(false);
+                List<BlackBoxEntry> rows = await _Sql.QueryAsync(conn, null, "SELECT e.* FROM blackbox_entries e" + page.Where(where) + page.Tail + ";", cmd =>
+                {
+                    bind(cmd);
+                    foreach (QueryParameter parameter in page.Parameters)
+                    {
+                        if (parameter.Value is DateTime time) _Sql.AddDate(cmd, parameter.Name, time);
+                        else _Sql.Add(cmd, parameter.Name, parameter.Value);
+                    }
+                }, FromReader, token).ConfigureAwait(false);
+                return page.Result(rows, total, row => row.CreatedUtc, row => row.Id);
+            }
         }
 
         /// <inheritdoc />
@@ -170,6 +182,7 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(missionId, tenantId);
             BlackBoxEnumerateRequest request = CopyPage(query);
             request.MissionId = missionId;
             request.TenantId = tenantId;
@@ -182,6 +195,7 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(fingerprint)) throw new ArgumentNullException(nameof(fingerprint));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(fingerprint, tenantId);
             BlackBoxEnumerateRequest request = CopyPage(query);
             request.Fingerprint = fingerprint;
             request.TenantId = tenantId;
@@ -300,12 +314,13 @@ namespace Armada.Core.Database.BlackBox
         public async Task<EnumerationResult<BlackBoxEntry>> EnumerateExpiredAsync(DateTime nowUtc, bool keepLatestPerMission, EnumerationQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(keepLatestPerMission);
             string where = " WHERE e.expires_utc IS NOT NULL AND e.expires_utc < @now_utc AND e.pinned = " + _Sql.False + " AND e.state <> 'Deleting'";
             if (keepLatestPerMission) where += KeepLatestClause();
             Action<DbCommand> bind = cmd => _Sql.AddDate(cmd, "@now_utc", nowUtc);
             return await PageAsync("SELECT COUNT(*) FROM blackbox_entries e" + where,
                 "SELECT e.* FROM blackbox_entries e" + where + " ORDER BY e.expires_utc ASC, e.id ASC",
-                bind, query.PageNumber, query.PageSize, FromReader, token).ConfigureAwait(false);
+                bind, query, FromReader, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -320,23 +335,24 @@ namespace Armada.Core.Database.BlackBox
             Action<DbCommand> bind = cmd => { if (query.VesselId != null) _Sql.Add(cmd, "@vessel_id", query.VesselId); };
             return await PageAsync("SELECT COUNT(*) FROM blackbox_entries e" + where,
                 "SELECT e.* FROM blackbox_entries e" + where + " ORDER BY e.created_utc ASC, e.id ASC",
-                bind, query.PageNumber, query.PageSize, FromReader, token).ConfigureAwait(false);
+                bind, query, FromReader, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
         public async Task<EnumerationResult<string>> EnumerateVesselsOverQuotaAsync(int maxEntries, EnumerationQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(maxEntries);
             string grouped = "SELECT e.vessel_id AS vessel_id, COUNT(*) AS entry_count FROM blackbox_entries e WHERE e.vessel_id IS NOT NULL AND e.state <> 'Deleting' GROUP BY e.vessel_id HAVING COUNT(*) > @max_entries";
             Action<DbCommand> bind = cmd => _Sql.Add(cmd, "@max_entries", Math.Max(0, maxEntries));
-            BlackBoxSqlDialect.NormalizePage(query.PageNumber, query.PageSize, out int number, out int size, out int offset);
+            int offset = query.Offset;
             using (DbConnection conn = _Sql.CreateConnection())
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await _Sql.ScalarLongAsync(conn, null, "SELECT COUNT(*) FROM (" + grouped + ") t;", bind, token).ConfigureAwait(false);
-                List<string> rows = await _Sql.QueryAsync(conn, null, grouped + " ORDER BY COUNT(*) DESC, e.vessel_id ASC" + _Sql.Page(offset, size) + ";",
+                List<string> rows = await _Sql.QueryAsync(conn, null, grouped + " ORDER BY COUNT(*) DESC, e.vessel_id ASC" + _Sql.Page(offset, query.Limit) + ";",
                     bind, r => r["vessel_id"].ToString()!, token).ConfigureAwait(false);
-                return Result(number, size, total, rows);
+                return EnumerationResult<string>.Create(query, rows, total);
             }
         }
 
@@ -344,6 +360,7 @@ namespace Armada.Core.Database.BlackBox
         public async Task<EnumerationResult<BlackBoxEntry>> EnumerateCascadeCandidatesAsync(BlackBoxCascadeReasonEnum reason, string? subjectId, EnumerationQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(reason, subjectId);
             string where;
             switch (reason)
             {
@@ -366,7 +383,7 @@ namespace Armada.Core.Database.BlackBox
             Action<DbCommand> bind = cmd => { if (subjectId != null) _Sql.Add(cmd, "@subject_id", subjectId); };
             return await PageAsync("SELECT COUNT(*) FROM blackbox_entries e" + where,
                 "SELECT e.* FROM blackbox_entries e" + where + " ORDER BY e.created_utc ASC, e.id ASC",
-                bind, query.PageNumber, query.PageSize, FromReader, token).ConfigureAwait(false);
+                bind, query, FromReader, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -392,7 +409,7 @@ namespace Armada.Core.Database.BlackBox
             };
             return await PageAsync("SELECT COUNT(*) FROM blackbox_entries e" + where,
                 "SELECT e.* FROM blackbox_entries e" + where + " ORDER BY e.id ASC",
-                bind, 1, query.PageSize, FromReader, token).ConfigureAwait(false);
+                bind, new PagedQuery { MaxResults = query.MaxResults }, FromReader, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -414,7 +431,7 @@ namespace Armada.Core.Database.BlackBox
             string where = " WHERE e.state = 'Deleting'";
             return await PageAsync("SELECT COUNT(*) FROM blackbox_entries e" + where,
                 "SELECT e.* FROM blackbox_entries e" + where + " ORDER BY e.last_update_utc ASC, e.id ASC",
-                null, query.PageNumber, query.PageSize, FromReader, token).ConfigureAwait(false);
+                null, query, FromReader, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -429,7 +446,7 @@ namespace Armada.Core.Database.BlackBox
             };
             return await PageAsync("SELECT COUNT(*) FROM blackbox_entries e" + where,
                 "SELECT e.* FROM blackbox_entries e" + where + " ORDER BY e.created_utc ASC, e.id ASC",
-                bind, query.PageNumber, query.PageSize, FromReader, token).ConfigureAwait(false);
+                bind, query, FromReader, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -456,7 +473,7 @@ namespace Armada.Core.Database.BlackBox
                 if (query.CreatedBefore.HasValue) _Sql.AddDate(cmd, "@created_before", query.CreatedBefore.Value);
             };
             string where = " WHERE " + String.Join(" AND ", conditions);
-            BlackBoxSqlDialect.NormalizePage(query.PageNumber, query.PageSize, out int number, out int size, out int offset);
+            int offset = query.Offset;
             using (DbConnection conn = _Sql.CreateConnection())
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
@@ -464,7 +481,7 @@ namespace Armada.Core.Database.BlackBox
                 List<BlackBoxFingerprintSummary> rows = await _Sql.QueryAsync(conn, null,
                     "SELECT e.fingerprint AS fingerprint, COUNT(*) AS entry_count, SUM(CASE WHEN e.resolution = 'Open' THEN 1 ELSE 0 END) AS open_count, "
                     + "MIN(e.created_utc) AS first_seen, MAX(e.created_utc) AS last_seen FROM blackbox_entries e" + where
-                    + " GROUP BY e.fingerprint ORDER BY COUNT(*) DESC, MAX(e.created_utc) DESC, e.fingerprint ASC" + _Sql.Page(offset, size) + ";",
+                    + " GROUP BY e.fingerprint ORDER BY COUNT(*) DESC, MAX(e.created_utc) DESC, e.fingerprint ASC" + _Sql.Page(offset, query.Limit) + ";",
                     bind, r => new BlackBoxFingerprintSummary
                     {
                         Fingerprint = r["fingerprint"].ToString()!,
@@ -486,7 +503,7 @@ namespace Armada.Core.Database.BlackBox
                     row.Step = newest.Step;
                     row.FailureKind = newest.FailureKind;
                 }
-                return Result(number, size, total, rows);
+                return EnumerationResult<BlackBoxFingerprintSummary>.Create(query, rows, total);
             }
         }
 
@@ -548,7 +565,7 @@ namespace Armada.Core.Database.BlackBox
             Action<DbCommand> bind = cmd => { if (updatedSince.HasValue) _Sql.AddDate(cmd, "@since", updatedSince.Value); };
             return await PageAsync("SELECT COUNT(*) FROM missions m" + where,
                 "SELECT m.id AS id FROM missions m" + where + " ORDER BY m.last_update_utc ASC, m.id ASC",
-                bind, query.PageNumber, query.PageSize, r => r["id"].ToString()!, token).ConfigureAwait(false);
+                bind, query, r => r["id"].ToString()!, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -561,7 +578,7 @@ namespace Armada.Core.Database.BlackBox
             Action<DbCommand> bind = cmd => { if (updatedSince.HasValue) _Sql.AddDate(cmd, "@since", updatedSince.Value); };
             return await PageAsync("SELECT COUNT(*) FROM voyages v" + where,
                 "SELECT v.id AS id FROM voyages v" + where + " ORDER BY v.last_update_utc ASC, v.id ASC",
-                bind, query.PageNumber, query.PageSize, r => r["id"].ToString()!, token).ConfigureAwait(false);
+                bind, query, r => r["id"].ToString()!, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -690,34 +707,15 @@ namespace Armada.Core.Database.BlackBox
                 + " OR (e.subject_type = 'Voyage' AND EXISTS (SELECT 1 FROM voyages v WHERE v.id = e.voyage_id))))";
         }
 
-        private async Task<EnumerationResult<T>> PageAsync<T>(string countSql, string selectSql, Action<DbCommand>? bind, int pageNumber, int pageSize, Func<DbDataReader, T> map, CancellationToken token)
+        private Task<EnumerationResult<T>> PageAsync<T>(string countSql, string selectSql, Action<DbCommand>? bind, PagedQuery query, Func<DbDataReader, T> map, CancellationToken token)
         {
-            BlackBoxSqlDialect.NormalizePage(pageNumber, pageSize, out int number, out int size, out int offset);
-            using (DbConnection conn = _Sql.CreateConnection())
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                long total = await _Sql.ScalarLongAsync(conn, null, countSql + ";", bind, token).ConfigureAwait(false);
-                List<T> rows = await _Sql.QueryAsync(conn, null, selectSql + _Sql.Page(offset, size) + ";", bind, map, token).ConfigureAwait(false);
-                return Result(number, size, total, rows);
-            }
-        }
-
-        private static EnumerationResult<T> Result<T>(int number, int size, long total, List<T> rows)
-        {
-            EnumerationResult<T> result = new EnumerationResult<T>();
-            result.PageNumber = number;
-            result.PageSize = size;
-            result.TotalRecords = total;
-            result.TotalPages = (int)Math.Ceiling((double)total / size);
-            result.Objects = rows;
-            return result;
+            return BlackBoxSqlPaging.PageAsync(_Sql, countSql, selectSql, bind, query, map, token);
         }
 
         private static BlackBoxEnumerateRequest CopyPage(EnumerationQuery query)
         {
             BlackBoxEnumerateRequest request = new BlackBoxEnumerateRequest();
-            request.PageNumber = query.PageNumber;
-            request.PageSize = query.PageSize;
+            request.CopyPagingFrom(query);
             request.Order = query.Order;
             request.CreatedAfter = query.CreatedAfter;
             request.CreatedBefore = query.CreatedBefore;

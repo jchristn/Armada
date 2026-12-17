@@ -25,10 +25,10 @@ namespace Test.Shared.Infrastructure
         public bool UntrackedAfterStart { get; set; }
 
         /// <summary>
-        /// Whether the captain runs qwen3.8 and the Worker persona's escalation ladder goes on to an idle gpt-6.1 captain
+        /// Whether the captain runs qwen3.8 and the Worker employee's tier-up ladder goes on to an idle gpt-6.1 captain
         /// (RS-5.6). Default false.
         /// </summary>
-        public bool EscalationLadder { get; set; }
+        public bool Ladder { get; set; }
 
         /// <summary>Whether completion captures the diff against the default branch. Default true.</summary>
         public bool CaptureBranchDiff { get; set; } = true;

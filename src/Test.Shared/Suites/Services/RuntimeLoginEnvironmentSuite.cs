@@ -302,28 +302,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("bound_mux_with_config_dir_option_refused", "A bound Mux captain whose options name a config directory is refused at launch", TestTags.Negative, async ct =>
-            {
-                string root = RuntimeLoginTestKit.NewRoot("armada-login-mux-conflict");
-                try
-                {
-                    RuntimeLogin login = RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Mux, RuntimeLoginModeEnum.ConfigDirectory);
-                    string record = Path.Combine(root, "record.txt");
-                    MuxRuntime runtime = new MuxRuntime(RuntimeLoginTestKit.QuietLogging()) { ExecutablePath = EnvironmentEchoHarness.Write(Path.Combine(root, "bin"), "mux", record) };
-                    Captain captain = new Captain("mux-captain") { Runtime = AgentRuntimeEnum.Mux, RuntimeOptionsJson = "{\"schemaVersion\":1,\"configDirectory\":\"/tmp/other-mux\"}" };
-                    RuntimeLoginBinding.Bind(runtime, captain, login);
-                    string work = Path.Combine(root, "work");
-                    Directory.CreateDirectory(work);
-                    await AssertThrowsAsync<RuntimeLoginConflictException>(() => runtime.StartAsync(work, "hi", captain: captain, token: ct), "the option would replace the login's directory").ConfigureAwait(false);
-                    AssertFalse(File.Exists(record), "nothing was launched");
-                }
-                finally
-                {
-                    RuntimeLoginTestKit.DeleteRoot(root);
-                }
-            }));
-
-            cases.Add(Case("bound_mux_with_own_directory_option_launches", "ML-2.6: a Mux captain bound by the upgrade keeps its configDirectory option; when it names the login's own directory the launch runs, with MUX_CONFIG_DIR and no --config-dir", TestTags.Process, async ct =>
+            cases.Add(Case("bound_mux_ignores_the_old_option", "A bound Mux captain runs with its login's directory whatever its old configDirectory option names", TestTags.Process, async ct =>
             {
                 string root = RuntimeLoginTestKit.NewRoot("armada-login-mux-upgraded");
                 try
@@ -332,8 +311,7 @@ namespace Test.Shared.Suites.Services
                     string record = Path.Combine(root, "record.txt");
                     MuxRuntime runtime = new MuxRuntime(RuntimeLoginTestKit.QuietLogging()) { ExecutablePath = EnvironmentEchoHarness.Write(Path.Combine(root, "bin"), "mux", record) };
                     runtime.LoginLeases = new RuntimeLoginLeases();
-                    string option = login.ConfigDirectory!.Replace("\\", "\\\\");
-                    Captain captain = new Captain("mux-upgraded") { Runtime = AgentRuntimeEnum.Mux, LoginId = login.Id, RuntimeOptionsJson = "{\"schemaVersion\":1,\"configDirectory\":\"" + option + "\"}" };
+                    Captain captain = new Captain("mux-upgraded") { Runtime = AgentRuntimeEnum.Mux, LoginId = login.Id, RuntimeOptionsJson = "{\"schemaVersion\":1,\"configDirectory\":\"/tmp/other-mux\"}" };
                     RuntimeLoginBinding.Bind(runtime, captain, login);
                     string work = Path.Combine(root, "work");
                     Directory.CreateDirectory(work);

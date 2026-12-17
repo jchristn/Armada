@@ -17,7 +17,7 @@ The `Client.RouteSurface` and `Docs.Deprecation` test suites keep this file hone
 
 ## v1.3.0 concurrency removal exception
 
-The owner-approved [concurrency plan](CONCURRENCY_IMPROVEMENTS.md) removes `Captain.CurrentMissionId`, `Captain.CurrentDockId`, `Vessel.AllowConcurrentMissions` and Helm `--allow-concurrent` in v1.3.0, with no aliases. This is the explicit exception to the usual major-release removal policy in [compatibility](../docs/COMPATIBILITY.md#v130-concurrency-exception). Use `ActiveMissionIds` and each mission’s dock/process, plus the two numeric vessel limits. Old vessel inputs and the old CLI flag fail with migration guidance. First-party Dashboard, Mobile, TUI, Helm and SDK models use the new fields. These are field/option removals, not retired routes in the route registry below.
+The owner-approved [concurrency plan](CONCURRENCY_IMPROVEMENTS.md) removes `Captain.CurrentMissionId`, `Captain.CurrentDockId`, `Vessel.AllowConcurrentMissions` and Helm `--allow-concurrent` in v1.3.0, with no aliases. This is the explicit exception to the usual major-release removal policy in [compatibility](../docs/COMPATIBILITY.md#v130-concurrency-exception). Use `ActiveMissionIds` and each mission’s dock/process, plus the two numeric vessel limits. The old CLI flag fails with migration guidance; the old vessel input did too until 2.0.0, where an MCP call that sends it is answered with the removal notice and a REST body member is ignored. First-party Dashboard, Mobile, TUI, Helm and SDK models use the new fields. These are field/option removals, not retired routes in the route registry below.
 
 ## v1.5.0 changes outside the route registry
 
@@ -32,13 +32,8 @@ markers were deprecated in 1.5.0 as D-027 and are now removed (see [Removed](#re
 
 | ID | Surface | Item | Replacement | Deprecated in | Removed in | First-party clients |
 |---|---|---|---|---|---|---|
-| D-028 | Model | `configDirectory` in Mux captain runtime options | A Mux runtime login (`Captain.LoginId`, mode `ConfigDirectory`); migration 145 creates one login per distinct directory and binds those captains, and the option is still read for one release when it names the bound login's directory | Unreleased | 2.0 | Migrated: existing captains are bound by migration 145; new Mux captains bind a runtime login |
-| D-029 | Model | `Voyage.CaptainOverridesJson` (`captain_overrides_json`) | `Voyage.CaptainAssignments` (`captainAssignments`, rows in `voyage_captain_assignments`); migration 149 backfills the rows from the JSON, and routing falls back to the JSON only for a voyage with no rows | Unreleased | 2.0 | Migrated: the dashboard, mobile app and TUI read `captainAssignments` first, and every client writes only `captainAssignments` |
 
-D-029 (`Voyage.CaptainOverridesJson`) is a model field, not a route, tool or WebSocket command, so like D-028 it has no
-entry in `DeprecatedSurface.cs`. The dashboard and mobile voyage detail pages and the TUI voyage screen still parse the
-JSON for a voyage that has no assignment rows, which only a voyage written before migration 149 and missed by its
-backfill can be; that fallback goes with the field in 2.0.
+None at the moment. What was removed is in [Removed](#removed).
 
 ## Bounded, not retired
 
@@ -52,7 +47,7 @@ carries a count and the children have their own paged enumeration. Lists that ar
 `CollectionLimits` and rejected with `CollectionLimitExceeded` when over the limit, never truncated silently.
 
 Two guard suites keep this true: `E2E.CollectionSurface` (no bare-list routes, paged `GET` lists have `POST` twins, list
-tools page, retired routes answer 410) and `E2E.ResponseShape` (every collection property of a response model declares
+tools page, retired routes are gone) and `E2E.ResponseShape` (every collection property of a response model declares
 `[CollectionBound]`, and every array in a live REST or MCP response is a page or a declared bounded property within its
 limit). The lists below are bounded by construction rather than by paging:
 
@@ -69,10 +64,11 @@ limit). The lists below are bounded by construction rather than by paging:
 
 ## Removed
 
-D-001 to D-024 each returned an entire collection in one response. They are no longer registered: a request for a
-removed REST route is answered with HTTP 410 Gone and a message naming the replacement, and a removed MCP tool is not
-listed by `tools/list`. Each replacement returns one page (`pageNumber`, `pageSize` 1 to 1000) with `TotalRecords`. The
-list is `src/Armada.Core/ApiSurface/RetiredSurface.cs`; `Docs.Deprecation` keeps this table and that file in step.
+D-001 to D-024 each returned an entire collection in one response. They are no longer registered. From 1.3.0 to
+1.8.0 a request for a removed REST route was answered with HTTP 410 Gone and a message naming the replacement; since 2.0.0
+it answers 404. A removed MCP tool is not listed by `tools/list`. Each replacement returns one page (`pageNumber`, `pageSize` 1 to 1000) with `TotalRecords`. The
+1.3.0 routes are listed only here; `src/Armada.Core/ApiSurface/RetiredSurface.cs` lists what 2.0.0 removed, and
+`Docs.Deprecation` keeps the MCP tools of this table and that file in step.
 D-025 to D-027 are a model value and two plan-contract items, not routes or tools, so they are not in that file; they
 were removed after 1.5.0, ahead of 2.0, by owner decision (the same kind of exception as the v1.3.0 concurrency removal).
 
@@ -98,13 +94,15 @@ were removed after 1.5.0, ahead of 2.0, by owner decision (the same kind of exce
 | D-018 | Behavior | WebSocket `list_cli_permission_requests` returned up to 100 rows as a bare list | It returns one page (`query.pageNumber`, `query.pageSize`) as an enumeration result | v1.3.0 |
 | D-019 | Behavior | `Voyages` (one progress row per Open or InProgress voyage) in `GET /api/v1/status`, MCP `status`, WebSocket `status` | The snapshot keeps `ActiveVoyages` and adds `InProgressVoyages` and `OpenVoyages`; the voyages are paged with `POST /api/v1/voyages/progress/enumerate`, MCP `list_voyage_progress`, WebSocket `list_voyage_progress` | v1.3.0 |
 | D-020 | Behavior | `Missions` embedded in `GET /api/v1/voyages/{id}` and WebSocket `get_voyage` | Both return `VoyageProgress` (the voyage with `TotalMissions`, `MissionCountsByStatus`, `VesselId`, `VesselCount`); missions are paged with `GET /api/v1/missions?voyageId=` or `POST /api/v1/missions/enumerate` | v1.3.0 |
-| D-021 | Behavior | MCP `voyage_status` with `includeMissions` (and `includeDescription`, `includeDiffs`, `includeLogs`) | `includeMissions: true` is rejected with InvalidArgument; use `enumerate` with entityType missions and `voyageId` | v1.3.0 |
+| D-021 | Behavior | MCP `voyage_status` with `includeMissions` (and `includeDescription`, `includeDiffs`, `includeLogs`) | Use `enumerate` with entityType missions and `voyageId` | v1.3.0 |
 | D-022 | Behavior | `NotCancelled` (one entry per mission that could not be cancelled) in `DELETE /api/v1/voyages/{id}`, MCP `cancel_voyage`, WebSocket `cancel_voyage` | `VoyageCancelResult`: `CancelledMissions`, `NotCancelledMissions`, `FirstNotCancelledReason`; the remaining missions are read with the missions enumeration (`voyageId`, `status`) | v1.3.0 |
 | D-023 | Behavior | `Reviews`, `Comments`, `Checks` in `GET /api/v1/missions/{id}/github/pull-request` (one unpaged GitHub page each) | `ReviewCount`, `CommentCount`, `CheckCount` with `POST /api/v1/missions/{id}/github/pull-request/reviews/enumerate`, `.../comments/enumerate`, `.../checks/enumerate` (GitHub-paged, page size 1 to 100) | v1.3.0 |
 | D-024 | Behavior | `VoyageProgress.VesselIds` (every distinct vessel of a voyage) | `VesselId` (the vessel of the earliest mission) and `VesselCount` | v1.3.0 |
 | D-025 | Model | `VesselConcurrencyLimit` (a pre-1.3 wait reason, kept until now only so stored data still read) | `VesselVoyageLimit` and `VoyageMissionLimit`; the reason is never produced, and stored event payloads that name it are returned unchanged as text | Unreleased |
-| D-026 | Contract | `dependsOn` in an `armada-plan` mission | `parent`; a plan of any contract version that sets `dependsOn` is rejected with an error naming `parent` | Unreleased |
+| D-026 | Contract | `dependsOn` in an `armada-plan` mission | `parent`; until 2.0.0 a plan that set `dependsOn` was rejected with an error naming `parent`, and since 2.0.0 the field is ignored like any unknown one | Unreleased |
 | D-027 | Contract | `[ARMADA:MISSION]` plan markers and the `AcceptLegacyMissionMarkers` setting | The plan submitted with `armada_submit_plan`, or one `armada-plan` block; marker output gets the output repair turn like a missing plan, and the setting is ignored if still present in `settings.json` | Unreleased |
+| D-028 | Model | `configDirectory` in Mux captain runtime options, MCP `muxConfigDirectory`, CLI `--mux-config-dir` | A Mux runtime login (`Captain.LoginId`, mode `ConfigDirectory`) | 2.0.0 |
+| D-029 | Model | `Voyage.CaptainOverridesJson` | `Voyage.CaptainAssignments` (rows in `voyage_captain_assignments`); the `captain_overrides_json` column stays in the database, unread | 2.0.0 |
 
 Paged `POST .../enumerate` forms added alongside existing paged `GET` lists (the `GET` forms stay, because they already
 page): `/api/v1/tenants/enumerate`, `/api/v1/users/enumerate`, `/api/v1/credentials/enumerate`,

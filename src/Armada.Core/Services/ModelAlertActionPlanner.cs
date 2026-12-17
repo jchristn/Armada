@@ -11,16 +11,16 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Works out the suggested actions of a model alert and whether each can be applied now (docs/MODEL_HETEROGENEITY.md,
-    /// Alerts). Read only: it never changes a persona, captain, template or routing.
+    /// Alerts). Read only: it never changes an employee, captain, template or routing.
     /// </summary>
     public class ModelAlertActionPlanner
     {
         #region Public-Members
 
         /// <summary>
-        /// Why the compact template action is unavailable: there is no prompt variant per model profile and persona.
+        /// Why the compact template action is unavailable: there is no prompt variant per model profile and employee.
         /// </summary>
-        public const string CompactUnavailableReason = "Armada has no prompt variant per model profile and persona: the variant comes from a voyage captain override or from the captain's promptVariant runtime option, which applies to every persona the captain serves, and the profile's Rendering.Template is not applied at launch yet. Compare variants with run_battery (promptVariant Compact), then set promptVariant on the captain if it helps.";
+        public const string CompactUnavailableReason = "Armada has no prompt variant per model profile and employee: the variant comes from a voyage captain override or from the captain's promptVariant runtime option, which applies to every employee the captain serves, and the profile's Rendering.Template is not applied at launch yet. Compare variants with run_battery (promptVariant Compact), then set promptVariant on the captain if it helps.";
 
         #endregion
 
@@ -50,7 +50,7 @@ namespace Armada.Core.Services
         /// Build the plan of an alert.
         /// </summary>
         /// <param name="alert">Alert.</param>
-        /// <param name="viewer">Caller whose persona visibility applies, or null to accept the alert tenant's personas.</param>
+        /// <param name="viewer">Caller whose employee visibility applies, or null to accept the alert tenant's employees.</param>
         /// <param name="defaultIgnoreDays">Days an Ignore hides the alert by default.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The plan.</returns>
@@ -71,48 +71,48 @@ namespace Armada.Core.Services
             HashSet<string> onProfile = new HashSet<string>(plan.ProfileCaptains.Select(c => c.Id), StringComparer.Ordinal);
             List<Captain> others = tenantCaptains.Where(c => !onProfile.Contains(c.Id)).ToList();
 
-            Persona? persona = String.IsNullOrWhiteSpace(alert.Persona) ? null : await _Database.Personas.ReadByNameAsync(alert.Persona, token).ConfigureAwait(false);
-            if (persona != null && !Visible(persona, alert, viewer)) persona = null;
-            plan.Persona = persona;
-            if (persona != null)
+            Employee? employee = await EmployeeScopeLookup.ReadAsync(_Database, alert.TenantId, alert.EmployeeId ?? alert.EmployeeName, viewer?.UserId, token).ConfigureAwait(false);
+            if (employee != null && !Visible(employee, alert, viewer)) employee = null;
+            plan.Employee = employee;
+            if (employee != null)
             {
-                for (int i = 0; i < persona.CaptainPriorities.Count; i++)
+                for (int i = 0; i < employee.CaptainPriorities.Count; i++)
                 {
-                    PersonaCaptainPriority entry = persona.CaptainPriorities[i];
+                    EmployeeCaptainPriority entry = employee.CaptainPriorities[i];
                     if (String.IsNullOrWhiteSpace(entry.Model)) continue;
-                    if (!plan.ProfileCaptains.Any(c => PersonaCaptainPrioritySelector.Matches(entry, c))) continue;
-                    if (others.Any(c => PersonaCaptainPrioritySelector.Matches(entry, c))) continue;
+                    if (!plan.ProfileCaptains.Any(c => EmployeeCaptainPrioritySelector.Matches(entry, c))) continue;
+                    if (others.Any(c => EmployeeCaptainPrioritySelector.Matches(entry, c))) continue;
                     plan.EntryIndexes.Add(i);
                 }
-                plan.DefaultCaptainOnProfile = !String.IsNullOrEmpty(persona.DefaultCaptainId) && onProfile.Contains(persona.DefaultCaptainId!);
+                plan.DefaultCaptainOnProfile = !String.IsNullOrEmpty(employee.DefaultCaptainId) && onProfile.Contains(employee.DefaultCaptainId!);
             }
 
-            string personaName = String.IsNullOrWhiteSpace(alert.Persona) ? "persona" : alert.Persona;
+            string employeeName = String.IsNullOrWhiteSpace(alert.EmployeeName) ? "employee" : alert.EmployeeName;
             string model = String.IsNullOrWhiteSpace(alert.Model) ? alert.ProfileId : alert.Model!;
-            string? routingReason = RoutingUnavailableReason(plan, personaName);
+            string? routingReason = RoutingUnavailableReason(plan, employeeName);
 
             ModelAlertSuggestedAction moveDown = new ModelAlertSuggestedAction
             {
                 Action = ModelAlertActionEnum.MoveDown,
-                Label = "Move down in " + personaName + " priorities",
-                Description = "Moves the " + personaName + " captain priority entries that select only " + model + " captains to the bottom of the list."
+                Label = "Move down in " + employeeName + " priorities",
+                Description = "Moves the " + employeeName + " captain priority entries that select only " + model + " captains to the bottom of the list."
             };
-            int count = persona?.CaptainPriorities.Count ?? 0;
+            int count = employee?.CaptainPriorities.Count ?? 0;
             bool alreadyLast = plan.EntryIndexes.Count > 0 && plan.EntryIndexes.SequenceEqual(Enumerable.Range(count - plan.EntryIndexes.Count, plan.EntryIndexes.Count));
             string? moveReason = routingReason ?? (plan.EntryIndexes.Count == 0
-                ? "No " + personaName + " captain priority entry selects only " + model + " captains."
-                : (alreadyLast ? "The entries are already at the bottom of the " + personaName + " priorities." : null));
+                ? "No " + employeeName + " captain priority entry selects only " + model + " captains."
+                : (alreadyLast ? "The entries are already at the bottom of the " + employeeName + " priorities." : null));
             SetAvailability(moveDown, moveReason);
             plan.Actions.Add(moveDown);
 
             ModelAlertSuggestedAction remove = new ModelAlertSuggestedAction
             {
-                Action = ModelAlertActionEnum.RemoveFromPersona,
-                Label = "Remove from " + personaName,
-                Description = "Removes the " + personaName + " captain priority entries that select only " + model + " captains, and clears the default captain when it is on this profile."
+                Action = ModelAlertActionEnum.RemoveFromEmployee,
+                Label = "Remove from " + employeeName,
+                Description = "Removes the " + employeeName + " captain priority entries that select only " + model + " captains, and clears the default captain when it is on this profile."
             };
             SetAvailability(remove, routingReason ?? (plan.EntryIndexes.Count == 0 && !plan.DefaultCaptainOnProfile
-                ? "No " + personaName + " captain priority entry or default captain selects only " + model + " captains."
+                ? "No " + employeeName + " captain priority entry or default captain selects only " + model + " captains."
                 : null));
             plan.Actions.Add(remove);
 
@@ -120,7 +120,7 @@ namespace Armada.Core.Services
             {
                 Action = ModelAlertActionEnum.CompactTemplate,
                 Label = "Switch to the compact template",
-                Description = "Render the Compact prompt variant for " + model + " as " + personaName + ".",
+                Description = "Render the Compact prompt variant for " + model + " as " + employeeName + ".",
                 Available = false,
                 UnavailableReason = CompactUnavailableReason,
                 Recommended = alert.Rule == ModelAlertRuleEnum.ProtocolRepairRate
@@ -178,9 +178,9 @@ namespace Armada.Core.Services
             return plan;
         }
 
-        private static string? RoutingUnavailableReason(ModelAlertActionPlan plan, string personaName)
+        private static string? RoutingUnavailableReason(ModelAlertActionPlan plan, string employeeName)
         {
-            if (plan.Persona == null) return "Persona " + personaName + " was not found.";
+            if (plan.Employee == null) return "Employee " + employeeName + " was not found.";
             if (plan.ProfileCaptains.Count == 0) return "No captain is linked to this profile.";
             return null;
         }
@@ -191,10 +191,10 @@ namespace Armada.Core.Services
             action.UnavailableReason = reason;
         }
 
-        private static bool Visible(Persona persona, ModelAlert alert, AuthContext? viewer)
+        private static bool Visible(Employee employee, ModelAlert alert, AuthContext? viewer)
         {
-            if (viewer != null) return ScopedVisibility.CanView(viewer, persona.Scope, persona.TenantId, persona.UserId);
-            return String.IsNullOrEmpty(persona.TenantId) || String.Equals(persona.TenantId, alert.TenantId, StringComparison.Ordinal);
+            if (viewer != null) return ScopedVisibility.CanView(viewer, employee.Scope, employee.TenantId, employee.UserId);
+            return String.IsNullOrEmpty(employee.TenantId) || String.Equals(employee.TenantId, alert.TenantId, StringComparison.Ordinal);
         }
 
         #endregion

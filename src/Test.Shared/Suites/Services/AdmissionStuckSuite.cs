@@ -119,7 +119,7 @@ namespace Test.Shared.Suites.Services
                 captains.OnLaunchAgent = (_, _, _) => Task.FromResult(8001); MissionService service = new(log, db, settings, docks, captains);
                 Captain captain = await db.Captains.CreateAsync(new Captain("override"));
                 Vessel vessel = await db.Vessels.CreateAsync(new Vessel("override", "https://example.invalid/repo"));
-                Voyage voyage = await db.Voyages.CreateAsync(new Voyage("override") { CaptainOverridesJson = JsonSerializer.Serialize(new[] { new CaptainAssignmentOverride { Persona = "*", CaptainId = captain.Id } }) });
+                Voyage voyage = await db.Voyages.CreateAsync(new Voyage("override") { CaptainAssignments = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride { EmployeeName = "*", CaptainId = captain.Id } } });
                 Mission mission = await db.Missions.CreateAsync(new Mission("probe") { VesselId = vessel.Id, VoyageId = voyage.Id });
                 AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, (await service.GetAssignmentBlockerAsync(mission))!.Reason);
                 AssertNull(mission.RequestedCaptainId); AssertNull((await db.Missions.ReadAsync(mission.Id))!.RequestedCaptainId);

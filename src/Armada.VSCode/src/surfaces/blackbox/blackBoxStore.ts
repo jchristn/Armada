@@ -1,6 +1,6 @@
-import { enumerateBlackBox, enumerateBlackBoxHotspots, getBlackBoxSection } from '@dashboard/api/client';
-import type { BlackBoxConflict, BlackBoxEntrySummary, BlackBoxHotspot } from '@dashboard/types/blackbox';
-import type { Vessel } from '@dashboard/types/models';
+import { enumerateBlackBox, enumerateBlackBoxHotspots, getBlackBoxSection } from '@armada/client';
+import type { BlackBoxConflict, BlackBoxEntrySummary, BlackBoxHotspot } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 import { describeError } from '../../transport/errors';
 import { listAllVessels } from '../../transport/hostClient';
 import { directoryPath, filePath, isOpen } from '../../util/format';
@@ -131,8 +131,7 @@ export class BlackBoxStore {
           isCurrent: true,
           resolution: settings.includeResolved ? undefined : 'Open',
           order: 'CreatedDescending',
-          pageNumber: 1,
-          pageSize: settings.maxEntries,
+          maxResults: settings.maxEntries,
         });
         entries.push(...page.objects);
         if (!settings.includeResolved) openCount += page.totalRecords ?? page.objects.length;
@@ -211,7 +210,7 @@ export class BlackBoxStore {
     const result = new Map<string, BlackBoxHotspot>();
     if (limit <= 0) return result;
     try {
-      const page = await enumerateBlackBoxHotspots({ vesselId, tenantId, pageNumber: 1, pageSize: limit });
+      const page = await enumerateBlackBoxHotspots({ vesselId, tenantId, maxResults: limit });
       for (const hotspot of page.objects.slice(0, limit)) {
         const dir = directoryPath(hotspot.directory);
         if (dir) result.set(dir, hotspot);

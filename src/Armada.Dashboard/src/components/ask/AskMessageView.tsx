@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AskActionProposal, AskMessage, CliPermissionRequest } from '../../types/models';
+import type { AskActionProposal, AskMessage, CliPermissionRequest } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';

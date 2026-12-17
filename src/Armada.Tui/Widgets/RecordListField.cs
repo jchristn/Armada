@@ -9,7 +9,7 @@ namespace Armada.Tui.Widgets
 
     /// <summary>
     /// An editable list of records inside a form (verification definitions, runbook steps and parameters, pipeline
-    /// stages, persona overrides, required inputs): one summary line per record, <c>a</c> (or <c>Insert</c>) adds,
+    /// stages, employee overrides, required inputs): one summary line per record, <c>a</c> (or <c>Insert</c>) adds,
     /// <c>Enter</c> (or <c>e</c>) edits, <c>Del</c> removes, <c>Alt+Up</c>/<c>Alt+Down</c> reorder, and <c>Space</c>
     /// runs <see cref="Toggle"/> when set (checklists). Editing is delegated to <see cref="Editor"/>, which normally
     /// opens a form dialog and calls back with the edited record. Takes part in dirty tracking through

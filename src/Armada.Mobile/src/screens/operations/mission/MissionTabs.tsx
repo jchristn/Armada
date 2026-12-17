@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { getMissionDiff, getMissionInstructions, getMissionLog } from '@dashboard/api/client';
+import { getMissionDiff, getMissionInstructions, getMissionLog } from '@armada/client';
 import { DiffView } from '../../../components/app/DiffView';
 import { LogView, type LogLineCount } from '../../../components/app/LogView';
 import { useInterval } from '../../../data/useInterval';

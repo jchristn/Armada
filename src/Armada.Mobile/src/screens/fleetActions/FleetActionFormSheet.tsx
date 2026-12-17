@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { createFleetAction, listPersonas, listPipelines, updateFleetAction } from '@dashboard/api/client';
-import type { FleetAction, FleetActionKind, Persona, Pipeline } from '@dashboard/types/models';
+import { createFleetAction, listPipelines, updateFleetAction } from '@armada/client';
+import type { FleetAction, FleetActionKind, Employee, Pipeline } from '@armada/client/types/models';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '@dashboard/lib/fleetActionLabels';
 import { findUnknownTemplateVariables } from '@dashboard/lib/fleetActionTemplate';
 import { buildActionUpsertPayload, formFromAction, validateActionForm, type FleetActionFormState } from '@dashboard/lib/fleetActionForm';
@@ -10,6 +10,7 @@ import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Banner, BottomSheet, Button, SegmentedControl, TextField } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
 import { useLocale } from '../../i18n/LocaleContext';
+import { loadEmployees } from '../../resource/employees';
 import { TemplateVariableHelp } from './common';
 
 export interface FleetActionFormSheetProps {
@@ -38,15 +39,15 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
   const { t } = useLocale();
   const [form, setForm] = useState<FleetActionFormState>(() => formFromAction(source, mode, defaultTimeoutSeconds, t('(copy)')));
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    listPipelines({ pageSize: 9999 }).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
-    listPersonas({ pageSize: 9999 }).then((r) => { if (!cancelled) setPersonas(r?.objects ?? []); }).catch(() => undefined);
+    listPipelines({ maxResults: 9999 }).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
+    loadEmployees().then((r) => { if (!cancelled) setEmployees(r); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
 
@@ -78,8 +79,8 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
   }
 
   const pipelineOptions: SelectOption<string>[] = [{ value: '', label: t('Vessel default') }, ...pipelines.map((p) => ({ value: p.id, label: p.name }))];
-  const personaOptions: SelectOption<string>[] = [{ value: '', label: t('None') }, ...personas.map((p) => ({ value: p.name, label: p.name }))];
-  if (form.persona && !personas.some((p) => p.name === form.persona)) personaOptions.push({ value: form.persona, label: form.persona });
+  const employeeOptions: SelectOption<string>[] = [{ value: '', label: t('None') }, ...employees.map((p) => ({ value: p.name, label: p.name }))];
+  if (form.employee && !employees.some((p) => p.name === form.employee)) employeeOptions.push({ value: form.employee, label: form.employee });
   const bodyError = unknownVars.length > 0 ? t('Unknown template variable: {{names}}', { names: unknownVars.join(', ') }) : show('body');
 
   return (
@@ -114,13 +115,13 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
         <>
           <SelectField label={t('Pipeline')} value={form.pipelineId} options={pipelineOptions} onChange={(pipelineId) => setForm({ ...form, pipelineId })} closeLabel={t('Close')} testID="fleet-action-form-pipeline" />
           <SelectField
-            label={t('Persona')}
-            value={form.persona}
-            options={personaOptions}
-            onChange={(persona) => setForm({ ...form, persona })}
+            label={t('Employee')}
+            value={form.employee}
+            options={employeeOptions}
+            onChange={(employee) => setForm({ ...form, employee })}
             closeLabel={t('Close')}
-            hint={t('Stored with the action; not yet applied at dispatch. Use a pipeline to choose personas.')}
-            testID="fleet-action-form-persona"
+            hint={t('Stored with the action; not yet applied at dispatch. Use a pipeline to choose employees.')}
+            testID="fleet-action-form-employee"
           />
         </>
       ) : null}

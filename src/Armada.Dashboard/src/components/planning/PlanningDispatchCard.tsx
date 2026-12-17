@@ -1,4 +1,4 @@
-import type { PlanningSessionMessage } from '../../types/models';
+import type { PlanningSessionMessage } from '@armada/client/types/models';
 import type { CaptainTargetDraft } from '../../lib/captainTarget';
 import CaptainTargetPicker from '../targets/CaptainTargetPicker';
 

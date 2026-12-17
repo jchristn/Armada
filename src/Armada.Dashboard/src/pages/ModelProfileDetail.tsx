@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { apiErrorMessage, getModelProfile, updateModelProfile } from '../api/client';
-import type { ModelProfile, TimeoutSource } from '../types/models';
+import { apiErrorMessage, getModelProfile, updateModelProfile } from '@armada/client';
+import type { ModelProfile, TimeoutSource } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -17,7 +17,7 @@ import {
 } from '../lib/modelProfiles';
 
 const TIER_TIP = 'Tier routing uses for captains on this profile when the captain has no explicit tier. Blank classifies them from the model name. A suggested tier never changes routing until applied here or from its Needs You alert.';
-const TEMPLATE_TIP = 'Persona prompt variant the profile renders. Blank picks one from the served context: Compact below 32K tokens, Lean below 64K, else Current.';
+const TEMPLATE_TIP = 'Employee prompt variant the profile renders. Blank picks one from the served context: Compact below 32K tokens, Lean below 64K, else Current.';
 const TOOLS_TIP = 'Whether the model can call tools as served. Blank uses the probe result.';
 const MCP_TIP = 'Whether the model can use MCP tools as served. Blank uses the probe result.';
 

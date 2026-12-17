@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate the frozen public API surface (V1 readiness W2.1): docs/api-surface-1.0.json (read by the
-# E2E.ApiContract test) and docs/API_SURFACE_1.0.md. Boots a throwaway in-process Admiral (temp data directory,
+# Regenerate the public API surface (V1 readiness W2.1): docs/api-surface-2.0.json (read by the
+# E2E.ApiContract test) and docs/API_SURFACE_2.0.md. Boots a throwaway in-process Admiral (temp data directory,
 # random free ports; never ~/.armada) through src/Test.Automated. Only regenerate the committed baseline for an
 # intended change (see docs/COMPATIBILITY.md).
 # WSL 2 version: builds with the Linux dotnet in this distro.

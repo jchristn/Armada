@@ -124,40 +124,29 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(connected, "X-Api-Key should authenticate the upgrade");
             }));
 
-            cases.Add(CaseAsync("non_admin_command_forbidden", "A tenant admin cannot run WebSocket commands", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("non_admin_command_is_tenant_scoped", "A tenant admin runs the commands REST allows, in the tenant, and is refused the others", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "cmd").ConfigureAwait(false);
+                E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "cmdother").ConfigureAwait(false);
                 string fleetName = "ws-tenant-cmd-" + Guid.NewGuid().ToString("N").Substring(0, 8);
                 using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, user.BearerToken).ConfigureAwait(false))
+                using (WebSocketTestClient stranger = await WebSocketTestClient.ConnectAsync(fx.RestPort, other.BearerToken).ConfigureAwait(false))
                 {
-                    await client.SendAsync(new Dictionary<string, object> { ["Route"] = "command", ["action"] = "create_fleet", ["data"] = new { Name = fleetName } }).ConfigureAwait(false);
-                    string? reply = await client.WaitForAsync(E2eWebSocketFrame.IsCommandReply).ConfigureAwait(false);
-                    AssertNotNull(reply, "the command should be answered");
-                    E2eWebSocketFrame frame = E2eWebSocketFrame.Parse(reply)!;
-                    AssertEqual("command.error", frame.Type, "the command should be refused");
-                    AssertEqual("create_fleet", frame.Action, "the refusal answers the create_fleet command");
-                    AssertEqual(Armada.Core.Enums.WebSocketCommandErrorCodeEnum.Forbidden, frame.Code, "the refusal carries code Forbidden");
-                }
+                    CommandReplyFrame created = await CommandAsync(client, "create_fleet", new Dictionary<string, object> { ["data"] = new { Name = fleetName } }).ConfigureAwait(false);
+                    AssertEqual("command.result", created.Type, "a tenant admin creates a fleet: " + created.Error);
+                    AssertEqual(201, created.StatusCode, "the route's status");
+                    string fleetId = created.Data!["id"]!.GetValue<string>();
+                    AssertEqual(user.TenantId, created.Data["tenantId"]!.GetValue<string>(), "the fleet belongs to the caller's tenant");
 
-                bool exists = await FleetExistsAsync(fx.AuthClient, fleetName).ConfigureAwait(false);
-                AssertFalse(exists, "a refused command must not create a fleet");
-            }));
+                    CommandReplyFrame hidden = await CommandAsync(stranger, "get_fleet", new Dictionary<string, object> { ["id"] = fleetId }).ConfigureAwait(false);
+                    AssertEqual("NotFound", hidden.Code, "another tenant does not see it");
 
-            cases.Add(CaseAsync("non_admin_runtime_login_commands_forbidden", "A tenant admin cannot list, read or verify runtime logins over the socket", TestTags.Negative, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "wslogin").ConfigureAwait(false);
-                using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, user.BearerToken).ConfigureAwait(false))
-                {
-                    foreach (string action in new[] { "list_runtime_logins", "get_runtime_login", "verify_runtime_login" })
+                    foreach (string action in new[] { "list_tenants", "create_tenant", "backup", "restore" })
                     {
-                        await client.SendAsync(new Dictionary<string, object> { ["Route"] = "command", ["action"] = action, ["id"] = "rlg_any" }).ConfigureAwait(false);
-                        string? reply = await client.WaitForAsync(m => E2eWebSocketFrame.IsCommandReply(m) && m.Contains(action, StringComparison.Ordinal)).ConfigureAwait(false);
-                        AssertNotNull(reply, action + " should be answered");
-                        E2eWebSocketFrame frame = E2eWebSocketFrame.Parse(reply)!;
-                        AssertEqual("command.error", frame.Type, action + " should be refused");
-                        AssertEqual(Armada.Core.Enums.WebSocketCommandErrorCodeEnum.Forbidden, frame.Code, action + " refusal carries code Forbidden");
+                        CommandReplyFrame refused = await CommandAsync(client, action, new Dictionary<string, object>()).ConfigureAwait(false);
+                        AssertEqual("command.error", refused.Type, action + " is refused");
+                        AssertEqual("Forbidden", refused.Code, action + " needs a global administrator");
                     }
                 }
             }));
@@ -449,6 +438,11 @@ namespace Test.Shared.Suites.E2E
 
         #region Private-Methods
 
+        private static async Task<CommandReplyFrame> CommandAsync(WebSocketTestClient client, string action, Dictionary<string, object> arguments)
+        {
+            return await CommandReplyFrame.CallAsync(client, action, arguments).ConfigureAwait(false);
+        }
+
         private static Dictionary<string, string> ApiKeyHeaders(E2EServerFixture fx)
         {
             return new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey };
@@ -499,12 +493,12 @@ namespace Test.Shared.Suites.E2E
             int page = 1;
             while (true)
             {
-                HttpResponseMessage response = await adminClient.GetAsync("/api/v1/fleets?pageSize=1000&pageNumber=" + page).ConfigureAwait(false);
+                HttpResponseMessage response = await adminClient.GetAsync("/api/v1/fleets?maxResults=1000&skip=" + (page - 1) * 1000).ConfigureAwait(false);
                 AssertStatusCode(System.Net.HttpStatusCode.OK, response, "admin fleet listing");
                 EnumerationResult<Fleet> result = await JsonHelper.DeserializeAsync<EnumerationResult<Fleet>>(response).ConfigureAwait(false);
                 AssertNotNull(result, "fleet listing body");
                 if (result.Objects.Any(f => String.Equals(f.Name, name, StringComparison.Ordinal))) return true;
-                if (page >= result.TotalPages || result.Objects.Count == 0) return false;
+                if (result.ContinuationToken == null || result.Objects.Count == 0) return false;
                 page++;
             }
         }

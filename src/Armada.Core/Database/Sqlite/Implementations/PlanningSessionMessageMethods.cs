@@ -190,6 +190,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (String.IsNullOrEmpty(planningSessionId)) throw new ArgumentNullException(nameof(planningSessionId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(planningSessionId);
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {

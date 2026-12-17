@@ -10,7 +10,7 @@ import {
   setAskThreadCliPermissionPolicy,
   summarizeAskThread,
   updateAskThread,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import type {
   AskQuickAction,
   AskThread,
@@ -19,7 +19,7 @@ import type {
   CaptainToolAccessResult,
   CliPermissionPolicy,
   WebSocketMessage,
-} from '@dashboard/types/models';
+} from '@armada/client/types/models';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { DEFAULT_QUICK_ACTIONS, mergeQuickActions } from '@dashboard/lib/askQuickActions';
 import { applyActivityEvent, applyThreadUpdate, sortThreads, type ThreadActivityMap, type ThreadListFilter } from '@dashboard/lib/askThreads';
@@ -113,8 +113,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
-  const [listPage, setListPage] = useState(1);
-  const [listHasMore, setListHasMore] = useState(false);
+  const [listToken, setListToken] = useState<string | null>(null);
   const [activity, setActivity] = useState<ThreadActivityMap>({});
   const [openThreadId, setOpenThreadIdState] = useState<string | null>(null);
   const [lastThreadId, setLastThreadId] = useState<string | null>(null);
@@ -169,7 +168,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
 
   // Captains and quick actions (once per session; the captain list also refreshes after a reconnect).
   useEffect(() => {
-    listCaptains({ pageSize: 200 })
+    listCaptains({ maxResults: 200 })
       .then((result) => {
         const list = result?.objects || [];
         setCaptains(list);
@@ -200,16 +199,15 @@ export function AskProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(handle);
   }, [search]);
 
-  const loadThreads = useCallback(async (page: number) => {
+  const loadThreads = useCallback(async (continuationToken: string | null) => {
     setListLoading(true);
     setListError(null);
     try {
-      const result = await enumerateAskThreads({ pageNumber: page, pageSize: THREAD_PAGE_SIZE, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived });
+      const result = await enumerateAskThreads({ maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived });
       const openId = openRef.current;
       const incoming = (result?.objects || []).map((th) => (th.id === openId ? { ...th, unreadCount: 0 } : th));
-      setThreads((prev) => (page === 1 ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
-      setListPage(page);
-      setListHasMore(page < (result?.totalPages || 1));
+      setThreads((prev) => (!continuationToken ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
+      setListToken(result?.continuationToken ?? null);
     } catch (err: unknown) {
       setListError(errorText(err, tRef.current('Failed to load conversations.')));
     } finally {
@@ -219,7 +217,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
 
   // Reload the first page when the filter changes and after every reconnect (the dashboard's behavior).
   // eslint-disable-next-line react-hooks/set-state-in-effect -- a fetch keyed on the filter; it sets loading state first
-  useEffect(() => { void loadThreads(1); }, [query, includeArchived, reconnectCount, loadThreads]);
+  useEffect(() => { void loadThreads(null); }, [query, includeArchived, reconnectCount, loadThreads]);
 
   const markRead = useCallback((id: string) => {
     if (AppState.currentState !== 'active') return;
@@ -303,13 +301,13 @@ export function AskProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AskState>(() => ({
     captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
-    threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, listHasMore,
-    loadMoreThreads: () => { void loadThreads(listPage + 1); },
-    reloadThreads: () => { void loadThreads(1); },
+    threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, listHasMore: !!listToken,
+    loadMoreThreads: () => { if (listToken) void loadThreads(listToken); },
+    reloadThreads: () => { void loadThreads(null); },
     activity, openThreadId, setOpenThreadId, lastThreadId, lastThreadLoaded, markRead, upsertThread, updateThread,
     changeCliPolicy, summarize, deleteThread, reportError,
   }), [captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
-    threads, listLoading, listError, search, includeArchived, listHasMore, loadThreads, listPage, activity, openThreadId,
+    threads, listLoading, listError, search, includeArchived, loadThreads, listToken, activity, openThreadId,
     setOpenThreadId, lastThreadId, lastThreadLoaded, markRead, upsertThread, updateThread, changeCliPolicy, summarize,
     deleteThread, reportError]);
 

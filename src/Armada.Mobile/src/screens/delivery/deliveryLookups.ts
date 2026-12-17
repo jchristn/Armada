@@ -1,8 +1,8 @@
-import { listDeployments, listEnvironments, listReleases, listWorkflowProfiles } from '@dashboard/api/client';
-import type { Deployment, DeploymentEnvironment, Release, WorkflowProfile } from '@dashboard/types/models';
+import { listDeployments, listEnvironments, listReleases, listWorkflowProfiles } from '@armada/client';
+import type { Deployment, DeploymentEnvironment, Release, WorkflowProfile } from '@armada/client/types/models';
 import { ALL, useReference } from '../../resource/lookups';
 
-/** Reference lists the delivery screens use for pickers and names (the dashboard's pageSize 9999 loads). */
+/** Reference lists the delivery screens use for pickers and names (the dashboard's maxResults 9999 loads). */
 export function useWorkflowProfiles(): WorkflowProfile[] {
   return useReference<WorkflowProfile>(() => listWorkflowProfiles(ALL));
 }

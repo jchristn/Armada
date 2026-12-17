@@ -15,8 +15,8 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// The 1.5.0 Helm reliability commands against a recording Admiral stub: <c>mission create --persona --mode</c>,
-    /// <c>persona ladder</c>, <c>model-profile update</c> (each flag changes only its own field) and
+    /// The 1.5.0 Helm reliability commands against a recording Admiral stub: <c>mission create --employee --mode</c>,
+    /// <c>employee ladder</c>, <c>model-profile update</c> (each flag changes only its own field) and
     /// <c>battery report</c>.
     /// </summary>
     public sealed class HelmReliabilitySuite : IArmadaTestSuite
@@ -36,16 +36,16 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("mission_create_sends_persona_and_mode", "mission create --persona --mode sends both on the mission", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("mission_create_sends_employee_and_mode", "mission create --employee --mode sends both on the mission", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    Mission reply = new Mission("Audit the parser", "Find defects") { Persona = "Judge", Mode = MissionModeEnum.Audit };
+                    Mission reply = new Mission("Audit the parser", "Find defects") { EmployeeName = "Judge", Mode = MissionModeEnum.Audit };
                     stub.MissionCreateReply = ArmadaJson.Serialize(reply);
-                    HelmCliRun run = await Run(stub, "mission", "create", "Audit the parser", "--description", "Find defects", "--persona", "Judge", "--mode", "audit").ConfigureAwait(false);
+                    HelmCliRun run = await Run(stub, "mission", "create", "Audit the parser", "--description", "Find defects", "--employee", "Judge", "--mode", "audit").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
                     Mission sent = Body<Mission>(stub, "POST", "/api/v1/missions");
-                    AssertEqual("Judge", sent.Persona, "persona");
+                    AssertEqual("Judge", sent.EmployeeName, "employee");
                     AssertEqual(MissionModeEnum.Audit, sent.Mode, "mode");
                 }
             }));
@@ -60,30 +60,32 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("persona_ladder_puts_parsed_rungs", "persona ladder --rung sends the rungs in order and nothing else", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_ladder_puts_parsed_rungs", "employee ladder --rung sends the rungs in order and nothing else", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    Persona saved = new Persona("Worker", "persona.worker");
-                    saved.EscalationLadder = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Model = "qwen3.8" } };
-                    stub.Replies["PUT /api/v1/personas/Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(saved));
-                    HelmCliRun run = await Run(stub, "persona", "ladder", "Worker", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium").ConfigureAwait(false);
+                    Employee saved = new Employee("Worker", "employee.worker");
+                    saved.Ladder = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Model = "qwen3.8" } };
+                    stub.Replies["GET /api/v1/employees/by-name/Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(saved));
+                    stub.Replies["PUT /api/v1/employees/" + saved.Id] = StubAdmiralReply.Json(ArmadaJson.Serialize(saved));
+                    HelmCliRun run = await Run(stub, "employee", "ladder", "Worker", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
                     RecordedAdmiralRequest put = stub.Requests().Last(r => r.Method == "PUT");
-                    PersonaLadderUpdate body = JsonSerializer.Deserialize<PersonaLadderUpdate>(put.Body, ArmadaJson.Options)!;
-                    AssertEqual(2, body.EscalationLadder.Count, "two rungs");
-                    AssertEqual("qwen3.8", body.EscalationLadder[0].Model, "first rung model");
-                    AssertEqual(CaptainTierEnum.Standard, body.EscalationLadder[0].MinimumTier, "first rung tier");
-                    AssertEqual(AgentRuntimeEnum.ClaudeCode, body.EscalationLadder[1].Runtime, "second rung runtime");
+                    EmployeeLadderUpdate body = JsonSerializer.Deserialize<EmployeeLadderUpdate>(put.Body, ArmadaJson.Options)!;
+                    AssertEqual(2, body.Ladder.Count, "two rungs");
+                    AssertEqual("qwen3.8", body.Ladder[0].Model, "first rung model");
+                    AssertEqual(CaptainTierEnum.Standard, body.Ladder[0].MinimumTier, "first rung tier");
+                    AssertEqual(AgentRuntimeEnum.ClaudeCode, body.Ladder[1].Runtime, "second rung runtime");
                     AssertFalse(put.Body.Contains("CaptainPriorities"), "priorities untouched");
                 }
             }));
 
-            cases.Add(CaseAsync("persona_ladder_rejects_bad_rung", "A rung with an unknown key is refused before any write", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("employee_ladder_rejects_bad_rung", "A rung with an unknown key is refused before any write", TestTags.Negative, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    HelmCliRun run = await Run(stub, "persona", "ladder", "Worker", "--rung", "colour=blue").ConfigureAwait(false);
+                    stub.Replies["GET /api/v1/employees/by-name/Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Employee("Worker", "employee.worker")));
+                    HelmCliRun run = await Run(stub, "employee", "ladder", "Worker", "--rung", "colour=blue").ConfigureAwait(false);
                     AssertEqual(1, run.ExitCode, "refused");
                     AssertFalse(stub.Requests().Any(r => r.Method == "PUT"), "nothing written");
                 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import listSource from '../pages/ModelProfiles.tsx?raw';
 import detailSource from '../pages/ModelProfileDetail.tsx?raw';
 import judgeSource from '../components/pipelines/JudgeStrengthField.tsx?raw';
 import libSource from './modelProfiles.ts?raw';
 import type { I18nCatalog } from '../i18n/runtime';
-import type { ModelProfile } from '../types/models';
+import type { ModelProfile } from '@armada/client/types/models';
 import { capabilityLabel, formToUpdate, profileToForm, servedContextLabel, validateProfileForm } from './modelProfiles';
 
 const t = (key: string, vars?: Record<string, string | number>) => key.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(vars?.[name] ?? name));
@@ -16,7 +16,7 @@ function profile(overrides: Partial<ModelProfile> = {}): ModelProfile {
     identity: { runtime: 'ApiEndpoint', provider: 'Ollama', model: 'qwen3.8', servedContextTokens: 32768, servedContextSource: 'Discovered' },
     capabilities: { toolsAvailable: null, mcpAvailable: false, probedToolsAvailable: true, probedMcpAvailable: null, probedUtc: null },
     rendering: { template: 'Compact', repeatContractAtEnd: true, maxFilesPerMission: null },
-    recovery: { maxResumes: 4, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: 2, escalateAfterResumes: 1 },
+    recovery: { maxResumes: 4, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: 2, tierUpAfterResumes: 1 },
     tiering: { tier: 'Standard', suggestedTier: 'Premium', suggestedReason: 'score', suggestedSamples: 24, suggestedUtc: null },
     timeouts: { stallThresholdMinutes: 20, toolWaitHardLimitMinutes: null, maxRuntimeMinutes: null, firstOutputMinutes: null },
     speed: { tokensPerSecond: 12.5, firstOutputMs: 900, measuredUtc: null },
@@ -31,7 +31,7 @@ describe('model profile form', () => {
     expect(body.tiering).toEqual({ tier: 'Standard' });
     expect(body.capabilities).toEqual({ toolsAvailable: null, mcpAvailable: false });
     expect(body.rendering).toEqual({ template: 'Compact', repeatContractAtEnd: true, maxFilesPerMission: null });
-    expect(body.recovery).toEqual({ maxResumes: 4, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: 2, escalateAfterResumes: 1 });
+    expect(body.recovery).toEqual({ maxResumes: 4, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: 2, tierUpAfterResumes: 1 });
     expect(body.timeouts).toEqual({ stallThresholdMinutes: 20, toolWaitHardLimitMinutes: null, maxRuntimeMinutes: null, firstOutputMinutes: null });
     expect(body.notes).toBe('');
   });
@@ -51,9 +51,9 @@ describe('model profile form', () => {
     form.recovery.judgeReworkRounds = '0';
     expect(validateProfileForm(form, t)).toBe('Judge rework rounds must be a whole number from 1 to 5.');
     form.recovery.judgeReworkRounds = '';
-    form.recovery.escalateAfterResumes = '6';
-    expect(validateProfileForm(form, t)).toBe('Unclassified resumes and Escalate after resumes cannot be more than Resumes.');
-    form.recovery.escalateAfterResumes = '';
+    form.recovery.tierUpAfterResumes = '6';
+    expect(validateProfileForm(form, t)).toBe('Unclassified resumes and Tier up after resumes cannot be more than Resumes.');
+    form.recovery.tierUpAfterResumes = '';
     form.timeouts.maxRuntimeMinutes = '3000';
     expect(validateProfileForm(form, t)).toBe('Maximum runtime (minutes) must be a whole number from 1 to 2880.');
   });

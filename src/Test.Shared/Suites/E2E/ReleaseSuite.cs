@@ -123,7 +123,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(releaseId, loadedRelease.Id);
 
                     HttpResponseMessage listResponse = await authClient.GetAsync(
-                        "/api/v1/releases?status=Candidate&checkRunId=" + Uri.EscapeDataString(checkRunId) + "&pageSize=100").ConfigureAwait(false);
+                        "/api/v1/releases?status=Candidate&checkRunId=" + Uri.EscapeDataString(checkRunId) + "&maxResults=100").ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
                     EnumerationResult<Release> releases = await JsonHelper.DeserializeAsync<EnumerationResult<Release>>(listResponse).ConfigureAwait(false);
                     AssertTrue(releases.Objects.Exists(current => current.Id == releaseId), "Expected release to appear in filtered list.");
@@ -251,7 +251,7 @@ namespace Test.Shared.Suites.E2E
                     string encodedInstant = "2026-09-14T00%3A00%3A00.000Z";
                     RawQueryResponse upperBound = await SendReleaseQueryAsync(
                         fx,
-                        "pageSize=100&search=" + token + "&toUtc=" + encodedInstant).ConfigureAwait(false);
+                        "maxResults=100&search=" + token + "&toUtc=" + encodedInstant).ConfigureAwait(false);
                     AssertEqual(200, upperBound.StatusCode);
                     AssertFalse(
                         ReleaseListed(upperBound.Body, releaseId),
@@ -259,7 +259,7 @@ namespace Test.Shared.Suites.E2E
 
                     RawQueryResponse once = await SendReleaseQueryAsync(
                         fx,
-                        "pageSize=100&search=" + token + "%20%253A").ConfigureAwait(false);
+                        "maxResults=100&search=" + token + "%20%253A").ConfigureAwait(false);
                     AssertEqual(200, once.StatusCode);
                     AssertTrue(
                         ReleaseListed(once.Body, releaseId),
@@ -267,7 +267,7 @@ namespace Test.Shared.Suites.E2E
 
                     RawQueryResponse plus = await SendReleaseQueryAsync(
                         fx,
-                        "pageSize=100&search=" + token + "+00:00").ConfigureAwait(false);
+                        "maxResults=100&search=" + token + "+00:00").ConfigureAwait(false);
                     AssertEqual(200, plus.StatusCode);
                     AssertTrue(
                         ReleaseListed(plus.Body, releaseId),
@@ -275,7 +275,7 @@ namespace Test.Shared.Suites.E2E
 
                     RawQueryResponse brokenEscape = await SendReleaseQueryAsync(
                         fx,
-                        "pageSize=100&search=" + token + "%X").ConfigureAwait(false);
+                        "maxResults=100&search=" + token + "%X").ConfigureAwait(false);
                     AssertEqual(200, brokenEscape.StatusCode);
                     AssertTrue(
                         ReleaseListed(brokenEscape.Body, releaseId),
@@ -283,7 +283,7 @@ namespace Test.Shared.Suites.E2E
 
                     RawQueryResponse lowerBound = await SendReleaseQueryAsync(
                         fx,
-                        "pageSize=100&search=" + token + "&fromUtc=" + encodedInstant).ConfigureAwait(false);
+                        "maxResults=100&search=" + token + "&fromUtc=" + encodedInstant).ConfigureAwait(false);
                     AssertEqual(200, lowerBound.StatusCode);
                     AssertTrue(
                         ReleaseListed(lowerBound.Body, releaseId),

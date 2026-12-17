@@ -1,4 +1,4 @@
-import type { InboxItem } from '@dashboard/types/models';
+import type { InboxItem } from '@armada/client/types/models';
 import { INBOX_KINDS, isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { appPathFromLink } from '../navigation/deepLinks';
 

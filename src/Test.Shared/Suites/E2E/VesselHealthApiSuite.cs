@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.E2E
                 Vessel vessel = await JsonHelper.DeserializeAsync<Vessel>(created);
                 _VesselId = vessel.Id;
 
-                HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/vessel-health/enumerate", JsonHelper.ToJsonContent(new { nameContains = _VesselName, pageSize = 10, sortBy = "OverallStatus", sortDescending = true }));
+                HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/vessel-health/enumerate", JsonHelper.ToJsonContent(new { nameContains = _VesselName, maxResults = 10, sortBy = "OverallStatus", sortDescending = true }));
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
                 string raw = await response.Content.ReadAsStringAsync();
                 List<JsonPropertyShape> shape = JsonShape.Properties(raw);
@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("Unknown", overall?.ScalarText, "OverallStatus value");
                 EnumerationResult<VesselHealth> page = JsonHelper.Deserialize<EnumerationResult<VesselHealth>>(raw);
                 AssertEqual(1L, page.TotalRecords);
-                AssertEqual(10, page.PageSize);
+                AssertEqual(10, page.MaxResults);
                 AssertFalse(shape.Any(p => p.Depth == 3 && String.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase)), "a never-evaluated vessel has no Id (null values are omitted on the wire)");
                 AssertEqual(_VesselId, page.Objects[0].VesselId);
                 AssertEqual(_VesselName, page.Objects[0].VesselName);
@@ -132,25 +132,24 @@ namespace Test.Shared.Suites.E2E
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    HttpResponseMessage pageResponse = await fx.AuthClient.GetAsync("/api/v1/vessels/" + vessel.Id + "/health/dependencies?pageNumber=" + page + "&pageSize=2");
+                    HttpResponseMessage pageResponse = await fx.AuthClient.GetAsync("/api/v1/vessels/" + vessel.Id + "/health/dependencies?skip=" + (page - 1) * 2 + "&maxResults=2");
                     AssertEqual(HttpStatusCode.OK, pageResponse.StatusCode);
                     EnumerationResult<VesselDependency> result = await JsonHelper.DeserializeAsync<EnumerationResult<VesselDependency>>(pageResponse);
                     AssertEqual(5L, result.TotalRecords, "stable total");
-                    AssertEqual(3, result.TotalPages, "pages of two");
                     AssertEqual(page < 3 ? 2 : 1, result.Objects.Count, "rows on page " + page);
                     seen.AddRange(result.Objects.Select(d => d.PackageName));
                 }
 
                 AssertEqual("pkg0,pkg1,pkg2,pkg3,pkg4", String.Join(",", seen), "ordered by package without gaps or duplicates");
 
-                HttpResponseMessage pastResponse = await fx.AuthClient.PostAsync("/api/v1/vessels/" + vessel.Id + "/health/dependencies/enumerate", JsonHelper.ToJsonContent(new { pageNumber = 9, pageSize = 2 }));
+                HttpResponseMessage pastResponse = await fx.AuthClient.PostAsync("/api/v1/vessels/" + vessel.Id + "/health/dependencies/enumerate", JsonHelper.ToJsonContent(new { skip = 16, maxResults = 2 }));
                 EnumerationResult<VesselDependency> past = await JsonHelper.DeserializeAsync<EnumerationResult<VesselDependency>>(pastResponse);
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
                 AssertEqual(5L, past.TotalRecords, "and keeps the total");
 
-                HttpResponseMessage capped = await fx.AuthClient.PostAsync("/api/v1/vessels/" + vessel.Id + "/health/dependencies/enumerate?pageSize=-1", JsonHelper.ToJsonContent(new { pageSize = 1000000 }));
+                HttpResponseMessage capped = await fx.AuthClient.PostAsync("/api/v1/vessels/" + vessel.Id + "/health/dependencies/enumerate?maxResults=-1", JsonHelper.ToJsonContent(new { maxResults = 1000000 }));
                 EnumerationResult<VesselDependency> cappedPage = await JsonHelper.DeserializeAsync<EnumerationResult<VesselDependency>>(capped);
-                AssertEqual(1, cappedPage.PageSize, "a -1 querystring sentinel is clamped to 1, never all");
+                AssertEqual(1, cappedPage.MaxResults, "a -1 querystring sentinel is clamped to 1, never all");
 
                 using (StringContent bad = new StringContent("{not json", System.Text.Encoding.UTF8, "application/json"))
                 {

@@ -89,7 +89,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>A new client; the caller disposes it.</returns>
         public HttpClient CreateClient(string baseUrl)
         {
-            HttpClient client = new HttpClient();
+            HttpClient client = new HttpClient(new OpenApi.OpenApiAnswerHandler());
             client.BaseAddress = new Uri(baseUrl);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", BearerToken);
             client.Timeout = TimeSpan.FromSeconds(30);

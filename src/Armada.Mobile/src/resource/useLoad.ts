@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { useSocket } from '../socket/SocketContext';
 
 /** Coalesces a burst of WebSocket events into one reload (the dashboard's LIVE_REFRESH_DEBOUNCE_MS is 300). */

@@ -10,14 +10,14 @@ import {
   reanalyzeBlackBox,
   resolveBlackBox,
   unpinBlackBox,
-} from '../../api/client';
+} from '@armada/client';
 import { browserPlatform } from '../../platform/browserPlatform';
 import { translateTemplate } from '../../i18n/runtime';
-import type { BlackBoxEntrySummary } from '../../types/blackbox';
-import type { WebSocketMessage } from '../../types/models';
+import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { blackBoxAttemptsFixture, blackBoxEntryFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   deleteBlackBox: vi.fn(),
   enumerateBlackBox: vi.fn(),
   getBlackBox: vi.fn(),

@@ -3,7 +3,7 @@ namespace Armada.Onboarding.Admiral
     using Armada.Onboarding.Enums;
 
     /// <summary>
-    /// POST /api/v1/users/verify-password result (1.8.0): checks the password whatever the tenant state.
+    /// POST /api/v1/users/verify-password result (2.0.0): checks the password whatever the tenant state.
     /// </summary>
     public class VerifyPasswordResult
     {

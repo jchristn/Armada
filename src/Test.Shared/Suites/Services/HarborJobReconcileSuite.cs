@@ -257,7 +257,7 @@ namespace Test.Shared.Suites.Services
                 jobs.AddLiveJob(new HarborJobInfo { JobId = "job-x", Runtime = "ClaudeCode" });
                 HarborLinkClient client = NewClient("hbr_legacy", runner, jobs);
                 ScriptedHarborTransport transport = new ScriptedHarborTransport();
-                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true }));
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                 await client.RunSessionAsync(transport, CancellationToken.None).ConfigureAwait(false);
                 await Task.Delay(100).ConfigureAwait(false);
                 AssertEqual(0, runner.Stopped.Count, "nothing stopped");
@@ -269,7 +269,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("unknown_ack_fields_are_ignored_by_older_parsers", "The new handshake and acknowledgement fields round-trip, and a message without them still parses", TestTags.Positive, () =>
             {
-                HarborHandshakeAck ack = (HarborHandshakeAck)HarborProtocol.Deserialize(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true, OwnedJobIds = new List<string> { "a" }, LastJobSequence = 7 }));
+                HarborHandshakeAck ack = (HarborHandshakeAck)HarborProtocol.Deserialize(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true, OwnedJobIds = new List<string> { "a" }, LastJobSequence = 7 }));
                 AssertEqual("a", ack.OwnedJobIds![0]);
                 AssertEqual(7L, ack.LastJobSequence);
                 HarborHandshakeAck plain = (HarborHandshakeAck)HarborProtocol.Deserialize("{\"type\":\"handshakeAck\",\"accepted\":true}");

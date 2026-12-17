@@ -8,7 +8,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// The fixed operator notes of runtime login sign-in guidance (UX1-27): stable keys and their English templates.
-    /// Each template is also a phrase key of the shared i18n catalog (<c>src/Armada.Server/wwwroot/i18n/armada.json</c>),
+    /// Each template is also a phrase key of the shared i18n catalog (<c>src/Armada.Core/Resources/i18n/armada.json</c>),
     /// translated in every locale, so clients localize a note by its template and fill in its parameters. Thread safe.
     /// </summary>
     public static class RuntimeLoginSignInNotes

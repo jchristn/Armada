@@ -69,8 +69,8 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(1L, visible.TotalRecords); AssertEqual("visible", visible.Objects[0].CaptainId);
                 AssertEqual(0L, (await database.Driver.CaptainSelections.EnumerateCandidatesAsync("tenant-b", records.Decision.Id, token: token).ConfigureAwait(false)).TotalRecords);
                 AssertEqual(0L, (await database.Driver.CaptainSelections.EnumerateCandidatesAsync("tenant-a", records.Decision.Id, "other", token: token).ConfigureAwait(false)).TotalRecords);
-                AssertEqual(2L, (await database.Driver.CaptainSelections.EnumerateCandidatesAsync("tenant-a", records.Decision.Id, pageSize: 1, token: token).ConfigureAwait(false)).TotalRecords);
-                AssertEqual("hidden", (await database.Driver.CaptainSelections.EnumerateCandidatesAsync("tenant-a", records.Decision.Id, pageNumber: 2, pageSize: 1, token: token).ConfigureAwait(false)).Objects[0].CaptainId);
+                AssertEqual(2L, (await database.Driver.CaptainSelections.EnumerateCandidatesAsync("tenant-a", records.Decision.Id, page: new PagedQuery { MaxResults = 1 }, token: token).ConfigureAwait(false)).TotalRecords);
+                AssertEqual("hidden", (await database.Driver.CaptainSelections.EnumerateCandidatesAsync("tenant-a", records.Decision.Id, page: new PagedQuery { MaxResults = 1, Skip = 1 }, token: token).ConfigureAwait(false)).Objects[0].CaptainId);
                 AssertEqual(0, (await database.Driver.CaptainSelections.ReadWindowsAsync("tenant-b", records.Decision.Id, records.Candidates[0].Id, token: token).ConfigureAwait(false)).Count);
                 AssertEqual(0, (await database.Driver.CaptainSelections.ReadWindowsAsync("tenant-a", records.Decision.Id, records.Candidates[0].Id, "owner", "other", token).ConfigureAwait(false)).Count);
             });
@@ -199,7 +199,7 @@ namespace Test.Shared.Suites.Database
                 receipt = await database.Driver.CaptainSelections.TryAdmitObservedAsync(records, token: token).ConfigureAwait(false);
                 AssertFalse(receipt.Claimed); AssertTrue(receipt.AlreadyCommitted);
                 AssertEqual(1, (await database.Driver.Captains.ReadAsync(captain.Id, token).ConfigureAwait(false))!.ActiveMissionCount);
-                AssertEqual(1L, (await database.Driver.CaptainSelections.EnumerateByMissionAsync(tenant.Id, mission.Id, owner.Id, token: token).ConfigureAwait(false)).TotalRecords);
+                AssertEqual(1L, (await database.Driver.CaptainSelections.EnumerateHistoryAsync(tenant.Id, mission.Id, owner.Id, new CaptainSelectionHistoryQuery(), token).ConfigureAwait(false)).TotalRecords);
             });
             Add("failed_history_insert_rolls_back_slot_and_mission_assignment", async token =>
             {
@@ -284,7 +284,7 @@ namespace Test.Shared.Suites.Database
                 second.Decision.Outcome = "Waiting"; second.Decision.Trigger = "Waiting";
                 await database.Driver.CaptainSelections.CreateDecisionAsync(first, token).ConfigureAwait(false);
                 await database.Driver.CaptainSelections.CreateDecisionAsync(second, token).ConfigureAwait(false);
-                EnumerationResult<CaptainSelectionDecision> page = await database.Driver.CaptainSelections.EnumerateHistoryAsync("tenant-a", "mission", "owner", new CaptainSelectionHistoryQuery { Outcome = "Waiting", PageSize = 1 }, token).ConfigureAwait(false);
+                EnumerationResult<CaptainSelectionDecision> page = await database.Driver.CaptainSelections.EnumerateHistoryAsync("tenant-a", "mission", "owner", new CaptainSelectionHistoryQuery { Outcome = "Waiting", MaxResults = 1 }, token).ConfigureAwait(false);
                 AssertEqual(1L, page.TotalRecords); AssertEqual(second.Decision.Id, page.Objects.Single().Id);
                 List<UsageBudgetReservation> batch = await database.Driver.CaptainSelections.ReadReconciliationBatchAsync(1, token).ConfigureAwait(false);
                 AssertEqual(1, batch.Count);

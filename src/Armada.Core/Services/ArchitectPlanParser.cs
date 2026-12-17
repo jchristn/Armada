@@ -17,7 +17,7 @@ namespace Armada.Core.Services
     /// ```
     /// </code>
     /// The block is deserialized into <see cref="ArchitectPlan"/>. Versioned contracts are validated before fan-out.
-    /// Output with no such block has no plan (the legacy <c>[ARMADA:MISSION]</c> markers were removed, D-027).
+    /// Output with no such block has no plan.
     /// </summary>
     public static class ArchitectPlanParser
     {
@@ -47,7 +47,7 @@ namespace Armada.Core.Services
         /// Try to read an Architect plan from output. The final plan block must be valid (an Architect that revises
         /// its plan emits the final one last). Missions without a title, with a placeholder title such as "&lt;title&gt;", and repeated titles are
         /// dropped; a
-        /// <c>parent</c> that names a dropped mission is rejected; a <c>dependsOn</c> is rejected (removed, D-026).
+        /// <c>parent</c> that names a dropped mission is rejected.
         /// </summary>
         /// <param name="output">Architect output.</param>
         /// <param name="plan">The plan, when found.</param>
@@ -207,7 +207,6 @@ namespace Armada.Core.Services
                 if (result.IsValid)
                 {
                     mission.Parent = result.ParentOf(i + 1);
-                    mission.DependsOn = null;
                 }
                 if (plan.ContractVersion != 4) continue;
                 bool ownsNothing = mission.OwnedPaths == null || mission.OwnedPaths.All(p => OwnedPathMatcher.Normalize(p).Length == 0);
@@ -248,11 +247,9 @@ namespace Armada.Core.Services
 
         private static List<PlanNode> ToNodes(ArchitectPlan plan)
         {
-            // dependsOn was removed (D-026): it is passed through so the validator rejects it, naming parent.
             return plan.Missions.Select(m => m == null ? new PlanNode() : new PlanNode
             {
                 Parent = m.Parent,
-                DependsOn = m.DependsOn,
                 BranchStrategy = m.BranchStrategy,
                 OwnedPaths = (m.OwnedPaths ?? new List<string>()).Select(OwnedPathMatcher.Normalize).Where(p => p.Length > 0).ToList(),
                 WaitsForAll = m.WaitForOtherMissions

@@ -176,13 +176,12 @@ namespace Armada.Tui.Screens.Activity
         /// <summary>
         /// The timeline query for the current filters (the dashboard's <c>buildQuery</c>).
         /// </summary>
-        /// <param name="pageSize">Page size (250 for the list, 500 per page for exports).</param>
+        /// <param name="pageSize">Page size (250 for the list, 1000 at a time for exports).</param>
         /// <returns>Query.</returns>
         public HistoricalTimelineQuery BuildQuery(int pageSize = 250)
         {
             HistoricalTimelineQuery q = new HistoricalTimelineQuery();
-            q.PageNumber = 1;
-            q.PageSize = pageSize;
+            q.MaxResults = pageSize;
             q.ObjectiveId = Selected(ObjectiveFilter);
             q.Text = TextFilter.Value.Length > 0 ? TextFilter.Value : null;
             q.Actor = ActorFilter.Value.Length > 0 ? ActorFilter.Value : null;
@@ -204,9 +203,9 @@ namespace Armada.Tui.Screens.Activity
             ScreenOps.Run(Context, async () =>
             {
                 Task<EnumerationResult<HistoricalTimelineEntry>?> history = Context.Client.History.EnumerateTimelineAsync(query);
-                Task<EnumerationResult<Vessel>?> vessels = Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1, 9999));
+                Task<EnumerationResult<Vessel>?> vessels = Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000));
                 ObjectiveQuery oq = new ObjectiveQuery();
-                oq.PageSize = 9999;
+                oq.MaxResults = 1000;
                 Task<EnumerationResult<Objective>?> objectives = Context.Client.Objectives.ListAsync(oq);
                 await Task.WhenAll(history, vessels, objectives).ConfigureAwait(false);
                 ActivityLoadResult result = new ActivityLoadResult();
@@ -318,10 +317,10 @@ namespace Armada.Tui.Screens.Activity
             Exporting = format;
             UpdateExportButtons();
             // Export the whole filtered view, every page (the dashboard's exportCurrentView); one request is capped at 1000.
-            HistoricalTimelineQuery query = BuildQuery(500);
+            HistoricalTimelineQuery query = BuildQuery(1000);
             ScreenOps.Run(Context, () => ReadAllHistoryAsync(query), all =>
             {
-                query.PageNumber = 1;
+                query.ContinuationToken = null;
                 DateTime now = Context.Clock.UtcNow;
                 string content = format == "json" ? ActivityExports.Json(query, all, now)
                     : format == "csv" ? ActivityExports.Csv(all)
@@ -454,11 +453,7 @@ namespace Armada.Tui.Screens.Activity
 
         private Task<List<HistoricalTimelineEntry>> ReadAllHistoryAsync(HistoricalTimelineQuery query)
         {
-            return ArmadaPaging.ReadAllAsync<HistoricalTimelineEntry>((page, token) =>
-            {
-                query.PageNumber = page;
-                return Context.Client.History.EnumerateTimelineAsync(query, token);
-            });
+            return ArmadaPaging.ReadAllAsync(query, (page, token) => Context.Client.History.EnumerateTimelineAsync(page, token));
         }
 
         private void ConfigureSelect(SelectField<string> field, string allLabel)

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { enumerateHistoryTimeline, listObjectives, listVessels, deleteRequestHistoryEntry } from '../api/client';
-import type { HistoricalTimelineEntry, HistoricalTimelineQuery, Objective, Vessel } from '../types/models';
+import { enumerateHistoryTimeline, listObjectives, listVessels, deleteRequestHistoryEntry } from '@armada/client';
+import type { HistoricalTimelineEntry, HistoricalTimelineQuery, Objective, Vessel } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import ActionMenu from '../components/shared/ActionMenu';
@@ -13,7 +13,7 @@ import LoadingIndicator from '../components/shared/LoadingIndicator';
 import LoadingValue from '../components/shared/LoadingValue';
 import PageHeader from '../components/shared/PageHeader';
 import { HISTORY_RANGE_OPTIONS, historyRangeStart, parseHistoryRange, type HistoryRangeId } from '../lib/historyRange';
-import { fetchAllPages, MAX_PAGE_SIZE } from '../api/paging';
+import { fetchAllPages, MAX_PAGE_SIZE, pageCount } from '@armada/client/paging';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { canDeleteHistoryEntry } from '../lib/history';
@@ -138,7 +138,7 @@ export default function History() {
       setLoading(true);
       const historyResult = await enumerateHistoryTimeline(buildQuery(size, page, dir, rangeId));
       const objects = historyResult.objects || [];
-      const lastPage = Math.max(1, historyResult.totalPages || 1);
+      const lastPage = pageCount(historyResult.totalRecords, size);
       // The page asked for is past the end (entries were deleted or filters narrowed): show the last page instead.
       if (objects.length === 0 && page > lastPage) {
         setPageNumber(lastPage);
@@ -148,7 +148,7 @@ export default function History() {
       setEntries(objects);
       setTotals({
         totalRecords: typeof historyResult.totalRecords === 'number' ? historyResult.totalRecords : objects.length,
-        totalPages: Math.max(1, historyResult.totalPages || 1),
+        totalPages: pageCount(historyResult.totalRecords, size),
         totalMs: historyResult.totalMs ?? 0,
       });
       setError('');
@@ -185,8 +185,8 @@ export default function History() {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      listVessels({ pageNumber: 1, pageSize: MAX_PAGE_SIZE }),
-      listObjectives({ pageNumber: 1, pageSize: MAX_PAGE_SIZE }),
+      listVessels({ maxResults: MAX_PAGE_SIZE }),
+      listObjectives({ maxResults: MAX_PAGE_SIZE }),
     ]).then(([vesselResult, objectiveResult]) => {
       if (cancelled) return;
       setVessels(vesselResult.objects || []);
@@ -331,7 +331,7 @@ export default function History() {
       setExporting(format);
       // Export the filtered view page by page, explicitly bounded to EXPORT_MAX_PAGES pages of MAX_PAGE_SIZE.
       const query = buildQuery(MAX_PAGE_SIZE, 1);
-      const result = await fetchAllPages((page, size) => enumerateHistoryTimeline({ ...query, pageNumber: page, pageSize: size }), { pageSize: MAX_PAGE_SIZE, maxPages: EXPORT_MAX_PAGES });
+      const result = await fetchAllPages((page) => enumerateHistoryTimeline({ ...query, ...page }), { maxResults: MAX_PAGE_SIZE, maxPages: EXPORT_MAX_PAGES });
       const allEntries = result.objects || [];
       if (result.totalRecords > allEntries.length) {
         pushToast('warning', t('Exported the first {{count}} of {{total}} entries. Narrow the filters to export the rest.', { count: allEntries.length, total: result.totalRecords }));

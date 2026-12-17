@@ -2,13 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Voyages from './Voyages';
-import { listVoyages, purgeVoyage } from '../api/client';
+import { listVoyages, purgeVoyage } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Voyage } from '../types/models';
+import type { Voyage } from '@armada/client/types/models';
 
 const pushToast = vi.hoisted(() => vi.fn());
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listVoyages: vi.fn(),
   cancelVoyage: vi.fn(),
   purgeVoyage: vi.fn(),
@@ -30,7 +30,7 @@ function voyage(id: string, title: string, landingMode: string | null): Voyage {
   return {
     id, tenantId: 'default', title, description: null, status: 'InProgress',
     createdUtc: '2026-10-04T00:00:00Z', completedUtc: null, lastUpdateUtc: '2026-10-04T00:00:00Z',
-    autoPush: true, autoCreatePullRequests: true, autoMergePullRequests: null, landingMode,
+    autoMergePullRequests: null, landingMode,
   };
 }
 
@@ -39,7 +39,7 @@ describe('Voyages landing mode column', () => {
     vi.clearAllMocks();
     vi.mocked(purgeVoyage).mockReset().mockResolvedValue(undefined);
     vi.mocked(listVoyages).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 2, totalMs: 1,
+      success: true, totalRecords: 2, totalMs: 1,
       objects: [voyage('vyg_1', 'Gateway hardening', 'MergeAndPush'), voyage('vyg_2', 'Docs sweep', null)],
     } as never);
   });
@@ -57,7 +57,7 @@ describe('Voyages landing mode column', () => {
 
   it('shows when each voyage was created and completed, with - until it finishes', async () => {
     vi.mocked(listVoyages).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 2, totalMs: 1,
+      success: true, totalRecords: 2, totalMs: 1,
       objects: [{ ...voyage('vyg_1', 'Gateway hardening', null), status: 'Complete', completedUtc: '2026-10-05T12:00:00Z' }, voyage('vyg_2', 'Docs sweep', null)],
     } as never);
     render(<MemoryRouter><Voyages /></MemoryRouter>);
@@ -73,7 +73,7 @@ describe('Voyages landing mode column', () => {
 
   it('marks evaluation voyages with an Evaluation badge and leaves production rows plain', async () => {
     vi.mocked(listVoyages).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 2, totalMs: 1,
+      success: true, totalRecords: 2, totalMs: 1,
       objects: [{ ...voyage('vyg_1', 'Gateway hardening', 'MergeAndPush'), isEvaluation: true }, voyage('vyg_2', 'Docs sweep', null)],
     } as never);
     render(<MemoryRouter><Voyages /></MemoryRouter>);

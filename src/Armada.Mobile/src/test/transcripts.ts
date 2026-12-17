@@ -4,14 +4,14 @@
  * describe a session by its detail (with messages) get the transcript page from that same detail: the page reader
  * awaits the detail call made alongside it.
  */
-import type { EnumerationResult } from '@dashboard/types/models';
+import type { EnumerationResult } from '@armada/client/types/models';
 
 interface Sequenced {
   sequence: number;
 }
 
 function page<T>(objects: T[]): EnumerationResult<T> {
-  return { success: true, pageNumber: 1, pageSize: Math.max(objects.length, 1), totalPages: objects.length > 0 ? 1 : 0, totalRecords: objects.length, objects, totalMs: 1 };
+  return { success: true, totalRecords: objects.length, objects, totalMs: 1 };
 }
 
 function fromDetail(detailMock: jest.Mock) {

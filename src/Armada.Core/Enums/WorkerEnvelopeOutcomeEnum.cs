@@ -17,10 +17,10 @@ namespace Armada.Core.Enums
 
         /// <summary>
         /// No idle captain normal routing would use met the envelope, so a stronger idle captain that meets it and may
-        /// run the Worker persona was assigned instead of waiting.
+        /// run the Worker employee was assigned instead of waiting.
         /// </summary>
-        [EnumMember(Value = "Escalated")]
-        Escalated,
+        [EnumMember(Value = "TieredUp")]
+        TieredUp,
 
         /// <summary>
         /// Captains that meet the envelope exist but none is idle; the mission stays Pending.
@@ -29,7 +29,7 @@ namespace Armada.Core.Enums
         Waiting,
 
         /// <summary>
-        /// No captain at all meets the envelope (or may run the Worker persona); the mission stays Pending until a
+        /// No captain at all meets the envelope (or may run the Worker employee); the mission stays Pending until a
         /// captain or model profile changes.
         /// </summary>
         [EnumMember(Value = "NoEligibleCaptain")]

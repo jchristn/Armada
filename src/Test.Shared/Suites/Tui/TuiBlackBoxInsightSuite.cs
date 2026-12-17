@@ -175,9 +175,9 @@ namespace Test.Shared.Suites.Tui
             {
                 StubHttpHandler stub = Test.Shared.Suites.Tui.Build.TuiBuildVesselsSuite.Stub();
                 stub.On("PUT", "/api/v1/vessels/vsl_demo", b => StubHttpHandler.Response(HttpStatusCode.OK, b));
-                stub.Json("POST", "/api/v1/vessels/vsl_demo/reservations/enumerate", "{\"VesselId\":\"vsl_demo\",\"Threshold\":3,\"HotDirectoryCount\":1,\"ActiveMissionsScanned\":2,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":1,"
+                stub.Json("POST", "/api/v1/vessels/vsl_demo/reservations/enumerate", "{\"VesselId\":\"vsl_demo\",\"Threshold\":3,\"HotDirectoryCount\":1,\"ActiveMissionsScanned\":2,\"MaxResults\":25,\"TotalRecords\":1,"
                     + "\"Objects\":[{\"VesselId\":\"vsl_demo\",\"Directory\":\"src/Landing\",\"MissionId\":\"msn_res\",\"MissionTitle\":\"Reserving mission\",\"MissionStatus\":\"InProgress\",\"HotspotEntryCount\":5,\"FileCount\":2,\"SinceUtc\":\"2026-10-20T10:00:00Z\"}]}");
-                stub.Json("POST", "/api/v1/vessels/vsl_demo/blackbox-doctor/enumerate", "{\"VesselId\":\"vsl_demo\",\"WindowDays\":30,\"EntriesInWindow\":9,\"EntriesScanned\":9,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":["
+                stub.Json("POST", "/api/v1/vessels/vsl_demo/blackbox-doctor/enumerate", "{\"VesselId\":\"vsl_demo\",\"WindowDays\":30,\"EntriesInWindow\":9,\"EntriesScanned\":9,\"MaxResults\":25,\"TotalRecords\":2,\"Objects\":["
                     + "{\"Key\":\"k1\",\"RuleId\":\"BBX-LAND-001\",\"RecommendationId\":\"rec_1\",\"Setting\":\"LandingMode\",\"Scope\":\"Vessel\",\"CurrentValue\":\"LocalMerge\",\"SuggestedValue\":\"PullRequest\",\"Count\":6,\"ExampleEntryId\":\"bbx_ex\",\"Applicable\":true},"
                     + "{\"Key\":\"k2\",\"RuleId\":\"BBX-DOCK-002\",\"Setting\":\"MaxCaptains\",\"Scope\":\"Global\",\"SuggestedValue\":\"2\",\"Count\":3,\"ExampleEntryId\":\"bbx_ex2\",\"Applicable\":false}]}");
                 stub.On("POST", "/api/v1/blackbox/bbx_ex/recommendations/rec_1/apply", body =>
@@ -202,7 +202,7 @@ namespace Test.Shared.Suites.Tui
 
                     GoTo(host, screen, "reservations");
                     AssertTrue(host.WaitForText("src/Landing"), "reservation row\n" + host.Screen());
-                    AssertEqual(25, stub.LastBody<EnumerationQuery>("POST", "/api/v1/vessels/vsl_demo/reservations/enumerate").PageSize, "server paged");
+                    AssertEqual(25, stub.LastBody<EnumerationQuery>("POST", "/api/v1/vessels/vsl_demo/reservations/enumerate").Limit, "server paged");
                     TuiCase.Contains(Status(host), "Enter Open mission", "reservation hint");
                     host.Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/missions/msn_res"), "Enter opens the mission");
@@ -244,7 +244,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "doctor_refused_dry_run", "A refused recommendation dry run shows the error and applies nothing", () =>
             {
                 StubHttpHandler stub = Test.Shared.Suites.Tui.Build.TuiBuildVesselsSuite.Stub();
-                stub.Json("POST", "/api/v1/vessels/vsl_demo/blackbox-doctor/enumerate", "{\"VesselId\":\"vsl_demo\",\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":["
+                stub.Json("POST", "/api/v1/vessels/vsl_demo/blackbox-doctor/enumerate", "{\"VesselId\":\"vsl_demo\",\"MaxResults\":25,\"TotalRecords\":1,\"Objects\":["
                     + "{\"Key\":\"k1\",\"RuleId\":\"BBX-LAND-001\",\"RecommendationId\":\"rec_1\",\"Setting\":\"LandingMode\",\"Count\":6,\"ExampleEntryId\":\"bbx_ex\",\"Applicable\":true}]}");
                 stub.Json("POST", "/api/v1/blackbox/bbx_ex/recommendations/rec_1/apply", "{\"Error\":\"Forbidden\",\"Message\":\"Only an admin may change this vessel.\"}", HttpStatusCode.Forbidden);
                 using (TuiTestHost host = TuiCase.SignedIn(180, 55, "/vessels/vsl_demo", stub))
@@ -271,7 +271,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.WaitForText("InProgress -> LandingFailed"), "timeline row\n" + host.Screen());
                     EnumerationQuery q = stub.LastBody<EnumerationQuery>("POST", "/api/v1/blackbox/" + fx.EntryId + "/timeline/enumerate");
                     AssertEqual(EnumerationOrderEnum.CreatedAscending, q.Order, "oldest first");
-                    AssertEqual(25, q.PageSize, "paged");
+                    AssertEqual(25, q.Limit, "paged");
                     string status = Status(host);
                     TuiCase.Contains(status, "Enter Open", "Enter hint");
                     TuiCase.Contains(status, "< > Page", "paging hint");
@@ -390,7 +390,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.WaitForText("Recovery Stats"), "viewer\n" + host.Screen());
                     TuiCase.Contains(host.Screen(), "BBX-LAND-001  bbx-land-001.retry  75%", "the path's success rate");
                     BlackBoxRecoveryStatsRequest sent = stub.LastBody<BlackBoxRecoveryStatsRequest>("POST", "/api/v1/blackbox/recovery-stats/enumerate");
-                    AssertEqual(BlackBoxScreen.RecoveryStatsPageSize, sent.PageSize, "page size");
+                    AssertEqual(BlackBoxScreen.RecoveryStatsPageSize, sent.Limit, "page size");
                     AssertNull(sent.VesselId, "no vessel filter");
                 }
 
@@ -462,7 +462,7 @@ namespace Test.Shared.Suites.Tui
             StubHttpHandler stub = fx.StubEntry(TuiFixtures.SignedInServer());
             string e = fx.EntryId;
             stub.Page("/api/v1/blackbox/" + e + "/objects", "[]");
-            stub.Json("POST", "/api/v1/blackbox/" + e + "/timeline/enumerate", "{\"EntryId\":\"" + e + "\",\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":["
+            stub.Json("POST", "/api/v1/blackbox/" + e + "/timeline/enumerate", "{\"EntryId\":\"" + e + "\",\"MaxResults\":25,\"TotalRecords\":2,\"Objects\":["
                 + "{\"TimestampUtc\":\"2026-10-20T11:00:00Z\",\"Source\":\"Mission\",\"Kind\":\"StatusChanged\",\"Message\":\"InProgress -> LandingFailed\",\"EntityId\":\"" + fx.MissionId + "\"},"
                 + "{\"TimestampUtc\":\"2026-10-20T12:05:00Z\",\"Source\":\"Note\",\"Kind\":\"Note\",\"Message\":\"Checked the dock\",\"EntityId\":\"bbn_1\"}]}");
             string previous = "{\"Id\":\"bbx_prev\",\"MissionId\":\"" + fx.MissionId + "\",\"Attempt\":0,\"Phase\":\"Landing\",\"Step\":\"DirtyCheckout\",\"CreatedUtc\":\"2026-10-19T11:00:00Z\"}";

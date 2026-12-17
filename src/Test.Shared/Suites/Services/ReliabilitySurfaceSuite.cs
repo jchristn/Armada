@@ -27,12 +27,12 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "summary_counts_per_model_and_persona", "The summary counts completion, repairs, escalations and Unclassified per (model, persona)", () =>
+            cases.Add(TuiCase.Sync(Suite, "summary_counts_per_model_and_employee", "The summary counts completion, repairs, tier-ups and Unclassified per (model, employee)", () =>
             {
                 List<StageOutcome> outcomes = new List<StageOutcome>
                 {
                     Outcome("qwen", "Worker", StageDispositionEnum.OutputRepair, null, ContractRepairKindEnum.FormatRepairTurn, 100),
-                    Outcome("qwen", "Worker", StageDispositionEnum.Escalated, RuntimeFailureKindEnum.Unclassified, null, 300),
+                    Outcome("qwen", "Worker", StageDispositionEnum.TieredUp, RuntimeFailureKindEnum.Unclassified, null, 300),
                     Outcome("QWEN", "worker", StageDispositionEnum.Completed, RuntimeFailureKindEnum.Clean, ContractRepairKindEnum.VerdictNonCanonical, 200),
                     Outcome("opus", "Judge", StageDispositionEnum.Completed, RuntimeFailureKindEnum.Clean, null, 50),
                     Outcome(null, null, StageDispositionEnum.Failed, RuntimeFailureKindEnum.Crash, null, null)
@@ -40,20 +40,20 @@ namespace Test.Shared.Suites.Services
                 outcomes[4].FailureKind = MissionFailureKindEnum.Crash;
                 ReliabilitySummary summary = ReliabilitySummaryBuilder.Build(outcomes, new ReliabilitySummaryQuery(), DateTime.UtcNow.AddDays(-1), DateTime.UtcNow, false);
 
-                AssertEqual(3, summary.TotalRecords, "model and persona group case-insensitively");
+                AssertEqual(3, summary.TotalRecords, "model and employee group case-insensitively");
                 ReliabilitySummaryRow qwen = summary.Rows[0];
                 AssertEqual("qwen", qwen.Model, "most attempts first, first spelling kept");
                 AssertEqual(3, qwen.Attempts);
                 AssertEqual(2, qwen.Repairs, "output repair rerun and contract repair");
-                AssertEqual(1, qwen.Escalations);
+                AssertEqual(1, qwen.TierUps);
                 AssertEqual(1, qwen.Unclassified);
-                AssertEqual(0.5, qwen.CompletionRate, "one completed of completed, failed and escalated");
+                AssertEqual(0.5, qwen.CompletionRate, "one completed of completed, failed and tiered up");
                 AssertEqual(0.3333, qwen.UnclassifiedRate);
                 AssertEqual((long?)200, qwen.MedianDurationMs, "median");
                 AssertEqual(1, qwen.RuntimeFailureKinds["Unclassified"], "Clean excluded");
                 AssertFalse(qwen.RuntimeFailureKinds.ContainsKey("Clean"), "Clean excluded");
                 ReliabilitySummaryRow unknown = summary.Rows.Single(r => r.Model == ReliabilitySummaryBuilder.UnknownModel);
-                AssertEqual(ReliabilitySummaryBuilder.NoPersona, unknown.Persona);
+                AssertEqual(ReliabilitySummaryBuilder.NoEmployee, unknown.EmployeeName);
                 AssertEqual(1, unknown.FailureKinds["Crash"]);
                 AssertEqual(5, summary.Totals.Attempts, "totals");
                 AssertEqual(ReliabilitySummaryBuilder.All, summary.Totals.Model);
@@ -63,13 +63,13 @@ namespace Test.Shared.Suites.Services
             {
                 List<StageOutcome> outcomes = new List<StageOutcome>();
                 for (int i = 0; i < 7; i++) outcomes.Add(Outcome("m" + i, "Worker", i % 2 == 0 ? StageDispositionEnum.Completed : StageDispositionEnum.Failed, null, null, null));
-                ReliabilitySummaryQuery query = new ReliabilitySummaryQuery { Sort = ReliabilitySortEnum.Model, Descending = false, PageSize = 3 };
+                ReliabilitySummaryQuery query = new ReliabilitySummaryQuery { Sort = ReliabilitySortEnum.Model, Descending = false, MaxResults = 3 };
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    query.PageNumber = page;
+                    query.Skip = (page - 1) * 3;
                     ReliabilitySummary summary = ReliabilitySummaryBuilder.Build(outcomes, query, DateTime.UtcNow, DateTime.UtcNow, false);
-                    AssertEqual(3, summary.TotalPages);
+                    AssertEqual(3, PageCount.Of(summary));
                     seen.AddRange(summary.Rows.Select(r => r.Model));
                 }
 
@@ -78,10 +78,10 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0.0, byRate.Rows[0].CompletionRate, "ascending rate");
                 AssertEqual("m1", byRate.Rows[0].Model, "ties broken by model");
                 ReliabilitySummary empty = ReliabilitySummaryBuilder.Build(new List<StageOutcome>(), new ReliabilitySummaryQuery(), DateTime.UtcNow, DateTime.UtcNow, false);
-                AssertEqual(0, empty.TotalPages, "no rows, no pages");
+                AssertEqual(0, PageCount.Of(empty), "no rows, no pages");
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "attempt_tracker_reports_increases", "The attempt tracker reports escalations, repairs and new attempts once each, and forgets finished missions", () =>
+            cases.Add(TuiCase.Sync(Suite, "attempt_tracker_reports_increases", "The attempt tracker reports tier-ups, repairs and new attempts once each, and forgets finished missions", () =>
             {
                 MissionAttemptChangeTracker tracker = new MissionAttemptChangeTracker();
                 Mission mission = new Mission { Status = MissionStatusEnum.InProgress };
@@ -90,9 +90,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionAttemptChangeTracker.AttemptChangedEvent, tracker.Observe(mission).Single(), "redispatch");
                 AssertEqual(0, tracker.Observe(mission).Count, "no change, no event");
                 mission.OutputRepairAttempts = 1;
-                mission.EscalationCount = 1;
+                mission.TierUpCount = 1;
                 List<string> both = tracker.Observe(mission);
-                AssertEqual(MissionAttemptChangeTracker.EscalatedEvent + "," + MissionAttemptChangeTracker.RepairedEvent, String.Join(",", both), "escalated then repaired");
+                AssertEqual(MissionAttemptChangeTracker.TieredUpEvent + "," + MissionAttemptChangeTracker.RepairedEvent, String.Join(",", both), "tiered up then repaired");
                 mission.Status = MissionStatusEnum.Complete;
                 mission.StallRecoveryAttempts = 1;
                 AssertEqual(MissionAttemptChangeTracker.AttemptChangedEvent, tracker.Observe(mission).Single(), "the terminal change still reports");
@@ -101,7 +101,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, tracker.Observe(mission).Count, "forgotten after the terminal status");
                 MissionAttemptChange payload = MissionAttemptChange.From(mission);
                 AssertEqual(mission.Id, payload.MissionId);
-                AssertEqual(1, payload.EscalationCount);
+                AssertEqual(1, payload.TierUpCount);
             }));
 
             cases.Add(TuiCase.Sync(Suite, "gate_report_store", "The gate report store assigns ids, lists newest first, reads latest, and refuses traversal and empty reports", () =>
@@ -114,7 +114,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(String.CompareOrdinal(second.Id, first.Id) > 0, "ids sort by time");
                 AssertEqual(second.Id, store.Read("latest")!.Id, "latest");
                 AssertEqual(GateMeasureStatusEnum.Pass, store.Read(first.Id)!.Measures.Single().Status, "round trip");
-                EnumerationResult<GateReport> page = store.List(1, 1);
+                EnumerationResult<GateReport> page = store.List(new PagedQuery { MaxResults = 1 });
                 AssertEqual(2L, page.TotalRecords);
                 AssertEqual(second.Id, page.Objects.Single().Id, "newest first");
                 AssertNull(store.Read("../settings"), "traversal refused");
@@ -125,9 +125,9 @@ namespace Test.Shared.Suites.Services
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Reliability surfaces: summary, attempt events, gate reports", cases: cases);
         }
 
-        private static StageOutcome Outcome(string? model, string? persona, StageDispositionEnum disposition, RuntimeFailureKindEnum? runtime, ContractRepairKindEnum? repair, long? durationMs)
+        private static StageOutcome Outcome(string? model, string? employee, StageDispositionEnum disposition, RuntimeFailureKindEnum? runtime, ContractRepairKindEnum? repair, long? durationMs)
         {
-            return new StageOutcome { MissionId = "msn_x", Model = model, Persona = persona, Disposition = disposition, RuntimeFailureKind = runtime, ContractRepairKind = repair, DurationMs = durationMs };
+            return new StageOutcome { MissionId = "msn_x", Model = model, EmployeeName = employee, Disposition = disposition, RuntimeFailureKind = runtime, ContractRepairKind = repair, DurationMs = durationMs };
         }
     }
 }

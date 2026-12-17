@@ -92,6 +92,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate signals")
                 .WithDescription("Paginated enumeration of signals with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Signal>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Post<Signal>("/api/v1/signals", async (ApiRequest req) =>

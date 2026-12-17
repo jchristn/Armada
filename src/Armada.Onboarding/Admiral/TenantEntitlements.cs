@@ -3,7 +3,7 @@ namespace Armada.Onboarding.Admiral
     using System;
 
     /// <summary>
-    /// TenantEntitlements (1.8.0). Null limits are unlimited.
+    /// TenantEntitlements (2.0.0). Null limits are unlimited.
     /// </summary>
     public class TenantEntitlements
     {

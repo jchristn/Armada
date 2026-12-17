@@ -131,12 +131,10 @@ namespace Armada.Core.Services
 
         private static PagedSection<Voyage> Section(DatabaseDriver database, AuthContext auth, EnumerationQuery query, string status)
         {
-            return new PagedSection<Voyage>(status, (pageNumber, pageSize, token) =>
+            return new PagedSection<Voyage>(status, (window, token) =>
             {
                 EnumerationQuery sectionQuery = new EnumerationQuery
                 {
-                    PageNumber = pageNumber,
-                    PageSize = pageSize,
                     Order = query.Order,
                     Status = status,
                     CreatedAfter = query.CreatedAfter,
@@ -144,6 +142,7 @@ namespace Armada.Core.Services
                     TenantId = query.TenantId,
                     UserId = query.UserId
                 };
+                sectionQuery.CopyPagingFrom(window);
                 return EnumerationScope.EnumerateScopedAsync(auth, sectionQuery,
                     q => database.Voyages.EnumerateAsync(q, token),
                     (t, q) => database.Voyages.EnumerateAsync(t, q, token),

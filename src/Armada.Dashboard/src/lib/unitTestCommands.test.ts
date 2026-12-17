@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { WorkflowProfile } from '../types/models';
+import type { WorkflowProfile } from '@armada/client/types/models';
 import { ALL_CHECK_TYPES, RUNBOOK_CHECK_TYPES, getAvailableCheckTypes } from './deliveryForms';
 import { buildWorkflowProfileDuplicatePayload } from './duplicates';
 import { countProfileCapabilities } from './configuration';

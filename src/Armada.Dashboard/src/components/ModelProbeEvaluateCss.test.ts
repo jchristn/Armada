@@ -16,7 +16,7 @@ const classes = [
   'model-probe-evaluate-tokens',
   'evaluation-probes-table',
   'model-evaluation-report',
-  'model-evaluation-personas',
+  'model-evaluation-employees',
   'model-evaluate-depth',
   'text-warning',
 ];
@@ -39,6 +39,6 @@ describe('ModelProbeEvaluate / ModelEvaluateDialog CSS contract', () => {
   });
 
   it('keeps no inline margin styles on the evaluate panel lists', () => {
-    expect(sources).not.toMatch(/className="model-(probe-results|evaluation-personas|evaluation-report|evaluate-depth)"[^>]*style=/);
+    expect(sources).not.toMatch(/className="model-(probe-results|evaluation-employees|evaluation-report|evaluate-depth)"[^>]*style=/);
   });
 });

@@ -12,7 +12,7 @@ namespace Armada.Core.Services
 
     internal sealed class CaptainEligibilityContext
     {
-        public string RoutingPersona { get; set; } = "";
+        public string RoutingEmployeeName { get; set; } = "";
         public HashSet<string> ExcludedAuthors { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>
@@ -21,20 +21,20 @@ namespace Armada.Core.Services
         public Dictionary<string, string> StageExclusions { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
         public bool UsageFallbackAuthorized { get; set; }
         public bool UsageFallbackRequired { get; set; }
-        public bool EscalatedToRequestedCaptain { get; set; } = false;
+        public bool TieredUpToRequestedCaptain { get; set; } = false;
         public bool StrictCaptainOverride { get; set; } = false;
         public bool InactiveRequestedCaptain { get; set; } = false;
         public string? DefaultCaptainId { get; set; } = null;
-        public Persona? Persona { get; set; } = null;
+        public Employee? Employee { get; set; } = null;
         public WorkerEnvelopeGate? EnvelopeGate { get; set; } = null;
         public Dictionary<string, string> ContextExclusions { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
         public JudgeStrengthPolicyEnum JudgePolicy { get; set; } = JudgeStrengthPolicyEnum.Off;
         public CaptainTierEnum? JudgeRequiredTier { get; set; } = null;
         public HashSet<string> SameFamilyAsAuthors { get; } = new HashSet<string>(StringComparer.Ordinal);
-        public Dictionary<string, PersonaOutcomeScore> OutcomeScores { get; } = new Dictionary<string, PersonaOutcomeScore>(StringComparer.Ordinal);
+        public Dictionary<string, EmployeeOutcomeScore> OutcomeScores { get; } = new Dictionary<string, EmployeeOutcomeScore>(StringComparer.Ordinal);
 
         /// <summary>
-        /// Observed stage duration p50 in milliseconds for the routing persona, by captain, for captains with enough
+        /// Observed stage duration p50 in milliseconds for the routing employee, by captain, for captains with enough
         /// completed stages of it (R17-5.17). Empty when none have.
         /// </summary>
         public Dictionary<string, long> StageSpeeds { get; set; } = new Dictionary<string, long>(StringComparer.Ordinal);

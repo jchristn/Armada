@@ -5,10 +5,10 @@ import {
   listMergeQueue, enqueueMerge, deleteMergeEntry, processMergeEntry,
   processAllMergeQueue, cancelMergeEntry, listVessels,
   getMissionDiff, getMissionLog,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
-import type { MergeEntry, Vessel } from '../types/models';
+import type { MergeEntry, Vessel } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
@@ -89,9 +89,9 @@ export default function MergeQueue() {
     const request = beginListRequest();
     try {
       setLoading(true);
-      const result = await listMergeQueue({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined });
+      const result = await listMergeQueue({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
       if (!request.isCurrent()) return;
-      const decision = reconcileServerPage(pageNumber, result.totalPages);
+      const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
         setPageNumber(decision.pageNumber);
         return;

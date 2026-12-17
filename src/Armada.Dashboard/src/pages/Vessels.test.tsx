@@ -2,11 +2,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Vessels from './Vessels';
-import { getVesselBranches, getVesselGitStatus, listFleets, listPipelines, listVessels } from '../api/client';
+import { getVesselBranches, getVesselGitStatus, listFleets, listPipelines, listVessels } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Vessel } from '../types/models';
+import type { Vessel } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listVessels: vi.fn(),
   listFleets: vi.fn(),
   listPipelines: vi.fn(),
@@ -27,7 +27,7 @@ vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pu
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isTenantAdmin: true, isAdmin: true, user: { id: 'usr_1' } }) }));
 vi.mock('../components/vessels/BranchesModal', () => ({ default: () => null }));
 vi.mock('../components/vessels/VesselCleanupModal', () => ({
-  default: (p: { vesselId: string; vesselName: string; open: boolean }) => (p.open ? <div role="dialog">cleanup {p.vesselId} {p.vesselName}</div> : null),
+  default: (p: { vesselId: string; vesselName: string; open: boolean }) => (p.open ? <div role="dialog" aria-label="Cleanup">cleanup {p.vesselId} {p.vesselName}</div> : null),
 }));
 vi.mock('../components/vessels/BuildContextModal', () => ({ default: () => null }));
 vi.mock('../components/vessels/import/ImportWizard', () => ({ default: () => null }));
@@ -36,7 +36,7 @@ vi.mock('../components/vessels/VesselFormModal', () => ({ default: () => null })
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const vessel = {

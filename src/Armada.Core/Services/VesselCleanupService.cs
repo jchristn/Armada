@@ -123,6 +123,7 @@ namespace Armada.Core.Services
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(vessel.Id);
             VesselCleanupDispositionEnum? disposition = null;
             if (!String.IsNullOrWhiteSpace(query.Status))
             {
@@ -611,8 +612,7 @@ namespace Armada.Core.Services
         {
             List<Dock> docks = new List<Dock>();
             query.Order = EnumerationOrderEnum.CreatedAscending;
-            query.PageSize = CollectionLimits.MaxPageSize;
-            query.PageNumber = 1;
+            query.MaxResults = CollectionLimits.MaxPageSize;
             while (true)
             {
                 token.ThrowIfCancellationRequested();
@@ -622,8 +622,7 @@ namespace Armada.Core.Services
                     if (keep == null || keep(dock)) docks.Add(dock);
                 }
 
-                if (page.Objects.Count < query.PageSize || query.PageNumber >= page.TotalPages) break;
-                query.PageNumber++;
+                if (!query.MoveNext(page)) break;
             }
 
             return docks;

@@ -10,7 +10,7 @@ namespace Armada.Tui.Screens.Kit
 
     /// <summary>
     /// Readable text for captain targets, selection strategies, their sources and the 1.6.0 login blocker reasons, shared
-    /// by the target selector, the persona and pipeline editors and the mission's Captain Selection tab. Thread-safe.
+    /// by the target selector, the employee and pipeline editors and the mission's Captain Selection tab. Thread-safe.
     /// </summary>
     public static class CaptainTargetText
     {
@@ -100,7 +100,7 @@ namespace Armada.Tui.Screens.Kit
                 case CaptainTargetSourceEnum.Mission: return "Mission";
                 case CaptainTargetSourceEnum.Voyage: return "Voyage assignment";
                 case CaptainTargetSourceEnum.Stage: return "Pipeline stage";
-                case CaptainTargetSourceEnum.Persona: return "Persona";
+                case CaptainTargetSourceEnum.Employee: return "Employee";
                 case CaptainTargetSourceEnum.Server: return "Server setting";
                 default: return "Unknown";
             }

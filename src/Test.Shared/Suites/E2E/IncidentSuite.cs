@@ -191,7 +191,7 @@ namespace Test.Shared.Suites.E2E
                     HttpResponseMessage listResponse = await authClient.GetAsync(
                         "/api/v1/incidents?deploymentId=" + Uri.EscapeDataString(deploymentId)
                         + "&search=" + Uri.EscapeDataString("fixed")
-                        + "&pageSize=100").ConfigureAwait(false);
+                        + "&maxResults=100").ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
                     EnumerationResult<Incident> incidents = await JsonHelper.DeserializeAsync<EnumerationResult<Incident>>(listResponse).ConfigureAwait(false);
                     AssertTrue(incidents.Objects.Exists(current => current.Id == incidentId), "Expected incident in deployment-scoped search results.");

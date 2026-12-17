@@ -14,7 +14,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Real battery dispatch: one voyage on the fixture vessel under the built-in ModelEvaluation pipeline with the
-    /// task's persona, pinned to the captain for every stage (strict) and landing mode None, so the work stays in its
+    /// task's employee, pinned to the captain for every stage (strict) and landing mode None, so the work stays in its
     /// dock for grading. It then polls the mission until it finishes (WorkProduced, Review, Complete, Failed,
     /// LandingFailed, Cancelled or Blocked) or the timeout passes, which cancels it.
     /// </summary>
@@ -163,11 +163,11 @@ namespace Armada.Core.Services
             if (replacement != null) return await replacement.RunAsync(request, token).ConfigureAwait(false);
             BatteryDispatchResult result = new BatteryDispatchResult();
 
-            // A pipeline run staffs each persona from its overrides and lets the pipeline create the stages; the default
+            // A pipeline run staffs each employee from its overrides and lets the pipeline create the stages; the default
             // run sends one mission to one captain under the ModelEvaluation pipeline.
             bool pipelineRun = !String.IsNullOrWhiteSpace(request.Pipeline) && request.CaptainOverrides != null && request.CaptainOverrides.Count > 0;
             List<CaptainAssignmentOverride> overrides = pipelineRun
-                ? request.CaptainOverrides!.Select(o => new CaptainAssignmentOverride(o.Persona, o.CaptainId, o.FallbackTier) { StrictCaptain = true, PromptVariant = o.PromptVariant ?? request.PromptVariant }).ToList()
+                ? request.CaptainOverrides!.Select(o => new CaptainAssignmentOverride(o.EmployeeName, o.CaptainId, o.FallbackTier) { StrictCaptain = true, PromptVariant = o.PromptVariant ?? request.PromptVariant }).ToList()
                 : new List<CaptainAssignmentOverride>
                 {
                     new CaptainAssignmentOverride("*", request.Captain.Id, null) { StrictCaptain = true, PromptVariant = request.PromptVariant }
@@ -177,7 +177,7 @@ namespace Armada.Core.Services
                 : new MissionDescription(request.Title, request.Description)
                 {
                     RequestedCaptainId = request.Captain.Id,
-                    Persona = request.Persona
+                    Employee = request.EmployeeName
                 };
 
             Voyage voyage;

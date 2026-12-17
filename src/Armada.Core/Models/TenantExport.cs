@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// A tenant data export (1.8.0): a zip of the tenant's data, kept 7 days after it completes.
+    /// A tenant data export (2.0.0): a zip of the tenant's data, kept 7 days after it completes.
     /// </summary>
     public class TenantExport
     {

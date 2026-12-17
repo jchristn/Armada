@@ -136,13 +136,13 @@ namespace Test.Shared.Suites.Services
                 Mission rework = plan.Stage(judge, "Worker", MissionStatusEnum.Pending, null, 12);
                 rework.Title = "Renamed by an operator";
                 rework.ReworkRound = 1;
-                rework.ReworkEscalated = true;
+                rework.ReworkTieredUp = true;
                 AssertTrue(IntegrationBarrier.IsRework(rework));
-                AssertTrue(IntegrationBarrier.IsEscalatedRework(rework));
+                AssertTrue(IntegrationBarrier.IsTieredUpRework(rework));
                 AssertTrue(IntegrationBarrier.Applies(rework, plan.Missions), "the renamed rework still inherits the barrier");
-                Mission legacy = new Mission(IntegrationBarrier.ReworkTitlePrefix + "2" + IntegrationBarrier.EscalatedMarker + ": X", "d");
+                Mission legacy = new Mission(IntegrationBarrier.ReworkTitlePrefix + "2" + IntegrationBarrier.TieredUpMarker + ": X", "d");
                 AssertTrue(IntegrationBarrier.IsRework(legacy), "a rework stored before the round was persisted is read from its title");
-                AssertTrue(IntegrationBarrier.IsEscalatedRework(legacy));
+                AssertTrue(IntegrationBarrier.IsTieredUpRework(legacy));
                 AssertFalse(IntegrationBarrier.IsRework(new Mission("Plain [Worker]", "d")));
                 return Task.CompletedTask;
             }));
@@ -198,23 +198,23 @@ namespace Test.Shared.Suites.Services
 
             public Plan()
             {
-                Mission manager = Add(new Mission("Brief", "Brief") { Persona = "Product Manager", Status = MissionStatusEnum.WorkProduced, CommitHash = "base000" }, 0);
-                Architect = Add(new Mission("Plan", "Plan") { Persona = "Architect", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = manager.Id, CommitHash = "base000" }, 0);
+                Mission manager = Add(new Mission("Brief", "Brief") { EmployeeName = "Product Manager", Status = MissionStatusEnum.WorkProduced, CommitHash = "base000" }, 0);
+                Architect = Add(new Mission("Plan", "Plan") { EmployeeName = "Architect", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = manager.Id, CommitHash = "base000" }, 0);
             }
 
             public Mission Slice(string name, MissionStatusEnum status, string? commit, int minute)
             {
                 return Add(new Mission(name + " [Worker]", "Implement " + name)
                 {
-                    Persona = "Worker", Status = status, CommitHash = commit, DependsOnMissionId = Architect.Id, BranchName = "armada/" + name
+                    EmployeeName = "Worker", Status = status, CommitHash = commit, DependsOnMissionId = Architect.Id, BranchName = "armada/" + name
                 }, minute);
             }
 
-            public Mission Stage(Mission after, string persona, MissionStatusEnum status, string? commit, int minute)
+            public Mission Stage(Mission after, string employee, MissionStatusEnum status, string? commit, int minute)
             {
-                return Add(new Mission(after.Title + " [" + persona + "]", "Stage")
+                return Add(new Mission(after.Title + " [" + employee + "]", "Stage")
                 {
-                    Persona = persona, Status = status, CommitHash = commit, DependsOnMissionId = after.Id, BranchName = after.BranchName
+                    EmployeeName = employee, Status = status, CommitHash = commit, DependsOnMissionId = after.Id, BranchName = after.BranchName
                 }, minute);
             }
 
@@ -222,7 +222,7 @@ namespace Test.Shared.Suites.Services
             {
                 return Add(new Mission("Integrate [Worker]", "Integrate")
                 {
-                    Persona = "Worker", Status = MissionStatusEnum.Pending, DependsOnMissionId = Architect.Id, WaitForVoyageWorkers = true
+                    EmployeeName = "Worker", Status = MissionStatusEnum.Pending, DependsOnMissionId = Architect.Id, WaitForVoyageWorkers = true
                 }, 10);
             }
 

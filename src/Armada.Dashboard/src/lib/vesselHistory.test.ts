@@ -13,7 +13,7 @@ import {
   selectableYears,
   toLocalIsoDate,
 } from './vesselHistory';
-import type { VesselCommit, VesselCommitActivityDay } from '../types/models';
+import type { VesselCommit, VesselCommitActivityDay } from '@armada/client/types/models';
 
 function days(from: string, count: number): VesselCommitActivityDay[] {
   return Array.from({ length: count }, (_, i) => ({ date: addDays(from, i), count: i }));

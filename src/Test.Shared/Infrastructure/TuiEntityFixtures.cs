@@ -7,7 +7,7 @@ namespace Test.Shared.Infrastructure
 
     /// <summary>
     /// Stub-server helpers for the delivery and configuration screen suites: a signed-in stub whose reference lists
-    /// (vessels, environments, releases, profiles, personas, ...) answer with empty pages, enumeration JSON builders,
+    /// (vessels, environments, releases, profiles, employees, ...) answer with empty pages, enumeration JSON builders,
     /// and accessors for the screen under test.
     /// </summary>
     public static class TuiEntityFixtures
@@ -20,7 +20,7 @@ namespace Test.Shared.Infrastructure
         public static readonly string[] EmptyLists = new[]
         {
             "/api/v1/vessels", "/api/v1/environments", "/api/v1/releases", "/api/v1/workflow-profiles", "/api/v1/deployments",
-            "/api/v1/personas", "/api/v1/prompt-templates", "/api/v1/captains", "/api/v1/fleets", "/api/v1/pipelines",
+            "/api/v1/employees", "/api/v1/prompt-templates", "/api/v1/captains", "/api/v1/fleets", "/api/v1/pipelines",
             "/api/v1/runbook-executions", "/api/v1/check-runs", "/api/v1/incidents", "/api/v1/runbooks", "/api/v1/project-profiles",
             "/api/v1/skills", "/api/v1/playbooks", "/api/v1/memories", "/api/v1/voyages", "/api/v1/missions", "/api/v1/objectives"
         };
@@ -73,8 +73,7 @@ namespace Test.Shared.Infrastructure
         public static string PageWithTotal(int total, params string[] objects)
         {
             int pageSize = Math.Max(1, objects.Length);
-            int pages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-            return "{\"Success\":true,\"PageNumber\":1,\"PageSize\":" + pageSize + ",\"TotalPages\":" + pages + ",\"TotalRecords\":" + total + ",\"Objects\":[" + String.Join(",", objects) + "]}";
+            return "{\"Success\":true,\"MaxResults\":" + pageSize + ",\"TotalRecords\":" + total + ",\"Objects\":[" + String.Join(",", objects) + "]}";
         }
 
         /// <summary>

@@ -122,7 +122,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("classify_no_rules_is_unknown", "A shortfall with no rules at all is Unknown", TestTags.Negative, () =>
             {
-                StageOutcome outcome = Outcome(StageDispositionEnum.Escalated);
+                StageOutcome outcome = Outcome(StageDispositionEnum.TieredUp);
                 AssertEqual(FailureCauseEnum.Unknown, FailureCauseClassifier.Classify(outcome, new List<FailureCauseRule>()).Cause);
             }));
 
@@ -138,7 +138,7 @@ namespace Test.Shared.Suites.Services
                 foreach (string verdict in new[] { nameof(JudgeVerdictEnum.Fail), nameof(JudgeVerdictEnum.NeedsRevision) })
                 {
                     StageOutcome outcome = Outcome(StageDispositionEnum.Failed);
-                    outcome.Persona = PersonaCatalog.Judge;
+                    outcome.EmployeeName = LegacyPersonaDuties.Judge;
                     outcome.FailureKind = MissionFailureKindEnum.JudgeRejected;
                     outcome.JudgeVerdict = verdict;
                     AssertFalse(FailureCauseClassifier.IsShortfall(outcome), verdict);
@@ -148,7 +148,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("classify_judge_rejected_without_verdict_is_shortfall", "JudgeRejected with no parsed verdict is still a shortfall", TestTags.Negative, () =>
             {
                 StageOutcome outcome = Outcome(StageDispositionEnum.Failed);
-                outcome.Persona = PersonaCatalog.Judge;
+                outcome.EmployeeName = LegacyPersonaDuties.Judge;
                 outcome.FailureKind = MissionFailureKindEnum.JudgeRejected;
                 outcome.JudgeVerdict = nameof(JudgeVerdictEnum.None);
                 AssertTrue(FailureCauseClassifier.IsShortfall(outcome), "no verdict");
@@ -159,11 +159,11 @@ namespace Test.Shared.Suites.Services
                 StageOutcome outcome = Outcome(StageDispositionEnum.Failed);
                 outcome.FailureKind = MissionFailureKindEnum.Compile;
                 outcome.Runtime = AgentRuntimeEnum.Codex;
-                outcome.Persona = "Worker";
+                outcome.EmployeeName = "Worker";
                 FailureCauseRuleMatch match = new FailureCauseRuleMatch();
                 match.FailureKinds.Add(MissionFailureKindEnum.Compile);
-                match.Personas.Add(" worker ");
-                AssertTrue(FailureCauseClassifier.Matches(match, outcome), "kind and persona (trimmed, any case)");
+                match.Employees.Add(" worker ");
+                AssertTrue(FailureCauseClassifier.Matches(match, outcome), "kind and employee (trimmed, any case)");
                 match.Runtimes.Add(AgentRuntimeEnum.ClaudeCode);
                 AssertFalse(FailureCauseClassifier.Matches(match, outcome), "runtime differs");
                 outcome.Runtime = null;
@@ -267,18 +267,18 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(StageDispositionEnum.Interrupted, Decide(MissionStatusEnum.Assigned, exitCode: -1, redispatches: 1));
             }));
 
-            cases.Add(Case("disposition_failed_wins_over_repair_and_escalation", "A failed mission is Failed even when other counters moved", TestTags.Negative, () =>
+            cases.Add(Case("disposition_failed_wins_over_repair_and_tier_up", "A failed mission is Failed even when other counters moved", TestTags.Negative, () =>
             {
                 AssertEqual(StageDispositionEnum.Failed, Decide(MissionStatusEnum.Failed, outputRepairs: 1, nextCaptain: "cpt_other"));
             }));
 
-            cases.Add(Case("disposition_escalated_records_next_captain", "A mission now held by another captain is Escalated with that captain", TestTags.Positive, () =>
+            cases.Add(Case("disposition_tiered up_records_next_captain", "A mission now held by another captain is Tiered up with that captain", TestTags.Positive, () =>
             {
                 StageAttemptCapture capture = Capture(exitCode: 1);
                 Mission after = new Mission("m", "d") { Status = MissionStatusEnum.Assigned, CaptainId = "cpt_strong" };
                 StageOutcome outcome = new StageOutcome();
                 StageOutcomeService.DecideDisposition(capture, after, outcome);
-                AssertEqual(StageDispositionEnum.Escalated, outcome.Disposition);
+                AssertEqual(StageDispositionEnum.TieredUp, outcome.Disposition);
                 AssertEqual("cpt_strong", outcome.NextCaptainId);
             }));
 
@@ -333,13 +333,13 @@ namespace Test.Shared.Suites.Services
                 DatabaseDriver db = testDb.Driver;
                 FailureCauseRule rule = CustomRule("tenant rule", 7, FailureCauseEnum.ToolUse, m =>
                 {
-                    m.Personas.Add("Worker");
+                    m.Employees.Add("Worker");
                     m.Runtimes.Add(AgentRuntimeEnum.Codex);
                     m.FailureKinds.Add(MissionFailureKindEnum.Compile);
                     m.RuntimeFailureKinds.Add(RuntimeFailureKindEnum.UsageLimit);
                     m.StageCheckStatuses.Add(StageCheckStatusEnum.Failed);
                     m.StageCheckReasons.Add(StageCheckReasonEnum.HarborDisconnected);
-                    m.Dispositions.Add(StageDispositionEnum.Escalated);
+                    m.Dispositions.Add(StageDispositionEnum.TieredUp);
                     m.TextPattern = "tool";
                 });
                 rule.TenantId = "ten_a";
@@ -360,13 +360,13 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(7, read.Priority);
                 AssertEqual(FailureCauseEnum.ToolUse, read.Cause);
                 AssertEqual("usr_a", read.CreatedByUserId);
-                AssertEqual("Worker", read.Match.Personas.Single());
+                AssertEqual("Worker", read.Match.Employees.Single());
                 AssertEqual(AgentRuntimeEnum.Codex, read.Match.Runtimes.Single());
                 AssertEqual(MissionFailureKindEnum.Compile, read.Match.FailureKinds.Single());
                 AssertEqual(RuntimeFailureKindEnum.UsageLimit, read.Match.RuntimeFailureKinds.Single());
                 AssertEqual(StageCheckStatusEnum.Failed, read.Match.StageCheckStatuses.Single());
                 AssertEqual(StageCheckReasonEnum.HarborDisconnected, read.Match.StageCheckReasons.Single());
-                AssertEqual(StageDispositionEnum.Escalated, read.Match.Dispositions.Single());
+                AssertEqual(StageDispositionEnum.TieredUp, read.Match.Dispositions.Single());
                 AssertEqual("tool", read.Match.TextPattern);
 
                 List<string> forA = (await db.FailureCauseRules.EnumerateAsync("ten_a").ConfigureAwait(false)).Select(r => r.Name).ToList();
@@ -445,7 +445,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(FailureCauseSourceEnum.Rule, first.CauseSource);
                 AssertNotNull(first.CauseRuleId, "rule id");
                 AssertEqual(180000L, first.DurationMs, "duration");
-                AssertEqual("Worker", first.Persona, "default persona");
+                AssertEqual("Worker", first.EmployeeName, "default employee");
                 AssertNotNull(first.PromptVersion, "prompt version");
                 AssertNotNull(first.ArmadaVersion, "armada version");
 
@@ -620,7 +620,7 @@ namespace Test.Shared.Suites.Services
                 for (int i = 0; i < 3; i++)
                 {
                     StageOutcome o = StoredOutcome("msn_re", null);
-                    o.Disposition = StageDispositionEnum.Escalated;
+                    o.Disposition = StageDispositionEnum.TieredUp;
                     o.FailureReason = "lost track of the task after compaction";
                     o.SuspectedCause = FailureCauseEnum.Unknown;
                     await db.StageOutcomes.CreateAsync(o).ConfigureAwait(false);
@@ -640,19 +640,19 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<ArgumentNullException>(() => service.ReclassifyAsync(null!), "null filter").ConfigureAwait(false);
             }));
 
-            cases.Add(Case("disposition_escalated_from_capture_while_pending", "An exit the handler escalated is Escalated with the new captain and the escalated commit, though the mission is Pending", TestTags.Positive, () =>
+            cases.Add(Case("disposition_tiered_up_from_capture_while_pending", "An exit the handler tiered up is Tiered up with the new captain and the tiered up commit, though the mission is Pending", TestTags.Positive, () =>
             {
                 StageAttemptCapture capture = Capture(exitCode: 1);
                 Mission after = new Mission("m", "d") { Status = MissionStatusEnum.Pending, CaptainId = null, RequestedCaptainId = "cpt_strong" };
                 StageOutcome outcome = new StageOutcome();
                 StageOutcomeService.DecideDisposition(capture, after, outcome);
-                AssertEqual(StageDispositionEnum.Relaunched, outcome.Disposition, "without the capture's escalation a Pending mission reads as relaunched");
-                AssertNull(outcome.CommitHash, "no commit when not escalated or completed");
+                AssertEqual(StageDispositionEnum.Relaunched, outcome.Disposition, "without the capture's tier-up a Pending mission reads as relaunched");
+                AssertNull(outcome.CommitHash, "no commit when not tiered up or completed");
 
-                capture.EscalatedToCaptainId = "cpt_strong";
-                capture.EscalatedCommit = "abc123";
+                capture.TieredUpToCaptainId = "cpt_strong";
+                capture.TieredUpCommit = "abc123";
                 StageOutcomeService.DecideDisposition(capture, after, outcome);
-                AssertEqual(StageDispositionEnum.Escalated, outcome.Disposition);
+                AssertEqual(StageDispositionEnum.TieredUp, outcome.Disposition);
                 AssertEqual("cpt_strong", outcome.NextCaptainId);
                 AssertEqual("abc123", outcome.CommitHash);
 
@@ -956,7 +956,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, fixture.Requests.Count, "cached: no new request");
             }));
 
-            cases.Add(CaseAsync("escalation_record_links_finisher_and_kept_or_replaced", "When an escalated mission completes, the escalated attempt names the finishing attempt and captain and whether its work was kept", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("tier_up_record_links_finisher_and_kept_or_replaced", "When a tiered-up mission completes, the tiered-up attempt names the finishing attempt and captain and whether its work was kept", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
@@ -966,7 +966,7 @@ namespace Test.Shared.Suites.Services
                 {
                     Git(repo, "init", "-q", "-b", "main");
                     string root = Commit(repo, "root.txt", "root");
-                    string escalatedWork = Commit(repo, "work.txt", "weak captain");
+                    string tieredUpWork = Commit(repo, "work.txt", "weak captain");
                     string keptFinal = Commit(repo, "work.txt", "strong captain fixed it");
                     Git(repo, "checkout", "-q", "-b", "rewrite", root);
                     string replacedFinal = Commit(repo, "other.txt", "strong captain started over");
@@ -975,24 +975,24 @@ namespace Test.Shared.Suites.Services
                     DockHostResolver hosts = new DockHostResolver(new GitService(logging), logging, null);
                     StageOutcomeService service = new StageOutcomeService(db, logging, null, () => hosts);
 
-                    Vessel vessel = new Vessel("Escalation Vessel", "https://github.com/test/escalation") { LocalPath = repo };
+                    Vessel vessel = new Vessel("Tier-up Vessel", "https://github.com/test/tier-up") { LocalPath = repo };
                     await db.Vessels.CreateAsync(vessel).ConfigureAwait(false);
 
-                    StageOutcome kept = await EscalateThenFinishAsync(db, service, vessel, escalatedWork, keptFinal).ConfigureAwait(false);
-                    AssertEqual<bool?>(true, kept.PriorWorkKept, "final commit descends from the escalated work: kept");
+                    StageOutcome kept = await TierUpThenFinishAsync(db, service, vessel, tieredUpWork, keptFinal).ConfigureAwait(false);
+                    AssertEqual<bool?>(true, kept.PriorWorkKept, "final commit descends from the tiered up work: kept");
 
-                    StageOutcome replaced = await EscalateThenFinishAsync(db, service, vessel, escalatedWork, replacedFinal).ConfigureAwait(false);
-                    AssertEqual<bool?>(false, replaced.PriorWorkKept, "final commit does not contain the escalated work: replaced");
+                    StageOutcome replaced = await TierUpThenFinishAsync(db, service, vessel, tieredUpWork, replacedFinal).ConfigureAwait(false);
+                    AssertEqual<bool?>(false, replaced.PriorWorkKept, "final commit does not contain the tiered up work: replaced");
 
-                    StageOutcome unknown = await EscalateThenFinishAsync(db, service, vessel, null, keptFinal).ConfigureAwait(false);
-                    AssertNull(unknown.PriorWorkKept, "no escalated commit: unknown");
+                    StageOutcome unknown = await TierUpThenFinishAsync(db, service, vessel, null, keptFinal).ConfigureAwait(false);
+                    AssertNull(unknown.PriorWorkKept, "no tiered up commit: unknown");
                     AssertEqual("cpt_strong", unknown.FinishedByCaptainId, "still linked");
 
-                    StageOutcome noGit = await EscalateThenFinishAsync(db, new StageOutcomeService(db, logging), vessel, escalatedWork, keptFinal).ConfigureAwait(false);
+                    StageOutcome noGit = await TierUpThenFinishAsync(db, new StageOutcomeService(db, logging), vessel, tieredUpWork, keptFinal).ConfigureAwait(false);
                     AssertNull(noGit.PriorWorkKept, "no git access: unknown");
                     AssertNotNull(noGit.FinishedByOutcomeId, "still linked without git");
 
-                    StageOutcome unchanged = await EscalateThenFinishAsync(db, new StageOutcomeService(db, logging), vessel, escalatedWork, escalatedWork).ConfigureAwait(false);
+                    StageOutcome unchanged = await TierUpThenFinishAsync(db, new StageOutcomeService(db, logging), vessel, tieredUpWork, tieredUpWork).ConfigureAwait(false);
                     AssertEqual<bool?>(true, unchanged.PriorWorkKept, "identical commits prove work kept even without git access");
                     AssertEqual("cpt_strong", unchanged.FinishedByCaptainId, "unchanged work still names the finishing captain");
                     AssertNotNull(unchanged.FinishedByOutcomeId, "unchanged work still names the finishing attempt");
@@ -1003,7 +1003,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("escalation_record_not_linked_by_failure_or_twice", "A failed attempt after an escalation does not finish it, and a finished escalation keeps its first finisher", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("tier_up_record_not_linked_by_failure_or_twice", "A failed attempt after a tier-up does not finish it, and a finished tier-up keeps its first finisher", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
@@ -1012,10 +1012,10 @@ namespace Test.Shared.Suites.Services
 
                 StageAttemptCapture weak = Capture(exitCode: 1);
                 weak.MissionId = mission.Id;
-                weak.EscalatedToCaptainId = "cpt_strong";
-                weak.EscalatedCommit = "aaaa";
-                StageOutcome? escalated = await service.RecordAttemptAsync(weak).ConfigureAwait(false);
-                AssertEqual(StageDispositionEnum.Escalated, escalated!.Disposition);
+                weak.TieredUpToCaptainId = "cpt_strong";
+                weak.TieredUpCommit = "aaaa";
+                StageOutcome? tieredUp = await service.RecordAttemptAsync(weak).ConfigureAwait(false);
+                AssertEqual(StageDispositionEnum.TieredUp, tieredUp!.Disposition);
 
                 mission.Status = MissionStatusEnum.Failed;
                 await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
@@ -1024,41 +1024,41 @@ namespace Test.Shared.Suites.Services
                 strong.Captain = new Captain("strong") { Id = "cpt_strong" };
                 StageOutcome? failed = await service.RecordAttemptAsync(strong).ConfigureAwait(false);
                 AssertEqual(StageDispositionEnum.Failed, failed!.Disposition);
-                StageOutcome? afterFailure = await db.StageOutcomes.ReadAsync(escalated.Id).ConfigureAwait(false);
-                AssertNull(afterFailure!.FinishedByOutcomeId, "a failure does not finish the escalation");
+                StageOutcome? afterFailure = await db.StageOutcomes.ReadAsync(tieredUp.Id).ConfigureAwait(false);
+                AssertNull(afterFailure!.FinishedByOutcomeId, "a failure does not finish the tier-up");
                 AssertNull(afterFailure.PriorWorkKept, "nothing compared");
 
                 mission.Status = MissionStatusEnum.Complete;
                 mission.CommitHash = "aaaa";
                 await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
                 StageOutcome? done = await service.RecordAttemptAsync(strong).ConfigureAwait(false);
-                StageOutcome? linked = await db.StageOutcomes.ReadAsync(escalated.Id).ConfigureAwait(false);
+                StageOutcome? linked = await db.StageOutcomes.ReadAsync(tieredUp.Id).ConfigureAwait(false);
                 AssertEqual(done!.Id, linked!.FinishedByOutcomeId, "linked to the completing attempt");
                 AssertEqual<bool?>(true, linked.PriorWorkKept, "the same commit is kept even without git");
 
                 StageOutcome? later = await service.RecordAttemptAsync(strong).ConfigureAwait(false);
-                AssertEqual(done.Id, (await db.StageOutcomes.ReadAsync(escalated.Id).ConfigureAwait(false))!.FinishedByOutcomeId, "first finisher kept, not " + later!.Id);
+                AssertEqual(done.Id, (await db.StageOutcomes.ReadAsync(tieredUp.Id).ConfigureAwait(false))!.FinishedByOutcomeId, "first finisher kept, not " + later!.Id);
             }));
 
-            cases.Add(CaseAsync("escalation_record_links_every_page", "A mission with more escalations than one page links every escalated attempt to the finisher", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("tier_up_record_links_every_page", "A mission with more tier-ups than one page links every tiered-up attempt to the finisher", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
                 StageOutcomeService service = new StageOutcomeService(db, CreateLogging());
                 Mission mission = await CreateMissionAsync(db, MissionStatusEnum.Complete, null, null).ConfigureAwait(false);
                 Mission other = await CreateMissionAsync(db, MissionStatusEnum.Complete, null, null).ConfigureAwait(false);
-                const int escalations = 201;
-                for (int i = 0; i < escalations; i++)
+                const int tierUps = 201;
+                for (int i = 0; i < tierUps; i++)
                 {
                     StageOutcome prior = StoredOutcome(mission.Id, null);
-                    prior.Disposition = StageDispositionEnum.Escalated;
+                    prior.Disposition = StageDispositionEnum.TieredUp;
                     prior.Attempt = i + 1;
                     await db.StageOutcomes.CreateAsync(prior).ConfigureAwait(false);
                 }
 
-                StageOutcome otherEscalated = StoredOutcome(other.Id, null);
-                otherEscalated.Disposition = StageDispositionEnum.Escalated;
-                await db.StageOutcomes.CreateAsync(otherEscalated).ConfigureAwait(false);
+                StageOutcome otherTieredUp = StoredOutcome(other.Id, null);
+                otherTieredUp.Disposition = StageDispositionEnum.TieredUp;
+                await db.StageOutcomes.CreateAsync(otherTieredUp).ConfigureAwait(false);
 
                 StageAttemptCapture strong = Capture(exitCode: 0);
                 strong.MissionId = mission.Id;
@@ -1070,17 +1070,17 @@ namespace Test.Shared.Suites.Services
                 int page = 1;
                 while (true)
                 {
-                    StageOutcomeQuery query = new StageOutcomeQuery { MissionId = mission.Id, Disposition = StageDispositionEnum.Escalated, PageNumber = page, PageSize = 100 };
+                    StageOutcomeQuery query = new StageOutcomeQuery { MissionId = mission.Id, Disposition = StageDispositionEnum.TieredUp, Skip = (page - 1) * 100, MaxResults = 100 };
                     EnumerationResult<StageOutcome> batch = await db.StageOutcomes.EnumerateAsync(query).ConfigureAwait(false);
                     if (batch.Objects == null || batch.Objects.Count == 0) break;
                     linked.AddRange(batch.Objects);
                     page++;
                 }
 
-                AssertEqual(escalations, linked.Count, "every escalated attempt read back");
-                AssertEqual(escalations, linked.Count(o => o.FinishedByOutcomeId == done!.Id && o.FinishedByCaptainId == "cpt_strong"), "every escalated attempt names the finisher");
-                StageOutcome? untouched = await db.StageOutcomes.ReadAsync(otherEscalated.Id).ConfigureAwait(false);
-                AssertNull(untouched!.FinishedByOutcomeId, "another mission's escalation is not linked");
+                AssertEqual(tierUps, linked.Count, "every tiered-up attempt read back");
+                AssertEqual(tierUps, linked.Count(o => o.FinishedByOutcomeId == done!.Id && o.FinishedByCaptainId == "cpt_strong"), "every tiered-up attempt names the finisher");
+                StageOutcome? untouched = await db.StageOutcomes.ReadAsync(otherTieredUp.Id).ConfigureAwait(false);
+                AssertNull(untouched!.FinishedByOutcomeId, "another mission's tier-up is not linked");
             }));
 
             cases.Add(CaseAsync("purge_mission_deletes_its_outcomes", "Deleting a mission by any of its delete paths deletes its stage outcomes and no one else's", TestTags.Positive, async () =>
@@ -1155,7 +1155,7 @@ namespace Test.Shared.Suites.Services
 
         private static StageOutcome Outcome(StageDispositionEnum disposition)
         {
-            return new StageOutcome { MissionId = "msn_test", Persona = "Worker", Disposition = disposition };
+            return new StageOutcome { MissionId = "msn_test", EmployeeName = "Worker", Disposition = disposition };
         }
 
         private static StageOutcome StoredOutcome(string missionId, MissionFailureKindEnum? kind)
@@ -1163,7 +1163,7 @@ namespace Test.Shared.Suites.Services
             return new StageOutcome
             {
                 MissionId = missionId,
-                Persona = "Worker",
+                EmployeeName = "Worker",
                 Attempt = 1,
                 Disposition = StageDispositionEnum.Failed,
                 FailureKind = kind,
@@ -1222,7 +1222,7 @@ namespace Test.Shared.Suites.Services
             evt.EntityType = "mission";
             evt.EntityId = mission.Id;
             evt.MissionId = mission.Id;
-            evt.Payload = JsonSerializer.Serialize(new ContractRepairRecord { MissionId = mission.Id, Persona = "Worker", RepairKind = kind, Detail = "test" });
+            evt.Payload = JsonSerializer.Serialize(new ContractRepairRecord { MissionId = mission.Id, EmployeeName = "Worker", RepairKind = kind, Detail = "test" });
             evt.CreatedUtc = createdUtc;
             await db.Events.CreateAsync(evt).ConfigureAwait(false);
         }
@@ -1249,19 +1249,19 @@ namespace Test.Shared.Suites.Services
             return mission;
         }
 
-        private static async Task<StageOutcome> EscalateThenFinishAsync(DatabaseDriver db, StageOutcomeService service, Vessel vessel, string? escalatedCommit, string finalCommit)
+        private static async Task<StageOutcome> TierUpThenFinishAsync(DatabaseDriver db, StageOutcomeService service, Vessel vessel, string? tieredUpCommit, string finalCommit)
         {
-            Mission mission = new Mission("Escalated Mission", "desc") { VesselId = vessel.Id, Status = MissionStatusEnum.Pending };
+            Mission mission = new Mission("Tiered up Mission", "desc") { VesselId = vessel.Id, Status = MissionStatusEnum.Pending };
             await db.Missions.CreateAsync(mission).ConfigureAwait(false);
 
             StageAttemptCapture weak = Capture(exitCode: 1);
             weak.MissionId = mission.Id;
-            weak.EscalatedToCaptainId = "cpt_strong";
-            weak.EscalatedCommit = escalatedCommit;
-            StageOutcome? escalated = await service.RecordAttemptAsync(weak).ConfigureAwait(false);
-            AssertNotNull(escalated, "escalated attempt recorded");
-            AssertEqual(StageDispositionEnum.Escalated, escalated!.Disposition, "escalated");
-            AssertNull(escalated.FinishedByOutcomeId, "not finished yet");
+            weak.TieredUpToCaptainId = "cpt_strong";
+            weak.TieredUpCommit = tieredUpCommit;
+            StageOutcome? tieredUp = await service.RecordAttemptAsync(weak).ConfigureAwait(false);
+            AssertNotNull(tieredUp, "tiered-up attempt recorded");
+            AssertEqual(StageDispositionEnum.TieredUp, tieredUp!.Disposition, "tiered up");
+            AssertNull(tieredUp.FinishedByOutcomeId, "not finished yet");
 
             mission.Status = MissionStatusEnum.Complete;
             mission.CommitHash = finalCommit;
@@ -1274,11 +1274,11 @@ namespace Test.Shared.Suites.Services
             AssertEqual(StageDispositionEnum.Completed, finished!.Disposition, "completed");
             AssertEqual(finalCommit, finished.CommitHash, "finishing commit");
 
-            StageOutcome? linked = await db.StageOutcomes.ReadAsync(escalated.Id).ConfigureAwait(false);
-            AssertNotNull(linked, "escalated outcome");
+            StageOutcome? linked = await db.StageOutcomes.ReadAsync(tieredUp.Id).ConfigureAwait(false);
+            AssertNotNull(linked, "tiered up outcome");
             AssertEqual(finished.Id, linked!.FinishedByOutcomeId, "finished by the completing attempt");
             AssertEqual("cpt_strong", linked.FinishedByCaptainId, "finished by the strong captain");
-            AssertEqual(escalatedCommit, linked.CommitHash, "escalated commit stored");
+            AssertEqual(tieredUpCommit, linked.CommitHash, "tiered up commit stored");
             return linked;
         }
 

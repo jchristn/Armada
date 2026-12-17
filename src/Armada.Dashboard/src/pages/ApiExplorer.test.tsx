@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
 import ApiExplorer from './ApiExplorer';
-import { getRequestHistoryEntry, listRequestHistory } from '../api/client';
+import { getRequestHistoryEntry, listRequestHistory } from '@armada/client';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -11,7 +12,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getClientBaseUrl: () => '',
   listRequestHistory: vi.fn(),
   getRequestHistoryEntry: vi.fn(),
@@ -39,9 +40,6 @@ describe('ApiExplorer', () => {
   beforeEach(() => {
     vi.mocked(listRequestHistory).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 8,
-      totalPages: 1,
       totalRecords: 0,
       totalMs: 1,
       objects: [],
@@ -178,6 +176,24 @@ describe('ApiExplorer', () => {
     // Operations are chosen from a dropdown; the fleets operation is one of the options.
     expect(screen.getByRole('heading', { name: 'Operations' })).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: /GET \/api\/v1\/fleets/ })).toBeInTheDocument();
+  });
+
+  it('names the API contract on every request it sends', async () => {
+    render(
+      <MemoryRouter initialEntries={['/api-explorer']}>
+        <Routes>
+          <Route path="/api-explorer" element={<ApiExplorer />} />
+          <Route path="/api-explorer/:operationId" element={<ApiExplorer />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('List fleets');
+    fireEvent.click(screen.getByRole('button', { name: 'Send Request' }));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(1));
+    for (const [, init] of vi.mocked(fetch).mock.calls) {
+      expect(new Headers(init?.headers).get(CONTRACT_HEADER)).toBe(CONTRACT_VERSION);
+    }
   });
 
   it('hydrates replay state for parameterized backlog refinement routes', async () => {

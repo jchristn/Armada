@@ -19,7 +19,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// How the Admiral handles an agent process that exited: resume in place, re-dispatch, reroute, escalate or fail,
+    /// How the Admiral handles an agent process that exited: resume in place, re-dispatch, reroute, tier up or fail,
     /// with the crash-loop quarantine and transient-outage grace. Split from AdmiralService (R17-3.2).
     /// Thread safety: safe to call from any thread; per-mission state lives in the Admiral's concurrent maps.
     /// </summary>
@@ -210,7 +210,7 @@ namespace Armada.Core.Services
             if (exitCode == 0)
             {
                 // A local model that says it is done is checked first: when the vessel's build or unit tests fail in
-                // the dock, the captain is resumed with the output (or the stage escalated to the voyage's planner)
+                // the dock, the captain is resumed with the output (or the stage tiered up to the voyage's planner)
                 // instead of handing broken code to the next stage.
                 if (mission != null)
                 {
@@ -259,7 +259,7 @@ namespace Armada.Core.Services
                 }
 
                 // R17-4.5: a missed first response is counted per captain; at the configured count the stage overruns
-                // (reroute, escalate or hold) instead of resuming on the same slow captain.
+                // (reroute, tier up or hold) instead of resuming on the same slow captain.
                 if (mission != null && exitInfo.ProviderError?.FirstResponseTimeout == true
                     && await _Admiral.StageOverruns.HandleFirstResponseTimeoutAsync(captain, mission, capture, token).ConfigureAwait(false))
                     return;
@@ -289,11 +289,11 @@ namespace Armada.Core.Services
                             return;
                         continue;
                     }
-                    if (step.Action == RecoveryActionEnum.Escalate)
+                    if (step.Action == RecoveryActionEnum.TierUp)
                     {
-                        // Hand the attempt, on the same branch with the work so far, to the next rung of the escalation ladder.
+                        // Hand the attempt, on the same branch with the work so far, to the next rung of the tier-up ladder.
                         string trigger = step.Reason == null ? failureReason : failureReason + " (" + step.Reason + ")";
-                        if (await TryEscalateAsync(captain, mission, EscalationTrigger(trigger, exitInfo), capture, token).ConfigureAwait(false))
+                        if (await TryTierUpAsync(captain, mission, TierUpTrigger(trigger, exitInfo), capture, token).ConfigureAwait(false))
                         {
                             _MalformedToolCallExits.TryRemove(missionId, out int _);
                             _IterationLimitExits.TryRemove(missionId, out int _);
@@ -531,7 +531,7 @@ namespace Armada.Core.Services
             if (mission != null && transient)
             {
                 facts.WithinOutageGrace = await WithinTransientOutageGraceAsync(mission.Id, policy.TransientGraceMinutes).ConfigureAwait(false);
-                facts.EndpointBreakerOpen = _Settings.EscalateOnOpenEndpointBreaker && await _Missions.IsEndpointBreakerOpenAsync(captain, token).ConfigureAwait(false);
+                facts.EndpointBreakerOpen = _Settings.TierUpOnOpenEndpointBreaker && await _Missions.IsEndpointBreakerOpenAsync(captain, token).ConfigureAwait(false);
             }
             RecoveryDecision decision = RecoveryPolicyEngine.Decide(facts, policy);
             _Logging.Debug(_Header + "recovery for mission " + missionId + " after " + exitInfo.FailureKind + ": " + decision);
@@ -662,20 +662,20 @@ namespace Armada.Core.Services
             return after != null && after.Status != MissionStatusEnum.Failed;
         }
 
-        internal static EscalationMemory EscalationTrigger(string reason, RuntimeExitInfo exitInfo)
+        internal static TierUpMemory TierUpTrigger(string reason, RuntimeExitInfo exitInfo)
         {
-            return new EscalationMemory(reason, BlackBoxSiteFacts.ExecutionStepOf(exitInfo.FailureKind))
+            return new TierUpMemory(reason, BlackBoxSiteFacts.ExecutionStepOf(exitInfo.FailureKind))
             {
                 RuntimeFailureKind = exitInfo.FailureKind,
                 ExitCode = exitInfo.ExitCode
             };
         }
 
-        internal async Task<bool> TryEscalateAsync(Captain captain, Mission mission, EscalationMemory memory, StageAttemptCapture capture, CancellationToken token)
+        internal async Task<bool> TryTierUpAsync(Captain captain, Mission mission, TierUpMemory memory, StageAttemptCapture capture, CancellationToken token)
         {
-            // RS-5.6: the next rung of the persona's escalation ladder, or a strictly stronger captain; standalone missions
-            // escalate too, up to MaxEscalations hops.
-            EscalationChoice? choice = await _Missions.ChooseEscalationAsync(mission, captain.Id, token).ConfigureAwait(false);
+            // RS-5.6: the next rung of the employee's tier-up ladder, or a strictly stronger captain; standalone missions
+            // tier up too, up to MaxTierUps hops.
+            TierUpChoice? choice = await _Missions.ChooseTierUpAsync(mission, captain.Id, token).ConfigureAwait(false);
             if (choice == null) return false;
 
             // Keep the work so far on the branch before the dock goes.
@@ -688,30 +688,30 @@ namespace Armada.Core.Services
                 }
                 catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
                 {
-                    _Logging.Warn(_Header + "could not commit mission " + mission.Id + "'s work before escalating: " + ex.Message);
+                    _Logging.Warn(_Header + "could not commit mission " + mission.Id + "'s work before tiering up: " + ex.Message);
                 }
 
-                // The escalation record compares this commit with the finished branch (kept or replaced).
-                capture.EscalatedCommit = await TryReadDockHeadAsync(dock, token).ConfigureAwait(false);
+                // The tier-up record compares this commit with the finished branch (kept or replaced).
+                capture.TieredUpCommit = await TryReadDockHeadAsync(dock, token).ConfigureAwait(false);
             }
 
-            if (!await _Missions.ApplyEscalationAsync(mission, captain, choice, memory, token).ConfigureAwait(false))
+            if (!await _Missions.ApplyTierUpAsync(mission, captain, choice, memory, token).ConfigureAwait(false))
                 return true;
 
             await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
             await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
 
-            capture.EscalatedToCaptainId = choice.Captain.Id;
-            await _Admiral.EmitEventAsync("mission.escalated", "Mission escalated to " + choice.Captain.Name + " (" + choice.Describe() + ") after " + captain.Name + " could not finish: " + mission.Title,
+            capture.TieredUpToCaptainId = choice.Captain.Id;
+            await _Admiral.EmitEventAsync("mission.tiered_up", "Mission tiered up to " + choice.Captain.Name + " (" + choice.Describe() + ") after " + captain.Name + " could not finish: " + mission.Title,
                 entityType: "mission", entityId: mission.Id, captainId: choice.Captain.Id, missionId: mission.Id,
                 vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
             try
             {
-                _Notifications?.MissionEscalated(mission, choice.Captain);
+                _Notifications?.MissionTieredUp(mission, choice.Captain);
             }
             catch (Exception ex)
             {
-                _Logging.Warn(_Header + "escalation notification for mission " + mission.Id + " failed: " + ex.Message);
+                _Logging.Warn(_Header + "tier-up notification for mission " + mission.Id + " failed: " + ex.Message);
             }
 
             return true;

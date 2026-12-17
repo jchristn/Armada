@@ -1,4 +1,4 @@
-import type { ModelEndpointHealthRecord } from '../../types/models';
+import type { ModelEndpointHealthRecord } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 
 interface HealthHistogramProps {

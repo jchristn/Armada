@@ -23,7 +23,8 @@ namespace Test.Shared.Suites.Services
     /// (with its -wal/-shm files) to a timestamped folder under the data directory when startup finds pending
     /// migrations, keeps only the newest N copies, and does nothing for new or current databases; for server
     /// providers it reports the dump command and, when confirmation is required, refuses until a confirmation
-    /// covers the target schema version. The final case runs the whole path against the configured provider.
+    /// covers the target schema version. The upgrade to 2.0 has rules of its own, which <c>Services.UpgradeBackup</c>
+    /// covers; the databases here are past it. The final case runs the whole path against the configured provider.
     /// </summary>
     public sealed class MigrationBackupServiceSuite : IArmadaTestSuite
     {
@@ -50,7 +51,7 @@ namespace Test.Shared.Suites.Services
                 string fleetId = await CreateRewoundSqliteAsync(dbPath, 5, ct).ConfigureAwait(false);
                 ArmadaSettings settings = SqliteSettings(dataDir, dbPath);
 
-                using (DatabaseDriver driver = DatabaseDriverFactory.Create(settings.Database, QuietLogging()))
+                using (DatabaseDriver driver = OrdinaryDriver(settings.Database))
                 {
                     int latest = driver.GetLatestSchemaVersion();
                     MigrationBackupResult result = await new MigrationBackupService(settings, QuietLogging()).PrepareAsync(driver, ct).ConfigureAwait(false);
@@ -94,7 +95,7 @@ namespace Test.Shared.Suites.Services
 
                     AssertTrue(File.Exists(dbPath + "-wal"), "-wal exists while the writer is open");
 
-                    using (DatabaseDriver driver = DatabaseDriverFactory.Create(settings.Database, QuietLogging()))
+                    using (DatabaseDriver driver = OrdinaryDriver(settings.Database))
                     {
                         MigrationBackupResult result = await new MigrationBackupService(settings, QuietLogging()).PrepareAsync(driver, ct).ConfigureAwait(false);
                         string copy = Path.Combine(result.BackupDirectory!, "armada.db");
@@ -111,7 +112,7 @@ namespace Test.Shared.Suites.Services
                 string dbPath = Path.Combine(dataDir, "armada.db");
                 await CreateRewoundSqliteAsync(dbPath, 0, ct).ConfigureAwait(false);
                 ArmadaSettings settings = SqliteSettings(dataDir, dbPath);
-                using (DatabaseDriver driver = DatabaseDriverFactory.Create(settings.Database, QuietLogging()))
+                using (DatabaseDriver driver = OrdinaryDriver(settings.Database))
                 {
                     MigrationBackupResult result = await new MigrationBackupService(settings, QuietLogging()).PrepareAsync(driver, ct).ConfigureAwait(false);
                     AssertFalse(result.MigrationsPending, "nothing pending");
@@ -125,7 +126,7 @@ namespace Test.Shared.Suites.Services
                 string dataDir = TestTemp.NewDirectory("mig_backup_new");
                 string dbPath = Path.Combine(dataDir, "armada.db");
                 ArmadaSettings settings = SqliteSettings(dataDir, dbPath);
-                using (DatabaseDriver driver = DatabaseDriverFactory.Create(settings.Database, QuietLogging()))
+                using (DatabaseDriver driver = OrdinaryDriver(settings.Database))
                 {
                     MigrationBackupResult result = await new MigrationBackupService(settings, QuietLogging()).PrepareAsync(driver, ct).ConfigureAwait(false);
                     AssertFalse(result.MigrationsPending, "nothing pending on a new install");
@@ -151,7 +152,7 @@ namespace Test.Shared.Suites.Services
                 string unrelated = Path.Combine(backups, "armada-backup-manual");
                 Directory.CreateDirectory(unrelated);
 
-                using (DatabaseDriver driver = DatabaseDriverFactory.Create(settings.Database, QuietLogging()))
+                using (DatabaseDriver driver = OrdinaryDriver(settings.Database))
                 {
                     MigrationBackupResult result = await new MigrationBackupService(settings, QuietLogging(), () => new DateTime(2026, 10, 4, 12, 0, 0, DateTimeKind.Utc)).PrepareAsync(driver, ct).ConfigureAwait(false);
                     AssertEqual(2, result.BackupsPruned, "two oldest pruned");
@@ -249,7 +250,7 @@ namespace Test.Shared.Suites.Services
                 using (IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("migbackup", dataDir, ct).ConfigureAwait(false))
                 {
                     int latest;
-                    using (DatabaseDriver seed = DatabaseDriverFactory.Create(isolated.Settings, QuietLogging()))
+                    using (DatabaseDriver seed = OrdinaryDriver(isolated.Settings))
                     {
                         await seed.InitializeAsync(ct).ConfigureAwait(false);
                         latest = seed.GetLatestSchemaVersion();
@@ -263,7 +264,7 @@ namespace Test.Shared.Suites.Services
                     settings.Database = isolated.Settings;
                     settings.Database.RequireBackupConfirmationForMigrations = true;
 
-                    using (DatabaseDriver driver = DatabaseDriverFactory.Create(settings.Database, QuietLogging()))
+                    using (DatabaseDriver driver = OrdinaryDriver(settings.Database))
                     {
                         MigrationBackupService service = new MigrationBackupService(settings, QuietLogging(), null, _ => null);
                         if (isolated.Type == DatabaseTypeEnum.Sqlite)
@@ -304,6 +305,25 @@ namespace Test.Shared.Suites.Services
             return logging;
         }
 
+        /// <summary>
+        /// Six empty migrations above every real one. A database rewound by up to five of them is past the upgrade to
+        /// 2.0, so it gets the rules of every other upgrade, whatever the real migration list holds.
+        /// </summary>
+        private static SchemaPlan OrdinaryPlan()
+        {
+            SchemaMigrationDefinition[] further = Enumerable.Range(900, 6)
+                .Select(version => new SchemaMigrationDefinition(version, "Test migration " + version).CreateIndex(new SchemaIndex("idx_test_" + version, "fleets", false, "name")))
+                .ToArray();
+            return new SchemaPlan(Array.Empty<SchemaRemoval>(), further);
+        }
+
+        private static DatabaseDriver OrdinaryDriver(DatabaseSettings settings)
+        {
+            DatabaseDriver driver = DatabaseDriverFactory.Create(settings, QuietLogging());
+            driver.SchemaPlan = OrdinaryPlan();
+            return driver;
+        }
+
         private static ArmadaSettings SqliteSettings(string dataDir, string dbPath)
         {
             ArmadaSettings settings = new ArmadaSettings();
@@ -337,6 +357,7 @@ namespace Test.Shared.Suites.Services
             string fleetId;
             using (SqliteDatabaseDriver driver = new SqliteDatabaseDriver("Data Source=" + dbPath, QuietLogging()))
             {
+                driver.SchemaPlan = OrdinaryPlan();
                 await driver.InitializeAsync(token).ConfigureAwait(false);
                 Fleet fleet = await driver.Fleets.CreateAsync(new Fleet("Backup Fleet"), token).ConfigureAwait(false);
                 fleetId = fleet.Id;

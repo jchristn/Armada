@@ -64,7 +64,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(Case("task_ids_unique_and_templates_complete", "Task ids are unique in every pack; each language pack implements the ten template tasks with their personas", TestTags.Positive, () =>
+            cases.Add(Case("task_ids_unique_and_templates_complete", "Task ids are unique in every pack; each language pack implements the ten template tasks with their employees", TestTags.Positive, () =>
             {
                 foreach (BatteryPack pack in AllPacks())
                 {
@@ -73,13 +73,13 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, duplicates.Count, pack.Id + ": duplicate task ids " + String.Join(", ", duplicates));
                 }
 
-                Dictionary<string, string> csharpPersonas = Pack("csharp").Manifest!.Tasks.ToDictionary(t => t.Id!, t => t.Persona!, StringComparer.Ordinal);
+                Dictionary<string, string> csharpEmployees = Pack("csharp").Manifest!.Tasks.ToDictionary(t => t.Id!, t => t.EmployeeName!, StringComparer.Ordinal);
                 foreach (string id in _LanguagePacks)
                 {
                     BatteryPackManifest manifest = Pack(id).Manifest!;
                     AssertEqual(String.Join(",", _TemplateTaskIds), String.Join(",", manifest.Tasks.Select(t => t.Id)), id + ": the ten template tasks in template order");
                     foreach (BatteryTaskDefinition task in manifest.Tasks)
-                        AssertEqual(csharpPersonas[task.Id!], task.Persona, id + "/" + task.Id + ": persona matches the C# template");
+                        AssertEqual(csharpEmployees[task.Id!], task.EmployeeName, id + "/" + task.Id + ": employee matches the C# template");
                     foreach (BatteryGraderTypeEnum type in Enum.GetValues(typeof(BatteryGraderTypeEnum)))
                         AssertTrue(manifest.Tasks.Any(t => t.Grader!.Type == type), id + ": grader type used: " + type);
                     AssertEqual(3, TaskOf(id, "judge-negative").Grader!.Seeded.Count, id + ": three seeded Judge defects");

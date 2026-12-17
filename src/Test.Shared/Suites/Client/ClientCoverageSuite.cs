@@ -40,7 +40,6 @@ namespace Test.Shared.Suites.Client
             ["RuntimeLogins.OpenTerminalAsync"] = "Opens a real sign-in terminal on the login's host, so the live contract suites do not call it; the route is checked by Client.RouteSurface, its 503, 404 and 409 answers by E2E.RuntimeLogin, and the Harbor capability gate and launcher by Services.RuntimeLoginTerminal with fake launchers",
             ["Workspace.OpenTerminalAsync"] = "Opens a real terminal window on the machine that holds the checkout, so the live contract suites do not call it; the route is checked by Client.RouteSurface and its answers (Harbor, older Harbor, owner, refused roots, Admiral host) by Services.WorkspaceTerminal",
             ["TokenUsage.ImportSyntheticAsync"] = "Live SDK import, replay, scope, summary, and conflict coverage in E2E.TokenUsageSyntheticApi",
-            ["Server.StopAsync"] = Destructive,
             ["Server.RestartAsync"] = Destructive,
             ["Server.ResetAsync"] = Destructive,
             ["Server.RebuildAsync"] = Destructive,

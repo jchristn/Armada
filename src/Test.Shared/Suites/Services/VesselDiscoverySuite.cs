@@ -317,23 +317,22 @@ namespace Test.Shared.Suites.Services
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    VesselBrowseResult result = await service.BrowseAsync(root, new EnumerationQuery { PageNumber = page, PageSize = 10 }).ConfigureAwait(false);
+                    VesselBrowseResult result = await service.BrowseAsync(root, new EnumerationQuery { Skip = (page - 1) * 10, MaxResults = 10 }).ConfigureAwait(false);
                     AssertEqual(23L, result.TotalRecords, "exact total");
-                    AssertEqual(3, result.TotalPages, "pages of ten");
                     AssertEqual(page < 3 ? 10 : 3, result.Entries.Count, "rows on page " + page);
                     seen.AddRange(result.Entries.Select(e => e.Name));
                 }
 
                 AssertEqual(String.Join(",", Enumerable.Range(0, 23).Select(i => "dir" + i.ToString("D2"))), String.Join(",", seen), "by name without gaps or duplicates");
-                VesselBrowseResult past = await service.BrowseAsync(root, new EnumerationQuery { PageNumber = 9, PageSize = 10 }).ConfigureAwait(false);
+                VesselBrowseResult past = await service.BrowseAsync(root, new EnumerationQuery { Skip = 80, MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(0, past.Entries.Count, "past the end is empty");
                 AssertFalse(past.Truncated, "not truncated");
-                VesselBrowseResult capped = await service.BrowseAsync(root, new EnumerationQuery { PageSize = 1000000 }).ConfigureAwait(false);
-                AssertEqual(1000, capped.PageSize, "page size capped");
+                VesselBrowseResult capped = await service.BrowseAsync(root, new EnumerationQuery { MaxResults = 1000000 }).ConfigureAwait(false);
+                AssertEqual(1000, capped.MaxResults, "page size capped");
                 AssertEqual(23, capped.Entries.Count, "everything fits on one capped page");
 
                 service.MaxBrowseEntries = 5;
-                VesselBrowseResult truncated = await service.BrowseAsync(root, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false);
+                VesselBrowseResult truncated = await service.BrowseAsync(root, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
                 AssertTrue(truncated.Truncated, "the scan cap is reported, not hidden");
                 AssertEqual(5L, truncated.TotalRecords, "TotalRecords counts the examined entries");
 

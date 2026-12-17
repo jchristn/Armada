@@ -139,12 +139,12 @@ namespace Test.Shared.Suites.Services
                 AssertContains("Unfinished completion", stored.FailureReason ?? "");
             }));
 
-            cases.Add(CaseAsync("repeated_noop_escalates_up_the_ladder", "RS-5.6: once the no-op re-dispatches are spent, the mission escalates to the next ladder rung with fresh re-dispatches instead of failing", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("repeated_noop_tiers up_up_the_ladder", "RS-5.6: once the no-op re-dispatches are spent, the mission tiers up to the next ladder rung with fresh re-dispatches instead of failing", TestTags.Reliability, async () =>
             {
-                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EscalationLadder = true }).ConfigureAwait(false);
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { Ladder = true }).ConfigureAwait(false);
                 AssertNotEqual(MissionStatusEnum.Failed, stored.Status, "the repeated no-op is not failed while a rung remains");
-                AssertEqual(1, stored.EscalationCount);
-                AssertEqual("qwen3.8", stored.EscalatedFromModel);
+                AssertEqual(1, stored.TierUpCount);
+                AssertEqual("qwen3.8", stored.TieredUpFromModel);
                 AssertNotNull(stored.RequestedCaptainId, "pinned to the gpt-6.1 captain");
                 AssertEqual(0, stored.NoOpRedispatchAttempts, "the new captain gets its own re-dispatches");
                 AssertNull(stored.DiffSnapshot, "the no-op attempt's diff is cleared");
@@ -321,12 +321,12 @@ namespace Test.Shared.Suites.Services
 
                     Captain captain = new Captain("captain");
                     captain.State = CaptainStateEnum.Working;
-                    if (scenario.EscalationLadder)
+                    if (scenario.Ladder)
                     {
                         captain.Model = "qwen3.8";
-                        Persona worker = new Persona(PersonaCatalog.Worker, "persona.worker");
-                        worker.EscalationLadder = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Model = "qwen3.8" }, new PersonaCaptainPriority { Model = "gpt-6.1" } };
-                        await db.Personas.CreateAsync(worker).ConfigureAwait(false);
+                        Employee worker = new Employee(LegacyPersonaDuties.Worker, "employee.worker");
+                        worker.Ladder = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Model = "qwen3.8" }, new EmployeeCaptainPriority { Model = "gpt-6.1" } };
+                        await db.Employees.CreateAsync(worker).ConfigureAwait(false);
                         await db.Captains.CreateAsync(new Captain("gpt") { Model = "gpt-6.1", State = CaptainStateEnum.Idle }).ConfigureAwait(false);
                     }
                     await db.Captains.CreateAsync(captain).ConfigureAwait(false);
@@ -353,7 +353,7 @@ namespace Test.Shared.Suites.Services
                     Mission mission = new Mission("Example");
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.Mode = scenario.Mode;
-                    mission.Persona = PersonaCatalog.Worker;
+                    mission.EmployeeName = LegacyPersonaDuties.Worker;
                     mission.VesselId = vessel.Id;
                     mission.CaptainId = captain.Id;
                     mission.DockId = dock.Id;

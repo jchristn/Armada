@@ -9,8 +9,8 @@ import {
   rejectAskProposal,
   runAskQuickAction,
   sendAskMessage,
-} from '@dashboard/api/client';
-import type { AskActionProposal, AskMessage, AskQuickAction, AskThread, AskTrackedWork, CliPermissionRequest, WebSocketMessage } from '@dashboard/types/models';
+} from '@armada/client';
+import type { AskActionProposal, AskMessage, AskQuickAction, AskThread, AskTrackedWork, CliPermissionRequest, WebSocketMessage } from '@armada/client/types/models';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { loadAskThreadView, loadToolCalls, withToolCalls, withWorkRows } from '@dashboard/lib/askPaging';
 import { conversationReducer, initialConversation, isLocalMessage, type ConversationState } from '@dashboard/lib/askConversation';
@@ -110,7 +110,7 @@ export function useAskConversation({ threadId, onCreated, schedule = (fn, ms) =>
     try {
       const [detail, page] = await Promise.all([
         loadAskThreadView(id),
-        enumerateAskMessages(id, { pageSize: MESSAGE_PAGE_SIZE }).then(async (p) => (p ? { ...p, messages: await withToolCalls(id, p.messages ?? []) } : p)),
+        enumerateAskMessages(id, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => (p ? { ...p, messages: await withToolCalls(id, p.messages ?? []) } : p)),
       ]);
       if (convRef.current.threadId !== id) return;
       dispatch({ type: 'loaded', threadId: id, detail, messages: page?.messages ?? [], hasMore: !!page?.hasMore });
@@ -128,7 +128,7 @@ export function useAskConversation({ threadId, onCreated, schedule = (fn, ms) =>
 
   const refreshLatest = useCallback(async (id: string) => {
     try {
-      const page = await enumerateAskMessages(id, { pageSize: MESSAGE_PAGE_SIZE });
+      const page = await enumerateAskMessages(id, { maxResults: MESSAGE_PAGE_SIZE });
       dispatch({ type: 'latest', threadId: id, messages: await withToolCalls(id, page?.messages ?? []) });
     } catch { /* the socket will deliver the messages; this is only reconciliation */ }
   }, []);
@@ -334,7 +334,7 @@ export function useAskConversation({ threadId, onCreated, schedule = (fn, ms) =>
     if (!oldest) return;
     setLoadingOlder(true);
     try {
-      const page = await enumerateAskMessages(id, { beforeSequence: oldest.sequence, pageSize: MESSAGE_PAGE_SIZE });
+      const page = await enumerateAskMessages(id, { beforeSequence: oldest.sequence, maxResults: MESSAGE_PAGE_SIZE });
       dispatch({ type: 'older', threadId: id, messages: await withToolCalls(id, page?.messages ?? []), hasMore: !!page?.hasMore });
     } catch (err: unknown) {
       reportError(errorText(err, tRef.current('Failed to load earlier messages.')));

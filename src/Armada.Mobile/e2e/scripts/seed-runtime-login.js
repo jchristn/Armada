@@ -10,7 +10,7 @@ var auth = http.post(base + '/api/v1/authenticate', {
 if (!auth.ok) throw new Error('authenticate failed: ' + auth.status);
 var headers = { 'X-Token': json(auth.body).Token, 'Content-Type': 'application/json' };
 var loginName = 'personal@example.com';
-var list = http.get(base + '/api/v1/runtime-logins?pageSize=100&runtime=ClaudeCode', { headers: headers });
+var list = http.get(base + '/api/v1/runtime-logins?maxResults=100&runtime=ClaudeCode', { headers: headers });
 if (!list.ok) throw new Error('list runtime logins failed: ' + list.status);
 var existing = (json(list.body).Objects || []).filter(function (l) { return l.Name === loginName; })[0];
 if (existing) {

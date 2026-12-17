@@ -56,9 +56,24 @@ namespace Armada.Core.Models
         public string? CaptainName { get; set; } = null;
 
         /// <summary>
-        /// Persona the mission routed as (Worker when the mission had none).
+        /// Employee the mission routed as (Worker when the mission had none).
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for the duty the employee name stands for.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
+
+        /// <summary>
+        /// Revision of the employee the attempt ran under (erv_ prefix), or null when none is known.
+        /// </summary>
+        public string? RevisionId { get; set; } = null;
 
         /// <summary>
         /// Attempt number on this mission, starting at 1.
@@ -181,7 +196,7 @@ namespace Armada.Core.Models
         public string? FailureReason { get; set; } = null;
 
         /// <summary>
-        /// For a Judge attempt: the parsed verdict (Pass, Fail, NeedsRevision, SpecConflict, None), or null for other personas.
+        /// For a Judge attempt: the parsed verdict (Pass, Fail, NeedsRevision, SpecConflict, None), or null for other employees.
         /// </summary>
         public string? JudgeVerdict { get; set; } = null;
 
@@ -191,28 +206,28 @@ namespace Armada.Core.Models
         public string? ReviewedMissionId { get; set; } = null;
 
         /// <summary>
-        /// When escalated: the captain the work went to.
+        /// When tiered up: the captain the work went to.
         /// </summary>
         public string? NextCaptainId { get; set; } = null;
 
         /// <summary>
-        /// The commit the attempt left on the mission branch, or null when unknown. Recorded for an escalated attempt
+        /// The commit the attempt left on the mission branch, or null when unknown. Recorded for a tiered-up attempt
         /// (its work so far) and a completed one (the produced commit).
         /// </summary>
         public string? CommitHash { get; set; } = null;
 
         /// <summary>
-        /// When escalated: the later attempt (sto_ prefix) that completed the mission, or null while it has not.
+        /// When tiered up: the later attempt (sto_ prefix) that completed the mission, or null while it has not.
         /// </summary>
         public string? FinishedByOutcomeId { get; set; } = null;
 
         /// <summary>
-        /// When escalated: the captain whose attempt completed the mission, or null while it has not.
+        /// When tiered up: the captain whose attempt completed the mission, or null while it has not.
         /// </summary>
         public string? FinishedByCaptainId { get; set; } = null;
 
         /// <summary>
-        /// When escalated and finished: true when the finishing captain kept this attempt's work (its commit is an
+        /// When tiered up and finished: true when the finishing captain kept this attempt's work (its commit is an
         /// ancestor of the finished commit), false when it replaced it, null when unknown (no commit, or the repository
         /// could not be read).
         /// </summary>

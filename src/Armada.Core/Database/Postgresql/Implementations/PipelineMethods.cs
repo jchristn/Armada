@@ -321,6 +321,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
         /// <inheritdoc />
         public async Task<EnumerationResult<Pipeline>> EnumerateVisibleAsync(string tenantId, string? viewerUserId, EnumerationQuery query, CancellationToken token = default)
         {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, viewerUserId);
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             return await EnumerateInternalAsync(tenantId, viewerUserId, query, token).ConfigureAwait(false);
         }
@@ -380,7 +382,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Connection = conn;
                     cmd.CommandText = "SELECT * FROM pipelines" + whereClause +
                         " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                        " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.Value));
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -454,12 +456,13 @@ namespace Armada.Core.Database.Postgresql.Implementations
             {
                 cmd.Connection = conn;
                 cmd.Transaction = transaction;
-                cmd.CommandText = @"INSERT INTO pipeline_stages (id, pipeline_id, stage_order, persona_name, is_optional, description, requires_review, review_deny_action, " + Armada.Core.Database.StageTimeColumns.Columns + @")
-                    VALUES (@id, @pipeline_id, @stage_order, @persona_name, @is_optional, @description, @requires_review, @review_deny_action, " + Armada.Core.Database.StageTimeColumns.Values + ");";
+                cmd.CommandText = @"INSERT INTO pipeline_stages (id, pipeline_id, stage_order, employee_name, employee_id, duty, is_optional, description, requires_review, review_deny_action, " + Armada.Core.Database.StageTimeColumns.Columns + @")
+                    VALUES (@id, @pipeline_id, @stage_order, @employee_name, @employee_id, @duty, @is_optional, @description, @requires_review, @review_deny_action, " + Armada.Core.Database.StageTimeColumns.Values + ");";
                 cmd.Parameters.AddWithValue("@id", stage.Id);
                 cmd.Parameters.AddWithValue("@pipeline_id", (object?)stage.PipelineId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@stage_order", stage.Order);
-                cmd.Parameters.AddWithValue("@persona_name", stage.PersonaName);
+                cmd.Parameters.AddWithValue("@employee_name", stage.EmployeeName);
+                Armada.Core.Database.EmployeeColumns.Add(cmd, stage.EmployeeId, stage.EmployeeName, stage.Duty);
                 cmd.Parameters.AddWithValue("@is_optional", stage.IsOptional);
                 cmd.Parameters.AddWithValue("@description", (object?)stage.Description ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@requires_review", stage.RequiresReview);
@@ -531,7 +534,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
             stage.Id = reader["id"].ToString()!;
             stage.PipelineId = NullableString(reader["pipeline_id"]);
             stage.Order = Convert.ToInt32(reader["stage_order"]);
-            stage.PersonaName = reader["persona_name"].ToString()!;
+            stage.EmployeeName = reader["employee_name"].ToString()!;
+            stage.EmployeeId = Armada.Core.Database.EmployeeColumns.ReadId(reader);
+            stage.Duty = Armada.Core.Database.EmployeeColumns.ReadDuty(reader);
             stage.IsOptional = Convert.ToBoolean(reader["is_optional"]);
             stage.Description = NullableString(reader["description"]);
             try { stage.RequiresReview = Convert.ToBoolean(reader["requires_review"]); } catch { }

@@ -37,7 +37,7 @@ namespace Armada.Core.Database.Interfaces
         /// tenant name then id, paged and counted in the database (for the login tenant picker).
         /// </summary>
         /// <param name="email">Email address, already normalized to lower case.</param>
-        /// <param name="query">Paging (PageNumber, PageSize).</param>
+        /// <param name="query">Paging (MaxResults, Skip, ContinuationToken).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of tenants.</returns>
         Task<EnumerationResult<TenantListEntry>> EnumerateTenantsByEmailAsync(string email, EnumerationQuery query, CancellationToken token = default);

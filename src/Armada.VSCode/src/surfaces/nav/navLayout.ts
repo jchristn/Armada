@@ -6,6 +6,8 @@
  * Pure, for tests.
  */
 
+import { ORGANIZATION_TEXT } from '../organization/organizationText';
+
 /** One page under a hub (a dashboard hub tab, or a page the hub links to). */
 export interface NavPage {
   label: string;
@@ -66,6 +68,10 @@ export function dashboardHubs(): NavHub[] {
       ]),
     },
     {
+      key: 'organization', label: 'Organization', icon: 'organization', section: 'Build', route: '/organization', tooltip: ORGANIZATION_TEXT.hub,
+      pages: tabs('/organization', 'tab', [['chart', 'Org Chart', 'type-hierarchy', ORGANIZATION_TEXT.chart], ['employees', 'Employees', 'account', ORGANIZATION_TEXT.employees]]),
+    },
+    {
       key: 'vessels', label: 'Vessels', icon: 'repo', section: 'Build', route: '/vessels', tooltip: 'Repositories grouped by fleet, their health, and the vessel workspace',
       pages: [
         ...tabs('/vessels', 'tab', [['vessels', 'Vessels', 'repo'], ['health', 'Health', 'heart'], ['fleets', 'Fleets', 'folder-library'], ['workspace', 'Workspace', 'files']]),
@@ -84,12 +90,11 @@ export function dashboardHubs(): NavHub[] {
       pages: tabs('/delivery', 'tab', [['deployments', 'Deployments', 'cloud-upload'], ['environments', 'Environments', 'server-environment'], ['releases', 'Releases', 'tag'], ['incidents', 'Incidents', 'flame'], ['checks', 'Checks', 'pass'], ['runbooks', 'Runbooks', 'notebook']]),
     },
     {
-      key: 'configuration', label: 'Configuration', icon: 'settings', section: 'Configuration', route: '/configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Personas, Pipelines, Prompts, Playbooks, Endpoints, Harbors and Memory',
+      key: 'configuration', label: 'Configuration', icon: 'settings', section: 'Configuration', route: '/configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors and Memory',
       pages: tabs('/configuration', 'tab', [
         ['workflow-profiles', 'Workflow Profiles', 'workflow'],
         ['project-profiles', 'Project Profiles', 'project'],
         ['skills', 'Skills', 'tools'],
-        ['personas', 'Personas', 'account'],
         ['pipelines', 'Pipelines', 'type-hierarchy'],
         ['prompts', 'Prompts', 'symbol-text'],
         ['playbooks', 'Playbooks', 'book'],

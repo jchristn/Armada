@@ -1,7 +1,9 @@
 namespace Armada.Core.Models
 {
+    using Armada.Core.Enums;
+
     /// <summary>
-    /// What a model scorecard covers: one persona of one model profile, optionally one vessel, over a rolling window of
+    /// What a model scorecard covers: one employee of one model profile, optionally one vessel, over a rolling window of
     /// the last <see cref="WindowDays"/> days or the last <see cref="WindowMissions"/> missions, whichever is smaller.
     /// </summary>
     public class ModelScorecardRequest
@@ -29,9 +31,14 @@ namespace Armada.Core.Models
         public const int MaxWindowMissions = 500;
 
         /// <summary>
-        /// Persona the scorecard is for (required), for example Worker or Judge. Compared case-insensitively.
+        /// Employee the scorecard is for (required), for example Worker or Judge. Compared case-insensitively.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Only stages on this vessel, or null for every vessel.

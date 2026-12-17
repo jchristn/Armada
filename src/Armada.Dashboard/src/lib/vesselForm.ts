@@ -1,4 +1,4 @@
-import type { Vessel, WorkerEnvelope } from '../types/models';
+import type { Vessel, WorkerEnvelope } from '@armada/client/types/models';
 
 /**
  * Editable vessel fields as held by the shared vessel form (Vessels list Create/Edit and the vessel page Edit).

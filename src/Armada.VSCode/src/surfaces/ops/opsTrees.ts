@@ -5,7 +5,7 @@
  */
 
 import * as vscode from 'vscode';
-import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from '@dashboard/types/models';
+import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from '@armada/client/types/models';
 import { t, tf } from '../../i18n';
 import { formatAge } from '../../util/format';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsDomain, OpsStore, QUEUED_MISSION_STATUSES, REVIEW_MISSION_STATUSES } from './opsStore';

@@ -79,7 +79,7 @@ namespace Test.Shared.Suites.Database
                                 TenantId = tenantId,
                                 FromUtc = _FromUtc,
                                 ToUtc = _ToUtc,
-                                PageSize = 50
+                                MaxResults = 50
                             };
                             EnumerationResult<WorkflowProfile> listed = await db.WorkflowProfiles.EnumerateAsync(window).ConfigureAwait(false);
                             AssertWindow(listed, profile.Id, String.Empty, item => item.Id);
@@ -157,7 +157,7 @@ namespace Test.Shared.Suites.Database
                             AssertNotNull(readProfile, "project profile is readable");
                             AssertUtcClock(readProfile!.CreatedUtc, _InsideUtc, "project profile CreatedUtc");
 
-                            SkillQuery skillQuery = new SkillQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 };
+                            SkillQuery skillQuery = new SkillQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 };
                             EnumerationResult<Skill> skillEast = await db.Skills.EnumerateAsync(skillQuery).ConfigureAwait(false);
                             LoggingModule logging = new LoggingModule();
                             logging.Settings.EnableConsole = false;
@@ -166,7 +166,7 @@ namespace Test.Shared.Suites.Database
                             using (PostgresqlDatabaseDriver utcDriver = new PostgresqlDatabaseDriver(testDb.ConnectionString + ";Timezone=UTC", logging))
                             {
                                 skillUtc = await utcDriver.Skills.EnumerateAsync(skillQuery).ConfigureAwait(false);
-                                ProjectProfileQuery profileQuery = new ProjectProfileQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 };
+                                ProjectProfileQuery profileQuery = new ProjectProfileQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 };
                                 EnumerationResult<ProjectProfile> profileEast = await db.ProjectProfiles.EnumerateAsync(profileQuery).ConfigureAwait(false);
                                 profileUtc = await utcDriver.ProjectProfiles.EnumerateAsync(profileQuery).ConfigureAwait(false);
                                 AssertWindow(profileEast, insideProfile.Id, outsideProfile.Id, item => item.Id);
@@ -287,43 +287,43 @@ namespace Test.Shared.Suites.Database
             CheckRun outsideCheck = new CheckRun { TenantId = tenantId, CreatedUtc = _OutsideUtc };
             await db.CheckRuns.CreateAsync(insideCheck).ConfigureAwait(false);
             await db.CheckRuns.CreateAsync(outsideCheck).ConfigureAwait(false);
-            AssertWindow(await db.CheckRuns.EnumerateAsync(new CheckRunQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 }).ConfigureAwait(false), insideCheck.Id, outsideCheck.Id, item => item.Id);
+            AssertWindow(await db.CheckRuns.EnumerateAsync(new CheckRunQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 }).ConfigureAwait(false), insideCheck.Id, outsideCheck.Id, item => item.Id);
 
             Deployment insideDeployment = new Deployment { TenantId = tenantId, CreatedUtc = _InsideUtc };
             Deployment outsideDeployment = new Deployment { TenantId = tenantId, CreatedUtc = _OutsideUtc };
             await db.Deployments.CreateAsync(insideDeployment).ConfigureAwait(false);
             await db.Deployments.CreateAsync(outsideDeployment).ConfigureAwait(false);
-            AssertWindow(await db.Deployments.EnumerateAsync(new DeploymentQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 }).ConfigureAwait(false), insideDeployment.Id, outsideDeployment.Id, item => item.Id);
+            AssertWindow(await db.Deployments.EnumerateAsync(new DeploymentQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 }).ConfigureAwait(false), insideDeployment.Id, outsideDeployment.Id, item => item.Id);
 
             Release insideRelease = new Release { TenantId = tenantId, CreatedUtc = _InsideUtc };
             Release outsideRelease = new Release { TenantId = tenantId, CreatedUtc = _OutsideUtc };
             await db.Releases.CreateAsync(insideRelease).ConfigureAwait(false);
             await db.Releases.CreateAsync(outsideRelease).ConfigureAwait(false);
-            AssertWindow(await db.Releases.EnumerateAsync(new ReleaseQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 }).ConfigureAwait(false), insideRelease.Id, outsideRelease.Id, item => item.Id);
+            AssertWindow(await db.Releases.EnumerateAsync(new ReleaseQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 }).ConfigureAwait(false), insideRelease.Id, outsideRelease.Id, item => item.Id);
 
             RequestHistoryEntry insideRequest = new RequestHistoryEntry { TenantId = tenantId, CreatedUtc = _InsideUtc };
             RequestHistoryEntry outsideRequest = new RequestHistoryEntry { TenantId = tenantId, CreatedUtc = _OutsideUtc };
             await db.RequestHistory.CreateAsync(insideRequest, null).ConfigureAwait(false);
             await db.RequestHistory.CreateAsync(outsideRequest, null).ConfigureAwait(false);
-            AssertWindow(await db.RequestHistory.EnumerateAsync(new RequestHistoryQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 }).ConfigureAwait(false), insideRequest.Id, outsideRequest.Id, item => item.Id);
+            AssertWindow(await db.RequestHistory.EnumerateAsync(new RequestHistoryQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 }).ConfigureAwait(false), insideRequest.Id, outsideRequest.Id, item => item.Id);
 
             WorkflowProfile insideWorkflow = new WorkflowProfile { Name = "Inside workflow", TenantId = tenantId, CreatedUtc = _InsideUtc };
             WorkflowProfile outsideWorkflow = new WorkflowProfile { Name = "Outside workflow", TenantId = tenantId, CreatedUtc = _OutsideUtc };
             await db.WorkflowProfiles.CreateAsync(insideWorkflow).ConfigureAwait(false);
             await db.WorkflowProfiles.CreateAsync(outsideWorkflow).ConfigureAwait(false);
-            AssertWindow(await db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 }).ConfigureAwait(false), insideWorkflow.Id, outsideWorkflow.Id, item => item.Id);
+            AssertWindow(await db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 }).ConfigureAwait(false), insideWorkflow.Id, outsideWorkflow.Id, item => item.Id);
 
             ProjectProfile insideProject = new ProjectProfile { Name = "Inside project", TenantId = tenantId, CreatedUtc = _InsideUtc };
             ProjectProfile outsideProject = new ProjectProfile { Name = "Outside project", TenantId = tenantId, CreatedUtc = _OutsideUtc };
             await db.ProjectProfiles.CreateAsync(insideProject).ConfigureAwait(false);
             await db.ProjectProfiles.CreateAsync(outsideProject).ConfigureAwait(false);
-            AssertWindow(await db.ProjectProfiles.EnumerateAsync(new ProjectProfileQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 }).ConfigureAwait(false), insideProject.Id, outsideProject.Id, item => item.Id);
+            AssertWindow(await db.ProjectProfiles.EnumerateAsync(new ProjectProfileQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 }).ConfigureAwait(false), insideProject.Id, outsideProject.Id, item => item.Id);
 
             Skill insideSkill = new Skill { Name = "Inside range skill", TenantId = tenantId, CreatedUtc = _InsideUtc };
             Skill outsideSkill = new Skill { Name = "Outside range skill", TenantId = tenantId, CreatedUtc = _OutsideUtc };
             await db.Skills.CreateAsync(insideSkill).ConfigureAwait(false);
             await db.Skills.CreateAsync(outsideSkill).ConfigureAwait(false);
-            AssertWindow(await db.Skills.EnumerateAsync(new SkillQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, PageSize = 50 }).ConfigureAwait(false), insideSkill.Id, outsideSkill.Id, item => item.Id);
+            AssertWindow(await db.Skills.EnumerateAsync(new SkillQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 }).ConfigureAwait(false), insideSkill.Id, outsideSkill.Id, item => item.Id);
 
             TokenUsageRecord insideUsage = Token("tku_pg_inside", tenantId, _InsideUtc);
             TokenUsageRecord outsideUsage = Token("tku_pg_outside", tenantId, _OutsideUtc);
@@ -346,7 +346,7 @@ namespace Test.Shared.Suites.Database
                 VesselId = vessel.Id,
                 CreatedAfter = _FromUtc,
                 CreatedBefore = _ToUtc,
-                PageSize = 50
+                MaxResults = 50
             }).ConfigureAwait(false);
             AssertWindow(summaries, insideMission.Id, outsideMission.Id, item => item.Id);
             AssertTrue(!IdList(summaries.Objects, item => item.Id).Contains(upperMission.Id), "the exclusive CreatedBefore bound omits the upper instant");
@@ -387,7 +387,7 @@ namespace Test.Shared.Suites.Database
                 TenantId = tenantId,
                 FromUtc = _FromUtc,
                 ToUtc = _ToUtc,
-                PageSize = 50
+                MaxResults = 50
             };
         }
 

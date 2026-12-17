@@ -391,12 +391,12 @@ namespace Armada.Tui.Screens.Admin
 
         private void LoadReferences()
         {
-            ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1, 1000)), r =>
+            ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)), r =>
             {
                 // The Applies to column reads the names when it renders.
                 _Vessels = (r?.Objects ?? new List<Vessel>()).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
             });
-            ScreenOps.Quiet(Context, () => Context.Client.Captains.ListAsync(new ArmadaPageQuery(1, 1000)), r =>
+            ScreenOps.Quiet(Context, () => Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
             {
                 _Captains = (r?.Objects ?? new List<Captain>()).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
             });

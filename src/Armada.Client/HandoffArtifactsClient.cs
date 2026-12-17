@@ -2,10 +2,10 @@ namespace Armada.Client
 {
     using System;
     using System.Collections.Generic;
-    using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -35,17 +35,13 @@ namespace Armada.Client
         /// output and diff text.
         /// </summary>
         /// <param name="missionId">Mission id (msn_ prefix).</param>
-        /// <param name="pageNumber">Page number, or null for the first page.</param>
-        /// <param name="pageSize">Page size (1-1000), or null for the server default (25).</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        public Task<EnumerationResult<HandoffArtifact>?> ListForMissionAsync(string missionId, int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public Task<EnumerationResult<HandoffArtifact>?> ListForMissionAsync(string missionId, PagedQuery? page = null, CancellationToken token = default)
         {
-            List<KeyValuePair<string, string?>> pairs = new List<KeyValuePair<string, string?>>();
-            if (pageNumber.HasValue) pairs.Add(new KeyValuePair<string, string?>("pageNumber", pageNumber.Value.ToString(CultureInfo.InvariantCulture)));
-            if (pageSize.HasValue) pairs.Add(new KeyValuePair<string, string?>("pageSize", pageSize.Value.ToString(CultureInfo.InvariantCulture)));
-            return _Transport.GetAsync<EnumerationResult<HandoffArtifact>>($"/api/v1/missions/{ArmadaQueryString.Escape(missionId)}/handoff-artifacts{ArmadaQueryString.FromPairs(pairs)}", null, token);
+            return _Transport.GetAsync<EnumerationResult<HandoffArtifact>>($"/api/v1/missions/{ArmadaQueryString.Escape(missionId)}/handoff-artifacts{PagingArguments.Querystring(page)}", null, token);
         }
 
         /// <summary>

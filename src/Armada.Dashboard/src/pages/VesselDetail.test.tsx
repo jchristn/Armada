@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import VesselDetail from './VesselDetail';
-import { getVessel, listFleets, listMissionSummaries, listPipelines, getVesselReadiness, getVesselLandingPreview, updateVessel } from '../api/client';
+import { getVessel, listFleets, listMissionSummaries, listPipelines, getVesselReadiness, getVesselLandingPreview, updateVessel } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Vessel } from '../types/models';
+import type { Vessel } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getVessel: vi.fn(),
   listFleets: vi.fn(),
   listMissionSummaries: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pu
 vi.mock('../components/vessels/health/VesselHealthButton', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const vessel = {
@@ -239,7 +239,7 @@ describe('VesselDetail completeness (lists are never silently capped)', () => {
   it('pages the missions table on the server and shows the true total', async () => {
     vi.mocked(getVessel).mockResolvedValue(vessel);
     vi.mocked(listMissionSummaries).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 25, totalPages: 60, totalRecords: 1500, totalMs: 1,
+      success: true, continuationToken: 'page_2', totalRecords: 1500, totalMs: 1,
       objects: [{ id: 'msn_1', title: 'Newest mission', status: 'Complete', captainId: null, branchName: null, vesselId: 'vsl_1', createdUtc: '2026-10-01T00:00:00Z' }],
     } as never);
     render(
@@ -248,7 +248,7 @@ describe('VesselDetail completeness (lists are never silently capped)', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Newest mission');
-    expect(listMissionSummaries).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25, filters: { vesselId: 'vsl_1' } });
+    expect(listMissionSummaries).toHaveBeenCalledWith({ maxResults: 25, filters: { vesselId: 'vsl_1' } });
     const wrap = document.querySelector('[data-table="vessel-detail-missions"]') as HTMLElement;
     expect(within(wrap).getByText(/1,500 records/)).toBeInTheDocument();
   });

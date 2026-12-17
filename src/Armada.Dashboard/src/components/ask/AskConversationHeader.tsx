@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AskThread, Captain, CliPermissionPolicy, Harbor } from '../../types/models';
+import type { AskThread, Captain, CliPermissionPolicy, Harbor } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import ActionMenu, { type ActionMenuItem } from '../shared/ActionMenu';
 import CliPermissionPolicySelect from '../cliPermissions/CliPermissionPolicySelect';

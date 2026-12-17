@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Captain, UsageSnapshotView } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
 import { UsageView } from '../screens/usage/UsageView';
 import { BuildProviders, page } from '../test/buildFixtures';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('../auth/AuthContext', () => {
   const actual = jest.requireActual('../auth/AuthContext');
   return { ...actual, useAuth: () => ({ ...actual.useAuth(), isAdmin: true, isTenantAdmin: true }) };

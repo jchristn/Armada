@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { cancelFleetActionRun, enumerateFleetActionRuns } from '@dashboard/api/client';
-import type { FleetActionRun, FleetActionRunStatus } from '@dashboard/types/models';
+import { cancelFleetActionRun, enumerateFleetActionRuns } from '@armada/client';
+import type { FleetActionRun, FleetActionRunStatus, PageParams } from '@armada/client/types/models';
 import { KIND_LABELS, RUN_STATUSES, RUN_STATUS_META, durationBetween, formatDurationMs, isRunActive } from '@dashboard/lib/fleetActionLabels';
 import { useActionRunner } from '../../build/fields';
 import { ListPane } from '../../build/ListPane';
@@ -49,7 +49,7 @@ export function FleetActionRunsTab() {
   const selection = useSelection(useCallback((id: string) => `/fleet-actions/runs/${id}`, []));
 
   const list = usePagedList(
-    useCallback((pageNumber: number, pageSize: number) => enumerateFleetActionRuns({ pageNumber, pageSize, status, order }), [status, order]),
+    useCallback((page: PageParams) => enumerateFleetActionRuns({ ...page, status, order }), [status, order]),
     [status, order],
   );
   const anyActive = list.items.some((r) => isRunActive(r.status));

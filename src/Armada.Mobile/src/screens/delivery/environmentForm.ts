@@ -1,4 +1,4 @@
-import type { DeploymentEnvironment, DeploymentEnvironmentUpsertRequest, DeploymentVerificationDefinition, Vessel } from '@dashboard/types/models';
+import type { DeploymentEnvironment, DeploymentEnvironmentUpsertRequest, DeploymentVerificationDefinition, Vessel } from '@armada/client/types/models';
 import { ENVIRONMENT_KINDS, parseHeaderLines, serializeHeaderLines } from '@dashboard/lib/environmentForm';
 import { bool, int, str, strOrNull, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import { recordOptions, valueOptions } from '../../resource/lookups';

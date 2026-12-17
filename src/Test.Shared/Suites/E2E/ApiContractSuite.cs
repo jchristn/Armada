@@ -22,10 +22,11 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// The 1.0 API contract test (V1 readiness W2.4). Builds the live public surface (REST routes with OpenAPI metadata and
+    /// The API contract test. Builds the live public surface (REST routes with OpenAPI metadata and
     /// declared authorization, MCP tools and input schemas, the WebSocket contract, the Helm CLI command model, and the
-    /// settings keys) and compares it to the frozen baseline docs/api-surface-1.0.json: removals and incompatible changes
-    /// of non-experimental items fail with a readable diff; additions are allowed. Also proves the experimental markers
+    /// settings keys) and compares it to docs/api-surface-2.0.json: removals and incompatible changes of non-experimental
+    /// items fail with a readable diff; additions are allowed. Compares that file with the frozen 1.0 surface too: every
+    /// name that left is on the removal list (RetiredSurface), and nothing in effect on the list still exists. Also proves the experimental markers
     /// reach OpenAPI and MCP, every declared WebSocket command is dispatched, every event literal in the server source is
     /// declared, the Markdown view matches the JSON baseline, and the comparer catches each kind of break.
     /// </summary>
@@ -34,13 +35,6 @@ namespace Test.Shared.Suites.E2E
         #region Private-Members
 
         private const string SuiteId = "E2E.ApiContract";
-
-        // Commands not sent by the dispatch check: they stop the server or touch backup files. They are still gated by
-        // WebSocketSurface.CommandActions.
-        private static readonly HashSet<string> _UndispatchedCommands = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "stop_server", "backup", "restore"
-        };
 
         #endregion
 
@@ -54,7 +48,7 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("live_surface_is_compatible_with_baseline", "The live API surface keeps every frozen 1.0 item", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("live_surface_is_compatible_with_baseline", "The live API surface keeps every item of the 2.0 surface file", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 ApiSurfaceDocument baseline = ApiSurfaceFiles.LoadBaseline();
@@ -75,13 +69,100 @@ namespace Test.Shared.Suites.E2E
                     Console.WriteLine("[ApiContract] " + diff.Additions.Count + " addition(s) not yet frozen; run scripts/common/generate-api-surface.sh:\n" + ApiSurfaceComparer.Format(diff, 25));
             }));
 
-            cases.Add(Case("markdown_matches_baseline", "API_SURFACE_1.0.md is the rendering of api-surface-1.0.json", TestTags.Positive, () =>
+            cases.Add(Case("markdown_matches_baseline", "Each API_SURFACE Markdown file is the rendering of its JSON file", TestTags.Positive, () =>
             {
                 string docs = Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "docs");
-                string expected = ApiSurfaceMarkdown.Render(ApiSurfaceFiles.LoadBaseline());
-                string actual = File.ReadAllText(Path.Combine(docs, ApiSurfaceFiles.MarkdownFileName)).Replace("\r\n", "\n");
-                AssertTrue(String.Equals(expected, actual, StringComparison.Ordinal),
+                string current = File.ReadAllText(Path.Combine(docs, ApiSurfaceFiles.MarkdownFileName)).Replace("\r\n", "\n");
+                AssertTrue(String.Equals(ApiSurfaceMarkdown.Render(ApiSurfaceFiles.LoadBaseline()), current, StringComparison.Ordinal),
                     "docs/" + ApiSurfaceFiles.MarkdownFileName + " was edited by hand or is stale; run scripts/common/generate-api-surface.sh");
+                string frozen = File.ReadAllText(Path.Combine(docs, ApiSurfaceFiles.FrozenMarkdownFileName)).Replace("\r\n", "\n");
+                AssertTrue(String.Equals(ApiSurfaceMarkdown.Render(ApiSurfaceFiles.LoadFrozen()), frozen, StringComparison.Ordinal),
+                    "docs/" + ApiSurfaceFiles.FrozenMarkdownFileName + " is frozen and no longer matches docs/" + ApiSurfaceFiles.FrozenJsonFileName);
+            }));
+
+            cases.Add(Case("removals_from_1_0_are_listed", "Every name of the frozen 1.0 surface is in the 2.0 surface file or on the removal list", TestTags.Positive, () =>
+            {
+                ApiSurfaceDiff diff = ApiSurfaceComparer.Compare(ApiSurfaceFiles.LoadFrozen(), ApiSurfaceFiles.LoadBaseline());
+                List<string> unlisted = diff.Removals.Where(r => RetiredSurface.FindCovering(r.Kind, r.Name) == null).Select(r => r.Kind + " " + r.Name).ToList();
+                AssertTrue(unlisted.Count == 0, "removed since 1.0 with no entry in effect in RetiredSurface.cs:\n" + String.Join("\n", unlisted));
+                List<string> removed = diff.Removals.Select(r => r.Kind + " " + r.Name).ToList();
+                AssertFalse(removed.Contains("Route GET /api/v1/fleets"), "a kept route is not reported");
+            }));
+
+            cases.Add(Case("unlisted_removal_is_reported", "A name that leaves 1.0 is reported in the form the removal list uses", TestTags.Negative, () =>
+            {
+                ApiSurfaceDocument frozen = ApiSurfaceFiles.LoadFrozen();
+                ApiSurfaceDocument live = Clone(frozen);
+                live.Rest.RemoveAll(r => r.Method == "GET" && r.Route == "/api/v1/fleets");
+                live.Mcp.RemoveAll(t => t.Name == "create_fleet");
+                live.Mcp.Single(t => t.Name == "update_fleet").Arguments.RemoveAll(a => a.Name == "name");
+                live.WebSocket.Commands.Remove("get_mission");
+                live.WebSocket.Events.RemoveAll(e => e.Type == "fleet.changed");
+                live.WebSocket.Events.Single(e => e.Type == "mission.changed").Fields.Remove("status");
+                live.Cli.RemoveAll(c => c.Command == "mission cancel");
+                live.Cli.Single(c => c.Command == "mission list").Parameters.RemoveAll(p => p.Name == "status");
+                live.Settings.RemoveAll(s => s.Key == "admiralPort");
+                List<string> removed = ApiSurfaceComparer.Compare(frozen, live).Removals.Select(r => r.Kind + " " + r.Name).ToList();
+                List<string> expected = new List<string>
+                {
+                    "Route GET /api/v1/fleets", "Tool create_fleet", "Field update_fleet.name", "WebSocketCommand get_mission",
+                    "Field mission.changed:status", "CliCommand mission cancel", "CliCommand mission list --status", "Setting admiralPort"
+                };
+                if (frozen.WebSocket.Events.Any(e => e.Type == "fleet.changed")) expected.Add("Event fleet.changed");
+                AssertEqual(String.Join("\n", expected.OrderBy(e => e, StringComparer.Ordinal)), String.Join("\n", removed.OrderBy(e => e, StringComparer.Ordinal)), "removals");
+            }));
+
+            cases.Add(CaseAsync("removal_list_matches_the_live_surface", "Nothing in effect on the removal list exists, and everything still to be removed does", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                ApiSurfaceDocument live = ApiSurfaceBuilder.Build(fx.Server);
+                List<string> problems = new List<string>();
+                foreach (RetiredSurfaceEntry entry in RetiredSurface.Entries)
+                {
+                    bool? exists = ExistsIn(live, entry);
+                    if (exists == null) continue;
+                    if (entry.InEffect && exists.Value) problems.Add(entry.Kind + " " + entry.Name + " is listed as removed and still exists");
+                    if (!entry.InEffect && !exists.Value) problems.Add(entry.Kind + " " + entry.Name + " is gone; mark its entry in effect (" + entry.Item + ")");
+                }
+
+                List<string> duplicates = RetiredSurface.Entries.GroupBy(e => e.Kind + " " + e.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+                problems.AddRange(duplicates.Select(d => d + " is listed twice"));
+                AssertTrue(problems.Count == 0, "RetiredSurface.cs and the product disagree:\n" + String.Join("\n", problems));
+            }));
+
+            cases.Add(CaseAsync("removed_routes_answer_with_a_notice", "Every removed route answers 410 with code Removed, its replacement, the release and a link", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                foreach (string route in RetiredSurface.Routes())
+                {
+                    string[] parts = route.Split(' ');
+                    string path = String.Join("/", parts[1].Split('/').Select(s => s.StartsWith("{", StringComparison.Ordinal) ? "x_removed1" : s));
+                    using HttpRequestMessage request = new HttpRequestMessage(new HttpMethod(parts[0]), path);
+                    using HttpResponseMessage response = await fx.AuthClient.SendAsync(request).ConfigureAwait(false);
+                    string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertEqual(410, (int)response.StatusCode, route + ": " + body);
+                    Armada.Client.Models.ApiErrorBody removed = JsonHelper.Deserialize<Armada.Client.Models.ApiErrorBody>(body);
+                    RetiredSurfaceEntry entry = RetiredSurface.Find(RetiredSurfaceKindEnum.Route, route)!;
+                    AssertEqual("Removed", removed.Error, route + " Error");
+                    AssertEqual("Removed", removed.Data!.Code, route + " Data.Code");
+                    AssertEqual(entry.Replacement, removed.Data!.Replacement, route + " Data.Replacement");
+                    AssertEqual(entry.RetiredIn, removed.Data!.RemovedIn, route + " Data.RemovedIn");
+                    AssertEqual(RetiredSurface.UpgradeGuideUrl, removed.Data!.Link, route + " Data.Link");
+                    AssertContains(entry.Replacement, removed.Message ?? "", route + " Message");
+                }
+            }));
+
+            cases.Add(CaseAsync("removed_websocket_commands_answer_with_a_notice", "Every removed WebSocket command answers command.error with code Removed", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                using (ClientWebSocket ws = await E2EServerFixture.ConnectAuthenticatedWebSocketAsync(fx.RestPort).ConfigureAwait(false))
+                {
+                    foreach (string action in RetiredSurface.Names(RetiredSurfaceKindEnum.WebSocketCommand))
+                    {
+                        E2eWebSocketFrame reply = await SendCommandAsync(ws, action).ConfigureAwait(false);
+                        AssertEqual(WebSocketCommandErrorCodeEnum.Removed, reply.Code, action);
+                    }
+                }
             }));
 
             cases.Add(CaseAsync("experimental_items_are_marked", "Experimental routes and tools are marked in OpenAPI, MCP, and the surface file", TestTags.Positive, async () =>
@@ -124,11 +205,13 @@ namespace Test.Shared.Suites.E2E
                 using (ClientWebSocket ws = await E2EServerFixture.ConnectAuthenticatedWebSocketAsync(fx.RestPort).ConfigureAwait(false))
                 {
                     List<string> unhandled = new List<string>();
-                    foreach (string action in WebSocketSurface.CommandActions)
+                    // Only the commands that need an id are sent, without one, so none of them runs. E2E.WebSocketParity
+                    // checks the route of every command.
+                    foreach (WebSocketCommandDescriptor command in WebSocketSurface.Commands)
                     {
-                        if (_UndispatchedCommands.Contains(action)) continue;
-                        E2eWebSocketFrame reply = await SendCommandAsync(ws, action).ConfigureAwait(false);
-                        if (reply.Type == "command.error" && reply.Code == WebSocketCommandErrorCodeEnum.UnknownAction) unhandled.Add(action);
+                        if (command.PathParameters.Count == 0) continue;
+                        E2eWebSocketFrame reply = await SendCommandAsync(ws, command.Name).ConfigureAwait(false);
+                        if (reply.Type != "command.error" || reply.Code != WebSocketCommandErrorCodeEnum.InvalidArgument) unhandled.Add(command.Name);
                     }
 
                     AssertTrue(unhandled.Count == 0, "declared WebSocket commands without a handler: " + String.Join(", ", unhandled));
@@ -414,6 +497,41 @@ namespace Test.Shared.Suites.E2E
             }
 
             AssertTrue(missing.Count == 0, toolName + " schema omits handler arguments: " + String.Join(", ", missing));
+        }
+
+        /// <summary>
+        /// Whether a removal list entry's name is in the surface; null for kinds the surface file does not record.
+        /// </summary>
+        private static bool? ExistsIn(ApiSurfaceDocument surface, RetiredSurfaceEntry entry)
+        {
+            switch (entry.Kind)
+            {
+                case RetiredSurfaceKindEnum.Route:
+                    return surface.Rest.Any(r => String.Equals(r.Method + " " + r.Route, entry.Name, StringComparison.OrdinalIgnoreCase));
+                case RetiredSurfaceKindEnum.Tool:
+                    return surface.Mcp.Any(t => t.Name == entry.Name);
+                case RetiredSurfaceKindEnum.WebSocketCommand:
+                    return surface.WebSocket.Commands.Contains(entry.Name);
+                case RetiredSurfaceKindEnum.Event:
+                    return surface.WebSocket.Events.Any(e => e.Type == entry.Name);
+                case RetiredSurfaceKindEnum.Setting:
+                    return surface.Settings.Any(s => s.Key == entry.Name);
+                case RetiredSurfaceKindEnum.CliCommand:
+                    if (entry.Name.StartsWith("--", StringComparison.Ordinal)) return surface.Cli.Any(c => c.Parameters.Any(p => p.Kind == "option" && p.Name == entry.Name.Substring(2)));
+                    int option = entry.Name.IndexOf(" --", StringComparison.Ordinal);
+                    if (option < 0) return surface.Cli.Any(c => c.Command == entry.Name || c.Command.StartsWith(entry.Name + " ", StringComparison.Ordinal));
+                    return surface.Cli.Any(c => c.Command == entry.Name.Substring(0, option) && c.Parameters.Any(p => p.Kind == "option" && p.Name == entry.Name.Substring(option + 3)));
+                case RetiredSurfaceKindEnum.Field:
+                    int colon = entry.Name.IndexOf(':');
+                    if (colon > 0) return surface.WebSocket.Events.Any(e => e.Type == entry.Name.Substring(0, colon) && e.Fields.Contains(entry.Name.Substring(colon + 1)));
+                    int dot = entry.Name.IndexOf('.');
+                    // A name without a tool is removed from every tool. pageNumber of the GitHub sync is GitHub's own page.
+                    if (dot < 0 && RetiredSurface.FindArgument(entry.Name) == entry && !entry.Name.Contains(' ')) return surface.Mcp.Any(t => t.Arguments.Any(a => a.Name == entry.Name));
+                    ApiMcpTool? tool = dot < 0 ? null : surface.Mcp.FirstOrDefault(t => t.Name == entry.Name.Substring(0, dot));
+                    return tool == null ? null : tool.Arguments.Any(a => a.Name == entry.Name.Substring(dot + 1));
+                default:
+                    return null;
+            }
         }
 
         private static ApiSurfaceDocument Clone(ApiSurfaceDocument document)

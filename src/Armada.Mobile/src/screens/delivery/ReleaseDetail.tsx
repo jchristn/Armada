@@ -3,8 +3,8 @@ import { useState } from 'react';
 import {
   createRelease, deleteRelease, getRelease, getReleaseGitHubPullRequests, listCheckRuns, listDeployments, listObjectives, listVoyages,
   refreshRelease, updateRelease,
-} from '@dashboard/api/client';
-import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, Voyage } from '@dashboard/types/models';
+} from '@armada/client';
+import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, Voyage } from '@armada/client/types/models';
 import { splitList } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
@@ -38,8 +38,8 @@ interface ReleaseData {
   pullRequests: GitHubPullRequestDetail[];
   /** Every linked pull request (the list holds the pages read so far). */
   pullRequestTotal: number;
-  /** Last pull-request page read. */
-  pullRequestPage: number;
+  /** Continues the pull-request list; null when every page was read. */
+  pullRequestToken: string | null;
 }
 
 /** Pull requests read per page; each one is a GitHub read. */
@@ -73,19 +73,18 @@ export function ReleaseDetailView({ id, embedded, onDeleted, onChanged }: Releas
     const [release, objectives, pullRequests] = await Promise.all([
       getRelease(id),
       listObjectives({ ...ALL, releaseId: id }).then((r) => r.objects ?? []).catch(() => [] as Objective[]),
-      getReleaseGitHubPullRequests(id, { pageNumber: 1, pageSize: PULL_REQUEST_PAGE_SIZE }).catch(() => null),
+      getReleaseGitHubPullRequests(id, { maxResults: PULL_REQUEST_PAGE_SIZE }).catch(() => null),
     ]);
-    return { release, objectives, pullRequests: pullRequests?.objects ?? [], pullRequestTotal: pullRequests?.totalRecords ?? 0, pullRequestPage: 1 };
+    return { release, objectives, pullRequests: pullRequests?.objects ?? [], pullRequestTotal: pullRequests?.totalRecords ?? 0, pullRequestToken: pullRequests?.continuationToken ?? null };
   }, [id], { fallbackError: t('Failed to load release.') });
   useReloadOnFocus(reload);
 
   async function loadMorePullRequests() {
-    if (!data || loadingMorePullRequests) return;
-    const next = data.pullRequestPage + 1;
+    if (!data?.pullRequestToken || loadingMorePullRequests) return;
     setLoadingMorePullRequests(true);
     try {
-      const page = await getReleaseGitHubPullRequests(id, { pageNumber: next, pageSize: PULL_REQUEST_PAGE_SIZE });
-      setData({ ...data, pullRequests: [...data.pullRequests, ...(page?.objects ?? [])], pullRequestTotal: page?.totalRecords ?? data.pullRequestTotal, pullRequestPage: next });
+      const page = await getReleaseGitHubPullRequests(id, { maxResults: PULL_REQUEST_PAGE_SIZE, continuationToken: data.pullRequestToken });
+      setData({ ...data, pullRequests: [...data.pullRequests, ...(page?.objects ?? [])], pullRequestTotal: page?.totalRecords ?? data.pullRequestTotal, pullRequestToken: page?.continuationToken ?? null });
     } catch (err) {
       pushToast('error', errorText(err, t('Failed to load more linked pull requests.')));
     } finally {
@@ -196,7 +195,7 @@ export function ReleaseDetailView({ id, embedded, onDeleted, onChanged }: Releas
             subtitle={o.description || o.id}
             badge={statusBadge(t, o.status)}
             onPress={() => go(`/backlog/${o.id}`)}
-            actions={[{ key: 'history', label: t('View History'), icon: 'time-outline', onPress: () => go(`/history?objectiveId=${encodeURIComponent(o.id)}`) }]}
+            actions={[{ key: 'history', label: t('View History'), icon: 'time-outline', onPress: () => go(`/activity?source=history&objectiveId=${encodeURIComponent(o.id)}`) }]}
           />
         ))}
       </FieldCard>
@@ -235,7 +234,7 @@ export function ReleaseDetailView({ id, embedded, onDeleted, onChanged }: Releas
             onPress={() => { confirmOpenExternalUrl(pr.url, t); }}
           />
         ))}
-        {data.pullRequests.length < data.pullRequestTotal
+        {data.pullRequestToken
           ? <Button label={loadingMorePullRequests ? t('Loading...') : t('Load more')} variant="secondary" disabled={loadingMorePullRequests} onPress={() => void loadMorePullRequests()} testID="release-pull-requests-load-more" />
           : null}
       </FieldCard>

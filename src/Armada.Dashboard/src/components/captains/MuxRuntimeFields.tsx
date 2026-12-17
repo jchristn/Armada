@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getHarbor, listMuxEndpoints } from '../../api/client';
+import { getHarbor, getRuntimeLogin, listMuxEndpoints } from '@armada/client';
 import { MUX_APPROVAL_ASK_WARNING, MUX_APPROVAL_POLICIES, isMuxRuntime, isUnsupportedMuxApprovalPolicy, muxFieldErrorMessage, muxMaxTokensError, muxTemperatureError, type MuxCaptainFormFields } from '../../lib/mux';
-import type { MuxEndpointInfo } from '../../types/models';
+import type { MuxEndpointInfo } from '@armada/client/types/models';
 
 /** English tooltip for the Mux Endpoint field: this, not Model, is where the endpoint name goes. */
 const MUX_ENDPOINT_TOOLTIP = 'Required: name of a saved mux endpoint (as shown by mux endpoint list), passed to mux as --endpoint, for example local-ollama. Pick one from the suggestions. Model only overrides its model.';
-const MUX_CONFIG_DIRECTORY_TOOLTIP = 'Optional mux config directory, passed as --config-dir: a path on the machine that runs mux (your Harbor), for example ~/.mux. It decides which saved endpoints and MCP servers mux sees. Blank uses MUX_CONFIG_DIR, then ~/.mux.';
 const MUX_BASE_URL_TOOLTIP = 'Optional URL passed as --base-url, replacing the saved endpoint\'s server address, for example http://localhost:11434/v1. Blank keeps the endpoint\'s own URL.';
 const MUX_ADAPTER_TYPE_TOOLTIP = 'Optional mux adapter type passed as --adapter-type, replacing the API protocol the saved endpoint uses, for example openai. Blank keeps the endpoint\'s adapter.';
 const MUX_TEMPERATURE_TOOLTIP = 'Optional sampling temperature passed as --temperature, for example 0.2. Lower is more predictable, higher is more varied. Blank uses the endpoint\'s setting.';
@@ -16,19 +15,20 @@ const MUX_APPROVAL_POLICY_TOOLTIP = 'How mux handles tool calls that need approv
 interface MuxRuntimeFieldsProps {
   runtime: string;
   form: MuxCaptainFormFields;
+  /** The runtime login picked for the captain: its directory holds the endpoints. Blank reads the host's own Mux configuration. */
+  loginId?: string | null;
   onChange: (patch: Partial<MuxCaptainFormFields>) => void;
   t: (key: string, vars?: Record<string, string | number | null | undefined>) => string;
   compact?: boolean;
 }
 
-export default function MuxRuntimeFields({ runtime, form, onChange, t, compact = false }: MuxRuntimeFieldsProps) {
+export default function MuxRuntimeFields({ runtime, form, loginId, onChange, t, compact = false }: MuxRuntimeFieldsProps) {
   const [endpoints, setEndpoints] = useState<MuxEndpointInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [harborId, setHarborId] = useState<string | null>(null);
   const [harborLabel, setHarborLabel] = useState<{ id: string; name: string } | null>(null);
-  const configDirectory = form.muxConfigDirectory.trim();
 
   const loadEndpoints = useCallback(async () => {
     if (!isMuxRuntime(runtime)) {
@@ -39,6 +39,7 @@ export default function MuxRuntimeFields({ runtime, form, onChange, t, compact =
 
     try {
       setLoading(true);
+      const configDirectory = loginId ? (await getRuntimeLogin(loginId)).configDirectory : null;
       const result = await listMuxEndpoints(configDirectory || undefined);
       if (!result.success) {
         throw new Error(result.errorMessage || result.errorCode || t('Mux endpoint discovery failed.'));
@@ -54,7 +55,7 @@ export default function MuxRuntimeFields({ runtime, form, onChange, t, compact =
       setLoading(false);
       setLoaded(true);
     }
-  }, [configDirectory, runtime, t]);
+  }, [loginId, runtime, t]);
 
   useEffect(() => {
     if (!isMuxRuntime(runtime)) return;
@@ -82,7 +83,7 @@ export default function MuxRuntimeFields({ runtime, form, onChange, t, compact =
     if (loadError) return loadError;
     // Mux runs on the user's Harbor (where Mux captains run); say which machine answered.
     const source = harborId ? t('Read from the mux on Harbor {{harbor}}.', { harbor: harborName || harborId }) : t('Read from the mux on the Admiral host.');
-    if (endpoints.length === 0) return t('No saved Mux endpoints were found for this config directory.') + ' ' + source;
+    if (endpoints.length === 0) return t('No saved Mux endpoints were found for this login.') + ' ' + source;
     return t('{{count}} saved Mux endpoint(s) available.', { count: endpoints.length }) + ' ' + source;
   }, [endpoints.length, harborId, harborName, loadError, loaded, loading, runtime, t]);
 
@@ -91,15 +92,6 @@ export default function MuxRuntimeFields({ runtime, form, onChange, t, compact =
   return (
     <div className="mux-runtime-fields" style={{ marginTop: compact ? '0.5rem' : '0.75rem' }}>
       <div className="wizard-form-grid">
-        <div className="form-group">
-          <label title={t(MUX_CONFIG_DIRECTORY_TOOLTIP)}>{t('Mux Config Directory')}</label>
-          <input aria-label={t('Mux Config Directory')}
-            title={t(MUX_CONFIG_DIRECTORY_TOOLTIP)}
-            value={form.muxConfigDirectory}
-            onChange={(event) => onChange({ muxConfigDirectory: event.target.value })}
-            placeholder={t('Optional path, e.g. ~/.mux')}
-          />
-        </div>
         <div className="form-group">
           <label title={t(MUX_ENDPOINT_TOOLTIP)}>{t('Mux Endpoint')}</label>
           <input aria-label={t('Mux Endpoint')}
@@ -121,7 +113,7 @@ export default function MuxRuntimeFields({ runtime, form, onChange, t, compact =
       </div>
 
       <div className="wizard-inline-actions" style={{ marginBottom: '0.75rem' }}>
-        <button type="button" className="btn btn-sm" onClick={() => void loadEndpoints()} disabled={loading} title={t('Read the saved endpoints again from mux (on your Harbor, or the Admiral host) using the config directory above, to refresh the Mux Endpoint suggestions.')}>
+        <button type="button" className="btn btn-sm" onClick={() => void loadEndpoints()} disabled={loading} title={t('Read the saved endpoints again from mux (on your Harbor, or the Admiral host), to refresh the Mux Endpoint suggestions.')}>
           {loading ? t('Refreshing...') : t('Refresh Mux Endpoints')}
         </button>
         <span className={`text-dim${loadError ? ' text-danger' : ''}`}>{endpointHint}</span>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { Captain } from '../../types/models';
+import type { Captain } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import CaptainTierBadge from './CaptainTierBadge';
 
@@ -19,7 +19,7 @@ interface CaptainRefProps {
  */
 export default function CaptainRef({ captainId, captains, autoLabel, showTier = true }: CaptainRefProps) {
   const { t } = useLocale();
-  if (!captainId) return <span className="text-dim" title={t('No captain is pinned. Armada picks an available captain using persona and tier routing when the work is assigned.')}>{autoLabel ?? t('Auto (default routing)')}</span>;
+  if (!captainId) return <span className="text-dim" title={t('No captain is pinned. Armada picks an available captain using employee and tier routing when the work is assigned.')}>{autoLabel ?? t('Auto (default routing)')}</span>;
 
   const captain = captains.find((c) => c.id === captainId);
   if (!captain) return <span className="mono" title={t('ID of a captain that is not in the loaded list. It may have been deleted, or belong to another user.')}>{captainId}</span>;

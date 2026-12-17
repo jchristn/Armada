@@ -103,8 +103,7 @@ namespace Armada.Core.Services.Health
             CheckRunQuery query = new CheckRunQuery();
             query.TenantId = context.TenantId;
             query.VesselId = context.Vessel.Id;
-            query.PageNumber = 1;
-            query.PageSize = 50;
+            query.MaxResults = 50;
             EnumerationResult<CheckRun> runs = await _Database.CheckRuns.EnumerateAsync(query, token).ConfigureAwait(false);
             return runs.Objects
                 .Where(r => _TestTypes.Contains(r.Type))

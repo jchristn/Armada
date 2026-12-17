@@ -44,7 +44,7 @@ try {
 // bridge, theme and session are in place.
 const [{ default: AppRoutes }, { configureClient }, { configurePageSizeStore }, { installDialogEnhancer }, { AuthProvider }, { LocaleProvider }, { ThemeProvider }, { WebSocketProvider }, { NotificationProvider }, { default: ProtectedRoute }, { EmbeddedLayout }] = await Promise.all([
   import('@dashboard/AppRoutes'),
-  import('@dashboard/api/client'),
+  import('@armada/client'),
   import('@dashboard/lib/pageSizePrefs'),
   import('@dashboard/lib/dialogA11y'),
   import('@dashboard/context/AuthContext'),

@@ -1,11 +1,13 @@
+import { nextToken, pageOf } from '../../test/asPage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import BackgroundActivityIndicator, { ACTIVITY_FAST_POLL_MS, ACTIVITY_IDLE_POLL_MS, ACTIVITY_PAGE_SIZE } from './BackgroundActivityIndicator';
-import { getJob, listJobs } from '../../api/client';
-import { translateTemplate } from '../../i18n/runtime';
-import type { Job } from '../../types/models';
+import { getJob, listJobs } from '@armada/client';
 
-vi.mock('../../api/client', () => ({
+import { translateTemplate } from '../../i18n/runtime';
+import type { Job } from '@armada/client/types/models';
+
+vi.mock('@armada/client', () => ({
   listJobs: vi.fn(),
   getJob: vi.fn(),
 }));
@@ -25,7 +27,7 @@ function job(id: string, kind: string, name: string, status = 'Running'): Job {
 }
 
 function page(objects: Job[]) {
-  return { success: true, pageNumber: 1, pageSize: objects.length, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 function renderIndicator() {
@@ -44,7 +46,7 @@ describe('BackgroundActivityIndicator', () => {
     renderIndicator();
     await waitFor(() => expect(listJobs).toHaveBeenCalledTimes(1));
     // The poll asks the server for active jobs only instead of downloading the whole job history.
-    expect(listJobs).toHaveBeenCalledWith({ status: ['Queued', 'Running'], pageSize: ACTIVITY_PAGE_SIZE });
+    expect(listJobs).toHaveBeenCalledWith({ status: ['Queued', 'Running'], maxResults: ACTIVITY_PAGE_SIZE });
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(ACTIVITY_FAST_POLL_MS); });
     expect(listJobs).toHaveBeenCalledTimes(1);
@@ -64,12 +66,12 @@ describe('BackgroundActivityIndicator', () => {
     const second = Array.from({ length: 5 }, (_, i) => job(`job_b${i}`, 'Generic', `Late job ${i}`));
     const total = first.length + second.length;
     vi.mocked(listJobs).mockImplementation(async (params) => {
-      const objects = (params?.pageNumber ?? 1) === 1 ? first : second;
-      return { success: true, pageNumber: params?.pageNumber ?? 1, pageSize: ACTIVITY_PAGE_SIZE, totalPages: 2, totalRecords: total, totalMs: 1, objects };
+      const objects = pageOf(params) === 1 ? first : second;
+      return { success: true, totalRecords: total, totalMs: 1, objects, continuationToken: nextToken(pageOf(params), 2) };
     });
     renderIndicator();
     expect(await screen.findByText(/^1,?005 running$/)).toBeInTheDocument();
-    expect(listJobs).toHaveBeenCalledWith({ status: ['Queued', 'Running'], pageNumber: 2, pageSize: ACTIVITY_PAGE_SIZE });
+    expect(listJobs).toHaveBeenCalledWith({ status: ['Queued', 'Running'], maxResults: ACTIVITY_PAGE_SIZE, continuationToken: 'page_2' });
   });
 
   it('shows a count with text and lists running jobs with friendly names and links', async () => {

@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { AskQuickAction } from '../../types/models';
+import type { AskQuickAction } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { quickActionForm } from '../../lib/askQuickActions';
 import {

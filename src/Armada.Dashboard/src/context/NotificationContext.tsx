@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useWebSocket } from './WebSocketContext';
 import { useLocale } from './LocaleContext';
-import type { WebSocketMessage } from '../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import type { Severity } from '../lib/notificationSeverity';
 import {
   MAX_NOTIFICATIONS,

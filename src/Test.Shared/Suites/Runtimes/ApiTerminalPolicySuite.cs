@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.Runtimes
             }));
             cases.Add(Case("forced_submit_twice", "A stage with a submit tool that stopped without submitting is forced twice, then falls back to the text rules", TestTags.Negative, () =>
             {
-                NativeSubmitTool submit = new NativeSubmitTool(StageSubmissionKindEnum.Verdict, "Judge", 1);
+                NativeSubmitTool submit = new NativeSubmitTool(StageSubmissionKindEnum.Verdict, DutyEnum.Judge, 1);
                 ApiTerminalPolicy policy = new ApiTerminalPolicy(false, null, submit);
                 ApiTerminalDecision first = policy.Decide(Reply("Looks fine.", "stop"), 0, 10);
                 AssertEqual(ApiTerminalActionEnum.ForceSubmit, first.Action);
@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.Runtimes
             }));
             cases.Add(Case("text_contract_skips_forced_submit", "A verdict line in text meets the contract, so no submit is forced", TestTags.Positive, () =>
             {
-                NativeSubmitTool submit = new NativeSubmitTool(StageSubmissionKindEnum.Verdict, "Judge", 1);
+                NativeSubmitTool submit = new NativeSubmitTool(StageSubmissionKindEnum.Verdict, DutyEnum.Judge, 1);
                 ApiTerminalDecision decision = new ApiTerminalPolicy(false, null, submit).Decide(Reply("All checks pass.\n[ARMADA:VERDICT] PASS", "stop"), 0, 10);
                 AssertEqual(ApiTerminalActionEnum.Complete, decision.Action);
             }));

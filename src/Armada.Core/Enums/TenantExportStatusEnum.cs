@@ -4,7 +4,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// Progress of a tenant data export (1.8.0).
+    /// Progress of a tenant data export (2.0.0).
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum TenantExportStatusEnum

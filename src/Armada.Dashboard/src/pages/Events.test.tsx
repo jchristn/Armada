@@ -1,9 +1,10 @@
+import { pageOf } from '../test/asPage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import Events from './Events';
-import { listCaptains, listEvents, listVessels } from '../api/client';
-import type { ArmadaEvent, EnumerationResult } from '../types/models';
+import { listCaptains, listEvents, listVessels } from '@armada/client';
+import type { ArmadaEvent, EnumerationResult } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -15,7 +16,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listEvents: vi.fn(),
   deleteEventsBatch: vi.fn(),
   listCaptains: vi.fn(),
@@ -46,8 +47,8 @@ function event(id: string, eventType: string): ArmadaEvent {
   };
 }
 
-function page(objects: ArmadaEvent[], totalPages: number, totalRecords: number, pageNumber: number): EnumerationResult<ArmadaEvent> {
-  return { success: true, pageNumber, pageSize: 50, totalPages, totalRecords, totalMs: 1, objects };
+function page(objects: ArmadaEvent[], totalRecords: number): EnumerationResult<ArmadaEvent> {
+  return { success: true, totalRecords, totalMs: 1, objects };
 }
 
 function deferred<T>() {
@@ -57,7 +58,7 @@ function deferred<T>() {
 }
 
 function emptyList<T>(): EnumerationResult<T> {
-  return { success: true, pageNumber: 1, pageSize: 50, totalPages: 1, totalRecords: 0, totalMs: 0, objects: [] };
+  return { success: true, totalRecords: 0, totalMs: 0, objects: [] };
 }
 
 async function openOnFirstPage() {
@@ -70,7 +71,7 @@ async function jumpToPage(pageNumber: number) {
   fireEvent.change(input, { target: { value: String(pageNumber) } });
   fireEvent.keyDown(input, { key: 'Enter' });
   await waitFor(() => {
-    expect(vi.mocked(listEvents).mock.calls.some((call) => call[0]?.pageNumber === pageNumber)).toBe(true);
+    expect(vi.mocked(listEvents).mock.calls.some((call) => pageOf(call[0]) === pageNumber)).toBe(true);
   });
 }
 
@@ -86,21 +87,21 @@ describe('Events server paging', () => {
     const pastEnd = deferred<EnumerationResult<ArmadaEvent>>();
     const lastPage = deferred<EnumerationResult<ArmadaEvent>>();
     vi.mocked(listEvents).mockImplementation(async (params) => {
-      const pageNumber = params?.pageNumber ?? 1;
+      const pageNumber = pageOf(params);
       if (pageNumber === 4) return pastEnd.promise;
       if (pageNumber === 2) return lastPage.promise;
-      return page([event('evt_alpha', 'alpha.kept')], 4, 80, 1);
+      return page([event('evt_alpha', 'alpha.kept')], 200);
     });
 
     await openOnFirstPage();
     await jumpToPage(4);
-    pastEnd.resolve(page([], 2, 50, 4));
+    pastEnd.resolve(page([], 100));
 
     await waitFor(() => expect(screen.getByLabelText('Page number')).toHaveValue(2));
     expect(screen.getByText('alpha.kept')).toBeInTheDocument();
     expect(screen.queryByText('No events found.')).not.toBeInTheDocument();
 
-    lastPage.resolve(page([event('evt_second', 'second.kept')], 2, 50, 2));
+    lastPage.resolve(page([event('evt_second', 'second.kept')], 100));
     await screen.findByText('second.kept');
     expect(screen.queryByText('alpha.kept')).not.toBeInTheDocument();
     expect(screen.getByText('of 2')).toBeInTheDocument();
@@ -112,21 +113,21 @@ describe('Events server paging', () => {
     const emptyPage = deferred<EnumerationResult<ArmadaEvent>>();
     let opened = false;
     vi.mocked(listEvents).mockImplementation(async (params) => {
-      const pageNumber = params?.pageNumber ?? 1;
+      const pageNumber = pageOf(params);
       if (pageNumber === 4) return pastEnd.promise;
       if (opened) return emptyPage.promise;
       opened = true;
-      return page([event('evt_alpha', 'alpha.kept')], 4, 80, 1);
+      return page([event('evt_alpha', 'alpha.kept')], 200);
     });
 
     await openOnFirstPage();
     await jumpToPage(4);
-    pastEnd.resolve(page([], 0, 0, 4));
+    pastEnd.resolve(page([], 0));
 
     await waitFor(() => expect(screen.getByLabelText('Page number')).toHaveValue(1));
     expect(screen.getByText('alpha.kept')).toBeInTheDocument();
 
-    emptyPage.resolve(page([], 0, 0, 1));
+    emptyPage.resolve(page([], 0));
     await screen.findByText('No events found.');
     expect(screen.getByLabelText('Page number')).toHaveValue(1);
     expect(screen.getByText('of 1')).toBeInTheDocument();
@@ -136,20 +137,20 @@ describe('Events server paging', () => {
     const older = deferred<EnumerationResult<ArmadaEvent>>();
     const newer = deferred<EnumerationResult<ArmadaEvent>>();
     vi.mocked(listEvents).mockImplementation(async (params) => {
-      const pageNumber = params?.pageNumber ?? 1;
+      const pageNumber = pageOf(params);
       if (pageNumber === 4) return older.promise;
       if (pageNumber === 2) return newer.promise;
-      return page([event('evt_alpha', 'alpha.kept')], 4, 80, 1);
+      return page([event('evt_alpha', 'alpha.kept')], 200);
     });
 
     await openOnFirstPage();
     await jumpToPage(4);
     await jumpToPage(2);
-    newer.resolve(page([event('evt_bravo', 'bravo.kept')], 4, 80, 2));
+    newer.resolve(page([event('evt_bravo', 'bravo.kept')], 200));
     await screen.findByText('bravo.kept');
 
     await act(async () => {
-      older.resolve(page([event('evt_charlie', 'charlie.kept')], 4, 80, 4));
+      older.resolve(page([event('evt_charlie', 'charlie.kept')], 200));
     });
     expect(screen.getByText('bravo.kept')).toBeInTheDocument();
     expect(screen.queryByText('charlie.kept')).not.toBeInTheDocument();

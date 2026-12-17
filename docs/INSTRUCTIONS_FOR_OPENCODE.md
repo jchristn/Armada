@@ -201,7 +201,7 @@ Before adding more work, check capacity. `vessel_concurrency({ vesselId })` retu
 
 #### Choosing Who Runs a Mission
 
-By default the persona's captain priorities pick the captain. When the user says who should run the work ("use the work Claude account", "any Codex is fine", "whichever Claude login has the most left"), pass a `captainTarget` on the mission, or at the top level of `dispatch` as the default for every mission that names none. `kind` is `Captain` (with `captainId`), `Login` (with `loginId`, any captain on that runtime login) or `Runtime` (with `runtime` and an optional `model`). `strategy` `MostRemainingAllowance` means lowest usage, measured per login; `MostUsedAllowance` drains one login before the next; omit it for the server setting. Set `strict: true` when the user means it: the mission then waits for a matching captain instead of falling back to ordinary routing. Find login ids with `enumerate({ entityType: "runtime_logins" })`, and ask `preview_captain_selection({ target })` who would run it now before dispatching.
+By default the employee's captain priorities pick the captain. When the user says who should run the work ("use the work Claude account", "any Codex is fine", "whichever Claude login has the most left"), pass a `captainTarget` on the mission, or at the top level of `dispatch` as the default for every mission that names none. `kind` is `Captain` (with `captainId`), `Login` (with `loginId`, any captain on that runtime login) or `Runtime` (with `runtime` and an optional `model`). `strategy` `MostRemainingAllowance` means lowest usage, measured per login; `MostUsedAllowance` drains one login before the next; omit it for the server setting. Set `strict: true` when the user means it: the mission then waits for a matching captain instead of falling back to ordinary routing. Find login ids with `enumerate({ entityType: "runtime_logins" })`, and ask `preview_captain_selection({ target })` who would run it now before dispatching.
 
 ```
 dispatch({
@@ -215,13 +215,13 @@ dispatch({
 })
 ```
 
-A target wins over `requestedCaptainId`. `captainAssignments` rows for a pipeline persona can name `loginId` or `runtime` (with `model`, `strategy` and `strictCaptain`) instead of a captain. `get_captain_selection({ missionId })` shows the decision afterward: the target, where the strategy came from, the login that ran the mission and why the others lost. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160) and [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md).
+A target wins over `requestedCaptainId`. `captainAssignments` rows for a pipeline employee can name `loginId` or `runtime` (with `model`, `strategy` and `strictCaptain`) instead of a captain. `get_captain_selection({ missionId })` shows the decision afterward: the target, where the strategy came from, the login that ran the mission and why the others lost. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160) and [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md).
 
 ### 4. Monitor
 
 ```
 voyage_status({ voyageId: "vyg_..." })
-enumerate({ entityType: "missions", voyageId: "vyg_...", pageSize: 25 })
+enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 ```
 
 `voyage_status` returns the voyage with mission counts by status (it never embeds missions); page the missions themselves with `enumerate` (`entityType: "missions"`, `voyageId`). Mission statuses:
@@ -258,7 +258,7 @@ status()
 To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
 
 ```
-enumerate({ entityType: "inbox", pageSize: 25 })
+enumerate({ entityType: "inbox", maxResults: 25 })
 ```
 
 ### 5. Adapt
@@ -266,10 +266,10 @@ enumerate({ entityType: "inbox", pageSize: 25 })
 When missions fail:
 
 By the time a mission reaches `Failed`, Armada has usually already tried to save it: it resumed the captain in place,
-repaired a broken report, sent Judge findings back for rework, or moved the work up the persona's escalation ladder to
+repaired a broken report, sent Judge findings back for rework, or moved the work up the employee's ladder to
 a stronger model. Look at what was tried before you redispatch, or you may repeat an attempt that already failed.
 
-1. **Read the attempt history** to see each attempt's captain, model, failure kind, repair and escalation:
+1. **Read the attempt history** to see each attempt's captain, model, failure kind, repair and tier-up:
    ```
    get_mission_attempts({ missionId: "msn_..." })
    get_mission_submissions({ missionId: "msn_..." })
@@ -301,18 +301,18 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | -- | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `pageSize`, `pageNumber` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
 | `stop_server` | -- | Graceful shutdown of the Admiral server |
 
 ### Enumeration
 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
-| `enumerate` | `entityType` (required): fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, and more (see below) | Paginated query for any entity type. Default `pageSize` is 10 (max 1000). |
+| `enumerate` | `entityType` (required): fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, and more (see below) | Paginated query for any entity type. Default `maxResults` is 10 (max 1000). |
 
-Other entity types: objectives (backlog items), personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, model_endpoints, jobs, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires `runId`), and vessel_health.
+Other entity types: objectives (backlog items), employees, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, model_endpoints, jobs, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires `runId`), and vessel_health.
 
-Optional filters: `pageNumber`, `pageSize` (default 10), `order` (CreatedAscending/CreatedDescending, default CreatedDescending), `status`, `createdAfter`, `createdBefore`, `search`, plus entity-specific filters (`fleetId`, `vesselId`, `captainId`, `voyageId`, `missionId`, `eventType`, `signalType`, `toCaptainId`, `unreadOnly`, `runId`, `includeInactive`).
+Optional filters: `maxResults` (default 10), `skip`, `continuationToken`, `order` (CreatedAscending/CreatedDescending, default CreatedDescending), `status`, `createdAfter`, `createdBefore`, `search`, plus entity-specific filters (`fleetId`, `vesselId`, `captainId`, `voyageId`, `missionId`, `eventType`, `signalType`, `toCaptainId`, `unreadOnly`, `runId`, `includeInactive`).
 
 Boolean include flags (all default to `false`): `includeDescription` (missions, voyages), `includeContext` (vessels), `includeTestOutput` (merge_queue), `includePayload` (events), `includeMessage` (signals), `includeOutput` (fleet_action_run_target). When `false`, length hints are returned instead of full text.
 
@@ -351,8 +351,8 @@ Boolean include flags (all default to `false`): `includeDescription` (missions, 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `mission_status` | `missionId` (required), `includeWaits` | Get mission details; `includeWaits` adds its 100 most recent wait intervals |
-| `create_mission` | `title` (required), `description` (required), `vesselId` (required), `voyageId`, `persona`, `mode` (Implementation/Audit/Research), `tier` (Economy/Standard/Premium), `selectedPlaybooks` | Create and dispatch a standalone mission |
-| `update_mission` | `missionId` (required), `title`, `description`, `vesselId`, `voyageId`, `priority`, `branchName`, `prUrl`, `parentMissionId`, `persona`, `mode` | Update mission metadata |
+| `create_mission` | `title` (required), `description` (required), `vesselId` (required), `voyageId`, `employee`, `mode` (Implementation/Audit/Research), `tier` (Economy/Standard/Premium), `selectedPlaybooks` | Create and dispatch a standalone mission |
+| `update_mission` | `missionId` (required), `title`, `description`, `vesselId`, `voyageId`, `priority`, `branchName`, `prUrl`, `parentMissionId`, `employee`, `mode` | Update mission metadata |
 | `cancel_mission` | `missionId` (required) | Cancel a mission (stops its agent first; refused with `Conflict` when the stop is not confirmed) |
 | `restart_mission` | `missionId` (required), `title`, `description` | Reset a Failed or Cancelled mission to Pending for re-dispatch |
 | `retry_landing` | `missionId` (required) | Rebase a `LandingFailed` mission onto the current target and retry landing |
@@ -380,7 +380,7 @@ Complete, Failed, and Cancelled are terminal.
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `get_captain` | `captainId` (required) | Get captain details |
-| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedPersonas`, `preferredPersona`, `autoApprove` (default true), `mux*` options | Register a new captain |
+| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `autoApprove` (default true), `mux*` options | Register a new captain |
 | `update_captain` | `captainId` (required), plus any `create_captain` field | Update captain |
 | `release_captain` | `captainId` (required) | Lift a captain's quarantine and return it to the Idle pool |
 | `stop_captain` | `captainId` (required) | Stop a specific captain |
@@ -422,11 +422,11 @@ Complete, Failed, and Cancelled are terminal.
 
 ### More Tools
 
-Armada exposes more MCP tools than this reference lists: objectives and backlog refinement, personas, pipelines, playbooks, prompt templates, check runs, releases, deployments, runbooks, memory, fleet actions, vessel health, vessel import, model endpoints, papercuts, and token usage. Your MCP client's tool list shows every tool with its full schema; see [`MCP_API.md`](MCP_API.md) for the complete reference.
+Armada exposes more MCP tools than this reference lists: objectives and backlog refinement, employees, pipelines, playbooks, prompt templates, check runs, releases, deployments, runbooks, memory, fleet actions, vessel health, vessel import, model endpoints, papercuts, and token usage. Your MCP client's tool list shows every tool with its full schema; see [`MCP_API.md`](MCP_API.md) for the complete reference.
 
 ## Decision-Making Guidance
 
-Use `enumerate` for all collection queries. Use a small `pageSize` (10-25) to conserve context. Only set include flags (`includeDescription`, `includeContext`, etc.) to true when you specifically need that data.
+Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to conserve context. Only set include flags (`includeDescription`, `includeContext`, etc.) to true when you specifically need that data.
 
 **How many missions per voyage?** 2-6 is typical. More than 8 parallel missions on the same repo risks merge conflicts even with non-overlapping files (shared imports, lock files, etc.). For monolithic codebases (single-page apps, single large files), prefer 1-2 missions per voyage and dispatch sequentially.
 
@@ -465,5 +465,5 @@ If you were launched by Armada as a worker agent (not the orchestrator), these r
 - Do NOT push, create PRs, switch branches, or modify git config -- Armada handles all of that
 - If Armada launched you with a mission-scoped MCP token (`Mcp.MissionScopedTokens`, on by default), your Armada tool calls act as the mission's owner and work only while the mission is assigned or in progress
 - You run headless via `opencode run --auto` by default -- all permissions that are not explicitly denied are auto-approved. The captain's `autoApprove` switch drops `--auto`. Avoid destructive operations outside your worktree.
-- Report your result with the submit tool for your persona when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report personas), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
+- Report your result with the submit tool for your employee when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report employees), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
 - If you hit a blocking error, describe it clearly in your output and exit -- the orchestrator will see the failure and can redispatch

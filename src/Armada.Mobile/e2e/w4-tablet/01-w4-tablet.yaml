@@ -99,39 +99,39 @@ name: 01-w4-tablet
       id: "environment-title"
     timeout: 10000
 - takeScreenshot: w4-tablet-environments
-# Configuration: a persona beside the list.
+# Organization: an employee beside the list.
 # The sidebar scrolls on its own (scrollUntilVisible scrolls the content pane).
 - repeat:
     times: 6
     while:
       notVisible:
-        id: "sidebar-/configuration"
+        id: "sidebar-/organization"
     commands:
       - swipe:
           from:
             id: "sidebar"
           direction: UP
 - tapOn:
-    id: "sidebar-/configuration"
+    id: "sidebar-/organization"
 - extendedWaitUntil:
     visible:
-      id: "configuration-tab-personas"
+      id: "organization-tab-employees"
     timeout: 10000
 - tapOn:
-    id: "configuration-tab-personas"
+    id: "organization-tab-employees"
 - extendedWaitUntil:
     visible:
-      id: "persona-row-Architect"
+      id: "employee-row-Architect"
     timeout: 15000
 - tapOn:
-    id: "persona-row-Architect"
+    id: "employee-row-Architect"
 - extendedWaitUntil:
     visible:
-      id: "persona-title"
+      id: "employee-title"
     timeout: 10000
 - assertVisible:
     id: "split-view"
-- takeScreenshot: w4-tablet-configuration
+- takeScreenshot: w4-tablet-organization
 # Activity: a request beside the list.
 # The sidebar scrolls on its own (scrollUntilVisible scrolls the content pane).
 - repeat:

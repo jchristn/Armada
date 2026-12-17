@@ -1,15 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import UsageCaptureSettingsPanel from './UsageCaptureSettingsPanel';
-import { ApiError, getHealth, getSettings, getUsageLatest, updateSettings } from '../../api/client';
+import { ApiError, getHealth, getSettings, getUsageLatest, updateSettings } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 import { onlyCallArgs } from '../../test/mockCalls';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getHealth: vi.fn(),
   getSettings: vi.fn(),
   updateSettings: vi.fn(),
-  getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, totalPages: 0, pageNumber: 1, pageSize: 1, success: true, totalMs: 0 })),
+  getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, success: true, totalMs: 0 })),
   ApiError: class ApiError extends Error { status: number; data: unknown; constructor(m: string, s: number, d: unknown) { super(m); this.status = s; this.data = d; } },
   apiErrorMessage: (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback),
   getProxySessionContext: vi.fn(() => Promise.resolve(null)),
@@ -27,7 +27,7 @@ vi.mock('../../context/AuthContext', () => ({ useAuth: () => authValue }));
 
 const baseSettings = {
   admiralPort: 7890, mcpPort: 7891, maxCaptains: 4, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10,
-  idleCaptainTimeoutSeconds: 0, dataDirectory: '/d', databasePath: '/d/db', logDirectory: '/d/logs', docksDirectory: '/d/docks', reposDirectory: '/d/repos',
+  dataDirectory: '/d', databasePath: '/d/db', logDirectory: '/d/logs', docksDirectory: '/d/docks', reposDirectory: '/d/repos',
 };
 
 describe('Settings usage capture', () => {
@@ -41,7 +41,7 @@ describe('Settings usage capture', () => {
     vi.mocked(getHealth).mockResolvedValue({ status: 'Healthy', uptime: '1m', version: '1.0.0' } as never);
     vi.mocked(updateSettings).mockReset();
     vi.mocked(getUsageLatest).mockClear();
-    vi.mocked(getUsageLatest).mockResolvedValue({ objects: [], totalRecords: 3, totalPages: 3, pageNumber: 1, pageSize: 1, success: true, totalMs: 0 } as never);
+    vi.mocked(getUsageLatest).mockResolvedValue({ objects: [], totalRecords: 3, continuationToken: 'page_2', success: true, totalMs: 0 } as never);
   });
 
   it('shows inherited enabled values when the server sends no usage group', async () => {

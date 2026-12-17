@@ -154,5 +154,5 @@
   "usageSelection.reason.lowerPreference": "This captain is in a lower routing preference than the chosen one.",
   "usageSelection.reason.tieBreak": "This captain lost a tie break (login load, outcome score, last assignment, then id order).",
   "usageSelection.fastest": "Fastest",
-  "usageSelection.reason.slowerStage": "Another captain finished this stage faster: a lower observed stage duration (p50) for the persona."
+  "usageSelection.reason.slowerStage": "Another captain finished this stage faster: a lower observed stage duration (p50) for the employee."
 }

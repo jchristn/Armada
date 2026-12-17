@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from '@dashboard/api/client';
-import type { BatteryRun } from '@dashboard/types/reliability';
+import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from '@armada/client';
+import type { BatteryRun } from '@armada/client/types/reliability';
 import { useAuth } from '../../auth/AuthContext';
 import { PagedList } from '../../components/app/PagedList';
 import { ConfirmDialog, ListRow, SelectField, StatusBadge } from '../../components/ui';
@@ -46,7 +46,7 @@ export function BatteryRunsTab() {
   const [status, setStatus] = useState('');
   const [confirmRun, setConfirmRun] = useState<BatteryRun | null>(null);
   const list = usePagedList(
-    (pageNumber, pageSize) => listBatteryRuns({ status: status || undefined, pageNumber, pageSize }),
+    (page) => listBatteryRuns({ status: status || undefined, ...page }),
     (r: BatteryRun) => r.id,
     [status],
     25,

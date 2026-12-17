@@ -1,10 +1,12 @@
-import { defineConfig } from 'vite';
+import { defaultClientConditions, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
   base: '/dashboard/',
   plugins: [react()],
+  // @armada/client (sdk/typescript) is compiled from its source here, so it needs no build of its own first.
+  resolve: { conditions: ['armada-source', ...defaultClientConditions] },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -20,7 +22,7 @@ export default defineConfig({
   server: {
     port: 3000,
     // Tests read backend enum and detail-code sources (?raw) to assert the dashboard maps every value.
-    fs: { allow: ['.', '../Armada.Core', '../Armada.Server/wwwroot/i18n'] },
+    fs: { allow: ['.', '../../sdk/typescript', '../Armada.Core'] },
     proxy: {
       '/api': {
         target: process.env.VITE_ARMADA_SERVER_URL || 'http://localhost:5000',

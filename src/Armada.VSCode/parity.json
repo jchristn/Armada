@@ -33,30 +33,6 @@
     },
     {
       "kind": "route",
-      "key": "/admin/credentials",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "redirect to /server?tab=credentials"
-    },
-    {
-      "kind": "route",
-      "key": "/admin/tenants",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "redirect to /server?tab=tenants"
-    },
-    {
-      "kind": "route",
-      "key": "/admin/users",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "redirect to /server?tab=users"
-    },
-    {
-      "kind": "route",
       "key": "/api-explorer",
       "status": "implemented",
       "surface": "command:armada.api.call",
@@ -81,34 +57,10 @@
     },
     {
       "kind": "route",
-      "key": "/backlog",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": "redirect to /dispatch?tab=backlog"
-    },
-    {
-      "kind": "route",
       "key": "/backlog/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/battery",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "redirect to /captains?tab=battery"
-    },
-    {
-      "kind": "route",
-      "key": "/blackbox",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V4",
       "notes": ""
     },
     {
@@ -137,14 +89,6 @@
     },
     {
       "kind": "route",
-      "key": "/captains/logins",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "redirect to /captains?tab=logins; Manage lists the Captains hub Logins tab, which opens in a dashboard page tab"
-    },
-    {
-      "kind": "route",
       "key": "/captains/logins/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -153,26 +97,10 @@
     },
     {
       "kind": "route",
-      "key": "/checks",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V4",
-      "notes": "redirect to /delivery?tab=checks"
-    },
-    {
-      "kind": "route",
       "key": "/checks/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V4",
-      "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/cli-permissions",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
       "notes": ""
     },
     {
@@ -185,27 +113,11 @@
     },
     {
       "kind": "route",
-      "key": "/dashboard",
-      "status": "implemented",
-      "surface": "command:armada.home",
-      "milestone": "V1",
-      "notes": "redirect to /"
-    },
-    {
-      "kind": "route",
       "key": "/delivery",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V4",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/deployments",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V4",
-      "notes": "redirect to /delivery?tab=deployments"
     },
     {
       "kind": "route",
@@ -225,14 +137,6 @@
     },
     {
       "kind": "route",
-      "key": "/docks",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "redirect to /captains?tab=docks"
-    },
-    {
-      "kind": "route",
       "key": "/docks/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -241,19 +145,11 @@
     },
     {
       "kind": "route",
-      "key": "/doctor",
+      "key": "/employees/:id",
       "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "redirect to /server?tab=diagnostics"
-    },
-    {
-      "kind": "route",
-      "key": "/environments",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V4",
-      "notes": "redirect to /delivery?tab=environments"
+      "surface": "command:armada.employee.open",
+      "milestone": "V5",
+      "notes": ""
     },
     {
       "kind": "route",
@@ -281,14 +177,6 @@
     },
     {
       "kind": "route",
-      "key": "/events",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /activity?source=events"
-    },
-    {
-      "kind": "route",
       "key": "/events/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -313,27 +201,11 @@
     },
     {
       "kind": "route",
-      "key": "/fleets",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V3",
-      "notes": "redirect to /vessels?tab=fleets"
-    },
-    {
-      "kind": "route",
       "key": "/fleets/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V3",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/history",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /activity?source=history"
     },
     {
       "kind": "route",
@@ -345,35 +217,11 @@
     },
     {
       "kind": "route",
-      "key": "/incidents",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V4",
-      "notes": "redirect to /delivery?tab=incidents"
-    },
-    {
-      "kind": "route",
       "key": "/incidents/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V4",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/jobs",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "redirect to /activity?source=events"
-    },
-    {
-      "kind": "route",
-      "key": "/merge-queue",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "redirect to /missions?tab=merge-queue"
     },
     {
       "kind": "route",
@@ -401,14 +249,6 @@
     },
     {
       "kind": "route",
-      "key": "/model-profiles",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "redirect to /captains?tab=profiles"
-    },
-    {
-      "kind": "route",
       "key": "/model-profiles/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -417,26 +257,18 @@
     },
     {
       "kind": "route",
-      "key": "/notifications",
-      "status": "implemented",
-      "surface": "setting:armada.notifications.needsYou",
-      "milestone": "V1",
-      "notes": "redirect to /inbox"
-    },
-    {
-      "kind": "route",
-      "key": "/objectives",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": "redirect to /dispatch?tab=backlog"
-    },
-    {
-      "kind": "route",
       "key": "/objectives/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/organization",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": ""
     },
     {
@@ -454,14 +286,6 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/pipelines",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /configuration?tab=pipelines"
     },
     {
       "kind": "route",
@@ -489,14 +313,6 @@
     },
     {
       "kind": "route",
-      "key": "/playbooks",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /configuration?tab=playbooks"
-    },
-    {
-      "kind": "route",
       "key": "/playbooks/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -505,27 +321,11 @@
     },
     {
       "kind": "route",
-      "key": "/project-profiles",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /configuration?tab=project-profiles"
-    },
-    {
-      "kind": "route",
       "key": "/project-profiles/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/prompt-templates",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /configuration?tab=prompts"
     },
     {
       "kind": "route",
@@ -545,14 +345,6 @@
     },
     {
       "kind": "route",
-      "key": "/releases",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V4",
-      "notes": "redirect to /delivery?tab=releases"
-    },
-    {
-      "kind": "route",
       "key": "/releases/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -569,27 +361,11 @@
     },
     {
       "kind": "route",
-      "key": "/requests",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /activity?source=requests"
-    },
-    {
-      "kind": "route",
       "key": "/requests/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/runbooks",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V4",
-      "notes": "redirect to /delivery?tab=runbooks"
     },
     {
       "kind": "route",
@@ -609,14 +385,6 @@
     },
     {
       "kind": "route",
-      "key": "/settings",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "redirect to /server"
-    },
-    {
-      "kind": "route",
       "key": "/signals",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -633,27 +401,11 @@
     },
     {
       "kind": "route",
-      "key": "/skills",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /configuration?tab=skills"
-    },
-    {
-      "kind": "route",
       "key": "/skills/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/storage",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "redirect to /server?tab=storage"
     },
     {
       "kind": "route",
@@ -705,14 +457,6 @@
     },
     {
       "kind": "route",
-      "key": "/voyages",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "redirect to /missions?tab=voyages"
-    },
-    {
-      "kind": "route",
       "key": "/voyages/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -729,27 +473,11 @@
     },
     {
       "kind": "route",
-      "key": "/workflow-profiles",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "redirect to /configuration?tab=workflow-profiles"
-    },
-    {
-      "kind": "route",
       "key": "/workflow-profiles/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/workspace",
-      "status": "implemented",
-      "surface": "command:armada.vessel.openWorkspace",
-      "milestone": "V3",
-      "notes": "redirect to /vessels?tab=workspace"
     },
     {
       "kind": "route",
@@ -921,14 +649,6 @@
     },
     {
       "kind": "tab",
-      "key": "Configuration:personas",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "Personas"
-    },
-    {
-      "kind": "tab",
       "key": "Configuration:pipelines",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1094,6 +814,22 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Voyages"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:chart",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Org Chart"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:employees",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Employees"
     },
     {
       "kind": "tab",
@@ -1481,6 +1217,14 @@
     },
     {
       "kind": "api",
+      "key": "createEmployee",
+      "status": "implemented",
+      "surface": "command:armada.employee.create",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createEnvironment",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1566,14 +1310,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "createPersona",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Personas"
     },
     {
       "kind": "api",
@@ -1918,14 +1654,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "deletePersona",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Personas"
     },
     {
       "kind": "api",
@@ -2345,6 +2073,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEmployeeRevisions",
+      "status": "implemented",
+      "surface": "command:armada.employee.actions",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEmployees",
+      "status": "implemented",
+      "surface": "command:armada.employee.open",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEnvironments",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2746,9 +2490,9 @@
     {
       "kind": "api",
       "key": "getCaptainStageSpeed",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Captains"
     },
     {
@@ -2814,6 +2558,38 @@
       "surface": "command:armada.home",
       "milestone": "",
       "notes": "Status / Health"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployee",
+      "status": "implemented",
+      "surface": "command:armada.employee.open",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeByName",
+      "status": "implemented",
+      "surface": "command:armada.employee.open",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeDuties",
+      "status": "implemented",
+      "surface": "command:armada.employee.actions",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeRevision",
+      "status": "implemented",
+      "surface": "command:armada.employee.actions",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3121,11 +2897,19 @@
     },
     {
       "kind": "api",
-      "key": "getPersona",
+      "key": "getOrganizationSubtree",
       "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Personas"
+      "surface": "command:armada.employee.actions",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getOrganizationTree",
+      "status": "implemented",
+      "surface": "view:armadaOrganization",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3306,9 +3090,9 @@
     {
       "kind": "api",
       "key": "getStageSpeed",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Captains"
     },
     {
@@ -3522,9 +3306,9 @@
     {
       "kind": "api",
       "key": "getVoyageBlockers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Voyages"
     },
     {
@@ -3993,14 +3777,6 @@
     },
     {
       "kind": "api",
-      "key": "listPersonas",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Personas"
-    },
-    {
-      "kind": "api",
       "key": "listPipelines",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4305,27 +4081,27 @@
     },
     {
       "kind": "api",
+      "key": "previewEmployeePriorities",
+      "status": "implemented",
+      "surface": "command:armada.employee.actions",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "previewEmployeePrompt",
+      "status": "implemented",
+      "surface": "command:armada.employee.actions",
+      "milestone": "V5",
+      "notes": "Project profiles"
+    },
+    {
+      "kind": "api",
       "key": "previewMissionOverlap",
       "status": "implemented",
       "surface": "command:armada.previewMissionOverlap",
       "milestone": "V0",
       "notes": "Missions"
-    },
-    {
-      "kind": "api",
-      "key": "previewPersonaPriorities",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "Runtime logins (1.6.0): the persona priority editor on the Personas page (Configuration hub dashboard page) shows matches now through the page bridge"
-    },
-    {
-      "kind": "api",
-      "key": "previewPersonaPrompt",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Project profiles"
     },
     {
       "kind": "api",
@@ -4561,6 +4337,14 @@
     },
     {
       "kind": "api",
+      "key": "retireEmployee",
+      "status": "implemented",
+      "surface": "command:armada.employee.retire",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "retryCheckRun",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4582,6 +4366,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "rollbackEmployee",
+      "status": "implemented",
+      "surface": "command:armada.employee.actions",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -4913,6 +4705,14 @@
     },
     {
       "kind": "api",
+      "key": "updateEmployee",
+      "status": "implemented",
+      "surface": "command:armada.employee.edit",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateEnvironment",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4998,14 +4798,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Objectives; objectives and backlog items are the same records (updateBacklogItem)"
-    },
-    {
-      "kind": "api",
-      "key": "updatePersona",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Personas"
     },
     {
       "kind": "api",
@@ -5289,6 +5081,14 @@
     },
     {
       "kind": "event",
+      "key": "mission.attempt_changed",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": ""
+    },
+    {
+      "kind": "event",
       "key": "mission.changed",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5297,7 +5097,7 @@
     },
     {
       "kind": "event",
-      "key": "mission.escalated",
+      "key": "mission.repaired",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V1",
@@ -5305,11 +5105,11 @@
     },
     {
       "kind": "event",
-      "key": "mission.repaired",
+      "key": "mission.tiered_up",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V1",
-      "notes": "Dashboard mission page in an editor tab reloads its attempts timeline"
+      "notes": ""
     },
     {
       "kind": "event",
@@ -5586,14 +5386,6 @@
     {
       "kind": "setting",
       "key": "settings.heartbeatIntervalSeconds",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.idleCaptainTimeoutSeconds",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",

@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// The manifest.json of a tenant export archive (1.8.0).
+    /// The manifest.json of a tenant export archive (2.0.0).
     /// </summary>
     public class TenantExportManifest
     {

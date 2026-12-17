@@ -17,6 +17,13 @@ namespace Armada.Core.Harbor
         public bool Accepted { get; set; } = false;
 
         /// <summary>
+        /// The Harbor protocol version the Admiral speaks (<see cref="HarborProtocol.Version"/>), sent whether or not the
+        /// handshake was accepted, or null from a 1.x Admiral. A Harbor refuses an Admiral of another major (see
+        /// <see cref="HarborProtocolVersion.RefuseAdmiral"/>).
+        /// </summary>
+        public string? ProtocolVersion { get; set; } = null;
+
+        /// <summary>
         /// MCP base URL launched captains should use to reach the Admiral's MCP server, or null when not
         /// applicable.
         /// </summary>

@@ -5,7 +5,7 @@ namespace Armada.Core.Services
     /// <summary>
     /// What one dispatch pass read from the database, shared by every pending mission the pass evaluates (RS-4.7).
     /// State a claim can change (captains, running missions, slot counts, voyages) is dropped after each claim, so a
-    /// later mission in the same pass never admits against counts from before it. Reference data (vessels, personas,
+    /// later mission in the same pass never admits against counts from before it. Reference data (vessels, employees,
     /// endpoints, profiles) is kept for the whole pass.
     /// </summary>
     internal sealed class DispatchPassCache
@@ -17,7 +17,7 @@ namespace Armada.Core.Services
         internal readonly Dictionary<string, Voyage?> Voyages = new Dictionary<string, Voyage?>(StringComparer.Ordinal);
         internal readonly Dictionary<string, List<CaptainAssignmentOverride>> VoyageAssignments = new Dictionary<string, List<CaptainAssignmentOverride>>(StringComparer.Ordinal);
         internal readonly Dictionary<string, Vessel?> Vessels = new Dictionary<string, Vessel?>(StringComparer.Ordinal);
-        internal readonly Dictionary<string, Persona?> Personas = new Dictionary<string, Persona?>(StringComparer.Ordinal);
+        internal readonly Dictionary<string, Employee?> Employees = new Dictionary<string, Employee?>(StringComparer.Ordinal);
         internal readonly Dictionary<string, ModelEndpoint?> Endpoints = new Dictionary<string, ModelEndpoint?>(StringComparer.Ordinal);
         internal readonly Dictionary<string, ModelProfile?> Profiles = new Dictionary<string, ModelProfile?>(StringComparer.Ordinal);
 

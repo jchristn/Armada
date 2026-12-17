@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteEventsBatch, listEvents } from '@dashboard/api/client';
-import type { ArmadaEvent } from '@dashboard/types/models';
+import { deleteEventsBatch, listEvents } from '@armada/client';
+import type { ArmadaEvent } from '@armada/client/types/models';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { PagedList } from '../../components/app/PagedList';
@@ -50,7 +50,7 @@ export function EventsList({ onSelect, selectedId }: OperationsListProps) {
   const selection = useSelectionMode();
 
   const list = usePagedList(
-    (pageNumber, pageSize) => listEvents({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listEvents({ ...page, filters: userScope ? { userId: userScope } : undefined }),
     (e: ArmadaEvent) => e.id,
     [userScope],
     EVENTS_PAGE_SIZE,

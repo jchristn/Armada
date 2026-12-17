@@ -308,7 +308,7 @@ namespace Test.Shared.Suites.Services
                 string path = System.IO.Path.Combine(DashboardSource.RepoRoot(), "scripts", "common", "prompt-evaluations", "cases.json");
                 List<PromptEvaluationCase> evaluations = System.Text.Json.JsonSerializer.Deserialize<List<PromptEvaluationCase>>(System.IO.File.ReadAllText(path))!;
                 PromptEvaluationCase blackBox = evaluations.Single(c => c.Kind == "blackbox");
-                AssertEqual("ask.system", blackBox.Persona);
+                AssertEqual("ask.system", blackBox.EmployeeName);
                 AssertEqual("\n" + AskBlackBoxGuidance.Section, blackBox.ImprovedAddition, "cases.json carries the current section (regenerate it when the section changes)");
                 return Task.CompletedTask;
             }));

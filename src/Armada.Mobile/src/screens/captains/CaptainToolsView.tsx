@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getCaptainTools } from '@dashboard/api/client';
-import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, EnumerationResult } from '@dashboard/types/models';
+import { getCaptainTools } from '@armada/client';
+import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, EnumerationResult } from '@armada/client/types/models';
 import { TruncationNote } from '../../components/resource/TruncationNote';
 import { AppText, Button, ListRow, Section, StatusBadge } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -26,10 +26,10 @@ export function CaptainToolsView({ captainId }: { captainId: string }) {
     try {
       // Probe once (refresh) for the summary and sources, then read one bounded page (1000) of each tool kind from the
       // same snapshot; each section says when the runtime exposes more tools than the page holds.
-      const summary = await getCaptainTools(captainId, { refresh: true, pageSize: 1 });
+      const summary = await getCaptainTools(captainId, { refresh: true, maxResults: 1 });
       const [internal, mcp] = await Promise.all([
-        getCaptainTools(captainId, { sourceKind: 'RuntimeBuiltIn', pageSize: 1000 }),
-        getCaptainTools(captainId, { sourceKind: 'McpServer', pageSize: 1000 }),
+        getCaptainTools(captainId, { sourceKind: 'RuntimeBuiltIn', maxResults: 1000 }),
+        getCaptainTools(captainId, { sourceKind: 'McpServer', maxResults: 1000 }),
       ]);
       setInternalPage(internal?.tools ?? null);
       setMcpPage(mcp?.tools ?? null);

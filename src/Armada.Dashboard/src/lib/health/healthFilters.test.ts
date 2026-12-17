@@ -88,8 +88,7 @@ describe('enumerate request', () => {
   it('maps every filter to the PascalCase DTO', () => {
     const req = buildEnumerateRequest(full, 50);
     expect(req).toMatchObject({
-      PageNumber: 3,
-      PageSize: 50,
+      MaxResults: 50, Skip: 100,
       SortBy: 'BehindDefault',
       SortDescending: true,
       NameContains: 'api',
@@ -110,15 +109,14 @@ describe('enumerate request', () => {
 
   it('sends only paging and sort for the default view', () => {
     expect(buildEnumerateRequest(DEFAULT_HEALTH_FILTERS, 25)).toEqual({
-      PageNumber: 1,
-      PageSize: 25,
+      MaxResults: 25,
       SortBy: 'OverallStatus',
       SortDescending: false,
     });
   });
 
   it('clamps page size to the server range and keeps a zero branch bound', () => {
-    expect(buildEnumerateRequest(DEFAULT_HEALTH_FILTERS, 9999).PageSize).toBe(500);
+    expect(buildEnumerateRequest(DEFAULT_HEALTH_FILTERS, 9999).MaxResults).toBe(500);
     expect(buildEnumerateRequest({ ...DEFAULT_HEALTH_FILTERS, minBranches: '0' }, 25).MinBranchCount).toBe(0);
   });
 

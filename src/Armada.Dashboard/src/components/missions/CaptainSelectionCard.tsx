@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from '../../api/client';
+import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useCaptainSelectionRevision } from '../../context/WebSocketContext';
 import { isAtCapacity, selectionOutcomeKey, selectionReasonKey, selectionStrategyKey } from '../../lib/usageSelection';
-import type { CaptainSelectionCandidateView, CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionPreview, CaptainSelectionSummary, EnumerationResult } from '../../types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionPreview, CaptainSelectionSummary, EnumerationResult } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import RefreshButton from '../shared/RefreshButton';
 import CopyButton from '../shared/CopyButton';
@@ -57,15 +58,15 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
       setSummary(next);
       if (!expanded) return;
       if (view === 'history') {
-        const rows = await getCaptainSelectionHistory(missionId, { outcome: outcome || undefined, pageNumber: historyPage, pageSize: historySize }, controller.signal);
+        const rows = await getCaptainSelectionHistory(missionId, { outcome: outcome || undefined, ...pageAt(historyPage, historySize) }, controller.signal);
         if (!controller.signal.aborted) setHistory(rows);
       } else if (view === 'preview') {
-        const result = await previewCaptainSelection(missionId, candidatePage, candidateSize, controller.signal);
+        const result = await previewCaptainSelection(missionId, pageAt(candidatePage, candidateSize), controller.signal);
         if (!controller.signal.aborted) setPreview(result);
       } else {
         const target = selected ?? next.currentAttempt ?? next.latestDecision;
         if (!target) { setDetail(null); return; }
-        const result = await getCaptainSelectionDecision(target.id, target.tenantId, candidatePage, candidateSize, controller.signal);
+        const result = await getCaptainSelectionDecision(target.id, target.tenantId, pageAt(candidatePage, candidateSize), controller.signal);
         if (!controller.signal.aborted) setDetail(result);
       }
     } catch (failure) {
@@ -109,7 +110,7 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
       <span className="text-dim" title={row.availablePercent == null || !Number.isFinite(row.availablePercent) ? undefined : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 6 }).format(row.availablePercent / 100)}>{t('usageSelection.headroomValue', { value: percent(row.availablePercent) })}</span>
       {row.capturedUtc && <span className="text-dim">{t('usageSelection.observedAt', { time: formatDateTime(row.capturedUtc) })}</span>}
       {isAtCapacity(row) && row.activeMissionCount != null && row.maxConcurrency != null && <span className="text-dim">{t('usageSelection.slotsInUse', { active: row.activeMissionCount, max: row.maxConcurrency })}</span>}
-      {row.stageP50Ms != null && <span className="text-dim" title={t('Observed stage duration (median) for this persona over the captain\'s recent completed stages.')}>{t('Stage p50 {{duration}}', { duration: formatStageDuration(row.stageP50Ms) })}</span>}
+      {row.stageP50Ms != null && <span className="text-dim" title={t('Observed stage duration (median) for this employee over the captain\'s recent completed stages.')}>{t('Stage p50 {{duration}}', { duration: formatStageDuration(row.stageP50Ms) })}</span>}
       {row.nextReconsiderUtc && <span className="text-dim">{t(isAtCapacity(row) ? 'usageSelection.expectedFree' : 'usageSelection.reconsiderAt', { time: formatDateTime(row.nextReconsiderUtc) })}</span>}
     </div> },
   ];
@@ -165,7 +166,7 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
       </div>
       {view === 'history' ? <DataTable tableKey="captain-selection-history" className="selection-history-table" columns={historyColumns} rows={history?.objects ?? []} rowKey={row => row.id}
         busy={busy} loading={busy && !history} ariaLabel={t('usageSelection.history')} emptyMessage={t('usageSelection.noMatchingHistory')}
-        pagination={{ pageNumber: historyPage, pageSize: historySize, totalPages: history?.totalPages ?? 0, totalRecords: history?.totalRecords ?? 0,
+        pagination={{ pageNumber: historyPage, pageSize: historySize, totalPages: pageCount(history?.totalRecords, historySize), totalRecords: history?.totalRecords ?? 0,
           onPageChange: setHistoryPage, onPageSizeChange: size => { setHistorySize(size); setHistoryPage(1); } }}
         toolbarExtra={<label className="selection-outcome-filter">{t('Status')}<select aria-label={t('usageSelection.historyFilter')} value={outcome} onChange={e => { setOutcome(e.target.value); setHistoryPage(1); }}>
           <option value="">{t('All')}</option><option value="Admitted">{t('usageSelection.admitted')}</option><option value="Waiting">{t('usageSelection.waiting')}</option></select></label>}
@@ -180,7 +181,7 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
         {view === 'preview' && preview?.runnerUpCaptainId && <p className="text-dim selection-runner-up">{t('Runner-up: {{captain}}', { captain: comparisonRows.find((row) => row.captainId === preview.runnerUpCaptainId)?.captainName || preview.runnerUpCaptainId })}</p>}
         <DataTable tableKey={view === 'preview' ? 'captain-selection-preview' : 'captain-selection-comparison'} columns={candidateColumns} rows={comparison?.objects ?? []} rowKey={row => row.captainId}
           className="selection-comparison-table" busy={busy} loading={busy && !comparison} ariaLabel={t('usageSelection.comparison')} emptyMessage={t(summary?.historyAvailable || view === 'preview' ? 'usageSelection.noCandidates' : 'usageSelection.noHistory')}
-          pagination={{ pageNumber: candidatePage, pageSize: candidateSize, totalPages: comparison?.totalPages ?? 0, totalRecords: comparison?.totalRecords ?? 0,
+          pagination={{ pageNumber: candidatePage, pageSize: candidateSize, totalPages: pageCount(comparison?.totalRecords, candidateSize), totalRecords: comparison?.totalRecords ?? 0,
             onPageChange: setCandidatePage, onPageSizeChange: size => { setCandidateSize(size); setCandidatePage(1); } }}
           autoRefresh={{ seconds: refreshSeconds, onChange: setRefreshSeconds }} onRefresh={load} refreshTitle="usageSelection.refresh" />
         {view === 'comparison' && omitted.length > 0 && <details className="selection-omitted">

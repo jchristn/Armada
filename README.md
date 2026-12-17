@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Run a fleet of AI coding agents across all of your repositories: in parallel, isolated, reviewed, and on the record.</strong>
   <br />
-  <em>v1.8.0</em>
+  <em>v2.0.0</em>
 </p>
 
 <p align="center">
@@ -63,9 +63,9 @@ Agent CLIs are good at a single task in a single checkout. The work around them 
 Armada addresses each one:
 
 - **State lives outside your head.** Missions, voyages, logs, diffs, status changes, and landing results are stored by the Admiral and shown on every surface. Dispatch, walk away, and come back to a current picture.
-- **Memory that agents can use too.** Each repository (vessel) carries project context, a style guide, and model-maintained notes that Armada includes in mission prompts. The Recorder persona distills durable memories that later agents recall through the `search_memory` MCP tool.
+- **Memory that agents can use too.** Each repository (vessel) carries project context, a style guide, and model-maintained notes that Armada includes in mission prompts. The Recorder employee distills durable memories that later agents recall through the `search_memory` MCP tool.
 - **Parallel by default, isolated by construction.** Every mission gets its own dock (a git worktree on its own branch). Agents cannot step on each other or on your checkout until work lands.
-- **Pipelines make quality repeatable.** Built-in and custom pipelines chain personas (Architect, Worker, TestEngineer, Linter, Judge, and your own) with optional human review gates between stages.
+- **Pipelines make quality repeatable.** Built-in and custom pipelines chain employees (Architect, Worker, TestEngineer, Linter, Judge, and your own) with optional human review gates between stages.
 
 ---
 
@@ -101,11 +101,11 @@ You want evidence, not anecdotes, about which agent and model handle your codeba
 - Register one captain per runtime or model: `armada captain add claude-1 --runtime claude`, `armada captain add codex-1 --runtime codex`, `armada captain add gemini-1 --runtime gemini`, or an `api` captain backed by a [model endpoint](docs/REST_API.md#model-endpoints) (Ollama, OpenAI-compatible, Anthropic, Bedrock, and others).
 - Dispatch the same task as several missions, each pinned to a different captain with a per-mission `requestedCaptainId` (MCP `dispatch` or `POST /api/v1/voyages`), and use landing mode `None` so every result stays on its own branch.
 - Compare the diffs (`armada diff <mission>`), Judge verdicts, mission runtimes, and token use (`token_usage_summary`), then keep the winner.
-- Route each role according to your own requirements: rank preferred runtime/model/endpoint classes on its persona, set a capability-tier floor, and choose busy-class and exhaustion policies. Any role can prefer a local or hosted model. See [Persona Captain Priorities](#persona-captain-priorities).
+- Route each role according to your own requirements: rank preferred runtime/model/endpoint classes on its employee, set a capability-tier floor, and choose busy-class and exhaustion policies. Any role can prefer a local or hosted model. See [Employee Captain Priorities](#employee-captain-priorities).
 
 ### Quality-minded developer: ship with gates you define
 
-Set `Tested` as a vessel's default pipeline and every dispatch becomes Worker, then TestEngineer, then Judge, with a review gate after each stage. Add a `SecurityAuditor` persona with your own prompt and insert it before the Judge. Attach playbooks (for example `CSHARP_BACKEND_ARCHITECTURE.md`) so the rules travel with the work. See [Pipelines](#pipelines).
+Set `Tested` as a vessel's default pipeline and every dispatch becomes Worker, then TestEngineer, then Judge, with a review gate after each stage. Add a `SecurityAuditor` employee with your own prompt and insert it before the Judge. Attach playbooks (for example `CSHARP_BACKEND_ARCHITECTURE.md`) so the rules travel with the work. See [Pipelines](#pipelines).
 
 ### On the go: review and approve from your phone
 
@@ -134,7 +134,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 | Run several tasks at once | Create worktrees and branches yourself, one terminal each | One command or form; each mission gets its own dock and branch |
 | Use several runtimes | Separate tools, flags, and logins per CLI | One dispatch model across Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, pi, and API endpoints |
 | Use several accounts of one CLI | Sign out and back in, or juggle config directories by hand | Runtime logins: each captain runs as its own account, and a dispatch can ask for the login with the most headroom |
-| Get tests and review every time | Remember to ask for them | Pipelines with persona stages and optional human review gates |
+| Get tests and review every time | Remember to ask for them | Pipelines with employee stages and optional human review gates |
 | Land the work | Merge, push, or open PRs by hand | Landing modes: local merge, merge and push, pull request, merge queue, or none |
 | Recover from a stalled or failed agent | Notice it, then restart it | Stall detection, dock repair, relaunch, and bounded rescue missions |
 | Know what happened last week | Scroll back, read branch diffs | Searchable missions, logs, diffs, events, and an activity timeline |
@@ -155,8 +155,8 @@ A 45-cell end-to-end matrix in December 2026 found mixed pipelines as reliable a
 the local Qwen model passed, 30 of 30. It also found that every voyage with Qwen on a stage waited until the 180-minute
 cap ended it, because Armada had no idea what to do with a captain that is alive but slow.
 
-In 1.7.0 each pipeline stage, persona and captain can carry a **first-response timeout** and a **stage budget**. A
-stage that overruns moves to another eligible captain on its own branch, escalates a tier, or is held with a reason and
+In 1.7.0 each pipeline stage, employee and captain can carry a **first-response timeout** and a **stage budget**. A
+stage that overruns moves to another eligible captain on its own branch, moves up a tier, or is held with a reason and
 the actions that apply (extend the budget, choose a captain, cancel). Recovery is counted per cause, so restarting the
 Admiral can no longer use up a stage's model-timeout allowance. Every voyage answers **why it is not finished** in one
 call: `armada voyage why`, the banner on the voyage page, or `GET /api/v1/voyages/{id}/blockers`.
@@ -179,7 +179,7 @@ for Claude Code, Codex, Gemini and the new **Antigravity** runtime, and each cap
 shows which account a captain runs as, how much of its five-hour and weekly limits is left, and when its sign-in
 expires; a limit on one login cools down only that login's captains.
 
-Dispatch, voyages, persona priorities and pipeline stages can ask for **this captain**, **any captain on a login**,
+Dispatch, voyages, employee priorities and pipeline stages can ask for **this captain**, **any captain on a login**,
 **any captain of a runtime** or **the captain whose login has the most allowance left**, and every mission records
 why it ran where it did. Optional **usage cost** prices token usage from Weathertop rate cards. Armada now targets
 .NET 10 only. Start with [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md) and
@@ -190,8 +190,8 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 
 **Orchestration**
 - Parallel dispatch of missions and voyages (batches) to many captains across many repositories.
-- [Pipelines](#pipelines) of personas, with human review gates you can turn on per stage.
-- Per-persona captain priorities with runtime/model/endpoint matching and configurable availability policies ([Persona Captain Priorities](#persona-captain-priorities)).
+- [Pipelines](#pipelines) of employees, with human review gates you can turn on per stage.
+- Per-employee captain priorities with runtime/model/endpoint matching and configurable availability policies ([Employee Captain Priorities](#employee-captain-priorities)).
 - [Playbooks](#playbooks): reusable markdown guidance attached at dispatch time.
 - Planning sessions: chat with a captain, then dispatch the agreed plan without copy and paste.
 - Backlog of scoped objectives with acceptance criteria, optionally imported from GitHub issues or PRs.
@@ -211,7 +211,7 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 **Memory and context**
 - Every mission's log, diff, status history, and landing result, queryable from every surface.
 - Vessel context: project context, style guide, and model-maintained notes; **Build Context** launches a captain to write them.
-- Agent memory (episodic, semantic, procedural) written by the Recorder persona and recalled through MCP.
+- Agent memory (episodic, semantic, procedural) written by the Recorder employee and recalled through MCP.
 - Activity timeline across missions, voyages, checks, deployments, merges, events, and request history.
 - Papercuts: captains report friction (stale docs, flaky tests, contradictory briefs) as structured, groupable events.
 
@@ -397,7 +397,7 @@ flowchart TD
     dispatch["Dispatch<br/>armada go, dashboard, Ask Armada, MCP, REST"]
     resolve["Resolve pipeline<br/>dispatch, then vessel, then fleet, then WorkerOnly"]
     create["Create voyage and missions<br/>one mission per task per stage: Pending"]
-    assign["Assign a captain<br/>preferred captain, persona, tier, Harbor routing"]
+    assign["Assign a captain<br/>preferred captain, employee, tier, Harbor routing"]
     dock["Provision dock<br/>git worktree on the mission branch"]
     work["Captain works: InProgress<br/>logs, signals, heartbeat"]
     stall["Stall recovery<br/>repair dock and relaunch,<br/>up to MaxRecoveryAttempts"]
@@ -405,7 +405,7 @@ flowchart TD
     gate{"Stage has a<br/>review gate?"}
     review["Review<br/>approve, request changes, or deny"]
     more{"More stages?"}
-    handoff["Hand off to next persona<br/>same branch, prior output and diff"]
+    handoff["Hand off to next employee<br/>same branch, prior output and diff"]
     landing{"Landing mode"}
     merge["LocalMerge or MergeAndPush<br/>merge into your working directory,<br/>then push for MergeAndPush"]
     pr["PullRequest<br/>PullRequestOpen until merged"]
@@ -443,7 +443,7 @@ flowchart TD
 
 1. **You choose the entry point.** `armada go`, the Dispatch page, an Ask Armada conversation, a planning session, MCP, or REST.
 2. **The Admiral resolves the pipeline** (dispatch parameter, then vessel default, then fleet default, then `WorkerOnly`) and creates one mission per task per stage, chained so each stage waits for the previous one.
-3. **Missions are assigned** to an idle captain: the preferred captain when one was chosen, otherwise any captain allowed to serve the persona at or above the fallback tier. A Pending mission shows why it is waiting.
+3. **Missions are assigned** to an idle captain: the preferred captain when one was chosen, otherwise any captain allowed to serve the employee at or above the fallback tier. A Pending mission shows why it is waiting.
 4. **Each mission gets a dock**, a git worktree on its own branch, and the captain runs with the mission prompt, vessel context, playbooks, and (for later stages) the prior stage's output and diff.
 5. **Review gates** pause a stage in `Review` until someone approves, asks for more work, or denies. Approving the last stage continues to landing.
 6. **Landing** follows the landing mode resolved from the voyage, then the vessel, then the global default (`MergeAndPush`). See [docs/MERGING.md](docs/MERGING.md#landing-mode).
@@ -475,15 +475,15 @@ Armada recovers from these kinds of trouble without you:
 | Term | Plain language | What it is |
 |------|---------------|-------------|
 | **Admiral** | Coordinator | The server process (`Armada.Server`): REST API and WebSocket (built on [Watson](https://github.com/jchristn/watson)), the MCP server (built on [Voltaic](https://github.com/jchristn/voltaic)), the embedded dashboard, and the orchestration logic. It owns the database. The CLI starts it when needed. |
-| **Captain** | Agent | A worker agent backed by a runtime (`Armada.Runtimes`): a CLI runtime (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, Custom) or an in-process `ApiEndpoint` runtime. Has a model, an optional capability tier, and allowed personas. |
+| **Captain** | Agent | A worker agent backed by a runtime (`Armada.Runtimes`): a CLI runtime (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, Custom) or an in-process `ApiEndpoint` runtime. Has a model, an optional capability tier, and allowed employees. |
 | **Fleet** | Group of repos | A named group of vessels. A default fleet is created automatically. |
 | **Vessel** | Repository | A git repository registered with Armada, with its own default pipeline, landing mode, project context, style guide, and model-maintained notes. |
 | **Mission** | Task | One atomic unit of work, assigned to one captain, targeting one vessel. |
 | **Voyage** | Batch | A group of related missions dispatched together. |
 | **Dock** | Worktree | The git worktree provisioned for a mission so its work stays isolated on its own branch. A dock lives on one host's filesystem. |
 | **Signal** | Message | A message between the Admiral and captains for progress and coordination. |
-| **Persona** | Role | A named role (Worker, Architect, TestEngineer, Judge, and others) with its own prompt template. |
-| **Pipeline** | Workflow | An ordered sequence of persona stages, set per fleet or vessel and overridable per dispatch. |
+| **Employee** | Role | A named role (Worker, Architect, TestEngineer, Judge, and others) with its own prompt template. |
+| **Pipeline** | Workflow | An ordered sequence of employee stages, set per fleet or vessel and overridable per dispatch. |
 | **Prompt Template** | Instructions | A user-editable template; every prompt Armada sends is template-driven with `{Placeholder}` parameters. |
 | **Playbook** | Reusable guidance | A markdown document attached to missions at dispatch time. |
 | **Planning Session** | Interactive draft | A dashboard chat with a captain on a reserved dock that can turn into a dispatch. |
@@ -581,11 +581,11 @@ Everything is in [docs/BLACKBOX.md](docs/BLACKBOX.md) (user guide and developer 
 
 ## Pipelines
 
-Pipelines run work through explicit stages instead of treating every task as one agent session. Each stage is a **persona** with its own prompt template.
+Pipelines run work through explicit stages instead of treating every task as one agent session. Each stage is carried out by an **employee** with its own prompt template.
 
-### Built-in Personas
+### Built-in Employees
 
-| Persona | Role | What it does |
+| Employee | Role | What it does |
 |---------|------|-------------|
 | **ProductManager** | Shape | Clarifies the user outcome and turns the request into durable requirements before design starts |
 | **Architect** | Plan | Reads the codebase and decomposes a goal into concrete missions with file lists and dependency ordering |
@@ -596,7 +596,7 @@ Pipelines run work through explicit stages instead of treating every task as one
 | **Judge** | Review | Checks the diff against the original mission for completeness, correctness, scope, and style, and returns a verdict |
 | **Recorder** | Record | Distills durable memories from the voyage into the vessel context and the memory store. Runs as a non-gating final stage |
 
-Every working persona is also told to recall the vessel's existing memory (the `search_memory` MCP tool and the vessel context) before it starts.
+Every working employee is also told to recall the vessel's existing memory (the `search_memory` MCP tool and the vessel context) before it starts.
 
 ### Built-in Pipelines
 
@@ -619,9 +619,9 @@ Every working persona is also told to recall the vessel's existing memory (the `
 | 3 | Fleet default | Applies to all repositories in the fleet unless overridden |
 | 4 (lowest) | System fallback | WorkerOnly |
 
-### Persona Captain Priorities
+### Employee Captain Priorities
 
-Define an ordered hierarchy of preferred captain classes on each persona, matching runtime, model, Mux endpoint, and minimum capability tier. Configure whether busy classes permit lower priorities or wait for the first choice, and whether an exhausted hierarchy waits or allows any eligible captain. Pipelines and Architect-generated missions use the same routing. Existing personas retain their default-captain behavior until a hierarchy is configured. See [Captain routing](docs/CAPTAIN_ROUTING.md) for setup and examples. Worker recovery also works in Worker > Judge pipelines without a planning stage: rejected reworks with unchanged commits switch captain early, recovery attempts remain bounded, and an independent captain is preferred for the review (set `ExcludeReviewAuthorsFromJudge` to forbid the implementation captain from reviewing its own work). API captains reject incomplete terminal responses and log inference finish reasons and usage for diagnosis.
+Define an ordered hierarchy of preferred captain classes on each employee, matching runtime, model, Mux endpoint, and minimum capability tier. Configure whether busy classes permit lower priorities or wait for the first choice, and whether an exhausted hierarchy waits or allows any eligible captain. Pipelines and Architect-generated missions use the same routing. Existing employees retain their default-captain behavior until a hierarchy is configured. See [Captain routing](docs/CAPTAIN_ROUTING.md) for setup and examples. Worker recovery also works in Worker > Judge pipelines without a planning stage: rejected reworks with unchanged commits switch captain early, recovery attempts remain bounded, and an independent captain is preferred for the review (set `ExcludeReviewAuthorsFromJudge` to forbid the implementation captain from reviewing its own work). API captains reject incomplete terminal responses and log inference finish reasons and usage for diagnosis.
 
 ### Multiple logins per harness
 
@@ -637,31 +637,31 @@ every Harbor, on macOS, Windows and Linux. Armada never drives the vendor's sign
 the exact command for the host's shell, and verifies the result. Tokens and keychain items stay where the CLI keeps
 them and never reach the Admiral's database.
 
-Logins also give dispatch something to choose between. A mission, a voyage assignment, a persona priority or a
+Logins also give dispatch something to choose between. A mission, a voyage assignment, an employee priority or a
 pipeline stage can ask for a specific captain, any captain on one login, any captain of a runtime, or the captain
 whose login has the most remaining allowance ("lowest usage"), measured per account by its binding window. A Judge
 stage set to "lowest usage Codex" lands on whichever Codex account has the most headroom right now. A captain with no
 login runs exactly as in 1.5.0. See [Runtime logins](docs/RUNTIME_LOGINS.md) for setup and
 [Captain routing](docs/CAPTAIN_ROUTING.md) for targets and precedence.
 
-### Custom Personas and Pipelines
+### Custom Employees and Pipelines
 
-The built-ins are starting points. Create your own personas and compose them into pipelines (MCP tool calls shown):
+The built-ins are starting points. Create your own employees and compose them into pipelines (MCP tool calls shown):
 
 ```bash
-# Create a security auditor persona with custom instructions
-update_prompt_template name=persona.security_auditor content="Review for OWASP vulnerabilities..."
-create_persona name=SecurityAuditor promptTemplateName=persona.security_auditor
+# Create a security auditor employee with custom instructions
+create_prompt_template name=employee.security_auditor category=employee content="Review for OWASP vulnerabilities..."
+create_employee name=SecurityAuditor duties='["Judge"]' promptTemplateName=employee.security_auditor
 
 # Build a pipeline that includes security review
-create_pipeline name=SecureRelease stages='[{"personaName":"Worker"},{"personaName":"SecurityAuditor"},{"personaName":"Judge"}]'
+create_pipeline name=SecureRelease stages='[{"employeeName":"Worker"},{"employeeName":"SecurityAuditor"},{"employeeName":"Judge"}]'
 ```
 
-Every prompt Armada sends is backed by an editable template, and the dashboard has a template editor with a parameter reference. Use the same approach for a PerformanceAnalyst, MigrationPlanner, DocsWriter, ReleaseManager, or any internal role. For the full reference, see [docs/PIPELINES.md](docs/PIPELINES.md) and [docs/PERSONAS_GUIDE.md](docs/PERSONAS_GUIDE.md).
+Every prompt Armada sends is backed by an editable template, and the dashboard has a template editor with a parameter reference. Use the same approach for a PerformanceAnalyst, MigrationPlanner, DocsWriter, ReleaseManager, or any internal role. For the full reference, see [docs/PIPELINES.md](docs/PIPELINES.md) and [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md).
 
-### Persona Prompts and Handoffs
+### Employee Prompts and Handoffs
 
-Default persona guidance requires explicit evidence, tool limitations, self-contained Architect missions, executable acceptance checks, and actionable reviewer/test handoffs. See [Prompt and Handoff Improvements](archive/PROMPT_AND_HANDOFF_IMPROVEMENTS.md) for the ranked plan, validation, live-template rollout, and replication procedure. Existing untouched defaults upgrade on startup; customized templates remain intact.
+Default employee guidance requires explicit evidence, tool limitations, self-contained Architect missions, executable acceptance checks, and actionable reviewer/test handoffs. See [Prompt and Handoff Improvements](archive/PROMPT_AND_HANDOFF_IMPROVEMENTS.md) for the ranked plan, validation, live-template rollout, and replication procedure. Existing untouched defaults upgrade on startup; customized templates remain intact.
 
 ## Playbooks
 
@@ -677,7 +677,7 @@ Use them for architecture rules, coding standards, migration checklists, release
 
 ## Agent Memory
 
-When included in a pipeline, the Recorder persona writes durable **memory** that survives across sessions: episodic (what happened), semantic (standalone facts), and procedural (how-to) records with provenance, tags, and a salience used to order recall. Manage it over MCP (`search_memory`, `create_memory`, `update_memory`, `delete_memory`), REST (`/api/v1/memories`), or the dashboard under `Configuration > Memory`.
+When included in a pipeline, the Recorder employee writes durable **memory** that survives across sessions: episodic (what happened), semantic (standalone facts), and procedural (how-to) records with provenance, tags, and a salience used to order recall. Manage it over MCP (`search_memory`, `create_memory`, `update_memory`, `delete_memory`), REST (`/api/v1/memories`), or the dashboard under `Configuration > Memory`.
 
 ---
 
@@ -795,9 +795,9 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 
 ![Fleet action configuration](assets/screenshot-dashboard-3.png)
 
-### Architect persona prompt template
+### Architect employee prompt template
 
-![Architect persona prompt template](assets/screenshot-dashboard-4.png)
+![Architect employee prompt template](assets/screenshot-dashboard-4.png)
 
 ### API request detail and redacted headers
 
@@ -865,9 +865,9 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 
 ![TUI token activity heatmap and charts](assets/screenshot-tui-3.png)
 
-### TUI usability engineer persona
+### TUI usability engineer employee
 
-![TUI usability engineer persona](assets/screenshot-tui-4.png)
+![TUI usability engineer employee](assets/screenshot-tui-4.png)
 
 </details>
 
@@ -927,7 +927,7 @@ Installing from source (above) is the path the project uses day to day. Release 
 | Windows | Harbor `.exe` (Inno Setup), the CLI `.msi` (`armada`, `armada tui`, and the embedded Admiral; adds `armada` to PATH), and the Admiral server `.msi` (WiX) |
 | macOS | `Armada Harbor.app` in a `.dmg`, the CLI `.pkg` (`/usr/local/bin/armada`, with `armada tui`), and the Admiral server `.pkg` |
 | Linux | `.deb` and `.rpm` packages for the CLI, Harbor, and the server |
-| Docker | Admiral, dashboard, and proxy images on Docker Hub (`jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy`; tags `v1.8.0` and `latest`). `docker/update.sh` or `docker/update.bat` pulls them and recreates the stack without touching its data |
+| Docker | Admiral, dashboard, and proxy images on Docker Hub (`jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy`; tags `v2.0.0` and `latest`). `docker/update.sh` or `docker/update.bat` pulls them and recreates the stack without touching its data |
 
 Each release carries a `SHA256SUMS` file. Installers are code-signed only when the release was built with signing credentials; an unsigned Windows installer shows a SmartScreen prompt ("More info", then "Run anyway"), and an unsigned macOS app or package must be allowed once in **System Settings > Privacy & Security** ("Open Anyway"), or cleared with `xattr -dr com.apple.quarantine "/Applications/Armada Harbor.app"`. See [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md).
 
@@ -947,7 +947,7 @@ To run the server as a user-scoped background service from your checkout, use th
 
 On WSL, run the same scripts from `scripts/wsl2/` (WSL 2) or `scripts/wsl/` (WSL 1). Their `install-startup.sh` puts a hidden launcher in the Windows Startup folder that starts the server through `wsl.exe` at Windows login (systemd units and desktop autostart entries do not run at Windows login). The earlier per-OS names (`install-systemd-user.sh` on Linux, `install-launchd-agent.sh` on macOS, `install-windows-task.bat` on Windows, and their `update-`/`remove-` partners) still work and forward to the `*-startup` scripts; see [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md#script-names).
 
-Every script directory (`scripts/macos`, `scripts/linux`, `scripts/wsl2`, `scripts/wsl`, `scripts/windows`) has the same set: `install`, `reinstall`, `remove`, `update`, `install-mcp`, `remove-mcp`, `install-startup`, `update-startup`, `remove-startup`, `publish-server`, `deploy-dashboard`, `healthcheck-server`, `start-armada-server`, `stop-armada-server`, `stop-repo-mcp-hosts`, `factory-reset`, `run-local`, `run-harbor`, `run-tui`, `build-server`, `build-dashboard`, `build-proxy`, `build-all`, `run-db-parity-tests`, `run-upgrade-test`, `e2e-split-mode`, `generate-api-surface` and `generate-blackbox-schema`. They are `.sh` on macOS, Linux and WSL and `.bat` on Windows, where `start-armada-server`, `stop-armada-server` and `stop-repo-mcp-hosts` are PowerShell (`.ps1`). Each prints its usage with `-h` and rejects arguments it does not know. `install` fails when the `armada` tool is already installed (use `reinstall`), `reinstall` works whether or not it is installed, `remove` succeeds with "nothing to remove", and all three refuse while an Armada server is running (stop it with `stop-armada-server`). macOS also has `build-harbor-app.sh`, which builds the Harbor `.app` bundle.
+Every script directory (`scripts/macos`, `scripts/linux`, `scripts/wsl2`, `scripts/wsl`, `scripts/windows`) has the same set: `install`, `reinstall`, `remove`, `update`, `install-mcp`, `remove-mcp`, `install-startup`, `update-startup`, `remove-startup`, `publish-server`, `deploy-dashboard`, `healthcheck-server`, `start-armada-server`, `stop-armada-server`, `stop-repo-mcp-hosts`, `factory-reset`, `run-local`, `run-harbor`, `run-tui`, `build-server`, `build-dashboard`, `build-proxy`, `build-all`, `run-db-parity-tests`, `run-upgrade-test`, `e2e-split-mode`, `generate-api-surface`, `generate-blackbox-schema` and `generate-python-sdk`. They are `.sh` on macOS, Linux and WSL and `.bat` on Windows, where `start-armada-server`, `stop-armada-server` and `stop-repo-mcp-hosts` are PowerShell (`.ps1`). Each prints its usage with `-h` and rejects arguments it does not know. `install` fails when the `armada` tool is already installed (use `reinstall`), `reinstall` works whether or not it is installed, `remove` succeeds with "nothing to remove", and all three refuse while an Armada server is running (stop it with `stop-armada-server`). macOS also has `build-harbor-app.sh`, which builds the Harbor `.app` bundle.
 
 These publish `Armada.Server` into `~/.armada/bin` (`%USERPROFILE%\.armada\bin` on Windows) and the dashboard into `~/.armada/dashboard`. The remove scripts unregister the startup entry but keep the published files. `scripts/<os>/run-local.sh` (or `.bat`) builds and starts the server, then runs a Harbor in the foreground for exercising the Harbor link. See [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md).
 
@@ -974,7 +974,7 @@ Sign in as `admin@armada` with the password you set. The compose file requires `
 | `armada-dashboard` | 3000 | `http://localhost:3000/dashboard/` | Standalone React dashboard (nginx, proxies the API to `armada-server`) |
 | `prometheus` / `loki` / `grafana` / `tempo` | loopback 9090 / 3100 / 3001 / 3200 | `http://localhost:3001` | Observability stack (Grafana login `admin` / configured password) |
 
-Data persists under `docker/armada/` (`db/`, `logs/`), and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v1.8.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
+Data persists under `docker/armada/` (`db/`, `logs/`), and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v2.0.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
 
 ### Deploy on Kubernetes
 
@@ -1045,7 +1045,7 @@ When Armada's own source is one of its vessels, set **Self Vessel ID** on the Se
 
 ### Upgrading / Migration
 
-Schema migrations run automatically at startup, and SQLite is backed up first. Upgrade any 0.9.x release directly to 1.0, any 1.0.x release directly to 1.1.0, any 1.1.x release directly to 1.2.0, and any 1.2.x release directly to 1.3.0, any 1.3.x release directly to 1.4.0, any 1.4.x release directly to 1.5.0, any 1.5.x release directly to 1.6.0, and any 1.6.x release directly to 1.7.0, any 1.7.x release directly to 1.8.0 (their migrations run automatically; update each Harbor along with the Admiral); downgrades are not supported. Backups, restores, supported paths, and the upgrade test are in [docs/UPGRADING.md](docs/UPGRADING.md), and the release-by-release notes (v0.1.0 through v1.7.0) are in [Version-by-version upgrade notes](docs/UPGRADING.md#version-by-version-upgrade-notes). Every change is in [CHANGELOG.md](CHANGELOG.md).
+Schema migrations run automatically at startup, and SQLite is backed up first. Upgrade 1.7.0 or later directly to 2.0.0; install 1.7.0 first, and start it once, if you are on anything older, because 2.0.0 refuses to start on an older database. Update each Harbor along with the Admiral. Downgrades are not supported. Backups, restores, supported paths, and the upgrade test are in [docs/UPGRADING.md](docs/UPGRADING.md), and the release-by-release notes (v0.1.0 through v1.7.0) are in [Version-by-version upgrade notes](docs/UPGRADING.md#version-by-version-upgrade-notes). Every change is in [CHANGELOG.md](CHANGELOG.md).
 
 **From 1.0.0 to 1.0.1: check your landing modes.** `LocalMerge` no longer pushes; the new `MergeAndPush` mode merges and then pushes (what `LocalMerge` did in 1.0.0) and is the global default. Nothing is migrated, so switch any vessel, voyage, or global `landingMode` that should keep pushing from `LocalMerge` to `MergeAndPush`. See [docs/MERGING.md](docs/MERGING.md#upgrading-from-100-landing-modes-fixed-in-101).
 
@@ -1063,7 +1063,7 @@ armada log <captain> [-f]    Tail (or follow) an agent's output
 armada diff [mission]        Show a mission's diff
 armada inbox                 Items waiting on you (Needs You)
 armada health                Vessel health [--status Fail] [--fleet <id>] [--evaluate]
-armada doctor                System health check
+armada doctor                System health check (--upgrade-check: what the upgrade to 2.0 would do)
 armada tui                   Terminal UI (the dashboard in a terminal)
 
 armada mission  list|create|show|cancel|restart|retry
@@ -1135,7 +1135,7 @@ armada mission restart msn_abc123 --stage-budget 90
 armada mission restart msn_abc123 --captain cpt_abc123
 ```
 
-`--runtime` (on `captain add`, `captain update`, and `config set DefaultRuntime`) also accepts the enum names such as `ClaudeCode`; an unknown value is an error. An `api` captain needs an inference endpoint, chosen with `--model-endpoint <endpoint-id>`, in the dashboard or TUI, or through the REST and MCP captain APIs. Mux captains require a named endpoint, validated through `mux probe --require-tools`, and can target a non-default Mux config directory with `--mux-config-dir`. See [docs/CAPTAINS.md](docs/CAPTAINS.md) for what each runtime supports.
+`--runtime` (on `captain add`, `captain update`, and `config set DefaultRuntime`) also accepts the enum names such as `ClaudeCode`; an unknown value is an error. An `api` captain needs an inference endpoint, chosen with `--model-endpoint <endpoint-id>`, in the dashboard or TUI, or through the REST and MCP captain APIs. Mux captains require a named endpoint, validated through `mux probe --require-tools`; to use a Mux config directory of its own, bind the captain to a Mux runtime login with `--login`. See [docs/CAPTAINS.md](docs/CAPTAINS.md) for what each runtime supports.
 
 ## Configuration
 
@@ -1155,20 +1155,19 @@ armada config init              # Interactive setup (optional)
 | `StageCheckTimeoutMinutes` | 15 | Minutes each stage-check command (the vessel workflow profile's build and unit-test commands, run in the dock after an API-endpoint or Mux stage) may take before it is reported as timed out (1 to 240). Set it above the slowest command, or give the profile a narrower test command |
 | `MaxRecoveryAttempts` | 3 | Stall recovery attempts before the mission fails |
 | `TransientOutageGraceMinutes` | 10 | How long transient model or endpoint failures keep resuming in place, past `MaxRecoveryAttempts`, before the mission fails (0 turns this off, maximum 120) |
-| `UnclassifiedResumeLimit` | 1 | In-place resumes after an `Unclassified` exit (non-zero, no provider error Armada recognizes) before the mission goes to escalation (0 to 3, never more than `MaxRecoveryAttempts`) |
+| `UnclassifiedResumeLimit` | 1 | In-place resumes after an `Unclassified` exit (non-zero, no provider error Armada recognizes) before the mission goes to tier-up (0 to 3, never more than `MaxRecoveryAttempts`) |
 | `JudgeReworkRounds` | 2 | Automatic Judge rework rounds for one implementation slice before Armada tries a different Worker captain (1 to 5). A model profile's recovery policy can raise it for the Worker's model, and can override the other recovery budgets too (see `docs/REST_API.md`, Model profiles) |
-| `MaxEscalations` | 2 | Hops one mission may take up its persona's escalation ladder (or, with no ladder, to a captain with a strictly higher tier) when its captain cannot finish (0 to 5; 0 turns automatic escalation off). See `EscalationLadder` under Personas in `docs/REST_API.md` |
-| `EscalateOnOpenEndpointBreaker` | `false` | When on, a transient failure on a captain whose managed endpoint's circuit breaker is open escalates right away instead of riding out the outage on resumes |
+| `MaxTierUps` | 2 | Hops one mission may take up its employee's ladder (or, with no ladder, to a captain with a strictly higher tier) when its captain cannot finish (0 to 5; 0 turns automatic tier-up off). See `Ladder` under Employees in `docs/REST_API.md` |
+| `TierUpOnOpenEndpointBreaker` | `false` | When on, a transient failure on a captain whose managed endpoint's circuit breaker is open tiers up right away instead of riding out the outage on resumes |
 | `HarborDisconnectGraceMinutes` | 60 | How long a captain whose Harbor lost its link is held as unreachable (no stall, no recovery, no attempt counted) before normal stall recovery applies; the stall clock restarts when the Harbor reconnects (0 turns the grace off, maximum 1440) |
 | `BlockDependentsOfFailedStages` | `false` | Also on Server > Agent settings in the dashboard and TUI. When on, the stages waiting on a failed stage (and a final integration slice whose sibling slice failed) show `Blocked` instead of `Cancelled`, and the voyage stays open until the failed stage is restarted (they return to Pending) or the voyage is cancelled. When off, they are cancelled and the voyage settles as Failed; restarting the failed stage restores them either way |
 | `OutputRepairNormalizerCaptainId` | none | Also on Server > Agent settings in the dashboard, TUI and mobile app. The captain that runs the format-only repair turn: when a Judge, Architect or verifier stage finishes its work but its report breaks the output contract, one tool-less call restates the stage's own output in the contract's format before the stage is ever rerun. The restatement is kept only when it parses and adds no verdict, evidence, finding or mission the original lacked. None uses the captain that wrote the report; an unknown id falls back to it. `MaxOutputRepairAttempts` 0 turns the format turn off too |
-| `ExcludeReviewAuthorsFromJudge` | `false` | When on, a Judge is never assigned to a captain that ran an earlier stage (Worker, Test Engineer and so on) of the chain it reviews, even when that captain is requested, so the Judge waits for an independent captain. When off, an idle non-author captain is still preferred, but an author reviews the work when no other eligible captain is idle, and a requested (or persona default) author captain is honored |
+| `ExcludeReviewAuthorsFromJudge` | `false` | When on, a Judge is never assigned to a captain that ran an earlier stage (Worker, Test Engineer and so on) of the chain it reviews, even when that captain is requested, so the Judge waits for an independent captain. When off, an idle non-author captain is still preferred, but an author reviews the work when no other eligible captain is idle, and a requested (or employee default) author captain is honored |
 | `MaxMissionRecoveryAttempts` | 2 | Rescue missions per incident for recoverable failures (0 disables, maximum 5) |
 | `LandingMode` | `MergeAndPush` | Default landing policy (vessels and voyages can override it): `MergeAndPush`, `LocalMerge` (merge, no push), `PullRequest`, `MergeQueue`, or `None`. See [docs/MERGING.md](docs/MERGING.md#landing-mode); upgrading from 1.0.0, read [the landing mode notes](docs/MERGING.md#upgrading-from-100-landing-modes-fixed-in-101) |
 | `AutoMergePullRequests` | false | Enable auto-merge on pull requests opened by the `PullRequest` landing mode |
 | `BranchCleanupPolicy` | `LocalOnly` | Branch cleanup after landing: `LocalOnly`, `LocalAndRemote`, or `None` |
 | `GitHubToken` | null | Optional global GitHub token for issue and PR import, Actions sync, and PR evidence; vessels can override it. Never returned on reads |
-| `RequireAuthForShutdown` | false | Deprecated and ignored: server stop, restart, rebuild, and rollback always require an admin |
 | `Mcp.ToolCallsPerSecond` | 100 | Per-client MCP tool call limit; 0 disables it |
 | `Ask.CaptainAutoApprove` | false | Let a captain's `Bypass` CLI tool permission policy (or its legacy `autoApprove`) apply to Ask Armada turns |
 | `Permissions.AskDefaultPolicy` | `ApproveInArmada` | CLI tool permission policy for Ask turns when neither the conversation nor the captain sets one: `Refuse`, `ApproveInArmada`, or `Bypass` |
@@ -1181,7 +1180,7 @@ armada config init              # Interactive setup (optional)
 | `PlanningSessionAbandonmentTimeoutMinutes` | 240 | Clean up abandoned planning sessions with no running process; 0 disables |
 | `PlanningSessionRetentionDays` | 0 | Delete stopped or failed planning transcripts after this many days; 0 disables |
 
-The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full list is in [docs/API_SURFACE_1.0.md](docs/API_SURFACE_1.0.md#settings), and the operational settings (ports, TLS, backups, retention) are explained in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full list is in [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md#settings), and the operational settings (ports, TLS, backups, retention) are explained in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## Authentication
 
@@ -1217,7 +1216,7 @@ curl -H "$AUTH" $API/captains            # List captains
 curl $API/status/health                  # Health check (no auth required)
 ```
 
-Full CRUD is available for fleets, vessels, missions, voyages, captains, signals, events, playbooks, prompt templates, personas, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers Ask Armada threads, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, planning sessions, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
+Full CRUD is available for fleets, vessels, missions, voyages, captains, signals, events, playbooks, prompt templates, employees, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers Ask Armada threads, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, planning sessions, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
 
 See [docs/REST_API.md](docs/REST_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/DELIVERY_OPERATIONS.md](docs/DELIVERY_OPERATIONS.md) for the delivery workflow, and [docs/TELEMETRY.md](docs/TELEMETRY.md) for metrics and dashboards.
 
@@ -1245,7 +1244,7 @@ When the Admiral listens on another address (for example in Docker), MCP require
 
 You do not need any of this for Ask Armada or missions: Ask captains get a thread-scoped token for every turn, and every mission captain gets a mission-scoped MCP token (`mcp.missionScopedTokens`, default true) bound to the mission's tenant, owner, and captain, valid only while the mission is assigned or in progress (Gemini and Cursor captains get it only with `isolateCaptainLaunch`). See [docs/MCP_API.md](docs/MCP_API.md#mission-scoped-captain-calls).
 
-MCP clients can call `status`, `dispatch`, `enumerate`, `voyage_status`, `cancel_voyage`, the black box tools (`get_blackbox`, `read_blackbox_section`, `read_blackbox_object`, `list_blackbox_entries`, `search_blackbox`, `run_blackbox_recovery`, `apply_blackbox_recommendation`, `resolve_blackbox`, `annotate_blackbox` and the retention and storage tools, plus the `armada://blackbox/...` resources and the `review_blackbox` and `explain_blackbox` prompts), and tools for checks, releases, objectives, deployments, runbooks, playbooks, personas, pipelines, prompt templates, memory, model endpoints, Harbors, vessel import (`discover_vessels`, `import_vessels`), fleet actions (`run_fleet_action`, `fleet_action_run_status`), and vessel health (`vessel_health`, `evaluate_vessel_health`). A failed call returns `isError` with a machine-readable `ErrorCode` (`NotFound`, `InvalidArgument`, `Conflict`, `Forbidden`, `Unavailable`, `Failed`); branch on the code, not the text. Tool calls are rate limited per client (`mcp.toolCallsPerSecond`, default 100). See [docs/MCP_API.md](docs/MCP_API.md).
+MCP clients can call `status`, `dispatch`, `enumerate`, `voyage_status`, `cancel_voyage`, the black box tools (`get_blackbox`, `read_blackbox_section`, `read_blackbox_object`, `list_blackbox_entries`, `search_blackbox`, `run_blackbox_recovery`, `apply_blackbox_recommendation`, `resolve_blackbox`, `annotate_blackbox` and the retention and storage tools, plus the `armada://blackbox/...` resources and the `review_blackbox` and `explain_blackbox` prompts), and tools for checks, releases, objectives, deployments, runbooks, playbooks, employees, pipelines, prompt templates, memory, model endpoints, Harbors, vessel import (`discover_vessels`, `import_vessels`), fleet actions (`run_fleet_action`, `fleet_action_run_status`), and vessel health (`vessel_health`, `evaluate_vessel_health`). A failed call returns `isError` with a machine-readable `ErrorCode` (`NotFound`, `InvalidArgument`, `Conflict`, `Forbidden`, `Unavailable`, `Failed`); branch on the code, not the text. Tool calls are rate limited per client (`mcp.toolCallsPerSecond`, default 100). See [docs/MCP_API.md](docs/MCP_API.md).
 
 ### Papercuts
 
@@ -1333,11 +1332,12 @@ erDiagram
     CAPTAIN |o--o| DOCK : "works in"
     HARBOR |o--o{ DOCK : pins
     PIPELINE ||--|{ PIPELINE_STAGE : "ordered stages"
-    PERSONA ||--o{ PIPELINE_STAGE : "plays"
+    EMPLOYEE ||--o{ PIPELINE_STAGE : "does"
+    EMPLOYEE |o--o{ EMPLOYEE : manages
     MISSION }o--o| MISSION : "depends on"
 ```
 
-ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `dck_` (dock), `sig_` (signal), `mrg_` (merge entry), `evt_` (event), `hbr_` (Harbor), `ath_` (Ask thread), `usr_`, `ten_`, and `crd_`. Each mission carries the persona of its stage and depends on the previous stage's mission.
+ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `emp_` (employee), `dck_` (dock), `sig_` (signal), `mrg_` (merge entry), `evt_` (event), `hbr_` (Harbor), `ath_` (Ask thread), `usr_`, `ten_`, and `crd_`. Each mission carries the employee of its stage and depends on the previous stage's mission.
 
 ### Technology Stack
 
@@ -1363,7 +1363,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Ask Armada and approvals | [docs/ASK_ARMADA_HOME_BASE.md](docs/ASK_ARMADA_HOME_BASE.md) |
 | Open models in mixed pipelines | [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
 | Runtimes and captains | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/SCHEDULING.md](docs/SCHEDULING.md) |
-| Pipelines and personas | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/PERSONAS_GUIDE.md](docs/PERSONAS_GUIDE.md), [docs/PERSONAS.md](docs/PERSONAS.md) |
+| Pipelines and employees | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/EMPLOYEES.md](docs/EMPLOYEES.md), [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md), [docs/DUTIES.md](docs/DUTIES.md) |
 | Landing and the merge queue | [docs/MERGING.md](docs/MERGING.md) |
 | Why a mission failed (black box) | [docs/BLACKBOX.md](docs/BLACKBOX.md), [docs/BLACKBOX_SCHEMA.md](docs/BLACKBOX_SCHEMA.md) |
 | Many repositories | [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs/VESSEL_HEALTH.md) |
@@ -1371,7 +1371,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Terminal UI and mobile | [docs/TUI.md](docs/TUI.md), [docs/MOBILE.md](docs/MOBILE.md) |
 | Harbors and split mode | [docs/HARBOR.md](docs/HARBOR.md), [docs/HARBOR_PROTOCOL.md](docs/HARBOR_PROTOCOL.md) |
 | Remote access | [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md), [docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md), [docs/PROXY_API.md](docs/PROXY_API.md), [docs/TUNNEL_OPERATIONS.md](docs/TUNNEL_OPERATIONS.md) |
-| APIs | [docs/REST_API.md](docs/REST_API.md), [docs/MCP_API.md](docs/MCP_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/API_SURFACE_1.0.md](docs/API_SURFACE_1.0.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
+| APIs | [docs/REST_API.md](docs/REST_API.md), [docs/MCP_API.md](docs/MCP_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
 | Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/UPGRADING.md](docs/UPGRADING.md), [docs/TELEMETRY.md](docs/TELEMETRY.md) |
 | Security | [SECURITY.md](SECURITY.md), [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) |
 | Activity and screenshot data | [TOKEN_USAGE_HEATMAP.md](archive/TOKEN_USAGE_HEATMAP.md), [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md) |

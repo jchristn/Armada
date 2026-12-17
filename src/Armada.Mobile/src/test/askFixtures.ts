@@ -1,9 +1,9 @@
 /**
- * `jest.mock('@dashboard/api/client', ...)` factory for the Ask and approvals tests: the W0 mock (real error
+ * `jest.mock('@armada/client', ...)` factory for the Ask and approvals tests: the W0 mock (real error
  * classes and pure helpers, auth calls as jest.fn) plus every Ask, CLI permission, approval, and list call the
  * Ask Armada and Approvals screens make, each a jest.fn() the test configures.
  *
- *   jest.mock('@dashboard/api/client', () => require('../test/askFixtures').askClientMockFactory());
+ *   jest.mock('@armada/client', () => require('../test/askFixtures').askClientMockFactory());
  */
 export function askClientMockFactory(): Record<string, unknown> {
   const base = (jest.requireActual('./mockClient') as { clientMockFactory: () => Record<string, unknown> }).clientMockFactory();
@@ -32,7 +32,7 @@ export function askPagingMockFactory(): Record<string, unknown> {
   const actual = jest.requireActual('@dashboard/lib/askPaging') as Record<string, unknown>;
   return {
     ...actual,
-    loadAskThreadView: (id: string) => (jest.requireMock('@dashboard/api/client') as { getAskThread: (id: string) => unknown }).getAskThread(id),
+    loadAskThreadView: (id: string) => (jest.requireMock('@armada/client') as { getAskThread: (id: string) => unknown }).getAskThread(id),
     withToolCalls: async (_threadId: string, messages: unknown) => messages,
     withWorkRows: async (_threadId: string, _workId: string, snapshot: unknown) => snapshot,
     loadToolCalls: async () => [],

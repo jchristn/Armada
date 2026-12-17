@@ -5,7 +5,7 @@ namespace Armada.Helm.Commands
 
     /// <summary>
     /// Output options shared by every Admiral command (<c>--json</c>, <c>--verbose</c>). Commands that page results use
-    /// <see cref="BaseSettings"/>, which adds <c>--page</c> and <c>--page-size</c>.
+    /// <see cref="BaseSettings"/>, which adds <c>--max-results</c>, <c>--skip</c> and <c>--continuation-token</c>.
     /// </summary>
     public class OutputSettings : TargetSettings
     {

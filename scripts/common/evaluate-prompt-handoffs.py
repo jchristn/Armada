@@ -84,11 +84,11 @@ def evaluate(cases, additions, base, token, captain_id, output, call=chat):
               'modify files, commit, or dispatch work. The fictional tool restrictions below apply. '
               'Respond only from supplied artifacts, keeping the role output format where applicable.\n\n')
     for case in cases:
-        pair = {'id': case['id'], 'persona': case['persona'], 'runs': {},
+        pair = {'id': case['id'], 'employee': case['employee'], 'runs': {},
                 'manualReview': {'unsupportedClaims': None, 'acceptanceCorrectness': None, 'residualRisks': None}}
         for variant in ('baseline', 'improved'):
-            # A case may carry its own improvement (the Ask black box section); persona cases use the deployed additions.
-            addition = case['improvedAddition'] if 'improvedAddition' in case else additions[case['persona']]
+            # A case may carry its own improvement (the Ask black box section); employee cases use the deployed additions.
+            addition = case['improvedAddition'] if 'improvedAddition' in case else additions[case['employee']]
             instructions = case['baselinePrompt'] + (addition if variant == 'improved' else '')
             message = prefix + instructions + '\n\n## Evaluation task\n' + case['task']
             started = time.monotonic()
@@ -114,7 +114,7 @@ def evaluate(cases, additions, base, token, captain_id, output, call=chat):
                     continue
                 description = plan['missions'][0]['description']
                 # Downstream instructions and model stay fixed. Only the upstream mission description changes.
-                worker_prompt = next(c['baselinePrompt'] for c in cases if c['persona'] == 'persona.worker')
+                worker_prompt = next(c['baselinePrompt'] for c in cases if c['employee'] == 'employee.worker')
                 message = prefix + worker_prompt + '\n\nSupplied mission description:\n' + description + (
                     '\n\nYou have no tools. Explain the proposed edit and validation, with expected outcomes; '
                     'do not claim execution. Do not access any files or external resources.')

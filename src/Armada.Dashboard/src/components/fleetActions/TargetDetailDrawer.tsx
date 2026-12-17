@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFleetActionRunTarget } from '../../api/client';
-import type { FleetActionRunTarget } from '../../types/models';
+import { getFleetActionRunTarget } from '@armada/client';
+import type { FleetActionRunTarget } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DialogShell from '../shared/DialogShell';
 import CodeStatusBadge from '../shared/CodeStatusBadge';

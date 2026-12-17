@@ -138,16 +138,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM runbook_executions" + where + ";", bind, token).ConfigureAwait(false);
                 List<RunbookExecution?> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT id, payload FROM runbook_executions" + where + " ORDER BY last_update_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT id, payload FROM runbook_executions" + where + " ORDER BY last_update_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<RunbookExecution> result = new EnumerationResult<RunbookExecution>();
-                result.PageNumber = query.PageNumber;
-                result.PageSize = query.PageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / query.PageSize);
-                result.Objects = rows.Where(row => row != null).Select(row => row!).ToList();
-                return result;
+                return EnumerationResult<RunbookExecution>.Create(query, rows.Where(row => row != null).Select(row => row!).ToList(), total);
             }
         }
 

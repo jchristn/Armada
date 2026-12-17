@@ -7,7 +7,7 @@ namespace Armada.Server.WebSocket
     using Armada.Core.Models;
 
     /// <summary>
-    /// Derives the mission.escalated, mission.repaired and mission.attempt_changed WebSocket events from successive
+    /// Derives the mission.tiered_up, mission.repaired and mission.attempt_changed WebSocket events from successive
     /// mission changes: it remembers each open mission's recovery counters and reports which went up. The first change
     /// seen for a mission (including after an Admiral restart) only records the counters. A mission is forgotten when it
     /// reaches a terminal status.
@@ -17,9 +17,9 @@ namespace Armada.Server.WebSocket
         #region Public-Members
 
         /// <summary>
-        /// Event raised when the escalation count went up.
+        /// Event raised when the tier-up count went up.
         /// </summary>
-        public const string EscalatedEvent = "mission.escalated";
+        public const string TieredUpEvent = "mission.tiered_up";
 
         /// <summary>
         /// Event raised when the output repair count went up.
@@ -47,7 +47,7 @@ namespace Armada.Server.WebSocket
         #region Public-Methods
 
         /// <summary>
-        /// Record a mission change and return the events it implies, in order escalated, repaired, attempt changed.
+        /// Record a mission change and return the events it implies, in order tiered up, repaired, attempt changed.
         /// </summary>
         /// <param name="mission">Changed mission.</param>
         /// <returns>Event types to broadcast (often empty).</returns>
@@ -60,14 +60,14 @@ namespace Armada.Server.WebSocket
 
             int[] current = new int[]
             {
-                mission.EscalationCount,
+                mission.TierUpCount,
                 mission.OutputRepairAttempts,
                 mission.RedispatchAttempts + mission.NoOpRedispatchAttempts + mission.StallRecoveryAttempts
             };
 
             if (_Counters.TryGetValue(mission.Id, out int[]? previous))
             {
-                if (current[0] > previous[0]) events.Add(EscalatedEvent);
+                if (current[0] > previous[0]) events.Add(TieredUpEvent);
                 if (current[1] > previous[1]) events.Add(RepairedEvent);
                 if (current[2] > previous[2]) events.Add(AttemptChangedEvent);
             }

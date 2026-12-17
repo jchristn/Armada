@@ -106,10 +106,9 @@ namespace Armada.Helm.Commands
                 Kind = BacklogCommandSupport.ParseEnumOrNull<ObjectiveKindEnum>(settings.Kind, "--kind"),
                 Priority = BacklogCommandSupport.ParseEnumOrNull<ObjectivePriorityEnum>(settings.Priority, "--priority"),
                 BacklogState = BacklogCommandSupport.ParseEnumOrNull<ObjectiveBacklogStateEnum>(settings.BacklogState, "--backlog-state"),
-                Effort = BacklogCommandSupport.ParseEnumOrNull<ObjectiveEffortEnum>(settings.Effort, "--effort"),
-                PageNumber = settings.Page ?? 1,
-                PageSize = settings.PageSize ?? 100
+                Effort = BacklogCommandSupport.ParseEnumOrNull<ObjectiveEffortEnum>(settings.Effort, "--effort")
             };
+            settings.ApplyPaging(query, 100);
 
             EnumerationResult<Objective>? result = await GetApiClient().ListBacklogAsync(query, cancellationToken).ConfigureAwait(false);
             if (result == null || result.Objects == null || result.Objects.Count < 1)
@@ -124,7 +123,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Backlog", null);
             table.AddColumn("Id");
             table.AddColumn("Rank");

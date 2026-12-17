@@ -18,8 +18,8 @@ Armada as if for the first time.
 No `armada.db` is shipped. The database is re-created from migrations
 on first boot by `SqliteDatabaseDriver.InitializeAsync` and seeded with
 the default tenant/user/credential and the built-in prompt templates,
-personas, and pipelines by `PromptTemplateService.SeedDefaultsAsync`
-and `PersonaSeedService.SeedAsync`. Deleting the file is sufficient to
+employees, and pipelines by `PromptTemplateService.SeedDefaultsAsync`,
+`EmployeeSeedService.SeedAsync` and `PipelineSeedService.SeedAsync`. Deleting the file is sufficient to
 trigger a clean rebuild.
 
 ## What gets wiped
@@ -57,7 +57,7 @@ next boot, Armada will:
 1. Load `settings.json` from the gold copy.
 2. Recreate `armada.db` via migrations.
 3. Re-seed the default tenant, admin user, credential, prompt
-   templates, personas, and pipelines.
+   templates, employees, and pipelines.
 
 ## Refreshing the gold copy
 

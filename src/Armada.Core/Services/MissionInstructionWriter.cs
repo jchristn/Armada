@@ -12,7 +12,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Writes a mission's instructions file into its dock: persona template, playbooks, handoff, and sections.
+    /// Writes a mission's instructions file into its dock: employee template, playbooks, handoff, and sections.
     /// </summary>
     internal sealed class MissionInstructionWriter
     {
@@ -89,7 +89,7 @@ namespace Armada.Core.Services
             ModelProfile? captainProfile = await ReadCaptainProfileAsync(captain, token).ConfigureAwait(false);
             HandoffReader reader = HandoffReaderResolver.Resolve(captain, captainEndpoint);
             // R17-5.7: this is the one place that decides between a packed prompt and references to files in the dock.
-            bool byReference = UsesReferences(mission.Persona, reader, _Settings.StageInstructionsByReference);
+            bool byReference = UsesReferences(DutyResolver.OfOrBuild(mission), reader, _Settings.StageInstructionsByReference);
             IDockFileSystem dockFiles = harborHost != null ? harborHost.Files : _Context.LocalFiles;
             HandoffRendering? handoff = previousStage != null
                 ? await RenderHandoffAsync(harborHost, worktreePath, previousStage, reader, byReference, token).ConfigureAwait(false)
@@ -187,25 +187,25 @@ namespace Armada.Core.Services
                     InstructionsComposer.ValidationNotesRank, InstructionsComposer.TrimNote("The Validation Notes section")));
             }
 
-            // Persona prompt: choose the template, read its declared slots, fill the description, then render it once.
-            // Apply the vessel's project-profile persona override (if any) so per-project customization takes effect.
-            PersonaOverride? personaOverride = await ResolvePersonaOverrideAsync(vessel, mission.Persona, token).ConfigureAwait(false);
-            string? personaTemplateName = await ResolvePersonaTemplateNameAsync(mission, token).ConfigureAwait(false);
+            // Employee prompt: choose the template, read its declared slots, fill the description, then render it once.
+            // Apply the vessel's project-profile employee override (if any) so per-project customization takes effect.
+            EmployeeOverride? employeeOverride = await ResolveEmployeeOverrideAsync(vessel, mission.EmployeeName, token).ConfigureAwait(false);
+            string? employeeTemplateName = await ResolveEmployeeTemplateNameAsync(mission, token).ConfigureAwait(false);
             PromptVariantEnum promptVariant = await ResolvePromptVariantAsync(mission, captain, captainEndpoint, captainProfile, token).ConfigureAwait(false);
-            PromptTemplate? personaTemplate = await MissionPromptBuilder.ChoosePersonaTemplateAsync(mission.Persona, personaTemplateName, promptVariant, _PromptTemplates, personaOverride, token).ConfigureAwait(false);
-            string? appendedHandoff = DeliverHandoff(templateParams, handoff, personaTemplate?.Content);
-            string personaPrompt = await MissionPromptBuilder.RenderPersonaPromptBodyAsync(mission.Persona, personaTemplate, templateParams, _PromptTemplates, personaOverride, token).ConfigureAwait(false);
+            PromptTemplate? employeeTemplate = await MissionPromptBuilder.ChooseEmployeeTemplateAsync(DutyResolver.Of(mission), mission.EmployeeName, employeeTemplateName, promptVariant, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
+            string? appendedHandoff = DeliverHandoff(templateParams, handoff, employeeTemplate?.Content);
+            string employeePrompt = await MissionPromptBuilder.RenderEmployeePromptBodyAsync(DutyResolver.Of(mission), employeeTemplate, templateParams, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
 
-            string personaTemplateLabel = personaOverride != null && personaOverride.Enabled && !String.IsNullOrWhiteSpace(personaOverride.PromptTemplateName)
-                ? personaOverride.PromptTemplateName!.Trim()
-                : !String.IsNullOrWhiteSpace(personaTemplateName) ? personaTemplateName!.Trim() : MissionPromptBuilder.GetPersonaVariantTemplateName(mission.Persona, promptVariant);
-            personaPrompt = _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(personaPrompt, mission, personaTemplateLabel, templateParams);
-            templateParams["PersonaPrompt"] = personaPrompt;
+            string employeeTemplateLabel = employeeOverride != null && employeeOverride.Enabled && !String.IsNullOrWhiteSpace(employeeOverride.PromptTemplateName)
+                ? employeeOverride.PromptTemplateName!.Trim()
+                : !String.IsNullOrWhiteSpace(employeeTemplateName) ? employeeTemplateName!.Trim() : MissionPromptBuilder.GetEmployeeVariantTemplateName(MissionPromptBuilder.GetEmployeeTemplateName(DutyResolver.Of(mission), mission.EmployeeName), promptVariant);
+            employeePrompt = _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(employeePrompt, mission, employeeTemplateLabel, templateParams);
+            templateParams["EmployeePrompt"] = employeePrompt;
             sections.Add(new InstructionSection("mission", await ResolveSectionAsync("mission.metadata", templateParams, token).ConfigureAwait(false) + "\n"));
             if (appendedHandoff != null) sections.Add(new InstructionSection("prior stage output", appendedHandoff));
 
             // R17-5.1, R17-5.3: an Architect plans against what the size probe measured in its dock and the slice cap.
-            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect))
+            if (DutyResolver.Of(mission) == DutyEnum.Plan)
             {
                 SizeProbeResult? sizeProbe = await _Context.ArchitectSizingService.EnsureProbeAsync(mission, harborHost, worktreePath, token).ConfigureAwait(false);
                 string sizing = ArchitectPlanText.SizingBlock(sizeProbe);
@@ -220,11 +220,11 @@ namespace Armada.Core.Services
                 sections.Add(new InstructionSection("mission mode", missionModeSection + "\n"));
             }
 
-            // RS-8.2: the captain's model profile can cap the files a mission changes; a writing persona is told the limit.
+            // RS-8.2: the captain's model profile can cap the files a mission changes; a writing employee is told the limit.
             if (!MissionModeContract.IsReadOnly(mission.Mode))
             {
                 string fileLimit = WorkerEnvelopeRules.FileLimitSection(captainProfile?.Rendering.MaxFilesPerMission,
-                    WorkerEnvelopeRules.Effective(vessel.WorkerEnvelope, mission.WorkerEnvelope, previousStage?.WorkerEnvelope), mission.Persona);
+                    WorkerEnvelopeRules.Effective(vessel.WorkerEnvelope, mission.WorkerEnvelope, previousStage?.WorkerEnvelope), DutyResolver.Of(mission));
                 if (fileLimit.Length > 0) sections.Add(new InstructionSection("file limit", "\n" + fileLimit + "\n"));
             }
 
@@ -321,8 +321,7 @@ namespace Armada.Core.Services
             // Papercuts apply to every mission mode: an audit meets stale docs and dead links exactly as
             // an implementation does. Judge and Architect are excluded -- a judge reports what it finds
             // through its verdict, and an architect emits mission blocks only.
-            if (!PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge) &&
-                !PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect))
+            if (!DutyCatalog.For(DutyResolver.Of(mission)).ProducesPlanOrVerdict)
             {
                 sections.Add(new InstructionSection("papercuts", "\n" + BuildPapercutsSection(),
                     InstructionsComposer.PapercutsRank, "\n" + InstructionsComposer.TrimNote("The papercut directive")));
@@ -401,12 +400,12 @@ namespace Armada.Core.Services
             }
 
             // The one output contract closes the file, after the handoff and everything else (RS-6.1, RS-6.11).
-            string outputContract = StageOutputContract.For(mission.Persona);
+            string outputContract = StageOutputContract.For(DutyResolver.Of(mission));
             if (!String.IsNullOrEmpty(outputContract))
                 sections.Add(new InstructionSection("output contract", "\n\n" + outputContract));
 
             long toolSchemaTokens = captain != null && captain.Runtime == AgentRuntimeEnum.ApiEndpoint
-                ? PersonaToolScope.EstimateSchemaTokens(mission.Persona, reader.CanReadFiles, reader.HasMcpTools)
+                ? DutyToolScope.EstimateSchemaTokens(DutyResolver.OfOrBuild(mission), reader.CanReadFiles, reader.HasMcpTools)
                 : 0;
             InstructionsComposition composition = InstructionsComposer.Compose(sections, InstructionsComposer.ResolveBudget(reader, toolSchemaTokens), toolSchemaTokens);
             if (composition.TrimmedSections.Count > 0)
@@ -466,14 +465,14 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Deliver the prior stage's handoff once (RS-6.11). The persona template's declared slots decide where it goes:
+        /// Deliver the prior stage's handoff once (RS-6.11). The employee template's declared slots decide where it goes:
         /// a template that declares <c>{PreviousStageOutput}</c> (or <c>{Diff}</c>) receives that part, and the
         /// description's prior-stage placeholder receives the rest, or a note that the evidence is in the role
         /// instructions. A rework description gets its findings and the rest of the handoff. When neither the template nor
         /// the description has a slot for the evidence (an operator-edited template and an older description), the
         /// handoff is returned for the composer to append after the mission section; otherwise null.
         /// </summary>
-        internal static string? DeliverHandoff(Dictionary<string, string> templateParams, HandoffRendering? handoff, string? personaTemplateContent)
+        internal static string? DeliverHandoff(Dictionary<string, string> templateParams, HandoffRendering? handoff, string? employeeTemplateContent)
         {
             string description = templateParams["MissionDescription"];
             bool rework = ReworkPromptBuilder.IsReworkDescription(description);
@@ -484,8 +483,8 @@ namespace Armada.Core.Services
                 return null;
             }
 
-            bool templateCarriesEvidence = InstructionsComposer.DeclaresSlot(personaTemplateContent, "PreviousStageOutput");
-            bool templateCarriesDiff = InstructionsComposer.DeclaresSlot(personaTemplateContent, "Diff");
+            bool templateCarriesEvidence = InstructionsComposer.DeclaresSlot(employeeTemplateContent, "PreviousStageOutput");
+            bool templateCarriesDiff = InstructionsComposer.DeclaresSlot(employeeTemplateContent, "Diff");
             string block;
             if (templateCarriesEvidence)
                 block = MissionService.HandoffInRoleNote + (templateCarriesDiff ? "" : "\n\n" + handoff.Diff.TrimEnd() + "\n");
@@ -676,8 +675,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Resolve the persona prompt variant for the mission (<see cref="PromptVariantResolver"/>): the voyage's captain
-        /// override for the mission's persona, then the captain's <c>promptVariant</c> runtime option, then the captain's
+        /// Resolve the employee prompt variant for the mission (<see cref="PromptVariantResolver"/>): the voyage's captain
+        /// override for the mission's employee, then the captain's <c>promptVariant</c> runtime option, then the captain's
         /// model profile rendering template, then the served context against the automatic thresholds, then Current.
         /// Best-effort: a voyage read failure falls back to the captain's setting.
         /// </summary>
@@ -694,11 +693,11 @@ namespace Armada.Core.Services
                 overrides = new List<CaptainAssignmentOverride>();
             }
 
-            PromptVariantResolution resolution = PromptVariantResolver.Resolve(mission.Persona, overrides, captain, profile?.Rendering,
+            PromptVariantResolution resolution = PromptVariantResolver.Resolve(mission.EmployeeName, overrides, captain, profile?.Rendering,
                 PromptVariantResolver.ServedContextOf(endpoint, profile), _Settings.PromptVariantCompactMaxContextTokens, _Settings.PromptVariantLeanMaxContextTokens);
             if (resolution.Source != PromptVariantSourceEnum.Default)
             {
-                _Logging.Debug(_Header + "mission " + mission.Id + " renders the " + resolution.Variant + " persona prompt variant (from "
+                _Logging.Debug(_Header + "mission " + mission.Id + " renders the " + resolution.Variant + " employee prompt variant (from "
                     + resolution.Source + (resolution.Source == PromptVariantSourceEnum.ServedContext ? ", " + resolution.ServedContextTokens + " tokens served" : "") + ")");
             }
             if (profile != null && !String.IsNullOrWhiteSpace(profile.Rendering.Template) && !PromptVariantResolver.FromRendering(profile.Rendering).HasValue)
@@ -707,35 +706,35 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Resolve the prompt template configured on the mission's persona (<see cref="Persona.PromptTemplateName"/>).
-        /// Returns null (use the conventional persona.&lt;name&gt; template) when the persona is not found or names no
+        /// Resolve the prompt template configured on the mission's employee (<see cref="Employee.PromptTemplateName"/>).
+        /// Returns null (use the conventional employee.&lt;name&gt; template) when the employee is not found or names no
         /// template, and logs and returns null when the configured template does not exist.
         /// </summary>
-        private async Task<string?> ResolvePersonaTemplateNameAsync(Mission mission, CancellationToken token)
+        private async Task<string?> ResolveEmployeeTemplateNameAsync(Mission mission, CancellationToken token)
         {
-            string personaName = PersonaCatalog.NormalizeName(mission.Persona ?? PersonaCatalog.Worker);
-            if (String.IsNullOrWhiteSpace(personaName)) return null;
+            string employeeName = LegacyPersonaDuties.NormalizeName(mission.EmployeeName ?? LegacyPersonaDuties.Worker);
+            if (String.IsNullOrWhiteSpace(employeeName)) return null;
 
-            Persona? persona;
+            Employee? employee;
             try
             {
-                persona = await _Context.MissionCaptainRouter.ReadPersonaByNameAsync(mission.TenantId, personaName, token, mission.UserId).ConfigureAwait(false);
+                employee = await _Context.MissionDispatchPass.PassEmployeeAsync(mission, token).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                _Logging.Warn(_Header + "could not read persona " + personaName + " for mission " + mission.Id + "; using the default persona template: " + ex.Message);
+                _Logging.Warn(_Header + "could not read employee " + employeeName + " for mission " + mission.Id + "; using the default employee template: " + ex.Message);
                 return null;
             }
 
-            if (persona == null || String.IsNullOrWhiteSpace(persona.PromptTemplateName)) return null;
-            string templateName = persona.PromptTemplateName.Trim();
+            if (employee == null || String.IsNullOrWhiteSpace(employee.PromptTemplateName)) return null;
+            string templateName = employee.PromptTemplateName.Trim();
             if (_PromptTemplates == null) return templateName;
 
             PromptTemplate? template = await _PromptTemplates.ResolveAsync(templateName, token).ConfigureAwait(false);
             if (template == null)
             {
-                _Logging.Warn(_Header + "persona " + persona.Name + " references prompt template " + templateName +
-                    ", which does not exist; mission " + mission.Id + " uses the default template " + MissionPromptBuilder.GetPersonaTemplateName(personaName));
+                _Logging.Warn(_Header + "employee " + employee.Name + " references prompt template " + templateName +
+                    ", which does not exist; mission " + mission.Id + " uses the default template " + MissionPromptBuilder.GetEmployeeTemplateName(DutyResolver.Of(mission), employeeName));
                 return null;
             }
 
@@ -808,16 +807,13 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Whether a stage gets its prior stage and repository context by reference (R17-5.7): Worker, Test Engineer and
+        /// Whether a stage gets its prior stage and repository context by reference (R17-5.7): Build, Test and
         /// Judge stages whose captain can read files, unless the operator turned it off.
         /// </summary>
-        internal static bool UsesReferences(string? persona, HandoffReader reader, bool enabled)
+        internal static bool UsesReferences(DutyEnum duty, HandoffReader reader, bool enabled)
         {
             if (!enabled || reader == null || !reader.CanReadFiles) return false;
-            string name = String.IsNullOrWhiteSpace(persona) ? PersonaCatalog.Worker : persona!.Trim();
-            return String.Equals(name, PersonaCatalog.Worker, StringComparison.OrdinalIgnoreCase)
-                || String.Equals(name, PersonaCatalog.TestEngineer, StringComparison.OrdinalIgnoreCase)
-                || String.Equals(name, PersonaCatalog.Judge, StringComparison.OrdinalIgnoreCase);
+            return DutyCatalog.For(duty).ReadsPriorStageByReference;
         }
 
         // Write the prior stage, its diff and the earlier stages into .armada/handoff/ and name them; null when a write
@@ -929,13 +925,13 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Resolve the effective per-project persona override for a mission's persona by selecting the
+        /// Resolve the effective per-project employee override for a mission's employee by selecting the
         /// vessel's project profile (vessel -> fleet -> global). Best-effort: returns null on any error so
         /// a profile lookup never blocks dispatch.
         /// </summary>
-        private async Task<PersonaOverride?> ResolvePersonaOverrideAsync(Vessel vessel, string? persona, CancellationToken token)
+        private async Task<EmployeeOverride?> ResolveEmployeeOverrideAsync(Vessel vessel, string? employee, CancellationToken token)
         {
-            if (vessel == null || String.IsNullOrWhiteSpace(persona)) return null;
+            if (vessel == null || String.IsNullOrWhiteSpace(employee)) return null;
 
             try
             {
@@ -944,19 +940,18 @@ namespace Armada.Core.Services
                     {
                         TenantId = vessel.TenantId,
                         Active = true,
-                        PageNumber = 1,
-                        PageSize = 1000
+                        MaxResults = 1000
                     },
                     token).ConfigureAwait(false);
 
                 if (profiles.Count == 0) return null;
 
                 ProjectProfile? profile = ProjectProfileService.SelectForVessel(profiles, vessel);
-                return ProjectProfileService.ResolvePersonaOverride(profile, persona);
+                return ProjectProfileService.ResolveEmployeeOverride(profile, employee);
             }
             catch (Exception ex)
             {
-                _Logging.Warn(_Header + "error resolving persona override for vessel " + vessel.Id + ": " + ex.ToString());
+                _Logging.Warn(_Header + "error resolving employee override for vessel " + vessel.Id + ": " + ex.ToString());
                 return null;
             }
         }
@@ -990,7 +985,7 @@ namespace Armada.Core.Services
             try
             {
                 List<ProjectProfile> profiles = await _Database.ProjectProfiles.EnumerateAllAsync(
-                    new ProjectProfileQuery { TenantId = vessel.TenantId, Active = true, PageNumber = 1, PageSize = 1000 },
+                    new ProjectProfileQuery { TenantId = vessel.TenantId, Active = true, MaxResults = 1000 },
                     token).ConfigureAwait(false);
                 if (profiles.Count == 0) return String.Empty;
 
@@ -998,7 +993,7 @@ namespace Armada.Core.Services
                 if (profile == null || profile.Skills == null || profile.Skills.Count == 0) return String.Empty;
 
                 List<Skill> skills = await _Database.Skills.EnumerateAllAsync(
-                    new SkillQuery { TenantId = vessel.TenantId, Active = true, PageNumber = 1, PageSize = 1000 },
+                    new SkillQuery { TenantId = vessel.TenantId, Active = true, MaxResults = 1000 },
                     token).ConfigureAwait(false);
                 if (skills.Count == 0) return String.Empty;
 
@@ -1141,7 +1136,7 @@ namespace Armada.Core.Services
                     return
                         "# Mission Instructions\n" +
                         "\n" +
-                        "{PersonaPrompt}\n" +
+                        "{EmployeePrompt}\n" +
                         "\n" +
                         "## Mission\n" +
                         "- **Title:** {MissionTitle}\n" +

@@ -3,10 +3,11 @@
 The Harbor link is the authenticated, client-to-server WebSocket a Harbor (host runner) opens to the
 Admiral. The Admiral pushes host work down the link; the Harbor executes it and streams results back.
 This document is the contract both sides implement. It is versioned by `HarborProtocol.Version`
-(currently `1.0`); bump that constant on any breaking change to the message set.
+(currently `2.0`). Both ends compare it when a Harbor connects and link only when the major numbers match (see
+[Protocol version](#protocol-version)).
 
 > **Experimental.** The Harbor link (split mode) is experimental for Armada 1.0 and excluded from the compatibility
-> promise in [COMPATIBILITY.md](COMPATIBILITY.md). The protocol version above still guards Harbor/Admiral pairing.
+> promise in [COMPATIBILITY.md](COMPATIBILITY.md). The protocol version above guards Harbor/Admiral pairing.
 
 ## Transport and framing
 
@@ -44,13 +45,36 @@ message arrives. That first message must be a `handshake`; anything else gets an
 The credential is checked once per link; it is not re-validated while the link stays open. Use TLS (`wss://`) for
 any Harbor that is not on the Admiral's host. Secrets never appear in any message, label, or log.
 
+## Protocol version
+
+The version is `major.minor`. The Harbor sends its own as `protocolVersion` in `handshake`, and the Admiral sends its
+own as `protocolVersion` in every `handshakeAck`, accepted or not. Only the major decides. A missing version or one that
+cannot be read is another major.
+
+- The Admiral checks the Harbor's version after its credential and before it registers the Harbor. Another major gets
+  `handshakeAck { accepted: false, reason }`, and nothing is stored.
+- The Harbor checks the Admiral's version in the reply. A 1.x Admiral accepts any Harbor and sends no
+  `protocolVersion`, so the Harbor closes the link itself. Such an Admiral has already registered the Harbor and lists
+  it as connected for the moment the link is open.
+- Each reason says which side to update and to what release.
+
+The Admiral may send work before its reply is written. The Harbor holds what arrives before the reply, runs it when the
+link is accepted, and drops it when the link is refused.
+
+After a refusal the Harbor app waits 10 seconds and doubles the wait for each further refusal, up to 5 minutes. A link
+that drops or cannot be made resets the wait to 3 seconds.
+
+Inside 2.x the major stays at 2. A later release that needs something new from a Harbor adds a
+[capability flag](#api-captain-capability-flags), and a Harbor without the flag gets the earlier behavior. Notes below
+that say a message or field was added to protocol 1.0 record its history; all of them are part of 2.0.
+
 ## Message set
 
 Server to Harbor:
 
 | type | class | purpose |
 |------|-------|---------|
-| `handshakeAck` | `HarborHandshakeAck` | accept/reject the link (`accepted`, `reason`); advertise the MCP base URL |
+| `handshakeAck` | `HarborHandshakeAck` | accept/reject the link (`accepted`, `reason`); state the Admiral's `protocolVersion`; advertise the MCP base URL |
 | `launch` | `HarborLaunchRequest` | start a captain process for a job |
 | `stdin` | `HarborStdinRequest` | write to a running captain's stdin |
 | `kill` | `HarborKillRequest` | terminate a captain (graceful window, then kill tree) |
@@ -102,7 +126,7 @@ Connect and register:
 
 ```
 Harbor -> handshake { harborId, name, protocolVersion, osPlatform, architecture, capabilities, maxConcurrentJobs }
-Admiral -> handshakeAck { accepted: true, mcpBaseUrl, missingCapabilities }
+Admiral -> handshakeAck { accepted: true, protocolVersion, mcpBaseUrl, missingCapabilities }
 Harbor -> heartbeat { liveJobIds: [], sequence: 1, lastRoundTripMs: null, reconnectCount: 0, lastReconnectUtc: null }
 Admiral -> heartbeatAck { sequence: 1 }
 Harbor -> heartbeat { liveJobIds: [], sequence: 2, lastRoundTripMs: 14, reconnectCount: 0, lastReconnectUtc: null }
@@ -111,8 +135,7 @@ Harbor -> heartbeat { liveJobIds: [], sequence: 2, lastRoundTripMs: 14, reconnec
 
 ### Link health in heartbeats
 
-The heartbeat's link-health fields and the `heartbeatAck` message were added to protocol 1.0 additively, so the version
-stays `1.0`. All four heartbeat fields are optional: a Harbor that predates them omits them, and an Admiral that
+The heartbeat's link-health fields and the `heartbeatAck` message were added to protocol 1.0 additively. All four heartbeat fields are optional: a Harbor that predates them omits them, and an Admiral that
 predates them ignores them.
 
 | Field | Meaning |
@@ -137,6 +160,7 @@ Admiral -> launch { jobId, runtime, workingDirectory, model, prompt, promptViaSt
                     inferenceEndpoint, autoApprove, mcpSessionToken,
                     scratchWorkingDirectory, streamJsonOutput, showThinking, returnFinalMessage,
                     jobKind, missionId, captainId, structuredProgress, display,
+                    employeeId, employeeName, duty, revisionId,
                     cliPermissionPolicy, permissionPromptTimeoutSeconds }
 Harbor  -> started { jobId, processId }
 Harbor  -> output  { jobId, stream: "Stdout", data }   (repeated; stream is "Stdout" or "Stderr")
@@ -174,6 +198,10 @@ label the job on the Harbor.
 | `captainId` | The captain the launch runs as. Informational. |
 | `structuredProgress` | Run a mission with the runtime's structured output (Claude Code `--output-format stream-json`, Codex `exec --json`) and decode it on the Harbor: the readable output the CLI prints in text mode (Claude Code's final reply, Codex's last agent message) goes out on the `Stdout` stream as before, and the captain's latest activity as `activity` messages. Ignored for other runtimes, which stay plain text. A Harbor that predates it ignores it and runs plain text, which the Admiral reads the same way; an Admiral that predates it never sets it, so it never receives `activity`. See [Mission progress streaming](CAPTAINS.md#mission-progress-streaming). |
 | `display` | What the launch is about, for the Harbor's Running now list: an optional object whose fields are all optional strings or numbers. Informational only; a Harbor that predates it ignores it. See the table below. |
+| `employeeId` | The employee (`emp_`) the job works as. Informational, like the next three. Absent when no employee is known. |
+| `employeeName` | The employee's name, shown in the Running now list. |
+| `duty` | The duty the employee does in this job, as text (for example `Judge`), shown beside the name. |
+| `revisionId` | The revision of the employee the job was started with. |
 | `cliPermissionPolicy` | `Bypass`, `Refuse`, or `ApproveInArmada`, matching the Admiral's resolved policy. API Endpoint workers enforce this field for `run_process`; absent policy fails closed as Refuse. CLI workers also receive the corresponding `autoApprove` value. The Admiral selects `ApproveInArmada` only for a Harbor that advertised the `cli-permission-prompt` capability with the captain's runtime in its detail (comma-separated runtime names; the Harbor lists `ClaudeCode`, and `Mux` when its `mux` is 1.5.0 or later). The Harbor then points the CLI at Armada's `cli_permission_prompt` tool on the scoped server it binds `mcpSessionToken` to (Claude Code `--permission-prompt-tool mcp__armada__cli_permission_prompt`; Mux `--approval-policy ask --permission-prompt-tool armada.cli_permission_prompt` with the workspace-write sandbox). Without a bound token it runs the launch as `autoApprove` says (Refuse), and it writes which way it went in the job log. A Harbor that predates it ignores it and runs Refuse. |
 | `permissionPromptTimeoutSeconds` | With `cliPermissionPolicy: ApproveInArmada`: the seconds Armada waits for a decision. The Harbor sets the CLI's own wait two minutes longer, so Armada expires (and denies) a request first. Absent means 600. |
 | `loginId` | The runtime login (`rlg_` id) the captain runs as on this Harbor (1.6.0). Absent or null runs the Harbor user's default login exactly as before. Sent only to a Harbor that advertises `runtime-logins`, and only for a login other than a host default one. See [Runtime logins](#runtime-logins). |
@@ -189,7 +217,8 @@ label the job on the Harbor.
 | `voyageId`, `voyageTitle` | The mission's voyage. |
 | `voyagePosition`, `voyageMissionCount` | The mission's position in its voyage (from 1, by creation order) and how many missions the voyage has ("2 of 3"). |
 | `captainName`, `captainModel` | The captain and the model it runs (when it names one). |
-| `stage` | The pipeline stage or persona the mission runs as (for example `Implement`, `Judge`). |
+| `stage` | The pipeline stage or employee the mission runs as (for example `Implement`, `Judge`). |
+| `employeeName`, `duty` | The employee and its duty. The Harbor takes them from the launch itself when they are absent here. |
 | `branchName` | The branch the mission works on. |
 | `askThreadId` | The Ask Armada conversation of an Ask turn (also set for its narration and summary turns). |
 | `askQuestion` | The user's question of an Ask turn: its first line, at most 200 characters. |
@@ -289,7 +318,7 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 |------|----------|------------|
 | `api-inference-streaming-v1` | streams API captain responses with idle and first-response deadlines | since 1.4.0 |
 | `api-submit-tool-v1` | honors the native submit tool for a stage's structured output (`ARMADA_SUBMIT_TOOL`) | 1.5.0 |
-| `api-tool-scope-v1` | limits scoped MCP tools to the persona's scope (`ARMADA_MCP_TOOL_SCOPE`) | 1.5.0 |
+| `api-tool-scope-v1` | limits scoped MCP tools to the employee's scope (`ARMADA_MCP_TOOL_SCOPE`) | 1.5.0 |
 | `api-completion-line-v1` | treats a missing completion line as incomplete (`ARMADA_REQUIRES_COMPLETION_LINE`) | 1.5.0 |
 | `cli-final-message-hygiene-v1` | CLI runtimes clean their final message: OpenCode JSON final message and stdout error events, no `--dir` for OpenCode 2, reasoning stripped | 1.5.0 |
 | `api-text-tool-call-recovery-v1` | recovers tool calls a model wrote as text and runs them; reports `unknown_tool` with the available names for a name that does not exist | 1.5.0 |
@@ -416,7 +445,7 @@ during the actual cutover is irrelevant. See [SERVER_REBUILD.md](SERVER_REBUILD.
 
 If the link drops while jobs are running, the captain processes keep running on the Harbor. The Admiral marks the
 Harbor disconnected and fails any `git`, `dock`, `file`, or `deferredLaunch` request still waiting for its reply. The Harbor app
-reconnects every 3 seconds and re-sends `handshake`; a close from an older, superseded socket does not disconnect the
+reconnects every 3 seconds (more slowly after a refused handshake, see [Protocol version](#protocol-version)) and re-sends `handshake`; a close from an older, superseded socket does not disconnect the
 newer link.
 
 Job messages survive a drop. The Harbor keeps one job outbox for the life of the process: every `started`, `output`,

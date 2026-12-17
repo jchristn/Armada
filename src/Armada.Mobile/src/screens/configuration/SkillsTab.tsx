@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createSkill, deleteSkill, listSkills, updateSkill } from '@dashboard/api/client';
-import type { Skill } from '@dashboard/types/models';
+import { createSkill, deleteSkill, listSkills, updateSkill } from '@armada/client';
+import type { Skill } from '@armada/client/types/models';
 import { canEdit } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';
 import { FormSheet } from '../../components/resource/FormSheet';

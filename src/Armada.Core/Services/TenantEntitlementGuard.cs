@@ -10,7 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Checks a tenant's entitlements (1.8.0) before something countable is created. A tenant with no stored
+    /// Checks a tenant's entitlements (2.0.0) before something countable is created. A tenant with no stored
     /// entitlements, or a null limit, is unlimited, so Admirals that never set entitlements behave as before.
     /// </summary>
     public static class TenantEntitlementGuard

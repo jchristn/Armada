@@ -349,12 +349,12 @@ namespace Armada.Tui.Screens.Ask
                 try
                 {
                     ArmadaPageQuery vq = new ArmadaPageQuery();
-                    vq.PageSize = 9999;
+                    vq.MaxResults = 1000;
                     EnumerationResult<Vessel>? vessels = await client.Vessels.ListAsync(vq).ConfigureAwait(false);
                     List<Pipeline> pipelines;
                     try
                     {
-                        pipelines = await ArmadaPaging.ReadAllAsync<Pipeline>((p, ct) => client.Pipelines.ListAsync(new ArmadaPageQuery(p, 1000), ct)).ConfigureAwait(false);
+                        pipelines = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.Pipelines.ListAsync(q, ct)).ConfigureAwait(false);
                     }
                     catch (ArmadaApiException)
                     {
@@ -365,7 +365,7 @@ namespace Armada.Tui.Screens.Ask
                     try
                     {
                         ArmadaPageQuery cq = new ArmadaPageQuery();
-                        cq.PageSize = 1000;
+                        cq.MaxResults = 1000;
                         captains = (await client.Captains.ListAsync(cq).ConfigureAwait(false))?.Objects ?? new List<Captain>();
                     }
                     catch (Exception)

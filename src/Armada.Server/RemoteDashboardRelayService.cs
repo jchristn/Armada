@@ -12,7 +12,8 @@ namespace Armada.Server
     using SyslogLogging;
 
     /// <summary>
-    /// Handles generic dashboard REST and websocket relay requests over the Armada remote tunnel.
+    /// Handles generic dashboard REST and websocket relay requests over the Armada remote tunnel. Every request and socket
+    /// it opens on the Admiral's own listener carries the relay mark (<see cref="RelayedTrafficGuard"/>).
     /// </summary>
     public sealed class RemoteDashboardRelayService : IAsyncDisposable
     {
@@ -21,14 +22,21 @@ namespace Armada.Server
         /// <summary>
         /// Instantiate.
         /// </summary>
+        /// <param name="logging">Logging module.</param>
+        /// <param name="settings">Armada settings.</param>
+        /// <param name="publishEventAsync">Sends an event back through the tunnel.</param>
+        /// <param name="relayedTraffic">Marks what this service replays.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         public RemoteDashboardRelayService(
             LoggingModule logging,
             ArmadaSettings settings,
-            Func<string, object?, CancellationToken, Task> publishEventAsync)
+            Func<string, object?, CancellationToken, Task> publishEventAsync,
+            RelayedTrafficGuard relayedTraffic)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _PublishEventAsync = publishEventAsync ?? throw new ArgumentNullException(nameof(publishEventAsync));
+            _RelayedTraffic = relayedTraffic ?? throw new ArgumentNullException(nameof(relayedTraffic));
 
             HttpClientHandler handler = new HttpClientHandler();
             if (_Settings.Rest.Ssl)
@@ -102,6 +110,7 @@ namespace Armada.Server
         private readonly ArmadaSettings _Settings;
         private readonly Func<string, object?, CancellationToken, Task> _PublishEventAsync;
         private readonly HttpClient _HttpClient;
+        private readonly RelayedTrafficGuard _RelayedTraffic;
         internal ConcurrentDictionary<string, RelayWebSocketSession> WebSocketSessions => _WebSocketSessions;
 
         private readonly ConcurrentDictionary<string, RelayWebSocketSession> _WebSocketSessions = new ConcurrentDictionary<string, RelayWebSocketSession>(StringComparer.Ordinal);
@@ -119,7 +128,8 @@ namespace Armada.Server
             "Sec-WebSocket-Protocol",
             "Sec-WebSocket-Version",
             "Transfer-Encoding",
-            Constants.ProxySessionTokenHeader
+            Constants.ProxySessionTokenHeader,
+            RelayedTrafficGuard.HeaderName
         };
 
         private static readonly HashSet<string> _BlockedResponseHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -178,6 +188,8 @@ namespace Armada.Server
                     relayRequest.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
                 }
             }
+
+            _RelayedTraffic.Mark(relayRequest);
 
             if (!String.IsNullOrWhiteSpace(requesterIp))
             {
@@ -582,6 +594,7 @@ namespace Armada.Server
         private ClientWebSocket CreateLocalWebSocket()
         {
             ClientWebSocket socket = new ClientWebSocket();
+            _RelayedTraffic.Mark(socket.Options);
             if (_Settings.Rest.Ssl)
             {
                 socket.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
@@ -620,17 +633,7 @@ namespace Armada.Server
 
         internal string ResolveLoopbackHost()
         {
-            string configuredHost = (_Settings.Rest.Hostname ?? String.Empty).Trim();
-            if (String.IsNullOrWhiteSpace(configuredHost) ||
-                String.Equals(configuredHost, "localhost", StringComparison.OrdinalIgnoreCase) ||
-                String.Equals(configuredHost, "0.0.0.0", StringComparison.OrdinalIgnoreCase) ||
-                String.Equals(configuredHost, "::", StringComparison.OrdinalIgnoreCase) ||
-                String.Equals(configuredHost, "*", StringComparison.OrdinalIgnoreCase))
-            {
-                return IPAddress.Loopback.ToString();
-            }
-
-            return configuredHost;
+            return LocalListener.ResolveHost(_Settings);
         }
 
         private static string NormalizePath(string? path)

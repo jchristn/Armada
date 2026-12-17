@@ -30,8 +30,8 @@ namespace Armada.Core.Enums
         /// <summary>
         /// The stage was handed to a different captain.
         /// </summary>
-        [EnumMember(Value = "Escalated")]
-        Escalated,
+        [EnumMember(Value = "TieredUp")]
+        TieredUp,
 
         /// <summary>
         /// The mission failed.

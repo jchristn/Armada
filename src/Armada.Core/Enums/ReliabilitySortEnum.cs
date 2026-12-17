@@ -20,8 +20,8 @@ namespace Armada.Core.Enums
         /// <summary>Repairs.</summary>
         Repairs,
 
-        /// <summary>Escalations.</summary>
-        Escalations,
+        /// <summary>TierUps.</summary>
+        TierUps,
 
         /// <summary>Failures.</summary>
         Failures,
@@ -29,7 +29,7 @@ namespace Armada.Core.Enums
         /// <summary>Model name.</summary>
         Model,
 
-        /// <summary>Persona name.</summary>
-        Persona
+        /// <summary>Employee name.</summary>
+        Employee
     }
 }

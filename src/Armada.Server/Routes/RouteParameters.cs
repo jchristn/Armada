@@ -4,7 +4,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core;
 
     /// <summary>
-    /// Reads path parameters from a request. Watson hands path parameters over still percent-encoded, so a persona
+    /// Reads path parameters from a request. Watson hands path parameters over still percent-encoded, so an employee
     /// named "Test Engineer" arrives as "Test%20Engineer". Name-valued parameters must be decoded before they are
     /// looked up. Decoding uses <see cref="Uri.UnescapeDataString(string)"/>, which leaves a literal '+' alone (path
     /// segments do not use '+' for space, unlike form-encoded query strings).

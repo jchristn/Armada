@@ -276,8 +276,7 @@ namespace Armada.Tui.Screens.Activity
         public RequestHistoryQuery BuildQuery(int pageNumber, int pageSize)
         {
             RequestHistoryQuery q = BaseQuery();
-            q.PageNumber = pageNumber;
-            q.PageSize = pageSize;
+            q.CopyPagingFrom(new GridQuery { PageNumber = pageNumber, PageSize = pageSize }.Paging);
             q.FromUtc = FromFilter.ValueUtc;
             q.ToUtc = ToFilter.ValueUtc;
             return q;

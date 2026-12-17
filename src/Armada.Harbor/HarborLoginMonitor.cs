@@ -314,13 +314,13 @@ namespace Armada.Harbor
                 List<RuntimeLogin> logins = new List<RuntimeLogin>();
                 try
                 {
+                    RuntimeLoginQuery query = new RuntimeLoginQuery { HarborId = _Session.Settings.HarborId, MaxResults = _AdmiralPageSize, IncludeUsage = true };
                     for (int page = 1; page <= _AdmiralMaxPages; page++)
                     {
-                        RuntimeLoginQuery query = new RuntimeLoginQuery { HarborId = _Session.Settings.HarborId, PageNumber = page, PageSize = _AdmiralPageSize, IncludeUsage = true };
                         EnumerationResult<RuntimeLogin>? found = await client.RuntimeLogins.EnumerateAsync(query, token).ConfigureAwait(true);
                         if (found == null) break;
                         logins.AddRange(found.Objects);
-                        if (page >= found.TotalPages) break;
+                        if (!query.MoveNext(found)) break;
                     }
                 }
                 catch (ArmadaApiException ex)

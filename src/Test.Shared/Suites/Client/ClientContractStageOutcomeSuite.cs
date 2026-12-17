@@ -40,10 +40,10 @@ namespace Test.Shared.Suites.Client
                 string missionId = "msn_contract_" + ClientContract.Suffix();
                 StageOutcome seeded = await SeedAsync(fx, missionId).ConfigureAwait(false);
 
-                EnumerationResult<StageOutcome> page = (await c.StageOutcomes.ListAsync(new StageOutcomeQuery { MissionId = missionId, Disposition = StageDispositionEnum.Failed, PageSize = 5 }))!;
+                EnumerationResult<StageOutcome> page = (await c.StageOutcomes.ListAsync(new StageOutcomeQuery { MissionId = missionId, Disposition = StageDispositionEnum.Failed, MaxResults = 5 }))!;
                 AssertEqual(1, (int)page.TotalRecords, "filtered total");
                 AssertEqual(seeded.Id, page.Objects.Single().Id, "listed");
-                AssertEqual(5, page.PageSize, "page size sent");
+                AssertEqual(5, page.MaxResults, "page size sent");
                 EnumerationResult<StageOutcome> none = (await c.StageOutcomes.ListAsync(new StageOutcomeQuery { MissionId = missionId, SuspectedCause = FailureCauseEnum.Capability }))!;
                 AssertEqual(0, (int)none.TotalRecords, "enum filter sent");
                 AssertNotNull(await c.StageOutcomes.ListAsync(), "no query");
@@ -71,11 +71,11 @@ namespace Test.Shared.Suites.Client
 
             cases.Add(Case("rules", "Failure-cause rules: list, create, get, update, delete; invalid rules fail", async (c, fx) =>
             {
-                EnumerationResult<FailureCauseRule> first = (await c.StageOutcomes.ListFailureCauseRulesAsync(1, 2))!;
+                EnumerationResult<FailureCauseRule> first = (await c.StageOutcomes.ListFailureCauseRulesAsync(new PagedQuery { MaxResults = 2 }))!;
                 AssertEqual(2, first.Objects.Count, "page of two");
                 AssertTrue(first.TotalRecords >= 13, "built-ins counted");
                 EnumerationResult<FailureCauseRule> defaults = (await c.StageOutcomes.ListFailureCauseRulesAsync())!;
-                AssertEqual(10, defaults.PageSize, "server default page size");
+                AssertEqual(10, defaults.MaxResults, "server default page size");
 
                 FailureCauseRule rule = new FailureCauseRule();
                 rule.TenantId = "ten_contract_" + ClientContract.Suffix();
@@ -123,7 +123,7 @@ namespace Test.Shared.Suites.Client
                 {
                     TenantId = "ten_contract",
                     MissionId = missionId,
-                    Persona = "Worker",
+                    EmployeeName = "Worker",
                     Disposition = StageDispositionEnum.Failed,
                     FailureKind = MissionFailureKindEnum.Infra,
                     SuspectedCause = FailureCauseEnum.NotTheModel,

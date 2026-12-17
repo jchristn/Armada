@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -294,13 +295,13 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(Case("is_review_persona_names_the_review_stages", "IsReviewPersona is true for Judge, Architect, Product Manager and Recorder and false for Worker and Test Engineer", TestTags.Positive, () =>
+            cases.Add(Case("is_review_employee_names_the_review_stages", "A duty reviews or plans for Judge, Architect, Product Manager and Recorder and not for Worker and Test Engineer", TestTags.Positive, () =>
             {
-                AssertTrue(PersonaCatalog.IsReviewPersona("Judge"));
-                AssertTrue(PersonaCatalog.IsReviewPersona("Architect"));
-                AssertFalse(PersonaCatalog.IsReviewPersona("Worker"));
-                AssertFalse(PersonaCatalog.IsReviewPersona("TestEngineer"));
-                AssertFalse(PersonaCatalog.IsReviewPersona(null));
+                AssertTrue(DutyCatalog.For(DutyResolver.OfName("Judge")).ReviewsOrPlans);
+                AssertTrue(DutyCatalog.For(DutyResolver.OfName("Architect")).ReviewsOrPlans);
+                AssertFalse(DutyCatalog.For(DutyResolver.OfName("Worker")).ReviewsOrPlans);
+                AssertFalse(DutyCatalog.For(DutyResolver.OfName("TestEngineer")).ReviewsOrPlans);
+                AssertFalse(DutyCatalog.For(DutyResolver.OfName(null)).ReviewsOrPlans);
             }));
 
             cases.Add(CaseAsync("ensure_local_branch_async_missing_branch_uses_existing_repo_history", "EnsureLocalBranchAsync MissingBranch UsesExistingRepoHistory", TestTags.Positive, async () =>

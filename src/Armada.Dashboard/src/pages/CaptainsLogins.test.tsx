@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Captains from './Captains';
-import { ApiError, createCaptain, listCaptains } from '../api/client';
+import { ApiError, createCaptain, listCaptains } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, RuntimeLogin } from '../types/models';
+import type { Captain, RuntimeLogin } from '@armada/client/types/models';
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const logins: RuntimeLogin[] = [
@@ -14,8 +14,8 @@ const logins: RuntimeLogin[] = [
   { id: 'rlg_work', name: 'Work', runtime: 'ClaudeCode', harborId: null, hostPlatform: 'MacOs', mode: 'ConfigDirectory', hasApiKey: false, accountEmail: 'work@example.net', status: 'SignedOut', active: true, createdUtc: '', lastUpdateUtc: '' },
 ];
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   listCaptains: vi.fn(),
   createCaptain: vi.fn(),
   getUsageLatest: vi.fn(async () => page([])),
@@ -38,7 +38,7 @@ vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }))
 
 function captain(id: string, name: string, login: RuntimeLogin | null, loginId: string | null = login?.id ?? null): Captain {
   return {
-    id, tenantId: 'default', name, runtime: 'ClaudeCode', model: null, state: 'Idle', allowedPersonas: null, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
+    id, tenantId: 'default', name, runtime: 'ClaudeCode', model: null, state: 'Idle', allowedDuties: [], createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
     loginId, login: login ? { id: login.id, name: login.name, runtime: login.runtime, harborId: null, hostName: 'Admiral', mode: login.mode, accountEmail: login.accountEmail, status: login.status, active: login.active } : null,
   } as unknown as Captain;
 }

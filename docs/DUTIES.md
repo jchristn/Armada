@@ -1,0 +1,139 @@
+# Duties
+
+A duty says what a stage owes. It fixes the output contract the captain gets, the tools it is shown, how Armada recovers the
+stage when it fails, and whether the stage counts as a review. The employee's name and prompt decide none of that, so you
+can have three reviewers with different instructions that all carry the duty `Judge`.
+
+Every duty is one value of `DutyEnum` (`src/Armada.Core/Enums/DutyEnum.cs`) and one row in `DutyCatalog`
+(`src/Armada.Core/Services/DutyCatalog.cs`). `GET /api/v1/employees/{id}/duties` returns the rows of an employee's duties.
+
+## The duties
+
+| Duty | Built-in employee | The stage delivers | Required sections | Recovery |
+|---|---|---|---|---|
+| `General` | none | Anything. It has no contract | | Work |
+| `Plan` | Architect | A plan | | Planning |
+| `Specify` | Product Manager | A result | Product Vision, Use Cases, Experience Requirements, Validation, Future Readiness | Planning |
+| `Build` | Worker | A result | | Work |
+| `Test` | Test Engineer | A result | Coverage Added, Negative Paths, Residual Risks | Work |
+| `Lint` | Linter | A result | Code Style, Code Correctness, Documentation, Fixes Applied, Residual Issues | Work |
+| `ReviewUsability` | Usability Engineer | A result | Usability, Consistency, Edge Cases, Residual Risks | Work |
+| `Judge` | Judge | A verdict | Correctness, Blast Radius, Source Fidelity, Verdict | Review |
+| `Record` | Recorder | Anything. It has no contract | | Planning |
+
+A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result` and a verdict with
+`armada_submit_verdict`. Stages of every duty but `Plan`, `Judge` and `Record` end with the line
+`[ARMADA:RESULT] COMPLETE`.
+
+The last column decides what Armada may do with a stage that stopped without a result ([RECOVERY.md](RECOVERY.md)). Only
+Work stages tier up to a stronger captain and have their checks run between stages.
+
+Four more properties differ by duty:
+
+| Property | Duties | Effect |
+|---|---|---|
+| `Verifies` | `Judge` | The stage reviews other work, and its verdict decides whether that work lands |
+| `CanReportBlocked` | `Test`, `Lint`, `ReviewUsability` | The stage may end with `[ARMADA:STAGE-OUTCOME] BLOCKED` and an affected case. The finding goes back to the Worker as rework |
+| `ProvenByRepository` | `Build`, `Test` | When the output lacks the completion line, the commits and checks decide |
+| `ReadsPriorStageByReference` | `Build`, `Test`, `Judge` | The prompt may point at the previous stage's output on disk instead of quoting it |
+
+### Tools
+
+A captain on the API endpoint runtime is shown only the tools of its duty. All duties have `get_handoff_artifact`,
+`search_memory`, `mission_status` and `update_vessel_context`, plus the submit tool above. `Plan` adds `voyage_status`,
+`Judge` adds `get_mission_log`, and `Record` adds `voyage_status`, `get_mission_log`, `create_memory`, `update_memory` and
+`delete_memory`.
+
+The list limits what the captain sees. It grants and refuses nothing: a tool that the mission's token permits can be
+called whether or not it is on the list.
+
+## Where duties are used
+
+- An employee holds `Duties`, at least one. See [EMPLOYEES.md](EMPLOYEES.md).
+- A captain's `AllowedDuties` limits what it may do. An empty list allows every duty.
+- A mission, a pipeline stage and a stage outcome store the `Duty` of the work. Employees, stage outcomes and model alerts can be listed by duty.
+- The stage metrics carry the label `duty`. See [TELEMETRY.md](TELEMETRY.md#metrics).
+
+A mission without an employee counts as `Build`. A name that is no built-in name counts as `General`.
+
+## Adding a duty
+
+Most code reads the catalog row and needs no change. The steps below use a duty `Triage` held by a new built-in employee
+called Dispatcher.
+
+1. Add `Triage` at the end of `DutyEnum`, with a `<summary>`. The database, the API and the SDKs store and send the name, so
+   it cannot be renamed after a release.
+
+2. Add its row at the end of `_Rows` in `DutyCatalog`. The rows have the order of the enum:
+
+   ```csharp
+   new DutyDefinition(DutyEnum.Triage)
+   {
+       BuiltInEmployeeName = "Dispatcher",
+       PromptTemplateName = "employee.dispatcher",
+       FallbackPrompt = "You are an Armada dispatcher agent. Decide who takes the request.",
+       OutputContract = StageSubmissionKindEnum.Result,
+       RequiredSections = Sections("Decision", "Reason"),
+       ToolScope = Tools(StageSubmissionKindEnum.Result)
+   }
+   ```
+
+   Properties you leave out keep the defaults in `DutyDefinition`: recovery as Work, a completion line, a dock as the
+   workspace. A duty that no built-in employee holds leaves out the first two, and then the template follows the employee's
+   name.
+
+3. Add the built-in employee. Put `new BuiltInEmployee(DutyEnum.Triage, "...")` in `EmployeeSeedService.Staff`, and add an
+   `employee.dispatcher` entry to `BuildEmbeddedDefaults` in `PromptTemplateService`, with `Category = "employee"`. Every
+   tenant gets the employee at the next start, and battery tasks may name it. Skip this step for a duty that no built-in
+   employee holds.
+
+4. Add a `DutyExpectation` for it to `_Expectations` in `DutyCatalogSuite`: the employee name, the sections, the submit
+   tool (`OwnTools = "armada_submit_result"`), the submission kind, the recovery kind, the template, and a placeholder for
+   each of the three SHA-256 values. Run the suite (step 7). It stops at the first value that differs and prints the text
+   and its hash. Read the text, copy the hash once the text is right, and run it again for the next one.
+
+   Do not add the name to `LegacyPersonaDuties.DutyFor`. The upgrade uses that list, and a 1.x persona called Dispatcher
+   would get the duty.
+
+5. Add the duty to the lists that are written by hand. The suite names each one that lacks it: the `Duty` type of the
+   TypeScript client, `DUTIES` of the dashboard, the VS Code extension's hint, the help of two CLI commands, and the tables
+   in this document, [EMPLOYEES.md](EMPLOYEES.md#built-in-employees), [REST_API.md](REST_API.md#employees) and
+   [TELEMETRY.md](TELEMETRY.md#metrics). After that the compiler asks for the words of the dashboard
+   (`src/Armada.Dashboard/src/lib/duties.ts`) and the extension (`organizationText.ts`), and their tests ask for a
+   translation of each new text in every locale of `src/Armada.Core/Resources/i18n/armada.json`. The MCP schemas and the
+   OpenAPI document read the enum.
+
+6. Regenerate the Python SDK:
+
+   ```bash
+   scripts/common/generate-python-sdk.sh
+   ```
+
+7. Build and run the suites and the checks of the clients:
+
+   ```bash
+   dotnet build src/Test.Automated
+   dotnet run --project src/Test.Automated --framework net10.0 --no-build -- \
+     --suites Services.DutyCatalog,Services.EmployeeSeedService,Services.SourceGuards,E2E.ApiContract
+   (cd src/Armada.Dashboard && npx tsc --noEmit -p tsconfig.json && npx vitest run src/lib/duties.test.ts)
+   (cd src/Armada.VSCode && npm run typecheck && npm test)
+   ```
+
+### What fails when a step is missing
+
+| Missing | What tells you |
+|---|---|
+| The row (step 2) | `Services.DutyCatalog`, case `every_duty_has_a_row`. Running code throws `ArgumentOutOfRangeException` for the duty |
+| The built-in employee (step 3) | `Services.DutyCatalog`, case `every_built_in_employee_is_seeded` |
+| Its embedded template (step 3) | `Services.EmployeeSeedService`, case `fresh_tenants`. Running code uses the row's `FallbackPrompt` |
+| The expectation (step 4) | `Services.DutyCatalog`, case `every_row_has_a_test` |
+| A hand-written list (step 5) | `Services.DutyCatalog`, case `every_written_list_has_each_duty` |
+| The words of a client, or a translation (step 5) | The type check and the tests of the dashboard and the extension |
+| The Python SDK (step 6) | `scripts/common/generate-python-sdk.sh --check`, which CI runs |
+
+`Services.SourceGuards` (`no_behavior_keyed_on_employee_name`) covers the opposite mistake. It fails when code compares an
+employee's name with a built-in name. Ask `DutyResolver` for the duty and read its row.
+
+A duty that delivers something other than a plan, a verdict or a result needs more: a `StageSubmissionKindEnum` value, a
+submit tool in `StageSubmissionTools`, its validation, and a case in both `StageOutputContract.For` and
+`StageOutputContract.RoleSummary`.

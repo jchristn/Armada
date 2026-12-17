@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import type { WebSocketMessage } from '../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { NotificationProvider, useNotifications, type Notification } from './NotificationContext';
 import { loginNotificationFromMessage } from '../lib/notificationEvents';
 import { notificationRoute } from '../lib/routing';

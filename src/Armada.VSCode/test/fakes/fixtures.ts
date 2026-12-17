@@ -2,9 +2,9 @@
  * Test data. Builders take and produce the server's PascalCase shape (serverSummary, serverEntry) or the client shape
  * the shared client hands the extension (summary, fullEntry: the same data through the shared client's camelizeKeys).
  */
-import { camelizeKeys } from '@dashboard/api/client';
-import type { BlackBoxEntry, BlackBoxEntrySummary } from '@dashboard/types/blackbox';
-import type { Vessel } from '@dashboard/types/models';
+import { camelizeKeys } from '@armada/client';
+import type { BlackBoxEntry, BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 
 export { BASE } from './fetch';
 

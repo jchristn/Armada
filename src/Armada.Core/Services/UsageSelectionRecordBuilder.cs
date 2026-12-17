@@ -139,7 +139,7 @@ namespace Armada.Core.Services
         {
             CaptainRoutingResolution routing = snapshot.Routing;
             decision.Target = routing.Target?.Copy();
-            decision.TargetSource = routing.Target != null || routing.TargetSource == CaptainTargetSourceEnum.Persona ? routing.TargetSource : null;
+            decision.TargetSource = routing.Target != null || routing.TargetSource == CaptainTargetSourceEnum.Employee ? routing.TargetSource : null;
             decision.EffectiveStrategy = routing.ExplicitStrategy ? routing.Strategy : snapshot.Settings.Strategy;
             decision.StrategySource = routing.StrategySource;
             string? chosenId = decision.SelectedCaptainId ?? snapshot.ActualCaptainId ?? snapshot.Evaluation.SelectedCaptainId;

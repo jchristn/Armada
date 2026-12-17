@@ -6,10 +6,10 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// One scorecard threshold crossed for a (model profile, revision group, persona, vessel or all vessels, rule)
+    /// One scorecard threshold crossed for a (model profile, revision group, employee, vessel or all vessels, rule)
     /// (docs/MODEL_HETEROGENEITY.md, Alerts). There is one row per condition: a later evaluation updates it, resolves it
     /// when the condition no longer holds and reopens it when the condition returns. Alerts are advisory; nothing changes
-    /// captains, personas, templates or routing until an operator applies a suggested action.
+    /// captains, employees, templates or routing until an operator applies a suggested action.
     /// </summary>
     public class ModelAlert
     {
@@ -51,9 +51,19 @@ namespace Armada.Core.Models
         public string RevisionGroup { get; set; } = "";
 
         /// <summary>
-        /// Persona name.
+        /// Employee name.
         /// </summary>
-        public string Persona { get; set; } = "";
+        public string EmployeeName { get; set; } = "";
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for the duty the employee name stands for.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Vessel identifier, or null when the alert is about every vessel.
@@ -86,7 +96,7 @@ namespace Armada.Core.Models
         public string Detail { get; set; } = "";
 
         /// <summary>
-        /// The metric count (successes, escalations in a row, repairs, accepted results), or null.
+        /// The metric count (successes, tier-ups in a row, repairs, accepted results), or null.
         /// </summary>
         public int? Count { get; set; } = null;
 
@@ -96,7 +106,7 @@ namespace Armada.Core.Models
         public int? Of { get; set; } = null;
 
         /// <summary>
-        /// The metric value: the rate for rate rules, the streak for EscalationsInARow, tokens per accepted result for
+        /// The metric value: the rate for rate rules, the streak for TierUpsInARow, tokens per accepted result for
         /// CostPerAcceptedResult.
         /// </summary>
         public double? Value { get; set; } = null;
@@ -144,7 +154,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Suggested actions and whether each can be applied now (computed on read, not stored).
         /// </summary>
-        [CollectionBound(5, Reason = "One per ModelAlertActionEnum value (MoveDown, RemoveFromPersona, CompactTemplate, Reevaluate, Ignore)")]
+        [CollectionBound(5, Reason = "One per ModelAlertActionEnum value (MoveDown, RemoveFromEmployee, CompactTemplate, Reevaluate, Ignore)")]
         public List<ModelAlertSuggestedAction> SuggestedActions
         {
             get => _SuggestedActions;

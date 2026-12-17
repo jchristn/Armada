@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.Tui
                         Mission? landed = null;
                         AssertTrue(LiveServerSetup.PumpUntilServer(host, async () =>
                         {
-                            landed = (await admin.Missions.ListAsync(new ArmadaPageQuery(1, 50)))?.Objects.FirstOrDefault(m => m.Title == missionTitle);
+                            landed = (await admin.Missions.ListAsync(new ArmadaPageQuery(50)))?.Objects.FirstOrDefault(m => m.Title == missionTitle);
                             return landed != null && landed.Status == MissionStatusEnum.Complete;
                         }, LiveTimeoutMs), "mission landed (status " + (landed?.Status.ToString() ?? "none") + " " + landed?.FailureReason + "): " + Errors() + "\n" + FixtureLog(fx));
 
@@ -128,13 +128,13 @@ namespace Test.Shared.Suites.Tui
                         host.Press("a");
                         AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => await ProposalStatusAsync(admin, first.Id, approveItem.EntityId) == AskProposalStatusEnum.Executed, LiveTimeoutMs), "approved proposal executed on the server");
                         AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.AskProposal, approveItem.EntityId) == null, 10000), "approved proposal left the center");
-                        AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => ((await admin.Voyages.ListAsync(new ArmadaPageQuery(1, 100)))?.Objects ?? new List<Voyage>()).Any(v => v.Title == approveTitle), 15000), "the approved dispatch created its voyage");
+                        AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => ((await admin.Voyages.ListAsync(new ArmadaPageQuery(100)))?.Objects ?? new List<Voyage>()).Any(v => v.Title == approveTitle), 15000), "the approved dispatch created its voyage");
 
                         ApprovalItem rejectItem = FindProposal(host, second.Id)!;
                         SelectItem(host, rejectItem);
                         host.Press("r");
                         AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => await ProposalStatusAsync(admin, second.Id, rejectItem.EntityId) == AskProposalStatusEnum.Rejected, LiveTimeoutMs), "rejected proposal recorded on the server");
-                        AssertFalse(((await admin.Voyages.ListAsync(new ArmadaPageQuery(1, 100)))?.Objects ?? new List<Voyage>()).Any(v => v.Title == rejectTitle), "the rejected dispatch never ran");
+                        AssertFalse(((await admin.Voyages.ListAsync(new ArmadaPageQuery(100)))?.Objects ?? new List<Voyage>()).Any(v => v.Title == rejectTitle), "the rejected dispatch never ran");
 
                         AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.AskProposal, rejectItem.EntityId) == null, 10000), "rejected proposal left the center");
                         // The item may come from the deployment.changed event or from an inbox poll; both name it

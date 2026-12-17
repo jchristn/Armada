@@ -27,7 +27,7 @@ namespace Test.Shared.Infrastructure
             if (fx == null) throw new ArgumentNullException(nameof(fx));
             ArmadaClientOptions options = new ArmadaClientOptions(fx.BaseUrl);
             options.ApiKey = fx.ApiKey;
-            return new ArmadaClient(options);
+            return new ArmadaClient(options, new OpenApi.OpenApiAnswerHandler());
         }
 
         /// <summary>

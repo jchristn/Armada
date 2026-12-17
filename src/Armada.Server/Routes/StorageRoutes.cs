@@ -6,6 +6,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Storage;
+    using Armada.Server.OpenApi;
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
@@ -47,9 +48,8 @@ namespace Armada.Server.Routes
                 query.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
                 return (object)_Inventory.EnumerateHosts(query);
             }, api => api.WithTag("Storage").WithSummary("List cached storage host reports")
-                .WithDescription("Global administrators only. One page of the cached host reports (the Admiral first, then each Harbor by name): locations (at most StorageSettings.MaxLocations), volumes, warnings, and largest files. Querystring: pageNumber (default 1), pageSize (1 to 1000, default 10). Does not trigger scans.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithDescription("Global administrators only. One page of the cached host reports (the Admiral first, then each Harbor by name): locations (at most StorageSettings.MaxLocations), volumes, warnings, and largest files. Querystring: maxResults (1 to 1000, default 10), skip, continuationToken. Does not trigger scans.")
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StorageHostReport>>("Host reports"))
                 .WithResponse(401, OpenApiResponseMetadata.Create("Authentication required"))
                 .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required"))
@@ -71,7 +71,7 @@ namespace Armada.Server.Routes
                 }
                 return (object)_Inventory.EnumerateHosts(query);
             }, api => api.WithTag("Storage").WithSummary("Enumerate cached storage host reports")
-                .WithDescription("POST form of GET /api/v1/storage/hosts: the EnumerationQuery (pageNumber, pageSize) comes from the body, and querystring values override it. Global administrators only.")
+                .WithDescription("POST form of GET /api/v1/storage/hosts: the EnumerationQuery (maxResults, skip, continuationToken) comes from the body, and querystring values override it. Global administrators only.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StorageHostReport>>("Host reports"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())

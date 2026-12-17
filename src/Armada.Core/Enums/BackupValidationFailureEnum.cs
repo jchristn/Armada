@@ -21,6 +21,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// The armada.db entry is not a SQLite database with Armada's schema_migrations table.
         /// </summary>
-        NotAnArmadaDatabase
+        NotAnArmadaDatabase,
+
+        /// <summary>
+        /// The database is from a release older than the oldest one this release upgrades (1.7.0).
+        /// </summary>
+        ReleaseTooOld
     }
 }

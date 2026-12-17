@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AskTrackedWork } from '../../types/models';
+import type { AskTrackedWork } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
 import { isWorkActive } from '../../lib/askWork';

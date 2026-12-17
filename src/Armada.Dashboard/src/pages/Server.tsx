@@ -18,9 +18,9 @@ import {
   type ProxySessionContext,
   type RebuildStatus,
   type BranchInfo,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { Vessel } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Vessel } from '@armada/client/types/models';
 import ImportFleetActionSettings from '../components/settings/ImportFleetActionSettings';
 import RetentionSettings from '../components/settings/RetentionSettings';
 import WeathertopSettings from '../components/settings/WeathertopSettings';
@@ -274,7 +274,6 @@ export default function Server() {
         heartbeatIntervalSeconds: settings.heartbeatIntervalSeconds,
         stallThresholdMinutes: settings.stallThresholdMinutes,
         ...(settings.stageCheckTimeoutMinutes !== undefined ? { stageCheckTimeoutMinutes: settings.stageCheckTimeoutMinutes } : {}),
-        idleCaptainTimeoutSeconds: settings.idleCaptainTimeoutSeconds,
         landingMode: settings.landingMode || DEFAULT_GLOBAL_LANDING_MODE,
         ...(settings.requireHarborForLaunch !== undefined ? { requireHarborForLaunch: settings.requireHarborForLaunch } : {}),
         ...(settings.blockDependentsOfFailedStages !== undefined ? { blockDependentsOfFailedStages: settings.blockDependentsOfFailedStages } : {}),
@@ -817,21 +816,6 @@ export default function Server() {
                   min={1}
                   max={240}
                   title={t('Minutes each stage-check command (a vessel\'s build and unit-test commands, run after a stage) may take before it is reported as timed out (default 15, 1 to 240). Set it above the slowest command, or give the workflow profile a narrower test command.')}
-                />
-              </div>
-              <div className="form-group">
-                <label title={t('Seconds an idle captain is kept before it is removed automatically. 0 (the default) keeps idle captains indefinitely.')}>{t('Idle Captain Timeout (seconds)')}</label>
-                <input aria-label={t('Auto-remove idle captains after this many seconds (0 = disabled)')}
-                  type="number"
-                  value={settings.idleCaptainTimeoutSeconds}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      idleCaptainTimeoutSeconds: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  min={0}
-                  title={t('Seconds an idle captain is kept before it is removed automatically. 0 (the default) keeps idle captains indefinitely.')}
                 />
               </div>
               <DefaultLandingModeField value={settings.landingMode} onChange={(landingMode) => setSettings({ ...settings, landingMode })} />

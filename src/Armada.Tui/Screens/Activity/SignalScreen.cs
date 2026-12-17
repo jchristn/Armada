@@ -147,7 +147,7 @@ namespace Armada.Tui.Screens.Activity
                 MissionId = raw?.As<SignalMissionLink>()?.MissionId;
                 Rebuild();
             });
-            ScreenOps.Quiet(Context, () => Context.Client.Captains.ListAsync(new ArmadaPageQuery(1, 1000)), r =>
+            ScreenOps.Quiet(Context, () => Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
             {
                 _Captains = r?.Objects ?? new List<Captain>();
                 Rebuild();

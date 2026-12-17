@@ -44,8 +44,9 @@ namespace Armada.Server.Mcp.Tools
                         type = new { type = "string", description = "Filter by memory type: Episodic, Semantic, or Procedural" },
                         topic = new { type = "string", description = "Filter by exact topic/grouping" },
                         vesselId = new { type = "string", description = "Filter by associated or originating vessel id (vsl_ prefix)" },
-                        pageNumber = new { type = "integer", description = "Page number (1-based)" },
-                        pageSize = new { type = "integer", description = "Results per page" }
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -54,8 +55,7 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
 
                     EnumerationQuery query = new EnumerationQuery();
-                    if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-                    if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+                    request.ApplyTo(query);
                     if (!String.IsNullOrWhiteSpace(request.VesselId)) query.VesselId = request.VesselId;
 
                     MemoryTypeEnum? type = ParseType(request.Type);

@@ -7,7 +7,7 @@ import { NotificationProvider } from '../notifications/NotificationContext';
 import { SocketProvider } from '../socket/SocketContext';
 import { AppProviders } from '../test/render';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 const realUseAuth = auth.useAuth;

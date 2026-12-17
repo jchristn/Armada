@@ -78,22 +78,22 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Refuse a persona whose name is already used by another persona in its tenant.
+        /// Refuse an employee name that another employee of the tenant has, retired employees included.
         /// </summary>
-        /// <param name="database">Database.</param>
-        /// <param name="persona">Persona about to be created or updated.</param>
+        /// <param name="database">Database driver.</param>
+        /// <param name="employee">Employee. TenantId is required.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument or the tenant id is null.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the name is taken.</exception>
-        public static async Task EnsurePersonaNameAvailableAsync(DatabaseDriver database, Persona persona, CancellationToken token = default)
+        public static async Task EnsureEmployeeNameAvailableAsync(DatabaseDriver database, Employee employee, CancellationToken token = default)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
-            if (persona == null) throw new ArgumentNullException(nameof(persona));
-            if (String.IsNullOrEmpty(persona.Name)) return;
-            Persona? other = String.IsNullOrEmpty(persona.TenantId)
-                ? await database.Personas.ReadByNameAsync(persona.Name, token).ConfigureAwait(false)
-                : await database.Personas.ReadByNameAsync(persona.TenantId!, persona.Name, token).ConfigureAwait(false);
-            if (IsOther(other?.Id, persona.Id)) throw Named("Persona", "persona", persona.Name);
+            if (employee == null) throw new ArgumentNullException(nameof(employee));
+            Employee? other = await database.Employees.ReadByNameAsync(employee.TenantId!, employee.Name, token).ConfigureAwait(false);
+            if (!IsOther(other?.Id, employee.Id)) return;
+            string suffix = other!.Status == Armada.Core.Enums.EmployeeStatusEnum.Retired ? " and is retired." : ".";
+            throw new DuplicateEntityException("Employee", "Name", employee.Name, "An employee named '" + employee.Name + "' already exists" + suffix);
         }
 
         /// <summary>
@@ -171,7 +171,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Throw when another user already has this user's email in the same tenant or, with
-        /// <paramref name="acrossTenants"/> (the UniqueEmailAcrossTenants setting, 1.8.0), in any tenant.
+        /// <paramref name="acrossTenants"/> (the UniqueEmailAcrossTenants setting, 2.0.0), in any tenant.
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="user">The user being created or updated.</param>

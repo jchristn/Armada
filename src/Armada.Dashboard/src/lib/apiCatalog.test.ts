@@ -5,7 +5,7 @@ import { buildCatalogOperations, type ApiCatalog } from './apiExplorer';
 
 describe('built-in API catalog', () => {
   it('lists every REST route of the frozen API surface (run scripts/dashboard/generate-api-catalog.py when it drifts)', () => {
-    const surface = JSON.parse(readFileSync('../../docs/api-surface-1.0.json', 'utf8')) as { rest: Array<{ method: string; route: string }> };
+    const surface = JSON.parse(readFileSync('../../docs/api-surface-2.0.json', 'utf8')) as { rest: Array<{ method: string; route: string }> };
     const expected = surface.rest.map((r) => `${r.method.toLowerCase()} ${r.route}`).sort();
     expect((catalog as ApiCatalog).routes.map((r) => `${r.method} ${r.path}`).sort()).toEqual(expected);
   });

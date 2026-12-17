@@ -1,7 +1,8 @@
+import { nextToken, pageOf } from '../test/asPage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import History from './History';
-import { enumerateHistoryTimeline, listObjectives, listVessels } from '../api/client';
+import { enumerateHistoryTimeline, listObjectives, listVessels } from '@armada/client';
 import { callsMatching } from '../test/mockCalls';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
@@ -12,7 +13,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   enumerateHistoryTimeline: vi.fn(),
   listObjectives: vi.fn(),
   listVessels: vi.fn(),
@@ -54,9 +55,6 @@ describe('History', () => {
 
     vi.mocked(enumerateHistoryTimeline).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 250,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [
@@ -88,9 +86,6 @@ describe('History', () => {
 
     vi.mocked(listVessels).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [
@@ -103,9 +98,6 @@ describe('History', () => {
 
     vi.mocked(listObjectives).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [
@@ -156,11 +148,10 @@ describe('History', () => {
     });
 
     // The export pages through the view at the route maximum (1000); select it by that, not by call position.
-    const exportCalls = callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => query?.pageSize === 1000);
+    const exportCalls = callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => query?.maxResults === 1000);
     expect(exportCalls).toHaveLength(1);
     expect(exportCalls[0][0]).toMatchObject({
-      pageNumber: 1,
-      pageSize: 1000,
+      maxResults: 1000,
       text: 'deploy',
     });
     expect(createObjectUrlMock).toHaveBeenCalled();
@@ -193,8 +184,7 @@ describe('History', () => {
     const postmortemCalls = callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => query?.postmortemOnly === true);
     expect(postmortemCalls).toHaveLength(1);
     expect(postmortemCalls[0][0]).toMatchObject({
-      pageNumber: 1,
-      pageSize: 100,
+      maxResults: 100,
       postmortemOnly: true,
     });
   });
@@ -228,8 +218,8 @@ describe('History', () => {
       severity: null, route: null, occurredUtc: '2026-05-03T12:00:00Z', metadataJson: null,
     });
     vi.mocked(enumerateHistoryTimeline).mockImplementation(async (query) => ({
-      success: true, pageNumber: query?.pageNumber ?? 1, pageSize: 100, totalPages: 13, totalRecords: 1234, totalMs: 1,
-      objects: [entry(query?.pageNumber ?? 1)],
+      success: true, totalRecords: 1234, totalMs: 1,
+      objects: [entry(pageOf(query))],
     }) as never);
 
     render(
@@ -248,7 +238,7 @@ describe('History', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     expect(await screen.findByText('Entry 2')).toBeInTheDocument();
-    expect(callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => query?.pageNumber === 2)).toHaveLength(1);
+    expect(callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => pageOf(query) === 2)).toHaveLength(1);
   });
 
   const pagedEntry = (n: number) => ({
@@ -270,26 +260,26 @@ describe('History', () => {
 
   it('orders on the server from the When header and returns to page 1', async () => {
     vi.mocked(enumerateHistoryTimeline).mockImplementation(async (query) => ({
-      success: true, pageNumber: query?.pageNumber ?? 1, pageSize: 100, totalPages: 3, totalRecords: 300, totalMs: 1,
-      objects: [pagedEntry((query?.pageNumber ?? 1) + (query?.order === 'CreatedAscending' ? 100 : 0))],
+      success: true, totalRecords: 300, totalMs: 1,
+      objects: [pagedEntry(pageOf(query) + (query?.order === 'CreatedAscending' ? 100 : 0))],
     }) as never);
     renderHistory();
 
     expect(await screen.findByText('Entry 1')).toBeInTheDocument();
-    expect(vi.mocked(enumerateHistoryTimeline).mock.calls[0][0]).toMatchObject({ order: 'CreatedDescending', pageNumber: 1 });
+    expect(vi.mocked(enumerateHistoryTimeline).mock.calls[0][0]).toMatchObject({ order: 'CreatedDescending' });
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     expect(await screen.findByText('Entry 2')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^When/ }));
     expect(await screen.findByText('Entry 101')).toBeInTheDocument();
     const calls = vi.mocked(enumerateHistoryTimeline).mock.calls;
-    expect(calls[calls.length - 1][0]).toMatchObject({ order: 'CreatedAscending', pageNumber: 1 });
+    expect(calls[calls.length - 1][0]).toMatchObject({ order: 'CreatedAscending' });
   });
 
   it('returns to page 1 when filters are applied', async () => {
     vi.mocked(enumerateHistoryTimeline).mockImplementation(async (query) => ({
-      success: true, pageNumber: query?.pageNumber ?? 1, pageSize: 100, totalPages: 3, totalRecords: 300, totalMs: 1,
-      objects: [pagedEntry(query?.pageNumber ?? 1)],
+      success: true, totalRecords: 300, totalMs: 1,
+      objects: [pagedEntry(pageOf(query))],
     }) as never);
     renderHistory();
 
@@ -301,16 +291,16 @@ describe('History', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(await screen.findByText('Entry 1')).toBeInTheDocument();
     const calls = vi.mocked(enumerateHistoryTimeline).mock.calls;
-    expect(calls[calls.length - 1][0]).toMatchObject({ text: 'deploy', pageNumber: 1 });
+    expect(calls[calls.length - 1][0]).toMatchObject({ text: 'deploy' });
   });
 
   it('shows the last page when the requested page is past the end, and the empty state for no results', async () => {
     let total = 300;
     vi.mocked(enumerateHistoryTimeline).mockImplementation(async (query) => {
-      const page = query?.pageNumber ?? 1;
+      const page = pageOf(query);
       const pages = Math.max(1, Math.ceil(total / 100));
       return {
-        success: true, pageNumber: page, pageSize: 100, totalPages: total === 0 ? 0 : pages, totalRecords: total, totalMs: 1,
+        success: true, totalRecords: total, totalMs: 1,
         objects: total === 0 || page > pages ? [] : [pagedEntry(page)],
       } as never;
     });
@@ -325,7 +315,7 @@ describe('History', () => {
     total = 150; // entries went away: page 3 no longer exists
     fireEvent.click(screen.getByRole('button', { name: 'Refresh history' }));
     expect(await screen.findByText('Entry 2')).toBeInTheDocument();
-    expect(callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => query?.pageNumber === 3).length).toBeGreaterThanOrEqual(2);
+    expect(callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => pageOf(query) === 3).length).toBeGreaterThanOrEqual(2);
 
     total = 0;
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
@@ -335,34 +325,35 @@ describe('History', () => {
   it('reads one bounded page for each filter picker instead of looping over every page', async () => {
     // Full first pages of a larger set: a fetch-all loop would keep requesting pages 2..5.
     vi.mocked(listVessels).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 1000, totalPages: 5, totalRecords: 5000, totalMs: 1,
+      success: true, continuationToken: 'page_2', totalRecords: 5000, totalMs: 1,
       objects: Array.from({ length: 1000 }, (_, i) => ({ id: `vsl_${i}`, name: `Vessel ${i}` })),
     } as never);
     vi.mocked(listObjectives).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 1000, totalPages: 5, totalRecords: 5000, totalMs: 1,
+      success: true, continuationToken: 'page_2', totalRecords: 5000, totalMs: 1,
       objects: Array.from({ length: 1000 }, (_, i) => ({ id: `obj_${i}`, title: `Objective ${i}` })),
     } as never);
     renderHistory();
     expect(await screen.findByText('Deploy finished')).toBeInTheDocument();
     await waitFor(() => expect(listVessels).toHaveBeenCalledTimes(1));
     expect(listObjectives).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(listVessels).mock.calls[0][0]).toMatchObject({ pageNumber: 1, pageSize: 1000 });
-    expect(vi.mocked(listObjectives).mock.calls[0][0]).toMatchObject({ pageNumber: 1, pageSize: 1000 });
+    expect(vi.mocked(listVessels).mock.calls[0][0]).toMatchObject({ maxResults: 1000 });
+    expect(vi.mocked(listObjectives).mock.calls[0][0]).toMatchObject({ maxResults: 1000 });
   });
 
   it('bounds an export to ten pages and reports what was left out', async () => {
     vi.mocked(enumerateHistoryTimeline).mockImplementation(async (query) => ({
-      success: true, pageNumber: query?.pageNumber ?? 1, pageSize: query?.pageSize ?? 100, totalPages: 50, totalRecords: 50000, totalMs: 1,
-      objects: Array.from({ length: query?.pageSize ?? 100 }, (_, i) => pagedEntry((query?.pageNumber ?? 1) * 100000 + i)),
+      success: true, totalRecords: 50000, totalMs: 1,
+      objects: Array.from({ length: query?.maxResults ?? 100 }, (_, i) => pagedEntry(pageOf(query) * 100000 + i)),
+      continuationToken: nextToken(pageOf(query), 50),
     }) as never);
     renderHistory();
     expect(await screen.findByText('Entry 100000')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
     await waitFor(() => expect(createObjectUrlMock).toHaveBeenCalled());
-    const exportCalls = callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => query?.pageSize === 1000);
+    const exportCalls = callsMatching(vi.mocked(enumerateHistoryTimeline), ([query]) => query?.maxResults === 1000);
     expect(exportCalls).toHaveLength(10);
-    expect(exportCalls.map(([query]) => query?.pageNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(exportCalls.map(([query]) => pageOf(query))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('loads the last day by default and another range from its tab', async () => {

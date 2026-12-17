@@ -187,12 +187,12 @@ The record answers the questions in plan section 1, each from a named section of
 
 | Question | Record section |
 |---|---|
-| Which mission (id, title) and voyage failed | `subject` (mission, voyage, vessel, captain, persona, dock, Harbor, attempt, rescue chain) |
+| Which mission (id, title) and voyage failed | `subject` (mission, voyage, vessel, captain, employee, dock, Harbor, attempt, rescue chain) |
 | Where it failed: phase, step, host, code site | `site` (phase, step, host kind and name, source file, method, line, Armada version and commit) |
 | How it failed | `mechanism` (exception type, message and frames, exit code, runtime failure kind, failing command, exit code and output, git operation and stderr) |
 | Status before and after, and the timeline | `status` (before, after, timeline from the mission's events) |
 | Why it failed | `classification` (kind, raw reason, suspected cause) and `analysis.why` (findings with rule ids, confidence and evidence references) |
-| What configuration could have prevented it | `configuration` (the effective values with their source: mission, voyage, vessel, workflow profile, captain, persona, global or default) and `analysis.recommendations` |
+| What configuration could have prevented it | `configuration` (the effective values with their source: mission, voyage, vessel, workflow profile, captain, employee, global or default) and `analysis.recommendations` |
 | Whether a conflicting mission caused it, and which | `conflict.conflictingMissions` (missions that landed on the target since this one started and touched the same files, by `Armada-Mission-Id` trailer) and `conflict.concurrentMissions` |
 | Which files caused the conflict | `conflict.conflictedFiles` (with `conflictedFileTotal`) and `scope` for scope and boundary failures |
 | Which directories caused the conflict | `conflict.conflictedDirectories` (depth 1 to 3), `conflictedParentDirectories`, `deepestConflictedDirectory` |
@@ -335,7 +335,8 @@ Storage target credentials are edited in the dashboard or the settings file.
 ```
 armada blackbox show <missionId|voyageId|entryId> [--brief] [--redact-hosts] [--json]
 armada blackbox list [--vessel] [--voyage] [--mission] [--captain] [--kind] [--triage] [--phase] [--step]
-                     [--resolution] [--fingerprint] [--pinned] [--since 30d] [--before 2026-09-01] [--page] [--page-size]
+                     [--resolution] [--fingerprint] [--pinned] [--since 30d] [--before 2026-09-01]
+                     [--max-results N] [--skip N | --continuation-token T]
 armada blackbox objects <entryId>
 armada blackbox cat <entryId> <name> [--offset N] [--length N]
 armada blackbox download <entryId> [-o file.zip]
@@ -348,7 +349,8 @@ armada blackbox gc [--dry-run]
 armada blackbox retention
 armada blackbox storage status | migrate --to <target> [--from] [--delete-source] | migration <id>
 armada blackbox bundle [filters] [--max N] [--format markdown|json] [-o bundle.md]
-armada blackbox gaps [--vessel vsl_...] [--resolution Open] [--phase Landing] [--since 30d] [--page N] [--page-size N] [--json]
+armada blackbox gaps [--vessel vsl_...] [--resolution Open] [--phase Landing] [--since 30d]
+                     [--max-results N] [--skip N | --continuation-token T] [--json]
 armada blackbox backfill [--since 30d] [--max N]
 armada blackbox export-fixture <entryId> [--name] [-o dir]
 armada mission failure <id>        (alias of blackbox show for a mission)
@@ -945,9 +947,9 @@ Each tab's keys come first in the status bar while it is current, and every acti
 ### In Helm
 
 ```
-armada blackbox timeline <entryId> [--newest-first] [--page] [--page-size]
+armada blackbox timeline <entryId> [--newest-first] [--max-results N] [--skip N | --continuation-token T]
 armada blackbox diff <entryId> <otherId>
-armada blackbox nearby <entryId> [--page] [--page-size]
+armada blackbox nearby <entryId> [--max-results N] [--skip N | --continuation-token T]
 armada blackbox recovery-stats [--rule BBX-LAND-001] [--vessel vsl_...]
 armada voyage cascade <voyageId>              (also: armada blackbox cascade <voyageId>)
 armada vessel overlap-preview <vessel> --brief "<text>" | --brief-file <path|-> [--title] [--depends-on] [--exclude-mission]
@@ -1219,7 +1221,7 @@ Other public classes:
 | `BlackBoxActionCommands` | `SupportedTools`, `DataLossTools`, `IsSupported`, `Rest(action)`, `Cli(action)` |
 | `BlackBoxReanalyzer` | `RunOnceAsync()`: re-analyzes entries with an older rules version (`PageSize` 100, `MaxPagesPerRun` 5, `MaxPerRun` 100) |
 | `BlackBoxCompletionResolver` | `RunOnceAsync()`: resolves the Open entries of missions announced complete by the newest 200 `mission.completed` and `mission.landing_reconciled` events; `ResolveMissionAsync(missionId, landingCommit)` for one mission; `static Note(mission, completedUtc, landingCommit)` |
-| `BlackBoxConfigurationResolver` | `Resolve(inputs)`, `LoadAsync(...)` (persona, workflow profile), `Merge(target, extra)`; `BlackBoxConfigurationInputs`; `BlackBoxConfigurationEnricher` |
+| `BlackBoxConfigurationResolver` | `Resolve(inputs)`, `LoadAsync(...)` (employee, workflow profile), `Merge(target, extra)`; `BlackBoxConfigurationInputs`; `BlackBoxConfigurationEnricher` |
 | `BlackBoxConfirmationStore` | `Issue`, `Consume`, `Lifetime` (10 minutes), `MaxPending` (10000), `Clock`; `BlackBoxPendingConfirmation` |
 | `BlackBoxFixtureExporter` | `Sanitize(record)`, `Build(record, advisor, ...)`, `Serialize`, `Parse`, `WriteAsync(fixture, directory)` |
 | `ModelEndpointBlackBoxSummaryWriter` | `IBlackBoxSummaryWriter` over a model endpoint (`MaxTokens` 400, `MaxPromptChars` 12000), `BuildPrompt` |
@@ -1376,11 +1378,11 @@ Task<bool> UpdateStorageAsync(string id, BlackBoxStorageTargetEnum target, strin
 ```
 
 Eviction candidates are unpinned and not Deleting, oldest first, filtered by `BlackBoxEvictionQuery` (VesselId,
-ResolvedOnly, ExcludeCurrent, KeepLatestPerMission, PageNumber, PageSize). Vessels over quota count non-Deleting
+ResolvedOnly, ExcludeCurrent, KeepLatestPerMission, MaxResults, Skip). Vessels over quota count non-Deleting
 entries. Cascade candidates: MissionDeleted (Mission entries whose mission row is gone), VesselDeleted (entries whose
 vessel row is gone), both without pinned entries, and TenantDeleted (every entry of the tenant, pinned included).
 `ScanAsync` is a keyset scan in id order (`BlackBoxScanQuery`: AfterId, StorageTarget, ExcludeStorageTarget, VesselId,
-NeedsMigrationTo, PageSize; TotalRecords counts what remains after the cursor); `NeedsMigrationTo` selects entries
+NeedsMigrationTo, MaxResults; TotalRecords counts what remains after the cursor); `NeedsMigrationTo` selects entries
 whose target differs or, for an external target, that still hold a database-resident object that is not missing.
 `UpdateStorageAsync` changes only `storage_target` and `storage_prefix`.
 
@@ -1492,7 +1494,7 @@ values from a newer Armada to it):
 - `BlackBoxBundleFormatEnum`: Markdown, Json, Unknown
 - `BlackBoxCaptureModeEnum`: Inline, Sweeper, Backfill, Unknown
 - `BlackBoxConfidenceEnum`: Low, Medium, High, Unknown
-- `BlackBoxConfigSourceEnum`: Mission, Voyage, Vessel, WorkflowProfile, Captain, Persona, Global, Default, Unknown
+- `BlackBoxConfigSourceEnum`: Mission, Voyage, Vessel, WorkflowProfile, Captain, Employee, Global, Default, Unknown
 - `BlackBoxFileRoleEnum`: Conflicted, DirtyInCheckout, OutOfScope, ChangedByMission, ChangedByConflictingMission, BoundaryViolation, Unknown
 - `BlackBoxHostKindEnum`: Admiral, Harbor, Unknown
 - `BlackBoxJobStateEnum`: Pending, Running, Completed, Failed, Cancelled, Unknown
@@ -1581,7 +1583,7 @@ providers through `scripts/common/run-db-parity-tests.sh`), `Services.BlackBoxCa
 coverage, ties, placeholders, empty record, ranking, re-analysis, the brief), `Services.BlackBoxRecovery`,
 `Services.BlackBoxFixtures` (each fixture's expected rule ids, triage and resilience output), `Services.BlackBoxResilience`
 (scope, the prior winning and losing, no prior outside the scope, resilience content on every rule in scope, severity
-escalation, the summary and brief order, the handoff trail, resilience gaps and the bundle default),
+tier-up, the summary and brief order, the handoff trail, resilience gaps and the bundle default),
 `Services.BlackBoxMaintainer` (bundle, trends), `Services.BlackBoxSummary`,
 `Services.BlackBoxConfiguration`, `Models.BlackBoxSchema` (schema drift and validation). Test helpers: `BlackBoxTestKit`,
 `ScriptedBlackBoxStore`, `RecordingBlackBoxEventSink`, `BlackBoxSchemaValidator`, `BlackBoxGoldenCase`,
@@ -1769,14 +1771,14 @@ request)` run only what the entry recorded:
 ### 13.16 Effective configuration
 
 `BlackBoxConfigurationResolver.Resolve` records, with sources: LandingMode (voyage, vessel, global, MergeAndPush),
-AutoPush, AutoCreatePullRequests, AutoMergePullRequests (voyage, global), BranchCleanupPolicy (vessel, global), the
-mission's RequiresReview, WaitForVoyageWorkers, DependsOnMissionId, Persona, MissionMode and Tier, the vessel's
+AutoMergePullRequests (voyage, global), BranchCleanupPolicy (vessel, global), the
+mission's RequiresReview, WaitForVoyageWorkers, DependsOnMissionId, Employee, MissionMode and Tier, the vessel's
 MaxParallelVoyages, MaxParallelMissionsPerVoyage, AutoApprove, RequirePassingChecksToLand, DefinitionOfDone settings, AutoLandEnabled,
 ProtectedPathPatterns and DefaultPipelineId, the workflow profile's name, BuildCommand and UnitTestCommand, TestCommand
 and LintCommand (vessel override, else profile), MergeQueueTestCommand, the captain's runtime, model, endpoint,
-reasoning effort and permission policy, the persona's CaptainPriorities, PriorityAvailability, PriorityExhaustion and
+reasoning effort and permission policy, the employee's CaptainPriorities, PriorityAvailability, PriorityExhaustion and
 DefaultCaptainId, the global thresholds and attempt limits, and BlackBoxRetentionDays (vessel, global); at most 64
-values. Capture resolves from the rows it holds; `BlackBoxConfigurationEnricher` adds the persona and workflow profile
+values. Capture resolves from the rows it holds; `BlackBoxConfigurationEnricher` adds the employee and workflow profile
 values without replacing what capture recorded.
 
 ### 13.17 Enrichment (built-in enrichers)
@@ -1996,7 +1998,7 @@ ScanTruncated.
 #### Attempt diff (13.3.5)
 
 `DiffAsync` compares two visible entries (the same id twice is `ArgumentException`): subject (captain id, name,
-runtime, model, endpoint, persona, Harbor, branch), status before and after, site (phase, step, host, method, Armada
+runtime, model, endpoint, employee, Harbor, branch), status before and after, site (phase, step, host, method, Armada
 version and commit), classification (kind, suspected cause, fingerprint, triage), workspace (start commit, target tips,
 branch tip, mission commit, commits behind), conflicted file total, and every effective configuration value. At most
 100 `BlackBoxDiffField`s. Changed files come from each entry's ChangedByMission rows: only-in-each (200 each, with

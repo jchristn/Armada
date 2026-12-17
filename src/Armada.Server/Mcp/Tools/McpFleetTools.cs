@@ -48,7 +48,7 @@ namespace Armada.Server.Mcp.Tools
                     Fleet? fleet = await database.Fleets.ReadAsync(fleetId).ConfigureAwait(false);
                     if (fleet == null || !CallerCanAccess(fleet, caller)) return (object)McpToolError.NotFound("Fleet not found");
                     // Vessels are not embedded: count them in the caller's scope; page them with enumerate entityType vessels + fleetId.
-                    EnumerationQuery countQuery = new EnumerationQuery { FleetId = fleetId, PageSize = 1 };
+                    EnumerationQuery countQuery = new EnumerationQuery { FleetId = fleetId, MaxResults = 1 };
                     EnumerationResult<Vessel> vesselPage = await EnumerationScope.EnumerateScopedAsync(caller, countQuery, q => database.Vessels.EnumerateAsync(q), (t, q) => database.Vessels.EnumerateAsync(t, q), (t, u, q) => database.Vessels.EnumerateAsync(t, u, q)).ConfigureAwait(false);
                     return (object)new FleetDetailResponse { Fleet = fleet, VesselCount = vesselPage.TotalRecords };
                 });

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getUsageLatest, listCaptains } from '../../api/client';
-import { fetchAllPages } from '../../api/paging';
+import { getUsageLatest, listCaptains } from '@armada/client';
+import { fetchAllPages } from '@armada/client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { usageAccountLabel } from '../../lib/usageAccounts';
 import { useRuntimeLoginOptions } from '../../lib/useRuntimeLoginOptions';
-import type { Captain, UsageSnapshotView } from '../../types/models';
+import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
 
 interface CaptainOrAccountSelectProps {
   captainId: string;
@@ -25,9 +25,9 @@ export default function CaptainOrAccountSelect({ captainId, accountKey, onChange
 
   useEffect(() => {
     let live = true;
-    void fetchAllPages((pageNumber, pageSize) => listCaptains({ pageNumber, pageSize }), { maxPages: 20 })
+    void fetchAllPages((page) => listCaptains(page), { maxPages: 20 })
       .then((result) => { if (live) setCaptains(result.objects ?? []); }).catch(() => {});
-    void fetchAllPages((pageNumber, pageSize) => getUsageLatest({ pageNumber, pageSize }), { maxPages: 20 })
+    void fetchAllPages((page) => getUsageLatest(page), { maxPages: 20 })
       .then((result) => { if (live) setAccounts(result.objects ?? []); }).catch(() => {});
     return () => { live = false; };
   }, []);

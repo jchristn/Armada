@@ -16,7 +16,7 @@ namespace Armada.Core.Services
     /// <summary>
     /// Deletes a tenant. <see cref="DeleteCascadeAsync"/> is the entity-level cascade the tenant delete has always run
     /// (black box first, then signals, events, merge entries, missions, docks, voyages, vessels, captains, fleets,
-    /// credentials, push devices, users, the tenant). <see cref="PurgeAsync"/> (1.8.0) runs that cascade and then removes
+    /// credentials, push devices, users, the tenant). <see cref="PurgeAsync"/> (2.0.0) runs that cascade and then removes
     /// every remaining row with the tenant's id from every table, the tenant's exports and its mission and captain log
     /// files, and returns a receipt of counts.
     /// </summary>

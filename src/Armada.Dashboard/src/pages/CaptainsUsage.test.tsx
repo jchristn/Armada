@@ -1,16 +1,17 @@
+import { pageOf } from '../test/asPage';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Captains from './Captains';
-import { getUsageLatest, listCaptains } from '../api/client';
+import { getUsageLatest, listCaptains } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, UsageSnapshotView } from '../types/models';
+import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   listCaptains: vi.fn(),
   getUsageLatest: vi.fn(),
-  enumerateModelEndpoints: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, totalPages: 0, pageNumber: 1, pageSize: 100, success: true, totalMs: 0 })),
+  enumerateModelEndpoints: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, success: true, totalMs: 0 })),
 }));
 
 const localeValue = {
@@ -28,12 +29,12 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[], totalPages = 1) {
-  return { success: true, pageNumber: 1, pageSize: 100, totalPages, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 function captain(id: string, name: string, enabled: boolean): Captain {
   return {
-    id, tenantId: 'default', name, runtime: 'ClaudeCode', model: null, state: 'Idle', allowedPersonas: null,
+    id, tenantId: 'default', name, runtime: 'ClaudeCode', model: null, state: 'Idle', allowedDuties: [],
     createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
     usageCaptureEnabled: enabled, usageCaptureMode: 'Auto', usageCaptureIntervalSeconds: 300, usageCaptureActive: enabled,
   } as unknown as Captain;
@@ -95,7 +96,7 @@ describe('Captains usage column and View Usage action', () => {
     await waitFor(() => expect(getUsageLatest).toHaveBeenCalledTimes(1));
     const filter = vi.mocked(getUsageLatest).mock.calls[0][0] ?? {};
     expect((filter.captainIds ?? '').split(',').sort()).toEqual(['cpt_fail', 'cpt_none', 'cpt_off', 'cpt_ok', 'cpt_unsup']);
-    expect(filter.pageNumber).toBe(1);
+    expect(pageOf(filter)).toBe(1);
     expect(filter.captainId).toBeUndefined();
   });
 

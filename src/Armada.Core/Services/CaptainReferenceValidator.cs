@@ -9,8 +9,8 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Checks that the captains and runtime logins a routing setting names exist in a tenant: persona priority and
-    /// escalation ladder matchers, pipeline stage targets, voyage captain assignments and mission captain targets. Every
+    /// Checks that the captains and runtime logins a routing setting names exist in a tenant: employee priority and
+    /// tier-up ladder matchers, pipeline stage targets, voyage captain assignments and mission captain targets. Every
     /// surface (REST, MCP, WebSocket) calls it on create and update so an unknown id is refused with a clear message
     /// instead of silently never matching. Each check returns an error message naming the field and the id, or null when
     /// every reference resolves. Thread safe.
@@ -103,21 +103,21 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Check the CaptainId and LoginId of every priority or escalation ladder matcher.
+        /// Check the CaptainId and LoginId of every priority or tier-up ladder matcher.
         /// </summary>
         /// <param name="tenantId">Tenant to look in, or null to look in every tenant.</param>
         /// <param name="matchers">Matchers, or null (nothing to check).</param>
-        /// <param name="name">List name used in the message, for example CaptainPriorities or EscalationLadder.</param>
+        /// <param name="name">List name used in the message, for example CaptainPriorities or Ladder.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The first error message, or null when every reference resolves.</returns>
         /// <exception cref="ArgumentNullException">name is null or empty.</exception>
-        public async Task<string?> CheckMatchersAsync(string? tenantId, List<PersonaCaptainPriority>? matchers, string name, CancellationToken token = default)
+        public async Task<string?> CheckMatchersAsync(string? tenantId, List<EmployeeCaptainPriority>? matchers, string name, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(name)) throw new ArgumentNullException(nameof(name));
             if (matchers == null) return null;
             for (int index = 0; index < matchers.Count; index++)
             {
-                PersonaCaptainPriority? matcher = matchers[index];
+                EmployeeCaptainPriority? matcher = matchers[index];
                 if (matcher == null) continue;
                 string field = name + "[" + index + "]";
                 string? error = await CheckCaptainAsync(tenantId, matcher.CaptainId, field + ".CaptainId", token).ConfigureAwait(false)
@@ -129,18 +129,18 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Check a persona's CaptainPriorities and EscalationLadder references.
+        /// Check an employee's CaptainPriorities and Ladder references.
         /// </summary>
         /// <param name="tenantId">Tenant to look in, or null to look in every tenant.</param>
-        /// <param name="persona">Persona.</param>
+        /// <param name="employee">Employee.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The first error message, or null when every reference resolves.</returns>
-        /// <exception cref="ArgumentNullException">persona is null.</exception>
-        public async Task<string?> CheckPersonaAsync(string? tenantId, Persona persona, CancellationToken token = default)
+        /// <exception cref="ArgumentNullException">employee is null.</exception>
+        public async Task<string?> CheckEmployeeAsync(string? tenantId, Employee employee, CancellationToken token = default)
         {
-            if (persona == null) throw new ArgumentNullException(nameof(persona));
-            return await CheckMatchersAsync(tenantId, persona.CaptainPriorities, "CaptainPriorities", token).ConfigureAwait(false)
-                ?? await CheckMatchersAsync(tenantId, persona.EscalationLadder, "EscalationLadder", token).ConfigureAwait(false);
+            if (employee == null) throw new ArgumentNullException(nameof(employee));
+            return await CheckMatchersAsync(tenantId, employee.CaptainPriorities, "CaptainPriorities", token).ConfigureAwait(false)
+                ?? await CheckMatchersAsync(tenantId, employee.Ladder, "Ladder", token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -178,7 +178,7 @@ namespace Armada.Core.Services
             {
                 CaptainAssignmentOverride? assignment = assignments[index];
                 if (assignment == null) continue;
-                string field = "CaptainAssignments[" + index + "] (" + assignment.Persona + ")";
+                string field = "CaptainAssignments[" + index + "] (" + assignment.EmployeeName + ")";
                 string? error = await CheckCaptainAsync(tenantId, assignment.CaptainId, field + ".CaptainId", token).ConfigureAwait(false)
                     ?? await CheckLoginAsync(tenantId, assignment.LoginId, field + ".LoginId", token).ConfigureAwait(false);
                 if (error != null) return error;

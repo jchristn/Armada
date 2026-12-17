@@ -77,7 +77,7 @@ namespace Armada.Runtimes.Logins
         }
 
         /// <summary>
-        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) every operation on a login of the Admiral's own
+        /// The hosted-mode policy, or null. On a hosted Admiral (2.0.0) every operation on a login of the Admiral's own
         /// host (HarborId null) is refused with <see cref="HostedModeRefusedException"/>.
         /// </summary>
         public HostedModePolicy? Policy { get; set; } = null;
@@ -442,7 +442,7 @@ namespace Armada.Runtimes.Logins
         {
             if (harborId == null)
             {
-                // A hosted Admiral (1.8.0) never probes, writes or deletes login files on its own host.
+                // A hosted Admiral (2.0.0) never probes, writes or deletes login files on its own host.
                 Policy?.EnsureAdmiralHostAllowed("Runtime login checks and changes", "Choose the Harbor the login belongs to (HarborId).");
                 return await _Local.HandleAsync(request, token).ConfigureAwait(false);
             }
@@ -547,13 +547,14 @@ namespace Armada.Runtimes.Logins
             };
 
             List<RuntimeLogin> all = new List<RuntimeLogin>();
-            for (int page = 1; page <= 100; page++)
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize };
+            EnumerationResult<RuntimeLogin> result;
+            do
             {
-                EnumerationQuery query = new EnumerationQuery { PageNumber = page, PageSize = 1000 };
-                EnumerationResult<RuntimeLogin> result = await _Logins.EnumerateAsync(tenantId, query, filter, token).ConfigureAwait(false);
+                result = await _Logins.EnumerateAsync(tenantId, query, filter, token).ConfigureAwait(false);
                 all.AddRange(result.Objects);
-                if (result.Objects.Count == 0 || all.Count >= result.TotalRecords) break;
             }
+            while (query.MoveNext(result));
 
             return all;
         }

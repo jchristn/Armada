@@ -67,7 +67,7 @@ namespace Armada.Core.Services
                 return result;
             }
 
-            StageSubmissionCheck check = StageSubmissionValidator.Check(kind, mission.Persona, argumentsJson, _MaxHierarchyDepth);
+            StageSubmissionCheck check = StageSubmissionValidator.Check(kind, DutyResolver.OfOrBuild(mission), argumentsJson, _MaxHierarchyDepth, mission.EmployeeName);
             if (!check.Accepted)
             {
                 result.Errors = check.Errors;
@@ -80,7 +80,8 @@ namespace Armada.Core.Services
                 TenantId = mission.TenantId,
                 MissionId = mission.Id,
                 AttemptId = HandoffArtifact.AttemptIdFor(mission.Id, mission.StartedUtc),
-                Persona = String.IsNullOrWhiteSpace(mission.Persona) ? PersonaCatalog.Worker : PersonaCatalog.NormalizeName(mission.Persona),
+                EmployeeName = String.IsNullOrWhiteSpace(mission.EmployeeName) ? LegacyPersonaDuties.Worker : LegacyPersonaDuties.NormalizeName(mission.EmployeeName),
+                EmployeeId = mission.EmployeeId,
                 Kind = kind,
                 Source = source,
                 Submission = check.Submission!
@@ -107,20 +108,21 @@ namespace Armada.Core.Services
         public async Task<bool> ApplyToOutputAsync(Mission mission, CancellationToken token = default)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
-            if (StageSubmissionTools.KindFor(mission.Persona) == null) return false;
+            if (StageSubmissionTools.KindFor(DutyResolver.OfOrBuild(mission)) == null) return false;
             string attemptId = HandoffArtifact.AttemptIdFor(mission.Id, mission.StartedUtc);
             StageSubmission? stored = await _Database.StageSubmissions.ReadLatestForAttemptAsync(mission.Id, attemptId, token).ConfigureAwait(false);
 
             if (stored == null)
             {
-                StageSubmissionEnvelope? native = StageSubmissionText.Read(mission.AgentOutput, mission.Persona, out string? nativeId);
+                StageSubmissionEnvelope? native = StageSubmissionText.Read(mission.AgentOutput, DutyResolver.OfOrBuild(mission), out string? nativeId);
                 if (native == null) return false;
                 StageSubmission record = new StageSubmission
                 {
                     TenantId = mission.TenantId,
                     MissionId = mission.Id,
                     AttemptId = attemptId,
-                    Persona = PersonaCatalog.NormalizeName(String.IsNullOrWhiteSpace(mission.Persona) ? PersonaCatalog.Worker : mission.Persona),
+                    EmployeeName = LegacyPersonaDuties.NormalizeName(String.IsNullOrWhiteSpace(mission.EmployeeName) ? LegacyPersonaDuties.Worker : mission.EmployeeName),
+                    EmployeeId = mission.EmployeeId,
                     Kind = native.Kind,
                     Source = StageSubmissionSourceEnum.Native,
                     Submission = native

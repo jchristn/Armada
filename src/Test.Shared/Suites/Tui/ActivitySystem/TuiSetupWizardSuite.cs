@@ -307,7 +307,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             cases.Add(TuiCase.Sync(Suite, "mux_captain", "A Mux captain requires an endpoint and sends the runtime options the dashboard builds", () =>
             {
                 StubHttpHandler stub = EmptyServer();
-                stub.Json("GET", "/api/v1/runtimes/mux/endpoints", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"local\",\"AdapterType\":\"openai\",\"Model\":\"gpt\"}]}");
+                stub.Json("GET", "/api/v1/runtimes/mux/endpoints", "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"local\",\"AdapterType\":\"openai\",\"Model\":\"gpt\"}]}");
                 using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/setup", stub))
                 {
                     SetupWizardScreen screen = Current(host);
@@ -326,13 +326,13 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertEqual("Mux", body.Runtime, "runtime");
                     AssertNotNull(body.RuntimeOptionsJson, "runtime options sent");
                     AssertEqual("local", JsonHelper.Deserialize<SetupWizardMuxOptionsBody>(body.RuntimeOptionsJson!).Endpoint, "runtime options endpoint: " + body.RuntimeOptionsJson);
-                    string json = SetupWizardScreen.BuildMuxRuntimeOptionsJson(AgentRuntimeEnum.Mux, "", "local", "", "", "0.5", "2048x", "", "deny")!;
+                    string json = SetupWizardScreen.BuildMuxRuntimeOptionsJson(AgentRuntimeEnum.Mux, "local", "", "", "0.5", "2048x", "", "deny")!;
                     SetupWizardMuxOptionsBody options = JsonHelper.Deserialize<SetupWizardMuxOptionsBody>(json);
                     AssertEqual(1, options.SchemaVersion, "schema version: " + json);
                     AssertEqual(0.5, options.Temperature, "temperature: " + json);
                     AssertEqual(2048, options.MaxTokens, "max tokens: " + json);
                     AssertEqual("deny", options.ApprovalPolicy, "approval policy: " + json);
-                    AssertNull(SetupWizardScreen.BuildMuxRuntimeOptionsJson(AgentRuntimeEnum.ClaudeCode, "", "x", "", "", "", "", "", ""), "not mux");
+                    AssertNull(SetupWizardScreen.BuildMuxRuntimeOptionsJson(AgentRuntimeEnum.ClaudeCode, "x", "", "", "", "", "", ""), "not mux");
                     AssertEqual(100, SetupWizardScreen.ParsePriority("abc"), "invalid priority");
                     AssertEqual(7, SetupWizardScreen.ParsePriority("7days"), "parseInt prefix");
                 }

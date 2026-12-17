@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { evaluateVesselHealth, getJob, listJobs } from '../../api/client';
-import type { Job, VesselHealthEvaluateRequest, VesselHealthEvaluationStart } from '../../types/models';
+import { evaluateVesselHealth, getJob, listJobs } from '@armada/client';
+import type { Job, VesselHealthEvaluateRequest, VesselHealthEvaluationStart } from '@armada/client/types/models';
 import { msg } from './healthText';
 
 /** Job name the server gives vessel health evaluations (see REST_API.md). */
@@ -69,7 +69,7 @@ export function useHealthEvaluation({ onFinished, pollMs = 2000 }: UseHealthEval
   const discover = useCallback(async () => {
     try {
       // Newest Report jobs only; the latest health evaluation is among them.
-      const jobs = await listJobs({ kind: 'Report', pageSize: 25 });
+      const jobs = await listJobs({ kind: 'Report', maxResults: 25 });
       const match = (jobs.objects ?? []).find((job) => job.name === HEALTH_JOB_NAME);
       if (!match) return;
       if (isJobTerminal(match)) setLastJob(match);

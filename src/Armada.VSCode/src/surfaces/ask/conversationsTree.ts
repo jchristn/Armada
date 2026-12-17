@@ -14,8 +14,8 @@ import {
   markAskThreadUnread,
   summarizeAskThread,
   updateAskThread,
-} from '@dashboard/api/client';
-import type { AskThread } from '@dashboard/types/models';
+} from '@armada/client';
+import type { AskThread } from '@armada/client/types/models';
 import { formatAge } from '../../util/format';
 
 /** View id (package.json contributes.views.armada). */
@@ -135,7 +135,7 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThr
     if (this._Loading) return this._Loading;
     this._Loading = (async () => {
       try {
-        const page = await enumerateAskThreads({ pageNumber: 1, pageSize: PAGE_SIZE, search: this._Search || undefined, includeArchived: this._IncludeArchived });
+        const page = await enumerateAskThreads({ maxResults: PAGE_SIZE, search: this._Search || undefined, includeArchived: this._IncludeArchived });
         this._Threads = page.objects ?? [];
         this._HasMore = (page.totalRecords ?? this._Threads.length) > this._Threads.length;
         this._Error = undefined;

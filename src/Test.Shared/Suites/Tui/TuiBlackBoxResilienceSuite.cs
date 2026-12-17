@@ -155,11 +155,11 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "Critical", "severity");
                     TuiCase.Contains(frame, "4x", "occurrences");
                     BlackBoxResilienceGapRequest sent = stub.LastBody<BlackBoxResilienceGapRequest>("POST", "/api/v1/blackbox/resilience-gaps/enumerate");
-                    AssertTrue(sent.PageSize >= 1 && sent.PageSize <= 50, "page size within the server cap: " + sent.PageSize);
-                    AssertEqual(1, sent.PageNumber, "first page");
+                    AssertTrue(sent.MaxResults >= 1 && sent.MaxResults <= 50, "page size within the server cap: " + sent.Limit);
+                    AssertEqual(0, sent.Offset, "first page");
                     BlackBoxGapsScreen screen = (BlackBoxGapsScreen)host.Tui.Shell.Screen!;
-                    AssertEqual(50, screen.BuildRequest(3, 500).PageSize, "a larger request is clamped to 50");
-                    AssertEqual(3, screen.BuildRequest(3, 25).PageNumber, "server paging");
+                    AssertEqual(50, screen.BuildRequest(3, 500).Limit, "a larger request is clamped to 50");
+                    AssertEqual(50, screen.BuildRequest(50, 25).Skip, "server paging");
                     TuiCase.Contains(screen.DetailsText(ArmadaJson.Deserialize<BlackBoxResilienceGap>(GapJson(fx))!), "Acceptance test", "details carry the acceptance test");
                     host.Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/blackbox/" + fx.EntryId), "Enter opens the newest entry");

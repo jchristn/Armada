@@ -131,7 +131,7 @@ namespace Armada.Tui.Screens.Operations
         /// <inheritdoc />
         protected override async Task<GridPage<MergeEntry>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("userId", UserScope?.Value);
             EnumerationResult<MergeEntry>? result = await Context.Client.MergeQueue.ListAsync(q, token).ConfigureAwait(false);
             List<MergeEntry> rows = result?.Objects ?? new List<MergeEntry>();

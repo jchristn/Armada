@@ -289,7 +289,7 @@ namespace Armada.Core.Services
                 && stored.CommandWindows == shipped.CommandWindows
                 && stored.PromptTemplate == shipped.PromptTemplate
                 && stored.PipelineId == shipped.PipelineId
-                && stored.Persona == shipped.Persona
+                && stored.EmployeeName == shipped.EmployeeName
                 && stored.TimeoutSeconds == shipped.TimeoutSeconds
                 && stored.DefaultConcurrency == shipped.DefaultConcurrency
                 && stored.RequiresCleanWorkingTree == shipped.RequiresCleanWorkingTree
@@ -316,7 +316,9 @@ namespace Armada.Core.Services
             target.CommandWindows = source.CommandWindows;
             target.PromptTemplate = source.PromptTemplate;
             target.PipelineId = source.PipelineId;
-            target.Persona = source.Persona;
+            target.EmployeeName = source.EmployeeName;
+            target.EmployeeId = source.EmployeeId;
+            target.Duty = source.Duty;
             target.TimeoutSeconds = source.TimeoutSeconds;
             target.DefaultConcurrency = source.DefaultConcurrency;
             target.RequiresCleanWorkingTree = source.RequiresCleanWorkingTree;

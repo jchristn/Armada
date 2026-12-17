@@ -61,7 +61,7 @@ namespace Armada.Core.Enums
         NoIdleCaptain,
 
         /// <summary>
-        /// Idle captains exist, but none may take this mission's persona or required tier.
+        /// Idle captains exist, but none may take this mission's employee or required tier.
         /// </summary>
         NoEligibleCaptain,
 
@@ -138,13 +138,13 @@ namespace Armada.Core.Enums
         SliceOverlap,
 
         /// <summary>
-        /// The mission's tenant is Suspended or PendingDeletion, or inactive (1.8.0). It waits until the tenant is
+        /// The mission's tenant is Suspended or PendingDeletion, or inactive (2.0.0). It waits until the tenant is
         /// Active again.
         /// </summary>
         TenantSuspended,
 
         /// <summary>
-        /// The mission's tenant already runs its entitlements' MaxConcurrentMissions (1.8.0). It starts when one of the
+        /// The mission's tenant already runs its entitlements' MaxConcurrentMissions (2.0.0). It starts when one of the
         /// tenant's missions finishes.
         /// </summary>
         TenantConcurrencyLimit

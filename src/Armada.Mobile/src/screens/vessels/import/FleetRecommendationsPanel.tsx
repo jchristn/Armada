@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { apiErrorCode, applyFleetRecommendations, cancelJob, categorizeVesselImport } from '@dashboard/api/client';
-import type { FleetRecommendationApplyResult, VesselImportBatch, VesselImportFleetRecommendation, VesselImportItem } from '@dashboard/types/models';
+import { apiErrorCode, applyFleetRecommendations, cancelJob, categorizeVesselImport } from '@armada/client';
+import type { FleetRecommendationApplyResult, VesselImportBatch, VesselImportFleetRecommendation, VesselImportItem } from '@armada/client/types/models';
 import { categorizationBadge, importErrorLabel } from '@dashboard/lib/vesselImportLabels';
 import { buildApplyPayload, draftTotals, isUncategorized, moveVessel, newFleetDraft, toDrafts, validateDrafts, type FleetDraft } from '@dashboard/lib/vesselImport';
 import { ActionRow } from '../../../build/fields';
@@ -11,7 +11,7 @@ import { AppText, Banner, Button, ConfirmDialog, StatusBadge, TextField } from '
 import { Disclosure } from '../../../components/ui/Disclosure';
 import { SelectField } from '../../../components/ui/SelectSheet';
 import { useLocale } from '../../../i18n/LocaleContext';
-import { JOBS_PATH } from '../../../navigation/legacyRedirects';
+import { JOBS_PATH } from '../../../navigation/hubLinks';
 import { useNotifications } from '../../../notifications/NotificationContext';
 import { useTheme } from '../../../theme/ThemeContext';
 import { radius, spacing } from '../../../theme/typography';

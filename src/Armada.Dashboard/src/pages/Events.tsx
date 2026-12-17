@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, listEvents, deleteEventsBatch, listCaptains, listVessels } from '../api/client';
-import { listAll } from '../api/paging';
+import { apiErrorMessage, listEvents, deleteEventsBatch, listCaptains, listVessels } from '@armada/client';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
-import type { ArmadaEvent, Captain, Vessel } from '../types/models';
+import type { ArmadaEvent, Captain, Vessel } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -76,9 +76,9 @@ export default function Events() {
     const request = beginListRequest();
     try {
       setLoading(true);
-      const result = await listEvents({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined });
+      const result = await listEvents({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
       if (!request.isCurrent()) return;
-      const decision = reconcileServerPage(pageNumber, result.totalPages);
+      const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
         setPageNumber(decision.pageNumber);
         return;

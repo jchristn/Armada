@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MissionSummary } from '../types/models';
+import type { MissionSummary } from '@armada/client/types/models';
 import {
   activeFleetActionRunsLink,
   canRestartFromHome,

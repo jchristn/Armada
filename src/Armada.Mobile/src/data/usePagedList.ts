@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from './errors';
-import { hasMorePages, mergePage, type PageResult } from './pagedList';
+import type { PageParams } from '@armada/client/types/models';
+import { mergePage, type PageResult } from './pagedList';
 
 export interface PagedListState<T> {
   items: T[];
@@ -21,12 +22,12 @@ export interface PagedListState<T> {
 export const DEFAULT_PAGE_SIZE = 25;
 
 /**
- * An endless-scroll list over a paginated endpoint (the mobile form of the dashboard's server-side Pagination).
- * Resets to page 1 when `deps` (filters) change. A quiet reload refetches as many rows as are shown in one request,
+ * An endless-scroll list over a paginated endpoint (the mobile form of the dashboard's server-side Pagination): every
+ * page after the first follows the continuation token of the one before. Resets to page 1 when `deps` (filters) change. A quiet reload refetches as many rows as are shown in one request,
  * so live updates keep the scroll position. Out-of-order responses are dropped.
  */
 export function usePagedList<T>(
-  fetchPage: (pageNumber: number, pageSize: number) => Promise<PageResult<T>>,
+  fetchPage: (page: PageParams) => Promise<PageResult<T>>,
   getId: (item: T) => string,
   deps: readonly unknown[],
   pageSize = DEFAULT_PAGE_SIZE,
@@ -34,8 +35,7 @@ export function usePagedList<T>(
 ): PagedListState<T> {
   const [items, setItems] = useState<T[]>([]);
   const [totalRecords, setTotalRecords] = useState(0);
-  const [page, setPage] = useState(0);
-  const [lastResult, setLastResult] = useState<PageResult<T> | null>(null);
+  const [nextToken, setNextToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Loading until a first page for the current filters settles.
   const depsKey = JSON.stringify(deps);
@@ -60,16 +60,13 @@ export function usePagedList<T>(
     const seq = ++seqRef.current;
     const key = depsKeyRef.current;
     try {
-      const result = await fetchRef.current(1, size);
+      const result = await fetchRef.current({ maxResults: size });
       if (!mountedRef.current || seq !== seqRef.current) return;
       const objects = result.objects ?? [];
       setItems(objects);
       shownRef.current = objects.length;
       setTotalRecords(result.totalRecords ?? objects.length);
-      // A quiet reload of N rows counts as however many default-size pages it covered.
-      const pagesCovered = Math.max(1, Math.ceil(size / pageSize));
-      setPage(pagesCovered);
-      setLastResult({ ...result, totalPages: Math.max(1, Math.ceil((result.totalRecords ?? 0) / pageSize)) });
+      setNextToken(result.continuationToken ?? null);
       setError(null);
     } catch (e) {
       if (!mountedRef.current || seq !== seqRef.current) return;
@@ -77,7 +74,7 @@ export function usePagedList<T>(
     } finally {
       if (mountedRef.current && seq === seqRef.current) setSettledKey(key);
     }
-  }, [pageSize, fallbackError]);
+  }, [fallbackError]);
 
   const reload = useCallback(
     () => loadFirst(Math.max(pageSize, Math.ceil(shownRef.current / pageSize) * pageSize)),
@@ -94,30 +91,28 @@ export function usePagedList<T>(
   }, [loadFirst, pageSize]);
 
   const loading = settledKey !== depsKey;
-  const hasMore = hasMorePages(lastResult, page);
+  const hasMore = !!nextToken;
 
   const loadMore = useCallback(async () => {
-    if (loadingMore || loading || !hasMore) return;
+    if (loadingMore || loading || !nextToken) return;
     const seq = seqRef.current;
-    const next = page + 1;
     setLoadingMore(true);
     try {
-      const result = await fetchRef.current(next, pageSize);
+      const result = await fetchRef.current({ maxResults: pageSize, continuationToken: nextToken });
       if (!mountedRef.current || seq !== seqRef.current) return;
       setItems((current) => {
-        const merged = mergePage(current, result.objects ?? [], next, getIdRef.current);
+        const merged = mergePage(current, result.objects ?? [], getIdRef.current);
         shownRef.current = merged.length;
         return merged;
       });
       setTotalRecords(result.totalRecords ?? 0);
-      setPage(next);
-      setLastResult(result);
+      setNextToken(result.continuationToken ?? null);
     } catch (e) {
       if (mountedRef.current && seq === seqRef.current) setError(errorMessage(e, fallbackError));
     } finally {
       if (mountedRef.current) setLoadingMore(false);
     }
-  }, [loadingMore, loading, hasMore, page, pageSize, fallbackError]);
+  }, [loadingMore, loading, nextToken, pageSize, fallbackError]);
 
   useEffect(() => {
     depsKeyRef.current = depsKey;

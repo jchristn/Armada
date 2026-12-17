@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { diffBlackBoxEntries } from '../../api/client';
-import type { BlackBoxAttemptDiff as Diff, BlackBoxEntrySummary } from '../../types/blackbox';
+import { diffBlackBoxEntries } from '@armada/client';
+import type { BlackBoxAttemptDiff as Diff, BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { EmptyState, ErrorState, LoadingState } from '../shared/StateBlocks';
 

@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// The Data of a 409 for a tenant over one of its entitlements (1.8.0).
+    /// The Data of a 409 for a tenant over one of its entitlements (2.0.0).
     /// </summary>
     public class TenantLimitErrorDetail
     {

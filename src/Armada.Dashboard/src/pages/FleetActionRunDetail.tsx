@@ -6,15 +6,15 @@ import {
   enumerateFleetActions,
   getFleetAction,
   getFleetActionRun,
-} from '../api/client';
+} from '@armada/client';
 import type {
   FleetAction,
   FleetActionRun,
   FleetActionRunTargetSummary,
   FleetActionTargetStatus,
   FleetActionUpsertRequest,
-} from '../types/models';
-import { fetchAllPages, listAll } from '../api/paging';
+} from '@armada/client/types/models';
+import { fetchAllPages, listAll, pageAt, pageCount } from '@armada/client/paging';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
@@ -105,7 +105,7 @@ export default function FleetActionRunDetail() {
     try {
       const [detail, page] = await Promise.all([
         getFleetActionRun(id).then((d) => ({ ok: true as const, d })).catch((e: unknown) => ({ ok: false as const, e })),
-        enumerateFleetActionRunTargets(id, { pageNumber, pageSize, status: targetStatus }).then((p) => ({ ok: true as const, p })).catch((e: unknown) => ({ ok: false as const, e })),
+        enumerateFleetActionRunTargets(id, { ...pageAt(pageNumber, pageSize), status: targetStatus }).then((p) => ({ ok: true as const, p })).catch((e: unknown) => ({ ok: false as const, e })),
       ]);
       if (seq !== requestSeq.current) return;
       if (detail.ok) {
@@ -117,7 +117,7 @@ export default function FleetActionRunDetail() {
       if (page.ok) {
         setTargets(page.p.objects || []);
         setTargetsTotal(page.p.totalRecords || 0);
-        setTargetsPages(Math.max(1, page.p.totalPages || 1));
+        setTargetsPages(pageCount(page.p.totalRecords, pageSize));
         setTargetsError('');
       } else {
         setTargetsError(page.e instanceof Error ? page.e.message : t('Failed to load targets.'));
@@ -179,8 +179,8 @@ export default function FleetActionRunDetail() {
     setRerunLoading(true);
     try {
       const [failed, timedOut] = await Promise.all([
-        fetchAllPages((pageNumber, pageSize) => enumerateFleetActionRunTargets(run.id, { pageNumber, pageSize, status: 'Failed' })),
-        fetchAllPages((pageNumber, pageSize) => enumerateFleetActionRunTargets(run.id, { pageNumber, pageSize, status: 'TimedOut' })),
+        fetchAllPages((page) => enumerateFleetActionRunTargets(run.id, { ...page, status: 'Failed' })),
+        fetchAllPages((page) => enumerateFleetActionRunTargets(run.id, { ...page, status: 'TimedOut' })),
       ]);
       const vesselIds = Array.from(new Set([...(failed.objects || []), ...(timedOut.objects || [])].map((x) => x.vesselId)));
       if (vesselIds.length === 0) {

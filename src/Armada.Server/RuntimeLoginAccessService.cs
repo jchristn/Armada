@@ -117,7 +117,6 @@ namespace Armada.Server
         {
             ArgumentNullException.ThrowIfNull(request);
             string? tenant = ScopeOf(caller);
-            if (request.PageNumber < 1 || request.PageSize < 1 || request.PageSize > 1000) throw new ArgumentException("pageNumber must be positive and pageSize must be 1..1000.");
             RuntimeLoginFilter filter = request.ToFilter();
             System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
             EnumerationResult<RuntimeLogin> page = filter.SortBy == RuntimeLoginSortEnum.Usage
@@ -312,22 +311,21 @@ namespace Armada.Server
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="id">Login id.</param>
-        /// <param name="pageNumber">One-based page.</param>
-        /// <param name="pageSize">Page size, 1 to 1000.</param>
+        /// <param name="query">Paging, or null for the first page.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page; each captain carries its login summary.</returns>
-        /// <exception cref="ArgumentException">Thrown when paging is out of range.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when the login does not exist in the caller's scope.</exception>
-        public async Task<EnumerationResult<Captain>> CaptainsAsync(AuthContext caller, string id, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        public async Task<EnumerationResult<Captain>> CaptainsAsync(AuthContext caller, string id, PagedQuery? query = null, CancellationToken token = default)
         {
-            if (pageNumber < 1 || pageSize < 1 || pageSize > 1000) throw new ArgumentException("pageNumber must be positive and pageSize must be 1..1000.");
+            query ??= new PagedQuery(25);
             RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
             List<Captain> bound = await _Logins.EnumerateCaptainsAsync(login.TenantId, login.Id, token).ConfigureAwait(false);
             if (!caller.IsAdmin && !caller.IsTenantAdmin) bound = bound.Where(c => String.Equals(c.UserId, caller.UserId, StringComparison.Ordinal)).ToList();
-            List<Captain> objects = bound.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+            query.BindTo(login.Id);
+            EnumerationResult<Captain> page = EnumerationResult<Captain>.Page(query, bound);
             RuntimeLoginSummary summary = RuntimeLoginSummary.From(login, _Settings.RuntimeLogins.IdentityDisplay, await HostNameAsync(login.HarborId, token).ConfigureAwait(false));
-            foreach (Captain captain in objects) captain.Login = summary;
-            return EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, objects, bound.Count);
+            foreach (Captain captain in page.Objects) captain.Login = summary;
+            return page;
         }
 
         /// <summary>
@@ -348,7 +346,7 @@ namespace Armada.Server
             RuntimeLoginUsage usage = new RuntimeLoginUsage { LoginId = login.Id };
             usage.CaptainIds = bound.Select(c => c.Id).Take(RuntimeLoginUsage.MaxCaptains).ToList();
             if (_Usage == null || String.IsNullOrEmpty(login.TenantId)) return usage;
-            UsageQuery query = new UsageQuery { TenantId = login.TenantId, PageNumber = 1, PageSize = 100, SortBy = "updated", SortDirection = "descending" };
+            UsageQuery query = new UsageQuery { TenantId = login.TenantId, MaxResults = 100, SortBy = "updated", SortDirection = "descending" };
             HashSet<string> loginIds = new HashSet<string>(StringComparer.Ordinal) { login.Id };
             EnumerationResult<UsageSnapshotView> latest = await _Usage.LatestAsync(caller, query, loginIds).ConfigureAwait(false);
             usage.Snapshots = latest.Objects.Take(RuntimeLoginUsage.MaxCaptains).ToList();
@@ -379,13 +377,13 @@ namespace Armada.Server
                     HashSet<string> loginIds = new HashSet<string>(tenant.Select(l => l.Id), StringComparer.Ordinal);
                     // The usage read returns at most 100 rows per page.
                     Dictionary<string, UsageSnapshotView> found = new Dictionary<string, UsageSnapshotView>(StringComparer.Ordinal);
-                    for (int pageNumber = 1; pageNumber <= _UsageMaxPages; pageNumber++)
+                    UsageQuery query = new UsageQuery { TenantId = tenant.Key, MaxResults = _UsageBatch, SortBy = "updated", SortDirection = "descending" };
+                    for (int page = 0; page < _UsageMaxPages; page++)
                     {
                         token.ThrowIfCancellationRequested();
-                        UsageQuery query = new UsageQuery { TenantId = tenant.Key, PageNumber = pageNumber, PageSize = _UsageBatch, SortBy = "updated", SortDirection = "descending" };
                         EnumerationResult<UsageSnapshotView> latest = await _Usage.LatestAsync(caller, query, loginIds).ConfigureAwait(false);
                         foreach (UsageSnapshotView view in latest.Objects) found[view.AccountId ?? view.Id ?? Guid.NewGuid().ToString("N")] = view;
-                        if (pageNumber >= latest.TotalPages) break;
+                        if (!query.MoveNext(latest)) break;
                     }
 
                     foreach (UsageSnapshotView view in found.Values)
@@ -632,7 +630,7 @@ namespace Armada.Server
 
         #region Private-Methods
 
-        // A hosted Admiral (1.8.0) keeps no runtime logins on its own host: every login names the Harbor it belongs to.
+        // A hosted Admiral (2.0.0) keeps no runtime logins on its own host: every login names the Harbor it belongs to.
         private void RequireHarborWhenHosted(string? harborId)
         {
             if (!String.IsNullOrWhiteSpace(harborId)) return;
@@ -665,8 +663,7 @@ namespace Armada.Server
             List<RuntimeLogin> all = await ReadAllAsync(tenant, request, filter, "sortBy Usage", token).ConfigureAwait(false);
             await AttachUsageAsync(caller, all, token).ConfigureAwait(false);
             List<RuntimeLogin> ordered = RuntimeLoginUsageOrder.Sort(all, request.Order != EnumerationOrderEnum.CreatedAscending);
-            List<RuntimeLogin> objects = ordered.Skip(request.Offset).Take(request.PageSize).ToList();
-            return EnumerationResult<RuntimeLogin>.Create(request, objects, ordered.Count);
+            return EnumerationResult<RuntimeLogin>.Page(request, ordered);
         }
 
         private async Task<List<RuntimeLogin>> ReadAllAsync(string? tenant, RuntimeLoginEnumerateRequest request, RuntimeLoginFilter filter, string operation, CancellationToken token)
@@ -677,21 +674,21 @@ namespace Armada.Server
                 Name = filter.Name, AccountEmail = filter.AccountEmail, Active = filter.Active, SortBy = RuntimeLoginSortEnum.Name
             };
             List<RuntimeLogin> all = new List<RuntimeLogin>();
-            for (int pageNumber = 1; ; pageNumber++)
+            EnumerationQuery read = new EnumerationQuery
+            {
+                MaxResults = _UsageSortReadPage, Order = EnumerationOrderEnum.CreatedAscending,
+                CreatedAfter = request.CreatedAfter, CreatedBefore = request.CreatedBefore,
+                UpdatedAfter = request.UpdatedAfter, UpdatedBefore = request.UpdatedBefore, Status = request.Status
+            };
+            EnumerationResult<RuntimeLogin> chunk;
+            do
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationQuery read = new EnumerationQuery
-                {
-                    PageNumber = pageNumber, PageSize = _UsageSortReadPage, Order = EnumerationOrderEnum.CreatedAscending,
-                    CreatedAfter = request.CreatedAfter, CreatedBefore = request.CreatedBefore,
-                    UpdatedAfter = request.UpdatedAfter, UpdatedBefore = request.UpdatedBefore, Status = request.Status
-                };
-                EnumerationResult<RuntimeLogin> chunk = await _Logins.EnumerateAsync(tenant, read, readFilter, token).ConfigureAwait(false);
+                chunk = await _Logins.EnumerateAsync(tenant, read, readFilter, token).ConfigureAwait(false);
                 if (chunk.TotalRecords > _UsageSortLimit)
                     throw new ArgumentException(operation + " reads at most " + _UsageSortLimit + " logins and " + chunk.TotalRecords + " match; narrow the filters (runtime, harborId, status, name, active).");
                 all.AddRange(chunk.Objects);
-                if (chunk.Objects.Count < _UsageSortReadPage || pageNumber >= chunk.TotalPages) break;
-            }
+            } while (read.MoveNext(chunk));
             return all;
         }
 

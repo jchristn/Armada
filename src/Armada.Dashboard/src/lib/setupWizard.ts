@@ -1,4 +1,4 @@
-import type { Mission, WorkflowProfile } from '../types/models';
+import type { Mission, WorkflowProfile } from '@armada/client/types/models';
 
 /**
  * Pure parts of the setup wizard (components/SetupWizard.tsx), shared with the mobile app: the steps, field help,
@@ -38,7 +38,6 @@ export const SETUP_TOOLTIPS = {
   runtime: 'Which coding agent CLI this captain runs, such as Claude Code or Codex. That CLI must be installed and signed in on the machine that runs missions.',
   model: 'Optional model name passed to the runtime, for example sonnet for Claude Code or gpt-5.4-mini for Codex. Blank uses the runtime\'s own default model.',
   systemInstructions: 'Optional instructions added to the prompt of every mission this captain runs, on any vessel. Blank adds nothing.',
-  muxConfigDirectory: 'Optional folder holding the Mux configuration and saved endpoints, passed as --config-dir. Blank uses MUX_CONFIG_DIR, then ~/.mux.',
   muxEndpoint: 'Name of a saved Mux endpoint (the model server Mux calls), as listed by Mux, for example "local-ollama". Required when the runtime is Mux.',
   missionTitle: 'Short name for the first mission, shown in mission lists and on the branch Armada creates for it.',
   missionDescription: 'The full instructions the captain receives. The default asks for a read-only survey of the repository, so no files change.',
@@ -79,7 +78,7 @@ export function setupBacklogPath(fleetId: string, vesselId: string): string {
   const parts: string[] = [];
   if (fleetId) parts.push(`fleetId=${encodeURIComponent(fleetId)}`);
   if (vesselId) parts.push(`vesselId=${encodeURIComponent(vesselId)}`);
-  return parts.length > 0 ? `/backlog?${parts.join('&')}` : '/backlog';
+  return parts.length > 0 ? `/dispatch?tab=backlog&${parts.join('&')}` : '/dispatch?tab=backlog';
 }
 
 /** Workflow profiles that apply to the setup vessel: global, its fleet's, and its own. */

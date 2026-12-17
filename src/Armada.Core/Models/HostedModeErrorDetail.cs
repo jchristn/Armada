@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// The Data of a 409 for work a hosted Admiral (1.8.0) refuses to run on its own host.
+    /// The Data of a 409 for work a hosted Admiral (2.0.0) refuses to run on its own host.
     /// </summary>
     public class HostedModeErrorDetail
     {

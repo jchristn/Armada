@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { RuntimeLoginStatus } from '@dashboard/types/models';
+import type { RuntimeLoginStatus } from '@armada/client/types/models';
 import { StatusBadge } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { spacing } from '../../../theme/typography';

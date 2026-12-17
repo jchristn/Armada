@@ -135,7 +135,7 @@ namespace Armada.Tui.Screens.Operations
         /// <inheritdoc />
         protected override async Task<GridPage<MissionSummary>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("status", StatusFilter.Value);
             q.With("userId", UserScope?.Value);
             EnumerationResult<MissionSummary>? result = await Context.Client.Missions.ListSummariesAsync(q, token).ConfigureAwait(false);

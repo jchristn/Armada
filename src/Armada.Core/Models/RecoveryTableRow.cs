@@ -34,7 +34,7 @@ namespace Armada.Core.Models
 
         /// <summary>Stage kinds the row covers.</summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
-        public IReadOnlyCollection<RecoveryPersonaKindEnum> PersonaKinds { get; }
+        public IReadOnlyCollection<RecoveryDutyKindEnum> DutyKinds { get; }
 
         /// <summary>What to do.</summary>
         public WorkRecoveryActionEnum Action { get; }
@@ -60,7 +60,7 @@ namespace Armada.Core.Models
         /// <param name="landingModes">Landing modes covered.</param>
         /// <param name="causes">Causes covered.</param>
         /// <param name="budgets">Allowance states covered.</param>
-        /// <param name="personaKinds">Stage kinds covered.</param>
+        /// <param name="dutyKinds">Stage kinds covered.</param>
         /// <param name="action">Action.</param>
         /// <param name="eventType">Event type, or null.</param>
         /// <param name="reasonTemplate">Reason template, or null.</param>
@@ -72,7 +72,7 @@ namespace Armada.Core.Models
             IReadOnlyCollection<LandingModeEnum> landingModes,
             IReadOnlyCollection<RecoveryCauseEnum> causes,
             IReadOnlyCollection<RecoveryBudgetStateEnum> budgets,
-            IReadOnlyCollection<RecoveryPersonaKindEnum> personaKinds,
+            IReadOnlyCollection<RecoveryDutyKindEnum> dutyKinds,
             WorkRecoveryActionEnum action,
             string? eventType,
             string? reasonTemplate)
@@ -83,7 +83,7 @@ namespace Armada.Core.Models
             LandingModes = NotEmpty(landingModes, nameof(landingModes));
             Causes = NotEmpty(causes, nameof(causes));
             Budgets = NotEmpty(budgets, nameof(budgets));
-            PersonaKinds = NotEmpty(personaKinds, nameof(personaKinds));
+            DutyKinds = NotEmpty(dutyKinds, nameof(dutyKinds));
             Action = action;
             EventType = eventType;
             ReasonTemplate = reasonTemplate;
@@ -103,7 +103,7 @@ namespace Armada.Core.Models
         {
             ArgumentNullException.ThrowIfNull(key);
             return Contains(Statuses, key.Status) && Contains(LandingModes, key.LandingMode) && Contains(Causes, key.Cause)
-                && Contains(Budgets, key.Budget) && Contains(PersonaKinds, key.PersonaKind);
+                && Contains(Budgets, key.Budget) && Contains(DutyKinds, key.DutyKind);
         }
 
         #endregion

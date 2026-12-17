@@ -1,14 +1,15 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getBlackBoxTimeline, listBlackBoxNearbySuccesses } from '@dashboard/api/client';
-import type { BlackBoxNearbySuccess, BlackBoxTimelineItem } from '@dashboard/types/blackbox';
+import { getBlackBoxTimeline, listBlackBoxNearbySuccesses } from '@armada/client';
+import type { BlackBoxNearbySuccess, BlackBoxTimelineItem } from '@armada/client/types/blackbox';
 import { AppText, Button, ListRow, Section } from '../../components/ui';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 import { formatHoursFromFailure, timelineEntityRoute, timelineItemKey } from './insightModel';
 import { spaced } from './blackBoxModel';
+import type { PageParams } from '@armada/client/types/models';
 
 /** Rows per page for the entry screen's insight sections. */
 export const INSIGHT_PAGE_SIZE = 10;
@@ -54,7 +55,7 @@ function PageFooter({ shown, total, hasMore, loadingMore, error, onMore, onRetry
 export function BlackBoxTimelineSection({ entryId }: { entryId: string }) {
   const { t, formatDateTime } = useLocale();
   const router = useRouter();
-  const fetchPage = useCallback((pageNumber: number, pageSize: number) => getBlackBoxTimeline(entryId, { pageNumber, pageSize }), [entryId]);
+  const fetchPage = useCallback((page: PageParams) => getBlackBoxTimeline(entryId, page), [entryId]);
   const list = usePagedList<BlackBoxTimelineItem>(fetchPage, timelineItemKey, [entryId], INSIGHT_PAGE_SIZE, t('Failed to load the timeline.'));
   return (
     <Section title={t('Timeline')} footer={t('Everything that happened around this failure, oldest first.')}>
@@ -95,7 +96,7 @@ export function BlackBoxTimelineSection({ entryId }: { entryId: string }) {
 export function BlackBoxNearbySuccessesSection({ entryId }: { entryId: string }) {
   const { t, formatDateTime } = useLocale();
   const router = useRouter();
-  const fetchPage = useCallback((pageNumber: number, pageSize: number) => listBlackBoxNearbySuccesses(entryId, { pageNumber, pageSize }), [entryId]);
+  const fetchPage = useCallback((page: PageParams) => listBlackBoxNearbySuccesses(entryId, page), [entryId]);
   const list = usePagedList<BlackBoxNearbySuccess>(fetchPage, (s) => s.successId, [entryId], INSIGHT_PAGE_SIZE, t('Failed to load nearby successes.'));
   return (
     <Section title={t('Nearby successes')} footer={t('Missions that landed on this vessel around the failure and changed the same files.')}>

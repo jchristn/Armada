@@ -8,10 +8,10 @@ import {
   listVessels,
   updateWorkflowProfile,
   validateWorkflowProfile,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import { blankInputReference, blankWorkflowEnvironment, inputReferencePlaceholder, joinList, splitList } from '../lib/configuration';
-import type { Fleet, Vessel, WorkflowEnvironmentProfile, WorkflowInputReference, WorkflowProfile, WorkflowProfileValidationResult } from '../types/models';
+import type { Fleet, Vessel, WorkflowEnvironmentProfile, WorkflowInputReference, WorkflowProfile, WorkflowProfileValidationResult } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -50,8 +50,8 @@ const ENV_NAME_TIP = 'Environment name, for example dev, staging or prod. Deploy
 const CMD_LINTCOMMAND_TIP = 'Shell command Armada runs for a Lint check in the vessel\'s working directory, for example npm run lint. Leave blank if the project has no lint step.';
 const CMD_BUILDCOMMAND_TIP = 'Shell command Armada runs for a Build check in the vessel\'s working directory, for example dotnet build. Leave blank if the project has no build step.';
 const CMD_UNITTESTCOMMAND_TIP = 'Full unit-test command: the complete unit-test suite, run in the vessel\'s working directory, for example dotnet test. Used by Unit Test checks and by stage checks unless the abbreviated suite is requested. Leave blank if the project has no unit test step.';
-const CMD_ABBREVIATEDUNITTESTCOMMAND_TIP = 'Abbreviated unit-test command: a fast subset of the unit tests, for example dotnet test --filter Category=Smoke. Used by Abbreviated Unit Test checks, and by stage checks when the mission description or the stage persona\'s prompt contains [ARMADA:UNIT-TESTS] abbreviated. When blank, those run the full command instead.';
-const UNIT_TEST_SELECTION_HINT = 'Which unit-test command runs: you can choose directly by running an Abbreviated Unit Test check, or by putting [ARMADA:UNIT-TESTS] abbreviated (or full) in a mission description. Otherwise the stage persona\'s prompt decides, for example a Test Engineer prompt template containing that line. With neither, the full command runs.';
+const CMD_ABBREVIATEDUNITTESTCOMMAND_TIP = 'Abbreviated unit-test command: a fast subset of the unit tests, for example dotnet test --filter Category=Smoke. Used by Abbreviated Unit Test checks, and by stage checks when the mission description or the stage employee\'s prompt contains [ARMADA:UNIT-TESTS] abbreviated. When blank, those run the full command instead.';
+const UNIT_TEST_SELECTION_HINT = 'Which unit-test command runs: you can choose directly by running an Abbreviated Unit Test check, or by putting [ARMADA:UNIT-TESTS] abbreviated (or full) in a mission description. Otherwise the stage employee\'s prompt decides, for example a Test Engineer prompt template containing that line. With neither, the full command runs.';
 const CMD_INTEGRATIONTESTCOMMAND_TIP = 'Shell command Armada runs for an Integration Test check in the vessel\'s working directory, for example npm run test:integration. Leave blank if the project has no integration test step.';
 const CMD_E2ETESTCOMMAND_TIP = 'Shell command Armada runs for an E2E Test check in the vessel\'s working directory, for example npx playwright test. Leave blank if the project has no end-to-end test step.';
 const CMD_MIGRATIONCOMMAND_TIP = 'Shell command Armada runs for a Migration check in the vessel\'s working directory, for example dotnet ef database update. Leave blank if the project has no database migration step.';
@@ -304,7 +304,7 @@ export default function WorkflowProfileDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'workflowProfile', action: () => deleteWorkflowProfile(profile.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
         pushToast('warning', t('Workflow profile "{{name}}" deleted.', { name: profile.name }));
-        navigate('/workflow-profiles');
+        navigate('/configuration?tab=workflow-profiles');
       },
     });
   }
@@ -340,7 +340,7 @@ export default function WorkflowProfileDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Workflow Profiles'), to: '/workflow-profiles' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Workflow Profiles'), to: '/configuration?tab=workflow-profiles' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -350,7 +350,7 @@ export default function WorkflowProfileDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Workflow Profiles'), to: '/workflow-profiles' },
+          { label: t('Workflow Profiles'), to: '/configuration?tab=workflow-profiles' },
           { label: createMode ? t('New Workflow Profile') : name },
         ]}
         title={createMode ? t('Create Workflow Profile') : name}
@@ -730,7 +730,7 @@ export default function WorkflowProfileDetail() {
           <button className="btn btn-primary" disabled={!canManage || saving} onClick={handleSave} title={createMode ? t('Create this workflow profile.') : t('Save changes. Check runs started after saving use the new commands.')}>
             {saving ? t('Saving...') : createMode ? t('Create Workflow Profile') : t('Save Changes')}
           </button>
-          <button className="btn" onClick={() => navigate('/workflow-profiles')} title={t('Return to the workflow profile list. Unsaved changes are discarded.')}>
+          <button className="btn" onClick={() => navigate('/configuration?tab=workflow-profiles')} title={t('Return to the workflow profile list. Unsaved changes are discarded.')}>
             {t('Back')}
           </button>
         </div>

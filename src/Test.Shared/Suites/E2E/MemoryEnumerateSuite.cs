@@ -46,22 +46,21 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
                 List<Memory> seeded = await SeedSequenceAsync(a, 7, "page").ConfigureAwait(false);
 
-                EnumerationResult<Memory> first = await EnumerateAsync(a, new { PageNumber = 1, PageSize = 3, Order = "CreatedAscending" }).ConfigureAwait(false);
+                EnumerationResult<Memory> first = await EnumerateAsync(a, new { MaxResults = 3, Order = "CreatedAscending" }).ConfigureAwait(false);
                 AssertEqual(7L, first.TotalRecords, "total records");
-                AssertEqual(3, first.TotalPages, "total pages");
-                AssertEqual(1, first.PageNumber, "page number");
-                AssertEqual(3, first.PageSize, "page size");
+                AssertEqual(0, first.Skip, "page number");
+                AssertEqual(3, first.MaxResults, "page size");
                 AssertEqual(String.Join(",", seeded.Take(3).Select(m => m.Id)), Ids(first), "first page");
 
-                EnumerationResult<Memory> last = await EnumerateAsync(a, new { PageNumber = 3, PageSize = 3, Order = "CreatedAscending" }).ConfigureAwait(false);
+                EnumerationResult<Memory> last = await EnumerateAsync(a, new { Skip = 6, MaxResults = 3, Order = "CreatedAscending" }).ConfigureAwait(false);
                 AssertEqual(seeded[6].Id, Ids(last), "last page holds the remainder");
 
-                EnumerationResult<Memory> past = await EnumerateAsync(a, new { PageNumber = 4, PageSize = 3 }).ConfigureAwait(false);
+                EnumerationResult<Memory> past = await EnumerateAsync(a, new { Skip = 9, MaxResults = 3 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "page past the end");
                 AssertEqual(7L, past.TotalRecords, "total past the end");
 
-                EnumerationResult<Memory> exact = await EnumerateAsync(a, new { PageNumber = 1, PageSize = 7 }).ConfigureAwait(false);
-                AssertEqual(1, exact.TotalPages, "exact fit is one page");
+                EnumerationResult<Memory> exact = await EnumerateAsync(a, new { MaxResults = 7 }).ConfigureAwait(false);
+                AssertEqual(1, PageCount.Of(exact), "exact fit is one page");
                 AssertEqual(7, exact.Objects.Count, "exact fit rows");
 
                 EnumerationResult<Memory> empty = await EnumerateAsync(a, new { VesselId = "vsl_none_" + Guid.NewGuid().ToString("N") }).ConfigureAwait(false);
@@ -99,7 +98,7 @@ namespace Test.Shared.Suites.E2E
                 string expected = String.Join(",", new[] { highNew.Id, highOld.Id, lowNew.Id, lowOld.Id });
 
                 AssertEqual(expected, Ids(await EnumerateAsync(a, new { }).ConfigureAwait(false)), "POST default");
-                AssertEqual(expected, Ids(await EnumerateAsync(a, new { PageSize = 25 }).ConfigureAwait(false)), "POST default with paging only");
+                AssertEqual(expected, Ids(await EnumerateAsync(a, new { MaxResults = 25 }).ConfigureAwait(false)), "POST default with paging only");
                 AssertEqual(expected, Ids(await ListAsync(a, "").ConfigureAwait(false)), "GET default");
                 AssertEqual(expected, Ids(await EnumerateAsync(a, new { SortBy = "Salience" }).ConfigureAwait(false)), "explicit salience sort defaults to descending");
                 AssertEqual(String.Join(",", new[] { lowOld.Id, lowNew.Id, highOld.Id, highNew.Id }),
@@ -278,7 +277,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(missions.StatusCode, memories.StatusCode, "unauthenticated status matches missions");
                 }
 
-                string[] badBodies = new[] { "{not json", "{\"pageSize\":\"many\"}", "{\"order\":\"Sideways\"}", "[]" };
+                string[] badBodies = new[] { "{not json", "{\"maxResults\":\"many\"}", "{\"order\":\"Sideways\"}", "[]" };
                 foreach (string body in badBodies)
                 {
                     HttpResponseMessage memories = await a.PostAsync(EnumeratePath, new StringContent(body, System.Text.Encoding.UTF8, "application/json")).ConfigureAwait(false);
@@ -290,14 +289,14 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage badSort = await a.PostAsync(EnumeratePath, JsonHelper.ToJsonContent(new { SortBy = "Sideways" })).ConfigureAwait(false);
                 AssertFalse(badSort.IsSuccessStatusCode, "an unknown sortBy in the body is rejected like an unknown order");
 
-                EnumerationResult<Memory> small = await EnumerateAsync(a, new { PageSize = 0, PageNumber = 0 }).ConfigureAwait(false);
-                EnumerationResult<Mission> smallMissions = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(await a.PostAsync("/api/v1/missions/enumerate", JsonHelper.ToJsonContent(new { PageSize = 0, PageNumber = 0 })).ConfigureAwait(false)).ConfigureAwait(false);
-                AssertEqual(smallMissions.PageSize, small.PageSize, "page size below range is clamped like missions");
-                AssertEqual(1, small.PageSize, "page size clamps to 1");
-                AssertEqual(1, small.PageNumber, "page number clamps to 1");
+                EnumerationResult<Memory> small = await EnumerateAsync(a, new { MaxResults = 0, Skip = 0 }).ConfigureAwait(false);
+                EnumerationResult<Mission> smallMissions = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(await a.PostAsync("/api/v1/missions/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 0, Skip = 0 })).ConfigureAwait(false)).ConfigureAwait(false);
+                AssertEqual(smallMissions.MaxResults, small.MaxResults, "page size below range is clamped like missions");
+                AssertEqual(1, small.MaxResults, "page size clamps to 1");
+                AssertEqual(0, small.Skip, "page number clamps to 1");
 
-                EnumerationResult<Memory> large = await EnumerateAsync(a, new { PageSize = 5000 }).ConfigureAwait(false);
-                AssertEqual(1000, large.PageSize, "page size clamps to 1000");
+                EnumerationResult<Memory> large = await EnumerateAsync(a, new { MaxResults = 5000 }).ConfigureAwait(false);
+                AssertEqual(1000, large.MaxResults, "page size clamps to 1000");
                 AssertEqual(2, large.Objects.Count, "clamped page returns every row");
             }));
 

@@ -347,19 +347,13 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(planningSessionId)) throw new ArgumentNullException(nameof(planningSessionId));
 
             List<Objective> all = new List<Objective>();
-            int pageNumber = 1;
+            ObjectiveQuery query = new ObjectiveQuery { MaxResults = CollectionLimits.MaxPageSize, PlanningSessionId = planningSessionId };
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<Objective> page = await EnumerateAsync(auth, new ObjectiveQuery
-                {
-                    PageNumber = pageNumber,
-                    PageSize = CollectionLimits.MaxPageSize,
-                    PlanningSessionId = planningSessionId
-                }, token).ConfigureAwait(false);
+                EnumerationResult<Objective> page = await EnumerateAsync(auth, query, token).ConfigureAwait(false);
                 all.AddRange(page.Objects);
-                if (page.Objects.Count == 0 || pageNumber >= page.TotalPages) break;
-                pageNumber++;
+                if (!query.MoveNext(page)) break;
             }
 
             return all;
@@ -379,8 +373,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(planningSessionId)) throw new ArgumentNullException(nameof(planningSessionId));
             EnumerationResult<Objective> page = await EnumerateAsync(auth, new ObjectiveQuery
             {
-                PageNumber = 1,
-                PageSize = 1,
+                MaxResults = 1,
                 PlanningSessionId = planningSessionId
             }, token).ConfigureAwait(false);
             return page.TotalRecords;
@@ -614,18 +607,14 @@ namespace Armada.Core.Services
             await EnsureBackfilledAsync(token).ConfigureAwait(false);
             // Read every page before any write. A write changes update time, and the page order is by update time.
             List<Objective> matches = new List<Objective>();
-            int pageNumber = 1;
+            ObjectiveQuery query = new ObjectiveQuery { MaxResults = CollectionLimits.MaxPageSize };
             while (true)
             {
                 token.ThrowIfCancellationRequested();
                 EnumerationResult<Objective> page = await _Database.Objectives.EnumeratePageAsync(
                     null,
                     null,
-                    new ObjectiveQuery
-                    {
-                        PageNumber = pageNumber,
-                        PageSize = CollectionLimits.MaxPageSize
-                    },
+                    query,
                     token).ConfigureAwait(false);
 
                 foreach (Objective objective in page.Objects)
@@ -634,10 +623,7 @@ namespace Armada.Core.Services
                         matches.Add(objective);
                 }
 
-                if (page.Objects.Count == 0 || pageNumber >= page.TotalPages)
-                    break;
-
-                pageNumber++;
+                if (!query.MoveNext(page)) break;
             }
 
             foreach (Objective objective in matches)
@@ -695,16 +681,11 @@ namespace Armada.Core.Services
         private async Task BackfillFromSnapshotsAsync(CancellationToken token)
         {
             Dictionary<string, ArmadaEvent> latestByObjectiveId = new Dictionary<string, ArmadaEvent>(StringComparer.OrdinalIgnoreCase);
-            int pageNumber = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 1000, EventType = "objective.snapshot" };
 
             while (true)
             {
-                EnumerationResult<ArmadaEvent> page = await _Database.Events.EnumerateAsync(new EnumerationQuery
-                {
-                    PageNumber = pageNumber,
-                    PageSize = 1000,
-                    EventType = "objective.snapshot"
-                }, token).ConfigureAwait(false);
+                EnumerationResult<ArmadaEvent> page = await _Database.Events.EnumerateAsync(query, token).ConfigureAwait(false);
 
                 foreach (ArmadaEvent snapshot in page.Objects.Where(evt =>
                     String.Equals(evt.EntityType, "objective", StringComparison.OrdinalIgnoreCase)
@@ -720,10 +701,7 @@ namespace Armada.Core.Services
                     }
                 }
 
-                if (page.PageNumber >= page.TotalPages || page.Objects.Count == 0)
-                    break;
-
-                pageNumber++;
+                if (!query.MoveNext(page)) break;
             }
 
             foreach (ArmadaEvent snapshot in latestByObjectiveId.Values)

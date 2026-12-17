@@ -76,13 +76,13 @@ namespace Test.Shared.Suites.E2E
                 Objective loaded = await JsonHelper.DeserializeAsync<Objective>(getResponse).ConfigureAwait(false);
                 AssertEqual(_ObjectiveId, loaded.Id);
 
-                HttpResponseMessage listResponse = await authClient.GetAsync("/api/v1/objectives?pageSize=100").ConfigureAwait(false);
+                HttpResponseMessage listResponse = await authClient.GetAsync("/api/v1/objectives?maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
                 EnumerationResult<Objective> objectives = await JsonHelper.DeserializeAsync<EnumerationResult<Objective>>(listResponse).ConfigureAwait(false);
                 AssertTrue(objectives.Objects.Exists(current => current.Id == _ObjectiveId), "Expected objective in list.");
 
                 HttpResponseMessage historyResponse = await authClient.GetAsync(
-                    "/api/v1/history?objectiveId=" + Uri.EscapeDataString(_ObjectiveId) + "&pageSize=100").ConfigureAwait(false);
+                    "/api/v1/history?objectiveId=" + Uri.EscapeDataString(_ObjectiveId) + "&maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, historyResponse.StatusCode);
                 EnumerationResult<HistoricalTimelineEntry> history = await JsonHelper.DeserializeAsync<EnumerationResult<HistoricalTimelineEntry>>(historyResponse).ConfigureAwait(false);
                 AssertTrue(history.Objects.Exists(entry => entry.SourceType == "Objective" && entry.SourceId == _ObjectiveId), "Expected objective timeline entry.");
@@ -158,7 +158,7 @@ namespace Test.Shared.Suites.E2E
                 Objective compatibilityLoad = await JsonHelper.DeserializeAsync<Objective>(objectiveCompatibilityResponse).ConfigureAwait(false);
                 AssertEqual(_ObjectiveId, compatibilityLoad.Id);
 
-                HttpResponseMessage listResponse = await authClient.GetAsync("/api/v1/backlog?pageSize=100").ConfigureAwait(false);
+                HttpResponseMessage listResponse = await authClient.GetAsync("/api/v1/backlog?maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
                 EnumerationResult<Objective> listed = await JsonHelper.DeserializeAsync<EnumerationResult<Objective>>(listResponse).ConfigureAwait(false);
                 AssertTrue(listed.Objects.Exists(current => current.Id == _ObjectiveId), "Expected backlog item in backlog list.");
@@ -462,7 +462,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.OK, response.StatusCode, "poll refinement session " + sessionId);
                 ObjectiveRefinementSessionDetail detail = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(response).ConfigureAwait(false);
                 HttpResponseMessage pageResponse = await authClient.PostAsync("/api/v1/objective-refinement-sessions/" + sessionId + "/messages/enumerate",
-                    JsonHelper.ToJsonContent(new { PageSize = 1000, Order = "CreatedAscending" })).ConfigureAwait(false);
+                    JsonHelper.ToJsonContent(new { MaxResults = 1000, Order = "CreatedAscending" })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, pageResponse.StatusCode, "page refinement transcript " + sessionId);
                 EnumerationResult<ObjectiveRefinementMessage> page = await JsonHelper.DeserializeAsync<EnumerationResult<ObjectiveRefinementMessage>>(pageResponse).ConfigureAwait(false);
                 if (predicate(detail, page.Objects))

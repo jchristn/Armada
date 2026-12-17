@@ -145,7 +145,7 @@ Identity section of a black box record: the failed mission or voyage and everyth
 | `captainRuntime` | string | yes | no | at most 2000 chars | Captain runtime (AgentRuntimeEnum name), or null. |
 | `captainModel` | string | yes | no | at most 2000 chars | Model the captain ran, or null. |
 | `modelEndpointId` | string | yes | no | at most 2000 chars | Model endpoint, or null. |
-| `persona` | string | yes | no | at most 2000 chars | Persona the mission routed as, or null. |
+| `employee` | string | yes | no | at most 2000 chars | Employee the mission routed as, or null. |
 | `pipelineStage` | string | yes | no | at most 2000 chars | Pipeline stage name, or null. |
 | `harborId` | string | yes | no | at most 2000 chars | Harbor the dock ran on, or null for the Admiral host. |
 | `harborName` | string | yes | no | at most 2000 chars | Harbor name, or null. |
@@ -346,7 +346,7 @@ One effective configuration value and where it came from.
 |---|---|---|---|---|---|
 | `setting` | string | no | yes | at most 2000 chars | Setting name (for example LandingMode). |
 | `value` | string | yes | no | at most 2000 chars | Value as text (redacted when secret), or null when unset. |
-| `source` | enum: `Mission`, `Voyage`, `Vessel`, `WorkflowProfile`, `Captain`, `Persona`, `Global`, `Default`, `Unknown` | no | yes |  | Where the value came from. |
+| `source` | enum: `Mission`, `Voyage`, `Vessel`, `WorkflowProfile`, `Captain`, `Employee`, `Global`, `Default`, `Unknown` | no | yes |  | Where the value came from. |
 
 ### BlackBoxAttempt
 
@@ -400,7 +400,7 @@ The result of a stage check: whether the stage's work was verified, and when it 
 | Field | Type | Null | Required | Bounds | Description |
 |---|---|---|---|---|---|
 | `status` | enum: `Passed`, `Failed`, `Skipped`, `CouldNotRun` | no | yes |  | What the check established. |
-| `reason` | enum: `None`, `RuntimeNotChecked`, `ReviewPersona`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error` | no | yes |  | Why the check ended with this status. |
+| `reason` | enum: `None`, `RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error` | no | yes |  | Why the check ended with this status. |
 | `commands` | array of string | no | yes | at most 2 items; each at most 1024 chars | The commands the check ran or would have run, in order. |
 | `unitTestScope` | enum: `Full`, `Abbreviated` | yes | no |  | Which unit-test command the check chose (full or abbreviated), or null when the profile had no unit-test command. |
 | `failedCommand` | string | yes | no | at most 2000 chars | The command that failed or timed out, or null. |
@@ -471,7 +471,7 @@ A configuration change that could have prevented the failure.
 |---|---|---|---|---|---|
 | `id` | string | no | yes | at most 2000 chars | Stable recommendation id: the rule id in lower case, a dot and a key (for example bbx-land-001.landing-mode). |
 | `setting` | string | no | yes | at most 2000 chars | Setting. |
-| `scope` | enum: `Mission`, `Voyage`, `Vessel`, `WorkflowProfile`, `Captain`, `Persona`, `Global`, `Default`, `Unknown` | no | yes |  | Where to change it. |
+| `scope` | enum: `Mission`, `Voyage`, `Vessel`, `WorkflowProfile`, `Captain`, `Employee`, `Global`, `Default`, `Unknown` | no | yes |  | Where to change it. |
 | `currentValue` | string | yes | no | at most 2000 chars | Current value, or null. |
 | `suggestedValue` | string | yes | no | at most 2000 chars | Suggested value, or null. |
 | `rationale` | string | yes | no | at most 2000 chars | Why. |
@@ -774,7 +774,7 @@ A field that was cut.
 ## 5. REST and MCP shapes
 
 `BlackBoxEntry` is the index row; reads that ask for it populate `record`. Lists return `EnumerationResult` pages
-(`pageNumber`, `pageSize`, `totalPages`, `totalRecords`, `objects`; page size 1 to 1000, default 10) of
+(`maxResults`, `skip`, `continuationToken`, `totalRecords`, `objects`; page size 1 to 1000, default 10) of
 `BlackBoxEntrySummary`, `BlackBoxObjectSummary` or `BlackBoxNote`. Object reads return bytes over REST (at most 1 MB
 per read, `offset` and `length`) and `BlackBoxObjectChunk` over MCP (at most 64 KB, `nextOffset` until null). Section
 reads return `BlackBoxSectionResult` with only the requested section populated. `BlackBoxDigest` is the compact MCP

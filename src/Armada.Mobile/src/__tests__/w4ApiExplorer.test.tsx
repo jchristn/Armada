@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import { buildExplorerOperations, type OpenApiSpec } from '@dashboard/lib/apiExplorer';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ExplorerIndex from '../app/(app)/(more)/api-explorer/index';
@@ -7,7 +7,7 @@ import ExplorerOperation from '../app/(app)/(more)/api-explorer/[operationId]';
 import { buildExplorerRequest, explorerAuthHeaders } from '../screens/system/ApiExplorerLogic';
 import { renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const SPEC: OpenApiSpec = {
   paths: {
@@ -45,42 +45,42 @@ beforeEach(async () => {
 describe('API explorer logic', () => {
   it('builds requests without URL.searchParams: path values, non-empty query, token, content type', () => {
     const ops = buildExplorerOperations(SPEC);
-    const get = ops.find((o) => o.id === 'GetFleet')!;
+    const get = ops.find((o) => o.id === 'get:/api/v1/fleets/{id}')!;
     expect(get.parameters.map((p) => p.name)).toEqual(['id', 'verbose']);
     const preview = buildExplorerRequest(get, { path: { id: 'flt 1' }, query: { verbose: 'true', empty: '' }, header: { 'X-Token': 'x', 'X-Other': 'y' }, body: '' }, 'http://h:1', 'tok');
     expect(preview.url).toBe('http://h:1/api/v1/fleets/flt%201?verbose=true');
-    expect(preview.headers).toEqual({ 'X-Token': 'tok', 'X-Other': 'y' });
-    const post = ops.find((o) => o.id === 'CreateFleet')!;
-    expect(buildExplorerRequest(post, { path: {}, query: {}, header: {}, body: '{"name":"A"}' }, '', null).headers).toEqual({ 'Content-Type': 'application/json' });
-    expect(explorerAuthHeaders('tok', { 'X-Armada-Proxy-Session': 'p' })).toEqual({ 'X-Armada-Proxy-Session': 'p', 'X-Token': 'tok' });
+    expect(preview.headers).toEqual({ 'X-Armada-Contract': '2.0', 'X-Token': 'tok', 'X-Other': 'y' });
+    const post = ops.find((o) => o.id === 'post:/api/v1/fleets')!;
+    expect(buildExplorerRequest(post, { path: {}, query: {}, header: {}, body: '{"name":"A"}' }, '', null).headers).toEqual({ 'X-Armada-Contract': '2.0', 'Content-Type': 'application/json' });
+    expect(explorerAuthHeaders('tok', { 'X-Armada-Proxy-Session': 'p' })).toEqual({ 'X-Armada-Contract': '2.0', 'X-Armada-Proxy-Session': 'p', 'X-Token': 'tok' });
   });
 });
 
 describe('API Explorer screens', () => {
   it('lists operations from the live OpenAPI document, filters them, and opens one', async () => {
     const h = await renderW4Routes(ROUTES, '/api-explorer');
-    await waitFor(() => expect(screen.getByTestId('api-operation-GetFleet')).toBeTruthy());
-    expect(fetchMock).toHaveBeenCalledWith('/openapi.json', { headers: { 'X-Token': 'tok' } });
+    await waitFor(() => expect(screen.getByTestId('api-operation-get:/api/v1/fleets/{id}')).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledWith('/openapi.json', { headers: { 'X-Armada-Contract': '2.0', 'X-Token': 'tok' } });
     await fireEvent.changeText(screen.getByTestId('api-explorer-search'), 'status');
-    await waitFor(() => expect(screen.queryByTestId('api-operation-GetFleet')).toBeNull());
-    await fireEvent.press(screen.getByTestId('api-operation-GetStatus'));
-    await waitFor(() => expect(h.getPathname()).toBe('/api-explorer/GetStatus'));
+    await waitFor(() => expect(screen.queryByTestId('api-operation-get:/api/v1/fleets/{id}')).toBeNull());
+    await fireEvent.press(screen.getByTestId('api-operation-get:/api/v1/status'));
+    await waitFor(() => expect(h.getPathname()).toBe('/api-explorer/get:/api/v1/status'));
   });
 
   it('builds and sends a request and shows the response', async () => {
-    await renderW4Routes(ROUTES, '/api-explorer/GetFleet');
+    await renderW4Routes(ROUTES, `/api-explorer/${encodeURIComponent('get:/api/v1/fleets/{id}')}`);
     await waitFor(() => expect(screen.getByTestId('api-path-id')).toBeTruthy());
     expect(screen.getByTestId('api-request-url')).toHaveTextContent('/api/v1/fleets/%7Bid%7D?verbose=false');
     await fireEvent.changeText(screen.getByTestId('api-path-id'), 'flt_1');
     await act(async () => { await fireEvent.press(screen.getByTestId('api-send')); });
     await waitFor(() => expect(screen.getByTestId('api-response-text')).toHaveTextContent(/"name": "Main"/));
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/fleets/flt_1?verbose=false', expect.objectContaining({ method: 'GET', headers: { 'X-Token': 'tok' } }));
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/fleets/flt_1?verbose=false', expect.objectContaining({ method: 'GET', headers: { 'X-Armada-Contract': '2.0', 'X-Token': 'tok' } }));
     await fireEvent.press(screen.getByTestId('api-response-tab-code'));
     await waitFor(() => expect(screen.getByTestId('api-response-text')).toHaveTextContent(/curl -X GET/));
   });
 
   it('prefills the request body from the schema example', async () => {
-    await renderW4Routes(ROUTES, '/api-explorer/CreateFleet');
+    await renderW4Routes(ROUTES, `/api-explorer/${encodeURIComponent('post:/api/v1/fleets')}`);
     await waitFor(() => expect(screen.getByTestId('api-body')).toBeTruthy());
     expect(screen.getByTestId('api-body').props.value).toContain('"name": "Main"');
   });
@@ -91,7 +91,7 @@ describe('API Explorer screens', () => {
       detail: { queryParamsJson: '{"verbose":"true"}', requestHeadersJson: '{"X-Token":"old","X-Trace":"t1"}', pathParamsJson: '{}', requestBodyText: '' },
     } as never);
     const h = await renderW4Routes(ROUTES, '/api-explorer?replay=req_1');
-    await waitFor(() => expect(h.getPathname()).toBe('/api-explorer/GetFleet'));
+    await waitFor(() => expect(h.getPathname()).toBe('/api-explorer/get:/api/v1/fleets/{id}'));
     expect(api.getRequestHistoryEntry).toHaveBeenCalledWith('req_1');
     await waitFor(() => expect(screen.getByTestId('api-request-url')).toHaveTextContent('/api/v1/fleets/flt_7?verbose=true'));
     expect(screen.getByTestId('api-path-id').props.value).toBe('flt_7');

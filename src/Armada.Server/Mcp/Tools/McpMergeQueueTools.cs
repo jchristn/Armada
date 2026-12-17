@@ -94,7 +94,7 @@ namespace Armada.Server.Mcp.Tools
                         entry.TestCommand = request.TestCommand;
                     if (mergeQueue is MergeQueueService queueImpl)
                     {
-                        // A hosted Admiral (1.8.0) ignores a test command sent by anyone but a global admin.
+                        // A hosted Admiral (2.0.0) ignores a test command sent by anyone but a global admin.
                         queueImpl.Policy.ScrubMergeEntry(entry, caller);
                         string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false);
                         if (landed != null) return (object)McpToolError.Conflict("Not enqueued: " + landed);

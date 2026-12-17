@@ -35,7 +35,7 @@ namespace Armada.Core.Models
         public List<ArchitectPlanMission> Missions { get; set; } = new List<ArchitectPlanMission>();
 
         /// <summary>
-        /// Non-fatal findings from parsing, such as a <c>dependsOn</c> read as a parent or a v3 ownership overlap.
+        /// Non-fatal findings from parsing, such as a v3 ownership overlap.
         /// Set by the parser; never read from the plan.
         /// </summary>
         [JsonIgnore]

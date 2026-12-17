@@ -23,13 +23,14 @@ import {
   stopAllCaptains,
   stopCaptain,
   transitionMission,
-} from '@dashboard/api/client';
-import type { InboxItem, Vessel } from '@dashboard/types/models';
+} from '@armada/client';
+import type { InboxItem, Vessel } from '@armada/client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { CaptainTargetBody, dashboardPageUrl, listAllRuntimeLogins, previewCaptainTarget, RuntimeLogin } from '../../transport/hostClient';
 import { captainTargetFields, describePreview, targetFromForm } from './captainTargets';
+import { ALERT_ACTIONS } from '../organization/organizationText';
 import { readGitRemoteUrls, sameRepository } from '../../util/repoUrl';
 import { openAsPage } from '../dashboard/pageRouting';
 import { DetailKind, DetailPanelManager } from './detailPanels';
@@ -221,8 +222,8 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     if (item.kind === 'model_alert' && item.modelAlert) {
       const alert = item.modelAlert;
       const action = await vscode.window.showQuickPick([
-        { label: '$(arrow-down) Move the model down the persona\'s priorities', value: 'MoveDown' as const },
-        { label: '$(remove) Remove the model from the persona', value: 'RemoveFromPersona' as const },
+        { label: `$(arrow-down) ${t(ALERT_ACTIONS.moveDown)}`, value: 'MoveDown' as const },
+        { label: `$(remove) ${t(ALERT_ACTIONS.remove)}`, value: 'RemoveFromEmployee' as const },
         { label: '$(fold) Use the compact prompt template', value: 'CompactTemplate' as const },
         { label: '$(beaker) Evaluate the model again', value: 'Reevaluate' as const },
         { label: '$(eye-closed) Ignore for 7 days', value: 'Ignore' as const },
@@ -399,7 +400,7 @@ async function livePreview(store: OpsStore, logins: RuntimeLogin[], values: Reco
 async function previewSentence(store: OpsStore, logins: RuntimeLogin[], target: CaptainTargetBody | undefined, vesselId: string): Promise<string | undefined> {
   if (!target) return undefined;
   try {
-    const preview = await previewCaptainTarget({ target, vesselId, pageSize: 1 });
+    const preview = await previewCaptainTarget({ target, vesselId, maxResults: 1 });
     return describePreview(preview, (id) => store.captainName(id) || undefined, (id) => {
       const login = logins.find((l) => l.id === id);
       return login ? login.accountEmail || login.name : undefined;

@@ -268,7 +268,7 @@ expected, not a failure. Pi signs in with `/login` inside `pi`.
 
 **Mux** already had a per-captain `ConfigDirectory` option before 1.6.0. Migration 145 turned each distinct Mux
 directory into a login (named "Mux" plus the end of the directory and a short suffix, which you can rename) and bound
-its captains. The old option is still read for one release and is deprecated. Mux has no sign-in command; its
+its captains. The old option was removed in 2.0.0. Mux has no sign-in command; its
 endpoints live in `endpoints.json`, and Mux captains may not pass `--config-dir`.
 
 ## API-key logins

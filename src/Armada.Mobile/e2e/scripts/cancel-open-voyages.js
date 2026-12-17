@@ -9,7 +9,7 @@ var auth = http.post(base + '/api/v1/authenticate', {
 if (!auth.ok) throw new Error('authenticate failed: ' + auth.status);
 var token = json(auth.body).Token;
 var headers = { 'X-Token': token };
-var list = http.get(base + '/api/v1/voyages?pageSize=1000', { headers: headers });
+var list = http.get(base + '/api/v1/voyages?maxResults=1000', { headers: headers });
 if (!list.ok) throw new Error('list voyages failed: ' + list.status);
 var voyages = json(list.body).Objects || [];
 var cancelled = 0;

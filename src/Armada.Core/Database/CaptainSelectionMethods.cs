@@ -263,15 +263,11 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public Task<EnumerationResult<CaptainSelectionDecision>> EnumerateByMissionAsync(string tenantId, string missionId, string? ownerUserId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
-            => EnumerateHistoryAsync(tenantId, missionId, ownerUserId, new CaptainSelectionHistoryQuery { PageNumber = pageNumber, PageSize = pageSize }, token);
-
-        /// <inheritdoc />
         public Task<EnumerationResult<CaptainSelectionDecision>> EnumerateHistoryAsync(string tenantId, string missionId, string? ownerUserId, CaptainSelectionHistoryQuery query, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(query);
-            int pageNumber = query.PageNumber; int pageSize = query.PageSize;
-            Required(tenantId, nameof(tenantId)); Required(missionId, nameof(missionId)); Paging(pageNumber, pageSize);
+            Required(tenantId, nameof(tenantId)); Required(missionId, nameof(missionId));
+            KeysetPage page = new KeysetPage("captain_selection_decisions", query, QueryBinding.Of(query, new string?[] { tenantId, missionId, ownerUserId }), "evaluated_utc", false);
             if (query.FromUtc >= query.ToUtc) throw new ArgumentException("History start must precede its end.", nameof(query));
             return _Connector.RunAsync(async connection =>
             {
@@ -285,12 +281,12 @@ namespace Armada.Core.Database
                 if (query.FromUtc.HasValue) Add(command, "@from", Utc(query.FromUtc.Value));
                 if (query.ToUtc.HasValue) Add(command, "@to", Utc(query.ToUtc.Value));
                 long count = Convert.ToInt64(await command.ExecuteScalarAsync(token).ConfigureAwait(false), CultureInfo.InvariantCulture);
-                command.CommandText = "SELECT *" + where + " ORDER BY evaluated_utc DESC,id DESC" + PageSql(connection);
-                Add(command, "@skip", (pageNumber - 1) * pageSize); Add(command, "@take", pageSize);
+                command.CommandText = "SELECT *" + page.Where(where) + page.Tail;
+                foreach (QueryParameter parameter in page.Parameters) Add(command, parameter.Name, parameter.Value is DateTime time ? Utc(time) : parameter.Value);
                 List<CaptainSelectionDecision> rows = new List<CaptainSelectionDecision>();
                 using DbDataReader reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await reader.ReadAsync(token).ConfigureAwait(false)) rows.Add(MapCaptainSelectionDecision(reader));
-                return EnumerationResult<CaptainSelectionDecision>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, rows, count);
+                return page.Result(rows, count, row => row.EvaluatedUtc, row => row.Id);
             }, token);
         }
 
@@ -304,9 +300,10 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public Task<EnumerationResult<CaptainSelectionCandidateRecord>> EnumerateCandidatesAsync(string tenantId, string decisionId, string? ownerUserId = null, string? candidateOwnerUserId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        public Task<EnumerationResult<CaptainSelectionCandidateRecord>> EnumerateCandidatesAsync(string tenantId, string decisionId, string? ownerUserId = null, string? candidateOwnerUserId = null, PagedQuery? page = null, CancellationToken token = default)
         {
-            Required(tenantId, nameof(tenantId)); Required(decisionId, nameof(decisionId)); Paging(pageNumber, pageSize);
+            Required(tenantId, nameof(tenantId)); Required(decisionId, nameof(decisionId)); page ??= new PagedQuery(25);
+            page.BindTo(tenantId, decisionId, ownerUserId, candidateOwnerUserId);
             return _Connector.RunAsync(async connection =>
             {
                 string where = " FROM captain_selection_candidates c JOIN captain_selection_decisions d ON d.id=c.decision_id WHERE " + CandidateScope(ownerUserId, candidateOwnerUserId);
@@ -314,7 +311,7 @@ namespace Armada.Core.Database
                 CandidateParameters(command, tenantId, decisionId, ownerUserId, candidateOwnerUserId);
                 long count = Convert.ToInt64(await command.ExecuteScalarAsync(token).ConfigureAwait(false), CultureInfo.InvariantCulture);
                 command.CommandText = "SELECT c.*," + CurrentCaptainExistsSql(candidateOwnerUserId) + " AS captain_available" + where + " ORDER BY c.rank_number,c.id" + PageSql(connection);
-                Add(command, "@skip", (pageNumber - 1) * pageSize); Add(command, "@take", pageSize);
+                Add(command, "@skip", page.Offset); Add(command, "@take", page.Limit);
                 List<CaptainSelectionCandidateRecord> rows = new List<CaptainSelectionCandidateRecord>();
                 using DbDataReader reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -323,7 +320,7 @@ namespace Armada.Core.Database
                     row.CurrentCaptainExists = Convert.ToInt32(reader["captain_available"], CultureInfo.InvariantCulture) != 0;
                     rows.Add(row);
                 }
-                return EnumerationResult<CaptainSelectionCandidateRecord>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, rows, count);
+                return EnumerationResult<CaptainSelectionCandidateRecord>.Create(page, rows, count);
             }, token);
         }
 
@@ -371,8 +368,8 @@ namespace Armada.Core.Database
             => _AccountEvidence.ReadMembershipEvidenceAsync(tenantId, membershipId, token);
 
         /// <inheritdoc />
-        public Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes, DateTime waitingSinceBeforeUtc, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
-            => _Waits.EnumerateActionableWaitsAsync(tenantId, userId, reasonCodes, waitingSinceBeforeUtc, pageNumber, pageSize, token);
+        public Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes, DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default)
+            => _Waits.EnumerateActionableWaitsAsync(tenantId, userId, reasonCodes, waitingSinceBeforeUtc, page, token);
 
         /// <inheritdoc />
         public Task<CaptainSelectionCandidateRecord?> ReadCandidateByCaptainAsync(string tenantId, string decisionId, string captainId, string? ownerUserId = null, string? candidateOwnerUserId = null, CancellationToken token = default)
@@ -387,8 +384,8 @@ namespace Armada.Core.Database
             => _Evidence.ReadReasonsAsync(tenantId, decisionId, candidateId, ownerUserId, candidateOwnerUserId, token);
 
         /// <inheritdoc />
-        public Task<EnumerationResult<CaptainSelectionExecutionEvent>> EnumerateExecutionEventsAsync(string tenantId, string decisionId, string? ownerUserId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
-            => _Evidence.EnumerateExecutionEventsAsync(tenantId, decisionId, ownerUserId, pageNumber, pageSize, token);
+        public Task<EnumerationResult<CaptainSelectionExecutionEvent>> EnumerateExecutionEventsAsync(string tenantId, string decisionId, string? ownerUserId = null, PagedQuery? page = null, CancellationToken token = default)
+            => _Evidence.EnumerateExecutionEventsAsync(tenantId, decisionId, ownerUserId, page, token);
 
         /// <inheritdoc />
         public Task<List<UsageBudgetReservation>> ReadReconciliationBatchAsync(int batchSize = 100, CancellationToken token = default)

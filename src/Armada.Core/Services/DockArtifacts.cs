@@ -28,7 +28,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Worktree-relative path of a stage's diff file, beside its handoff file
-        /// (.armada/handoff/&lt;persona&gt;-&lt;mission&gt;.diff).
+        /// (.armada/handoff/&lt;employee&gt;-&lt;mission&gt;.diff).
         /// </summary>
         /// <param name="artifact">Artifact.</param>
         /// <returns>Relative path with forward slashes.</returns>

@@ -12,8 +12,8 @@ import {
   listFleets,
   listVessels,
   listWorkflowProfiles,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import MuxRuntimeFields from './captains/MuxRuntimeFields';
 import CaptainLoginField from './logins/CaptainLoginField';
 import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
@@ -21,7 +21,7 @@ import { captainModelPlaceholder, captainModelTooltip } from '../lib/captainForm
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '../lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '../lib/setupLanding';
 import { idShort, isMultiSlotRuntime, MAX_SETUP_PARALLELISM, planSetupCaptains, normalizeMissionResponse, relevantWorkflowProfiles, SETTLED_MISSION_STATUSES, SETUP_STEPS, SETUP_TOOLTIPS, upsertById } from '../lib/setupWizard';
-import type { Captain, DeploymentEnvironment, Fleet, Mission, Vessel, VesselReadinessResult, WorkflowProfile } from '../types/models';
+import type { Captain, DeploymentEnvironment, Fleet, Mission, Vessel, VesselReadinessResult, WorkflowProfile } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import MissionFailureDetails, { FAILED_MISSION_STATUSES } from './shared/MissionFailureDetails';
 import CopyButton from './shared/CopyButton';
@@ -247,7 +247,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
     if (handoffFleetId) params.set('fleetId', handoffFleetId);
     if (activeVesselId) params.set('vesselId', activeVesselId);
     const search = params.toString();
-    return search ? `/backlog?${search}` : '/backlog';
+    return search ? `/dispatch?tab=backlog&${search}` : '/dispatch?tab=backlog';
   }, [activeVesselId, handoffFleetId]);
   const handoffPlanningState = useMemo(() => {
     if (!activeVesselId) return null;
@@ -1199,7 +1199,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
             className="btn"
             onClick={() => finishAndNavigate(
               workflowProfileCount > 0
-                ? '/workflow-profiles'
+                ? '/configuration?tab=workflow-profiles'
                 : `/workflow-profiles/new?scope=Vessel&vesselId=${encodeURIComponent(activeVessel.id)}`,
             )}
             title={workflowProfileCount > 0 ? t('Close the wizard and open the workflow profiles list.') : t('Close the wizard and create a workflow profile for this vessel: its build, test, deploy and rollback commands.')}
@@ -1213,7 +1213,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
             className="btn"
             onClick={() => finishAndNavigate(
               environmentCount > 0
-                ? '/environments'
+                ? '/delivery?tab=environments'
                 : `/environments/new?vesselId=${encodeURIComponent(activeVessel.id)}&kind=Development`,
             )}
             title={environmentCount > 0 ? t('Close the wizard and open the environments list.') : t('Close the wizard and create a Development environment for this vessel.')}
@@ -1225,7 +1225,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
           <button
             type="button"
             className="btn"
-            onClick={() => finishAndNavigate('/checks', {
+            onClick={() => finishAndNavigate('/delivery?tab=checks', {
               state: {
                 prefill: {
                   vesselId: activeVessel.id,
@@ -1241,7 +1241,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
         <button
           type="button"
           className="btn"
-          onClick={() => finishAndNavigate('/playbooks')}
+          onClick={() => finishAndNavigate('/configuration?tab=playbooks')}
           title={t('Close the wizard and open Playbooks, reusable guidance you can attach to dispatches.')}
         >
           {t('Open Playbooks')}

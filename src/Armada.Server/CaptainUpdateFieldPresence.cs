@@ -40,11 +40,8 @@ namespace Armada.Server
         /// <summary>System instructions (presence only).</summary>
         public string? SystemInstructions { get => null; set => Mark(nameof(SystemInstructions)); }
 
-        /// <summary>Allowed personas (presence only).</summary>
-        public string? AllowedPersonas { get => null; set => Mark(nameof(AllowedPersonas)); }
-
-        /// <summary>Preferred persona (presence only).</summary>
-        public string? PreferredPersona { get => null; set => Mark(nameof(PreferredPersona)); }
+        /// <summary>Allowed duties (presence only).</summary>
+        public List<DutyEnum>? AllowedDuties { get => null; set => Mark(nameof(AllowedDuties)); }
 
         /// <summary>Reasoning effort (presence only).</summary>
         public ReasoningEffortEnum? ReasoningEffort { get => null; set => Mark(nameof(ReasoningEffort)); }
@@ -117,7 +114,7 @@ namespace Armada.Server
         /// <summary>
         /// Whether the body carried the named field.
         /// </summary>
-        /// <param name="field">Captain property name, for example nameof(Captain.AllowedPersonas).</param>
+        /// <param name="field">Captain property name, for example nameof(Captain.AllowedDuties).</param>
         /// <returns>True when present.</returns>
         public bool Has(string field)
         {

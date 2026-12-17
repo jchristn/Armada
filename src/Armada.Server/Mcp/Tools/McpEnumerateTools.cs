@@ -38,19 +38,21 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="blackBox">Optional black box service, for entityType blackbox.</param>
         /// <param name="selections">Shared authorized captain-selection inspection service.</param>
         /// <param name="runtimeLogins">Optional runtime login access, for entityType runtime_logins.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null)
+        /// <param name="employees">Optional employee service, for entityTypes employees and employee_revisions.</param>
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null)
         {
             register(
                 "enumerate",
-                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, employees, employee_revisions, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId and captainId filter), cli_permission_requests (newest first; status, missionId, threadId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter)" },
-                        pageNumber = new { type = "integer", description = "Page number (1-based, default 1)" },
-                        pageSize = new { type = "integer", description = "Results per page (default 10, normalized into 1..1000; a few entity types apply their REST route's lower maximum, and the result's PageSize reports the size used)" },
+                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId and captainId filter), cli_permission_requests (newest first; status, missionId, threadId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter)" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken,
                         order = new { type = "string", description = "Sort order: CreatedAscending, CreatedDescending (default)" },
                         createdAfter = new { type = "string", description = "ISO 8601 timestamp: only return entities created after this time" },
                         createdBefore = new { type = "string", description = "ISO 8601 timestamp: only return entities created before this time" },
@@ -62,6 +64,9 @@ namespace Armada.Server.Mcp.Tools
                         voyageId = new { type = "string", description = "Filter by voyage ID (missions, events)" },
                         missionId = new { type = "string", description = "Filter by mission ID; required for captain_selection_decision" },
                         decisionId = new { type = "string", description = "Required decision ID for captain_selection_candidate" },
+                        employeeId = new { type = "string", description = "Employee whose revisions to list (employee_revisions)" },
+                        parentEmployeeId = new { type = "string", description = "Return only the direct reports of this employee (employees only)" },
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Filter by duty (employees only)" },
                         tenantId = new { type = "string", description = "Optional tenant override for captain_selection_candidate; requires global administrator" },
                         eventType = new { type = "string", description = "Filter by event type string (events only)" },
                         signalType = new { type = "string", description = "Filter by signal type (signals only)" },
@@ -108,15 +113,14 @@ namespace Armada.Server.Mcp.Tools
                             if (String.IsNullOrWhiteSpace(request.MissionId)) throw new ArgumentException("missionId is required.");
                             DateTime? after = SelectionDate(request.CreatedAfter);
                             DateTime? before = SelectionDate(request.CreatedBefore);
-                            return (object)await selections.HistoryAsync(callerCtx, request.MissionId, new CaptainSelectionHistoryQuery
+                            return (object)await selections.HistoryAsync(callerCtx, request.MissionId, request.ApplyTo(new CaptainSelectionHistoryQuery
                             {
-                                PageNumber = request.PageNumber ?? 1, PageSize = request.PageSize ?? 25,
                                 Outcome = request.Status, FromUtc = after, ToUtc = before
-                            }).ConfigureAwait(false);
+                            }, 25)).ConfigureAwait(false);
                         case "captain_selection_candidate":
                             if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
                             if (String.IsNullOrWhiteSpace(request.DecisionId)) throw new ArgumentException("decisionId is required.");
-                            return (object)await selections.CandidatesAsync(callerCtx, request.DecisionId, request.TenantId, request.PageNumber ?? 1, request.PageSize ?? 25).ConfigureAwait(false);
+                            return (object)await selections.CandidatesAsync(callerCtx, request.DecisionId, request.TenantId, request.ApplyTo(new PagedQuery(25))).ConfigureAwait(false);
                         case "objectives":
                         case "objective":
                         case "backlog":
@@ -127,10 +131,8 @@ namespace Armada.Server.Mcp.Tools
                             ObjectiveService objectives = new ObjectiveService(database);
                             EnumerationResult<Objective> objectiveResult = await objectives.EnumerateAsync(
                                 McpToolHelpers.ResolveCallerContext(),
-                                new ObjectiveQuery
+                                McpToolHelpers.Paged(new ObjectiveQuery
                                 {
-                                    PageNumber = query.PageNumber,
-                                    PageSize = query.PageSize,
                                     VesselId = query.VesselId,
                                     VoyageId = query.VoyageId,
                                     MissionId = query.MissionId,
@@ -138,15 +140,14 @@ namespace Armada.Server.Mcp.Tools
                                     Status = !String.IsNullOrWhiteSpace(query.Status) && Enum.TryParse(query.Status, true, out ObjectiveStatusEnum objectiveStatus)
                                         ? objectiveStatus
                                         : null
-                                }).ConfigureAwait(false);
+                                }, query)).ConfigureAwait(false);
                             return (object)objectiveResult;
                         case "jobs":
                         case "job":
                             // Same scope as GET /api/v1/jobs: a regular user sees their own jobs, a tenant admin the
                             // tenant's, and only a global admin sees every tenant.
                             JobQuery jobQuery = new JobQuery();
-                            jobQuery.PageNumber = query.PageNumber > 0 ? query.PageNumber : 1;
-                            jobQuery.PageSize = query.PageSize > 0 ? query.PageSize : 25;
+                            jobQuery.CopyPagingFrom(query);
                             if (!callerCtx.IsAdmin) jobQuery.TenantId = callerCtx.TenantId ?? Constants.DefaultTenantId;
                             if (!callerCtx.IsAdmin && !callerCtx.IsTenantAdmin) jobQuery.UserId = callerCtx.UserId;
                             return (object)await database.Jobs.EnumeratePageAsync(jobQuery).ConfigureAwait(false);
@@ -166,7 +167,8 @@ namespace Armada.Server.Mcp.Tools
                                 VesselId = String.IsNullOrWhiteSpace(query.VesselId) ? null : query.VesselId,
                                 CaptainId = String.IsNullOrWhiteSpace(query.CaptainId) ? null : query.CaptainId
                             };
-                            return (object)await cliPermissions.EnumerateRulesAsync(callerCtx, ruleQuery, query.PageNumber, query.PageSize).ConfigureAwait(false);
+                            ruleQuery.CopyPagingFrom(query);
+                            return (object)await cliPermissions.EnumerateRulesAsync(callerCtx, ruleQuery).ConfigureAwait(false);
                         case "cli_permission_requests":
                         case "cli-permission-requests":
                             if (cliPermissions == null) return (object)McpToolError.Unavailable("CLI permissions are not available on this server.");
@@ -188,7 +190,8 @@ namespace Armada.Server.Mcp.Tools
                                 return (object)McpToolError.InvalidArgument("status must be one of " + McpToolHelpers.EnumNames<CliPermissionRequestStatusEnum>() + ".");
                             }
 
-                            return (object)await cliPermissions.EnumerateAsync(callerCtx, requestFilter, query.PageNumber, query.PageSize).ConfigureAwait(false);
+                            requestFilter.CopyPagingFrom(query);
+                            return (object)await cliPermissions.EnumerateAsync(callerCtx, requestFilter).ConfigureAwait(false);
                         case "harbors":
                         case "harbor":
                             return (object)await new HarborService(database, new SyslogLogging.LoggingModule()).EnumeratePageAsync(callerCtx, query).ConfigureAwait(false);
@@ -196,8 +199,7 @@ namespace Armada.Server.Mcp.Tools
                         case "vessel-health":
                         case "health":
                             VesselHealthEnumerateRequest healthRequest = new VesselHealthEnumerateRequest();
-                            healthRequest.PageNumber = query.PageNumber;
-                            healthRequest.PageSize = query.PageSize;
+                            healthRequest.CopyPagingFrom(query);
                             healthRequest.FleetId = query.FleetId;
                             healthRequest.NameContains = String.IsNullOrWhiteSpace(request.Search) ? null : request.Search;
                             if (!String.IsNullOrWhiteSpace(query.Status)
@@ -218,9 +220,9 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedVessels = new
                                 {
                                     vessels.Success,
-                                    vessels.PageNumber,
-                                    vessels.PageSize,
-                                    vessels.TotalPages,
+                                    vessels.MaxResults,
+                                    vessels.Skip,
+                                    vessels.ContinuationToken,
                                     vessels.TotalRecords,
                                     Objects = vessels.Objects.Select(v => new
                                     {
@@ -245,19 +247,20 @@ namespace Armada.Server.Mcp.Tools
                             if (runtimeLogins == null) return (object)McpToolError.Unavailable("Runtime logins are not available on this server.");
                             RuntimeLoginEnumerateRequest loginQuery = new RuntimeLoginEnumerateRequest
                             {
-                                PageNumber = query.PageNumber, PageSize = query.PageSize, Order = query.Order, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore,
+                                Order = query.Order, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore,
                                 Status = query.Status, Runtime = request.Runtime, HarborId = request.HarborId, Name = request.Name, Active = request.Active,
                                 IncludeUsage = request.IncludeUsage == true,
                                 SortBy = request.SortBy ?? RuntimeLoginSortEnum.CreatedUtc
                             };
+                            loginQuery.CopyPagingFrom(query);
                             EnumerationResult<RuntimeLogin> loginPage = await runtimeLogins.EnumerateAsync(callerCtx, loginQuery).ConfigureAwait(false);
                             bool includeNotes = request.IncludeNotes == true;
                             return (object)new
                             {
                                 loginPage.Success,
-                                loginPage.PageNumber,
-                                loginPage.PageSize,
-                                loginPage.TotalPages,
+                                loginPage.MaxResults,
+                                loginPage.Skip,
+                                loginPage.ContinuationToken,
                                 loginPage.TotalRecords,
                                 Objects = loginPage.Objects.Select(l => new
                                 {
@@ -276,9 +279,9 @@ namespace Armada.Server.Mcp.Tools
                             object projectedCaptains = new
                             {
                                 captains.Success,
-                                captains.PageNumber,
-                                captains.PageSize,
-                                captains.TotalPages,
+                                captains.MaxResults,
+                                captains.Skip,
+                                captains.ContinuationToken,
                                 captains.TotalRecords,
                                 Objects = captains.Objects.Select(c => new
                                 {
@@ -298,15 +301,15 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedMissions = new
                                 {
                                     missionSummaries.Success,
-                                    missionSummaries.PageNumber,
-                                    missionSummaries.PageSize,
-                                    missionSummaries.TotalPages,
+                                    missionSummaries.MaxResults,
+                                    missionSummaries.Skip,
+                                    missionSummaries.ContinuationToken,
                                     missionSummaries.TotalRecords,
                                     Objects = missionSummaries.Objects.Select(m => new
                                     {
                                         m.Id, m.Title, m.Status, m.VesselId, m.VoyageId, m.CaptainId,
                                         m.BranchName, m.DockId, m.ProcessId, m.PrUrl, m.CommitHash,
-                                        m.Priority, m.ParentMissionId, m.Persona, m.DependsOnMissionId,
+                                        m.Priority, m.ParentMissionId, m.EmployeeName, m.DependsOnMissionId,
                                         m.CreatedUtc, m.LastUpdateUtc, m.StartedUtc, m.CompletedUtc,
                                         m.DescriptionLength, m.DiffSnapshotLength, m.AgentOutputLength
                                     }).ToList(),
@@ -321,15 +324,15 @@ namespace Armada.Server.Mcp.Tools
                             object describedMissions = new
                             {
                                 missions.Success,
-                                missions.PageNumber,
-                                missions.PageSize,
-                                missions.TotalPages,
+                                missions.MaxResults,
+                                missions.Skip,
+                                missions.ContinuationToken,
                                 missions.TotalRecords,
                                 Objects = missions.Objects.Select(m => new
                                 {
                                     m.Id, m.Title, m.Description, m.Status, m.VesselId, m.VoyageId, m.CaptainId,
                                     m.BranchName, m.DockId, m.ProcessId, m.PrUrl, m.CommitHash,
-                                    m.Priority, m.ParentMissionId, m.Persona, m.DependsOnMissionId,
+                                    m.Priority, m.ParentMissionId, m.EmployeeName, m.DependsOnMissionId,
                                     m.CreatedUtc, m.LastUpdateUtc, m.StartedUtc, m.CompletedUtc,
                                     DescriptionLength = m.Description?.Length ?? 0,
                                     DiffSnapshotLength = m.DiffSnapshot?.Length ?? 0,
@@ -346,14 +349,14 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedVoyages = new
                                 {
                                     voyages.Success,
-                                    voyages.PageNumber,
-                                    voyages.PageSize,
-                                    voyages.TotalPages,
+                                    voyages.MaxResults,
+                                    voyages.Skip,
+                                    voyages.ContinuationToken,
                                     voyages.TotalRecords,
                                     Objects = voyages.Objects.Select(v => new
                                     {
                                         v.Id, v.Title, v.Status, v.CreatedUtc, v.CompletedUtc, v.LastUpdateUtc,
-                                        v.AutoPush, v.AutoCreatePullRequests, v.AutoMergePullRequests, v.LandingMode,
+                                        v.AutoMergePullRequests, v.LandingMode,
                                         DescriptionLength = v.Description?.Length ?? 0
                                     }).ToList(),
                                     voyages.TotalMs
@@ -365,14 +368,14 @@ namespace Armada.Server.Mcp.Tools
                             object describedVoyages = new
                             {
                                 voyages.Success,
-                                voyages.PageNumber,
-                                voyages.PageSize,
-                                voyages.TotalPages,
+                                voyages.MaxResults,
+                                voyages.Skip,
+                                voyages.ContinuationToken,
                                 voyages.TotalRecords,
                                 Objects = voyages.Objects.Select(v => new
                                 {
                                     v.Id, v.Title, v.Description, v.Status, v.CreatedUtc, v.CompletedUtc, v.LastUpdateUtc,
-                                    v.AutoPush, v.AutoCreatePullRequests, v.AutoMergePullRequests, v.LandingMode,
+                                    v.AutoMergePullRequests, v.LandingMode,
                                     DescriptionLength = v.Description?.Length ?? 0
                                 }).ToList(),
                                 voyages.TotalMs
@@ -390,9 +393,9 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedSignals = new
                                 {
                                     signals.Success,
-                                    signals.PageNumber,
-                                    signals.PageSize,
-                                    signals.TotalPages,
+                                    signals.MaxResults,
+                                    signals.Skip,
+                                    signals.ContinuationToken,
                                     signals.TotalRecords,
                                     Objects = signals.Objects.Select(s => new
                                     {
@@ -412,9 +415,9 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedEvents = new
                                 {
                                     events.Success,
-                                    events.PageNumber,
-                                    events.PageSize,
-                                    events.TotalPages,
+                                    events.MaxResults,
+                                    events.Skip,
+                                    events.ContinuationToken,
                                     events.TotalRecords,
                                     Objects = events.Objects.Select(e => new
                                     {
@@ -430,14 +433,12 @@ namespace Armada.Server.Mcp.Tools
                             return (object)events;
                         case "releases":
                         case "release":
-                            ReleaseQuery releaseQuery = new ReleaseQuery
+                            ReleaseQuery releaseQuery = McpToolHelpers.Paged(new ReleaseQuery
                             {
-                                PageNumber = query.PageNumber,
-                                PageSize = query.PageSize,
                                 FromUtc = query.CreatedAfter,
                                 ToUtc = query.CreatedBefore,
                                 Search = request.Search
-                            };
+                            }, query);
                             ApplyOwnerScope(callerCtx, out string? releaseTenant, out string? releaseUser);
                             releaseQuery.TenantId = releaseTenant;
                             releaseQuery.UserId = releaseUser;
@@ -449,17 +450,15 @@ namespace Armada.Server.Mcp.Tools
                             return (object)releases;
                         case "deployments":
                         case "deployment":
-                            DeploymentQuery deploymentQuery = new DeploymentQuery
+                            DeploymentQuery deploymentQuery = McpToolHelpers.Paged(new DeploymentQuery
                             {
-                                PageNumber = query.PageNumber,
-                                PageSize = query.PageSize,
                                 VesselId = query.VesselId,
                                 MissionId = query.MissionId,
                                 VoyageId = query.VoyageId,
                                 FromUtc = query.CreatedAfter,
                                 ToUtc = query.CreatedBefore,
                                 Search = request.Search
-                            };
+                            }, query);
                             ApplyOwnerScope(callerCtx, out string? deploymentTenant, out string? deploymentUser);
                             deploymentQuery.TenantId = deploymentTenant;
                             deploymentQuery.UserId = deploymentUser;
@@ -472,27 +471,23 @@ namespace Armada.Server.Mcp.Tools
                             IncidentService incidents = new IncidentService(database);
                             EnumerationResult<Incident> incidentResult = await incidents.EnumerateAsync(
                                 McpToolHelpers.ResolveCallerContext(),
-                                new IncidentQuery
+                                McpToolHelpers.Paged(new IncidentQuery
                                 {
-                                    PageNumber = query.PageNumber,
-                                    PageSize = query.PageSize,
                                     VesselId = query.VesselId,
                                     MissionId = query.MissionId,
                                     VoyageId = query.VoyageId,
                                     Search = request.Search
-                                }).ConfigureAwait(false);
+                                }, query)).ConfigureAwait(false);
                             return (object)incidentResult;
                         case "runbooks":
                         case "runbook":
                             RunbookService runbooks = new RunbookService(database, new SyslogLogging.LoggingModule());
                             EnumerationResult<Runbook> runbookResult = await runbooks.EnumerateAsync(
                                 McpToolHelpers.ResolveCallerContext(),
-                                new RunbookQuery
+                                McpToolHelpers.Paged(new RunbookQuery
                                 {
-                                    PageNumber = query.PageNumber,
-                                    PageSize = query.PageSize,
                                     Search = request.Search
-                                }).ConfigureAwait(false);
+                                }, query)).ConfigureAwait(false);
                             return (object)runbookResult;
                         case "runbook_executions":
                         case "runbook-executions":
@@ -500,12 +495,10 @@ namespace Armada.Server.Mcp.Tools
                             RunbookService executionService = new RunbookService(database, new SyslogLogging.LoggingModule());
                             EnumerationResult<RunbookExecution> runbookExecutions = await executionService.EnumerateExecutionsAsync(
                                 McpToolHelpers.ResolveCallerContext(),
-                                new RunbookExecutionQuery
+                                McpToolHelpers.Paged(new RunbookExecutionQuery
                                 {
-                                    PageNumber = query.PageNumber,
-                                    PageSize = query.PageSize,
                                     Search = request.Search
-                                }).ConfigureAwait(false);
+                                }, query)).ConfigureAwait(false);
                             return (object)runbookExecutions;
                         case "merge_queue":
                         case "merge-queue":
@@ -517,9 +510,9 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedMerge = new
                                 {
                                     mqResult.Success,
-                                    mqResult.PageNumber,
-                                    mqResult.PageSize,
-                                    mqResult.TotalPages,
+                                    mqResult.MaxResults,
+                                    mqResult.Skip,
+                                    mqResult.ContinuationToken,
                                     mqResult.TotalRecords,
                                     Objects = mqResult.Objects.Select(e => new
                                     {
@@ -533,9 +526,17 @@ namespace Armada.Server.Mcp.Tools
                                 return (object)projectedMerge;
                             }
                             return (object)mqResult;
-                        case "personas":
-                        case "persona":
-                            return (object)await database.Personas.EnumeratePageAsync(query, ScopedEnumerationFilter.ForScopedEntity(callerCtx)).ConfigureAwait(false);
+                        case "employees":
+                        case "employee":
+                            if (employees == null) return (object)McpToolError.Unavailable("Employees are not available on this server.");
+                            EmployeeEnumerateRequest employeeQuery = new EmployeeEnumerateRequest { Status = request.Status, ParentEmployeeId = request.ParentEmployeeId, Duty = request.Duty };
+                            return (object)await employees.EnumerateAsync(callerCtx, query, employeeQuery.ToCriteria()).ConfigureAwait(false);
+                        case "employee_revisions":
+                        case "employee_revision":
+                            if (employees == null) return (object)McpToolError.Unavailable("Employees are not available on this server.");
+                            if (String.IsNullOrWhiteSpace(request.EmployeeId)) return (object)McpToolError.InvalidArgument("employeeId is required");
+                            EnumerationResult<EmployeeRevision>? revisions = await employees.EnumerateRevisionsAsync(callerCtx, request.EmployeeId, query).ConfigureAwait(false);
+                            return revisions != null ? revisions : McpToolError.NotFound("Employee not found: " + request.EmployeeId + ". List the employees to see their names and ids.");
                         case "memories":
                         case "memory":
                             MemoryEnumerateRequest memoryQuery = MemoryEnumerateRequest.FromQuery(query);
@@ -558,9 +559,9 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedTemplates = new
                                 {
                                     templates.Success,
-                                    templates.PageNumber,
-                                    templates.PageSize,
-                                    templates.TotalPages,
+                                    templates.MaxResults,
+                                    templates.Skip,
+                                    templates.ContinuationToken,
                                     templates.TotalRecords,
                                     Objects = templates.Objects.Select(t => new
                                     {
@@ -589,9 +590,9 @@ namespace Armada.Server.Mcp.Tools
                                 object projectedPlaybooks = new
                                 {
                                     playbooks.Success,
-                                    playbooks.PageNumber,
-                                    playbooks.PageSize,
-                                    playbooks.TotalPages,
+                                    playbooks.MaxResults,
+                                    playbooks.Skip,
+                                    playbooks.ContinuationToken,
                                     playbooks.TotalRecords,
                                     Objects = playbooks.Objects.Select(p => new
                                     {
@@ -607,47 +608,39 @@ namespace Armada.Server.Mcp.Tools
                         case "workflow_profiles":
                         case "workflow_profile":
                         case "workflowprofiles":
-                            EnumerationResult<WorkflowProfile> workflowProfiles = await database.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery
+                            EnumerationResult<WorkflowProfile> workflowProfiles = await database.WorkflowProfiles.EnumerateAsync(McpToolHelpers.Paged(new WorkflowProfileQuery
                             {
-                                PageNumber = query.PageNumber,
-                                PageSize = query.PageSize,
                                 TenantId = callerCtx.IsAdmin ? null : (callerCtx.TenantId ?? Constants.DefaultTenantId),
                                 ViewerUserId = ViewerUserIdOf(callerCtx)
-                            }).ConfigureAwait(false);
+                            }, query)).ConfigureAwait(false);
                             return (object)workflowProfiles;
                         case "project_profiles":
                         case "project_profile":
                         case "projectprofiles":
-                            EnumerationResult<ProjectProfile> projectProfiles = await database.ProjectProfiles.EnumerateAsync(new ProjectProfileQuery
+                            EnumerationResult<ProjectProfile> projectProfiles = await database.ProjectProfiles.EnumerateAsync(McpToolHelpers.Paged(new ProjectProfileQuery
                             {
-                                PageNumber = query.PageNumber,
-                                PageSize = query.PageSize,
                                 TenantId = callerCtx.IsAdmin ? null : (callerCtx.TenantId ?? Constants.DefaultTenantId),
                                 ViewerUserId = ViewerUserIdOf(callerCtx)
-                            }).ConfigureAwait(false);
+                            }, query)).ConfigureAwait(false);
                             return (object)projectProfiles;
                         case "skills":
                         case "skill":
-                            EnumerationResult<Skill> skills = await database.Skills.EnumerateAsync(new SkillQuery
+                            EnumerationResult<Skill> skills = await database.Skills.EnumerateAsync(McpToolHelpers.Paged(new SkillQuery
                             {
-                                PageNumber = query.PageNumber,
-                                PageSize = query.PageSize,
                                 TenantId = callerCtx.IsAdmin ? null : (callerCtx.TenantId ?? Constants.DefaultTenantId),
                                 RestrictToViewer = !callerCtx.IsAdmin && !callerCtx.IsTenantAdmin,
                                 ViewerUserId = callerCtx.IsAdmin || callerCtx.IsTenantAdmin ? null : callerCtx.UserId
-                            }).ConfigureAwait(false);
+                            }, query)).ConfigureAwait(false);
                             return (object)skills;
                         case "check_runs":
                         case "check_run":
                         case "checkruns":
                             ApplyOwnerScope(callerCtx, out string? checkTenant, out string? checkUser);
-                            EnumerationResult<CheckRun> checkRuns = await database.CheckRuns.EnumerateAsync(new CheckRunQuery
+                            EnumerationResult<CheckRun> checkRuns = await database.CheckRuns.EnumerateAsync(McpToolHelpers.Paged(new CheckRunQuery
                             {
-                                PageNumber = query.PageNumber,
-                                PageSize = query.PageSize,
                                 TenantId = checkTenant,
                                 UserId = checkUser
-                            }).ConfigureAwait(false);
+                            }, query)).ConfigureAwait(false);
                             return (object)checkRuns;
                         case "vessel_import_batch":
                         case "vessel_import_batches":
@@ -694,27 +687,16 @@ namespace Armada.Server.Mcp.Tools
                                 targetStatus = parsedTargetStatus;
                             }
                             EnumerationResult<FleetActionRunTarget> targets = await database.FleetActionRunTargets.EnumerateByRunAsync(
-                                targetTenantId, targetRun.Id, targetStatus, query.PageNumber, query.PageSize).ConfigureAwait(false);
+                                targetTenantId, targetRun.Id, targetStatus, query).ConfigureAwait(false);
                             if (request.IncludeOutput == true) return (object)targets;
-                            return (object)new EnumerationResult<FleetActionRunTargetSummary>
-                            {
-                                Success = targets.Success,
-                                PageNumber = targets.PageNumber,
-                                PageSize = targets.PageSize,
-                                TotalPages = targets.TotalPages,
-                                TotalRecords = targets.TotalRecords,
-                                Objects = targets.Objects.Select(FleetActionRunTargetSummary.FromTarget).ToList(),
-                                TotalMs = targets.TotalMs
-                            };
+                            return (object)EnumerationResult<FleetActionRunTargetSummary>.Mapped(targets, targets.Objects.Select(FleetActionRunTargetSummary.FromTarget).ToList());
                         case "blackbox":
                         case "black_box":
                         case "blackbox_entries":
                         case "blackbox-entries":
                             if (blackBox == null) return (object)McpToolError.Unavailable("The black box is not available on this server.");
-                            BlackBoxEnumerateRequest blackBoxQuery = new BlackBoxEnumerateRequest
+                            BlackBoxEnumerateRequest blackBoxQuery = McpToolHelpers.Paged(new BlackBoxEnumerateRequest
                             {
-                                PageNumber = query.PageNumber,
-                                PageSize = query.PageSize,
                                 Order = query.Order,
                                 CreatedAfter = query.CreatedAfter,
                                 CreatedBefore = query.CreatedBefore,
@@ -724,7 +706,7 @@ namespace Armada.Server.Mcp.Tools
                                 MissionId = query.MissionId,
                                 CaptainId = query.CaptainId,
                                 SearchText = String.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim()
-                            };
+                            }, query);
                             if (!String.IsNullOrWhiteSpace(query.Status))
                             {
                                 if (!Armada.Core.EnumNames.TryParse(query.Status.Trim(), true, out BlackBoxResolutionEnum blackBoxResolution) || blackBoxResolution == BlackBoxResolutionEnum.Unknown)
@@ -734,7 +716,7 @@ namespace Armada.Server.Mcp.Tools
 
                             return (object)await blackBox.EnumerateAsync(callerCtx, blackBoxQuery).ConfigureAwait(false);
                         default:
-                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox");
+                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, employees, employee_revisions, employees, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox");
                     }
                 });
         }

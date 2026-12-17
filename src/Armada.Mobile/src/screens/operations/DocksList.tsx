@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteDock, listDocks } from '@dashboard/api/client';
-import type { Dock } from '@dashboard/types/models';
+import { deleteDock, listDocks } from '@armada/client';
+import type { Dock } from '@armada/client/types/models';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { PagedList } from '../../components/app/PagedList';
@@ -47,7 +47,7 @@ export function DocksList({ onSelect, selectedId }: OperationsListProps) {
   const selection = useSelectionMode();
 
   const list = usePagedList(
-    (pageNumber, pageSize) => listDocks({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listDocks({ ...page, filters: userScope ? { userId: userScope } : undefined }),
     (d: Dock) => d.id,
     [userScope],
     25,

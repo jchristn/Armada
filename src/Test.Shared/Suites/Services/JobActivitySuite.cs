@@ -66,9 +66,9 @@ namespace Test.Shared.Suites.Services
                         await jobs.TryFinishAsync(other.Id, JobStatusEnum.Succeeded, null, null, ct);
                     }
                     InboxService inbox = new(f.Driver, Log()); AuthContext user = AuthContext.Authenticated("ten_a", "usr_a", false, false, "Test");
-                    var page = await inbox.EnumerateAsync(user, new EnumerationQuery { PageSize = 1 }, ct);
+                    var page = await inbox.EnumerateAsync(user, new EnumerationQuery { MaxResults = 1 }, ct);
                     AssertEqual(1L, page.TotalRecords); AssertEqual(mine.Id, page.Objects[0].EntityId);
-                    AssertEqual(0, (await inbox.EnumerateAsync(user, new EnumerationQuery { PageSize = 1, PageNumber = 2 }, ct)).Objects.Count);
+                    AssertEqual(0, (await inbox.EnumerateAsync(user, new EnumerationQuery { MaxResults = 1, Skip = 1 }, ct)).Objects.Count);
                     AssertEqual(1L, await inbox.CountAsync(user, new[] { InboxItemKinds.BackgroundJobFailed }, ct));
                     Job retry = await jobs.EnqueueAsync("sync", JobKindEnum.Sync, "ten_a", "usr_a", ct);
                     AssertEqual(0L, (await inbox.EnumerateAsync(user, new EnumerationQuery(), ct)).TotalRecords);

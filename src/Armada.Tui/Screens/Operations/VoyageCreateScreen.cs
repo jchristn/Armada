@@ -84,9 +84,9 @@ namespace Armada.Tui.Screens.Operations
         public List<OpsTextArea> MissionDescriptions { get; } = new List<OpsTextArea>();
 
         /// <summary>
-        /// Mission personas ("" leaves the choice to the pipeline).
+        /// Mission employees ("" leaves the choice to the pipeline).
         /// </summary>
-        public List<SelectField<string>> MissionPersonas { get; } = new List<SelectField<string>>();
+        public List<SelectField<string>> MissionEmployees { get; } = new List<SelectField<string>>();
 
         /// <summary>
         /// Mission modes ("" is Implementation).
@@ -176,12 +176,12 @@ namespace Armada.Tui.Screens.Operations
             DeliveryMode.SetValue("InstructionWithReference");
             Target = new CaptainTargetSelector(context, () => IsLive);
             Target.VesselId = () => Vessel.Value;
-            Target.Persona = () => MissionPersonas.Count > 0 && !String.IsNullOrWhiteSpace(MissionPersonas[0].Value) ? MissionPersonas[0].Value : null;
+            Target.Employee = () => MissionEmployees.Count > 0 && !String.IsNullOrWhiteSpace(MissionEmployees[0].Value) ? MissionEmployees[0].Value : null;
             Track(Target);
             Target.LoadLogins();
             Vessel.ValueChanged += (s, e) => Target.SchedulePreview();
             Reference.Changed += (s, name) => ApplyReference(name);
-            Reference.Ensure("vessels", "pipelines", "playbooks", "personas", "captains");
+            Reference.Ensure("vessels", "pipelines", "playbooks", "employees", "captains");
             AddMissionFields();
             Rebuild();
         }
@@ -210,7 +210,7 @@ namespace Armada.Tui.Screens.Operations
             MissionTitles.RemoveAt(index);
             MissionPriorities.RemoveAt(index);
             MissionDescriptions.RemoveAt(index);
-            MissionPersonas.RemoveAt(index);
+            MissionEmployees.RemoveAt(index);
             MissionModes.RemoveAt(index);
             Rebuild();
         }
@@ -244,7 +244,7 @@ namespace Armada.Tui.Screens.Operations
                 m.Description = d.Length > 0 ? d : t;
                 m.VesselId = Vessel.Value;
                 m.Priority = Int32.TryParse(MissionPriorities[i].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int p) && p != 0 ? p : 100;
-                if (!String.IsNullOrWhiteSpace(MissionPersonas[i].Value)) m.Persona = MissionPersonas[i].Value!.Trim();
+                if (!String.IsNullOrWhiteSpace(MissionEmployees[i].Value)) m.Employee = MissionEmployees[i].Value!.Trim();
                 if (Enum.TryParse<MissionModeEnum>(MissionModes[i].Value ?? "", out MissionModeEnum missionMode) && missionMode != MissionModeEnum.Implementation) m.Mode = missionMode;
                 missions.Add(m);
             }
@@ -382,13 +382,13 @@ namespace Armada.Tui.Screens.Operations
             {
                 string? p = Pipeline.Value;
                 List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", Tr("Inherit (vessel, then fleet, then WorkerOnly)")) };
-                options.AddRange(Reference.Pipelines.Select(x => new SelectOption<string>(x.Name, x.Name + " (" + String.Join(" -> ", (x.Stages ?? new List<PipelineStage>()).Select(s => s.PersonaName)) + ")")));
+                options.AddRange(Reference.Pipelines.Select(x => new SelectOption<string>(x.Name, x.Name + " (" + String.Join(" -> ", (x.Stages ?? new List<PipelineStage>()).Select(s => s.EmployeeName)) + ")")));
                 Pipeline.Options = options;
                 Pipeline.SetValue(p ?? "");
             }
-            else if (name == "personas")
+            else if (name == "employees")
             {
-                foreach (SelectField<string> persona in MissionPersonas) ApplyPersonaOptions(persona);
+                foreach (SelectField<string> employee in MissionEmployees) ApplyEmployeeOptions(employee);
             }
             else if (name == "captains")
             {
@@ -413,9 +413,9 @@ namespace Armada.Tui.Screens.Operations
             MissionTitles.Add(title);
             MissionPriorities.Add(priority);
             MissionDescriptions.Add(description);
-            SelectField<string> persona = NewSelect("Persona", new List<SelectOption<string>>());
-            ApplyPersonaOptions(persona);
-            MissionPersonas.Add(persona);
+            SelectField<string> employee = NewSelect("Employee", new List<SelectOption<string>>());
+            ApplyEmployeeOptions(employee);
+            MissionEmployees.Add(employee);
             SelectField<string> mode = NewSelect("Mode", new List<SelectOption<string>>
             {
                 new SelectOption<string>("", Tr("Implementation (changes code)")),
@@ -426,10 +426,10 @@ namespace Armada.Tui.Screens.Operations
             MissionModes.Add(mode);
         }
 
-        private void ApplyPersonaOptions(SelectField<string> field)
+        private void ApplyEmployeeOptions(SelectField<string> field)
         {
             string? current = field.Value;
-            List<SelectOption<string>> options = Reference.PersonaOptions("From the pipeline");
+            List<SelectOption<string>> options = Reference.EmployeeOptions("From the pipeline");
             field.Options = options.GroupBy(o => o.Value).Select(g => g.First()).ToList();
             field.SetValue(current ?? "");
         }
@@ -440,7 +440,7 @@ namespace Armada.Tui.Screens.Operations
             for (int i = 0; i < MissionTitles.Count; i++)
             {
                 if (ReferenceEquals(focused, MissionTitles[i]) || ReferenceEquals(focused, MissionPriorities[i]) || ReferenceEquals(focused, MissionDescriptions[i])
-                    || ReferenceEquals(focused, MissionPersonas[i]) || ReferenceEquals(focused, MissionModes[i])) return i;
+                    || ReferenceEquals(focused, MissionEmployees[i]) || ReferenceEquals(focused, MissionModes[i])) return i;
             }
 
             return -1;
@@ -462,7 +462,7 @@ namespace Armada.Tui.Screens.Operations
             form.AddField("Vessel", Vessel);
             form.AddField("Pipeline", Pipeline);
             form.AddField("Landing Mode", LandingMode, LandingModeInfo.ForVoyage(LandingMode.Value).Description);
-            Target.AddTo(form, "Captain Target", "Who runs each mission that does not name its own captain. Default routing keeps persona and pipeline routing.");
+            Target.AddTo(form, "Captain Target", "Who runs each mission that does not name its own captain. Default routing keeps employee and pipeline routing.");
             form.AddSection("Playbooks");
             form.AddField("Playbooks", Playbooks, Reference.Loaded.Contains("playbooks") && Playbooks.Options.Count == 0 ? "No active playbooks found." : null);
             form.AddField("Delivery mode", DeliveryMode);
@@ -473,7 +473,7 @@ namespace Armada.Tui.Screens.Operations
                 form.AddField(n + " " + Tr("Title"), MissionTitles[i]);
                 form.AddField(n + " " + Tr("Priority"), MissionPriorities[i]);
                 form.AddField(n + " " + Tr("Description"), MissionDescriptions[i], null, 2);
-                form.AddField(n + " " + Tr("Persona"), MissionPersonas[i], i == 0 ? Tr("When every mission names a persona and no pipeline is chosen, each runs as one step with its persona. A multi-step pipeline picks its own personas.") : null);
+                form.AddField(n + " " + Tr("Employee"), MissionEmployees[i], i == 0 ? Tr("When every mission names an employee and no pipeline is chosen, each runs as one step with its employee. A multi-step pipeline picks its own employees.") : null);
                 form.AddField(n + " " + Tr("Mode"), MissionModes[i]);
             }
 

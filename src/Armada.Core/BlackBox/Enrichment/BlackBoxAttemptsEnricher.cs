@@ -56,7 +56,7 @@ namespace Armada.Core.BlackBox.Enrichment
             BlackBoxRecord record = context.Record;
             List<BlackBoxAttempt> attempts = record.Attempts ?? new List<BlackBoxAttempt>();
 
-            EnumerationResult<BlackBoxEntry> previous = await _Database.BlackBoxEntries.EnumerateByMissionAsync(mission.Id, context.Entry.TenantId, new EnumerationQuery { PageSize = BlackBoxLimits.MaxAttempts }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> previous = await _Database.BlackBoxEntries.EnumerateByMissionAsync(mission.Id, context.Entry.TenantId, new EnumerationQuery { MaxResults = BlackBoxLimits.MaxAttempts }, token).ConfigureAwait(false);
             foreach (BlackBoxEntry e in previous.Objects)
             {
                 if (e.Id == context.Entry.Id || attempts.Any(a => a.EntryId == e.Id)) continue;
@@ -74,7 +74,7 @@ namespace Armada.Core.BlackBox.Enrichment
                 });
             }
 
-            EnumerationResult<StageOutcome> outcomes = await _Database.StageOutcomes.EnumerateAsync(new StageOutcomeQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, PageSize = BlackBoxLimits.MaxAttempts }, token).ConfigureAwait(false);
+            EnumerationResult<StageOutcome> outcomes = await _Database.StageOutcomes.EnumerateAsync(new StageOutcomeQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, MaxResults = BlackBoxLimits.MaxAttempts }, token).ConfigureAwait(false);
             foreach (StageOutcome o in outcomes.Objects)
             {
                 BlackBoxAttempt? existing = attempts.FirstOrDefault(a => a.StageOutcomeId == o.Id && a.Source != "Handoff");
@@ -103,7 +103,7 @@ namespace Armada.Core.BlackBox.Enrichment
                 });
             }
 
-            EnumerationResult<HandoffArtifact> handoffs = await _Database.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, PageSize = BlackBoxLimits.MaxAttempts }, token).ConfigureAwait(false);
+            EnumerationResult<HandoffArtifact> handoffs = await _Database.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, MaxResults = BlackBoxLimits.MaxAttempts }, token).ConfigureAwait(false);
             foreach (HandoffArtifact h in handoffs.Objects)
             {
                 if (attempts.Any(a => a.Source == "Handoff" && a.StageOutcomeId == h.StageOutcomeId && a.Attempt == h.Attempt && a.CreatedUtc == h.CreatedUtc)) continue;
@@ -164,7 +164,7 @@ namespace Armada.Core.BlackBox.Enrichment
 
         private async Task AddRescuesAsync(BlackBoxEnrichmentContext context, Mission mission, CancellationToken token)
         {
-            EnumerationResult<Incident> incidents = await _Database.Incidents.EnumerateAsync(new IncidentQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, PageSize = 25 }, token).ConfigureAwait(false);
+            EnumerationResult<Incident> incidents = await _Database.Incidents.EnumerateAsync(new IncidentQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, MaxResults = 25 }, token).ConfigureAwait(false);
             HashSet<string> added = new HashSet<string>(StringComparer.Ordinal);
             foreach (Incident incident in incidents.Objects)
             {

@@ -4,7 +4,7 @@ namespace Armada.Onboarding.Admiral
     using System.Collections.Generic;
 
     /// <summary>
-    /// Purge receipt (1.8.0).
+    /// Purge receipt (2.0.0).
     /// </summary>
     public class TenantPurgeReceipt
     {

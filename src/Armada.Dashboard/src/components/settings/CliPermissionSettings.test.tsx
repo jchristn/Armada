@@ -1,10 +1,10 @@
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CliPermissionSettings, { CLI_PERMISSION_DEFAULTS, validPromptTimeout } from './CliPermissionSettings';
-import { updateSettings } from '../../api/client';
+import { updateSettings } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('../../api/client', () => ({ updateSettings: vi.fn() }));
+vi.mock('@armada/client', () => ({ updateSettings: vi.fn() }));
 
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),

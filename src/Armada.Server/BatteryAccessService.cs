@@ -61,29 +61,20 @@ namespace Armada.Server
         /// One page of battery packs, valid or not (malformed packs carry their validation errors).
         /// </summary>
         /// <param name="caller">Caller.</param>
-        /// <param name="pageNumber">Page number (1-based; default 1).</param>
-        /// <param name="pageSize">Page size (1 to 1000; default 100).</param>
+        /// <param name="query">Paging, or null for the first 100.</param>
         /// <returns>One page of packs, ordered by pack directory name. Only the page's manifests are read.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown for anonymous callers and captain sessions.</exception>
-        public EnumerationResult<BatteryPackInfo> ListPacks(AuthContext caller, int? pageNumber, int? pageSize)
+        public EnumerationResult<BatteryPackInfo> ListPacks(AuthContext caller, PagedQuery? query)
         {
             RequirePerson(caller);
-            int size = Math.Clamp(pageSize ?? 100, 1, 1000);
-            int number = Math.Max(1, pageNumber ?? 1);
-            EnumerationResult<BatteryPack> page = _Service.ListPacks(number, size);
-            EnumerationResult<BatteryPackInfo> result = new EnumerationResult<BatteryPackInfo>();
-            result.PageNumber = page.PageNumber;
-            result.PageSize = page.PageSize;
-            result.TotalRecords = page.TotalRecords;
-            result.TotalPages = page.TotalPages;
-            result.Objects = page.Objects.Select(p =>
+            EnumerationResult<BatteryPack> page = _Service.ListPacks(query ?? new PagedQuery(100));
+            return EnumerationResult<BatteryPackInfo>.Mapped(page, page.Objects.Select(p =>
             {
                 BatteryPackInfo info = p.ToInfo();
                 info.Id = System.IO.Path.GetFileName(p.Directory);
                 return info;
-            }).ToList();
-            return result;
+            }).ToList());
         }
 
         /// <summary>
@@ -121,7 +112,7 @@ namespace Armada.Server
                 foreach (CaptainAssignmentOverride entry in request.CaptainOverrides ?? new List<CaptainAssignmentOverride>())
                 {
                     Captain? staffed = String.IsNullOrWhiteSpace(entry.CaptainId) ? null : await _Database.Captains.ReadAsync(entry.CaptainId!.Trim(), token).ConfigureAwait(false);
-                    if (staffed == null || !CanSeeTenant(caller, staffed.TenantId)) throw new KeyNotFoundException("Captain not found for persona " + entry.Persona + ".");
+                    if (staffed == null || !CanSeeTenant(caller, staffed.TenantId)) throw new KeyNotFoundException("Captain not found for employee " + entry.EmployeeName + ".");
                 }
 
                 options = new BatteryRunOptions { Pipeline = request.Pipeline.Trim(), CaptainOverrides = request.CaptainOverrides };
@@ -155,7 +146,7 @@ namespace Armada.Server
 
         /// <summary>
         /// One page of the runs visible to the caller, newest first: a global admin sees every tenant (query.TenantId
-        /// filters), everyone else their own tenant. Paged in the database; pageSize 1 to 1000 (default 25).
+        /// filters), everyone else their own tenant. Paged in the database; maxResults 1 to 1000 (default 25).
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="query">Filters (captain, status) and paging; null uses the defaults.</param>
@@ -171,10 +162,9 @@ namespace Armada.Server
             {
                 TenantId = caller.IsAdmin ? (String.IsNullOrWhiteSpace(source.TenantId) ? null : source.TenantId.Trim()) : caller.TenantId,
                 CaptainId = String.IsNullOrWhiteSpace(source.CaptainId) ? null : source.CaptainId.Trim(),
-                Status = source.Status,
-                PageNumber = Math.Max(1, source.PageNumber),
-                PageSize = Math.Clamp(source.PageSize, 1, 1000)
+                Status = source.Status
             };
+            effective.CopyPagingFrom(source);
             return await _Service.EnumerateRunsAsync(effective, token).ConfigureAwait(false);
         }
 

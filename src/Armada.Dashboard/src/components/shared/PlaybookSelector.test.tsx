@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import PlaybookSelector from './PlaybookSelector';
-import type { SelectedPlaybook } from '../../types/models';
+import type { SelectedPlaybook } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listPlaybooks: vi.fn().mockResolvedValue({
     objects: [
       {
@@ -67,7 +67,7 @@ describe('PlaybookSelector', () => {
     expect(await screen.findByText('Playbook')).toBeInTheDocument();
     expect(screen.getByText('Delivery Mode')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Add Playbook' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Manage playbooks' })).toHaveAttribute('href', '/playbooks');
+    expect(screen.getByRole('link', { name: 'Manage playbooks' })).toHaveAttribute('href', '/configuration?tab=playbooks');
   });
 
   it('adds and removes playbooks with the compact row workflow', async () => {

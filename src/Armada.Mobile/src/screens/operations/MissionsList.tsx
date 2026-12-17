@@ -9,9 +9,9 @@ import {
   restartMission,
   retryMissionLanding,
   transitionMission,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import { MISSION_LIST_STATUSES, canRetryLanding, matchesMissionColumnFilters } from '@dashboard/lib/missionActions';
-import type { MissionSummary, UserMaster } from '@dashboard/types/models';
+import type { MissionSummary, UserMaster } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
@@ -103,7 +103,7 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
   }, [canScope]);
 
   const list = usePagedList<MissionSummary>(
-    (pageNumber, pageSize) => listMissionSummaries({ pageNumber, pageSize, filters: missionServerFilters(status, userScope) }),
+    (page) => listMissionSummaries({ ...page, filters: missionServerFilters(status, userScope) }),
     (m) => m.id,
     [status, userScope],
     25,

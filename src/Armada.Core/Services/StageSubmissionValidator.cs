@@ -4,13 +4,14 @@ namespace Armada.Core.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.Json;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
     /// Checks submit tool arguments synchronously against the same contract the text parsers enforce
     /// (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): a plan through <see cref="ArchitectPlanParser"/>, a verdict through the
-    /// Judge's lens, affected-case and PASS rules, a result through the persona's required sections and the verifier
+    /// Judge's lens, affected-case and PASS rules, a result through the employee's required sections and the verifier
     /// block rule. Errors come back in order so the model can fix them in the same loop. Types are never coerced.
     /// </summary>
     public static class StageSubmissionValidator
@@ -24,25 +25,26 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Check submit tool arguments for a persona.
+        /// Check submit tool arguments for a duty.
         /// </summary>
         /// <param name="kind">What is submitted.</param>
-        /// <param name="persona">Persona of the submitting mission.</param>
+        /// <param name="duty">Duty of the submitting mission.</param>
         /// <param name="argumentsJson">Tool arguments as JSON.</param>
         /// <param name="maxHierarchyDepth">Deepest allowed plan parent chain.</param>
+        /// <param name="employeeName">Who submits, for the error text, or null for the duty's built-in employee.</param>
         /// <returns>The validated submission or the errors.</returns>
-        public static StageSubmissionCheck Check(StageSubmissionKindEnum kind, string? persona, string? argumentsJson, int maxHierarchyDepth)
+        public static StageSubmissionCheck Check(StageSubmissionKindEnum kind, DutyEnum duty, string? argumentsJson, int maxHierarchyDepth, string? employeeName = null)
         {
             StageSubmissionCheck check = new StageSubmissionCheck();
-            StageSubmissionKindEnum? expected = StageSubmissionTools.KindFor(persona);
+            StageSubmissionKindEnum? expected = StageSubmissionTools.KindFor(duty);
             if (expected == null)
             {
-                check.Errors.Add("The " + PersonaName(persona) + " persona has no output contract; it submits nothing.");
+                check.Errors.Add("The " + EmployeeName(duty, employeeName) + " employee has no output contract; it submits nothing.");
                 return check;
             }
             if (expected.Value != kind)
             {
-                check.Errors.Add(StageSubmissionTools.ToolFor(kind) + " is not for the " + PersonaName(persona) + " persona; call "
+                check.Errors.Add(StageSubmissionTools.ToolFor(kind) + " is not for the " + EmployeeName(duty, employeeName) + " employee; call "
                     + StageSubmissionTools.ToolFor(expected.Value) + " instead.");
                 return check;
             }
@@ -60,11 +62,11 @@ namespace Armada.Core.Services
                     break;
                 case StageSubmissionKindEnum.Verdict:
                     envelope.Verdict = Read<StageVerdictSubmission>(argumentsJson!, check.Errors);
-                    if (envelope.Verdict != null && CheckBounds(envelope.Verdict, check.Errors)) CheckVerdict(envelope, persona, check.Errors);
+                    if (envelope.Verdict != null && CheckBounds(envelope.Verdict, check.Errors)) CheckVerdict(envelope, duty, check.Errors);
                     break;
                 case StageSubmissionKindEnum.Result:
                     envelope.Result = Read<StageResultSubmission>(argumentsJson!, check.Errors);
-                    if (envelope.Result != null && CheckBounds(envelope.Result, check.Errors)) CheckResult(envelope, persona, check.Errors);
+                    if (envelope.Result != null && CheckBounds(envelope.Result, check.Errors)) CheckResult(envelope, duty, check.Errors);
                     break;
             }
 
@@ -129,7 +131,7 @@ namespace Armada.Core.Services
             }
         }
 
-        private static void CheckVerdict(StageSubmissionEnvelope envelope, string? persona, List<string> errors)
+        private static void CheckVerdict(StageSubmissionEnvelope envelope, DutyEnum duty, List<string> errors)
         {
             StageVerdictSubmission verdict = envelope.Verdict!;
             verdict.Findings ??= new List<StageFinding>();
@@ -144,7 +146,7 @@ namespace Armada.Core.Services
             CheckEvidence(verdict.Evidence, errors);
             if (errors.Count > 0) return;
 
-            string rendered = StageSubmissionText.Render(envelope, persona);
+            string rendered = StageSubmissionText.Render(envelope);
             bool blocking = verdict.Verdict == "FAIL" || verdict.Verdict == "NEEDS_REVISION";
             if (blocking && !JudgeContract.ExhibitsAffectedCase(rendered))
                 errors.Add("A " + verdict.Verdict + " verdict needs at least one blocking finding with a real file path or a concrete scenario of at least 20 characters.");
@@ -160,7 +162,7 @@ namespace Armada.Core.Services
             }
         }
 
-        private static void CheckResult(StageSubmissionEnvelope envelope, string? persona, List<string> errors)
+        private static void CheckResult(StageSubmissionEnvelope envelope, DutyEnum duty, List<string> errors)
         {
             StageResultSubmission result = envelope.Result!;
             result.Findings ??= new List<StageFinding>();
@@ -169,7 +171,7 @@ namespace Armada.Core.Services
             bool blocked = String.Equals(result.Status, StageResultSubmission.StatusBlocked, StringComparison.Ordinal);
             if (!blocked && !String.Equals(result.Status, StageResultSubmission.StatusComplete, StringComparison.Ordinal))
                 errors.Add("status must be " + StageResultSubmission.StatusComplete + " or " + StageResultSubmission.StatusBlocked + "; got \"" + result.Status + "\".");
-            if (blocked && !VerifierContract.Applies(persona))
+            if (blocked && !VerifierContract.Applies(duty))
                 errors.Add("Only a Test Engineer, Linter or Usability Engineer can submit status blocked.");
             Required(result.Summary, "summary", errors);
 
@@ -180,7 +182,7 @@ namespace Armada.Core.Services
                 Required(section.Heading, "sections[" + i + "].heading", errors);
                 Required(section.Body, "sections[" + i + "].body", errors);
             }
-            foreach (string requiredSection in StageOutputContract.RequiredSections(persona))
+            foreach (string requiredSection in StageOutputContract.RequiredSections(duty))
             {
                 bool present = result.Sections.Any(s => s != null
                     && String.Equals(s.Heading?.Trim().TrimStart('#', ' '), requiredSection, StringComparison.OrdinalIgnoreCase)
@@ -191,7 +193,7 @@ namespace Armada.Core.Services
             CheckEvidence(result.Evidence, errors);
             if (errors.Count > 0 || !blocked) return;
 
-            if (!JudgeContract.ExhibitsAffectedCase(StageSubmissionText.Render(envelope, persona)))
+            if (!JudgeContract.ExhibitsAffectedCase(StageSubmissionText.Render(envelope)))
                 errors.Add("A blocked result needs at least one blocking finding with a real file path or a concrete scenario of at least 20 characters.");
         }
 
@@ -229,9 +231,11 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(value)) errors.Add(field + " is required.");
         }
 
-        private static string PersonaName(string? persona)
+        private static string EmployeeName(DutyEnum duty, string? employeeName)
         {
-            return String.IsNullOrWhiteSpace(persona) ? PersonaCatalog.Worker : PersonaCatalog.NormalizeName(persona);
+            return String.IsNullOrWhiteSpace(employeeName)
+                ? DutyCatalog.For(duty).BuiltInEmployeeName ?? duty.ToString()
+                : LegacyPersonaDuties.NormalizeName(employeeName);
         }
 
         #endregion

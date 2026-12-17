@@ -1,9 +1,10 @@
+import { pageAt } from '@armada/client/paging';
 import type {
   VesselDivergenceFilter,
   VesselHealthEnumerateRequest,
   VesselHealthSortField,
   VesselHealthStatus,
-} from '../../types/models';
+} from '@armada/client/types/models';
 import { HEALTH_STATUSES } from './healthText';
 
 /**
@@ -181,9 +182,10 @@ function triToBool(value: TriState): boolean | undefined {
  * start of that day and "before" the start of the following day (the server bounds are exclusive).
  */
 export function buildEnumerateRequest(filters: HealthFilters, pageSize: number): VesselHealthEnumerateRequest {
+  const { maxResults, skip } = pageAt(filters.page, Math.min(500, pageSize));
   const req: VesselHealthEnumerateRequest = {
-    PageNumber: Math.max(1, filters.page),
-    PageSize: Math.min(500, Math.max(1, pageSize)),
+    MaxResults: maxResults,
+    ...(skip ? { Skip: skip } : {}),
     SortBy: filters.sortBy,
     SortDescending: filters.sortDesc,
   };

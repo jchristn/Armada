@@ -9,8 +9,8 @@ import {
   enumerateCliPermissionRules,
   listVessels,
   updateCliPermissionRule,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Captain,
   CliPermissionRequest,
@@ -19,7 +19,7 @@ import type {
   CliPermissionRuleAction,
   CliPermissionRuleScope,
   Vessel,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -56,7 +56,7 @@ function RequestsPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = (await listCliPermissionRequests({ status: status || null, limit: REQUEST_LIMIT })) ?? [];
+      const list = (await listCliPermissionRequests({ status: status || null, maxResults: REQUEST_LIMIT }))?.objects ?? [];
       setAtLimit(list.length >= REQUEST_LIMIT);
       let merged = list;
       // The deep-linked request is shown even when the status filter would hide it (for example it was decided).
@@ -414,7 +414,7 @@ const SECTIONS: Array<{ key: Section; label: string; tooltip: string }> = [
  * approve (Requests) and the allow / deny rules that decide matching calls without asking (Rules), as two compact
  * sub-sections under the Settings tab strip (no page header of its own). The sub-section lives in `?section=`
  * (`requests` by default) and the inbox and push notifications link here with `?request={id}`; the old
- * `/cli-permissions` route redirects here. Default policies and timeouts stay in the Server tab's settings.
+ * `/server?tab=cli-permissions` address opens it. Default policies and timeouts stay in the Server tab's settings.
  */
 export default function CliPermissions() {
   const { t } = useLocale();

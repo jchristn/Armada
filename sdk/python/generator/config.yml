@@ -1,0 +1,10 @@
+# Configuration of openapi-python-client. generate.py reads it; run scripts/common/generate-python-sdk.sh.
+project_name_override: armada-client
+package_name_override: armada_client
+content_type_overrides:
+  # A body that is a file. The generator knows one media type for that.
+  application/zip: application/octet-stream
+  "*/*": application/octet-stream
+post_hooks:
+  - ruff check . --isolated --target-version py311 --line-length 120 --fix-only --select F401,I
+  - ruff format . --isolated --target-version py311 --line-length 120

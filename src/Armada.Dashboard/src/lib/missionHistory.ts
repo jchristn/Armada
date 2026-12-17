@@ -2,7 +2,7 @@
  * Mission history chart logic shared by the dashboard (MissionHistoryChart) and the mobile Home: the time ranges
  * and their bucket sizes, the query for /api/v1/missions/history, bucket mapping, axis ticks, and labels.
  */
-import type { MissionHistorySummaryResult } from '../types/models';
+import type { MissionHistorySummaryResult } from '@armada/client/types/models';
 
 export const MISSION_HISTORY_RANGES = [
   { label: 'Last Hour', value: 'hour', hours: 1, stepMinutes: 1 },

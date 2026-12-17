@@ -16,10 +16,10 @@ HUB_PAGES = {
     "CaptainsHub": ("/captains", "tab"), "DeliveryHub": ("/delivery", "tab"), "DispatchHub": ("/dispatch", "tab"),
     "MissionsHub": ("/missions", "tab"), "ServerHub": ("/server", "tab"), "VesselsHub": ("/vessels", "tab"),
     "Configuration": ("/configuration", "tab"), "Activity": ("/activity", "source"), "FleetActions": ("/fleet-actions", "tab"),
-    "CliPermissions": ("/cli-permissions", "tab"),
+    "CliPermissions": ("/cli-permissions", "tab"), "Organization": ("/organization", "tab"), "OrganizationHub": ("/organization", "tab"),
 }
 
-EVENT_RE = re.compile(r"'((?:mission|voyage|captain|captain-selection|deployment|objective|incident|planning-session|objective-refinement-session|ask)\.[a-z][a-z.\-]*)'")
+EVENT_RE = re.compile(r"'((?:mission|voyage|captain|captain-selection|deployment|objective|incident|planning-session|objective-refinement-session|ask|employee)\.[a-z][a-z._\-]*)'")
 
 
 def read(path):

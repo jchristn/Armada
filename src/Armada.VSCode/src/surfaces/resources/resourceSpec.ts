@@ -1,5 +1,5 @@
 /*
- * The resource layer: one description per kind of Armada record (persona, pipeline, release, deployment, harbor, ...)
+ * The resource layer: one description per kind of Armada record (employee, pipeline, release, deployment, harbor, ...)
  * drives a native tree, a detail page and the create and edit forms, so every configuration, delivery, activity and
  * system area works in VS Code the same way. Detail pages and edit forms are built from the record's own fields, so a
  * field the server adds shows up without a change here. Pure, for tests.
@@ -32,9 +32,9 @@ export interface CreateField extends FormField {
 /** One kind of record. */
 export interface ResourceSpec {
   key: string;
-  /** Singular, for titles ("Persona"). */
+  /** Singular, for titles ("Employee"). */
   label: string;
-  /** Plural, for the tree ("Personas"). */
+  /** Plural, for the tree ("Employees"). */
   plural: string;
   /** Codicon for the kind and its records. */
   icon: string;
@@ -47,7 +47,7 @@ export interface ResourceSpec {
   create?(data: ResourceRecord): Promise<unknown>;
   update?(id: string, data: ResourceRecord): Promise<unknown>;
   remove?(id: string): Promise<unknown>;
-  /** The key the API addresses a record by (default "id"; personas and prompt templates use "name"). */
+  /** The key the API addresses a record by (default "id"; prompt templates use "name"). */
   idKey?: string;
   /** Fields of the create form (create is offered only with these). */
   createFields?: CreateField[];
@@ -92,7 +92,7 @@ export function writesOffered(spec: ResourceSpec, isAdmin: boolean): boolean {
 }
 
 /** The group a record kind belonged to before the Armada tree (kept as metadata; placement is HUB_RESOURCES). */
-export type ResourceViewKey = 'backlog' | 'fleetActions' | 'delivery' | 'configuration' | 'activity' | 'system';
+export type ResourceViewKey = 'backlog' | 'fleetActions' | 'delivery' | 'organization' | 'configuration' | 'activity' | 'system';
 
 /** Fields no edit form offers (identity, ownership and timestamps). */
 const COMMON_READ_ONLY = /^(id|tenantId|userId|ownerUserId|createdUtc|lastUpdateUtc|updatedUtc|createdByUserId|.*Count|.*Utc)$/;

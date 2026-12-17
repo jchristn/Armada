@@ -1,4 +1,4 @@
-import type { UsageCaptureSettings } from '../types/models';
+import type { UsageCaptureSettings } from '@armada/client/types/models';
 
 /** Server defaults (UsageCaptureSettings.cs): unset capture inherits enabled. */
 export const USAGE_SETTINGS_DEFAULTS: UsageCaptureSettings = {

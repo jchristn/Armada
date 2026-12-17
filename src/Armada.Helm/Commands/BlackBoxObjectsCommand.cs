@@ -21,7 +21,7 @@ namespace Armada.Helm.Commands
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             return await RunBlackBoxAsync(settings.Json, async client =>
             {
-                EnumerationResult<BlackBoxObjectSummary>? result = await client.BlackBox.ListObjectsAsync(settings.Id, settings.Page, settings.PageSize, cancellationToken).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObjectSummary>? result = await client.BlackBox.ListObjectsAsync(settings.Id, settings.ApplyPaging(new PagedQuery(), 100), cancellationToken).ConfigureAwait(false);
                 if (settings.Json)
                 {
                     WritePureJson(result);
@@ -34,7 +34,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+                TableRenderer.RenderPaginationHeader(result);
                 Table table = TableRenderer.CreateTable("Objects", null);
                 table.AddColumn("Name");
                 table.AddColumn("Type");

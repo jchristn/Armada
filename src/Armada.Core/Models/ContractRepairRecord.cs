@@ -14,9 +14,9 @@ namespace Armada.Core.Models
         public string MissionId { get; set; } = "";
 
         /// <summary>
-        /// Persona of the repaired stage.
+        /// Employee of the repaired stage.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Captain that ran the stage.

@@ -31,7 +31,7 @@ namespace Armada.Server
         public Armada.Core.Settings.RuntimeLoginSettings? LoginSettings { get; set; } = null;
 
         /// <summary>
-        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) Custom usage capture requires a Harbor.
+        /// The hosted-mode policy, or null. On a hosted Admiral (2.0.0) Custom usage capture requires a Harbor.
         /// </summary>
         public HostedModePolicy? Policy { get; set; } = null;
 
@@ -109,14 +109,14 @@ namespace Armada.Server
                 Harbor? harbor = await _Database.Harbors.ReadAsync(query.HarborId).ConfigureAwait(false);
                 if (harbor == null || harbor.TenantId != query.TenantId) throw new KeyNotFoundException("Harbor not found.");
             }
-            if (query.PageNumber < 1 || query.PageSize < 1 || query.PageSize > 100) throw new ArgumentException("pageNumber must be positive and pageSize must be 1..100.");
         }
 
         /// <summary>ValidateRange: account usage contract.</summary>
         public static void ValidateRange(UsageQuery query, bool required = false)
         {
             if (required && (!query.FromUtc.HasValue || !query.ToUtc.HasValue)) throw new ArgumentException("from and to are required.");
-            query.ToUtc ??= DateTime.UtcNow;
+            // A walk keeps the range of its first page: the clock comes from the continuation token when there is one.
+            query.ToUtc ??= query.ClockUtc;
             query.FromUtc ??= query.ToUtc.Value.AddDays(-1);
             if (query.FromUtc.Value.Kind != DateTimeKind.Utc || query.ToUtc.Value.Kind != DateTimeKind.Utc) throw new ArgumentException("from and to must be UTC timestamps.");
             if (query.FromUtc >= query.ToUtc || query.ToUtc - query.FromUtc > TimeSpan.FromDays(90)) throw new ArgumentException("Range must be increasing and at most 90 days.");
@@ -129,22 +129,7 @@ namespace Armada.Server
             await ScopeAsync(caller, query).ConfigureAwait(false);
             if (query.CaptainIds != null) throw new ArgumentException("captainIds is supported only by latest.");
             ValidateRange(query);
-            int requestedPage = query.PageNumber, requestedSize = query.PageSize;
-            bool filterHost = query.HostId != null;
-            EnumerationResult<UsageSnapshot> page;
-            if (filterHost)
-            {
-                query.PageNumber = 1; query.PageSize = 1000;
-                List<UsageSnapshot> all = new List<UsageSnapshot>();
-                do {
-                    page = await _Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
-                    all.AddRange(page.Objects.Where(s => s.HostId == query.HostId));
-                    query.PageNumber++;
-                } while (page.TotalPages >= query.PageNumber);
-                query.PageNumber = requestedPage; query.PageSize = requestedSize;
-                page = new EnumerationResult<UsageSnapshot> { Objects = all.Skip((requestedPage - 1) * requestedSize).Take(requestedSize).ToList(), PageNumber = requestedPage, PageSize = requestedSize, TotalRecords = all.Count, TotalPages = (int)Math.Ceiling(all.Count / (double)requestedSize) };
-            }
-            else page = await _Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
+            EnumerationResult<UsageSnapshot> page = await _Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
             List<UsageSnapshotView> rows = new List<UsageSnapshotView>();
             foreach (UsageSnapshot row in page.Objects)
             {
@@ -154,7 +139,7 @@ namespace Armada.Server
                     CaptainIds = await _Database.UsageSnapshots.ReadCaptainsAsync(row.Id, query.TenantId!).ConfigureAwait(false) });
             }
             telemetry.Complete();
-            return Page(page, rows);
+            return EnumerationResult<UsageSnapshotView>.Mapped(page, rows);
         }
 
         /// <summary>LatestAsync: account usage contract.</summary>
@@ -185,14 +170,14 @@ namespace Armada.Server
             // Current state has no implicit history window. Explicit dates still use the shared validation.
             if (query.FromUtc.HasValue || query.ToUtc.HasValue) ValidateRange(query);
             UsageLatestStateQuery storageQuery = new UsageLatestStateQuery {
-                TenantId = query.TenantId, HostId = query.HostId, Runtime = query.Runtime, Provider = query.Provider, AccountKey = query.AccountKey,
-                PageNumber = 1, PageSize = 1000 };
+                TenantId = query.TenantId, HostId = query.HostId, Runtime = query.Runtime, Provider = query.Provider, AccountKey = query.AccountKey, MaxResults = 1000 };
             List<UsageLatestState> states = new List<UsageLatestState>();
             EnumerationResult<UsageLatestState> page;
-            do {
+            do
+            {
                 page = await _Database.UsageSnapshots.EnumerateLatestStatesAsync(storageQuery).ConfigureAwait(false);
-                states.AddRange(page.Objects); storageQuery.PageNumber++;
-            } while (page.TotalPages >= storageQuery.PageNumber);
+                states.AddRange(page.Objects);
+            } while (storageQuery.MoveNext(page));
             List<UsageSnapshotView> rows = new List<UsageSnapshotView>();
             foreach (UsageLatestState state in states)
             {
@@ -202,12 +187,13 @@ namespace Armada.Server
                 // Upgrade fallback for legacy projections; new capture always commits durable member links.
                 if (members.Count == 0)
                 {
-                    UsageMembershipQuery membershipQuery = new UsageMembershipQuery { TenantId = query.TenantId, HostId = state.HostId, Runtime = state.Runtime, AccountKey = state.AccountKey, OpenOnly = true, PageSize = 1000 };
+                    UsageMembershipQuery membershipQuery = new UsageMembershipQuery { TenantId = query.TenantId, HostId = state.HostId, Runtime = state.Runtime, AccountKey = state.AccountKey, OpenOnly = true, MaxResults = 1000 };
                     EnumerationResult<UsageAccountMembership> membershipPage;
-                    do {
+                    do
+                    {
                         membershipPage = await _Database.UsageMemberships.EnumerateAsync(membershipQuery).ConfigureAwait(false);
-                        members.AddRange(membershipPage.Objects.Select(m => m.CaptainId)); membershipQuery.PageNumber++;
-                    } while (membershipPage.TotalPages >= membershipQuery.PageNumber);
+                        members.AddRange(membershipPage.Objects.Select(m => m.CaptainId));
+                    } while (membershipQuery.MoveNext(membershipPage));
                 }
 
                 if (query.CaptainId != null && !members.Contains(query.CaptainId)) continue;
@@ -258,11 +244,13 @@ namespace Armada.Server
             IEnumerable<UsageSnapshotView> ordered = query.SortDirection == "ascending"
                 ? grouped.ThenBy(key).ThenBy(row => row.AccountId, StringComparer.Ordinal)
                 : grouped.ThenByDescending(key).ThenBy(row => row.AccountId, StringComparer.Ordinal);
-            int count = rows.Count;
-            List<UsageSnapshotView> visible = ordered.Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToList();
+            query.BindTo(loginIds?.OrderBy(loginId => loginId, StringComparer.Ordinal).ToList());
+            EnumerationResult<UsageSnapshotView> result = EnumerationResult<UsageSnapshotView>.Page(query, ordered.ToList());
+            List<UsageSnapshotView> visible = result.Objects;
             await AttachReservationEstimatesAsync(query.TenantId!, visible).ConfigureAwait(false);
             await AttachCaptainNamesAsync(query.TenantId!, visible).ConfigureAwait(false);
-            return new EnumerationResult<UsageSnapshotView> { TotalMs = Math.Round(timer.Elapsed.TotalMilliseconds, 2), Objects = visible, PageNumber = query.PageNumber, PageSize = query.PageSize, TotalRecords = count, TotalPages = (int)Math.Ceiling(count / (double)query.PageSize) };
+            result.TotalMs = Math.Round(timer.Elapsed.TotalMilliseconds, 2);
+            return result;
         }
 
         // The soonest reset among the account's limit windows, or null when no window reports one.
@@ -410,8 +398,5 @@ namespace Armada.Server
             if (attempt.SkippedReason != null && !attempt.JoinedExisting) throw new UsageRequestException(attempt.SkippedReason == "Cooldown" ? 429 : attempt.SkippedReason == "HostUnavailable" ? 503 : 409, attempt.SkippedReason, attempt.NextEligibleUtc);
             return new UsageCaptureReceipt { JobId = attempt.JobId, JoinedExisting = attempt.JoinedExisting, NextEligibleUtc = attempt.NextEligibleUtc };
         }
-
-        private static EnumerationResult<UsageSnapshotView> Page<T>(EnumerationResult<T> source, List<UsageSnapshotView> rows) => new EnumerationResult<UsageSnapshotView> {
-            PageNumber = source.PageNumber, PageSize = source.PageSize, TotalPages = source.TotalPages, TotalRecords = source.TotalRecords, Objects = rows };
     }
 }

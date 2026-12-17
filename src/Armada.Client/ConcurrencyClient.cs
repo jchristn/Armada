@@ -6,6 +6,7 @@ namespace Armada.Client
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -48,14 +49,13 @@ namespace Armada.Client
         /// </summary>
         /// <param name="id">Mission ID.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <param name="pageNumber">Page number (default 1).</param>
-        /// <param name="pageSize">Page size (1-1000, default 100).</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <returns>One page of the mission's recorded wait intervals, oldest first.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("getMissionWaits")]
-        public Task<EnumerationResult<MissionWaitInterval>?> GetMissionWaitsAsync(string id, int pageNumber = 1, int pageSize = 100, CancellationToken token = default)
+        public Task<EnumerationResult<MissionWaitInterval>?> GetMissionWaitsAsync(string id, PagedQuery? page = null, CancellationToken token = default)
         {
-            return _Transport.GetAsync<EnumerationResult<MissionWaitInterval>>($"/api/v1/missions/{ArmadaQueryString.Escape(id)}/waits?pageNumber={pageNumber}&pageSize={pageSize}", null, token);
+            return _Transport.GetAsync<EnumerationResult<MissionWaitInterval>>($"/api/v1/missions/{ArmadaQueryString.Escape(id)}/waits{PagingArguments.Querystring(page ?? new PagedQuery(100))}", null, token);
         }
 
         /// <summary>
@@ -70,7 +70,7 @@ namespace Armada.Client
         public Task<EnumerationResult<MissionWaitInterval>?> EnumerateMissionWaitsAsync(string id, EnumerationQuery? query = null, CancellationToken token = default)
         {
             return _Transport.PostAsync<EnumerationResult<MissionWaitInterval>>($"/api/v1/missions/{ArmadaQueryString.Escape(id)}/waits/enumerate",
-                query ?? new EnumerationQuery { PageSize = 100, Order = Armada.Core.Enums.EnumerationOrderEnum.CreatedAscending }, null, token);
+                query ?? new EnumerationQuery { MaxResults = 100, Order = Armada.Core.Enums.EnumerationOrderEnum.CreatedAscending }, null, token);
         }
 
         /// <summary>

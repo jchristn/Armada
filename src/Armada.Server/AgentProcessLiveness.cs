@@ -302,7 +302,7 @@ namespace Armada.Server
                     // A judge reviews the work under review and already has a verdict channel for what
                     // it finds there. Letting it file papercuts as well splits review feedback across two
                     // surfaces, and the operator reads only one of them.
-                    if (mission != null && PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge))
+                    if (mission != null && DutyResolver.Of(mission) == DutyEnum.Judge)
                     {
                         _Handler.Logging.Debug(_Header + "ignoring papercut from judge mission " + mission.Id);
                         return;
@@ -329,7 +329,7 @@ namespace Armada.Server
                     parsed.MissionId = targetMissionId;
                     parsed.VesselId = mission?.VesselId;
                     parsed.VoyageId = mission?.VoyageId;
-                    parsed.Persona = mission?.Persona;
+                    parsed.EmployeeName = mission?.EmployeeName;
                     parsed.Runtime = captain?.Runtime.ToString();
                     parsed.ReportedUtc = DateTime.UtcNow;
 

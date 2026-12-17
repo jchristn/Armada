@@ -25,7 +25,7 @@ namespace Armada.Tui.Screens.Configuration
             if (context == null) throw new ArgumentNullException(nameof(context));
             if (template == null) throw new ArgumentNullException(nameof(template));
             PromptTemplateCreateRequest request = new PromptTemplateCreateRequest();
-            request.Name = PersonaForms.DuplicateName(template.Name);
+            request.Name = EmployeeForms.DuplicateName(template.Name);
             request.Category = template.Category;
             request.Content = template.Content;
             request.Active = template.Active;

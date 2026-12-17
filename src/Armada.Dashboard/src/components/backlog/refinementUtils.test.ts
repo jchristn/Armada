@@ -6,7 +6,7 @@ import {
   upsertRefinementMessage,
   upsertRefinementSession,
 } from './refinementUtils';
-import type { Captain, ObjectiveRefinementMessage, ObjectiveRefinementSession } from '../../types/models';
+import type { Captain, ObjectiveRefinementMessage, ObjectiveRefinementSession } from '@armada/client/types/models';
 
 function createSession(overrides: Partial<ObjectiveRefinementSession> = {}): ObjectiveRefinementSession {
   return {
@@ -84,8 +84,8 @@ describe('refinementUtils', () => {
         planningSessionSupportReason: null,
         systemInstructions: null,
         model: null,
-        allowedPersonas: null,
-        preferredPersona: null,
+        allowedDuties: [],
+       
         state: 'Idle',
         processId: null,
         recoveryAttempts: 0,
@@ -102,8 +102,8 @@ describe('refinementUtils', () => {
         planningSessionSupportReason: null,
         systemInstructions: null,
         model: null,
-        allowedPersonas: null,
-        preferredPersona: null,
+        allowedDuties: [],
+       
         state: 'Idle',
         processId: null,
         recoveryAttempts: 0,

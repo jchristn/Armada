@@ -6,6 +6,7 @@ namespace Armada.Client
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -44,15 +45,15 @@ namespace Armada.Client
             string querystring = String.Empty;
             if (query != null)
             {
-                querystring = ArmadaQueryString.FromPairs(new List<KeyValuePair<string, string?>>
+                List<KeyValuePair<string, string?>> pairs = new List<KeyValuePair<string, string?>>
                 {
                     new KeyValuePair<string, string?>("tenantId", query.TenantId),
                     new KeyValuePair<string, string?>("runtime", query.Runtime),
                     new KeyValuePair<string, string?>("provider", query.Provider),
-                    new KeyValuePair<string, string?>("model", query.ModelContains),
-                    new KeyValuePair<string, string?>("pageNumber", query.PageNumber.ToString(CultureInfo.InvariantCulture)),
-                    new KeyValuePair<string, string?>("pageSize", query.PageSize.ToString(CultureInfo.InvariantCulture))
-                });
+                    new KeyValuePair<string, string?>("model", query.ModelContains)
+                };
+                pairs.AddRange(PagingArguments.Of(query));
+                querystring = ArmadaQueryString.FromPairs(pairs);
             }
 
             return _Transport.GetAsync<EnumerationResult<ModelProfile>>($"/api/v1/model-profiles{querystring}", null, token);
@@ -84,11 +85,11 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/model-profiles/{id}/scorecard: the read-only scorecard of one (profile, persona), optionally one
+        /// GET /api/v1/model-profiles/{id}/scorecard: the read-only scorecard of one (profile, employee), optionally one
         /// vessel, over the last WindowDays days or WindowMissions missions, whichever is smaller (defaults 30 and 50).
         /// </summary>
         /// <param name="id">Profile id (mdl_ prefix).</param>
-        /// <param name="request">Persona (required), vessel and window.</param>
+        /// <param name="request">Employee (required), vessel and window.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The scorecard.</returns>
         /// <exception cref="ArgumentNullException">Thrown when id or request is null.</exception>
@@ -99,7 +100,8 @@ namespace Armada.Client
             if (request == null) throw new ArgumentNullException(nameof(request));
             string querystring = ArmadaQueryString.FromPairs(new List<KeyValuePair<string, string?>>
             {
-                new KeyValuePair<string, string?>("persona", request.Persona),
+                new KeyValuePair<string, string?>("employee", request.Employee),
+                new KeyValuePair<string, string?>("duty", request.Duty?.ToString()),
                 new KeyValuePair<string, string?>("vesselId", request.VesselId),
                 new KeyValuePair<string, string?>("windowDays", request.WindowDays?.ToString(CultureInfo.InvariantCulture)),
                 new KeyValuePair<string, string?>("windowMissions", request.WindowMissions?.ToString(CultureInfo.InvariantCulture))

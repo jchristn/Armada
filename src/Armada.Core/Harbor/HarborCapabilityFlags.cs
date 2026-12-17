@@ -20,7 +20,7 @@ namespace Armada.Core.Harbor
         /// <summary>Honors the native submit tool for a stage's structured output (ARMADA_SUBMIT_TOOL, RS-6.3).</summary>
         public const string SubmitTool = "api-submit-tool-v1";
 
-        /// <summary>Limits the scoped MCP tools to the persona's scope (ARMADA_MCP_TOOL_SCOPE, RS-6.13).</summary>
+        /// <summary>Limits the scoped MCP tools to the employee's scope (ARMADA_MCP_TOOL_SCOPE, RS-6.13).</summary>
         public const string ToolScope = "api-tool-scope-v1";
 
         /// <summary>Treats a missing completion line as incomplete (ARMADA_REQUIRES_COMPLETION_LINE, RS-6.6).</summary>

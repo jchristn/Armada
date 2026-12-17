@@ -490,10 +490,10 @@ namespace Test.Shared.Suites.Services
             return settings;
         }
 
-        private static async Task<StopFixture> CreateStopFixtureAsync(TestDatabase db, string worktree, string persona)
+        private static async Task<StopFixture> CreateStopFixtureAsync(TestDatabase db, string worktree, string employee)
         {
             Vessel vessel = await db.Driver.Vessels.CreateAsync(new Vessel("stop-vessel", "https://github.com/test/repo.git")).ConfigureAwait(false);
-            Mission mission = await db.Driver.Missions.CreateAsync(new Mission("stop with work") { Status = MissionStatusEnum.InProgress, VesselId = vessel.Id, Persona = persona }).ConfigureAwait(false);
+            Mission mission = await db.Driver.Missions.CreateAsync(new Mission("stop with work") { Status = MissionStatusEnum.InProgress, VesselId = vessel.Id, EmployeeName = employee }).ConfigureAwait(false);
             Dock dock = new Dock(vessel.Id);
             dock.WorktreePath = worktree;
             dock.BranchName = "armada/stop/wip";

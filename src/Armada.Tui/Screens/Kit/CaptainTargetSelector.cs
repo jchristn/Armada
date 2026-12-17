@@ -50,7 +50,7 @@ namespace Armada.Tui.Screens.Kit
         public InputField Model { get; } = new InputField();
 
         /// <summary>
-        /// Strategy override for the login and runtime modes ("" keeps the persona or server setting).
+        /// Strategy override for the login and runtime modes ("" keeps the employee or server setting).
         /// </summary>
         public SelectField<string> Strategy { get; } = new SelectField<string>();
 
@@ -80,9 +80,9 @@ namespace Armada.Tui.Screens.Kit
         public int PreviewCount { get; private set; } = 0;
 
         /// <summary>
-        /// Persona the preview evaluates (null for the server default), read when the preview runs.
+        /// Employee the preview evaluates (null for the server default), read when the preview runs.
         /// </summary>
-        public Func<string?>? Persona { get; set; } = null;
+        public Func<string?>? Employee { get; set; } = null;
 
         /// <summary>
         /// Vessel the preview evaluates, read when the preview runs.
@@ -156,7 +156,7 @@ namespace Armada.Tui.Screens.Kit
             Mode.PickerTitle = "Target";
             Mode.Options = new List<SelectOption<CaptainTargetModeEnum>>
             {
-                new SelectOption<CaptainTargetModeEnum>(CaptainTargetModeEnum.Default, T("Default routing"), T("Persona priorities, then any idle captain (as before 1.6.0).")),
+                new SelectOption<CaptainTargetModeEnum>(CaptainTargetModeEnum.Default, T("Default routing"), T("Employee priorities, then any idle captain (as before 1.6.0).")),
                 new SelectOption<CaptainTargetModeEnum>(CaptainTargetModeEnum.Captain, T("This captain"), T("Run on one captain.")),
                 new SelectOption<CaptainTargetModeEnum>(CaptainTargetModeEnum.Login, T("Any on login"), T("Any captain bound to one runtime login.")),
                 new SelectOption<CaptainTargetModeEnum>(CaptainTargetModeEnum.Runtime, T("Any of runtime"), T("Any captain of one runtime, optionally one model.")),
@@ -174,7 +174,7 @@ namespace Armada.Tui.Screens.Kit
             Strategy.PickerTitle = "Strategy";
             Strategy.Options = new List<SelectOption<string>>
             {
-                new SelectOption<string>("", T("Persona or server setting")),
+                new SelectOption<string>("", T("Employee or server setting")),
                 new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.FirstAvailable), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.FirstAvailable))),
                 new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostRemainingAllowance), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.MostRemainingAllowance))),
                 new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostUsedAllowance), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.MostUsedAllowance))),
@@ -277,7 +277,7 @@ namespace Armada.Tui.Screens.Kit
                 List<Captain>? captains = null;
                 try
                 {
-                    EnumerationResult<Captain>? page = await client.Captains.ListAsync(new ArmadaPageQuery(1, 1000), token).ConfigureAwait(false);
+                    EnumerationResult<Captain>? page = await client.Captains.ListAsync(new ArmadaPageQuery(1000), token).ConfigureAwait(false);
                     captains = page?.Objects;
                 }
                 catch (Exception)
@@ -307,7 +307,7 @@ namespace Armada.Tui.Screens.Kit
                 try
                 {
                     RuntimeLoginQuery query = new RuntimeLoginQuery();
-                    query.PageSize = 1000;
+                    query.MaxResults = 1000;
                     EnumerationResult<RuntimeLogin>? page = await client.RuntimeLogins.ListAsync(query, token).ConfigureAwait(false);
                     logins = page?.Objects ?? new List<RuntimeLogin>();
                 }
@@ -518,10 +518,10 @@ namespace Armada.Tui.Screens.Kit
             if (target == null) return;
             CaptainTargetPreviewRequest request = new CaptainTargetPreviewRequest();
             request.Target = target;
-            request.Persona = Persona?.Invoke();
+            request.Employee = Employee?.Invoke();
             string? vessel = VesselId?.Invoke();
             request.VesselId = String.IsNullOrEmpty(vessel) ? null : vessel;
-            request.PageSize = 5;
+            request.MaxResults = 5;
             ArmadaClient client = _Context.Client;
             CancellationToken token = _Cts.Token;
             _ = Task.Run(async () =>

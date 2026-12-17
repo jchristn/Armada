@@ -7,8 +7,10 @@ namespace Armada.Client
     using System.Threading.Tasks;
     using Armada.Client.Http;
     using Armada.Client.Models;
+    using Armada.Core.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Workspace API calls (dashboard <c>api/client.ts</c> parity).
@@ -47,7 +49,7 @@ namespace Armada.Client
 
         /// <summary>
         /// Dashboard <c>getWorkspaceTree</c>: GET /api/v1/workspace/vessels/{vesselId}/tree. One page of one directory
-        /// (directories first, then files); PageNumber, PageSize, TotalPages, and TotalRecords describe the rest. Use
+        /// (directories first, then files); ContinuationToken and TotalRecords describe the rest. Use
         /// <see cref="ListDirectoryAsync"/> to read every entry.
         /// </summary>
         /// <param name="vesselId">Vessel id.</param>
@@ -61,11 +63,7 @@ namespace Armada.Client
         {
             List<string> parts = new List<string>();
             if (!String.IsNullOrEmpty(path)) parts.Add("path=" + ArmadaQueryString.EscapePath(path));
-            if (page != null)
-            {
-                parts.Add("pageNumber=" + page.PageNumber);
-                parts.Add("pageSize=" + page.PageSize);
-            }
+            parts.AddRange(PagingArguments.Parts(page));
 
             return _Transport.GetAsync<WorkspaceTreeResult>($"/api/v1/workspace/vessels/{ArmadaQueryString.Escape(vesselId)}/tree" + (parts.Count == 0 ? "" : "?" + String.Join("&", parts)), null, token);
         }
@@ -82,15 +80,14 @@ namespace Armada.Client
         public async Task<List<WorkspaceTreeEntry>> ListDirectoryAsync(string vesselId, string? path = null, CancellationToken token = default)
         {
             List<WorkspaceTreeEntry> entries = new List<WorkspaceTreeEntry>();
-            int pageNumber = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize };
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                WorkspaceTreeResult? tree = await GetTreeAsync(vesselId, path, new EnumerationQuery { PageNumber = pageNumber, PageSize = 1000 }, token).ConfigureAwait(false);
-                if (tree == null || tree.Entries == null || tree.Entries.Count == 0) break;
+                WorkspaceTreeResult? tree = await GetTreeAsync(vesselId, path, query, token).ConfigureAwait(false);
+                if (tree == null || tree.Entries == null) break;
                 entries.AddRange(tree.Entries);
-                if (pageNumber >= tree.TotalPages) break;
-                pageNumber++;
+                if (!query.MoveNext(tree.ContinuationToken)) break;
             }
 
             return entries;
@@ -193,7 +190,7 @@ namespace Armada.Client
         [DashboardExport("getWorkspaceChanges")]
         public Task<WorkspaceChangesResult?> GetChangesAsync(string vesselId, EnumerationQuery? page = null, CancellationToken token = default)
         {
-            string query = page == null ? "" : "?pageNumber=" + page.PageNumber + "&pageSize=" + page.PageSize;
+            string query = PagingArguments.Querystring(page);
             return _Transport.GetAsync<WorkspaceChangesResult>($"/api/v1/workspace/vessels/{ArmadaQueryString.Escape(vesselId)}/changes" + query, null, token);
         }
 
@@ -208,17 +205,20 @@ namespace Armada.Client
         [DashboardExport("listAllWorkspaceChanges")]
         public async Task<WorkspaceChangesResult?> ListAllChangesAsync(string vesselId, CancellationToken token = default)
         {
-            WorkspaceChangesResult? first = await GetChangesAsync(vesselId, new EnumerationQuery { PageNumber = 1, PageSize = 1000 }, token).ConfigureAwait(false);
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize };
+            WorkspaceChangesResult? first = await GetChangesAsync(vesselId, query, token).ConfigureAwait(false);
             if (first == null) return null;
-            int pages = Math.Min(first.TotalPages, 100);
-            for (int pageNumber = 2; pageNumber <= pages; pageNumber++)
+            string? position = first.ContinuationToken;
+            for (int page = 2; page <= ArmadaPaging.DefaultMaxPages && query.MoveNext(position); page++)
             {
                 token.ThrowIfCancellationRequested();
-                WorkspaceChangesResult? next = await GetChangesAsync(vesselId, new EnumerationQuery { PageNumber = pageNumber, PageSize = 1000 }, token).ConfigureAwait(false);
-                if (next == null || next.Changes.Count == 0) break;
+                WorkspaceChangesResult? next = await GetChangesAsync(vesselId, query, token).ConfigureAwait(false);
+                if (next == null) break;
                 first.Changes.AddRange(next.Changes);
+                position = next.ContinuationToken;
             }
 
+            first.ContinuationToken = null;
             return first;
         }
 
@@ -233,17 +233,7 @@ namespace Armada.Client
         [DashboardExport("listAllWorkspaceActiveMissions")]
         public async Task<List<WorkspaceActiveMission>> ListAllActiveMissionsAsync(string vesselId, CancellationToken token = default)
         {
-            List<WorkspaceActiveMission> all = new List<WorkspaceActiveMission>();
-            for (int pageNumber = 1; pageNumber <= 100; pageNumber++)
-            {
-                token.ThrowIfCancellationRequested();
-                EnumerationResult<WorkspaceActiveMission>? result = await ListActiveMissionsAsync(vesselId, new EnumerationQuery { PageNumber = pageNumber, PageSize = 1000 }, token).ConfigureAwait(false);
-                if (result == null || result.Objects == null || result.Objects.Count == 0) break;
-                all.AddRange(result.Objects);
-                if (pageNumber >= result.TotalPages) break;
-            }
-
-            return all;
+            return await ArmadaPaging.ReadAllAsync<WorkspaceActiveMission, EnumerationQuery>(new EnumerationQuery(), (query, ct) => ListActiveMissionsAsync(vesselId, query, ct), ArmadaPaging.DefaultMaxPages, token).ConfigureAwait(false);
         }
 
         /// <summary>

@@ -83,6 +83,83 @@ jobs:
       - name: Build
         run: npm run build
 
+  # The TypeScript client (@armada/client, sdk/typescript), which the dashboard, the mobile app and the VS Code extension
+  # compile from source: its own types, tests and the build a release would publish.
+  typescript-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sdk/typescript
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: sdk/typescript/package-lock.json
+
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # The Python client (armada-client, sdk/python): the committed code is what the Admiral's OpenAPI document generates and
+  # every route has a typed method, then types, tests against a throwaway Admiral, and the build a release would publish.
+  # On the oldest Python it supports.
+  python-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: sdk/python
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: sdk/python/requirements-dev.txt
+
+      - name: Configure git for test repositories
+        run: |
+          git config --global user.name "Armada CI"
+          git config --global user.email "ci@armada.invalid"
+          git config --global init.defaultBranch main
+
+      - name: Generated code is current
+        run: ../../scripts/common/generate-python-sdk.sh --check
+
+      - name: Install
+        run: .venv/bin/pip install --disable-pip-version-check -e .
+
+      - name: Typecheck
+        run: .venv/bin/mypy
+
+      - name: Lint
+        run: .venv/bin/ruff check . && .venv/bin/ruff format --check .
+
+      - name: Test
+        run: .venv/bin/pytest
+        env:
+          ARMADA_SDK_TEST_NO_BUILD: "1"
+
+      - name: Build
+        run: .venv/bin/pip wheel --disable-pip-version-check --no-deps --wheel-dir dist .
+
   # Schema validation of the Kubernetes artifacts: render each folder (and the base with both optional components)
   # and check every object with kubeconform against the Kubernetes schemas, plus the CRD catalog for the Traefik and
   # cert-manager objects in k3s/. See docs/KUBERNETES.md.

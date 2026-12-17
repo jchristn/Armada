@@ -1,12 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
-import type { InboxItem, WebSocketMessage } from '../types/models';
+import type { InboxItem, WebSocketMessage } from '@armada/client/types/models';
 import { INBOX_POLL_INTERVAL_MS, INBOX_SOCKET_REFRESH_THROTTLE_MS } from './inboxSummary';
 
 const getInbox = vi.fn();
 let socketHandler: ((msg: WebSocketMessage) => void) | null = null;
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   getInbox: (...args: unknown[]) => getInbox(...args),
 }));
 

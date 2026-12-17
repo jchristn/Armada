@@ -161,12 +161,12 @@ namespace Armada.Core.Services
                 {
                     // A live entry is landing it, and a Landed one completes it (landing reconciliation); an entry that
                     // failed or was cancelled leaves the mission to be enqueued again (R17-2.3, gap 2).
-                    EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, PageSize = 100 }, token).ConfigureAwait(false);
+                    EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, MaxResults = 100 }, token).ConfigureAwait(false);
                     if (entries.Objects.Any(e => e.Status != MergeStatusEnum.Failed && e.Status != MergeStatusEnum.Cancelled)) continue;
                 }
                 EnumerationResult<ArmadaEvent> checks = await _Database.Events.EnumerateAsync(new EnumerationQuery
                 {
-                    MissionId = mission.Id, EventType = StageCheckEvents.EventType, PageSize = 1,
+                    MissionId = mission.Id, EventType = StageCheckEvents.EventType, MaxResults = 1,
                     Order = EnumerationOrderEnum.CreatedDescending
                 }, token).ConfigureAwait(false);
                 StageCheckResult? check = StageCheckEvents.Read(checks.Objects.FirstOrDefault());
@@ -213,7 +213,7 @@ namespace Armada.Core.Services
         {
             EnumerationResult<ArmadaEvent> events = await _Database.Events.EnumerateAsync(new EnumerationQuery
             {
-                MissionId = missionId, EventType = eventType, PageSize = 1
+                MissionId = missionId, EventType = eventType, MaxResults = 1
             }, token).ConfigureAwait(false);
             return (int)events.TotalRecords;
         }
@@ -785,7 +785,7 @@ namespace Armada.Core.Services
         {
             // A captain is marked Stalled after a provider condition (usage limit, auth failure, model unavailable).
             // Those usually clear on their own; without this a Stalled captain never takes work again, and every
-            // persona routed only to it (with Wait) stays Pending indefinitely.
+            // employee routed only to it (with Wait) stays Pending indefinitely.
             List<Captain> stalled = await _Database.Captains.EnumerateByStateAsync(CaptainStateEnum.Stalled, token).ConfigureAwait(false);
             foreach (Captain captain in stalled)
             {

@@ -2,14 +2,14 @@
  * Test harness for the Build screens (W3: vessels, fleets, captains, fleet actions, planning, objectives). Mock the
  * client with buildClientMock.ts (every server call a jest.fn()):
  *
- *   jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+ *   jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
  *
  * `BuildProviders` nests the app's providers with a fake
  * socket (`buildSockets()` returns the sockets it opened, so a test can deliver live events) and `page()` builds an
  * EnumerationResult.
  */
 import { useState, type ReactNode } from 'react';
-import type { EnumerationResult, WebSocketMessage } from '@dashboard/types/models';
+import type { EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
 import { AuthProvider } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { NotificationProvider } from '../notifications/NotificationContext';
@@ -19,7 +19,7 @@ import { socketFactory, type FakeSocket } from './fakeSocket';
 
 /** An enumeration page of `objects` (one page holding everything unless totals are given). */
 export function page<T>(objects: T[], over: Partial<EnumerationResult<T>> = {}): EnumerationResult<T> {
-  return { success: true, pageNumber: 1, pageSize: Math.max(objects.length, 25), totalPages: 1, totalRecords: objects.length, objects, totalMs: 1, ...over };
+  return { success: true, totalRecords: objects.length, objects, totalMs: 1, ...over };
 }
 
 let sockets: FakeSocket[] = [];

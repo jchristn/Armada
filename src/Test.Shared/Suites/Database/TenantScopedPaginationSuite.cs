@@ -59,12 +59,11 @@ namespace Test.Shared.Suites.Database
                         await db.Fleets.CreateAsync(f);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2 };
                     EnumerationResult<Fleet> page1 = await db.Fleets.EnumerateAsync(t1, query);
 
                     AssertEqual(2, page1.Objects.Count);
                     AssertEqual(5, (int)page1.TotalRecords);
-                    AssertEqual(3, page1.TotalPages);
                 }
             }));
 
@@ -88,12 +87,11 @@ namespace Test.Shared.Suites.Database
                         await db.Fleets.CreateAsync(f);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 2 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2, Skip = 2 };
                     EnumerationResult<Fleet> page2 = await db.Fleets.EnumerateAsync(t1, query);
 
                     AssertEqual(2, page2.Objects.Count);
                     AssertEqual(5, (int)page2.TotalRecords);
-                    AssertEqual(3, page2.TotalPages);
                 }
             }));
 
@@ -117,12 +115,11 @@ namespace Test.Shared.Suites.Database
                         await db.Fleets.CreateAsync(f);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 3 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2, Skip = 4 };
                     EnumerationResult<Fleet> page3 = await db.Fleets.EnumerateAsync(t1, query);
 
                     AssertEqual(1, page3.Objects.Count);
                     AssertEqual(5, (int)page3.TotalRecords);
-                    AssertEqual(3, page3.TotalPages);
                 }
             }));
 
@@ -146,7 +143,7 @@ namespace Test.Shared.Suites.Database
                         await db.Fleets.CreateAsync(f);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 10 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2, Skip = 18 };
                     EnumerationResult<Fleet> beyondRange = await db.Fleets.EnumerateAsync(t1, query);
 
                     AssertEqual(0, beyondRange.Objects.Count);
@@ -174,7 +171,7 @@ namespace Test.Shared.Suites.Database
                         await db.Fleets.CreateAsync(f);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 10, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 10 };
                     EnumerationResult<Fleet> t2Result = await db.Fleets.EnumerateAsync(t2, query);
 
                     AssertEqual(2, t2Result.Objects.Count);
@@ -203,8 +200,7 @@ namespace Test.Shared.Suites.Database
                     // Filter to fleets created after minute 2 (should get minutes 3 and 4 = 2 fleets)
                     EnumerationQuery query = new EnumerationQuery
                     {
-                        PageSize = 10,
-                        PageNumber = 1,
+                        MaxResults = 10,
                         CreatedAfter = BaseTime.AddMinutes(2)
                     };
                     EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(t1, query);
@@ -241,8 +237,7 @@ namespace Test.Shared.Suites.Database
                     // Ascending
                     EnumerationQuery ascQuery = new EnumerationQuery
                     {
-                        PageSize = 10,
-                        PageNumber = 1,
+                        MaxResults = 10,
                         Order = EnumerationOrderEnum.CreatedAscending
                     };
                     EnumerationResult<Fleet> ascResult = await db.Fleets.EnumerateAsync(t1, ascQuery);
@@ -255,8 +250,7 @@ namespace Test.Shared.Suites.Database
                     // Descending
                     EnumerationQuery descQuery = new EnumerationQuery
                     {
-                        PageSize = 10,
-                        PageNumber = 1,
+                        MaxResults = 10,
                         Order = EnumerationOrderEnum.CreatedDescending
                     };
                     EnumerationResult<Fleet> descResult = await db.Fleets.EnumerateAsync(t1, descQuery);
@@ -283,7 +277,7 @@ namespace Test.Shared.Suites.Database
                     fleet.Active = true;
                     await db.Fleets.CreateAsync(fleet);
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 10, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 10 };
                     EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(t1, query);
 
                     AssertEqual(1, result.Objects.Count);
@@ -333,12 +327,11 @@ namespace Test.Shared.Suites.Database
                     };
                     await db.Vessels.CreateAsync(vT2);
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2 };
                     EnumerationResult<Vessel> page1 = await db.Vessels.EnumerateAsync(t1, query);
 
                     AssertEqual(2, page1.Objects.Count);
                     AssertEqual(4, (int)page1.TotalRecords);
-                    AssertEqual(2, page1.TotalPages);
                 }
             }));
 
@@ -373,12 +366,11 @@ namespace Test.Shared.Suites.Database
                     };
                     await db.Vessels.CreateAsync(vT2);
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 2 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2, Skip = 2 };
                     EnumerationResult<Vessel> page2 = await db.Vessels.EnumerateAsync(t1, query);
 
                     AssertEqual(2, page2.Objects.Count);
                     AssertEqual(4, (int)page2.TotalRecords);
-                    AssertEqual(2, page2.TotalPages);
                 }
             }));
 
@@ -405,7 +397,7 @@ namespace Test.Shared.Suites.Database
                         await db.Vessels.CreateAsync(v);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 10 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2, Skip = 18 };
                     EnumerationResult<Vessel> beyondRange = await db.Vessels.EnumerateAsync(t1, query);
 
                     AssertEqual(0, beyondRange.Objects.Count);
@@ -432,7 +424,7 @@ namespace Test.Shared.Suites.Database
                     vessel.Active = true;
                     await db.Vessels.CreateAsync(vessel);
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 10, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 10 };
                     EnumerationResult<Vessel> result = await db.Vessels.EnumerateAsync(t1, query);
 
                     AssertEqual(1, result.Objects.Count);
@@ -505,12 +497,11 @@ namespace Test.Shared.Suites.Database
                     };
                     await db.Missions.CreateAsync(mT2);
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2 };
                     EnumerationResult<Mission> page1 = await db.Missions.EnumerateAsync(t1, query);
 
                     AssertEqual(2, page1.Objects.Count);
                     AssertEqual(3, (int)page1.TotalRecords);
-                    AssertEqual(2, page1.TotalPages);
                 }
             }));
 
@@ -546,12 +537,11 @@ namespace Test.Shared.Suites.Database
                         await db.Missions.CreateAsync(m);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 2 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2, Skip = 2 };
                     EnumerationResult<Mission> page2 = await db.Missions.EnumerateAsync(t1, query);
 
                     AssertEqual(1, page2.Objects.Count);
                     AssertEqual(3, (int)page2.TotalRecords);
-                    AssertEqual(2, page2.TotalPages);
                 }
             }));
 
@@ -587,7 +577,7 @@ namespace Test.Shared.Suites.Database
                         await db.Missions.CreateAsync(m);
                     }
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 10 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2, Skip = 18 };
                     EnumerationResult<Mission> beyondRange = await db.Missions.EnumerateAsync(t1, query);
 
                     AssertEqual(0, beyondRange.Objects.Count);
@@ -623,7 +613,7 @@ namespace Test.Shared.Suites.Database
                     mission.Priority = 42;
                     await db.Missions.CreateAsync(mission);
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 10, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 10 };
                     EnumerationResult<Mission> result = await db.Missions.EnumerateAsync(t1, query);
 
                     AssertEqual(1, result.Objects.Count);

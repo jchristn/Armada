@@ -10,8 +10,8 @@ import {
   listFleets,
   listJobs,
   listVessels,
-} from '../api/client';
-import type { VesselHealth as Row, VesselHealthSummary } from '../types/models';
+} from '@armada/client';
+import type { VesselHealth as Row, VesselHealthSummary } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -21,7 +21,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const pushToast = vi.fn();
 let tenantAdmin = true;
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   enumerateVesselHealth: vi.fn(),
   getVesselHealthSummary: vi.fn(),
   evaluateVesselHealth: vi.fn(),
@@ -58,7 +58,7 @@ vi.mock('../context/AuthContext', () => ({
 }));
 
 function page<T>(objects: T[], totalRecords = objects.length) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: Math.max(1, Math.ceil(totalRecords / 25)), totalRecords, totalMs: 1, objects };
+  return { success: true, totalRecords, totalMs: 1, objects };
 }
 
 function summary(partial: Partial<VesselHealthSummary>): VesselHealthSummary {
@@ -185,7 +185,7 @@ describe('VesselHealth page', () => {
       IsDirty: true,
       SortBy: 'BehindDefault',
       SortDescending: true,
-      PageNumber: 2,
+      Skip: 25,
     }));
     // Divergence cell names the base branch in its tooltip.
     expect(screen.getByLabelText('2 ahead and 7 behind main')).toBeInTheDocument();
@@ -253,7 +253,7 @@ describe('VesselHealth page', () => {
   });
 
   it('honors a column choice saved by the previous chooser (armada_table_vessel-health)', async () => {
-    localStorage.setItem('armada_table_vessel-health', JSON.stringify({ pageSize: 25, hiddenColumns: ['ci', 'fleet'], defaultsVersion: 1 }));
+    localStorage.setItem('armada_table_vessel-health', JSON.stringify({ maxResults: 25, hiddenColumns: ['ci', 'fleet'], defaultsVersion: 1 }));
     vi.mocked(enumerateVesselHealth).mockResolvedValue(page([failingRow]));
     vi.mocked(getVesselHealthSummary).mockResolvedValue(summary({ totalVessels: 1, fail: 1 }));
     renderPage();

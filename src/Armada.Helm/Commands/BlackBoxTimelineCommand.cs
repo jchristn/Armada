@@ -25,8 +25,7 @@ namespace Armada.Helm.Commands
             return await RunBlackBoxAsync(settings.Json, async client =>
             {
                 EnumerationQuery query = new EnumerationQuery();
-                query.PageNumber = settings.Page ?? 1;
-                query.PageSize = settings.PageSize ?? 25;
+                settings.ApplyPaging(query, 25);
                 query.Order = settings.NewestFirst ? EnumerationOrderEnum.CreatedDescending : EnumerationOrderEnum.CreatedAscending;
                 BlackBoxTimelinePage? page = await client.BlackBoxInsights.GetTimelineAsync(settings.Id, query, cancellationToken).ConfigureAwait(false);
                 if (settings.Json)
@@ -41,7 +40,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
+                TableRenderer.RenderPaginationHeader(page);
                 Table table = TableRenderer.CreateTable("Timeline", null);
                 table.AddColumn("Time (UTC)");
                 table.AddColumn("Source");

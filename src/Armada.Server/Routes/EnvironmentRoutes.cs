@@ -10,6 +10,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for deployment environment management.
@@ -52,8 +53,7 @@ namespace Armada.Server.Routes
                 .WithTag("Environments")
                 .WithSummary("List environments")
                 .WithDescription("Returns paginated deployment environments.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(25)
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("kind", "Optional environment kind filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("isDefault", "Optional default-environment filter", false, OpenApiSchemaMetadata.Boolean()))
@@ -192,10 +192,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, DeploymentEnvironmentQuery query)
         {
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = Math.Clamp(pageSize, 1, 500);
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Boolean.TryParse(QueryValueReader.Read(req.Query, "isDefault"), out bool isDefault))
                 query.IsDefault = isDefault;
             if (Boolean.TryParse(QueryValueReader.Read(req.Query, "active"), out bool active))

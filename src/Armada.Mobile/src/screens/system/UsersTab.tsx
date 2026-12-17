@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createUser, deleteUser, isApiStatus, listTenants, listUsers, updateUser } from '@dashboard/api/client';
-import type { TenantMetadata, UserMaster, UserUpsertRequest } from '@dashboard/types/models';
+import { createUser, deleteUser, isApiStatus, listTenants, listUsers, updateUser } from '@armada/client';
+import type { TenantMetadata, UserMaster, UserUpsertRequest } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';

@@ -6,7 +6,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// A mission's attempt history (GET /api/v1/missions/{id}/attempts, MCP get_mission_attempts): the mission's
-    /// recovery counters and escalation state, and every recorded attempt, oldest first.
+    /// recovery counters and tier-up state, and every recorded attempt, oldest first.
     /// </summary>
     public class MissionAttemptHistory
     {
@@ -21,9 +21,9 @@ namespace Armada.Core.Models
         public string? VoyageId { get; set; } = null;
 
         /// <summary>
-        /// Persona the mission runs as, or null.
+        /// Employee the mission runs as, or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Mission mode.
@@ -46,24 +46,24 @@ namespace Armada.Core.Models
         public CaptainTierEnum? Tier { get; set; } = null;
 
         /// <summary>
-        /// Escalation hops taken so far.
+        /// Tier-up hops taken so far.
         /// </summary>
-        public int EscalationCount { get; set; } = 0;
+        public int TierUpCount { get; set; } = 0;
 
         /// <summary>
-        /// Captain of the last escalation's source, or null.
+        /// Captain of the last tier-up's source, or null.
         /// </summary>
-        public string? EscalatedFromCaptainId { get; set; } = null;
+        public string? TieredUpFromCaptainId { get; set; } = null;
 
         /// <summary>
-        /// Model of the last escalation's source, or null.
+        /// Model of the last tier-up's source, or null.
         /// </summary>
-        public string? EscalatedFromModel { get; set; } = null;
+        public string? TieredUpFromModel { get; set; } = null;
 
         /// <summary>
         /// True when Judge rework moved the work to a different Worker captain.
         /// </summary>
-        public bool ReworkEscalated { get; set; } = false;
+        public bool ReworkTieredUp { get; set; } = false;
 
         /// <summary>
         /// Redispatches (resumes and reruns) so far.

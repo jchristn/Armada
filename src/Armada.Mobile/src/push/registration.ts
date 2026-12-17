@@ -1,8 +1,8 @@
-import { ApiError } from '@dashboard/api/client';
+import { ApiError } from '@armada/client';
 import type { ServerSession } from '../api/serverSession';
 import type { PushApi } from './pushApi';
 import type { RegistrationStore, RetiredDevice } from './registrationStore';
-import type { PushCategory, PushPlatform, PushRegistrationRecord } from './types';
+import { pushCategories, type PushCategory, type PushPlatform, type PushRegistrationRecord } from './types';
 
 /**
  * The push registration lifecycle, per server profile, free of React and native modules so it can be tested:
@@ -88,7 +88,7 @@ export async function registerDevice(
       deviceId: device.id,
       expoPushToken: expoToken,
       userId,
-      categories: Array.isArray(device.categories) ? device.categories : [],
+      categories: pushCategories(device.categories),
       registeredUtc: deps.env.nowUtc(),
     };
     await deps.store.write(profileId, record);
@@ -170,7 +170,7 @@ export async function updateDeviceCategories(
   if (!existing) return registerDevice(deps, profileId, session, userId);
   try {
     const device = await deps.api.updateCategories(session, existing.deviceId, categories);
-    const record: PushRegistrationRecord = { ...existing, categories: Array.isArray(device.categories) ? device.categories : categories };
+    const record: PushRegistrationRecord = { ...existing, categories: Array.isArray(device.categories) ? pushCategories(device.categories) : categories };
     await deps.store.write(profileId, record);
     return { state: 'registered', record };
   } catch (err) {
@@ -181,7 +181,7 @@ export async function updateDeviceCategories(
     if (again.state !== 'registered') return again;
     try {
       const device = await deps.api.updateCategories(session, again.record.deviceId, categories);
-      const record: PushRegistrationRecord = { ...again.record, categories: Array.isArray(device.categories) ? device.categories : categories };
+      const record: PushRegistrationRecord = { ...again.record, categories: Array.isArray(device.categories) ? pushCategories(device.categories) : categories };
       await deps.store.write(profileId, record);
       return { state: 'registered', record };
     } catch (retryErr) {

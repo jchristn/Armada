@@ -12,27 +12,9 @@ namespace Armada.Core.Models
     /// columns. Every active vessel in the tenant is a candidate row, including vessels that have never been
     /// evaluated (those report Unknown statuses, so they match an Unknown status filter).
     /// </summary>
-    public class VesselHealthEnumerateRequest
+    public class VesselHealthEnumerateRequest : PagedQuery
     {
         #region Public-Members
-
-        /// <summary>
-        /// Page number, starting from 1. Default 1; values below 1 are clamped to 1.
-        /// </summary>
-        public int PageNumber
-        {
-            get => _PageNumber;
-            set => _PageNumber = value < 1 ? 1 : value;
-        }
-
-        /// <summary>
-        /// Number of rows per page. Default 25, minimum 1, maximum 500; out-of-range values are clamped.
-        /// </summary>
-        public int PageSize
-        {
-            get => _PageSize;
-            set => _PageSize = value < 1 ? 1 : (value > 500 ? 500 : value);
-        }
 
         /// <summary>
         /// Sort column. Default VesselName. Status columns sort by rank (Fail, Warn, Pass, then Unknown and
@@ -142,25 +124,15 @@ namespace Armada.Core.Models
         /// Whether to include inactive vessels. Default false.
         /// </summary>
         public bool IncludeInactive { get; set; } = false;
-
-        /// <summary>
-        /// Row offset for the requested page.
-        /// </summary>
-        [JsonIgnore]
-        public int Offset => (PageNumber - 1) * PageSize;
-
         #endregion
 
         #region Private-Members
 
-        private int _PageNumber = 1;
-        private int _PageSize = 25;
         private int? _MinBranchCount = null;
         private int? _MaxBranchCount = null;
         private List<VesselHealthStatusEnum> _OverallStatus = new List<VesselHealthStatusEnum>();
         private List<VesselHealthStatusEnum> _DependencyStatus = new List<VesselHealthStatusEnum>();
         private List<VesselHealthStatusEnum> _TestInfraStatus = new List<VesselHealthStatusEnum>();
-
         #endregion
 
         #region Constructors-and-Factories
@@ -168,10 +140,9 @@ namespace Armada.Core.Models
         /// <summary>
         /// Instantiate with defaults.
         /// </summary>
-        public VesselHealthEnumerateRequest()
+        public VesselHealthEnumerateRequest() : base(25)
         {
         }
-
         #endregion
     }
 }

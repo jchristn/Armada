@@ -223,6 +223,7 @@ namespace Armada.Core.Services
         {
             EnsureNotHosted();
             if (page == null) page = new EnumerationQuery();
+            page.BindTo(path?.Trim() ?? String.Empty);
             List<string> allowedRoots = GetAllowedRoots();
             HashSet<string> excluded = new HashSet<string>(_Settings.Import.ExcludedDirectoryNames, StringComparer.OrdinalIgnoreCase);
             VesselBrowseResult result = new VesselBrowseResult();
@@ -230,8 +231,8 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(path))
             {
                 List<string> existing = allowedRoots.Where(Directory.Exists).ToList();
-                ApplyPage(result, existing.Count, page);
-                foreach (string root in existing.Skip(page.Offset).Take(page.PageSize))
+                result.TakePage(EnumerationResult<VesselBrowseEntry>.Create(page, result.Entries, existing.Count));
+                foreach (string root in existing.Skip(page.Offset).Take(page.Limit))
                 {
                     token.ThrowIfCancellationRequested();
                     result.Entries.Add(BuildEntry(root, root, excluded));
@@ -267,22 +268,14 @@ namespace Armada.Core.Services
             // The file system has no paging: names are collected and sorted, and only the requested page is inspected
             // for git state (the per-entry cost).
             List<DirectoryInfo> ordered = visible.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Name, StringComparer.Ordinal).ToList();
-            ApplyPage(result, ordered.Count, page);
-            foreach (DirectoryInfo child in ordered.Skip(page.Offset).Take(page.PageSize))
+            result.TakePage(EnumerationResult<VesselBrowseEntry>.Create(page, result.Entries, ordered.Count));
+            foreach (DirectoryInfo child in ordered.Skip(page.Offset).Take(page.Limit))
             {
                 token.ThrowIfCancellationRequested();
                 result.Entries.Add(BuildEntry(child.FullName, child.Name, excluded));
             }
 
             return Task.FromResult(result);
-        }
-
-        private static void ApplyPage(VesselBrowseResult result, int total, EnumerationQuery page)
-        {
-            result.PageNumber = page.PageNumber;
-            result.PageSize = page.PageSize;
-            result.TotalRecords = total;
-            result.TotalPages = (int)Math.Ceiling((double)total / page.PageSize);
         }
 
         /// <inheritdoc />
@@ -317,7 +310,7 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        // A hosted Admiral (1.8.0) never browses or scans its own disk for a tenant.
+        // A hosted Admiral (2.0.0) never browses or scans its own disk for a tenant.
         private void EnsureNotHosted()
         {
             new HostedModePolicy(_Settings).EnsureAdmiralHostAllowed("Importing vessels from folders", "Add each vessel with its repository URL, and map it in Harbor > Settings > Repositories.");

@@ -58,15 +58,18 @@ namespace Test.Shared.Suites.Tui
             specs.Add(Spec("workflow_profiles", "/configuration?tab=workflow-profiles", "/api/v1/workflow-profiles", "wfp_1", "Alpha workflow", "/workflow-profiles/wfp_1",
                 "{\"Id\":\"wfp_1\",\"Name\":\"Alpha workflow\",\"Scope\":\"Global\",\"IsDefault\":false,\"Active\":true,\"LanguageHints\":[],\"RequiredSecrets\":[],\"ExpectedArtifacts\":[],\"Environments\":[]," + Stamp + "}"));
             specs.Add(Spec("project_profiles", "/configuration?tab=project-profiles", "/api/v1/project-profiles", "prp_1", "Alpha project", "/project-profiles/prp_1",
-                "{\"Id\":\"prp_1\",\"Name\":\"Alpha project\",\"Scope\":\"Global\",\"IsDefault\":false,\"Active\":true,\"PersonaOverrides\":[],\"Skills\":[]," + Stamp + "}"));
+                "{\"Id\":\"prp_1\",\"Name\":\"Alpha project\",\"Scope\":\"Global\",\"IsDefault\":false,\"Active\":true,\"EmployeeOverrides\":[],\"Skills\":[]," + Stamp + "}"));
             specs.Add(Spec("skills", "/configuration?tab=skills", "/api/v1/skills", "skl_1", "Alpha skill", "/skills/skl_1",
                 "{\"Id\":\"skl_1\",\"TenantId\":\"ten_default\",\"Name\":\"Alpha skill\",\"Category\":\"general\",\"Content\":\"Write tests.\",\"Scope\":\"TenantWide\",\"Active\":true," + Stamp + "}"));
             specs.Add(Spec("playbooks", "/configuration?tab=playbooks", "/api/v1/playbooks", "pbk_1", "ALPHA.md", "/playbooks/pbk_1",
                 "{\"Id\":\"pbk_1\",\"TenantId\":\"ten_default\",\"FileName\":\"ALPHA.md\",\"Description\":\"Alpha rules\",\"Content\":\"# Rules\",\"Scope\":\"TenantWide\",\"Active\":true," + Stamp + "}"));
-            specs.Add(Spec("personas", "/configuration?tab=personas", "/api/v1/personas", "AlphaPersona", "AlphaPersona", "/personas/AlphaPersona",
-                "{\"Id\":\"prs_1\",\"Name\":\"AlphaPersona\",\"Description\":\"Alpha\",\"PromptTemplateName\":\"persona.worker\",\"IsBuiltIn\":false,\"Active\":true,\"Scope\":\"TenantWide\",\"TenantId\":\"ten_default\"," + Stamp + "}"));
+            TuiFlowSpec employees = Spec("employees", "/organization?tab=employees", "/api/v1/employees/enumerate", "emp_1", "AlphaEmployee", "/employees/emp_1",
+                "{\"Id\":\"emp_1\",\"Name\":\"AlphaEmployee\",\"Description\":\"Alpha\",\"PromptTemplateName\":\"employee.worker\",\"IsBuiltIn\":false,\"Active\":true,\"Scope\":\"TenantWide\",\"TenantId\":\"ten_default\"," + Stamp + "}");
+            employees.ListMethod = "POST";
+            employees.DetailPath = "/api/v1/employees/emp_1";
+            specs.Add(employees);
             specs.Add(Spec("pipelines", "/configuration?tab=pipelines", "/api/v1/pipelines", "AlphaPipeline", "AlphaPipeline", "/pipelines/AlphaPipeline",
-                "{\"Id\":\"ppl_1\",\"Name\":\"AlphaPipeline\",\"Description\":\"Alpha\",\"IsBuiltIn\":false,\"Active\":true,\"Scope\":\"TenantWide\",\"Stages\":[{\"Id\":\"pps_1\",\"Order\":1,\"PersonaName\":\"Worker\",\"IsOptional\":false,\"RequiresReview\":false,\"ReviewDenyAction\":\"RetryStage\"}]," + Stamp + "}"));
+                "{\"Id\":\"ppl_1\",\"Name\":\"AlphaPipeline\",\"Description\":\"Alpha\",\"IsBuiltIn\":false,\"Active\":true,\"Scope\":\"TenantWide\",\"Stages\":[{\"Id\":\"pps_1\",\"Order\":1,\"EmployeeName\":\"Worker\",\"IsOptional\":false,\"RequiresReview\":false,\"ReviewDenyAction\":\"RetryStage\"}]," + Stamp + "}"));
             TuiFlowSpec prompts = Spec("prompts", "/configuration?tab=prompts", "/api/v1/prompt-templates", "alpha.prompt", "alpha.prompt", "/prompt-templates/alpha.prompt",
                 "{\"Id\":\"ptp_1\",\"Name\":\"alpha.prompt\",\"Category\":\"mission\",\"Description\":\"Alpha\",\"Content\":\"Hello\",\"IsBuiltIn\":false,\"Active\":true,\"Scope\":\"TenantWide\"," + Stamp + "}");
             prompts.NewRoute = "/prompt-templates/create";

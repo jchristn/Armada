@@ -2,10 +2,12 @@ namespace Armada.Core.Database.Postgresql
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database.Postgresql.Implementations;
     using Armada.Core.Database.Postgresql.Queries;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Settings;
     using Npgsql;
@@ -151,7 +153,7 @@ namespace Armada.Core.Database.Postgresql
                 }
 
                 // Apply pending migrations
-                List<SchemaMigration> migrations = TableQueries.GetMigrations();
+                List<SchemaMigration> migrations = Migrations();
                 RecordMigrationLedger("PostgreSQL", migrations, appliedVersions, _Logging, _Header);
                 int applied = 0;
 
@@ -179,6 +181,19 @@ namespace Armada.Core.Database.Postgresql
 
                         await tx.CommitAsync(token).ConfigureAwait(false);
                         applied++;
+                    }
+                }
+
+                // The end of the upgrade (AG-1.6): verify, then drop what SchemaRemovals lists, all of it or nothing. A
+                // database that a newer build migrated is left alone.
+                if (currentVersion <= migrations[migrations.Count - 1].Version
+                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
+                {
+                    using (NpgsqlTransaction tx = await conn.BeginTransactionAsync(token).ConfigureAwait(false))
+                    {
+                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false);
+                        await tx.CommitAsync(token).ConfigureAwait(false);
+                        _Logging.Info(_Header + "upgrade verified, dropped: " + String.Join(", ", dropped.Select(r => r.Label)));
                     }
                 }
 
@@ -254,7 +269,7 @@ namespace Armada.Core.Database.Postgresql
         /// <inheritdoc />
         public override int GetLatestSchemaVersion()
         {
-            List<SchemaMigration> migrations = TableQueries.GetMigrations();
+            List<SchemaMigration> migrations = Migrations();
             return migrations.Count == 0 ? 0 : migrations[migrations.Count - 1].Version;
         }
 
@@ -265,7 +280,7 @@ namespace Armada.Core.Database.Postgresql
         /// <inheritdoc />
         internal override IReadOnlyList<SchemaMigration> GetMigrationsForVerification()
         {
-            return TableQueries.GetMigrations();
+            return Migrations();
         }
 
         /// <inheritdoc />
@@ -275,14 +290,31 @@ namespace Armada.Core.Database.Postgresql
         }
 
         /// <inheritdoc />
+        internal override async Task<List<SchemaRemoval>> GetPendingRemovalsAsync(CancellationToken token = default)
+        {
+            if (SchemaPlan.Removals.Count == 0) return new List<SchemaRemoval>();
+            int version = await GetSchemaVersionAsync(token).ConfigureAwait(false);
+            if (version <= 0 || version > GetLatestSchemaVersion()) return new List<SchemaRemoval>();
+            using (NpgsqlConnection conn = new NpgsqlConnection(_ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
         internal override async Task ReplayMigrationsAsync(CancellationToken token = default)
         {
             int version = await GetSchemaVersionAsync(token).ConfigureAwait(false);
             using (NpgsqlConnection conn = new NpgsqlConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                foreach (SchemaMigration migration in TableQueries.GetMigrations())
+                List<SchemaMigration> migrations = Migrations();
+                SchemaReplayFilter filter = await SchemaReplayFilter.CreateAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql), migrations, SchemaPlan.Removals, token).ConfigureAwait(false);
+                foreach (SchemaMigration migration in migrations)
                 {
+                    if (filter.Skips(migration)) continue;
+
                     // v121 is a destructive boundary: verify historical migrations on an upgrade fixture, never recreate removed columns.
                     if (version >= 121 && migration.Version < 119) continue;
                     using (NpgsqlTransaction tx = await conn.BeginTransactionAsync(token).ConfigureAwait(false))
@@ -298,6 +330,11 @@ namespace Armada.Core.Database.Postgresql
 
         #region Private-Methods
 
+        private List<SchemaMigration> Migrations()
+        {
+            return SchemaPlan.Extend(DatabaseTypeEnum.Postgresql, TableQueries.GetMigrations());
+        }
+
         private static async Task ExecuteMigrationAsync(NpgsqlConnection conn, NpgsqlTransaction tx, SchemaMigration migration, CancellationToken token)
         {
             if (!String.IsNullOrEmpty(migration.AlreadyAppliedCheckSql))
@@ -312,8 +349,12 @@ namespace Armada.Core.Database.Postgresql
                 }
             }
 
-            foreach (string sql in migration.Statements)
+            SchemaStepContext context = new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql);
+            for (int i = 0; i < migration.Statements.Count; i++)
             {
+                if (await SchemaStepRunner.TryRunAsync(context, migration, i, token).ConfigureAwait(false)) continue;
+
+                string sql = migration.Statements[i];
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
@@ -358,6 +399,7 @@ namespace Armada.Core.Database.Postgresql
             BlackBoxLinks = new BlackBoxLinkMethods(this);
             BlackBoxNotes = new BlackBoxNoteMethods(this);
             RecoveryState = new RecoveryStateMethods(this);
+            EmployeeTrackRecords = new EmployeeTrackRecordMethods(new PostgresqlBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
             BlackBoxSuccesses = new BlackBoxSuccessMethods(this);
@@ -400,7 +442,9 @@ namespace Armada.Core.Database.Postgresql
             Credentials = new CredentialMethods(this, _Settings, _Logging);
             PromptTemplates = new PromptTemplateMethods(this, _Settings, _Logging);
             Playbooks = new PlaybookMethods(this, _Settings, _Logging);
-            Personas = new PersonaMethods(this, _Settings, _Logging);
+            Employees = new EmployeeMethods(this);
+            EmployeeRevisions = new EmployeeRevisionMethods(this);
+            UpgradeReports = new UpgradeReportMethods(new PostgresqlBlackBoxSqlDialect(this), DatabaseTypeEnum.Postgresql);
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this);
             ProjectProfiles = new ProjectProfileMethods(this);

@@ -2,15 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import * as client from '@dashboard/api/client';
-import type { Objective } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Objective } from '@armada/client/types/models';
 import * as auth from '../auth/AuthContext';
-import ObjectivesRoute from '../app/(app)/(work)/objectives/index';
+import { ObjectivesScreen as ObjectivesRoute } from '../screens/objectives/ObjectivesScreen';
 import BacklogItemRoute from '../app/(app)/(work)/backlog/[id]';
 import { BuildProviders, buildSockets, page } from '../test/buildFixtures';
 import { serveTranscriptsFromDetails } from '../test/transcripts';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 // An iPad in landscape (1180 x 820).
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,

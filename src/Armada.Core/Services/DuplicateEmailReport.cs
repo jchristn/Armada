@@ -9,7 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Emails used by more than one user across tenants (1.8.0). With <c>UniqueEmailAcrossTenants</c> on, the Admiral
+    /// Emails used by more than one user across tenants (2.0.0). With <c>UniqueEmailAcrossTenants</c> on, the Admiral
     /// logs them at startup: they keep working, but sign-in for them asks which tenant, and the owner should merge or
     /// rename them.
     /// </summary>
@@ -31,10 +31,9 @@ namespace Armada.Core.Services
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             Dictionary<string, HashSet<string>> tenantsByEmail = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-            int pageNumber = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 1000 };
             while (true)
             {
-                EnumerationQuery query = new EnumerationQuery { PageNumber = pageNumber, PageSize = 1000 };
                 EnumerationResult<UserMaster> page = await database.Users.EnumerateAsync(query, token).ConfigureAwait(false);
                 foreach (UserMaster user in page.Objects)
                 {
@@ -46,8 +45,7 @@ namespace Armada.Core.Services
                     }
                     tenants.Add(user.TenantId);
                 }
-                if (page.Objects.Count == 0 || pageNumber >= page.TotalPages) break;
-                pageNumber++;
+                if (!query.MoveNext(page)) break;
             }
             return tenantsByEmail.Where(kv => kv.Value.Count > 1).Select(kv => kv.Key)
                 .OrderBy(e => e, StringComparer.OrdinalIgnoreCase).Take(MaxReported).ToList();

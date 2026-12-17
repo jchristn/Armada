@@ -33,9 +33,10 @@ import { OpsStore } from './surfaces/ops/opsStore';
 import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NeedsYouTreeProvider, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from './surfaces/nav/navLayout';
 import { isNavNode, NAV_REVEAL_COMMAND, NAV_VIEW_ID, navPages, NavTreeProvider } from './surfaces/nav/navTree';
+import { EMPLOYEE_EVENT, OrganizationTreeProvider, registerOrganization } from './surfaces/organization/organizationTree';
 import { registerConversations } from './surfaces/ask/conversationsTree';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { ArmadaEventBus, LiveMode } from './transport/eventBus';
 import { dashboardPageUrl } from './transport/hostClient';
 import { DashboardPages, OPEN_PAGE_COMMAND } from './surfaces/dashboard/dashboardPages';
@@ -55,6 +56,8 @@ export interface ArmadaExtensionApi {
   resources: { specs: ResourceSpec[]; store: ResourceStore };
   /** The Armada tree (the dashboard's navigation). */
   nav: NavTreeProvider;
+  /** The Organization tree (every employee under its manager). */
+  organization: OrganizationTreeProvider;
   /** The dashboard page tabs. */
   pages: DashboardPages;
   liveMode(): LiveMode;
@@ -151,9 +154,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   specs.push(...resourceCatalogExtras());
   extendCatalog(specs);
   const resources = new ResourceStore(() => connection.connected);
+  const organization = new OrganizationTreeProvider(() => connection.connected);
   const resourceController = new ResourceController(specs, resources, async () => connection.connected || connection.connect({ interactive: true }), (key) => {
     if (key === 'vessel' || key === 'fleet') void ops.refresh('fleet');
     if (key === 'captain' || key === 'runtimeLogin') void ops.refresh('captains');
+    if (key === 'employee') organization.refreshIfLoaded();
   }, () => {
     // Unknown identity (not connected yet): offer everything and let the Admiral decide.
     const state = connection.state;
@@ -174,6 +179,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const nav = new NavTreeProvider(dashboardHubs(), () => connection.connected, { counts: { needsYou: () => badgeCount(opsTrees.needsYou.badge()) } });
   const navView = vscode.window.createTreeView(NAV_VIEW_ID, { treeDataProvider: nav, showCollapseAll: true });
   let navCount = 0;
+  // Organization: every employee under its manager, reloaded when one changes or the live connection was down.
+  context.subscriptions.push(...registerOrganization(organization, async () => connection.connected || connection.connect({ interactive: true })));
+  context.subscriptions.push(bus.onPoll(() => organization.refreshIfLoaded()), bus.subscribe((event) => {
+    if (event.type === EMPLOYEE_EVENT) organization.refreshIfLoaded();
+  }));
   context.subscriptions.push(nav, navView, connection.onDidChange(() => nav.refresh()), ops.onDidChange(() => {
     navView.badge = opsTrees.needsYou.badge();
     const count = badgeCount(navView.badge) ?? 0;
@@ -188,7 +198,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     if (node) await navView.reveal(node, { expand: true, focus: false, select: false });
   }));
   // Kinds whose records change through live events reload when they arrive (others on the poll tick).
-  const liveKinds: Record<string, string> = { 'deployment.': 'deployment', 'incident.': 'incident', 'objective.': 'backlog', 'planning-session.': 'planningSession', 'captain-selection.': 'captain' };
+  const liveKinds: Record<string, string> = { 'deployment.': 'deployment', 'incident.': 'incident', 'objective.': 'backlog', 'planning-session.': 'planningSession', 'captain-selection.': 'captain', 'employee.': 'employee' };
   context.subscriptions.push(bus.subscribe((event) => {
     for (const [prefix, key] of Object.entries(liveKinds)) {
       const spec = specs.find((s) => s.key === key);
@@ -289,6 +299,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       store.invalidateVessels();
       void store.refresh();
       void ops.refreshAll();
+      organization.clear();
       restartBus();
       return;
     }
@@ -297,6 +308,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       void store.refresh();
       void ops.refreshAll();
       resources.clear();
+      organization.clear();
     }
   }));
 
@@ -325,6 +337,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   register('armada.nav.refresh', async () => {
     void ops.refreshAll();
     void store.refresh();
+    organization.refreshIfLoaded();
     nav.refresh();
     pages.reload();
   });
@@ -378,7 +391,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const startup = setTimeout(() => void connection.restore(), 0);
   context.subscriptions.push({ dispose: () => clearTimeout(startup) });
 
-  return { connection, events: bus, store, commands, ops, details, ask: askView, resources: { specs, store: resources }, nav, pages, liveMode: () => bus.mode };
+  return { connection, events: bus, store, commands, ops, details, ask: askView, resources: { specs, store: resources }, nav, organization, pages, liveMode: () => bus.mode };
 }
 
 /** The language for Armada's labels: armada.language, or VS Code's display language when it is "auto". */

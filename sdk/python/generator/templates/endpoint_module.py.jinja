@@ -1,0 +1,88 @@
+from typing import Any, cast
+from urllib.parse import quote
+import datetime
+
+import httpx2
+
+from ...client import ArmadaClient
+from ...exceptions import UnexpectedAnswerError
+from ...types import UNSET
+from ...wire import utc_text
+
+{% for relative in endpoint.relative_imports | sort %}
+{{ relative }}
+{% endfor %}
+
+{% from "endpoint_macros.py.jinja" import header_params, cookie_params, query_params,
+    arguments, kwargs, parse_response, docstring, body_to_kwarg %}
+
+{% set return_string = endpoint.response_type() %}
+{% set has_result = (endpoint.responses | length > 0) and return_string != PythonCode("Any") %}
+{% set return_type = (return_string | as_unembedded_code) if has_result else "None" %}
+
+def _get_kwargs(
+    {{ arguments(endpoint, include_client=False) | indent(4) }}
+) -> dict[str, Any]:
+    {{ header_params(endpoint) | indent(4) }}
+
+    {{ cookie_params(endpoint) | indent(4) }}
+
+    {{ query_params(endpoint) | indent(4) }}
+
+    _kwargs: dict[str, Any] = {
+        "method": "{{ endpoint.method }}",
+        {% if endpoint.path_parameters %}
+        "url": "{{ endpoint.path | in_double_quote_literal }}".format(
+        {%- for parameter in endpoint.path_parameters -%}
+        {{parameter.python_name}}=quote(str({{parameter.python_name}}), safe=""),
+        {%- endfor -%}
+        ),
+        {% else %}
+        "url": "{{ endpoint.path | in_double_quote_literal }}",
+        {% endif %}
+        {% if endpoint.query_parameters %}
+        "params": params,
+        {% endif %}
+        {% if endpoint.cookie_parameters %}
+        "cookies": cookies,
+        {% endif %}
+    }
+
+{% for body in endpoint.bodies %}
+    {{ body_to_kwarg(body) | indent(4) }}
+    headers["Content-Type"] = "{{ body.content_type | in_double_quote_literal }}"
+{% endfor %}
+
+{% if endpoint.header_parameters or endpoint.bodies | length > 0 %}
+    _kwargs["headers"] = headers
+{% endif %}
+    return _kwargs
+
+
+def _parse_response(response: httpx2.Response) -> {{ return_type }}:
+    {% for response in endpoint.responses.patterns %}
+    {% set code_range = response.status_code.range %}
+    if response.status_code == {{ code_range[0] }}:
+        {{ parse_response(has_result, response) | indent(8) }}
+    {% endfor %}
+    raise UnexpectedAnswerError(response.status_code, response.content)
+
+
+def sync(
+    {{ arguments(endpoint) | indent(4) }}
+) -> {{ return_type }}:
+    {{ docstring(endpoint, return_type, is_detailed=false) | indent(4) }}
+
+    return client.call(_get_kwargs(
+        {{ kwargs(endpoint, include_client=False) }}
+    ), _parse_response)
+
+
+async def asyncio(
+    {{ arguments(endpoint) | indent(4) }}
+) -> {{ return_type }}:
+    {{ docstring(endpoint, return_type, is_detailed=false) | indent(4) }}
+
+    return await client.call_async(_get_kwargs(
+        {{ kwargs(endpoint, include_client=False) }}
+    ), _parse_response)

@@ -58,14 +58,14 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(empty.IsEvaluation, "evaluation");
                 AssertNull(empty.FromUtc, "from");
                 AssertNull(empty.ToUtc, "to");
-                AssertEqual(1, empty.PageNumber, "page number");
-                AssertEqual(100, empty.PageSize, "page size");
+                AssertEqual(0, empty.Offset, "page number");
+                AssertEqual(100, empty.Limit, "page size");
 
                 Dictionary<string, string?> full = new Dictionary<string, string?>
                 {
-                    ["missionId"] = " msn_1 ", ["persona"] = "Worker", ["suspectedCause"] = "protocol", ["causeSource"] = "Manual",
+                    ["missionId"] = " msn_1 ", ["employee"] = "Worker", ["suspectedCause"] = "protocol", ["causeSource"] = "Manual",
                     ["disposition"] = "Relaunched", ["isEvaluation"] = "false", ["fromUtc"] = "2026-10-01T00:00:00Z",
-                    ["toUtc"] = "2026-10-02T00:00:00Z", ["pageNumber"] = "2", ["pageSize"] = "5", ["model"] = "  "
+                    ["toUtc"] = "2026-10-02T00:00:00Z", ["skip"] = "5", ["maxResults"] = "5", ["model"] = "  "
                 };
                 StageOutcomeQuery parsed = StageOutcomeRoutes.ParseQuery(key => full.TryGetValue(key, out string? v) ? v : null);
                 AssertEqual("msn_1", parsed.MissionId, "trimmed mission");
@@ -76,10 +76,10 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(false, parsed.IsEvaluation!.Value, "evaluation");
                 AssertEqual(new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc), parsed.FromUtc!.Value, "from");
                 AssertEqual(DateTimeKind.Utc, parsed.FromUtc!.Value.Kind, "UTC kind");
-                AssertEqual(2, parsed.PageNumber);
-                AssertEqual(5, parsed.PageSize);
+                AssertEqual(5, parsed.Offset);
+                AssertEqual(5, parsed.Limit);
 
-                foreach (KeyValuePair<string, string> bad in new Dictionary<string, string> { ["suspectedCause"] = "Sloppy", ["disposition"] = "Done", ["isEvaluation"] = "maybe", ["fromUtc"] = "yesterday", ["pageSize"] = "ten" })
+                foreach (KeyValuePair<string, string> bad in new Dictionary<string, string> { ["suspectedCause"] = "Sloppy", ["disposition"] = "Done", ["isEvaluation"] = "maybe", ["fromUtc"] = "yesterday", ["maxResults"] = "ten" })
                     AssertThrows<ArgumentException>(() => StageOutcomeRoutes.ParseQuery(key => key == bad.Key ? bad.Value : null), bad.Key);
                 return Task.CompletedTask;
             }));
@@ -89,8 +89,8 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser userA = await E2ETenantUser.CreateAsync(fx.AuthClient, "soi-user-a", false).ConfigureAwait(false);
                 E2ETenantUser userB = await E2ETenantUser.CreateAsync(fx.AuthClient, "soi-user-b", false).ConfigureAwait(false);
-                StageOutcome outcomeA = await SeedAsync(fx, userA.TenantId, o => { o.MissionId = "msn_soi_a"; o.Persona = "Worker"; }).ConfigureAwait(false);
-                StageOutcome outcomeA2 = await SeedAsync(fx, userA.TenantId, o => { o.MissionId = "msn_soi_a2"; o.Persona = "Judge"; }).ConfigureAwait(false);
+                StageOutcome outcomeA = await SeedAsync(fx, userA.TenantId, o => { o.MissionId = "msn_soi_a"; o.EmployeeName = "Worker"; }).ConfigureAwait(false);
+                StageOutcome outcomeA2 = await SeedAsync(fx, userA.TenantId, o => { o.MissionId = "msn_soi_a2"; o.EmployeeName = "Judge"; }).ConfigureAwait(false);
                 StageOutcome outcomeB = await SeedAsync(fx, userB.TenantId, o => o.MissionId = "msn_soi_b").ConfigureAwait(false);
                 using HttpClient a = userA.CreateClient(fx.BaseUrl);
                 using HttpClient b = userB.CreateClient(fx.BaseUrl);
@@ -101,10 +101,10 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(pageA.Objects.All(o => o.TenantId == userA.TenantId), "only tenant A rows");
                 AssertFalse(pageA.Objects.Any(o => o.Id == outcomeB.Id), "tenant B's outcome is not listed");
 
-                EnumerationResult<StageOutcome> filtered = await GetAsync<EnumerationResult<StageOutcome>>(a, "/api/v1/stage-outcomes?persona=judge&pageSize=1").ConfigureAwait(false);
-                AssertEqual(1, (int)filtered.TotalRecords, "persona filter");
+                EnumerationResult<StageOutcome> filtered = await GetAsync<EnumerationResult<StageOutcome>>(a, "/api/v1/stage-outcomes?employee=judge&maxResults=1").ConfigureAwait(false);
+                AssertEqual(1, (int)filtered.TotalRecords, "employee filter");
                 AssertEqual(outcomeA2.Id, filtered.Objects.Single().Id);
-                AssertEqual(1, filtered.PageSize, "page size echoed");
+                AssertEqual(1, filtered.MaxResults, "page size echoed");
 
                 StageOutcome read = await GetAsync<StageOutcome>(a, "/api/v1/stage-outcomes/" + outcomeA.Id).ConfigureAwait(false);
                 AssertEqual("msn_soi_a", read.MissionId);
@@ -205,38 +205,38 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient a = userA.CreateClient(fx.BaseUrl);
                 using HttpClient b = userB.CreateClient(fx.BaseUrl);
 
-                EnumerationResult<FailureCauseRule> visible = await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> visible = await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?maxResults=1000").ConfigureAwait(false);
                 AssertTrue(visible.Objects.Count(r => r.IsBuiltIn && r.TenantId == null) >= 13, "built-ins are visible: " + visible.Objects.Count);
                 AssertTrue(visible.Objects.Select(r => r.Priority).SequenceEqual(visible.Objects.Select(r => r.Priority).OrderBy(p => p)), "evaluation order");
-                EnumerationResult<FailureCauseRule> firstPage = await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?pageSize=2").ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> firstPage = await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?maxResults=2").ConfigureAwait(false);
                 AssertEqual(2, firstPage.Objects.Count, "paged");
                 AssertEqual(visible.TotalRecords, firstPage.TotalRecords, "total");
                 List<string> walked = new List<string>();
-                for (int pageNumber = 1; pageNumber <= firstPage.TotalPages; pageNumber++)
-                    walked.AddRange((await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?pageSize=2&pageNumber=" + pageNumber).ConfigureAwait(false)).Objects.Select(r => r.Id));
+                for (int pageNumber = 1; pageNumber <= PageCount.Of(firstPage); pageNumber++)
+                    walked.AddRange((await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?maxResults=2&skip=" + (pageNumber - 1) * 2).ConfigureAwait(false)).Objects.Select(r => r.Id));
                 AssertEqual(String.Join(",", visible.Objects.Select(r => r.Id)), String.Join(",", walked), "database pages walk the evaluation order without gaps or overlap");
-                EnumerationResult<FailureCauseRule> pastEnd = await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?pageSize=2&pageNumber=" + (firstPage.TotalPages + 1)).ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> pastEnd = await GetAsync<EnumerationResult<FailureCauseRule>>(a, "/api/v1/failure-cause-rules?maxResults=2&skip=" + ((PageCount.Of(firstPage) + 1) - 1) * 2).ConfigureAwait(false);
                 AssertEqual(0, pastEnd.Objects.Count, "a page past the end is empty");
                 AssertEqual(visible.TotalRecords, pastEnd.TotalRecords, "with an accurate total");
-                HttpResponseMessage tooMany = await a.PostAsync("/api/v1/failure-cause-rules", JsonHelper.ToJsonContent(new { Name = "Too many personas", Cause = "Protocol", Match = new { Personas = Enumerable.Range(0, 257).Select(i => "p" + i).ToArray() } })).ConfigureAwait(false);
+                HttpResponseMessage tooMany = await a.PostAsync("/api/v1/failure-cause-rules", JsonHelper.ToJsonContent(new { Name = "Too many employees", Cause = "Protocol", Match = new { Employees = Enumerable.Range(0, 257).Select(i => "p" + i).ToArray() } })).ConfigureAwait(false);
                 string tooManyBody = await tooMany.Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.BadRequest, tooMany, "Match list over the limit");
                 E2eLimitErrorBody limit = JsonHelper.Deserialize<E2eLimitErrorBody>(tooManyBody);
                 AssertEqual(CollectionLimitExceededException.ErrorCode, limit.Data?.Code, tooManyBody);
-                AssertEqual("Match.Personas", limit.Data!.Field);
+                AssertEqual("Match.Employees", limit.Data!.Field);
 
                 // A regular user's rule belongs to their tenant even when the body asks for every tenant.
-                HttpResponseMessage created = await a.PostAsync("/api/v1/failure-cause-rules", JsonHelper.ToJsonContent(new { Name = "Prose result", TenantId = (string?)null, Priority = 5, Cause = "Protocol", Match = new { FailureKinds = new[] { "InvalidOutput" }, Personas = new[] { " Worker ", " " }, TextPattern = "result block" } })).ConfigureAwait(false);
+                HttpResponseMessage created = await a.PostAsync("/api/v1/failure-cause-rules", JsonHelper.ToJsonContent(new { Name = "Prose result", TenantId = (string?)null, Priority = 5, Cause = "Protocol", Match = new { FailureKinds = new[] { "InvalidOutput" }, Employees = new[] { " Worker ", " " }, TextPattern = "result block" } })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.Created, created);
                 FailureCauseRule rule = await JsonHelper.DeserializeAsync<FailureCauseRule>(created).ConfigureAwait(false);
                 AssertEqual(userA.TenantId, rule.TenantId, "tenant rule");
                 AssertFalse(rule.IsBuiltIn, "not built-in");
                 AssertEqual(userA.UserId, rule.CreatedByUserId);
-                AssertEqual("Worker", rule.Match.Personas.Single(), "personas trimmed, blanks dropped");
+                AssertEqual("Worker", rule.Match.Employees.Single(), "employees trimmed, blanks dropped");
                 AssertEqual(FailureCauseEnum.Protocol, rule.Cause);
 
                 await AssertBadRuleAsync(a, new { Name = "No criteria", Cause = "Protocol", Match = new { } }, "criterion").ConfigureAwait(false);
-                await AssertBadRuleAsync(a, new { Name = "Blank persona only", Cause = "Protocol", Match = new { Personas = new[] { "  " } } }, "criterion").ConfigureAwait(false);
+                await AssertBadRuleAsync(a, new { Name = "Blank employee only", Cause = "Protocol", Match = new { Employees = new[] { "  " } } }, "criterion").ConfigureAwait(false);
                 await AssertBadRuleAsync(a, new { Name = "None cause", Cause = "None", Match = new { FailureKinds = new[] { "Timeout" } } }, "None").ConfigureAwait(false);
                 await AssertBadRuleAsync(a, new { Name = "Bad regex", Cause = "Protocol", Match = new { TextPattern = "(unclosed" } }, "regular expression").ConfigureAwait(false);
                 await AssertBadRuleAsync(a, new { Name = new string('n', 201), Cause = "Protocol", Match = new { FailureKinds = new[] { "Timeout" } } }, "200").ConfigureAwait(false);
@@ -250,7 +250,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync("/api/v1/failure-cause-rules/" + rule.Id).ConfigureAwait(false), "B cannot read A's rule");
                 AssertStatusCode(HttpStatusCode.NotFound, await b.PutAsync("/api/v1/failure-cause-rules/" + rule.Id, JsonHelper.ToJsonContent(new { Name = "x", Cause = "Protocol", Match = new { FailureKinds = new[] { "Timeout" } } })).ConfigureAwait(false), "B cannot edit A's rule");
                 AssertStatusCode(HttpStatusCode.NotFound, await b.DeleteAsync("/api/v1/failure-cause-rules/" + rule.Id).ConfigureAwait(false), "B cannot delete A's rule");
-                EnumerationResult<FailureCauseRule> listB = await GetAsync<EnumerationResult<FailureCauseRule>>(b, "/api/v1/failure-cause-rules?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> listB = await GetAsync<EnumerationResult<FailureCauseRule>>(b, "/api/v1/failure-cause-rules?maxResults=1000").ConfigureAwait(false);
                 AssertFalse(listB.Objects.Any(r => r.Id == rule.Id), "A's rule is not listed for B");
 
                 HttpResponseMessage updated = await a.PutAsync("/api/v1/failure-cause-rules/" + rule.Id, JsonHelper.ToJsonContent(new { Name = "Prose result v2", Priority = 7, Enabled = false, Cause = "InstructionFollowing", Match = new { Dispositions = new[] { "Failed" } }, TenantId = (string?)null, IsBuiltIn = true })).ConfigureAwait(false);
@@ -280,7 +280,7 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient ta = tenantAdmin.CreateClient(fx.BaseUrl);
                 using HttpClient u = user.CreateClient(fx.BaseUrl);
 
-                EnumerationResult<FailureCauseRule> all = await GetAsync<EnumerationResult<FailureCauseRule>>(u, "/api/v1/failure-cause-rules?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> all = await GetAsync<EnumerationResult<FailureCauseRule>>(u, "/api/v1/failure-cause-rules?maxResults=1000").ConfigureAwait(false);
                 FailureCauseRule builtIn = all.Objects.First(r => r.IsBuiltIn && r.Name == "Interrupted or cancelled");
                 object edit = new { Name = builtIn.Name, Description = builtIn.Description, Priority = builtIn.Priority, Enabled = false, Cause = builtIn.Cause.ToString(), Match = builtIn.Match };
                 AssertStatusCode(HttpStatusCode.Forbidden, await u.PutAsync("/api/v1/failure-cause-rules/" + builtIn.Id, JsonHelper.ToJsonContent(edit)).ConfigureAwait(false), "a user cannot edit a built-in");
@@ -313,7 +313,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(1, await seeding.EnsureBuiltInRulesAsync().ConfigureAwait(false), "seeding restores it");
                 }
 
-                EnumerationResult<FailureCauseRule> after = await GetAsync<EnumerationResult<FailureCauseRule>>(u, "/api/v1/failure-cause-rules?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> after = await GetAsync<EnumerationResult<FailureCauseRule>>(u, "/api/v1/failure-cause-rules?maxResults=1000").ConfigureAwait(false);
                 FailureCauseRule restored = after.Objects.Single(r => r.IsBuiltIn && r.Name == builtIn.Name);
                 AssertTrue(restored.Enabled, "restored as shipped");
                 AssertEqual(builtIn.Priority, restored.Priority);
@@ -325,7 +325,7 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "sdr-user", false).ConfigureAwait(false);
                 StageOutcome outcome = await SeedAsync(fx, user.TenantId, o =>
                 {
-                    o.Persona = "Worker";
+                    o.EmployeeName = "Worker";
                     o.FailureKind = MissionFailureKindEnum.InvalidOutput;
                     o.RuntimeFailureKind = RuntimeFailureKindEnum.Clean;
                     o.StageCheckStatus = StageCheckStatusEnum.Skipped;
@@ -343,7 +343,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(user.TenantId, draft.TenantId);
                 AssertEqual(5, draft.Priority);
                 AssertFalse(draft.IsBuiltIn, "not built-in");
-                AssertEqual("Worker", draft.Match.Personas.Single());
+                AssertEqual("Worker", draft.Match.Employees.Single());
                 AssertEqual(MissionFailureKindEnum.InvalidOutput, draft.Match.FailureKinds.Single());
                 AssertEqual(RuntimeFailureKindEnum.Clean, draft.Match.RuntimeFailureKinds.Single());
                 AssertEqual(StageCheckStatusEnum.Skipped, draft.Match.StageCheckStatuses.Single());
@@ -368,7 +368,7 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser adminA = await E2ETenantUser.CreateAsync(fx.AuthClient, "smc-admin-a", true).ConfigureAwait(false);
                 E2ETenantUser userA = await E2ETenantUser.CreateAsync(fx.AuthClient, "smc-user-a", false, adminA.TenantId).ConfigureAwait(false);
                 E2ETenantUser userB = await E2ETenantUser.CreateAsync(fx.AuthClient, "smc-user-b", false).ConfigureAwait(false);
-                StageOutcome outcomeA = await SeedAsync(fx, adminA.TenantId, o => { Stale(o); o.Persona = "Worker"; }).ConfigureAwait(false);
+                StageOutcome outcomeA = await SeedAsync(fx, adminA.TenantId, o => { Stale(o); o.EmployeeName = "Worker"; }).ConfigureAwait(false);
                 StageOutcome outcomeB = await SeedAsync(fx, userB.TenantId, o => Stale(o)).ConfigureAwait(false);
 
                 using (McpToolClient a = Mcp(fx, userA))
@@ -383,7 +383,7 @@ namespace Test.Shared.Suites.E2E
 
                     EnumerationResult<StageOutcome> listed = await OkAsync<EnumerationResult<StageOutcome>>(a, "list_stage_outcomes", new { tenantId = userB.TenantId }).ConfigureAwait(false);
                     AssertEqual(outcomeA.Id, listed.Objects.Single().Id, "own tenant only");
-                    AssertEqual(25, listed.PageSize, "MCP default page size");
+                    AssertEqual(25, listed.MaxResults, "MCP default page size");
                     AssertEqual(outcomeA.Id, (await OkAsync<StageOutcome>(a, "get_stage_outcome", new { outcomeId = outcomeA.Id }).ConfigureAwait(false)).Id);
                     await ErrorAsync(a, "get_stage_outcome", new { outcomeId = outcomeB.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     await ErrorAsync(b, "classify_stage_outcome", new { outcomeId = outcomeA.Id, cause = "Protocol" }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
@@ -398,7 +398,7 @@ namespace Test.Shared.Suites.E2E
 
                     FailureCauseRule draft = await OkAsync<FailureCauseRule>(a, "draft_failure_cause_rule", new { outcomeId = outcomeA.Id }).ConfigureAwait(false);
                     AssertEqual(FailureCauseEnum.ToolUse, draft.Cause, "drafted from the hand classification");
-                    AssertEqual("Worker", draft.Match.Personas.Single());
+                    AssertEqual("Worker", draft.Match.Employees.Single());
 
                     StageOutcome ruled = await OkAsync<StageOutcome>(a, "classify_stage_outcome", new { outcomeId = outcomeA.Id }).ConfigureAwait(false);
                     AssertEqual(FailureCauseSourceEnum.Rule, ruled.CauseSource, "no cause hands back to the rules");
@@ -423,7 +423,7 @@ namespace Test.Shared.Suites.E2E
                     AssertContains("cause", noCause.Text);
                     await ErrorAsync(a, "create_failure_cause_rule", new { name = "Bad regex", cause = "Protocol", match = new { textPattern = "[" } }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
                     await ErrorAsync(a, "create_failure_cause_rule", new { name = "Bad kind", cause = "Protocol", match = new { failureKinds = new[] { "Sloppy" } } }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
-                    FailureCauseRule created = await OkAsync<FailureCauseRule>(a, "create_failure_cause_rule", new { name = "Timeouts on Worker", cause = "Capability", priority = 6, match = new { personas = new[] { "Worker" }, failureKinds = new[] { "Timeout" } } }).ConfigureAwait(false);
+                    FailureCauseRule created = await OkAsync<FailureCauseRule>(a, "create_failure_cause_rule", new { name = "Timeouts on Worker", cause = "Capability", priority = 6, match = new { employees = new[] { "Worker" }, failureKinds = new[] { "Timeout" } } }).ConfigureAwait(false);
                     AssertEqual(userA.TenantId, created.TenantId);
                     AssertEqual(6, created.Priority);
                     await ErrorAsync(a, "create_failure_cause_rule", new { name = "timeouts on worker", cause = "Capability", match = new { failureKinds = new[] { "Timeout" } } }, McpToolErrorCodeEnum.Conflict).ConfigureAwait(false);
@@ -452,7 +452,7 @@ namespace Test.Shared.Suites.E2E
                 StageOutcome wanted = await SeedAsync(fx, user.TenantId, o =>
                 {
                     o.MissionId = "msn_filter_wanted"; o.VoyageId = "vyg_filter_wanted"; o.VesselId = "vsl_filter_wanted";
-                    o.CaptainId = "cpt_filter_wanted"; o.Persona = "Judge"; o.Model = "FilterModel";
+                    o.CaptainId = "cpt_filter_wanted"; o.EmployeeName = "Judge"; o.Model = "FilterModel";
                     o.SuspectedCause = FailureCauseEnum.Protocol; o.CauseSource = FailureCauseSourceEnum.Manual;
                     o.Disposition = StageDispositionEnum.Relaunched; o.IsEvaluation = true; o.EndedUtc = ended;
                 }).ConfigureAwait(false);
@@ -470,7 +470,7 @@ namespace Test.Shared.Suites.E2E
                 foreach (KeyValuePair<string, string> filter in new Dictionary<string, string>
                 {
                     ["missionId"] = wanted.MissionId, ["voyageId"] = wanted.VoyageId!, ["vesselId"] = wanted.VesselId!,
-                    ["captainId"] = wanted.CaptainId!, ["persona"] = "judge", ["model"] = "filtermodel",
+                    ["captainId"] = wanted.CaptainId!, ["employee"] = "judge", ["model"] = "filtermodel",
                     ["suspectedCause"] = "Protocol", ["causeSource"] = "Manual", ["disposition"] = "Relaunched"
                 })
                 {
@@ -493,10 +493,10 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(wanted.Id, from.Objects.Single().Id, "inclusive from boundary");
                 EnumerationResult<StageOutcome> to = await OkAsync<EnumerationResult<StageOutcome>>(mcp, "list_stage_outcomes", new { toUtc = "2026-10-15T12:00:00Z" }).ConfigureAwait(false);
                 AssertEqual(other.Id, to.Objects.Single().Id, "exclusive to boundary");
-                EnumerationResult<StageOutcome> second = await GetAsync<EnumerationResult<StageOutcome>>(rest, "/api/v1/stage-outcomes?pageNumber=2&pageSize=1").ConfigureAwait(false);
+                EnumerationResult<StageOutcome> second = await GetAsync<EnumerationResult<StageOutcome>>(rest, "/api/v1/stage-outcomes?maxResults=1&skip=1").ConfigureAwait(false);
                 AssertEqual(other.Id, second.Objects.Single().Id, "second page");
-                AssertEqual(2, second.TotalPages);
-                EnumerationResult<StageOutcome> empty = await OkAsync<EnumerationResult<StageOutcome>>(mcp, "list_stage_outcomes", new { missionId = wanted.MissionId, persona = "Worker" }).ConfigureAwait(false);
+                AssertEqual(2, PageCount.Of(second));
+                EnumerationResult<StageOutcome> empty = await OkAsync<EnumerationResult<StageOutcome>>(mcp, "list_stage_outcomes", new { missionId = wanted.MissionId, employee = "Worker" }).ConfigureAwait(false);
                 AssertEqual(0, (int)empty.TotalRecords, "filters combine with AND");
                 AssertEqual(0, empty.Objects.Count, "successful empty page, not an error");
             }));
@@ -521,14 +521,14 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(FailureCauseEnum.Unknown, original.Cause, "omitted cause inherits Unknown");
                 AssertNull(original.Description, "omitted description");
                 AssertNull(original.Match.TextPattern, "omitted regex");
-                AssertEqual(0, original.Match.Personas.Count, "omitted criteria lists");
+                AssertEqual(0, original.Match.Employees.Count, "omitted criteria lists");
                 AssertEqual(user.TenantId, original.TenantId, "omitted tenant is caller's tenant");
 
                 // Null lists and blank optional strings must not become criteria or crash classification.
                 using HttpResponseMessage update = await client.PutAsync("/api/v1/failure-cause-rules/" + original.Id, JsonHelper.ToJsonContent(new
                 {
                     Name = original.Name, Priority = 0, Enabled = false, Cause = "Context", Description = "  ",
-                    Match = new { FailureKinds = new[] { "Timeout" }, Personas = (string[]?)null, Runtimes = (string[]?)null, TextPattern = "  " }
+                    Match = new { FailureKinds = new[] { "Timeout" }, Employees = (string[]?)null, Runtimes = (string[]?)null, TextPattern = "  " }
                 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, update);
                 FailureCauseRule stored = await GetAsync<FailureCauseRule>(client, "/api/v1/failure-cause-rules/" + original.Id).ConfigureAwait(false);
@@ -537,7 +537,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(FailureCauseEnum.Context, stored.Cause);
                 AssertNull(stored.Description, "blank description normalized");
                 AssertNull(stored.Match.TextPattern, "blank regex normalized");
-                AssertEqual(0, stored.Match.Personas.Count, "null personas normalized");
+                AssertEqual(0, stored.Match.Employees.Count, "null employees normalized");
                 AssertEqual(0, stored.Match.Runtimes.Count, "null runtimes normalized");
 
                 foreach (object invalid in new object[]
@@ -566,7 +566,7 @@ namespace Test.Shared.Suites.E2E
                 foreach (string name in new[] { "", "  " })
                     await AssertBadRuleAsync(client, new { Name = name, Cause = "Protocol", Match = new { FailureKinds = new[] { "Timeout" } } }, "Name").ConfigureAwait(false);
 
-                EnumerationResult<FailureCauseRule> rules = await GetAsync<EnumerationResult<FailureCauseRule>>(client, "/api/v1/failure-cause-rules?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> rules = await GetAsync<EnumerationResult<FailureCauseRule>>(client, "/api/v1/failure-cause-rules?maxResults=1000").ConfigureAwait(false);
                 AssertEqual(1, rules.Objects.Count(r => r.TenantId == user.TenantId), "invalid creates stored nothing");
                 AssertStatusCode(HttpStatusCode.NoContent, await client.DeleteAsync("/api/v1/failure-cause-rules/" + original.Id).ConfigureAwait(false));
             }));
@@ -609,7 +609,7 @@ namespace Test.Shared.Suites.E2E
                 foreach (string tool in new[] { "get_failure_cause_rule", "update_failure_cause_rule", "delete_failure_cause_rule" })
                     await ErrorAsync(client, tool, new { ruleId = "fcr_missing", enabled = false }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
 
-                EnumerationResult<FailureCauseRule> rules = await OkAsync<EnumerationResult<FailureCauseRule>>(client, "list_failure_cause_rules", new { pageSize = 1000 }).ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> rules = await OkAsync<EnumerationResult<FailureCauseRule>>(client, "list_failure_cause_rules", new { maxResults = 1000 }).ConfigureAwait(false);
                 AssertEqual(1, rules.Objects.Count(r => r.TenantId == user.TenantId), "invalid MCP creates stored nothing");
                 McpToolCallResult deleted = await client.CallToolResultAsync("delete_failure_cause_rule", JsonHelper.Serialize(new { ruleId = original.Id })).ConfigureAwait(false);
                 AssertFalse(deleted.IsError, deleted.Text);
@@ -638,7 +638,7 @@ namespace Test.Shared.Suites.E2E
                 TenantId = tenantId,
                 MissionId = "msn_" + Guid.NewGuid().ToString("N").Substring(0, 12),
                 CaptainId = "cpt_seeded",
-                Persona = "Worker",
+                EmployeeName = "Worker",
                 Disposition = StageDispositionEnum.Failed,
                 FailureKind = MissionFailureKindEnum.Timeout,
                 SuspectedCause = FailureCauseEnum.Unknown,

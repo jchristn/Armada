@@ -11,8 +11,8 @@ import {
   listVessels,
   rollbackDeployment,
   updateIncident,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Deployment,
   DeploymentEnvironment,
@@ -23,7 +23,7 @@ import type {
   Release,
   RunbookExecution,
   Vessel,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -309,7 +309,7 @@ export default function IncidentDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'incident', action: () => deleteIncident(incident.id), errorMessage: (err) => (err instanceof Error ? err.message : t('Delete failed.')) }))) return;
         pushToast('warning', t('Incident "{{title}}" deleted.', { title: incident.title }));
-        navigate('/incidents');
+        navigate('/delivery?tab=incidents');
       },
     });
   }
@@ -364,7 +364,7 @@ export default function IncidentDetail() {
   }
 
   function handleRunbook() {
-    navigate('/runbooks', {
+    navigate('/delivery?tab=runbooks', {
       state: {
         prefillExecution: {
           title: `${title} Response`,
@@ -385,7 +385,7 @@ export default function IncidentDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Incidents'), to: '/incidents' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Incidents'), to: '/delivery?tab=incidents' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -395,7 +395,7 @@ export default function IncidentDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Incidents'), to: '/incidents' },
+          { label: t('Incidents'), to: '/delivery?tab=incidents' },
           { label: createMode ? t('New Incident') : title },
         ]}
         title={createMode ? t('Create Incident') : title}

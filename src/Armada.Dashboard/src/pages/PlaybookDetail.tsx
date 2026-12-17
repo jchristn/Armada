@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { createPlaybook, deletePlaybook, getPlaybook, updatePlaybook } from '../api/client';
-import type { Playbook } from '../types/models';
+import { createPlaybook, deletePlaybook, getPlaybook, updatePlaybook } from '@armada/client';
+import type { Playbook } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -135,7 +135,7 @@ export default function PlaybookDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'playbook', action: () => deletePlaybook(playbook.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
         pushToast('warning', t('Playbook "{{name}}" deleted.', { name: playbook.fileName }));
-        navigate('/playbooks');
+        navigate('/configuration?tab=playbooks');
       },
     });
   }
@@ -159,7 +159,7 @@ export default function PlaybookDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Playbooks'), to: '/playbooks' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Playbooks'), to: '/configuration?tab=playbooks' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -169,7 +169,7 @@ export default function PlaybookDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Playbooks'), to: '/playbooks' },
+          { label: t('Playbooks'), to: '/configuration?tab=playbooks' },
           { label: createMode ? t('New Playbook') : fileName },
         ]}
         title={createMode ? t('Create Playbook') : fileName}
@@ -300,7 +300,7 @@ export default function PlaybookDetail() {
           <button className="btn btn-primary" disabled={!canManage || saving} onClick={handleSave} title={createMode ? t('Create this playbook so it can be selected during dispatch.') : t('Save changes to this playbook. Missions dispatched after saving get the new text; earlier missions keep their copy.')}>
             {saving ? t('Saving...') : createMode ? t('Create Playbook') : t('Save Changes')}
           </button>
-          <button className="btn" onClick={() => navigate('/playbooks')} title={t('Return to the playbook list. Unsaved changes are discarded.')}>
+          <button className="btn" onClick={() => navigate('/configuration?tab=playbooks')} title={t('Return to the playbook list. Unsaved changes are discarded.')}>
             {t('Back')}
           </button>
         </div>

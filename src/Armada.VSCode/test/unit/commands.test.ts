@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
 import * as vscode from 'vscode';
 import { blackBoxAskPrompt } from '@dashboard/lib/blackbox';
-import type { BlackBoxEntrySummary } from '@dashboard/types/blackbox';
+import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import { ArmadaSettings } from '../../src/config';
 import { BlackBoxCommands, CHAT_OPEN_COMMAND, CommandConnection, DATA_LOSS_ACK_LABEL, describePlan, entryFromArg } from '../../src/surfaces/blackbox/blackBoxCommands';
 import { NotConnectedError } from '../../src/transport/errors';

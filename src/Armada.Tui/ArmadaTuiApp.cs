@@ -373,11 +373,17 @@ namespace Armada.Tui
                 }
             };
 
+            // The Admiral was replaced by another major while the app runs: say which side to update.
+            Context.Events.ContractMismatch += (s, mismatch) => Context.Notifications.Attention(mismatch.Message);
+
             Context.Session.SignedIn += (s, e) =>
             {
                 if (Options.Live)
                 {
-                    ArmadaSocketOptions socket = new ArmadaSocketOptions(Context.Session.Profile.Url, () => Context.Session.Token);
+                    ArmadaSocketOptions socket = new ArmadaSocketOptions(Context.Session.Profile.Url, () => Context.Session.Token)
+                    {
+                        ContractCheck = token => Context.Session.Client.EnsureContractAsync(token)
+                    };
                     Context.Events.Start(socket);
                     Context.Status.Start();
                 }

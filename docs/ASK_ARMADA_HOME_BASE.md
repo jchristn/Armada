@@ -267,7 +267,7 @@ syntax).
   reply, and a failure posts an `Error` message. Cancelled work, jobs, and import batches get neither the outcome block
   nor a report (their milestone says everything they record).
 - Voyage snapshot: voyage id, title, status, counts by mission status, and per mission: id, title, status,
-  persona/pipeline stage, captain id and name, branch, latest check run status, merge-queue entry status,
+  employee/pipeline stage, captain id and name, branch, latest check run status, merge-queue entry status,
   PR URL, landing outcome, failure reason, started/completed times. Fleet action run snapshot: run status,
   counts, and per-target status/reason (linking Mission targets' voyages). Job and import batch snapshots:
   status, progress counts, error.
@@ -288,12 +288,12 @@ syntax).
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/ask/threads/enumerate` | `{ PageNumber, PageSize, Search, IncludeArchived }` | `EnumerationResult<AskThread>` ordered pinned first, then `LastMessageUtc` desc |
+| POST | `/ask/threads/enumerate` | `{ MaxResults, Skip, ContinuationToken, Search, IncludeArchived }` | `EnumerationResult<AskThread>` ordered pinned first, then `LastMessageUtc` desc |
 | POST | `/ask/threads` | `{ Title?, CaptainId?, AutoApprove? }` | 201 `AskThread` |
 | GET | `/ask/threads/{id}` | | `AskThreadDetail { Thread, TrackedWorkCount, PendingProposalCount, PendingCliPermissionCount, ActiveTurn? }` (ActiveTurn: the running turn's streamed text, thinking, and `ToolCallCount` so far) |
 | PUT | `/ask/threads/{id}` | `{ Title?, CaptainId?, AutoApprove?, Pinned?, Archived? }` | `AskThread` |
 | DELETE | `/ask/threads/{id}` | | 204 |
-| POST | `/ask/threads/{id}/messages/enumerate` | `{ BeforeSequence?, PageSize }` | `{ Messages: AskMessage[] (with ToolCallCount, Proposal?, TrackedWork?), HasMore }` |
+| POST | `/ask/threads/{id}/messages/enumerate` | `{ BeforeSequence?, MaxResults, ContinuationToken? }` | `{ Messages: AskMessage[] (with ToolCallCount, Proposal?, TrackedWork?), HasMore }` |
 | POST | `/ask/threads/{id}/messages` | `{ Content, ShowThinking? }` | 202 `{ MessageId, TurnId }` |
 | POST | `/ask/threads/{id}/cancel` | | stops the running captain turn |
 | POST | `/ask/threads/{id}/summarize` | | 202; posts a `Summary` message and sets `SummaryText` |
@@ -530,7 +530,7 @@ camelized by the client; unknown statuses and kinds render as plain text.
   `Rejected`, `Expired`) is never replaced by a stale `Pending`/`Approved` copy.
 - **AskWorkSnapshot** (flat, all optional except the first four): `TrackedWorkId`, `EntityType`, `EntityId`,
   `Status`, `State`, `Title`, `Counts` (status -> count), `TotalCount`, `CompletedCount`, `FailedCount`,
-  `MissionCount`, `TargetCount`. Mission rows (`POST .../work/{workId}/missions/enumerate`: `Id`, `Title`, `Status`, `VesselId`, `Persona`, `PipelineStage`, `CaptainId`, `CaptainName`,
+  `MissionCount`, `TargetCount`. Mission rows (`POST .../work/{workId}/missions/enumerate`: `Id`, `Title`, `Status`, `VesselId`, `Employee`, `PipelineStage`, `CaptainId`, `CaptainName`,
   `BranchName`, `CheckRunId`, `CheckRunStatus`, `MergeEntryId`, `MergeQueueStatus`, `PrUrl`, `LandingOutcome`,
   `FailureReason`, `StartedUtc`, `CompletedUtc`) and target rows (`POST .../work/{workId}/targets/enumerate`: `Id`,
   `VesselId`, `VesselName`, `Status`, `Reason`, `MissionId`, `VoyageId`) are paged; the card loads the first page of
@@ -577,7 +577,7 @@ These refine the contract above; the dashboard's "UI assumptions" (on `feature/a
   `ask.work` is `{ threadId, trackedWorkId, snapshot, trackedWork }`; `ask.turn` adds `error` on failure.
 - **AskWorkSnapshot** is flat: `TrackedWorkId, ThreadId, EntityType, EntityId, Title, Status, State, Found, TotalCount,
   CompletedCount, FailedCount, ActiveCount, Progress, Counts, MissionCount, TargetCount, ErrorText, StartedUtc, CompletedUtc,
-  CapturedUtc`. The rows are paged (`.../missions/enumerate`, `.../targets/enumerate`). Mission rows: `Id, Title, Status, VoyageId, VesselId, Persona, PipelineStage, CaptainId, CaptainName,
+  CapturedUtc`. The rows are paged (`.../missions/enumerate`, `.../targets/enumerate`). Mission rows: `Id, Title, Status, VoyageId, VesselId, Employee, PipelineStage, CaptainId, CaptainName,
   BranchName, CheckRunId, CheckRunStatus, MergeEntryId, MergeQueueStatus` (alias `MergeStatus`)`, PrUrl, LandingOutcome,
   FailureReason, StartedUtc, CompletedUtc`. Target rows: `Id, VesselId, VesselName, Status, Reason, VoyageId, MissionId,
   ExitCode`.

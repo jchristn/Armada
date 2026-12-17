@@ -158,7 +158,7 @@ namespace Test.Shared.Suites.E2E
                 List<InboxItem> restItems;
                 using (HttpClient client = _TenantAUser!.CreateClient(_Server!.BaseUrl))
                 {
-                    HttpResponseMessage resp = await client.PostAsync("/api/v1/inbox/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false);
+                    HttpResponseMessage resp = await client.PostAsync("/api/v1/inbox/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, resp.StatusCode);
                     restItems = (await JsonHelper.DeserializeAsync<EnumerationResult<InboxItem>>(resp).ConfigureAwait(false)).Objects;
                 }
@@ -167,7 +167,7 @@ namespace Test.Shared.Suites.E2E
                 using (McpToolClient client = CreateMcpClient(_TenantAUser!))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
-                    Armada.Runtimes.Mcp.McpToolCallResult result = await client.CallToolResultAsync("enumerate", "{\"entityType\":\"inbox\",\"pageSize\":1000}").ConfigureAwait(false);
+                    Armada.Runtimes.Mcp.McpToolCallResult result = await client.CallToolResultAsync("enumerate", "{\"entityType\":\"inbox\",\"maxResults\":1000}").ConfigureAwait(false);
                     AssertFalse(result.IsError, "enumerate inbox should succeed: " + result.Text);
                     mcpItems = JsonHelper.Deserialize<EnumerationResult<InboxItem>>(result.Text).Objects;
                 }

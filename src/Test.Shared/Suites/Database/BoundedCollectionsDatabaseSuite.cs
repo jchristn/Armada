@@ -64,7 +64,6 @@ namespace Test.Shared.Suites.Database
                 {
                     EnumerationResult<AskTrackedWork> result = await db.AskTrackedWork.EnumeratePageByThreadAsync(Constants.DefaultTenantId, thread.Id, null, Query(page, 2)).ConfigureAwait(false);
                     AssertEqual(5L, result.TotalRecords, "total on page " + page);
-                    AssertEqual(3, result.TotalPages, "pages");
                     seen.AddRange(result.Objects.Select(w => w.Id));
                 }
 
@@ -156,7 +155,6 @@ namespace Test.Shared.Suites.Database
 
                 EnumerationResult<ObjectiveRefinementSession> all = await db.ObjectiveRefinementSessions.EnumeratePageByObjectiveAsync(objective.Id, Constants.DefaultTenantId, null, Query(1, 2)).ConfigureAwait(false);
                 AssertEqual(3L, all.TotalRecords, "only this objective's sessions");
-                AssertEqual(2, all.TotalPages, "two pages of two");
                 EnumerationResult<ObjectiveRefinementSession> mine = await db.ObjectiveRefinementSessions.EnumeratePageByObjectiveAsync(objective.Id, Constants.DefaultTenantId, userRef, Query(1, 10)).ConfigureAwait(false);
                 AssertEqual(2L, mine.TotalRecords, "user scope applies before counting");
                 AssertEqual(0L, (await db.ObjectiveRefinementSessions.EnumeratePageByObjectiveAsync(objective.Id, "ten_other", null, Query(1, 10)).ConfigureAwait(false)).TotalRecords, "another tenant sees none");
@@ -229,15 +227,15 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(2L, (await db.Objectives.EnumeratePageAsync(Constants.DefaultTenantId, userObj, new ObjectiveQuery()).ConfigureAwait(false)).TotalRecords, "user scope");
                 AssertTrue((await db.Objectives.EnumeratePageAsync(null, null, new ObjectiveQuery()).ConfigureAwait(false)).TotalRecords >= 4, "every tenant");
 
-                EnumerationResult<Objective> page1 = await db.Objectives.EnumeratePageAsync(Constants.DefaultTenantId, null, new ObjectiveQuery { PageNumber = 1, PageSize = 2 }).ConfigureAwait(false);
-                EnumerationResult<Objective> page2 = await db.Objectives.EnumeratePageAsync(Constants.DefaultTenantId, null, new ObjectiveQuery { PageNumber = 2, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<Objective> page1 = await db.Objectives.EnumeratePageAsync(Constants.DefaultTenantId, null, new ObjectiveQuery { MaxResults = 2 }).ConfigureAwait(false);
+                EnumerationResult<Objective> page2 = await db.Objectives.EnumeratePageAsync(Constants.DefaultTenantId, null, new ObjectiveQuery { Skip = 2, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, page1.TotalRecords, "tenant total");
                 AssertEqual(2, page1.Objects.Count, "first page");
                 AssertEqual(1, page2.Objects.Count, "final page");
                 AssertEqual(3, page1.Objects.Concat(page2.Objects).Select(o => o.Id).Distinct().Count(), "equal update times are ordered by id without overlap");
-                AssertEqual(0, (await db.Objectives.EnumeratePageAsync(Constants.DefaultTenantId, null, new ObjectiveQuery { PageNumber = 3, PageSize = 2 }).ConfigureAwait(false)).Objects.Count, "past the end");
-                ObjectiveQuery huge = new ObjectiveQuery { PageSize = 100000 };
-                AssertEqual(CollectionLimits.MaxPageSize, huge.PageSize, "an oversized page size is normalized to 1000");
+                AssertEqual(0, (await db.Objectives.EnumeratePageAsync(Constants.DefaultTenantId, null, new ObjectiveQuery { Skip = 4, MaxResults = 2 }).ConfigureAwait(false)).Objects.Count, "past the end");
+                ObjectiveQuery huge = new ObjectiveQuery { MaxResults = 100000 };
+                AssertEqual(CollectionLimits.MaxPageSize, huge.Limit, "an oversized page size is normalized to 1000");
 
                 AssertEqual(11, await db.Objectives.ReadMaxRankAsync(Constants.DefaultTenantId, null).ConfigureAwait(false), "max rank in the tenant");
                 AssertEqual(7, await db.Objectives.ReadMaxRankAsync(Constants.DefaultTenantId, userObj).ConfigureAwait(false), "max rank for the user");
@@ -294,7 +292,7 @@ namespace Test.Shared.Suites.Database
 
         private static EnumerationQuery Query(int pageNumber, int pageSize, EnumerationOrderEnum order = EnumerationOrderEnum.CreatedDescending)
         {
-            return new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize, Order = order };
+            return new EnumerationQuery { Skip = (pageNumber - 1) * pageSize, MaxResults = pageSize, Order = order };
         }
 
         private static async Task<string> CreateUserAsync(DatabaseDriver db, string tenantId, string name)

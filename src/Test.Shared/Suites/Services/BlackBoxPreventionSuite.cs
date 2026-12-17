@@ -327,7 +327,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(top.FirstSeenUtc <= top.LastSeenUtc);
                 AssertStartsWith("bbx_", top.ExampleEntryId);
 
-                BlackBoxDoctorPage userView = await bb.Insights.Service.GetDoctorAsync(BlackBoxTestKit.User(tenant, owner), vessel.Id, 7, new EnumerationQuery { PageSize = 1 }).ConfigureAwait(false);
+                BlackBoxDoctorPage userView = await bb.Insights.Service.GetDoctorAsync(BlackBoxTestKit.User(tenant, owner), vessel.Id, 7, new EnumerationQuery { MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(3L, userView.EntriesInWindow, "a user sees their own entries");
                 AssertEqual(3, userView.Objects.First().Count);
                 AssertEqual(1, userView.Objects.Count, "paged");

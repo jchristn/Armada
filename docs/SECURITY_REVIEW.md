@@ -247,7 +247,8 @@ and the server log for them.
 | `POST /api/v1/workspace/vessels/{vesselId}/exec` | Matrix said Authenticated; the handler already required a tenant admin | Declared TenantAdmin (no effective change) |
 | Any route without a declaration | Authenticated | AdminOnly (fail closed; none exist) |
 | MCP tools | No checks: any MCP caller (including unauthenticated, as the default tenant's tenant admin) could call every tool | Reads and caller-owned writes (memories, model endpoints, harbors) Authenticated; other writes and executions TenantAdmin; `backup`, `restore`, `stop_server` AdminOnly |
-| MCP persona, pipeline, prompt template, playbook writes | Any MCP caller | TenantAdmin (the tools are not owner-scoped like the REST routes, which stay Authenticated with handler checks) |
+| MCP playbook writes | Any MCP caller | TenantAdmin |
+| MCP employee, pipeline, prompt template writes | Any MCP caller | Authenticated, as on REST: a regular user creates and edits only user-specific records of its own |
 | Unauthenticated MCP on a non-loopback listener | Allowed | Refused (401) |
 | Tenant admin editing, deleting, or minting credentials for a global admin | Allowed | 403 |
 | Deleting `audit.*` events (REST and MCP) | Tenant admin (own tenant) | Global admin only |
@@ -572,12 +573,18 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/backlog` | ObjectiveRoutes | Objective:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | PUT | `/api/v1/backlog/{id}` | ObjectiveRoutes | Objective:Update | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | DELETE | `/api/v1/backlog/{id}` | ObjectiveRoutes | Objective:Delete | TenantAdmin | caller tenant/user (handler) | path + query | - |
-| GET | `/api/v1/personas` | PersonaRoutes | Persona:Read | Authenticated | caller tenant/user (handler) | path + query | - |
-| POST | `/api/v1/personas/enumerate` | PersonaRoutes | Persona:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| GET | `/api/v1/personas/{name}` | PersonaRoutes | Persona:Read | Authenticated | caller tenant/user (handler) | path | - |
-| POST | `/api/v1/personas` | PersonaRoutes | Persona:Create | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| PUT | `/api/v1/personas/{name}` | PersonaRoutes | Persona:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| DELETE | `/api/v1/personas/{name}` | PersonaRoutes | Persona:Delete | Authenticated | caller tenant/user (handler) | path | - |
+| POST | `/api/v1/employees` | EmployeeRoutes | Employee:Create | Authenticated | caller tenant/user (handler) | typed JSON body | - |
+| POST | `/api/v1/employees/enumerate` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
+| GET | `/api/v1/employees/by-name/{name}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
+| GET | `/api/v1/employees/{id}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
+| PUT | `/api/v1/employees/{id}` | EmployeeRoutes | Employee:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
+| DELETE | `/api/v1/employees/{id}` | EmployeeRoutes | Employee:Delete | Authenticated | caller tenant/user (handler) | path + query | - |
+| GET | `/api/v1/employees/{id}/duties` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
+| POST | `/api/v1/employees/{id}/revisions/enumerate` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
+| GET | `/api/v1/employees/{id}/revisions/{number}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
+| POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | EmployeeRoutes | Employee:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
+| GET | `/api/v1/organization/tree` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | query | - |
+| GET | `/api/v1/organization/tree/{id}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | GET | `/api/v1/pipelines` | PipelineRoutes | Pipeline:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/pipelines/enumerate` | PipelineRoutes | Pipeline:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/pipelines/{name}` | PipelineRoutes | Pipeline:Read | Authenticated | caller tenant/user (handler) | path | - |
@@ -603,7 +610,7 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/project-profiles/enumerate` | ProjectProfileRoutes | ProjectProfile:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/project-profiles/validate` | ProjectProfileRoutes | ProjectProfile:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/project-profiles/resolve/vessels/{vesselId}` | ProjectProfileRoutes | ProjectProfile:Read | Authenticated | caller tenant/user (handler) | path + query | - |
-| GET | `/api/v1/project-profiles/{id}/persona-preview/{persona}` | ProjectProfileRoutes | ProjectProfile:Read | Authenticated | caller tenant/user (handler) | path + query | - |
+| GET | `/api/v1/project-profiles/{id}/employee-preview/{employee}` | ProjectProfileRoutes | ProjectProfile:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/project-profiles` | ProjectProfileRoutes | ProjectProfile:Create | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/project-profiles/{id}` | ProjectProfileRoutes | ProjectProfile:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | PUT | `/api/v1/project-profiles/{id}` | ProjectProfileRoutes | ProjectProfile:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
@@ -777,7 +784,8 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `get_mission_log` | Mission:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_model_endpoint` | ModelEndpoint:Read | Authenticated | caller tenant/user | - |
 | `get_objective` | Objective:Read | Authenticated | caller tenant/user | - |
-| `get_persona` | Persona:Read | Authenticated | caller tenant/user | F-25 Fixed |
+| `get_employee` | Employee:Read | Authenticated | caller tenant/user | F-25 Fixed |
+| `get_organization_tree` | Employee:Read | Authenticated | caller tenant/user | - |
 | `get_pipeline` | Pipeline:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_playbook` | Playbook:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_prompt_template` | PromptTemplate:Read | Authenticated | caller tenant/user | F-25 Fixed |
@@ -879,15 +887,16 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `create_playbook` | Playbook:Create | TenantAdmin | caller tenant/user | - |
 | `update_playbook` | Playbook:Update | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `delete_playbook` | Playbook:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `create_persona` | Persona:Create | TenantAdmin | caller tenant/user | - |
-| `update_persona` | Persona:Update | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `delete_persona` | Persona:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `create_pipeline` | Pipeline:Create | TenantAdmin | caller tenant/user | - |
-| `update_pipeline` | Pipeline:Update | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `delete_pipeline` | Pipeline:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `create_prompt_template` | PromptTemplate:Create | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `update_prompt_template` | PromptTemplate:Update | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `reset_prompt_template` | PromptTemplate:Execute | TenantAdmin | caller tenant/user | F-25 Fixed |
+| `create_employee` | Employee:Create | Authenticated | caller tenant/user | - |
+| `update_employee` | Employee:Update | Authenticated | caller tenant/user | F-25 Fixed |
+| `retire_employee` | Employee:Delete | Authenticated | caller tenant/user | F-25 Fixed |
+| `rollback_employee` | Employee:Update | Authenticated | caller tenant/user | - |
+| `create_pipeline` | Pipeline:Create | Authenticated | caller tenant/user | - |
+| `update_pipeline` | Pipeline:Update | Authenticated | caller tenant/user | F-25 Fixed |
+| `delete_pipeline` | Pipeline:Delete | Authenticated | caller tenant/user | F-25 Fixed |
+| `create_prompt_template` | PromptTemplate:Create | Authenticated | caller tenant/user | F-25 Fixed |
+| `update_prompt_template` | PromptTemplate:Update | Authenticated | caller tenant/user | F-25 Fixed |
+| `reset_prompt_template` | PromptTemplate:Execute | Authenticated | caller tenant/user | F-25 Fixed |
 | `create_release` | Release:Create | TenantAdmin | caller tenant/user | - |
 | `create_deployment` | Deployment:Create | TenantAdmin | caller tenant/user | - |
 | `approve_deployment` | Deployment:Execute | TenantAdmin | caller tenant/user | - |
@@ -932,8 +941,8 @@ request logs (F-15).
 | commands `list_docks`, `list_merge_queue`, `get_merge_entry`, `enqueue_merge`, `cancel_merge`, `process_merge_queue` | Global admin | any tenant by id | typed | - |
 | command `enumerate` (fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue) | Global admin | all tenants | typed query | - |
 | commands `backup`, `restore` | Global admin | server-wide; arbitrary host paths | typed | O-12 Accepted |
-| commands `get_persona`, `create_persona`, `update_persona`, `delete_persona`, `get_prompt_template`, `update_prompt_template`, `get_pipeline`, `create_pipeline`, `update_pipeline`, `delete_pipeline` | Global admin | any tenant by name | typed | - |
-| commands `list_cli_permission_requests` (one page, `query.pageNumber` and `query.pageSize`), `decide_cli_permission_request` | Global admin (decisions also go through `CliPermissionAccess` as the socket's identity) | any tenant | typed | - |
+| commands `get_employee`, `create_employee`, `update_employee`, `retire_employee`, `get_prompt_template`, `update_prompt_template`, `get_pipeline`, `create_pipeline`, `update_pipeline`, `delete_pipeline` | Global admin | any tenant by name | typed | - |
+| commands `list_cli_permission_requests` (one page, `query.maxResults`), `decide_cli_permission_request` | Global admin (decisions also go through `CliPermissionAccess` as the socket's identity) | any tenant | typed | - |
 | server broadcasts (mission, voyage, captain, check-run, approval-needed, objective, deployment, incident, runbook-execution, Ask `ask.*`) | n/a | mission, voyage, captain, check-run, mission activity, and approval follow the record read; other entity events stay in the entity's tenant; `ask.*` to the owning user only | n/a | O-13 Open (unscrubbed output) |
 | server broadcasts `cli_permission.requested`, `cli_permission.resolved` | n/a | the request's approvers and owner: global admins of its tenant or opted in to all tenants, its tenant admins, the owning user; `canDecide` / `canRemember` computed per socket | n/a | - |
 
@@ -947,7 +956,7 @@ request logs (F-15).
 | Dashboard relay through the tunnel (`RemoteDashboardRelayService`) | Relayed requests replay to the loopback REST port with the browser's own `Authorization`, `X-Token`, `X-Api-Key`; cookies and proxy session headers stripped | Normal REST authorization (F-01 closes the unauthenticated server-control routes the relay used to reach) | Normal REST scoping | Only `/api/v1/*` and `/ws` are relayed | F-01 Fixed |
 | Armada.Proxy listener (port 7893): `/proxy-api/v1/auth/*`, `/proxy-api/v1/instances`, `/proxy-api/v1/session/*`, `/proxy-api/v1/status/health`, `/tunnel`, browser `/ws`, `/api/v1/*` relay, dashboard and portal static files | Shared proxy password (challenge-response, in-memory session: cookie for browsers, or `X-Armada-Proxy-Session` everywhere, `Authorization: Bearer` on `/proxy-api/*` only, and an `armada-proxy-session.<base64url>` subprotocol entry on `/ws` for native clients; proxy credentials are never relayed (F-38); `Secure` with `SecureCookie`); default or blank password refused at start; logins and tunnel handshakes rate limited per address; outstanding login challenges capped per address and in total (F-51); native logins set no cookie (F-43); `/tunnel` by tunnel password proof; `/instances` needs a session; health is public | Proxy route policy on the canonical path: server stop and reset, `status/shutdown`, `status/factory-reset`, and `restore` blocked; `settings`, `tenants`, `users`, and `credentials` read-only (except the login POSTs); Armada credentials still required on the Admiral | None at the proxy (no per-user identity) | `UrlPathCanonicalizer` (percent-decoded, slashes collapsed; ambiguous encodings and dot segments rejected, 400); only `/api/v1/*` relayed | F-30 Fixed; O-11 Open |
 | `armada mcp stdio` (Helm) | None (local process) | Same tool handlers; no MCP authorization wrapper | Default tenant | Typed tool args | O-18 Accepted |
-| Static files: `/`, `/dashboard/*`, `/assets/*`, `/img/*` | None | None (no data) | n/a | Files from the dashboard directory (`DashboardPath` or the installed dashboard), falling back to embedded resources; `.` and `..` segments refused | - |
+| Static files: `/`, `/dashboard/*`, `/assets/*`, `/img/*` | None | None (no data) | n/a | Files from the dashboard directory (`DashboardPath` or the installed dashboard), falling back to the embedded i18n catalog and logos, or to a fixed page when the dashboard is not built; `.` and `..` segments refused | - |
 | `/openapi.json`, `/swagger` | None | NoAuthRequired | n/a | n/a | O-10 Accepted |
 | MCP health (`GET /` on the MCP port) | None | n/a | n/a | n/a | - |
 | Vessel import browse and discover (`GET /vessels/import/browse`, `POST /vessels/import/discover`, MCP `discover_vessels`) | Credential | TenantAdmin | Allowed roots from `Import.AllowedRoots`, default the Admiral user's home | Absolute paths, normalized, prefix-checked; reparse points skipped in listings; runs `git remote get-url` and `git symbolic-ref` | O-07 Open |

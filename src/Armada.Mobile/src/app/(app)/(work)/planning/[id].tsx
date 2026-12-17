@@ -1,6 +1,6 @@
-import { PlanningRedirect } from '@/navigation/legacyRedirects';
+import { PlanningRedirect } from '@/navigation/retiredRedirects';
 
-/** /planning/:id: now /dispatch?tab=planning&session=:id (other query parameters such as ?prompt= are kept). */
-export default function PlanningSessionRoute() {
+/** /planning/:id, an address 2.0.0 retires: the Planning tab of Dispatch with that session open. */
+export default function Screen() {
   return <PlanningRedirect />;
 }

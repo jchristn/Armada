@@ -92,8 +92,8 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
-        /// Wrap a JSON array as a one-page <c>EnumerationResult</c> (PageNumber 1, PageSize and TotalRecords equal to the
-        /// array length, TotalPages 1).
+        /// Wrap a JSON array as a one-page <c>EnumerationResult</c> (MaxResults and TotalRecords equal to the
+        /// array length).
         /// </summary>
         /// <param name="objectsJsonArray">The objects as a JSON array.</param>
         /// <returns>The page JSON.</returns>
@@ -103,7 +103,7 @@ namespace Test.Shared.Infrastructure
             if (objectsJsonArray == null) throw new ArgumentNullException(nameof(objectsJsonArray));
             List<object>? items = JsonSerializer.Deserialize<List<object>>(objectsJsonArray);
             int count = items != null ? items.Count : 0;
-            return "{\"Success\":true,\"PageNumber\":1,\"PageSize\":" + Math.Max(1, count) + ",\"TotalPages\":1,\"TotalRecords\":" + count
+            return "{\"Success\":true,\"MaxResults\":" + Math.Max(1, count) + ",\"TotalRecords\":" + count
                 + ",\"Objects\":" + objectsJsonArray + "}";
         }
 

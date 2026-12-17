@@ -7,7 +7,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// A durable agent memory distilled from work. Memories are the persistent counterpart to a captain's
-    /// transient working context: the Recorder persona reviews a voyage's conversation, classifies what is
+    /// transient working context: the Recorder employee reviews a voyage's conversation, classifies what is
     /// worth keeping into <see cref="MemoryTypeEnum.Episodic"/>, <see cref="MemoryTypeEnum.Semantic"/>, or
     /// <see cref="MemoryTypeEnum.Procedural"/> memory, reconciles it against what is already stored, and
     /// persists it here alongside where it came from. Memories carry an ownership <see cref="Scope"/> so they

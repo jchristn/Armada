@@ -11,12 +11,12 @@ import {
   enumerateCliPermissionRules,
   listVessels,
   updateCliPermissionRule,
-} from '../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { CliPermissionRequest, CliPermissionRule, EnumerationResult, WebSocketMessage } from '../types/models';
+import type { CliPermissionRequest, CliPermissionRule, EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
 import { asPage } from '../test/asPage';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   createCliPermissionRule: vi.fn(),
   deleteCliPermissionRule: vi.fn(),
   decideCliPermissionRequest: vi.fn(),
@@ -43,7 +43,7 @@ const authValue = { isAdmin: true, isTenantAdmin: false };
 vi.mock('../context/AuthContext', () => ({ useAuth: () => authValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 
-const page = <T,>(objects: T[]): EnumerationResult<T> => ({ success: true, pageNumber: 1, pageSize: 50, totalPages: 1, totalRecords: objects.length, objects, totalMs: 1 });
+const page = <T,>(objects: T[]): EnumerationResult<T> => ({ success: true, totalRecords: objects.length, objects, totalMs: 1 });
 
 const pending: CliPermissionRequest = {
   id: 'cpr_1', toolName: 'Bash', summaryText: 'make deploy', status: 'Pending', captainId: 'cpt_1', captainName: 'Ada', canDecide: true, canRemember: true,
@@ -74,7 +74,7 @@ function renderAt(path: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   authValue.isAdmin = true;
-  vi.mocked(listCliPermissionRequests).mockResolvedValue([pending]);
+  vi.mocked(listCliPermissionRequests).mockResolvedValue(asPage([pending]));
   vi.mocked(listCliPermissionRules).mockResolvedValue(rules);
   vi.mocked(enumerateCliPermissionRules).mockImplementation((async (query: unknown) => asPage(await vi.mocked(listCliPermissionRules)(query as never))) as never);
   vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_1', name: 'payments-api' } as never]));
@@ -83,7 +83,7 @@ beforeEach(() => {
 
 describe('CLI Tool Permissions page', () => {
   it('says when the rules list holds one page of a larger set', async () => {
-    vi.mocked(enumerateCliPermissionRules).mockResolvedValue({ ...asPage(rules), totalRecords: 1500, totalPages: 2 });
+    vi.mocked(enumerateCliPermissionRules).mockResolvedValue({ ...asPage(rules), totalRecords: 1500, continuationToken: 'page_2' });
     renderAt('/server?tab=cli-permissions&section=rules');
     expect(await screen.findByText('Bash(git status:*)')).toBeInTheDocument();
     expect(screen.getByTestId('truncation-note')).toHaveTextContent(`Showing ${rules.length} of 1500`);
@@ -135,7 +135,7 @@ describe('CLI Tool Permissions page', () => {
   it('lists pending requests by default and highlights the deep-linked request even when it is decided', async () => {
     vi.mocked(getCliPermissionRequest).mockResolvedValue(decided);
     renderAt('/server?tab=cli-permissions&request=cpr_2');
-    await waitFor(() => expect(listCliPermissionRequests).toHaveBeenCalledWith({ status: 'Pending', limit: 1000 }));
+    await waitFor(() => expect(listCliPermissionRequests).toHaveBeenCalledWith({ status: 'Pending', maxResults: 1000 }));
     const linked = await screen.findByRole('group', { name: 'CLI permission: WebFetch' });
     expect(linked.className).toContain('is-highlighted');
     expect(within(linked).getByText('Denied by a saved rule.')).toBeInTheDocument();
@@ -144,12 +144,12 @@ describe('CLI Tool Permissions page', () => {
     expect(within(other).getByRole('button', { name: 'Allow once' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: '' } });
-    await waitFor(() => expect(listCliPermissionRequests).toHaveBeenLastCalledWith({ status: null, limit: 1000 }));
+    await waitFor(() => expect(listCliPermissionRequests).toHaveBeenLastCalledWith({ status: null, maxResults: 1000 }));
   });
 
   it('says visibly when the request list stops at the route limit', async () => {
     const many = Array.from({ length: 1000 }, (_, i) => ({ ...pending, id: `cpr_many_${i}` }));
-    vi.mocked(listCliPermissionRequests).mockResolvedValue(many);
+    vi.mocked(listCliPermissionRequests).mockResolvedValue(asPage(many));
     renderAt('/server?tab=cli-permissions');
     expect(await screen.findByText('Showing the first 1,000 requests. Narrow the filter to see the rest.')).toBeInTheDocument();
   });

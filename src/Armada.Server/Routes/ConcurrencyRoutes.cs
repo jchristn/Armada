@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST routes for mission hierarchy and wait detail: the voyage tree, a mission's wait intervals, a vessel's
@@ -74,7 +75,7 @@ namespace Armada.Server.Routes
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                 ApiErrorResponse? denied = Deny(req, ctx, authz);
                 if (denied != null) return denied;
-                EnumerationQuery query = new EnumerationQuery { PageSize = 100, Order = EnumerationOrderEnum.CreatedAscending };
+                EnumerationQuery query = new EnumerationQuery(100) { Order = EnumerationOrderEnum.CreatedAscending };
                 query.ApplyQuerystringOverrides(key => req.Query.GetValueOrDefault(key));
                 return await WaitPageAsync(req, ctx, req.Parameters["id"], query).ConfigureAwait(false);
             },
@@ -83,8 +84,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get a mission's wait intervals")
                 .WithDescription("One page of the scheduling waits recorded for the mission, oldest first (order=CreatedDescending for newest first): the gate (MissionWaitGateEnum), when it started and ended (EndedUtc is null while the mission still waits on it) and the selection or blocker detail. Intervals are kept for Concurrency.WaitIntervalRetentionDays after they close. POST /api/v1/missions/{id}/waits/enumerate takes the same paging as a JSON body.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 100)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(100)
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedAscending (default) or CreatedDescending", false, OpenApiSchemaMetadata.String()))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionWaitInterval>>("One page of wait intervals"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
@@ -95,7 +95,7 @@ namespace Armada.Server.Routes
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                 ApiErrorResponse? denied = Deny(req, ctx, authz);
                 if (denied != null) return denied;
-                EnumerationQuery query = new EnumerationQuery { PageSize = 100, Order = EnumerationOrderEnum.CreatedAscending };
+                EnumerationQuery query = new EnumerationQuery(100) { Order = EnumerationOrderEnum.CreatedAscending };
                 string body = req.Http.Request.DataAsString ?? "";
                 if (!String.IsNullOrWhiteSpace(body))
                 {
@@ -111,7 +111,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Missions")
                 .WithSummary("Enumerate a mission's wait intervals")
-                .WithDescription("POST form of GET /api/v1/missions/{id}/waits: PageNumber, PageSize and Order (CreatedAscending for oldest first, CreatedDescending for newest first) in an EnumerationQuery body.")
+                .WithDescription("POST form of GET /api/v1/missions/{id}/waits: MaxResults, Skip, ContinuationToken and Order (CreatedAscending for oldest first, CreatedDescending for newest first) in an EnumerationQuery body.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionWaitInterval>>("One page of wait intervals"))
@@ -206,6 +206,7 @@ namespace Armada.Server.Routes
             // change) are read whole and cut to the page.
             List<MissionWaitInterval> all = await _database.MissionWaitIntervals.EnumerateByMissionAsync(mission.Id, null).ConfigureAwait(false);
             if (query.Order == EnumerationOrderEnum.CreatedDescending) all.Reverse();
+            query.BindTo(id);
             return EnumerationResult<MissionWaitInterval>.Page(query, all);
         }
 

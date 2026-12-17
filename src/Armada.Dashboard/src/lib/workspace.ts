@@ -3,7 +3,7 @@
  * scoped planning and dispatch drafts, the context snippet, and the path-scope helpers that keep open files,
  * selections, and the expanded tree in step after a rename or delete.
  */
-import type { Vessel, WorkspaceFileResponse, WorkspaceTreeEntry } from '../types/models';
+import type { Vessel, WorkspaceFileResponse, WorkspaceTreeEntry } from '@armada/client/types/models';
 
 export function normalizeWorkspacePath(path?: string | null): string {
   return (path || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');

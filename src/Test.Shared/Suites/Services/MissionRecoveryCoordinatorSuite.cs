@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -135,15 +136,15 @@ namespace Test.Shared.Suites.Services
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Mission judge = await CreateFailedMissionAsync(testDb, vessel.Id, MissionFailureKindEnum.Compile, "Definition-of-Done gate failed (Compile)").ConfigureAwait(false);
-                judge.Persona = "Judge";
+                judge.EmployeeName = "Judge";
                 await testDb.Driver.Missions.UpdateAsync(judge).ConfigureAwait(false);
 
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline")).ConfigureAwait(false);
                 Mission stage = await CreateFailedMissionAsync(testDb, vessel.Id, MissionFailureKindEnum.Compile, "Definition-of-Done gate failed (Compile)").ConfigureAwait(false);
-                stage.Persona = "Worker";
+                stage.EmployeeName = "Worker";
                 stage.VoyageId = voyage.Id;
                 await testDb.Driver.Missions.UpdateAsync(stage).ConfigureAwait(false);
-                await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = stage.Id, Status = MissionStatusEnum.Cancelled }).ConfigureAwait(false);
+                await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = stage.Id, Status = MissionStatusEnum.Cancelled }).ConfigureAwait(false);
 
                 await coordinator.MaintainAsync().ConfigureAwait(false);
 
@@ -205,8 +206,8 @@ namespace Test.Shared.Suites.Services
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.MaxMissionRecoveryAttempts = 2;
                 MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, settings);
-                RecordingEscalationService escalation = new RecordingEscalationService();
-                coordinator.Escalation = escalation;
+                RecordingEscalationService tierUp = new RecordingEscalationService();
+                coordinator.Escalation = tierUp;
                 IncidentService incidents = new IncidentService(testDb.Driver);
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
@@ -234,18 +235,18 @@ namespace Test.Shared.Suites.Services
 
                 // RS-5.9: RecoveryExhausted fires once, when the budget runs out, keyed by the original mission.
                 await coordinator.MaintainAsync().ConfigureAwait(false);
-                AssertEqual(1, escalation.Triggers.Count, "one notification, not one per failure or per pass");
-                AssertEqual(EscalationTriggerEnum.RecoveryExhausted, escalation.Triggers[0]);
-                AssertEqual(incident.MissionId, escalation.EntityIds[0], "keyed by the original mission, not a captain");
-                AssertContains("2 of 2", escalation.Messages[0]);
+                AssertEqual(1, tierUp.Triggers.Count, "one notification, not one per failure or per pass");
+                AssertEqual(EscalationTriggerEnum.RecoveryExhausted, tierUp.Triggers[0]);
+                AssertEqual(incident.MissionId, tierUp.EntityIds[0], "keyed by the original mission, not a captain");
+                AssertContains("2 of 2", tierUp.Messages[0]);
             }));
 
             cases.Add(CaseAsync("mitigation_reopens_when_rescue_regresses", "A mitigated incident closes only after verification; a landed rescue that later fails reopens it and recovery continues", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, new ArmadaSettings { MaxMissionRecoveryAttempts = 2 });
-                RecordingEscalationService escalation = new RecordingEscalationService();
-                coordinator.Escalation = escalation;
+                RecordingEscalationService tierUp = new RecordingEscalationService();
+                coordinator.Escalation = tierUp;
                 IncidentService incidents = new IncidentService(testDb.Driver);
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
@@ -274,7 +275,7 @@ namespace Test.Shared.Suites.Services
                 await coordinator.MaintainAsync().ConfigureAwait(false);
                 incident = (await ReadRecoveryIncidentsAsync(incidents).ConfigureAwait(false))[0];
                 AssertEqual(2, incident.RescueMissionIds.Count, "recovery continues with another rescue under the budget");
-                AssertEqual(0, escalation.Triggers.Count, "no RecoveryExhausted while budget remains");
+                AssertEqual(0, tierUp.Triggers.Count, "no RecoveryExhausted while budget remains");
             }));
 
             cases.Add(CaseAsync("second_rescue_excludes_failed_captain_and_carries_memory", "From the second rescue on, the rescue goes to a stronger captain than the one whose rescue failed, and its brief carries that attempt's output tail and hint", TestTags.Positive, async () =>
@@ -302,8 +303,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, incident.RescueMissionIds.Count, "a second rescue is dispatched");
                 Mission second = (await testDb.Driver.Missions.ReadAsync(incident.RescueMissionIds[1]).ConfigureAwait(false))!;
                 AssertEqual(opus.Id, second.RequestedCaptainId, "the second rescue goes to the stronger captain");
-                AssertEqual(qwen.Id, second.EscalatedFromCaptainId, "the failed captain is recorded");
-                AssertEqual(1, second.EscalationCount, "the pin is strict, so the failed captain cannot take it");
+                AssertEqual(qwen.Id, second.TieredUpFromCaptainId, "the failed captain is recorded");
+                AssertEqual(1, second.TierUpCount, "the pin is strict, so the failed captain cannot take it");
                 string brief = second.Description ?? String.Empty;
                 AssertContains("## Last Failed Attempt", brief, "the brief has the last attempt section");
                 AssertContains("Rescue " + first.Id + " by qwen (qwen3.8) failed", brief, "the section names the failed rescue");
@@ -424,7 +425,7 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
 
                     Mission stage = new Mission("Prior stage", "Scoped acceptance criteria");
-                    stage.Persona = "Worker";
+                    stage.EmployeeName = "Worker";
                     stage.BranchName = "feature/prior-stage";
                     stage.CommitHash = "0123456789abcdef0123456789abcdef01234567";
                     string handoff = PipelineHandoffContext.Build(stage);
@@ -463,7 +464,7 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
 
                     Mission stage = new Mission("Prior stage", "Scoped acceptance criteria");
-                    stage.Persona = "Worker";
+                    stage.EmployeeName = "Worker";
                     stage.BranchName = "feature/prior-stage";
                     stage.CommitHash = "0123456789abcdef0123456789abcdef01234567";
                     string handoff = PipelineHandoffContext.Build(stage);
@@ -568,7 +569,7 @@ namespace Test.Shared.Suites.Services
                 Mission original = new Mission("J3 task 4", "Add file four.");
                 original.VesselId = vessel.Id;
                 original.VoyageId = voyage.Id;
-                original.Persona = PersonaCatalog.Worker;
+                original.EmployeeName = LegacyPersonaDuties.Worker;
                 original.Status = MissionStatusEnum.Failed;
                 original.FailureKind = MissionFailureKindEnum.Crash;
                 original.FailureReason = "Agent process exited with code 1 (provider error: Invalid API key)";
@@ -715,7 +716,7 @@ namespace Test.Shared.Suites.Services
         private static async Task<List<Incident>> ReadRecoveryIncidentsAsync(IncidentService incidents)
         {
             AuthContext auth = AuthContext.Authenticated("system", "system", true, false, "UnitTest");
-            EnumerationResult<Incident> result = await incidents.EnumerateAsync(auth, new IncidentQuery { PageNumber = 1, PageSize = 200 }).ConfigureAwait(false);
+            EnumerationResult<Incident> result = await incidents.EnumerateAsync(auth, new IncidentQuery { MaxResults = 200 }).ConfigureAwait(false);
             return result.Objects.Where(i => !String.IsNullOrEmpty(i.FailureKind)).ToList();
         }
 

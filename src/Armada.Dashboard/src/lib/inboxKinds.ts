@@ -1,4 +1,4 @@
-import type { InboxItem } from '../types/models';
+import type { InboxItem } from '@armada/client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 
 // The Needs You inbox kinds (Armada.Core.Models.InboxItemKinds) and how the inbox groups and labels them. Shared

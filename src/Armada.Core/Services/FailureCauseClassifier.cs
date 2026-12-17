@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.RegularExpressions;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -86,8 +87,8 @@ namespace Armada.Core.Services
         {
             if (match == null || outcome == null || !HasCriteria(match)) return false;
 
-            if (match.Personas.Count > 0
-                && !match.Personas.Any(p => String.Equals(p?.Trim(), outcome.Persona ?? PersonaCatalog.Worker, StringComparison.OrdinalIgnoreCase)))
+            if (match.Employees.Count > 0
+                && !match.Employees.Any(p => String.Equals(p?.Trim(), outcome.EmployeeName ?? LegacyPersonaDuties.Worker, StringComparison.OrdinalIgnoreCase)))
                 return false;
             if (match.Runtimes.Count > 0 && (outcome.Runtime == null || !match.Runtimes.Contains(outcome.Runtime.Value))) return false;
             if (match.FailureKinds.Count > 0 && (outcome.FailureKind == null || !match.FailureKinds.Contains(outcome.FailureKind.Value))) return false;
@@ -124,7 +125,7 @@ namespace Armada.Core.Services
         public static bool HasCriteria(FailureCauseRuleMatch? match)
         {
             if (match == null) return false;
-            return match.Personas.Count > 0 || match.Runtimes.Count > 0 || match.FailureKinds.Count > 0
+            return match.Employees.Count > 0 || match.Runtimes.Count > 0 || match.FailureKinds.Count > 0
                 || match.RuntimeFailureKinds.Count > 0 || match.StageCheckStatuses.Count > 0 || match.StageCheckReasons.Count > 0
                 || match.Dispositions.Count > 0 || !String.IsNullOrWhiteSpace(match.TextPattern);
         }

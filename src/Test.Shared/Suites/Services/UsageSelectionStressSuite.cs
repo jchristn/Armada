@@ -108,7 +108,7 @@ namespace Test.Shared.Suites.Services
             await h.CheckInvariantsAsync(token).ConfigureAwait(false);
             foreach (Mission mission in waiting)
             {
-                CaptainSelectionDecision? wait = (await h.Db.CaptainSelections.EnumerateByMissionAsync(h.Tenant.Id, mission.Id, token: token).ConfigureAwait(false)).Objects.FirstOrDefault();
+                CaptainSelectionDecision? wait = (await h.Db.CaptainSelections.EnumerateHistoryAsync(h.Tenant.Id, mission.Id, null, new CaptainSelectionHistoryQuery(), token).ConfigureAwait(false)).Objects.FirstOrDefault();
                 AssertNotNull(wait, "a waiting fan-out target records why it waits");
                 AssertEqual(CaptainSelectionOutcomes.Waiting, wait!.Outcome);
                 AssertEqual(UsageSelectionReasonCodes.BelowReserve, wait.PrimaryReasonCode);

@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AuthProvider } from '../context/AuthContext';
 import ProtectedRoute from './ProtectedRoute';
-import { whoami } from '../api/client';
+import { whoami } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   whoami: vi.fn(),
   setAuthToken: vi.fn(),
   setOnUnauthorized: vi.fn(),

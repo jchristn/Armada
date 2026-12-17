@@ -14,9 +14,9 @@ import {
   createMission,
   listVessels,
   listCaptains,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, VoyageBlockerReport } from '../types/models';
+} from '@armada/client';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
+import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, VoyageBlockerReport } from '@armada/client/types/models';
 import VoyageBlockerBanner from '../components/voyages/VoyageBlockerBanner';
 import VoyageBlockerChip from '../components/voyages/VoyageBlockerChip';
 import { blockersByMission } from '../lib/voyageBlockers';
@@ -118,10 +118,10 @@ export default function VoyageDetail() {
         .then(report => { if (current()) setBlockers(report ?? null); })
         .catch(() => { if (current()) setBlockers(null); });
       try {
-        const page = await listMissions({ pageNumber: missionPage.pageNumber, pageSize: missionPage.pageSize, filters: { voyageId: routeId, order: 'CreatedAscending' } });
+        const page = await listMissions({ ...pageAt(missionPage.pageNumber, missionPage.pageSize), filters: { voyageId: routeId, order: 'CreatedAscending' } });
         if (!current()) return;
         setMissions(page.objects || []);
-        setMissionPage(p => ({ ...p, totalPages: page.totalPages, totalRecords: page.totalRecords }));
+        setMissionPage(p => ({ ...p, totalPages: pageCount(page.totalRecords, p.pageSize), totalRecords: page.totalRecords }));
         // List reads carry no playbook snapshots; any mission's detail does (each gets the voyage's selections).
         const firstMission = (page.objects || [])[0];
         if (missionPage.pageNumber === 1) {
@@ -191,7 +191,7 @@ export default function VoyageDetail() {
         setConfirm(c => ({ ...c, open: false }));
         if (!(await deletion.run({ kind: 'voyagePurge', action: () => purgeVoyage(voyage.id), errorMessage: (err) => t('Delete failed: {{message}}', { message: err instanceof Error ? err.message : String(err) }) }))) return;
         pushToast('warning', t('Voyage "{{title}}" deleted.', { title: voyage.title || voyage.id }));
-        nav('/voyages');
+        nav('/missions?tab=voyages');
       },
     });
   }
@@ -262,13 +262,13 @@ export default function VoyageDetail() {
   }, [logModal.missionId, fetchLog]);
 
   if (loading) return <p className="text-muted">{t('Loading...')}</p>;
-  if (!voyage) return <ErrorModal error={error || t('Voyage not found.')} onClose={() => nav('/voyages')} />;
+  if (!voyage) return <ErrorModal error={error || t('Voyage not found.')} onClose={() => nav('/missions?tab=voyages')} />;
 
   return (
     <div>
       {/* Breadcrumb */}
       <Breadcrumbs items={[
-        { label: t('Voyages'), to: '/voyages' },
+        { label: t('Voyages'), to: '/missions?tab=voyages' },
         { label: voyage.title || voyage.id },
       ]} />
 
@@ -287,7 +287,7 @@ export default function VoyageDetail() {
 
       {/* Action buttons */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-        <button className="btn-sm" onClick={() => nav('/checks', { state: { prefill: { vesselId: detail?.vesselId || missions[0]?.vesselId || '', voyageId: voyage.id, branchName: missions[0]?.branchName || null, label: voyage.title } } })} title={t('Open Checks with this voyage and its first mission\'s vessel and branch filled in, to run a build, test or other check.')}>{t('Run Check')}</button>
+        <button className="btn-sm" onClick={() => nav('/delivery?tab=checks', { state: { prefill: { vesselId: detail?.vesselId || missions[0]?.vesselId || '', voyageId: voyage.id, branchName: missions[0]?.branchName || null, label: voyage.title } } })} title={t('Open Checks with this voyage and its first mission\'s vessel and branch filled in, to run a build, test or other check.')}>{t('Run Check')}</button>
         <button
           className="btn-sm"
           onClick={() => nav('/releases/new', {

@@ -1,7 +1,6 @@
 namespace Armada.Server.Routes
 {
     using System;
-    using System.Globalization;
     using System.Text.Json;
     using System.Threading.Tasks;
     using WatsonWebserver;
@@ -11,6 +10,8 @@ namespace Armada.Server.Routes
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// REST routes for the fixture battery: GET /api/v1/battery/packs, POST /api/v1/battery/runs,
@@ -58,9 +59,9 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 try
                 {
-                    int? pageNumber = ParseInt(QueryValueReader.Read(req.Query, "pageNumber"), "pageNumber");
-                    int? pageSize = ParseInt(QueryValueReader.Read(req.Query, "pageSize"), "pageSize");
-                    return _Service.ListPacks(ctx, pageNumber, pageSize);
+                    PagedQuery query = new PagedQuery(100);
+                    query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
+                    return _Service.ListPacks(ctx, query);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -70,9 +71,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Battery")
                 .WithSummary("List battery packs")
-                .WithDescription("One page of fixture battery packs (each a fixture repository plus its tasks, defined as data in battery/<pack>/battery-pack.json), ordered by pack directory name (only the page's manifests are read), with each task's persona, grader and toolchain. Malformed packs are listed with valid false and their validation errors; only valid packs can run.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 100)", false, OpenApiSchemaMetadata.Integer()))
+                .WithDescription("One page of fixture battery packs (each a fixture repository plus its tasks, defined as data in battery/<pack>/battery-pack.json), ordered by pack directory name (only the page's manifests are read), with each task's employee, grader and toolchain. Malformed packs are listed with valid false and their validation errors; only valid packs can run.")
+                .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryPackInfo>>("One page of packs"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -85,7 +85,7 @@ namespace Armada.Server.Routes
                 try
                 {
                     EnumerationQuery page = EnumerationRequestReader.Read(req, _JsonOptions);
-                    return _Service.ListPacks(ctx, page.PageNumber, page.PageSize);
+                    return _Service.ListPacks(ctx, page);
                 }
                 catch (JsonException ex)
                 {
@@ -100,7 +100,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Battery")
                 .WithSummary("Enumerate fixture battery packs")
-                .WithDescription("One page of the fixture battery packs the Admiral found. The JSON body (EnumerationQuery) carries PageNumber and PageSize (1-1000).")
+                .WithDescription("One page of the fixture battery packs the Admiral found. The JSON body (EnumerationQuery) carries MaxResults (1-1000), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryPackInfo>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -258,7 +258,7 @@ namespace Armada.Server.Routes
                 }
             }, api => api.WithTag("Battery").WithSummary("Delete battery pack")
                 .WithParameter(OpenApiParameterMetadata.Path("packId", "Pack directory slug"))
-                .WithResponse(200, OpenApiJson.For<object>("Result"))
+                .WithResponse(200, OpenApiJson.For<BatteryPackDeleteResult>("The pack was deleted"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
@@ -307,8 +307,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Battery")
                 .WithSummary("Run the fixture battery")
-                .WithDescription("Runs the named packs against a captain: before each task the fixture is reset, then the task is dispatched as a mission on the pack's fixture vessel under the built-in ModelEvaluation pipeline (pinned to the captain, landing mode None) and graded per its manifest. Returns the queued run at once; poll GET /api/v1/battery/runs/{id}. runCount defaults to 3 (1-10). With Pipeline (a pipeline name) and CaptainOverrides (a captain per persona, applied strictly), only Worker tasks run, each as a voyage through every stage of that pipeline graded on the final branch, which measures a mixed pipeline of models. A task whose toolchain the Harbor lacks is CouldNotRun, never Failed; rubric-graded tasks are PendingEvaluation with the raw output stored. The seed, sampling settings, battery version and configuration revision are recorded; battery missions never count in production stage outcomes. Global admins and tenant admins of the captain's tenant only (403 otherwise). 400 for no packs, an unknown or malformed pack, or a missing fixture vessel without createFixtureVessel.")
-                .WithRequestBody(OpenApiJson.BodyFor<BatteryRunRequest>("Packs, captain, run count, seed, createFixtureVessel, and optionally a pipeline with per-persona captains", true))
+                .WithDescription("Runs the named packs against a captain: before each task the fixture is reset, then the task is dispatched as a mission on the pack's fixture vessel under the built-in ModelEvaluation pipeline (pinned to the captain, landing mode None) and graded per its manifest. Returns the queued run at once; poll GET /api/v1/battery/runs/{id}. runCount defaults to 3 (1-10). With Pipeline (a pipeline name) and CaptainOverrides (a captain per employee, applied strictly), only Worker tasks run, each as a voyage through every stage of that pipeline graded on the final branch, which measures a mixed pipeline of models. A task whose toolchain the Harbor lacks is CouldNotRun, never Failed; rubric-graded tasks are PendingEvaluation with the raw output stored. The seed, sampling settings, battery version and configuration revision are recorded; battery missions never count in production stage outcomes. Global admins and tenant admins of the captain's tenant only (403 otherwise). 400 for no packs, an unknown or malformed pack, or a missing fixture vessel without createFixtureVessel.")
+                .WithRequestBody(OpenApiJson.BodyFor<BatteryRunRequest>("Packs, captain, run count, seed, createFixtureVessel, and optionally a pipeline with per-employee captains", true))
                 .WithResponse(201, OpenApiJson.For<BatteryRun>("The queued run"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
@@ -336,8 +336,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("tenantId", "Tenant filter (global admins only; ignored otherwise)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("captainId", "Captain filter (cpt_ prefix)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Queued, Running, Completed, Failed or Cancelled", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 25)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(25)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryRun>>("One page of runs"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -359,7 +358,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Battery")
                 .WithSummary("Enumerate battery runs")
-                .WithDescription("The POST form of GET /api/v1/battery/runs: one page of battery runs, newest first, without their per-task results. The JSON body (BatteryRunQuery) carries TenantId (global admins only), CaptainId, Status, PageNumber and PageSize (1-1000, default 25); an empty body returns the first page. Captain sessions are refused.")
+                .WithDescription("The POST form of GET /api/v1/battery/runs: one page of battery runs, newest first, without their per-task results. The JSON body (BatteryRunQuery) carries TenantId (global admins only), CaptainId, Status, MaxResults (1-1000, default 25), Skip and ContinuationToken; an empty body returns the first page. Captain sessions are refused.")
                 .WithRequestBody(OpenApiJson.BodyFor<BatteryRunQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryRun>>("One page of runs"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -438,10 +437,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Battery")
                 .WithSummary("List a battery run's results")
-                .WithDescription("One page of the run's per-task results (Passed, Failed, CouldNotRun or PendingEvaluation, with the grader's evidence and the captain's raw output), paged in the database. status filters by outcome; order is CreatedDescending (default) or CreatedAscending, with the id as the tie-break. pageSize 1-1000 (default 10). 404 when the run does not exist or belongs to another tenant.")
+                .WithDescription("One page of the run's per-task results (Passed, Failed, CouldNotRun or PendingEvaluation, with the grader's evidence and the captain's raw output), paged in the database. status filters by outcome; order is CreatedDescending (default) or CreatedAscending, with the id as the tie-break. maxResults 1-1000 (default 10). 404 when the run does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID (bat_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Outcome filter: Passed, Failed, CouldNotRun or PendingEvaluation", false))
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedDescending (default) or CreatedAscending", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryTaskResult>>("One page of results"))
@@ -472,7 +470,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Battery")
                 .WithSummary("Enumerate a battery run's results")
-                .WithDescription("One page of the run's per-task results (Passed, Failed, CouldNotRun or PendingEvaluation, with the grader's evidence and the captain's raw output), paged in the database. status filters by outcome; order is CreatedDescending (default) or CreatedAscending, with the id as the tie-break. pageSize 1-1000 (default 10). 404 when the run does not exist or belongs to another tenant." + " The JSON body is an EnumerationQuery; querystring values override it.")
+                .WithDescription("One page of the run's per-task results (Passed, Failed, CouldNotRun or PendingEvaluation, with the grader's evidence and the captain's raw output), paged in the database. status filters by outcome; order is CreatedDescending (default) or CreatedAscending, with the id as the tie-break. maxResults 1-1000 (default 10). 404 when the run does not exist or belongs to another tenant." + " The JSON body is an EnumerationQuery; querystring values override it.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID (bat_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging, order and outcome filter (Status)", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryTaskResult>>("One page of results"))
@@ -525,19 +523,7 @@ namespace Armada.Server.Routes
                 query.Status = parsed;
             }
 
-            string? pageNumber = QueryValueReader.Read(req.Query, "pageNumber");
-            if (!String.IsNullOrWhiteSpace(pageNumber))
-            {
-                if (!Int32.TryParse(pageNumber, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)) throw new ArgumentException("pageNumber must be an integer.");
-                query.PageNumber = number;
-            }
-
-            string? pageSize = QueryValueReader.Read(req.Query, "pageSize");
-            if (!String.IsNullOrWhiteSpace(pageSize))
-            {
-                if (!Int32.TryParse(pageSize, NumberStyles.Integer, CultureInfo.InvariantCulture, out int size)) throw new ArgumentException("pageSize must be an integer.");
-                query.PageSize = size;
-            }
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
 
             return query;
         }
@@ -579,13 +565,6 @@ namespace Armada.Server.Routes
                 Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized,
                 Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required"
             };
-        }
-
-        private static int? ParseInt(string? value, string name)
-        {
-            if (String.IsNullOrWhiteSpace(value)) return null;
-            if (!Int32.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed)) throw new ArgumentException("Invalid " + name + ": " + value);
-            return parsed;
         }
 
         #endregion

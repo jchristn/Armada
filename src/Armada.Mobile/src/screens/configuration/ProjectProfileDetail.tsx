@@ -1,11 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import {
-  createProjectProfile, deleteProjectProfile, getProjectProfile, listPersonas, listPromptTemplates, previewPersonaPrompt, updateProjectProfile,
+  createProjectProfile, deleteProjectProfile, getProjectProfile, listPromptTemplates, previewEmployeePrompt, updateProjectProfile,
   validateProjectProfile,
-} from '@dashboard/api/client';
-import type { PersonaOverride, PersonaPromptPreview, ProjectProfile, ProjectProfileValidationResult } from '@dashboard/types/models';
-import { blankPersonaOverride, KNOWN_PERSONAS } from '@dashboard/lib/configuration';
+} from '@armada/client';
+import type { EmployeeOverride, EmployeePromptPreview, ProjectProfile, ProjectProfileValidationResult } from '@armada/client/types/models';
+import { blankEmployeeOverride, KNOWN_EMPLOYEES } from '@dashboard/lib/configuration';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
@@ -18,6 +18,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param } from '../../resource/links';
 import { ALL, useNameMap, useReference } from '../../resource/lookups';
+import { useEmployees } from '../../resource/employees';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { canEditProfile, scopeBadge, useViewer } from './common';
 import { blankProjectProfile, overrideFields, overrideFromValues, overrideValues, projectFields, projectPayload, projectValues } from './profileForms';
@@ -31,8 +32,8 @@ export interface ProjectProfileDetailViewProps {
 }
 
 /**
- * One project profile (the dashboard's /project-profiles/:id): bindings, skills, persona overrides (each edited in a
- * sheet and saved), the persona prompt diff (base vs. effective), Validate, Edit, View JSON, and Delete.
+ * One project profile (the dashboard's /project-profiles/:id): bindings, skills, employee overrides (each edited in a
+ * sheet and saved), the employee prompt diff (base vs. effective), Validate, Edit, View JSON, and Delete.
  */
 export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }: ProjectProfileDetailViewProps) {
   const { t, formatDateTime } = useLocale();
@@ -42,13 +43,13 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
   const refs = useProjectReferences();
   const fleetNames = useNameMap(refs.fleets);
   const vesselNames = useNameMap(refs.vessels);
-  const personaNames = useReference(() => listPersonas(ALL)).map((p) => p.name);
+  const employeeNames = useEmployees().map((p) => p.name);
   const templateNames = useReference(() => listPromptTemplates(ALL)).map((p) => p.name);
   const { confirm, dialog } = useConfirm('project-confirm');
   const [editing, setEditing] = useState(false);
-  const [override, setOverride] = useState<{ index: number; value: PersonaOverride } | null>(null);
+  const [override, setOverride] = useState<{ index: number; value: EmployeeOverride } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [preview, setPreview] = useState<PersonaPromptPreview | null>(null);
+  const [preview, setPreview] = useState<EmployeePromptPreview | null>(null);
   const [validation, setValidation] = useState<ProjectProfileValidationResult | null>(null);
   const [jsonOpen, setJsonOpen] = useState(false);
   const { data: profile, loading, refreshing, error, reload, refresh, setData } = useLoad(() => getProjectProfile(id), [id], { fallbackError: t('Failed to load project profile.') });
@@ -57,10 +58,10 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
   if (!profile) return <DetailPending loading={loading} error={error} onRetry={() => void reload()} />;
   const p: ProjectProfile = profile;
   const canManage = canEditProfile(viewer, p);
-  const overrides = p.personaOverrides || [];
-  const personaChoices = Array.from(new Set([...KNOWN_PERSONAS, ...personaNames]));
+  const overrides = p.employeeOverrides || [];
+  const employeeChoices = Array.from(new Set([...KNOWN_EMPLOYEES, ...employeeNames]));
 
-  async function saveOverrides(next: PersonaOverride[]) {
+  async function saveOverrides(next: EmployeeOverride[]) {
     try {
       const updated = await updateProjectProfile(p.id, projectPayload(viewer, projectValues(p), next, p.ownershipScope));
       setData(updated);
@@ -142,12 +143,12 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
         <Field label={t('Last Updated')} value={formatDateTime(p.lastUpdateUtc)} />
       </FieldCard>
 
-      <FieldCard title={t('Persona Overrides')} testID="project-overrides">
-        <AppText variant="caption" muted style={resourceStyles.pad}>{t('Swap a persona prompt template and/or append per-project instructions. Applied to this project\'s pipeline personas at dispatch.')}</AppText>
-        {overrides.length === 0 ? <AppText muted style={resourceStyles.pad}>{t('No persona overrides. Personas use their built-in prompts.')}</AppText> : overrides.map((o, i) => (
+      <FieldCard title={t('Employee Overrides')} testID="project-overrides">
+        <AppText variant="caption" muted style={resourceStyles.pad}>{t('Swap an employee prompt template and/or append per-project instructions. Applied to this project\'s pipeline employees at dispatch.')}</AppText>
+        {overrides.length === 0 ? <AppText muted style={resourceStyles.pad}>{t('No employee overrides. Employees use their built-in prompts.')}</AppText> : overrides.map((o, i) => (
           <ResourceRow
-            key={`${o.personaName}-${i}`}
-            title={o.personaName}
+            key={`${o.employeeName}-${i}`}
+            title={o.employeeName}
             subtitle={[o.promptTemplateName, o.additionalInstructions].filter(Boolean).join(' \u2022 ') || null}
             badge={{ label: o.enabled ? t('Enabled') : t('Disabled'), tone: o.enabled ? 'success' : 'cancelled' }}
             onPress={canManage ? () => setOverride({ index: i, value: o }) : undefined}
@@ -155,13 +156,13 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
           />
         ))}
       </FieldCard>
-      {canManage ? <Button label={t('Override')} variant="secondary" icon="add" style={resourceStyles.create} onPress={() => setOverride({ index: overrides.length, value: blankPersonaOverride() })} testID="project-add-override" /> : null}
+      {canManage ? <Button label={t('Override')} variant="secondary" icon="add" style={resourceStyles.create} onPress={() => setOverride({ index: overrides.length, value: blankEmployeeOverride() })} testID="project-add-override" /> : null}
 
       {preview ? (
         <>
-          <FieldCard title={t('Persona Prompt Diff')} testID="project-preview-result">
-            <Field label={t('Persona')} value={preview.personaName} />
-            <Field label={t('Status')} value={preview.isOverridden ? t('Overridden: {{base}} to {{eff}}', { base: preview.baseTemplateName, eff: preview.effectiveTemplateName }) : t('No override applied for {{persona}}.', { persona: preview.personaName })} />
+          <FieldCard title={t('Employee Prompt Diff')} testID="project-preview-result">
+            <Field label={t('Employee')} value={preview.employeeName} />
+            <Field label={t('Status')} value={preview.isOverridden ? t('Overridden: {{base}} to {{eff}}', { base: preview.baseTemplateName, eff: preview.effectiveTemplateName }) : t('No override applied for {{employee}}.', { employee: preview.employeeName })} />
           </FieldCard>
           <TextBlock title={t('Base')} text={preview.basePrompt} mono />
           <TextBlock title={t('Effective')} text={preview.effectivePrompt} mono />
@@ -187,9 +188,9 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
       <FormSheet
         testID="override-form"
         open={override !== null}
-        title={t('Persona Overrides')}
+        title={t('Employee Overrides')}
         initial={override ? overrideValues(override.value) : {}}
-        fields={() => overrideFields(t, personaChoices, templateNames)}
+        fields={() => overrideFields(t, employeeChoices, templateNames)}
         submitLabel={t('Save Changes')}
         onClose={() => setOverride(null)}
         onSubmit={async (v) => {
@@ -203,14 +204,14 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
       <FormSheet
         testID="project-preview-form"
         open={previewOpen}
-        title={t('Persona Prompt Diff')}
-        initial={{ persona: 'Architect' }}
-        fields={() => [{ kind: 'select', key: 'persona', label: t('Persona'), options: personaChoices.map((n) => ({ value: n, label: n })) }]}
+        title={t('Employee Prompt Diff')}
+        initial={{ employee: 'Architect' }}
+        fields={() => [{ kind: 'select', key: 'employee', label: t('Employee'), options: employeeChoices.map((n) => ({ value: n, label: n })) }]}
         submitLabel={t('Preview')}
         onClose={() => setPreviewOpen(false)}
         onSubmit={async (v) => {
           try {
-            setPreview(await previewPersonaPrompt(p.id, str(v, 'persona')));
+            setPreview(await previewEmployeePrompt(p.id, str(v, 'employee')));
             setPreviewOpen(false);
           } catch (err: unknown) {
             throw new Error(errorText(err, t('Preview failed.')));

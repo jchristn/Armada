@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createEnvironment, deleteEnvironment, listEnvironments, updateEnvironment } from '@dashboard/api/client';
-import type { DeploymentEnvironment } from '@dashboard/types/models';
+import { createEnvironment, deleteEnvironment, listEnvironments, updateEnvironment } from '@armada/client';
+import type { DeploymentEnvironment } from '@armada/client/types/models';
 import { ENVIRONMENT_KINDS } from '@dashboard/lib/environmentForm';
 import { buildEnvironmentDuplicatePayload } from '@dashboard/lib/duplicates';
 import { useAuth } from '../../auth/AuthContext';

@@ -19,6 +19,18 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, VoyageCreateSettings settings, CancellationToken cancellationToken)
         {
+            DutyEnum? duty = null;
+            if (!string.IsNullOrWhiteSpace(settings.Duty))
+            {
+                if (!DutyOption.TryParse(settings.Duty, out DutyEnum parsed))
+                {
+                    HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(DutyOption.Refusal) + "[/]");
+                    return 1;
+                }
+
+                duty = parsed;
+            }
+
             CaptainTargetBuildResult target = await BuildCaptainTargetAsync(settings).ConfigureAwait(false);
             if (target.Error != null)
             {
@@ -55,7 +67,8 @@ namespace Armada.Helm.Commands
                         Title = desc,
                         Description = desc,
                         VesselId = vesselId,
-                        Persona = string.IsNullOrWhiteSpace(settings.Persona) ? null : settings.Persona.Trim(),
+                        Employee = string.IsNullOrWhiteSpace(settings.EmployeeName) ? null : settings.EmployeeName.Trim(),
+                        Duty = duty,
                         Mode = settings.Mode
                     });
                 }
@@ -71,6 +84,12 @@ namespace Armada.Helm.Commands
             };
 
             Voyage? voyage = await PostAsync<Voyage>("/api/v1/voyages", body).ConfigureAwait(false);
+
+            if (IsJsonMode(settings))
+            {
+                WriteResponseJson(voyage);
+                return 0;
+            }
 
             if (voyage != null)
             {

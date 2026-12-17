@@ -2,7 +2,7 @@
  * Names for usage accounts (1.6.0). An account is a pseudonymous key per provider, host and runtime; people know it by
  * the runtime login it was captured under ("work@example.net") or, without one, as the host's default login.
  */
-import type { Harbor, RuntimeLogin } from '../types/models';
+import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
 import { loginHostLabel, loginIdentity, runtimeLabel } from './runtimeLogins';
 import { accountAlias } from './usage';
 

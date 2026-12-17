@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createDeployment, deleteDeployment, listDeployments, updateDeployment } from '@dashboard/api/client';
-import type { Deployment } from '@dashboard/types/models';
+import { createDeployment, deleteDeployment, listDeployments, updateDeployment } from '@armada/client';
+import type { Deployment } from '@armada/client/types/models';
 import { DEPLOYMENT_STATUSES, VERIFICATION_STATUSES } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { FormSheet } from '../../components/resource/FormSheet';

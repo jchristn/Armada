@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getModelProbeRun } from '../api/client';
-import type { ModelProbeRunWithBattery } from '../types/models';
+import { getModelProbeRun } from '@armada/client';
+import { BATTERY_RESULTS_PAGE_SIZE, pageCount } from '@armada/client/paging';
+import type { ModelProbeRunWithBattery } from '@armada/client/types/models';
+import EmployeeRef from '../components/employees/EmployeeRef';
 import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';
 import { FullReport, ModelProbeResultsTable } from '../components/evaluations/ModelProbeRunDetails';
@@ -90,7 +92,7 @@ export default function EvaluationDetail({ pollMs }: EvaluationDetailProps) {
   ];
   const battery = run?.batteryProgress;
   const batteryResults = run?.batteryResults ?? [];
-  const totalPages = Math.max(1, run?.batteryResultsPage?.totalPages ?? 1);
+  const totalPages = pageCount(run?.batteryResultsPage?.totalRecords, BATTERY_RESULTS_PAGE_SIZE);
 
   return (
     <div className="evaluation-detail">
@@ -176,14 +178,14 @@ export default function EvaluationDetail({ pollMs }: EvaluationDetailProps) {
                   <div className="table-wrap evaluation-table-wrap" role="region" aria-label={t('Battery results')} tabIndex={0}>
                   <table className="data-table" aria-label={t('Battery results')}>
                     <thead>
-                      <tr>{['Pack', 'Task', 'Persona', 'Attempt', 'Outcome', 'Summary', 'Mission', 'Voyage'].map((label) => <th scope="col" key={label}>{t(label)}</th>)}</tr>
+                      <tr>{['Pack', 'Task', 'Employee', 'Attempt', 'Outcome', 'Summary', 'Mission', 'Voyage'].map((label) => <th scope="col" key={label}>{t(label)}</th>)}</tr>
                     </thead>
                     <tbody>
                       {batteryResults.map((result) => (
                         <tr key={result.id}>
                           <td>{result.packId}</td>
                           <td>{result.taskTitle || result.taskId}</td>
-                          <td>{result.persona || '-'}</td>
+                          <td><EmployeeRef name={result.employeeName} id={result.employeeId} /></td>
                           <td>{result.attempt}</td>
                           <td><span className={`tag ${String(result.outcome).toLowerCase()}`}>{t(BATTERY_OUTCOME_LABELS[result.outcome] ?? result.outcome)}</span></td>
                           <td>

@@ -93,7 +93,7 @@ namespace Armada.Core.BlackBox
         /// <returns>Outcomes settled.</returns>
         public async Task<int> SettleAsync(CancellationToken token = default)
         {
-            EnumerationResult<BlackBoxRecoveryOutcome> pending = await _Database.BlackBoxRecoveryOutcomes.EnumeratePendingAsync(new EnumerationQuery { PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxOutcomeScan }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxRecoveryOutcome> pending = await _Database.BlackBoxRecoveryOutcomes.EnumeratePendingAsync(new EnumerationQuery { MaxResults = BlackBoxInsightLimits.MaxOutcomeScan }, token).ConfigureAwait(false);
             int settled = 0;
             DateTime now = DateTime.UtcNow;
             foreach (BlackBoxRecoveryOutcome o in pending.Objects)

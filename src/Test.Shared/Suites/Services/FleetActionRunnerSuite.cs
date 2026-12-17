@@ -373,20 +373,20 @@ namespace Test.Shared.Suites.Services
                 AssertContains(FleetActionHealthSummaryBuilder.NoHealthDataText, prompt);
             }));
 
-            cases.Add(CaseAsync("mission_persona_passed_to_dispatch", "A Mission action's Persona reaches the dispatcher", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("mission_employee_passed_to_dispatch", "A Mission action's Employee reaches the dispatcher", TestTags.Negative, async () =>
             {
                 using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false);
-                Vessel vessel = await h.CreateVesselAsync("persona", null).ConfigureAwait(false);
+                Vessel vessel = await h.CreateVesselAsync("employee", null).ConfigureAwait(false);
 
                 await h.Service.StartRunAsync(h.Admin, null, new FleetActionRunRequest
                 {
                     VesselIds = new List<string> { vessel.Id },
-                    Definition = new FleetActionUpsertRequest { Name = "review", Kind = FleetActionKindEnum.Mission, PromptTemplate = "review {{vessel.name}}", Persona = "Judge" }
+                    Definition = new FleetActionUpsertRequest { Name = "review", Kind = FleetActionKindEnum.Mission, PromptTemplate = "review {{vessel.name}}", Employee = "Judge" }
                 }).ConfigureAwait(false);
 
                 await h.Runner.SyncMissionRunsAsync().ConfigureAwait(false);
-                AssertTrue(h.Dispatcher.PersonasByVessel.ContainsKey(vessel.Id), "expected a dispatch");
-                AssertEqual("Judge", h.Dispatcher.PersonasByVessel[vessel.Id], "the action's persona must be applied at dispatch");
+                AssertTrue(h.Dispatcher.EmployeesByVessel.ContainsKey(vessel.Id), "expected a dispatch");
+                AssertEqual("Judge", h.Dispatcher.EmployeesByVessel[vessel.Id], "the action's employee must be applied at dispatch");
             }));
 
             cases.Add(CaseAsync("mission_dispatch_rejected_and_failed", "Rejected dispatch is Skipped/DispatchRejected; a failed voyage fails the target", TestTags.Negative, async () =>
@@ -488,9 +488,9 @@ namespace Test.Shared.Suites.Services
                 FleetAction? after = await h.Db.Driver.FleetActions.ReadByBuiltInKeyAsync(Constants.DefaultTenantId, FleetActionSeedService.PruneMergedBranchesKey).ConfigureAwait(false);
                 AssertFalse(after!.Active, "soft-deleted");
 
-                EnumerationResult<FleetAction> visible = await h.Service.EnumerateActionsAsync(h.Admin, new FleetActionEnumerateRequest { PageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<FleetAction> visible = await h.Service.EnumerateActionsAsync(h.Admin, new FleetActionEnumerateRequest { MaxResults = 100 }).ConfigureAwait(false);
                 AssertEqual(builtIns - 1, visible.Objects.Count(a => a.IsBuiltIn), "active built-ins listed");
-                EnumerationResult<FleetAction> all = await h.Service.EnumerateActionsAsync(h.Admin, new FleetActionEnumerateRequest { PageSize = 100, IncludeInactive = true }).ConfigureAwait(false);
+                EnumerationResult<FleetAction> all = await h.Service.EnumerateActionsAsync(h.Admin, new FleetActionEnumerateRequest { MaxResults = 100, IncludeInactive = true }).ConfigureAwait(false);
                 AssertEqual(builtIns, all.Objects.Count(a => a.IsBuiltIn), "all with inactive");
 
                 foreach (FleetAction builtIn in FleetActionSeedService.BuildDefaults(false).Concat(FleetActionSeedService.BuildDefaults(true)))

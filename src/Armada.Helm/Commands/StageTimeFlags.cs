@@ -150,8 +150,8 @@ namespace Armada.Helm.Commands
             {
                 case InheritWord: return true;
                 case "reroute":
-                case "reroutethenescalate":
-                    action = StageOverrunActionEnum.RerouteThenEscalate;
+                case "reroutethentier up":
+                    action = StageOverrunActionEnum.RerouteThenTierUp;
                     return true;
                 case "warn":
                 case "warnonly":

@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// REST API routes for tenant management.
@@ -29,17 +30,17 @@ namespace Armada.Server.Routes
         public Armada.Core.BlackBox.IBlackBoxLifecycleHooks? BlackBoxHooks { get; set; } = null;
 
         /// <summary>
-        /// Server settings (1.8.0): UniqueEmailAcrossTenants. Null behaves as the defaults.
+        /// Server settings (2.0.0): UniqueEmailAcrossTenants. Null behaves as the defaults.
         /// </summary>
         public Armada.Core.Settings.ArmadaSettings? Settings { get; set; } = null;
 
         /// <summary>
-        /// Provisioning service for tenant creation with an owner (1.8.0).
+        /// Provisioning service for tenant creation with an owner (2.0.0).
         /// </summary>
         public TenantProvisioningService? Provisioning { get; set; } = null;
 
         /// <summary>
-        /// Purge service for DELETE ?purge=true (1.8.0) and the entity cascade.
+        /// Purge service for DELETE ?purge=true (2.0.0) and the entity cascade.
         /// </summary>
         public TenantPurgeService? Purge { get; set; } = null;
 
@@ -95,7 +96,7 @@ namespace Armada.Server.Routes
                 // ten_system is excluded at the SQL level (WHERE id != 'ten_system') in all backends
                 return (object)result;
             },
-            api => api.WithTag("Tenants").WithSummary("Enumerate tenants (admin only)").WithDescription("One page of tenants (the system tenant excluded). Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<TenantMetadata>>("One page")));
+            api => api.WithTag("Tenants").WithSummary("Enumerate tenants (admin only)").WithDescription("One page of tenants (the system tenant excluded). Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<TenantMetadata>>("One page")));
 
             app.Post("/api/v1/tenants", async (ApiRequest req) =>
             {
@@ -127,6 +128,7 @@ namespace Armada.Server.Routes
 
                 tenant.IsProtected = false;
                 tenant = await _database.Tenants.CreateAsync(tenant).ConfigureAwait(false);
+                if (Provisioning != null) await Provisioning.SeedEmployeesAsync(tenant.Id).ConfigureAwait(false);
                 bool seeded = await SeedDefaultTenantAdminAsync(tenant, adminPassword).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
                 TenantCreateResult result = TenantCreateResult.From(tenant);
@@ -140,7 +142,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Tenants")
                 .WithSummary("Create tenant (admin only)")
-                .WithDescription("Creates a tenant and seeds its tenant admin admin@armada. Pass AdminPassword to set that account's password; otherwise a random password is generated and returned once as AdminPassword in the response. With Owner (1.8.0: Email, FirstName, LastName, Password) the owner is created as tenant admin instead of admin@armada, with CreateCredential also the owner's first credential (bearer token returned once in Credential); tenant, owner and credential are created as one unit. An Idempotency-Key header (1 to 128 characters) makes a repeat within 24 hours return the first 201 response and create nothing; the same key with a different body is 409. 409 when the owner's email is taken.")
+                .WithDescription("Creates a tenant and seeds its tenant admin admin@armada. Pass AdminPassword to set that account's password; otherwise a random password is generated and returned once as AdminPassword in the response. With Owner (2.0.0: Email, FirstName, LastName, Password) the owner is created as tenant admin instead of admin@armada, with CreateCredential also the owner's first credential (bearer token returned once in Credential); tenant, owner and credential are created as one unit. An Idempotency-Key header (1 to 128 characters) makes a repeat within 24 hours return the first 201 response and create nothing; the same key with a different body is 409. 409 when the owner's email is taken.")
+                .WithRequestBody(OpenApiJson.BodyFor<TenantCreateRequest>("Tenant data, with how to make its first administrator", true))
                 .WithParameter(OpenApiParameterMetadata.Header("Idempotency-Key", "Optional idempotency key, 1 to 128 characters", false))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Owner email taken, or Idempotency-Key reused with a different request"))
                 .WithResponse(201, OpenApiJson.For<TenantCreateResult>("Created tenant with the seeded admin's sign-in"))
@@ -160,7 +163,7 @@ namespace Armada.Server.Routes
                 if (tenant == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
                 return (object)tenant;
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Get tenant by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiJson.For<TenantMetadata>("The tenant")).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Get tenant by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/tenants/{id}", async (ApiRequest req) =>
             {
@@ -181,7 +184,7 @@ namespace Armada.Server.Routes
                 tenant = await _database.Tenants.UpdateAsync(tenant).ConfigureAwait(false);
                 return (object)tenant;
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Update tenant (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiJson.For<TenantMetadata>("The tenant after the change")).WithRequestBody(OpenApiJson.BodyFor<TenantMetadata>("Tenant data", true)).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Update tenant (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/tenants/{id}", async (ApiRequest req) =>
             {
@@ -202,9 +205,9 @@ namespace Armada.Server.Routes
                     return (object)receipt;
                 }
                 await PurgeService().DeleteCascadeAsync(id).ConfigureAwait(false);
-                return (object)new { Success = true };
+                return (object)new SuccessResult { Success = true };
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Delete tenant (admin only)").WithDescription("Deletes the tenant and its entities. With purge=true (1.8.0) also removes every remaining row with the tenant's id from every table, its exports and its mission and captain log files, and returns a TenantPurgeReceipt of counts.").WithParameter(OpenApiParameterMetadata.Query("purge", "true to purge every row and file of the tenant", false)).WithResponse(200, OpenApiJson.For<TenantPurgeReceipt>("Purge receipt (with purge=true)")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Delete tenant (admin only)").WithDescription("Deletes the tenant and its entities. With purge=true (2.0.0) also removes every remaining row with the tenant's id from every table, its exports and its mission and captain log files, and returns a TenantPurgeReceipt of counts.").WithParameter(OpenApiParameterMetadata.Query("purge", "true to purge every row and file of the tenant", false)).WithResponse(200, OpenApiJson.ForEither<SuccessResult, TenantPurgeReceipt>("The tenant was deleted; with purge=true the receipt of the purge")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             // User CRUD
             app.Get("/api/v1/users", async (ApiRequest req) =>
@@ -262,7 +265,7 @@ namespace Armada.Server.Routes
                 result.Objects = result.Objects.Select(u => UserMaster.Redact(u)).ToList();
                 return (object)result;
             },
-            api => api.WithTag("Users").WithSummary("Enumerate users").WithDescription("One page of users, redacted: a global admin sees every tenant, a tenant admin their tenant, and other users only themselves. Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<UserMaster>>("One page")));
+            api => api.WithTag("Users").WithSummary("Enumerate users").WithDescription("One page of users, redacted: a global admin sees every tenant, a tenant admin their tenant, and other users only themselves. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<UserMaster>>("One page")));
 
             app.Post("/api/v1/users", async (ApiRequest req) =>
             {
@@ -319,7 +322,7 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 201;
                 return (object)UserMaster.Redact(user);
             },
-            api => api.WithTag("Users").WithSummary("Create user (admin only)").WithResponse(201, OpenApiJson.For<UserMaster>("Created user (password hash redacted)")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A user with that email already exists in the tenant (Data: DuplicateEntityErrorDetail)")));
+            api => api.WithTag("Users").WithSummary("Create user (admin only)").WithRequestBody(OpenApiJson.BodyFor<UserUpsertRequest>("User data", true)).WithResponse(201, OpenApiJson.For<UserMaster>("Created user (password hash redacted)")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A user with that email already exists in the tenant (Data: DuplicateEntityErrorDetail)")));
 
             app.Get("/api/v1/users/{id}", async (ApiRequest req) =>
             {
@@ -338,7 +341,7 @@ namespace Armada.Server.Routes
                 if (user == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
                 return (object)UserMaster.Redact(user);
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Get user by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiJson.For<UserMaster>("The user (password hash redacted)")).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Get user by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/users/{id}", async (ApiRequest req) =>
             {
@@ -409,7 +412,7 @@ namespace Armada.Server.Routes
                 user = await _database.Users.UpdateAsync(user).ConfigureAwait(false);
                 return (object)UserMaster.Redact(user);
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Update user (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A user with that email already exists in the tenant (Data: DuplicateEntityErrorDetail)")));
+            api => api.WithResponse(200, OpenApiJson.For<UserMaster>("The user after the change (password hash redacted)")).WithRequestBody(OpenApiJson.BodyFor<UserUpsertRequest>("User data", true)).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Update user (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A user with that email already exists in the tenant (Data: DuplicateEntityErrorDetail)")));
 
             app.Delete("/api/v1/users/{id}", async (ApiRequest req) =>
             {
@@ -429,9 +432,9 @@ namespace Armada.Server.Routes
                 if (!ctx.IsAdmin && user.IsAdmin) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a global admin may delete a global admin account" }; }
                 if (user.IsProtected) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Protected resources cannot be deleted directly" }; }
                 await DeleteUserCascadeAsync(user.TenantId, id).ConfigureAwait(false);
-                return (object)new { Success = true };
+                return (object)new SuccessResult { Success = true };
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Delete user (admin only)").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiJson.For<SuccessResult>("The user was deleted")).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Delete user (admin only)").WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             // Credential CRUD
             app.Get("/api/v1/credentials", async (ApiRequest req) =>
@@ -477,7 +480,7 @@ namespace Armada.Server.Routes
                 result.Objects = result.Objects.Select(c => Credential.Redact(c)).ToList();
                 return (object)result;
             },
-            api => api.WithTag("Credentials").WithSummary("Enumerate credentials").WithDescription("One page of credentials with bearer tokens redacted: a global admin sees every tenant, a tenant admin their tenant, and other users their own. Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<Credential>>("One page")));
+            api => api.WithTag("Credentials").WithSummary("Enumerate credentials").WithDescription("One page of credentials with bearer tokens redacted: a global admin sees every tenant, a tenant admin their tenant, and other users their own. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<Credential>>("One page")));
 
             app.Post("/api/v1/credentials", async (ApiRequest req) =>
             {
@@ -512,7 +515,7 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 201;
                 return (object)cred;
             },
-            api => api.WithTag("Credentials").WithSummary("Create credential").WithResponse(201, OpenApiJson.For<Credential>("Created credential")).WithResponse(400, OpenApiResponseMetadata.BadRequest()));
+            api => api.WithTag("Credentials").WithSummary("Create credential").WithRequestBody(OpenApiJson.BodyFor<Credential>("Credential data", true)).WithResponse(201, OpenApiJson.For<Credential>("Created credential")).WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/credentials/{id}", async (ApiRequest req) =>
             {
@@ -527,7 +530,7 @@ namespace Armada.Server.Routes
                 if (cred == null || (!ctx.IsAdmin && !ctx.IsTenantAdmin && cred.UserId != ctx.UserId)) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
                 return (object)Credential.Redact(cred);
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Get credential by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiJson.For<Credential>("The credential (bearer token redacted)")).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Get credential by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/credentials/{id}", async (ApiRequest req) =>
             {
@@ -559,7 +562,7 @@ namespace Armada.Server.Routes
                 cred = await _database.Credentials.UpdateAsync(cred).ConfigureAwait(false);
                 return (object)Credential.Redact(cred);
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Update credential (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiJson.For<Credential>("The credential after the change (bearer token redacted)")).WithRequestBody(OpenApiJson.BodyFor<Credential>("Credential data", true)).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Update credential (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/credentials/{id}", async (ApiRequest req) =>
             {
@@ -574,9 +577,9 @@ namespace Armada.Server.Routes
                 if (cred == null || (!ctx.IsAdmin && !ctx.IsTenantAdmin && cred.UserId != ctx.UserId)) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
                 if (cred.IsProtected) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Protected resources cannot be deleted directly" }; }
                 await _database.Credentials.DeleteAsync(cred.TenantId, id).ConfigureAwait(false);
-                return (object)new { Success = true };
+                return (object)new SuccessResult { Success = true };
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Delete credential").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiJson.For<SuccessResult>("The credential was deleted")).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Delete credential").WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static string GenerateTenantAdminPassword()

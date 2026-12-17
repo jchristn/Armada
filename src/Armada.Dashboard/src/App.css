@@ -785,7 +785,7 @@ h3 { font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: 600; margin-top: 1re
     margin-bottom: 1rem;
 }
 
-/* Long record names in page titles (e.g. PascalCase persona or pipeline names) wrap instead of
+/* Long record names in page titles (e.g. PascalCase employee or pipeline names) wrap instead of
    pushing the header past the content area. */
 .view-header > *,
 .page-header > * { min-width: 0; max-width: 100%; }
@@ -1157,7 +1157,7 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     overflow-wrap: break-word;
 }
 
-/* Identifier-like names (PascalCase personas and pipelines, dotted template names) may break anywhere. */
+/* Identifier-like names (PascalCase employees and pipelines, dotted template names) may break anywhere. */
 .table-wrap td.cell-ident,
 .table-wrap td.cell-ident > * {
     overflow-wrap: anywhere;
@@ -4940,7 +4940,7 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     border-color: color-mix(in srgb, var(--warning, #d98a00) 40%, transparent);
 }
 
-/* Per-persona captain assignment rows on the Dispatch page */
+/* Per-employee captain assignment rows on the Dispatch page */
 .captain-assignment-row {
     display: grid;
     grid-template-columns: minmax(120px, 1fr) minmax(160px, 1.6fr) minmax(120px, 1fr);
@@ -9403,44 +9403,44 @@ thead tr.column-filter-row td input.col-filter { width: 0; min-width: 100%; }
 }
 .token-usage-filter-note { display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: var(--text-dim); }
 
-/* Ordered persona captain classes share the form's theme and wrap controls on narrow screens. */
-.persona-priority-class { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; min-width: 0; margin: 1rem 0; }
-.persona-priority-class legend { padding: 0 0.35rem; font-weight: 600; color: var(--text); }
-.persona-priority-class .action-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.persona-priority-editor > button { margin: 0.5rem 0 1rem; }
+/* Ordered employee captain classes share the form's theme and wrap controls on narrow screens. */
+.employee-priority-class { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; min-width: 0; margin: 1rem 0; }
+.employee-priority-class legend { padding: 0 0.35rem; font-weight: 600; color: var(--text); }
+.employee-priority-class .action-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.employee-priority-editor > button { margin: 0.5rem 0 1rem; }
 
-/* Persona settings and ordered routing stay side by side on larger screens. */
-.persona-edit-layout { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.4fr); gap: 1.5rem; align-items: start; }
-.persona-edit-settings { min-width: 0; }
-.persona-edit-layout label, .persona-priority-editor label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; margin-bottom: 0.85rem; }
-.persona-edit-layout input, .persona-edit-layout select, .persona-edit-layout textarea, .persona-priority-editor input, .persona-priority-editor select { width: 100%; min-width: 0; }
-.persona-edit-layout textarea { resize: vertical; }
-.persona-priority-editor > legend { font-weight: 600; font-size: 1rem; }
-.persona-priority-editor > p { font-size: 0.8rem; margin: 0 0 0.5rem; }
-.persona-priority-list { display: grid; gap: 0.75rem; margin-top: 1rem; }
-.persona-priority-list .persona-priority-class { margin: 0; padding: 0.75rem; background: var(--bg-card); transition: border-color 120ms, box-shadow 120ms; }
-.persona-priority-list .persona-priority-drop-target { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
-.persona-priority-toolbar { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
-.persona-priority-drag { cursor: grab; font-size: 1.15rem; }
-.persona-priority-drag:active { cursor: grabbing; }
-.persona-priority-toolbar .persona-priority-position { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin: 0; }
-.persona-priority-position select { width: 3.5rem; }
-.persona-priority-actions { display: flex; gap: 0.35rem; margin-left: auto; }
-.persona-priority-actions button { min-width: 32px; min-height: 32px; }
-.persona-priority-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.75rem; }
-.persona-priority-fields label { margin: 0; }
-.persona-priority-add { display: flex; gap: 0.75rem; align-items: flex-end; margin: 1rem 0; }
-.persona-priority-add label { flex: 1; margin: 0; }
-.persona-priority-add > button { flex-shrink: 0; }
-.persona-priority-policies { padding-top: 1rem; border-top: 1px solid var(--border); }
+/* Employee settings and ordered routing stay side by side on larger screens. */
+.employee-edit-layout { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.4fr); gap: 1.5rem; align-items: start; }
+.employee-edit-settings { min-width: 0; }
+.employee-edit-layout label, .employee-priority-editor label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; margin-bottom: 0.85rem; }
+.employee-edit-layout input, .employee-edit-layout select, .employee-edit-layout textarea, .employee-priority-editor input, .employee-priority-editor select { width: 100%; min-width: 0; }
+.employee-edit-layout textarea { resize: vertical; }
+.employee-priority-editor > legend { font-weight: 600; font-size: 1rem; }
+.employee-priority-editor > p { font-size: 0.8rem; margin: 0 0 0.5rem; }
+.employee-priority-list { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.employee-priority-list .employee-priority-class { margin: 0; padding: 0.75rem; background: var(--bg-card); transition: border-color 120ms, box-shadow 120ms; }
+.employee-priority-list .employee-priority-drop-target { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.employee-priority-toolbar { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+.employee-priority-drag { cursor: grab; font-size: 1.15rem; }
+.employee-priority-drag:active { cursor: grabbing; }
+.employee-priority-toolbar .employee-priority-position { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin: 0; }
+.employee-priority-position select { width: 3.5rem; }
+.employee-priority-actions { display: flex; gap: 0.35rem; margin-left: auto; }
+.employee-priority-actions button { min-width: 32px; min-height: 32px; }
+.employee-priority-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.75rem; }
+.employee-priority-fields label { margin: 0; }
+.employee-priority-add { display: flex; gap: 0.75rem; align-items: flex-end; margin: 1rem 0; }
+.employee-priority-add label { flex: 1; margin: 0; }
+.employee-priority-add > button { flex-shrink: 0; }
+.employee-priority-policies { padding-top: 1rem; border-top: 1px solid var(--border); }
 @media (max-width: 760px) {
-  .persona-edit-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .persona-edit-layout > .persona-priority-editor { border-top: 1px solid var(--border); padding-top: 1rem; }
+  .employee-edit-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .employee-edit-layout > .employee-priority-editor { border-top: 1px solid var(--border); padding-top: 1rem; }
 }
 @media (max-width: 420px) {
-  .persona-priority-fields { grid-template-columns: minmax(0, 1fr); }
-  .persona-priority-toolbar { flex-wrap: wrap; }
-  .persona-priority-actions button { min-width: 38px; min-height: 38px; }
+  .employee-priority-fields { grid-template-columns: minmax(0, 1fr); }
+  .employee-priority-toolbar { flex-wrap: wrap; }
+  .employee-priority-actions button { min-width: 38px; min-height: 38px; }
 }
 
 .token-activity-card { padding: 1rem 1.25rem; }
@@ -9592,8 +9592,8 @@ details.readiness-issue-collapsible { padding-top: 0.45rem; padding-bottom: 0.45
 .model-probe-evaluate-tokens progress { width: 10rem; max-width: 40vw; height: 0.6rem; accent-color: var(--accent); }
 .model-probe-evaluate .data-table caption { text-align: left; font-weight: 600; padding: 0.25rem 0 0.5rem; }
 
-/* Persona outcome lists */
-.model-evaluation-personas {
+/* Employee outcome lists */
+.model-evaluation-employees {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -9601,7 +9601,7 @@ details.readiness-issue-collapsible { padding-top: 0.45rem; padding-bottom: 0.45
     flex-direction: column;
     gap: 0.35rem;
 }
-.model-evaluation-personas li {
+.model-evaluation-employees li {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -9611,7 +9611,7 @@ details.readiness-issue-collapsible { padding-top: 0.45rem; padding-bottom: 0.45
     font-size: 0.85rem;
     line-height: 1.4;
 }
-.model-evaluation-personas li:last-child { border-bottom: 0; }
+.model-evaluation-employees li:last-child { border-bottom: 0; }
 
 /* Full evaluation report block */
 .model-evaluation-report {
@@ -9834,7 +9834,7 @@ a.btn:hover { text-decoration: none; }
 .evaluation-section > h3 { margin: 0 0 1rem; font-size: 1rem; }
 .evaluation-section .model-evaluation-report { padding: 0; border: 0; gap: 0.85rem; }
 .evaluation-section .model-evaluation-report > strong { margin-top: 0.5rem; }
-.evaluation-section .model-evaluation-personas { padding: 0; margin: 0; }
+.evaluation-section .model-evaluation-employees { padding: 0; margin: 0; }
 .evaluation-empty { margin: 0; font-size: 0.85rem; }
 .evaluation-battery-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
 .evaluation-section .data-table td, .evaluation-section .data-table tbody th { vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
@@ -10057,3 +10057,55 @@ a.btn:hover { text-decoration: none; }
 .weathertop-status { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0.75rem 0; font-size: 0.85rem; }
 .weathertop-status dt { color: var(--text-dim); }
 .weathertop-status dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---- Organization and employees (2.0.0) ---- */
+.tag.active { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.tag.frozen, .tag.trial { background: var(--tag-review-bg); color: var(--tag-review-fg); }
+.tag.retired, .tag.superseded, .tag.draft { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
+.tag.rolledback { background: var(--tag-cancelled-bg); color: var(--tag-cancelled-fg); }
+.tag.duty { background: var(--tag-idle-bg); color: var(--text); border: 1px solid var(--border); font-weight: 500; text-transform: none; white-space: nowrap; }
+.duty-badges, .employee-ref { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.table-toolbar-check { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.8rem; white-space: nowrap; cursor: pointer; }
+.table-toolbar-check input { width: auto; margin: 0; }
+
+.duty-picker { margin-bottom: 0.85rem; }
+.duty-picker legend { font-size: 0.85rem; font-weight: 600; }
+.duty-picker-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.duty-picker-row { display: flex; align-items: flex-start; gap: 0.5rem; }
+.duty-picker-row input[type="checkbox"] { width: auto; flex: none; margin: 0.2rem 0 0; }
+.duty-picker-text { flex: 1; min-width: 0; font-size: 0.82rem; }
+.duty-picker-text label { display: inline; margin: 0 0.4rem 0 0; font-weight: 600; cursor: pointer; }
+.duty-picker-text > .text-dim { display: block; }
+.employee-edit-layout label.employee-edit-check { flex-direction: row; align-items: center; }
+.employee-edit-layout label.employee-edit-check input { width: auto; }
+.employee-edit-layout .duty-picker-row input[type="checkbox"] { width: auto; }
+.employee-edit-layout .duty-picker-text label { display: inline; margin: 0 0.4rem 0 0; }
+.employee-prompt-text { font-family: var(--mono, monospace); font-size: 0.82rem; width: 100%; }
+
+.org-chart { padding: 0.75rem; overflow-x: auto; }
+.org-chart-summary { margin: 0 0 0.6rem; font-size: 0.82rem; }
+.org-chart-tree { list-style: none; margin: 0; padding: 0; }
+.org-chart-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; border-radius: 6px; cursor: pointer; }
+.org-chart-row:hover { background: var(--bg-hover, color-mix(in srgb, var(--text) 6%, transparent)); }
+.org-chart-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.org-chart-row a { font-weight: 600; }
+.org-chart-wanted { box-shadow: inset 3px 0 0 var(--accent); }
+.org-chart-toggle { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none; color: var(--text-dim); }
+.org-chart-toggle svg { transition: transform 0.15s; }
+.org-chart-toggle.open svg { transform: rotate(90deg); }
+
+.revision-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.revision-change { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; margin-top: 0.25rem; }
+.revision-change > div > .text-dim { display: block; font-size: 0.75rem; }
+.revision-changes pre, .revision-definition pre { white-space: pre-wrap; overflow: auto; max-height: 320px; margin: 0; font-size: 0.78rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; }
+.revision-definition { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem 1rem; margin: 0; }
+.revision-definition dt { font-size: 0.75rem; color: var(--text-dim); }
+.revision-definition dd { margin: 0; overflow-wrap: anywhere; }
+.revision-definition-long { grid-column: 1 / -1; }
+
+@media (max-width: 640px) {
+  .revision-change { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .org-chart-toggle svg { transition: none; }
+}

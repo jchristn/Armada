@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { deleteBlackBox, getBlackBox, getBlackBoxBrief } from '../../api/client';
-import type { BlackBoxEntry, BlackBoxEntrySummary } from '../../types/blackbox';
+import { deleteBlackBox, getBlackBox, getBlackBoxBrief } from '@armada/client';
+import type { BlackBoxEntry, BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';

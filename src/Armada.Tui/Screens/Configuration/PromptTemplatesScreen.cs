@@ -15,7 +15,7 @@ namespace Armada.Tui.Screens.Configuration
 
     /// <summary>
     /// Configuration, Prompts tab (dashboard <c>PromptTemplates.tsx</c>): the category pills as a category filter
-    /// (deep link <c>?category=persona</c>), name and description filters, the templates grid (name, description,
+    /// (deep link <c>?category=employee</c>), name and description filters, the templates grid (name, description,
     /// category, visibility, built-in, content length, active, last updated; sortable, default category ascending),
     /// row actions (Edit or Open, Duplicate, View JSON, Copy ID, Reset to Default for built-ins), and New Prompt
     /// Template (<c>n</c>, opens <c>/prompt-templates/create</c>). The server only pages, so the screen reads every
@@ -117,7 +117,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override async Task<GridPage<PromptTemplate>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
-            List<PromptTemplate> all = await ArmadaPaging.ReadAllAsync<PromptTemplate>((p, ct) => Context.Client.PromptTemplates.ListAsync(new ArmadaPageQuery(p, 500), ct), 20, token).ConfigureAwait(false);
+            List<PromptTemplate> all = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.PromptTemplates.ListAsync(q, ct), 20, token).ConfigureAwait(false);
             string category = Filter("category");
             List<PromptTemplate> filtered = all.Where(p => Matches(Filter("name"), p.Name)
                 && Matches(Filter("description"), p.Description)

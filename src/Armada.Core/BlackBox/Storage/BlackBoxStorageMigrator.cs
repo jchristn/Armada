@@ -111,7 +111,7 @@ namespace Armada.Core.BlackBox.Storage
             List<string> errors = BlackBoxStorageSettingsValidator.Validate(_Settings.Storage, request.To);
             if (errors.Count > 0) throw new ArgumentException("The " + request.To + " target is misconfigured: " + String.Join(" ", errors), nameof(request));
 
-            EnumerationResult<BlackBoxStorageMigrationJob> active = await _Database.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery { PageSize = 10 }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxStorageMigrationJob> active = await _Database.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery { MaxResults = 10 }, token).ConfigureAwait(false);
             foreach (BlackBoxStorageMigrationJob running in active.Objects)
             {
                 if (running.To == request.To && running.From == request.From)
@@ -172,7 +172,7 @@ namespace Armada.Core.BlackBox.Storage
             {
                 try
                 {
-                    EnumerationResult<BlackBoxStorageMigrationJob> active = await _Database.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery { PageSize = 10 }, _Stop.Token).ConfigureAwait(false);
+                    EnumerationResult<BlackBoxStorageMigrationJob> active = await _Database.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery { MaxResults = 10 }, _Stop.Token).ConfigureAwait(false);
                     foreach (BlackBoxStorageMigrationJob job in active.Objects)
                     {
                         _Logging.Info(_Header + "resuming migration " + job.Id + " after " + (job.LastEntryId ?? "the start"));
@@ -416,7 +416,7 @@ namespace Armada.Core.BlackBox.Storage
 
         private static BlackBoxScanQuery ScanFor(BlackBoxStorageMigrationJob job, string? afterId, int pageSize)
         {
-            BlackBoxScanQuery query = new BlackBoxScanQuery { AfterId = afterId, PageSize = pageSize, NeedsMigrationTo = job.To };
+            BlackBoxScanQuery query = new BlackBoxScanQuery { AfterId = afterId, MaxResults = pageSize, NeedsMigrationTo = job.To };
             if (job.From.HasValue) query.StorageTarget = job.From.Value;
             return query;
         }
@@ -424,13 +424,12 @@ namespace Armada.Core.BlackBox.Storage
         private async Task<List<BlackBoxObject>> ObjectsAsync(string entryId, CancellationToken token)
         {
             List<BlackBoxObject> all = new List<BlackBoxObject>();
-            int page = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
             while (true)
             {
-                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entryId, new EnumerationQuery { PageNumber = page, PageSize = 100 }, token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entryId, query, token).ConfigureAwait(false);
                 all.AddRange(objects.Objects);
-                if (page >= objects.TotalPages) break;
-                page++;
+                if (!query.MoveNext(objects)) break;
             }
             return all;
         }

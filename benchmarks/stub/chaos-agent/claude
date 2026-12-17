@@ -2,7 +2,7 @@
 """Stub Claude Code CLI for the restart chaos run (R17-8.3): no model, no network, but real work.
 
 benchmarks/chaos/run-chaos.py puts this directory first on the chaos Admiral's PATH. A launch reads its prompt (stdin)
-and the dock's CLAUDE.md, answers by persona, and prints stream-json the way `claude --print --output-format
+and the dock's CLAUDE.md, answers by employee, and prints stream-json the way `claude --print --output-format
 stream-json` does:
 
 - Architect: a contract version 4 plan with two disjoint slices (CHAOS-SLICE-A owns slices/a.md, CHAOS-SLICE-B owns

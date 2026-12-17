@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Interfaces;
     using Armada.Server.Ask;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// REST API routes for Ask Armada: the stateless assistant (/api/v1/ask), direct captain chat
@@ -128,7 +129,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 201;
                     return thread;
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (!(ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
@@ -274,7 +275,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Ask")
                 .WithSummary("Enumerate thread messages")
-                .WithDescription("Returns the newest page of messages (or the page before BeforeSequence; PageSize 1 to 200, default 50), oldest first within the page, each with ToolCallCount, Proposal, and TrackedWork (a counts-only snapshot). Tool calls are paged with POST .../messages/{messageId}/tool-calls/enumerate.")
+                .WithDescription("Returns the newest page of messages (or the page before BeforeSequence; MaxResults 1 to 200, default 50), oldest first within the page, each with ToolCallCount, Proposal, and TrackedWork (a counts-only snapshot). Tool calls are paged with POST .../messages/{messageId}/tool-calls/enumerate.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<AskMessageEnumerateRequest>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<AskMessagePage>("A page of messages"))
@@ -309,10 +310,10 @@ namespace Armada.Server.Routes
                 int status = await turns.CancelAsync(ctx, req.Parameters["id"]).ConfigureAwait(false);
                 if (status == 404) return Error(req, 404, ApiResultEnum.NotFound, "Thread not found");
                 if (status == 409) return Error(req, 409, ApiResultEnum.Conflict, "No turn is running in this conversation");
-                return new { Cancelled = true };
+                return new AskTurnCancelResult { Cancelled = true };
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<AskTurnCancelResult>("The turn was told to stop"))
                 .WithTag("Ask")
                 .WithSummary("Stop the running turn")
                 .WithDescription("Stops the captain turn running in the thread. 409 when no turn is running.")
@@ -466,7 +467,7 @@ namespace Armada.Server.Routes
                     if (page == null) return Error(req, 404, ApiResultEnum.NotFound, "Thread not found");
                     return page;
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (!(ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
@@ -474,7 +475,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Ask")
                 .WithSummary("Enumerate a thread's tracked work")
-                .WithDescription("One page of the work the thread tracks, paged in the database: newest first (CreatedDescending, the default) or oldest first, id as the tie-break. Each item carries a counts-only snapshot. Status filters by state (Active, Succeeded, Failed, Cancelled). Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, order, status).")
+                .WithDescription("One page of the work the thread tracks, paged in the database: newest first (CreatedDescending, the default) or oldest first, id as the tie-break. Each item carries a counts-only snapshot. Status filters by state (Active, Succeeded, Failed, Cancelled). Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order, status).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging, order, and state filter", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<AskTrackedWork>>("One page of tracked work"))
@@ -494,7 +495,7 @@ namespace Armada.Server.Routes
                     if (page == null) return Error(req, 404, ApiResultEnum.NotFound, "Tracked work not found");
                     return page;
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (!(ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
@@ -502,7 +503,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Ask")
                 .WithSummary("Enumerate a tracked work item's missions")
-                .WithDescription("One page of the mission rows of tracked work (a voyage's missions, or the one mission of mission work), paged in the database: newest first (CreatedDescending, the default) or creation order (CreatedAscending). A fleet action run has targets instead (400 here). Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, order).")
+                .WithDescription("One page of the mission rows of tracked work (a voyage's missions, or the one mission of mission work), paged in the database: newest first (CreatedDescending, the default) or creation order (CreatedAscending). A fleet action run has targets instead (400 here). Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("workId", "Tracked work ID (atw_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and order", false))
@@ -523,7 +524,7 @@ namespace Armada.Server.Routes
                     if (page == null) return Error(req, 404, ApiResultEnum.NotFound, "Tracked work not found");
                     return page;
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (!(ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
@@ -531,7 +532,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Ask")
                 .WithSummary("Enumerate a tracked fleet action run's targets")
-                .WithDescription("One page of the target rows of a tracked fleet action run (one per vessel, by vessel name then id), paged in the database. Other work types are 400. Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the target rows of a tracked fleet action run (one per vessel, by vessel name then id), paged in the database. Other work types are 400. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("workId", "Tracked work ID (atw_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
@@ -552,7 +553,7 @@ namespace Armada.Server.Routes
                     if (page == null) return Error(req, 404, ApiResultEnum.NotFound, "Thread not found");
                     return page;
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (!(ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
@@ -560,7 +561,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Ask")
                 .WithSummary("Enumerate a thread's proposals")
-                .WithDescription("One page of the thread's action proposals, paged in the database: newest first (CreatedDescending, the default) or oldest first, id as the tie-break. Status filters by proposal status (for example Pending). Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, order, status).")
+                .WithDescription("One page of the thread's action proposals, paged in the database: newest first (CreatedDescending, the default) or oldest first, id as the tie-break. Status filters by proposal status (for example Pending). Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order, status).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging, order, and status filter", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<AskActionProposal>>("One page of proposals"))
@@ -581,7 +582,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Ask")
                 .WithSummary("Enumerate a message's tool calls")
-                .WithDescription("One page of the tool calls the captain made while writing one message, paged in the database: newest first (CreatedDescending, the default) or the order they were made in (CreatedAscending), id as the tie-break. Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, order).")
+                .WithDescription("One page of the tool calls the captain made while writing one message, paged in the database: newest first (CreatedDescending, the default) or the order they were made in (CreatedAscending), id as the tie-break. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("messageId", "Message ID (amg_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and order", false))
@@ -603,7 +604,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Ask")
                 .WithSummary("Enumerate the running turn's tool calls")
-                .WithDescription("One page of the tool calls the thread's running turn has made so far (its in-memory live state until the turn ends and they are stored with its reply): newest first (CreatedDescending, the default) or first-seen order (CreatedAscending). An idle thread returns an empty page. Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, order).")
+                .WithDescription("One page of the tool calls the thread's running turn has made so far (its in-memory live state until the turn ends and they are stored with its reply): newest first (CreatedDescending, the default) or first-seen order (CreatedAscending). An idle thread returns an empty page. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and order", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<AskMessageToolCall>>("One page of tool calls"))

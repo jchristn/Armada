@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getMission, getMissionLog, listIncidents } from '../../api/client';
-import type { Mission } from '../../types/models';
+import { getMission, getMissionLog, listIncidents } from '@armada/client';
+import type { Mission } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import LoadingIndicator from './LoadingIndicator';
 import LogViewer from './LogViewer';
@@ -33,7 +33,7 @@ export default function MissionFailureDetails({ mission, onOpenMission }: Missio
 
   const loadRescues = useCallback(async () => {
     try {
-      const incidents = await listIncidents({ missionId: mission.id, pageSize: 50 });
+      const incidents = await listIncidents({ missionId: mission.id, maxResults: 50 });
       const ids = Array.from(new Set((incidents.objects || []).flatMap((incident) => incident.rescueMissionIds || [])));
       const missions = await Promise.all(ids.map((id) => getMission(id).catch(() => null)));
       setRescues(missions.filter((m): m is Mission => m !== null));

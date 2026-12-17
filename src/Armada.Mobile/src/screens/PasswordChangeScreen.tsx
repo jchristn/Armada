@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { changePassword } from '@dashboard/api/client';
+import { changePassword } from '@armada/client';
 import { useAuth } from '../auth/AuthContext';
 import { useSignOut } from '../components/app/useSignOut';
 import { AppText, Button, ConfirmDialog, Screen, TextField } from '../components/ui';

@@ -1,6 +1,8 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
+    using System.Linq;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Services;
@@ -124,17 +126,15 @@ namespace Armada.Core.Models
         public string? SystemInstructions { get; set; } = null;
 
         /// <summary>
-        /// JSON array of persona names this captain is allowed to fill.
-        /// Null means the captain can take on any persona.
-        /// Example: ["Worker", "Judge"]
+        /// Duties this captain may take. Empty means every duty. A captain whose list lacks the duty of the work is never
+        /// selected for it.
         /// </summary>
-        public string? AllowedPersonas { get; set; } = null;
-
-        /// <summary>
-        /// Preferred persona for dispatch routing priority.
-        /// The Admiral prefers to assign work matching this persona to this captain.
-        /// </summary>
-        public string? PreferredPersona { get; set; } = null;
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<DutyEnum> AllowedDuties
+        {
+            get => _AllowedDuties;
+            set => _AllowedDuties = value == null ? new List<DutyEnum>() : value.Distinct().ToList();
+        }
 
         /// <summary>
         /// Optional reasoning-effort level for this captain, translated to each runtime's native control
@@ -260,6 +260,7 @@ namespace Armada.Core.Models
 
         /// <summary>Maximum simultaneous missions; CLI defaults to one and endpoint/Mux to four.</summary>
         public int MaxConcurrency { get => _MaxConcurrency ?? CaptainConcurrencyDefaults.For(Runtime); set => _MaxConcurrency = ConcurrencyClamp.CaptainLimit(value); }
+        private List<DutyEnum> _AllowedDuties = new List<DutyEnum>();
         private int? _MaxConcurrency;
         /// <summary>Whether the caller supplied a concurrency limit.</summary>
         [JsonIgnore]

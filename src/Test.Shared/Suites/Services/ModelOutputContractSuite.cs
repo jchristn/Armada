@@ -36,7 +36,7 @@ namespace Test.Shared.Suites.Services
                 cases.Add(new TestCaseDescriptor(
                     suiteId: SuiteId,
                     caseId: captured.Id,
-                    displayName: captured.Persona + ": " + captured.Description + " reads as " + captured.Expected,
+                    displayName: captured.EmployeeName + ": " + captured.Description + " reads as " + captured.Expected,
                     executeAsync: (CancellationToken ct) =>
                     {
                         AssertEqual(captured.Expected, Read(captured), captured.Id);
@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Services
 
         private static string Read(ModelOutputFixture fixture)
         {
-            switch (fixture.Persona)
+            switch (fixture.EmployeeName)
             {
                 case "Judge":
                     JudgeVerdictEnum verdict = JudgeVerdictParser.Parse(fixture.Text);
@@ -67,7 +67,7 @@ namespace Test.Shared.Suites.Services
                         return "missions:" + repaired.Missions.Count;
                     return "rejected";
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(fixture), "Unknown persona " + fixture.Persona + ".");
+                    throw new ArgumentOutOfRangeException(nameof(fixture), "Unknown employee " + fixture.EmployeeName + ".");
             }
         }
     }

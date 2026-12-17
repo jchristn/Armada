@@ -10,6 +10,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
@@ -18,7 +19,7 @@ namespace Armada.Server.Routes
     /// REST routes for black box prevention, forensics and operations (tag BlackBox): overlap preview, soft directory
     /// reservations, brief lint, configuration doctor, attempt diff, nearby successes, combined timeline, voyage cascade
     /// graph and recovery statistics. Every route calls <see cref="BlackBoxInsightService"/>, which scopes to the caller
-    /// (an entry, vessel or voyage the caller cannot see is 404). Collections are paged (pageNumber, pageSize 1 to 1000).
+    /// (an entry, vessel or voyage the caller cannot see is 404). Collections are paged (maxResults 1 to 1000, skip, continuationToken).
     /// </summary>
     public class BlackBoxInsightRoutes
     {
@@ -86,8 +87,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List vessel reservations")
                 .WithDescription("One page of the vessel's soft directory reservations: active missions whose scoped files sit in a directory the black box marks as a conflict hotspot (at least blackBox.hotspotReservationThreshold entries; 0 turns reservations off and the page is empty). A second mission touching a reserved directory is warned at dispatch, or chained after the reserving mission when the vessel has serializeOverlappingMissions. Ordered by directory then mission id; at most 200 active missions and 1000 hotspot directories are read (scanTruncated).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<VesselReservationPage>("Reservations"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -133,8 +133,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Configuration recommendations that recur across the vessel's black box entries in a window (windowDays, 1 to 365, default 30), grouped by rule and setting with the count, first and last seen and the newest entry as the example (apply it with apply_blackbox_recommendation). Most frequent first. The records of the newest 200 entries in the window are read (entriesScanned, scanTruncated); entries the caller cannot see are not counted.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("windowDays", "Window in days, 1 to 365 (default 30)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<BlackBoxDoctorPage>("Doctor findings"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
@@ -172,8 +171,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of recovery path statistics over the caller's confirmed recovery runs (a user's own runs, a tenant admin's tenant, an admin's every tenant), grouped by rule and path and paged in the database, most runs first: runs, succeeded (the mission completed afterwards), failed (it failed, was cancelled or was captured again, or a step failed), pending, expired (nothing terminal within 7 days) and successRate (succeeded over settled runs). The advisor uses the rates to break ties between equally weighted paths.")
                 .WithParameter(OpenApiParameterMetadata.Query("ruleId", "Rule filter, for example BBX-LAND-001", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Vessel filter (vsl_ prefix)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxRecoveryStat>>("Recovery statistics"))
                 .WithSecurity("ApiKey"));
 
@@ -199,7 +197,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag(Tag)
                 .WithSummary("Diff two black box entries")
-                .WithDescription("What changed between two entries (two attempts of one mission, or any two the caller can see): captain, runtime, model, persona, status, phase and step, Armada version, failure kind and fingerprint, base commit and target tips, every effective configuration value, and the files each mission changed (first 200 per side, with counts). At most 100 differences.")
+                .WithDescription("What changed between two entries (two attempts of one mission, or any two the caller can see): captain, runtime, model, employee, status, phase and step, Armada version, failure kind and fingerprint, base commit and target tips, every effective configuration value, and the files each mission changed (first 200 per side, with counts). At most 100 differences.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Black box entry ID (bbx_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("otherId", "Other black box entry ID (bbx_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<BlackBoxAttemptDiff>("Attempt diff"))
@@ -214,8 +212,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List an entry's nearby successes")
                 .WithDescription("One page of the successful landings (success flight recorder, kept blackBox.successRetentionDays) on the entry's vessel within blackBox.nearbySuccessWindowHours of the failure that changed files the failure also touched, most overlap first, then closest in time. At most 200 landings in the window are compared. The record's Related section carries the first ten.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Black box entry ID (bbx_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxNearbySuccess>>("Nearby successes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -241,8 +238,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of one timeline merged from the entry (captured, enriched, analyzed, resolved) and its notes, the mission (or voyage) and its events, the dock, the merge queue entry, the captain's events in the mission's window and the Harbor link events. Oldest first unless order=CreatedDescending. Each source is capped at 200 items and the timeline at 1000 (sources and truncated say where a cut applied).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Black box entry ID (bbx_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedAscending (default) or CreatedDescending", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<BlackBoxTimelinePage>("Timeline"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));

@@ -1,4 +1,4 @@
-import type { AskTrackedWork, AskWorkSnapshot } from '../types/models';
+import type { AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 import { BACKGROUND_ACTIVITY_PATH } from './navTargets';
 

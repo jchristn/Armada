@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import type { AskTrackedWork } from '@dashboard/types/models';
+import type { AskTrackedWork } from '@armada/client/types/models';
 import { entityTypeLabel, isWorkActive } from '@dashboard/lib/askWork';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';

@@ -1,12 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import DispatchPreview, { DispatchWarningList, DispatchWarningsBanner } from './DispatchWarnings';
-import { lintMissionBrief, previewMissionOverlap } from '../../api/client';
+import { lintMissionBrief, previewMissionOverlap } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 import { dispatchWarningsFrom, dispatchWarningsFromState } from '../../lib/dispatchPreview';
-import type { MissionOverlapPreview, MissionOverlapWarning } from '../../types/blackbox';
+import type { MissionOverlapPreview, MissionOverlapWarning } from '@armada/client/types/blackbox';
 
-vi.mock('../../api/client', () => ({ previewMissionOverlap: vi.fn(), lintMissionBrief: vi.fn() }));
+vi.mock('@armada/client', () => ({ previewMissionOverlap: vi.fn(), lintMissionBrief: vi.fn() }));
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
   locale: 'en',

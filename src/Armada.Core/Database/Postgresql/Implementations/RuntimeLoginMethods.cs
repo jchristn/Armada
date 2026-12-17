@@ -189,6 +189,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<RuntimeLogin>> EnumeratePageAsync(EnumerationQuery query, RuntimeLoginFilter filter, ScopedEnumerationFilter scope, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(filter, scope);
             if (filter == null) throw new ArgumentNullException(nameof(filter));
             if (scope == null) throw new ArgumentNullException(nameof(scope));
             ScopedEnumerationSqlQuery sql = RuntimeLoginQueryBuilder.Build(query, filter, scope);
@@ -198,7 +199,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM runtime_logins" + sql.Where + ";",
                     cmd => PostgresqlCommandHelper.Bind(cmd, sql.Parameters), token).ConfigureAwait(false);
                 List<RuntimeLogin> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM runtime_logins" + sql.Where + sql.OrderBy + PostgresqlCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM runtime_logins" + sql.Where + sql.OrderBy + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     cmd => PostgresqlCommandHelper.Bind(cmd, sql.Parameters), FromReader, token).ConfigureAwait(false);
                 return EnumerationResult<RuntimeLogin>.Create(query, rows, total);
             }

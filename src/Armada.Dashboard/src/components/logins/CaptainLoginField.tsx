@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { Harbor, RuntimeLogin } from '../../types/models';
+import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
 import { isHarnessRuntime, loginBlocksCaptains, loginHostLabel, loginIdentity, loginSecondary, LOGIN_STATUS_TEXT, runtimeLabel } from '../../lib/runtimeLogins';
 import { captainLoginGroups, otherHostLogins } from '../../lib/captainLogins';
 import LoginStatusBadge from './LoginStatusBadge';

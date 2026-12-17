@@ -6,7 +6,7 @@ import type {
   RepositoryHealthThresholds,
   RetentionSettingsData,
   VesselImportSettingsData,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { PROMPT_TIMEOUT_RANGE } from './cliPermissions';
 import { msg } from './health/healthText';
 

@@ -16,6 +16,12 @@ namespace Test.Shared.Infrastructure.ApiSurface
         public List<string> Breaking { get; set; } = new List<string>();
 
         /// <summary>
+        /// The names among <see cref="Breaking"/> that are gone, for checking against the removal list. A change to a
+        /// name that still exists (a type, a requirement, an authorization level) is only in <see cref="Breaking"/>.
+        /// </summary>
+        public List<ApiSurfaceRemoval> Removals { get; set; } = new List<ApiSurfaceRemoval>();
+
+        /// <summary>
         /// Additions (allowed; refresh the surface file to freeze them).
         /// </summary>
         public List<string> Additions { get; set; } = new List<string>();

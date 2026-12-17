@@ -49,7 +49,7 @@ namespace Armada.Core.Models
         public List<SelectedPlaybook> SelectedPlaybooks { get; set; } = new List<SelectedPlaybook>();
 
         /// <summary>
-        /// Per-persona captain overrides, stored on the voyage before any mission is assigned.
+        /// Per-employee captain overrides, stored on the voyage before any mission is assigned.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<CaptainAssignmentOverride> CaptainOverrides { get; set; } = new List<CaptainAssignmentOverride>();

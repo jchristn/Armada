@@ -8,7 +8,7 @@ namespace Armada.Core.Models
     /// Hour bounds are half-open [FromHourUtc, ToHourUtc) and are matched against the rolled-up hour
     /// bucket, not the raw observation times inside it.
     /// </summary>
-    public class UsageRollupQuery
+    public class UsageRollupQuery : PagedQuery
     {
         /// <summary>
         /// Tenant, or null for every tenant (global admin only).
@@ -57,13 +57,10 @@ namespace Armada.Core.Models
         public DateTime? ToHourUtc { get; set; } = null;
 
         /// <summary>
-        /// Page number, 1 or more.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size, 1 to 1000.
-        /// </summary>
-        public int PageSize { get; set; } = 100;
+        public UsageRollupQuery() : base(100)
+        {
+        }
     }
 }

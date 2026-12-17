@@ -9,7 +9,7 @@ namespace Armada.Tui.Screens.Kit
     using Armada.Tui.Widgets;
 
     /// <summary>
-    /// The stage time inputs (1.7.0) shared by the pipeline stage, persona and captain forms (the dashboard's
+    /// The stage time inputs (1.7.0) shared by the pipeline stage, employee and captain forms (the dashboard's
     /// StageTimeFields): a first-response timeout in seconds, a stage budget in minutes and an overrun action. Blank
     /// inherits from the next level. The caller adds the three widgets to its own form.
     /// </summary>
@@ -33,7 +33,7 @@ namespace Armada.Tui.Screens.Kit
         public const string ActionLabel = "On overrun";
 
         /// <summary>English hint of the overrun action field.</summary>
-        public const string ActionHint = "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).";
+        public const string ActionHint = "Reroute then tier up, warn only, or fail the stage. Blank inherits (server default: reroute, then tier up).";
 
         /// <summary>First-response timeout in seconds (blank inherits).</summary>
         public InputField FirstResponse { get; }
@@ -100,7 +100,7 @@ namespace Armada.Tui.Screens.Kit
             Action.Options = new List<SelectOption<string>>
             {
                 new SelectOption<string>("", context.Loc.T("Inherit")),
-                new SelectOption<string>(StageOverrunActionEnum.RerouteThenEscalate.ToString(), context.Loc.T(ActionText(StageOverrunActionEnum.RerouteThenEscalate))),
+                new SelectOption<string>(StageOverrunActionEnum.RerouteThenTierUp.ToString(), context.Loc.T(ActionText(StageOverrunActionEnum.RerouteThenTierUp))),
                 new SelectOption<string>(StageOverrunActionEnum.WarnOnly.ToString(), context.Loc.T(ActionText(StageOverrunActionEnum.WarnOnly))),
                 new SelectOption<string>(StageOverrunActionEnum.Fail.ToString(), context.Loc.T(ActionText(StageOverrunActionEnum.Fail)))
             };
@@ -122,7 +122,7 @@ namespace Armada.Tui.Screens.Kit
             {
                 case StageOverrunActionEnum.WarnOnly: return "Warn only";
                 case StageOverrunActionEnum.Fail: return "Fail the stage";
-                default: return "Reroute, then escalate";
+                default: return "Reroute, then tier up";
             }
         }
 

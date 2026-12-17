@@ -52,18 +52,17 @@ namespace Test.Shared.Suites.Database
                 List<string> paged = new List<string>();
                 for (int pageNumber = 1; pageNumber <= 3; pageNumber++)
                 {
-                    EnumerationResult<FailureCauseRule> page = await db.FailureCauseRules.EnumeratePageAsync("ten_p", new EnumerationQuery { PageNumber = pageNumber, PageSize = 2 }).ConfigureAwait(false);
+                    EnumerationResult<FailureCauseRule> page = await db.FailureCauseRules.EnumeratePageAsync("ten_p", new EnumerationQuery { Skip = (pageNumber - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
                     AssertEqual(6L, page.TotalRecords, "count over the same scope");
-                    AssertEqual(3, page.TotalPages, "pages");
                     AssertEqual(2, page.Objects.Count, "page size");
                     paged.AddRange(page.Objects.Select(r => r.Id));
                 }
 
                 AssertEqual(String.Join(",", expected), String.Join(",", paged), "evaluation order, id tie-break, no gaps or overlap");
-                EnumerationResult<FailureCauseRule> past = await db.FailureCauseRules.EnumeratePageAsync("ten_p", new EnumerationQuery { PageNumber = 9, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> past = await db.FailureCauseRules.EnumeratePageAsync("ten_p", new EnumerationQuery { Skip = 16, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "empty past the end");
                 AssertEqual(6L, past.TotalRecords, "accurate total");
-                EnumerationResult<FailureCauseRule> all = await db.FailureCauseRules.EnumeratePageAsync(null, new EnumerationQuery { PageSize = 1000 }).ConfigureAwait(false);
+                EnumerationResult<FailureCauseRule> all = await db.FailureCauseRules.EnumeratePageAsync(null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false);
                 AssertEqual(7L, all.TotalRecords, "every tenant for a null scope");
             }));
 

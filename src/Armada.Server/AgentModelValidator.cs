@@ -9,6 +9,7 @@ namespace Armada.Server
     using System.IO;
     using SyslogLogging;
     using Armada.Core;
+    using Armada.Core.ApiSurface;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -288,6 +289,9 @@ namespace Armada.Server
                 return CaptainModelValidationFailure.Create(CaptainModelValidationFailureEnum.InvalidRuntimeOptions, "Mux runtime options are invalid JSON: " + ex.Message);
             }
 
+            RemovedNotice? removed = RemovedMuxConfigDirectory.Refusal(captain);
+            if (removed != null) return CaptainModelValidationFailure.Create(CaptainModelValidationFailureEnum.InvalidRuntimeOptions, removed.ToMessage());
+
             if (options == null)
             {
                 return CaptainModelValidationFailure.Create(CaptainModelValidationFailureEnum.NamedEndpointRequired, "Mux captains require runtime options containing at least a named endpoint.");
@@ -309,7 +313,8 @@ namespace Armada.Server
 
             try
             {
-                MuxProbeResult probe = await new MuxCliService(_Handler.Logging, host.Executor).ProbeAsync(captain, host.WorkingDirectory, token).ConfigureAwait(false);
+                string? loginDirectory = await MuxProbeDirectory.ResolveAsync(_Handler.Database, captain, host.IsRemote, token).ConfigureAwait(false);
+                MuxProbeResult probe = await new MuxCliService(_Handler.Logging, host.Executor).ProbeAsync(captain, host.WorkingDirectory, loginDirectory, token).ConfigureAwait(false);
                 if (!MuxCliService.SupportsContractVersion(probe.ContractVersion))
                 {
                     return CaptainModelValidationFailure.Create(CaptainModelValidationFailureEnum.UnsupportedContractVersion, "Mux returned structured output contract version " + probe.ContractVersion +

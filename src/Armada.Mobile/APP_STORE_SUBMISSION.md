@@ -11,7 +11,7 @@ credentials, App Store Connect app id, Apple team id, Play account details) go o
 | --- | --- |
 | Bundle id and Android package | `ai.latticetech.armada` (permanent once a store record exists) |
 | Store name | Armada |
-| Version | `1.8.0` in `app.config.ts`, the same as the Armada release; `extra.releaseVersion` is shown in Preferences |
+| Version | `2.0.0` in `app.config.ts`, the same as the Armada release; `extra.releaseVersion` is shown in Preferences |
 | Build numbers | EAS remote versioning, `autoIncrement` on the `preview` and `production` profiles |
 | Export compliance | `usesNonExemptEncryption: false` (HTTPS and platform crypto only) |
 | Support contact | the support address from the private store notes (`store-private.local.md`), not committed |
@@ -28,7 +28,7 @@ notes; the reviewer account goes in `store-private.local.md` and the consoles.
 `default`), so the reviewer cannot change the server. Its password is set when the demo is seeded
 (`ARMADA_DEMO_REVIEWER_PASSWORD`) and goes only in `store-private.local.md` and the consoles.
 
-**Sign-up (1.8.0).** Accounts are created on the web, not in the app. When the Admiral is part of the hosted Armada
+**Sign-up (2.0.0).** Accounts are created on the web, not in the app. When the Admiral is part of the hosted Armada
 platform, its health reports the account portal (`PortalUrl`) and the sign-in screen shows **Create an account**,
 which opens the portal's sign-up page in the browser. A self-hosted Admiral has no portal and the link is not shown;
 its accounts are created by that server's administrator.

@@ -52,7 +52,7 @@ namespace Armada.Core.Services
             long tokens = composition.EstimatedTokens;
             mission.PromptChars = chars;
             mission.PromptTokens = tokens;
-            _Logging.Info(_Header + "mission " + mission.Id + " (" + (mission.Persona ?? "Worker") + ") instructions: " + chars + " chars, about "
+            _Logging.Info(_Header + "mission " + mission.Id + " (" + (mission.EmployeeName ?? "Worker") + ") instructions: " + chars + " chars, about "
                 + tokens + " tokens; largest sections: " + String.Join(", ", composition.Sections.OrderByDescending(s => s.Chars).Take(3).Select(s => s.Name + " " + s.Chars)));
 
             try
@@ -60,7 +60,7 @@ namespace Armada.Core.Services
                 await _Database.Missions.RecordPromptSizeAsync(mission.Id, chars, tokens, token).ConfigureAwait(false);
                 PromptSizeRecord record = new PromptSizeRecord
                 {
-                    Persona = mission.Persona,
+                    EmployeeName = mission.EmployeeName,
                     Runtime = captain?.Runtime.ToString(),
                     Chars = chars,
                     EstimatedTokens = tokens,

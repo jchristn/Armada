@@ -12,7 +12,7 @@ namespace Test.Shared.Suites.Client
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Armada.Client against the server's route surface (docs/api-surface-1.0.json): every client method sends only
+    /// Armada.Client against the server's route surface (docs/api-surface-2.0.json): every client method sends only
     /// requests that match a surface route (or a listed non-Admiral path), and every surface route is called by a client
     /// method or listed with the reason it has none. A new route without a client method, a client method without a route,
     /// or a stale list entry fails.
@@ -103,7 +103,6 @@ namespace Test.Shared.Suites.Client
             ["POST /api/v1/missions/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/missions/summaries/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/onboarding"] = "Self-registration (sign-up) flow; the dashboard and TUI only sign in",
-            ["POST /api/v1/personas/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/pipelines/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/playbooks/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/project-profiles/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
@@ -266,7 +265,6 @@ namespace Test.Shared.Suites.Client
                 // routes are matched too, so a call to one is caught even after it leaves the regenerated baseline.
                 HashSet<string> deprecated = new HashSet<string>(Armada.Core.ApiSurface.DeprecatedSurface.Routes(), StringComparer.OrdinalIgnoreCase);
                 deprecated.UnionWith(Armada.Core.ApiSurface.RetiredSurface.Routes());
-                AssertTrue(deprecated.Count > 0, "deprecated or retired routes listed");
                 routes = routes.Union(Armada.Core.ApiSurface.RetiredSurface.Routes(), StringComparer.Ordinal).ToList();
                 StringBuilder problems = new StringBuilder();
 

@@ -101,9 +101,19 @@ namespace Armada.Core.Models
         public string? PipelineId { get; set; } = null;
 
         /// <summary>
-        /// Optional persona name used when dispatching (Mission kind only).
+        /// Optional employee name used when dispatching (Mission kind only).
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for the duty the employee name stands for.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Per-target command timeout in seconds (Command kind only). Default 300, minimum 5, maximum 7200; out-of-range values are clamped.

@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import { CaptainsHubScreen } from '../screens/captains/CaptainsHubScreen';
 import { EMBEDDED_SECTIONS, embeddedSectionFor } from '../screens/embeddedSections';
 import { RoutePlaceholder } from '../screens/RoutePlaceholder';
@@ -7,7 +7,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const mockWindow = { width: 390, height: 844 };

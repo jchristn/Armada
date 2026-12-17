@@ -18,7 +18,7 @@ namespace Test.Shared.Infrastructure
         public static readonly HashSet<string> NonServerExports = new HashSet<string>(StringComparer.Ordinal)
         {
             "ApiError", "apiErrorCode", "apiErrorMessage", "isApiStatus", "setAuthToken", "setOnUnauthorized", "camelizeKeys", "encodeBrowsePath",
-            "configureClient", "getClientBaseUrl", "BULK_DELETE_CHUNK", "CLEANUP_KEY_CHUNK", "MAX_WORKSPACE_PAGES", "deleteInChunks"
+            "configureClient", "getClientBaseUrl", "BULK_DELETE_CHUNK", "CLEANUP_KEY_CHUNK", "MAX_WORKSPACE_PAGES", "deleteInChunks", "resetContractCheck"
         };
 
         /// <summary>
@@ -28,8 +28,9 @@ namespace Test.Shared.Infrastructure
         {
             ["CaptainsHub"] = "/captains?tab=", ["DeliveryHub"] = "/delivery?tab=", ["DispatchHub"] = "/dispatch?tab=",
             ["MissionsHub"] = "/missions?tab=", ["ServerHub"] = "/server?tab=", ["VesselsHub"] = "/vessels?tab=",
+            ["OrganizationHub"] = "/organization?tab=",
             ["Configuration"] = "/configuration?tab=", ["Activity"] = "/activity?source=", ["FleetActions"] = "/fleet-actions?tab=",
-            ["CliPermissions"] = "/cli-permissions?tab="
+            ["CliPermissions"] = "/cli-permissions?tab=", ["Organization"] = "/organization?tab=", ["OrganizationHub"] = "/organization?tab="
         };
 
         /// <summary>
@@ -53,6 +54,15 @@ namespace Test.Shared.Infrastructure
         public static string Src()
         {
             return Path.Combine(RepoRoot(), "src", "Armada.Dashboard", "src");
+        }
+
+        /// <summary>
+        /// The TypeScript client the dashboard calls the Admiral with (the @armada/client package).
+        /// </summary>
+        /// <returns>The path of its api/client.ts.</returns>
+        public static string ClientPath()
+        {
+            return Path.Combine(RepoRoot(), "sdk", "typescript", "src", "api", "client.ts");
         }
 
         /// <summary>
@@ -80,6 +90,7 @@ namespace Test.Shared.Infrastructure
             foreach (string page in HubPages.Keys)
             {
                 string path = Path.Combine(Src(), "pages", page + ".tsx");
+                if (!File.Exists(path)) continue;
                 foreach (Match m in Regex.Matches(File.ReadAllText(path), "\\{ key: '([^']+)', label: '([^']+)'"))
                     tabs.Add(page + ":" + m.Groups[1].Value);
             }
@@ -92,7 +103,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public static List<string> ApiExports()
         {
-            string src = File.ReadAllText(Path.Combine(Src(), "api", "client.ts"));
+            string src = File.ReadAllText(ClientPath());
             return Regex.Matches(src, "^export (?:const|async function|function) (\\w+)", RegexOptions.Multiline)
                 .Select(m => m.Groups[1].Value)
                 .Where(n => !NonServerExports.Contains(n))
@@ -108,7 +119,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>Requests, in source order.</returns>
         public static List<DashboardApiCall> ApiCalls()
         {
-            string src = File.ReadAllText(Path.Combine(Src(), "api", "client.ts"));
+            string src = File.ReadAllText(ClientPath());
             Dictionary<string, string> constants = Regex.Matches(src, "^const (\\w+) = '([^']*)';", RegexOptions.Multiline)
                 .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
             Dictionary<string, string> helpers = Regex.Matches(src, "^const (\\w+) = \\([^)]*\\) => `([^`]*)`;", RegexOptions.Multiline)
@@ -154,7 +165,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public static List<string> Events()
         {
-            Regex re = new Regex("'((?:mission|voyage|captain|captain-selection|deployment|objective|incident|planning-session|objective-refinement-session|ask)\\.[a-z][a-z.\\-]*)'");
+            Regex re = new Regex("'((?:mission|voyage|captain|captain-selection|deployment|objective|incident|planning-session|objective-refinement-session|ask|employee)\\.[a-z][a-z._\\-]*)'");
             HashSet<string> found = new HashSet<string>(StringComparer.Ordinal);
             foreach (string file in Directory.EnumerateFiles(Src(), "*.*", SearchOption.AllDirectories))
             {

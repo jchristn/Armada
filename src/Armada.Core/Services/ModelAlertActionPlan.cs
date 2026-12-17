@@ -4,24 +4,24 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// What the suggested actions of one model alert would act on: the persona, its priority entries that select only this
+    /// What the suggested actions of one model alert would act on: the employee, its priority entries that select only this
     /// profile's captains, and the captains on the profile. Built by <see cref="ModelAlertActionPlanner"/>; nothing is
     /// changed by building it.
     /// </summary>
     public class ModelAlertActionPlan
     {
         /// <summary>
-        /// The alert's persona when it exists and is visible, else null.
+        /// The alert's employee when it exists and is visible, else null.
         /// </summary>
-        public Persona? Persona { get; set; } = null;
+        public Employee? Employee { get; set; } = null;
 
         /// <summary>
-        /// Indexes into the persona's CaptainPriorities of the entries that select only this profile's captains.
+        /// Indexes into the employee's CaptainPriorities of the entries that select only this profile's captains.
         /// </summary>
         public List<int> EntryIndexes { get; set; } = new List<int>();
 
         /// <summary>
-        /// Whether the persona's default captain is on this profile.
+        /// Whether the employee's default captain is on this profile.
         /// </summary>
         public bool DefaultCaptainOnProfile { get; set; } = false;
 

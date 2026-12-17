@@ -1,5 +1,5 @@
 import { useLocale } from '../../context/LocaleContext';
-import type { RuntimeLoginStatus } from '../../types/models';
+import type { RuntimeLoginStatus } from '@armada/client/types/models';
 import { LOGIN_STATUS_HINT, LOGIN_STATUS_TEXT, loginStatusTone } from '../../lib/runtimeLogins';
 import './RuntimeLogins.css';
 

@@ -11,7 +11,18 @@ The dashboard layout owns one breadcrumb position above the routed page. Every s
 - `lib/dashboardNavigation.ts` defines route fallbacks, hub/tab ancestry, and canonical collection links. Every trail starts at Dashboard. Collection links go directly to the owning hub tab, rather than through retired list routes. Loaded entity names replace fallback IDs through page registration.
 - Shared `Tabs` registers the actual selected, visible outer tab. A bookmarked admin-only or unknown tab therefore shows the same fallback tab in the breadcrumb and the page.
 
-For example, a captain evaluation uses `Dashboard > Captains > {captain name} > Evaluations > {run}`. The captain and filtered evaluations list are links. A persona uses `Dashboard > Configuration > Personas > {name}`. Vessel history uses `Dashboard > Vessels > {vessel name} > History`.
+For example, a captain evaluation uses `Dashboard > Captains > {captain name} > Evaluations > {run}`. The captain and filtered evaluations list are links. An employee uses `Dashboard > Organization > Employees > {name}`. Vessel history uses `Dashboard > Vessels > {vessel name} > History`.
+
+## The Organization hub
+
+Organization is the first entry of the BUILD section, above Vessels. It is where the employees live: who they are, whom
+they report to, and what each may be asked to do. Its tabs are Org Chart (`/organization?tab=chart`, the default, which
+is read-only) and Employees (`/organization?tab=employees`). An employee opens at `/employees/{id}` with the groups
+Overview, Definition and History (`?tab=overview`, `definition`, `history`) and the trail
+`Dashboard > Organization > Employees > {name}`. The address holds the employee's ID, so it survives a rename.
+
+Employees take the place of the personas of 1.x, and the Configuration hub no longer has a Personas tab. Wherever a
+screen names an employee that did some work it links to this page and shows the duty the work ran with.
 
 ## The Captains hub in 1.5.0
 
@@ -19,20 +30,51 @@ The Captains hub is where everything about who does the work lives, so the 1.5.0
 there rather than into a new top-level section. Its tabs, in order, are Captains, Model Profiles, Reliability, Docks,
 Battery Packs and Battery Runs (`/captains?tab=profiles`, `tab=reliability`, `tab=battery-runs`). Model Profiles lists
 the models as served; a profile opens at `/model-profiles/{id}` with the trail
-`Dashboard > Captains > Model Profiles > {model}`, and the retired `/model-profiles` list URL redirects to the tab.
-Reliability shows completion, failures, repairs, escalations and the `Unclassified` rate per model and persona, with
+`Dashboard > Captains > Model Profiles > {model}`.
+Reliability shows completion, failures, repairs, tier-ups and the `Unclassified` rate per model and employee, with
 the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. The TUI has the same three
 tabs and the mobile app has Model Profiles; their parity manifests track what each surface covers.
 
-## Runtime logins in 1.6.0 (planned dashboard tab)
+## Runtime logins
 
 Runtime logins belong in the Captains hub for the same reason model profiles do: a login is part of who does the work.
-The 1.6.0 plan adds a Logins tab (`/captains/logins`) after Captains, and a login detail page at
-`/captains/logins/{id}` with the trail `Dashboard > Captains > Logins > {name}`, in which Logins links back to the
-tab. The REST, MCP and WebSocket surfaces for logins ship first. The tab and the detail page are not built yet, so
-until they are, logins are managed through the REST API, the MCP tools, or the API Explorer, which already lists the
-`/api/v1/runtime-logins` routes.
-A page that adds the tab registers both routes in `App.tsx` and the ancestry in `dashboardNavigation.ts`, as below.
+The Logins tab is `/captains?tab=logins`, and a login's page is
+`/captains/logins/{id}` with the trail `Dashboard > Captains > Logins > {name}`, in which Logins links back to the tab.
+
+## What 2.0.0 moves
+
+2.0.0 adds two sidebar entries, Organization and Insights, and Executives takes the place of Ask Armada. Every other new
+page is a tab of a hub that exists. `AGENTS_PLAN.md`, under "Where things live", holds the full map while the release is
+built: the address of each place, the plan item that adds it, and the address each retired one redirects to. A change
+that needs a place the map lacks changes the map first. When an item lands, its routes are described here.
+
+| Retired in 2.0.0 | Redirects to |
+|---|---|
+| `/ask`, `/ask/{threadId}` | `/executives`, `/conversations/{threadId}` |
+| `/personas`, `/personas/{name}`, `/configuration?tab=personas` | `/organization?tab=employees`, and the page of the employee with that name |
+| `/planning`, `/planning/{id}` | `/executives`, `/conversations/{id}` |
+| `/signals`, `/signals/{id}` | `/activity?source=events` |
+
+Until Executives and Conversations are built, `/planning` and `/planning/{id}` go to the planning screens of the Dispatch
+hub, and `/signals` goes to `/activity?source=signals`. The persona addresses work now.
+
+The redirects that 1.x left behind are removed in 2.0.0: an older address, such as `/fleets`, `/checks` or
+`/merge-queue`, opens Not Found, which links to this page. The address that took over is the hub tab of the same name:
+
+| Hub | Tabs whose own addresses are gone |
+|---|---|
+| Dispatch | `/backlog` and `/objectives` (the Backlog tab; `/backlog/{id}` and `/objectives/{id}` stay) |
+| Missions | `/voyages`, `/merge-queue`, `/blackbox` |
+| Vessels | `/fleets`, `/workspace` |
+| Captains | `/model-profiles`, `/docks`, `/battery`, `/captains/logins` |
+| Configuration | `/pipelines`, `/prompt-templates`, `/playbooks`, `/workflow-profiles`, `/project-profiles`, `/skills` |
+| Delivery | `/checks`, `/environments`, `/deployments`, `/releases`, `/incidents`, `/runbooks` |
+| Activity | `/history`, `/events`, `/jobs`, `/requests` |
+| Settings | `/settings`, `/storage`, `/doctor`, `/cli-permissions`, `/admin/tenants`, `/admin/users`, `/admin/credentials` |
+| Other | `/dashboard` is Home, `/notifications` is the Inbox |
+
+A detail page keeps its address, for example `/fleets/{id}` or `/checks/{id}`. `/captains/logins` without an ID is now
+read as the page of a captain called `logins`, which says that it could not be loaded.
 
 ## Adding a page
 
@@ -51,13 +93,13 @@ A page that adds the tab registers both routes in `App.tsx` and the ancestry in 
 
 The layout supplies Dashboard, canonical hub ancestry, and the shared rendering. A page with a custom header can use `<Breadcrumbs items={...} />` instead. Do not add breadcrumb HTML, separators, inline styles, or another global renderer to a page.
 
-3. Keep hub tab metadata aligned with the actual mounted tabs. Unknown URLs must reach the not-found page with recovery navigation. Retired collection URLs use `LegacyPageRedirect` to keep filters, hash, and router state when moving to a hub; special Planning, CLI Permissions, and Black Box redirects translate their query keys.
+3. Keep hub tab metadata aligned with the actual mounted tabs. Unknown URLs must reach the not-found page with recovery navigation. A collection URL retired in 2.x uses `LegacyPageRedirect` to keep filters, hash, and router state when moving to a hub; `PlanningRedirect` translates its query keys and `PersonaRedirect` looks the employee up by name. A redirect is kept until the next major version.
 4. Run `npm --prefix src/Armada.Dashboard run build` and `npm --prefix src/Armada.Dashboard run test:run`.
 
 ## Audit coverage
 
-The 2026-11-02 audit covers 87 page modules, 52 active page-route patterns including the home page, nine hubs, and 47 mounted tabs. The tests derive the actual router/page import graph and compare it with the breadcrumb registry. They reject unreachable page modules, unused router page loaders, missing route metadata, and sidebar, command-palette, or source link targets without an explicit route. A catch-all route cannot mask an invalid target in these checks.
+The tests cover every page module, every active page-route pattern and every mounted tab of the ten hubs. They derive the actual router/page import graph and compare it with the breadcrumb registry. They reject unreachable page modules, unused router page loaders, missing route metadata, and sidebar, command-palette, or source link targets without an explicit route. A catch-all route cannot mask an invalid target in these checks.
 
 Rendered tests cover a single global breadcrumb, router basenames, translated/static labels, loaded entity names, canonical hub links, current-page accessibility, route/query changes, StrictMode, nested detail precedence and cleanup, role-hidden tabs, lazy loading, and not-found recovery.
 
-The unused legacy `pages/Settings.tsx` was removed. Its unique account usage-capture controls now appear on the active Server/Settings page, with their tests retained on `UsageCaptureSettingsPanel`. The old `/settings` URL remains a redirect to the live page.
+The unused legacy `pages/Settings.tsx` was removed. Its unique account usage-capture controls now appear on the active Server/Settings page, with their tests retained on `UsageCaptureSettingsPanel`.

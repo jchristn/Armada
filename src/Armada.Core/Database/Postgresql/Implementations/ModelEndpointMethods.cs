@@ -283,6 +283,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<ModelEndpoint>> EnumeratePageAsync(EnumerationQuery query, ScopedEnumerationFilter filter, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(filter);
             if (filter == null) throw new ArgumentNullException(nameof(filter));
             ScopedEnumerationSqlQuery sql = ScopedEnumerationQueryBuilder.Build(query, filter, true);
             using (NpgsqlConnection conn = _Driver.CreateConnection())
@@ -290,7 +291,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM model_endpoints" + sql.Where + ";", cmd => PostgresqlCommandHelper.Bind(cmd, sql.Parameters), token).ConfigureAwait(false);
                 List<ModelEndpoint> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM model_endpoints" + sql.Where + sql.OrderBy + PostgresqlCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM model_endpoints" + sql.Where + sql.OrderBy + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     cmd => PostgresqlCommandHelper.Bind(cmd, sql.Parameters), EndpointFromReader, token).ConfigureAwait(false);
                 return EnumerationResult<ModelEndpoint>.Create(query, rows, total);
             }

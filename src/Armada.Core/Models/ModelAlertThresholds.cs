@@ -3,22 +3,23 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Database;
     using Armada.Core.Services;
 
     /// <summary>
-    /// Alert thresholds: defaults plus per-persona overrides (body of GET and PUT /api/v1/model-alerts/thresholds).
+    /// Alert thresholds: defaults plus per-employee overrides (body of GET and PUT /api/v1/model-alerts/thresholds).
     /// </summary>
     public class ModelAlertThresholds
     {
         #region Public-Members
 
         /// <summary>
-        /// Most per-persona overrides (100).
+        /// Most per-employee overrides (100).
         /// </summary>
         public const int MaxOverrides = 100;
 
         /// <summary>
-        /// Defaults for every persona. A null value uses the built-in default.
+        /// Defaults for every employee. A null value uses the built-in default.
         /// </summary>
         public ModelAlertThreshold Defaults
         {
@@ -27,7 +28,7 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Per-persona overrides; a null value in an override keeps the default.
+        /// Per-employee overrides; a null value in an override keeps the default.
         /// </summary>
         [CollectionBound(MaxOverrides)]
         public List<ModelAlertThreshold> Overrides
@@ -59,22 +60,22 @@ namespace Armada.Core.Models
         #region Public-Methods
 
         /// <summary>
-        /// Effective thresholds of a persona: the override's values, then the configured defaults, then the built-in
+        /// Effective thresholds of an employee: the override's values, then the configured defaults, then the built-in
         /// defaults. Every value of the result is set.
         /// </summary>
-        /// <param name="persona">Persona name (case-insensitive).</param>
+        /// <param name="employee">Employee name (case-insensitive).</param>
         /// <returns>The effective thresholds.</returns>
-        public ModelAlertThreshold EffectiveFor(string? persona)
+        public ModelAlertThreshold EffectiveFor(string? employee)
         {
             ModelAlertThreshold builtIn = ModelAlertThreshold.BuiltInDefaults();
-            ModelAlertThreshold? over = String.IsNullOrWhiteSpace(persona) ? null
-                : Overrides.FirstOrDefault(o => PersonaCatalog.Matches(o.Persona, persona));
+            ModelAlertThreshold? over = String.IsNullOrWhiteSpace(employee) ? null
+                : Overrides.FirstOrDefault(o => LegacyPersonaDuties.Matches(o.Employee, employee));
             return new ModelAlertThreshold
             {
-                Persona = persona,
+                Employee = employee,
                 FirstPassMinRate = over?.FirstPassMinRate ?? Defaults.FirstPassMinRate ?? builtIn.FirstPassMinRate,
                 FirstPassMinMissions = over?.FirstPassMinMissions ?? Defaults.FirstPassMinMissions ?? builtIn.FirstPassMinMissions,
-                EscalationsInARow = over?.EscalationsInARow ?? Defaults.EscalationsInARow ?? builtIn.EscalationsInARow,
+                TierUpsInARow = over?.TierUpsInARow ?? Defaults.TierUpsInARow ?? builtIn.TierUpsInARow,
                 ProtocolRepairMaxRate = over?.ProtocolRepairMaxRate ?? Defaults.ProtocolRepairMaxRate ?? builtIn.ProtocolRepairMaxRate,
                 ProtocolRepairMinAttempts = over?.ProtocolRepairMinAttempts ?? Defaults.ProtocolRepairMinAttempts ?? builtIn.ProtocolRepairMinAttempts,
                 CostMedianMultiplier = over?.CostMedianMultiplier ?? Defaults.CostMedianMultiplier ?? builtIn.CostMedianMultiplier,
@@ -83,7 +84,7 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Check every value and the override personas.
+        /// Check every value and the override employees.
         /// </summary>
         /// <returns>The first problem, or null when valid.</returns>
         public string? Validate()
@@ -96,9 +97,9 @@ namespace Armada.Core.Models
                 ModelAlertThreshold? item = Overrides[i];
                 string label = "Overrides[" + i + "]";
                 if (item == null) return label + " is null.";
-                if (String.IsNullOrWhiteSpace(item.Persona)) return label + ".Persona is required.";
-                if (item.Persona.Trim().Length > 256) return label + ".Persona must be at most 256 characters.";
-                if (!seen.Add(PersonaCatalog.NormalizeName(item.Persona))) return "Persona " + item.Persona.Trim() + " has more than one override.";
+                if (String.IsNullOrWhiteSpace(item.Employee)) return label + ".Employee is required.";
+                if (item.Employee.Trim().Length > 256) return label + ".Employee must be at most 256 characters.";
+                if (!seen.Add(LegacyPersonaDuties.NormalizeName(item.Employee))) return "Employee " + item.Employee.Trim() + " has more than one override.";
                 error = ValidateOne(item, label);
                 if (error != null) return error;
             }
@@ -116,7 +117,7 @@ namespace Armada.Core.Models
             if (!InRange(t.ProtocolRepairMaxRate, 0, 1)) return label + ".ProtocolRepairMaxRate must be 0 to 1.";
             if (!InRange(t.CostMedianMultiplier, 1, 100)) return label + ".CostMedianMultiplier must be 1 to 100.";
             if (!InRange(t.FirstPassMinMissions, 1, 1000)) return label + ".FirstPassMinMissions must be 1 to 1000.";
-            if (!InRange(t.EscalationsInARow, 1, 1000)) return label + ".EscalationsInARow must be 1 to 1000.";
+            if (!InRange(t.TierUpsInARow, 1, 1000)) return label + ".TierUpsInARow must be 1 to 1000.";
             if (!InRange(t.ProtocolRepairMinAttempts, 1, 1000)) return label + ".ProtocolRepairMinAttempts must be 1 to 1000.";
             if (!InRange(t.CostMinAccepted, 1, 1000)) return label + ".CostMinAccepted must be 1 to 1000.";
             return null;

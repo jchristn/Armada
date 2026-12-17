@@ -6,7 +6,8 @@ import { useNotifications } from '../context/NotificationContext';
 import CopyButton from '../components/shared/CopyButton';
 import PageHeader from '../components/shared/PageHeader';
 import { formatBytes, parseJsonString, methodClass } from '../lib/format';
-import { getClientBaseUrl } from '../api/client';
+import { getClientBaseUrl } from '@armada/client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
 import {
   buildExplorerOperations,
   CODE_TABS,
@@ -204,10 +205,10 @@ export default function ApiExplorer() {
       if (value !== '') url.searchParams.set(key, value);
     });
 
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { [CONTRACT_HEADER]: CONTRACT_VERSION };
     if (sessionToken) headers['X-Token'] = sessionToken;
     Object.entries(headerValues).forEach(([key, value]) => {
-      if (value !== '' && !['x-token'].includes(key.toLowerCase())) headers[key] = value;
+      if (value !== '' && !['x-token', CONTRACT_HEADER.toLowerCase()].includes(key.toLowerCase())) headers[key] = value;
     });
     if (selectedOperation.requestBody && bodyValue.trim()) {
       headers['Content-Type'] = selectedOperation.requestBodyContentType || 'application/json';
@@ -243,7 +244,7 @@ export default function ApiExplorer() {
       setLoading(true);
       setError('');
       try {
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = { [CONTRACT_HEADER]: CONTRACT_VERSION };
         if (sessionToken) headers['X-Token'] = sessionToken;
         const result = await fetch(buildRequestUrl('/openapi.json'), { headers, signal: controller.signal });
         if (!result.ok) throw new Error(`Failed to load OpenAPI document (${result.status})`);
@@ -320,7 +321,7 @@ export default function ApiExplorer() {
       selectedOperation.parameters.forEach((parameter) => {
         if (parameter.in === 'path') nextPath[parameter.name] = parameterInitialValue(parameter, spec);
         if (parameter.in === 'query') nextQuery[parameter.name] = parameterInitialValue(parameter, spec);
-        if (parameter.in === 'header' && !['x-token', 'authorization', 'content-type'].includes(parameter.name.toLowerCase())) {
+        if (parameter.in === 'header' && !['x-token', 'authorization', 'content-type', CONTRACT_HEADER.toLowerCase()].includes(parameter.name.toLowerCase())) {
           nextHeaders[parameter.name] = parameterInitialValue(parameter, spec);
         }
       });
@@ -506,7 +507,7 @@ export default function ApiExplorer() {
                   <div className="api-parameter-grid">
                     <ParameterSection title={t('Path Parameters')} parameters={selectedOperation.parameters.filter((parameter) => parameter.in === 'path')} values={pathValues} onChange={setPathValues} />
                     <ParameterSection title={t('Query Parameters')} parameters={selectedOperation.parameters.filter((parameter) => parameter.in === 'query')} values={queryValues} onChange={setQueryValues} />
-                    <ParameterSection title={t('Headers')} parameters={selectedOperation.parameters.filter((parameter) => parameter.in === 'header' && !['x-token', 'authorization', 'content-type'].includes(parameter.name.toLowerCase()))} values={headerValues} onChange={setHeaderValues} />
+                    <ParameterSection title={t('Headers')} parameters={selectedOperation.parameters.filter((parameter) => parameter.in === 'header' && !['x-token', 'authorization', 'content-type', CONTRACT_HEADER.toLowerCase()].includes(parameter.name.toLowerCase()))} values={headerValues} onChange={setHeaderValues} />
                   </div>
 
                   {selectedOperation.requestBody && (

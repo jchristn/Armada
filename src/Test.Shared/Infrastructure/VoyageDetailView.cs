@@ -67,11 +67,11 @@ namespace Test.Shared.Infrastructure
             List<Mission> missions = new List<Mission>();
             for (int pageNumber = 1; pageNumber <= 100; pageNumber++)
             {
-                HttpResponseMessage response = await client.GetAsync("/api/v1/missions?voyageId=" + Uri.EscapeDataString(voyageId) + "&order=CreatedAscending&pageSize=100&pageNumber=" + pageNumber).ConfigureAwait(false);
+                HttpResponseMessage response = await client.GetAsync("/api/v1/missions?voyageId=" + Uri.EscapeDataString(voyageId) + "&order=CreatedAscending&maxResults=100&skip=" + (pageNumber - 1) * 100).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode) break;
                 EnumerationResult<Mission> page = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response).ConfigureAwait(false);
                 missions.AddRange(page.Objects);
-                if (page.Objects.Count == 0 || pageNumber >= page.TotalPages) break;
+                if (page.Objects.Count == 0 || page.ContinuationToken == null) break;
             }
 
             return missions;

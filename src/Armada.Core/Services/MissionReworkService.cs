@@ -29,7 +29,7 @@ namespace Armada.Core.Services
 
         private const string _ReworkTitlePrefix = IntegrationBarrier.ReworkTitlePrefix;
 
-        private const string _EscalatedMarker = IntegrationBarrier.EscalatedMarker;
+        private const string _TieredUpMarker = IntegrationBarrier.TieredUpMarker;
 
         #endregion
 
@@ -68,7 +68,7 @@ namespace Armada.Core.Services
             Mission? worker = null;
             Mission? previousJudge = null;
             int rounds = 0;
-            int escalations = 0;
+            int tierUps = 0;
             HashSet<string> workerChain = new HashSet<string>(StringComparer.Ordinal);
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             for (Mission? cursor = judge; cursor != null && !String.IsNullOrEmpty(cursor.DependsOnMissionId) && seen.Add(cursor.Id);)
@@ -76,17 +76,17 @@ namespace Armada.Core.Services
                 cursor = byId.TryGetValue(cursor.DependsOnMissionId!, out Mission? up) ? up : null;
                 if (cursor == null) break;
                 // The earlier review by the same kind of stage (the Judge, or the verifier that blocked), for stagnation.
-                if (worker != null && previousJudge == null && PersonaCatalog.Matches(cursor.Persona, judge.Persona)) previousJudge = cursor;
-                if (!PersonaCatalog.Matches(cursor.Persona, PersonaCatalog.Worker)) continue;
+                if (worker != null && previousJudge == null && LegacyPersonaDuties.Matches(cursor.EmployeeName, judge.EmployeeName)) previousJudge = cursor;
+                if (DutyResolver.Of(cursor) != DutyEnum.Build) continue;
                 if (worker == null) worker = cursor;
                 workerChain.Add(cursor.Id);
-                // In-place escalations (RS-5.6) and escalated rework rounds share the MaxEscalations budget.
-                escalations += cursor.EscalationCount;
+                // In-place tier-ups (RS-5.6) and tiered-up rework rounds share the MaxTierUps budget.
+                tierUps += cursor.TierUpCount;
                 // A fresh Worker is the boundary of this implementation slice. Its dependency may be a
                 // passing Judge from another Architect slice, whose rework budget is independent.
                 if (!IntegrationBarrier.IsRework(cursor)) break;
                 rounds++;
-                if (IntegrationBarrier.IsEscalatedRework(cursor)) escalations++;
+                if (IntegrationBarrier.IsTieredUpRework(cursor)) tierUps++;
             }
 
             if (worker == null) return Unavailable("Automatic Judge rework is unavailable because the reviewed Worker could not be found in the dependency chain.");
@@ -94,11 +94,11 @@ namespace Armada.Core.Services
             // RS-5.5: JudgeReworkRounds, raised (never lowered) by the Worker captain's model profile.
             RecoveryPolicy reworkPolicy = await RecoveryPolicyResolver.ResolveForCaptainIdAsync(_Database, _Settings, worker.CaptainId, token).ConfigureAwait(false);
 
-            // Give the Worker bounded rework, then move up the escalation ladder one captain per round (RS-5.6), up to
-            // MaxEscalations hops. Unchanged rejected work, or the same affected case reported again, switches earlier.
-            // Escalation also works in voyages with no planning stage. RS-5.10: RecoveryPolicyEngine makes the choice.
-            string? escalateTo = null;
-            Mission? previousWorker = voyageMissions.FirstOrDefault(m => m.Id != worker.Id && PersonaCatalog.Matches(m.Persona, PersonaCatalog.Worker)
+            // Give the Worker bounded rework, then move up the tier-up ladder one captain per round (RS-5.6), up to
+            // MaxTierUps hops. Unchanged rejected work, or the same affected case reported again, switches earlier.
+            // Tier-up also works in voyages with no planning stage. RS-5.10: RecoveryPolicyEngine makes the choice.
+            string? tierUpTo = null;
+            Mission? previousWorker = voyageMissions.FirstOrDefault(m => m.Id != worker.Id && DutyResolver.Of(m) == DutyEnum.Build
                 && workerChain.Contains(m.Id) && !String.IsNullOrEmpty(m.CommitHash) && m.CommitHash == worker.CommitHash);
             string? currentCase = JudgeContract.AffectedCaseKey(StageSubmissionText.EffectiveOutput(judge));
             bool repeatedCase = previousJudge != null && currentCase != null
@@ -107,21 +107,21 @@ namespace Armada.Core.Services
             {
                 OperatorRestart = operatorRestart,
                 ReworkRounds = rounds,
-                Escalations = escalations,
-                MaxEscalations = _Settings.MaxEscalations,
+                TierUps = tierUps,
+                MaxTierUps = _Settings.MaxTierUps,
                 ReworkSameCommit = previousWorker != null,
                 ReworkRepeatedCase = repeatedCase ? currentCase : null,
                 WorkerReadOnly = MissionModeContract.IsReadOnly(worker.Mode)
             }, reworkPolicy);
             if (decision.First.Action == RecoveryActionEnum.Fail) return Unavailable(decision.First.Reason ?? "Automatic Judge rework is unavailable.");
-            if (decision.First.Action == RecoveryActionEnum.Escalate)
+            if (decision.First.Action == RecoveryActionEnum.TierUp)
             {
-                string escalationTrigger = decision.First.Reason + " ";
+                string tierUpTrigger = decision.First.Reason + " ";
                 if (await _Context.MissionCaptainRouter.HasStrictCaptainOverrideAsync(worker, token).ConfigureAwait(false))
-                    return Unavailable(escalationTrigger + "Strict captain selection prevents automatic escalation; no captain substitution was made.");
-                Captain? alternative = await CaptainEscalationSelector.SelectAsync(_Database, worker, worker.CaptainId, voyageMissions, token).ConfigureAwait(false);
-                if (alternative == null) return Unavailable(escalationTrigger + "No eligible Worker captain is available for Judge-requested escalation: none on a higher rung of the Worker persona's escalation ladder or, with no ladder, with a higher tier. Check captain availability, scope, tier, persona priorities and the escalation ladder.");
-                escalateTo = alternative.Id;
+                    return Unavailable(tierUpTrigger + "Strict captain selection prevents automatic tier-up; no captain substitution was made.");
+                Captain? alternative = await CaptainTierUpSelector.SelectAsync(_Database, worker, worker.CaptainId, voyageMissions, token).ConfigureAwait(false);
+                if (alternative == null) return Unavailable(tierUpTrigger + "No eligible Worker captain is available for Judge-requested tier-up: none on a higher rung of the Worker employee's tier-up ladder or, with no ladder, with a higher tier. Check captain availability, scope, tier, employee priorities and the tier-up ladder.");
+                tierUpTo = alternative.Id;
             }
 
             int round = rounds + 1;
@@ -134,11 +134,11 @@ namespace Armada.Core.Services
 
             // The task without earlier handoffs or an earlier round's rework section (a later round restates its own).
             string taskSpec = ReworkPromptBuilder.StripSection(worker.Description);
-            Mission rework = new Mission(_ReworkTitlePrefix + round + (escalateTo != null ? _EscalatedMarker : "") + ": " + baseTitle,
+            Mission rework = new Mission(_ReworkTitlePrefix + round + (tierUpTo != null ? _TieredUpMarker : "") + ": " + baseTitle,
                 // Numbered demands, one per line; the reviewer's findings are filled in from its handoff artifact at launch.
                 taskSpec + (landingConflict != null
                     ? ReworkPromptBuilder.BuildLandingConflictSection(round, landingConflict.TargetBranch, landingConflict.ConflictedFiles)
-                    : ReworkPromptBuilder.BuildSection(round, judge.Persona))
+                    : ReworkPromptBuilder.BuildSection(round, judge.EmployeeName))
                 + (String.IsNullOrWhiteSpace(operatorGuidance) ? String.Empty : "\n\n## Operator restart guidance\n" + operatorGuidance!.Trim() + "\n"));
             rework.TenantId = judge.TenantId;
             rework.UserId = judge.UserId;
@@ -146,14 +146,14 @@ namespace Armada.Core.Services
             rework.VesselId = judge.VesselId;
             rework.IsEvaluation = judge.IsEvaluation;
             rework.WorkerEnvelope = worker.WorkerEnvelope ?? judge.WorkerEnvelope;
-            rework.Persona = PersonaCatalog.Worker;
+            await new StageEmployeeResolver(_Database).AssignBuildAsync(rework, worker, token).ConfigureAwait(false);
             rework.ReworkRound = round;
-            rework.ReworkEscalated = escalateTo != null;
+            rework.ReworkTieredUp = tierUpTo != null;
             rework.Tier = worker.Tier;
             rework.WaitForVoyageWorkers = worker.WaitForVoyageWorkers;
-            rework.RequestedCaptainId = escalateTo;
-            // An escalated rework is pinned to its captain; otherwise it keeps the Worker's target (ML-5.10).
-            if (escalateTo == null) CopyCaptainTarget(worker, rework);
+            rework.RequestedCaptainId = tierUpTo;
+            // A tiered-up rework is pinned to its captain; otherwise it keeps the Worker's target (ML-5.10).
+            if (tierUpTo == null) CopyCaptainTarget(worker, rework);
             rework.DependsOnMissionId = judge.Id;
             rework.RequiresReview = false;
             // The whole chain (rework, repeated stages, new reviewer, re-pointed later stages) is written in one
@@ -175,14 +175,14 @@ namespace Armada.Core.Services
             string reworkParentId = rework.Id;
             foreach (Mission original in verificationStages)
             {
-                Mission repeated = new Mission("[" + original.Persona + "] Rework " + round + ": " + baseTitle, taskSpec);
+                Mission repeated = new Mission("[" + original.EmployeeName + "] Rework " + round + ": " + baseTitle, taskSpec);
                 repeated.TenantId = original.TenantId;
                 repeated.UserId = original.UserId;
                 repeated.VoyageId = original.VoyageId;
                 repeated.VesselId = original.VesselId;
                 repeated.IsEvaluation = original.IsEvaluation;
                 repeated.WorkerEnvelope = original.WorkerEnvelope;
-                repeated.Persona = original.Persona;
+                repeated.CopyEmployeeFrom(original);
                 repeated.Mode = original.Mode;
                 repeated.Tier = original.Tier;
                 repeated.RequestedCaptainId = original.RequestedCaptainId;
@@ -195,17 +195,17 @@ namespace Armada.Core.Services
                 reworkParentId = repeated.Id;
             }
 
-            bool reviewerIsJudge = PersonaCatalog.Matches(judge.Persona, PersonaCatalog.Judge);
+            bool reviewerIsJudge = DutyResolver.Of(judge) == DutyEnum.Judge;
             Mission nextJudge = new Mission(reviewerIsJudge
                 ? "[Judge] Review rework " + round + ": " + baseTitle
-                : "[" + judge.Persona + "] Rework " + round + ": " + baseTitle, taskSpec);
+                : "[" + judge.EmployeeName + "] Rework " + round + ": " + baseTitle, taskSpec);
             nextJudge.TenantId = judge.TenantId;
             nextJudge.UserId = judge.UserId;
             nextJudge.VoyageId = judge.VoyageId;
             nextJudge.VesselId = judge.VesselId;
             nextJudge.IsEvaluation = judge.IsEvaluation;
             nextJudge.WorkerEnvelope = judge.WorkerEnvelope;
-            nextJudge.Persona = reviewerIsJudge ? PersonaCatalog.Judge : judge.Persona;
+            nextJudge.CopyEmployeeFrom(judge);
             nextJudge.Tier = judge.Tier;
             CopyCaptainTarget(judge, nextJudge);
             nextJudge.DependsOnMissionId = reworkParentId;
@@ -223,7 +223,7 @@ namespace Armada.Core.Services
             onReviewerCreated?.Invoke(nextJudge.Id);
 
             _Logging.Info(_Header + "judge " + judge.Id + ": rework round " + round + " as Worker mission " + rework.Id + ", re-review " + nextJudge.Id
-                + (escalateTo != null ? "; escalating to " + escalateTo + ": " + decision.First.Reason : ""));
+                + (tierUpTo != null ? "; tiering up to " + tierUpTo + ": " + decision.First.Reason : ""));
             if (landingConflict != null) landingConflict.ReworkMissionId = rework.Id;
             return true;
         }
@@ -232,7 +232,7 @@ namespace Armada.Core.Services
         /// R17-5.13: send a plan slice whose landing conflicted in the merge queue back for a rework round on its own
         /// branch (rework Worker, the slice's verification stages again, then a new review), instead of failing it. Only
         /// for the last stage of a slice of an Architect's plan that is WorkProduced and has a reviewed Worker above it;
-        /// the rework budget and escalation ladder are the Judge rework's. Returns false, leaving the caller to fail the
+        /// the rework budget and tier-up ladder are the Judge rework's. Returns false, leaving the caller to fail the
         /// landing, when the mission is not such a slice or no rework round is left.
         /// </summary>
         internal async Task<bool> TryScheduleLandingConflictReworkAsync(Mission mission, LandingConflictRework conflict, CancellationToken token)

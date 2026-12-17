@@ -83,10 +83,10 @@ namespace Test.Shared.Suites.Tui
                     new MissionWaitInterval { MissionId = "msn_c", Gate = MissionWaitGateEnum.Parent, StartedUtc = new DateTime(2026, 11, 5, 8, 40, 0, DateTimeKind.Utc), EndedUtc = new DateTime(2026, 11, 5, 9, 0, 0, DateTimeKind.Utc), Detail = "ParentNotFinished" },
                     new MissionWaitInterval { MissionId = "msn_c", Gate = MissionWaitGateEnum.CaptainSlot, StartedUtc = new DateTime(2026, 11, 5, 9, 0, 0, DateTimeKind.Utc), EndedUtc = new DateTime(2026, 11, 5, 9, 12, 0, DateTimeKind.Utc) }
                 };
-                stub.Json("GET", "/api/v1/missions/msn_c/waits", Armada.Client.ArmadaJson.Serialize(new EnumerationResult<MissionWaitInterval> { Objects = waits, TotalRecords = 2, PageSize = 100 }));
+                stub.Json("GET", "/api/v1/missions/msn_c/waits", Armada.Client.ArmadaJson.Serialize(new EnumerationResult<MissionWaitInterval> { Objects = waits, TotalRecords = 2, MaxResults = 100 }));
                 stub.Json("GET", "/api/v1/missions/summaries", Armada.Client.ArmadaJson.Serialize(new EnumerationResult<MissionSummary>
                 {
-                    Objects = new List<MissionSummary> { Summary("msn_g", "Export as CSV [Worker]", MissionStatusEnum.Failed, "msn_c", MissionBranchStrategyEnum.ContinueParent) }, TotalRecords = 1, PageSize = 50
+                    Objects = new List<MissionSummary> { Summary("msn_g", "Export as CSV [Worker]", MissionStatusEnum.Failed, "msn_c", MissionBranchStrategyEnum.ContinueParent) }, TotalRecords = 1, MaxResults = 50
                 }));
                 using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/missions/msn_c", stub))
                 {

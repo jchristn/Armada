@@ -1,7 +1,6 @@
 namespace Armada.Server.Routes
 {
     using System;
-    using System.Globalization;
     using System.Text.Json;
     using System.Threading.Tasks;
     using WatsonWebserver;
@@ -10,6 +9,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST routes for handoff artifacts (the structured, versioned record each stage attempt hands to the next stage).
@@ -55,7 +55,9 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 try
                 {
-                    return await _Service.ListByMissionAsync(ctx, req.Parameters["id"], ReadInt(req, "pageNumber"), ReadInt(req, "pageSize")).ConfigureAwait(false);
+                    PagedQuery query = new PagedQuery(25);
+                    query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
+                    return await _Service.ListByMissionAsync(ctx, req.Parameters["id"], query).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -67,8 +69,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List a mission's handoff artifacts")
                 .WithDescription("One page of the handoff artifacts of a mission (one per stage attempt), newest first. Output and diff text are left out (outputLength and diffLength stay); get one artifact for them. A global admin sees every tenant, everyone else their own tenant; a captain session sees its own voyage. 404 when the mission does not exist or is out of scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 25)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(25)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HandoffArtifact>>("One page"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -81,7 +82,7 @@ namespace Armada.Server.Routes
                 try
                 {
                     EnumerationQuery page = EnumerationRequestReader.Read(req, _BodyJsonOptions);
-                    return await _Service.ListByMissionAsync(ctx, req.Parameters["id"], page.PageNumber, page.PageSize).ConfigureAwait(false);
+                    return await _Service.ListByMissionAsync(ctx, req.Parameters["id"], page).ConfigureAwait(false);
                 }
                 catch (JsonException ex)
                 {
@@ -96,7 +97,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("HandoffArtifacts")
                 .WithSummary("Enumerate a mission's handoff artifacts")
-                .WithDescription("One page of the handoff artifacts recorded for a mission, newest first. The JSON body (EnumerationQuery) carries PageNumber and PageSize (1-1000, default 10).")
+                .WithDescription("One page of the handoff artifacts recorded for a mission, newest first. The JSON body (EnumerationQuery) carries MaxResults (1-1000, default 10), Skip and ContinuationToken.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HandoffArtifact>>("One page"))
@@ -131,15 +132,6 @@ namespace Armada.Server.Routes
         #endregion
 
         #region Private-Methods
-
-        private static int? ReadInt(ApiRequest req, string key)
-        {
-            string? value = QueryValueReader.Read(req.Query, key);
-            if (String.IsNullOrWhiteSpace(value)) return null;
-            if (!Int32.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed))
-                throw new ArgumentException(key + " must be an integer.");
-            return parsed;
-        }
 
         private static ApiErrorResponse? Deny(ApiRequest req, AuthContext ctx, IAuthorizationService authz)
         {

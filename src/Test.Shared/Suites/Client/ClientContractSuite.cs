@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(snapshot!.IntervalSeconds >= 30);
                 StorageSnapshot? requested = await c.Server.RefreshStorageAsync(new StorageRefreshRequest()).ConfigureAwait(false);
                 AssertNotNull(requested);
-                EnumerationResult<StorageHostReport>? hosts = await c.Server.ListStorageHostsAsync(new EnumerationQuery { PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<StorageHostReport>? hosts = await c.Server.ListStorageHostsAsync(new EnumerationQuery { MaxResults = 1 }).ConfigureAwait(false);
                 AssertNotNull(hosts, "host page");
                 AssertTrue(hosts!.Objects.Count <= 1, "page of one");
                 List<StorageHostReport> allHosts = await c.Server.ListAllStorageHostsAsync().ConfigureAwait(false);
@@ -100,7 +100,7 @@ namespace Test.Shared.Suites.Client
                 Fleet? updated = await c.Fleets.UpdateAsync(created.Id, fetched);
                 AssertEqual("updated", updated?.Description, "update");
                 AssertEqual(created.Name, updated?.Name, "name kept on update");
-                EnumerationResult<Fleet>? page = await c.Fleets.ListAsync(new ArmadaPageQuery(1, 5));
+                EnumerationResult<Fleet>? page = await c.Fleets.ListAsync(new ArmadaPageQuery(5));
                 AssertTrue(page != null && page.Objects.Count <= 5, "paged list");
                 BatchDeleteResult? deleted = await c.Fleets.DeleteBatchAsync(new List<string> { created.Id });
                 AssertEqual(1, deleted?.Deleted, "batch delete");
@@ -129,13 +129,13 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("work_lists", "Captains, missions, voyages, merge queue, docks, planning, events, signals", async c =>
             {
                 AssertNotNull(await c.Captains.ListAsync(), "captains");
-                AssertNotNull(await c.Missions.ListSummariesAsync(new ArmadaPageQuery(1, 10)), "mission summaries");
+                AssertNotNull(await c.Missions.ListSummariesAsync(new ArmadaPageQuery(10)), "mission summaries");
                 AssertNotNull(await c.Missions.ListAsync(), "missions");
                 AssertNotNull(await c.Voyages.ListAsync(), "voyages");
                 AssertNotNull(await c.MergeQueue.ListAsync(), "merge queue");
                 AssertNotNull(await c.Docks.ListAsync(), "docks");
                 AssertNotNull(await c.PlanningSessions.ListAsync(), "planning");
-                AssertNotNull(await c.Events.ListAsync(new ArmadaPageQuery(1, 10)), "events");
+                AssertNotNull(await c.Events.ListAsync(new ArmadaPageQuery(10)), "events");
                 AssertNotNull(await c.Signals.ListAsync(), "signals");
                 AssertNotNull(await c.Inbox.GetAsync(), "inbox");
                 AssertNotNull(await c.Jobs.ListAsync(), "jobs");
@@ -148,7 +148,7 @@ namespace Test.Shared.Suites.Client
                 Objective created = (await c.Objectives.CreateBacklogItemAsync(req))!;
                 AssertEqual("Client contract backlog item", (await c.Objectives.GetBacklogItemAsync(created.Id))?.Title, "get");
                 AssertNotNull(await c.Objectives.ListBacklogAsync(new ObjectiveQuery { Search = "Client contract" }), "list with a search filter");
-                AssertNotNull(await c.Objectives.EnumerateBacklogAsync(new ObjectiveQuery { PageSize = 5 }), "enumerate");
+                AssertNotNull(await c.Objectives.EnumerateBacklogAsync(new ObjectiveQuery { MaxResults = 5 }), "enumerate");
                 await c.Objectives.DeleteBacklogItemAsync(created.Id);
             }));
 
@@ -163,15 +163,15 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(await c.WorkflowProfiles.ListAsync(), "workflow profiles");
                 AssertNotNull(await c.ProjectProfiles.ListAsync(), "project profiles");
                 AssertNotNull(await c.Skills.ListAsync(), "skills");
-                AssertTrue(((await c.Personas.ListAsync())?.Objects.Count ?? 0) > 0, "built-in personas");
+                AssertTrue(((await c.Employees.EnumerateAsync())?.Objects.Count ?? 0) > 0, "built-in employees");
                 AssertTrue(((await c.Pipelines.ListAsync())?.Objects.Count ?? 0) > 0, "built-in pipelines");
                 AssertTrue(((await c.PromptTemplates.ListAsync())?.Objects.Count ?? 0) > 0, "prompt templates");
                 AssertNotNull(await c.Harbors.ListAsync(), "harbors");
                 AssertNotNull(await c.ModelEndpoints.ListAsync(), "model endpoints");
-                EnumerationResult<Harbor>? harborPage = await c.Harbors.EnumerateAsync(new EnumerationQuery { PageSize = 1 });
+                EnumerationResult<Harbor>? harborPage = await c.Harbors.EnumerateAsync(new EnumerationQuery { MaxResults = 1 });
                 AssertNotNull(harborPage, "harbor page");
                 AssertTrue(harborPage!.Objects.Count <= 1, "harbor page bounded");
-                EnumerationResult<ModelEndpoint>? endpointPage = await c.ModelEndpoints.EnumerateAsync(new EnumerationQuery { PageSize = 1 });
+                EnumerationResult<ModelEndpoint>? endpointPage = await c.ModelEndpoints.EnumerateAsync(new EnumerationQuery { MaxResults = 1 });
                 AssertNotNull(endpointPage, "endpoint page");
                 AssertTrue(endpointPage!.Objects.Count <= 1, "endpoint page bounded");
                 AssertNotNull(await c.Memories.ListAsync(), "memories");
@@ -190,6 +190,7 @@ namespace Test.Shared.Suites.Client
                 AskThread thread = (await c.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Client contract" }))!;
                 EnumerationResult<AskThread>? threads = await c.Ask.EnumerateThreadsAsync(new AskThreadEnumerateQuery { Search = "Client contract" });
                 AssertTrue(threads != null && threads.Objects.Any(t => t.Id == thread.Id), "enumerate with search");
+                AssertEqual(0, (await c.Ask.EnumerateThreadsAsync(new AskThreadEnumerateQuery { Search = "Client contract", MaxResults = 1, Skip = 1 }))!.Objects.Count, "skip is sent");
                 AskThreadUpdateRequest update = new AskThreadUpdateRequest { Pinned = true, CaptainIdSpecified = true };
                 AskThread? pinned = await c.Ask.UpdateThreadAsync(thread.Id, update);
                 AssertTrue(pinned?.Pinned == true, "pinned");
@@ -211,8 +212,8 @@ namespace Test.Shared.Suites.Client
 
             cases.Add(Case("activity_and_health", "History, request history (with our request id), token usage, vessel health, fleet actions, import", async c =>
             {
-                AssertNotNull(await c.History.EnumerateTimelineAsync(new HistoricalTimelineQuery { PageSize = 5 }), "history");
-                EnumerationResult<RequestHistoryEntry>? requests = await c.RequestHistory.ListAsync(new RequestHistoryQuery { PageSize = 10 });
+                AssertNotNull(await c.History.EnumerateTimelineAsync(new HistoricalTimelineQuery { MaxResults = 5 }), "history");
+                EnumerationResult<RequestHistoryEntry>? requests = await c.RequestHistory.ListAsync(new RequestHistoryQuery { MaxResults = 10 });
                 AssertNotNull(requests, "request history");
                 AssertNotNull(await c.RequestHistory.GetSummaryAsync(), "summary");
                 AssertNotNull(await c.TokenUsage.GetSummaryAsync(), "token usage");
@@ -235,7 +236,7 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("paging_helper_live", "ReadAllAsync pages through a live list", async c =>
             {
                 for (int i = 0; i < 3; i++) await c.Fleets.CreateAsync(new Fleet { Name = "cc-page-" + i + "-" + Guid.NewGuid().ToString("N").Substring(0, 4) });
-                List<Fleet> all = await ArmadaPaging.ReadAllAsync<Fleet>((page, ct) => c.Fleets.ListAsync(new ArmadaPageQuery(page, 2), ct));
+                List<Fleet> all = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(2), (query, ct) => c.Fleets.ListAsync(query, ct));
                 AssertTrue(all.Count >= 3, "read across pages");
                 AssertEqual(all.Count, all.Select(f => f.Id).Distinct().Count(), "no duplicates");
             }));
@@ -248,7 +249,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(catalog.Locales.ContainsKey("zh-Hans"), "chinese pack");
             }));
 
-            cases.Add(TuiCaseAsync("socket_live", "ArmadaSocket connects with the token query, subscribes, and receives status.snapshot", async () =>
+            cases.Add(TuiCaseAsync("socket_live", "ArmadaSocket connects with the token as a subprotocol, subscribes, and receives status.snapshot", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 ArmadaSocketOptions options = new ArmadaSocketOptions(fx.BaseUrl, () => fx.ApiKey);
@@ -273,6 +274,31 @@ namespace Test.Shared.Suites.Client
                 }
             }));
 
+            cases.Add(TuiCaseAsync("socket_command", "ArmadaSocket.CommandAsync returns typed data and raises typed errors", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                using (ArmadaSocket socket = new ArmadaSocket(new ArmadaSocketOptions(fx.BaseUrl, () => fx.ApiKey)))
+                {
+                    ArmadaApiException offline = await ClientContract.ExpectErrorAsync(() => socket.CommandAsync<Fleet>("get_fleet"), "not started", 0, 0);
+                    AssertEqual("unreachable", offline.Code, "not connected");
+
+                    socket.Start();
+                    AssertTrue(System.Threading.SpinWait.SpinUntil(() => socket.IsConnected, 15000), "connected");
+                    Fleet? created = await socket.CommandAsync<Fleet>("create_fleet", new ArmadaSocketCommand { Data = new { Name = "sdk-socket-" + Guid.NewGuid().ToString("N").Substring(0, 8) } });
+                    AssertNotNull(created, "created");
+                    Task<FleetDetail?> read = socket.CommandAsync<FleetDetail>("get_fleet", new ArmadaSocketCommand(created!.Id));
+                    Task<EnumerationResult<Fleet>?> listed = socket.CommandAsync<EnumerationResult<Fleet>>("enumerate", new ArmadaSocketCommand { EntityType = "fleets", Query = new { MaxResults = 1 } });
+                    AssertEqual(1, (await listed)!.MaxResults, "a command sent meanwhile gets its own reply");
+                    AssertEqual(created.Name, (await read)!.Fleet!.Name, "typed data");
+                    AssertNull(await socket.CommandAsync<Fleet>("delete_fleet", new ArmadaSocketCommand(created.Id)), "a delete has no data");
+
+                    ArmadaApiException missing = await ClientContract.ExpectErrorAsync(() => socket.CommandAsync<Fleet>("get_fleet", new ArmadaSocketCommand(created.Id)), "gone", 404, 404);
+                    AssertEqual("NotFound", missing.ErrorName, "the REST category");
+                    await ClientContract.ExpectErrorAsync(() => socket.CommandAsync<Fleet>("get_fleet"), "no id", 400, 400);
+                    await ClientContract.ExpectErrorAsync(() => socket.CommandAsync<Fleet>("no_such_command"), "unknown", 404, 404);
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract (live server)", cases: cases);
         }
 
@@ -292,7 +318,7 @@ namespace Test.Shared.Suites.Client
         {
             ArmadaClientOptions options = new ArmadaClientOptions(fx.BaseUrl);
             options.ApiKey = fx.ApiKey;
-            return new ArmadaClient(options);
+            return new ArmadaClient(options, new Infrastructure.OpenApi.OpenApiAnswerHandler());
         }
 
         private static TestCaseDescriptor TuiCaseAsync(string id, string name, Func<Task> body)

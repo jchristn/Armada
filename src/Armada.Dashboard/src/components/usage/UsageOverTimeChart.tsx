@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { createPortal } from 'react-dom';
 import { useLocale } from '../../context/LocaleContext';
 import { usageWindowLabel } from '../../lib/usageWindowLabel';
-import type { UsageSeries, UsageSeriesPoint } from '../../types/models';
+import type { UsageSeries, UsageSeriesPoint } from '@armada/client/types/models';
 import { accountAlias } from '../../lib/usage';
 
 /** One chart selection: exactly the bucket time range and the provider/account/host of the selected series. */

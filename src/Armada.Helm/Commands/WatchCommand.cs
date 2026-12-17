@@ -55,7 +55,7 @@ namespace Armada.Helm.Commands
                             Task<EnumerationResult<Vessel>?> vesselsTask = GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels");
                             Task<EnumerationResult<Voyage>?> voyagesTask = GetAsync<EnumerationResult<Voyage>>("/api/v1/voyages");
                             Task<EnumerationResult<ArmadaEvent>?> eventsTask = GetAsync<EnumerationResult<ArmadaEvent>>("/api/v1/events?limit=10");
-                            Task<EnumerationResult<VoyageProgress>?> progressTask = PostAsync<EnumerationResult<VoyageProgress>>("/api/v1/voyages/progress/enumerate", new EnumerationQuery { PageSize = 10 });
+                            Task<EnumerationResult<VoyageProgress>?> progressTask = PostAsync<EnumerationResult<VoyageProgress>>("/api/v1/voyages/progress/enumerate", new EnumerationQuery { MaxResults = 10 });
 
                             await Task.WhenAll(statusTask, captainsTask, missionsTask, vesselsTask, voyagesTask, eventsTask, progressTask).ConfigureAwait(false);
 

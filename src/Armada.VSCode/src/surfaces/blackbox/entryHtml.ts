@@ -1,4 +1,4 @@
-import type { BlackBoxDoctorPage, BlackBoxEntry, BlackBoxNote, BlackBoxProposedChange, BlackBoxRecord, BlackBoxRecoveryPath, BlackBoxResilience } from '@dashboard/types/blackbox';
+import type { BlackBoxDoctorPage, BlackBoxEntry, BlackBoxNote, BlackBoxProposedChange, BlackBoxRecord, BlackBoxRecoveryPath, BlackBoxResilience } from '@armada/client/types/blackbox';
 import { dashboardPageUrl } from '../../transport/hostClient';
 import { directoryPath, entryKind, entryLabel, filePath, formatDate, isOpen } from '../../util/format';
 

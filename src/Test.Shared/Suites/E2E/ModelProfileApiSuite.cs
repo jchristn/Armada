@@ -52,16 +52,16 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(empty.Runtime, "runtime");
                 AssertNull(empty.Provider, "provider");
                 AssertNull(empty.ModelContains, "model");
-                AssertEqual(1, empty.PageNumber, "page number");
-                AssertEqual(100, empty.PageSize, "page size");
-                Dictionary<string, string?> full = new Dictionary<string, string?> { ["runtime"] = " Mux ", ["provider"] = " ", ["model"] = "qwen", ["pageNumber"] = "2", ["pageSize"] = "5000" };
+                AssertEqual(0, empty.Offset, "page number");
+                AssertEqual(100, empty.Limit, "page size");
+                Dictionary<string, string?> full = new Dictionary<string, string?> { ["runtime"] = " Mux ", ["provider"] = " ", ["model"] = "qwen", ["skip"] = "5", ["maxResults"] = "5000" };
                 ModelProfileQuery parsed = ModelProfileRoutes.ParseQuery(key => full.TryGetValue(key, out string? v) ? v : null);
                 AssertEqual("Mux", parsed.Runtime, "trimmed");
                 AssertNull(parsed.Provider, "blank is null");
                 AssertEqual("qwen", parsed.ModelContains, "model");
-                AssertEqual(2, parsed.PageNumber, "page number");
-                AssertEqual(1000, parsed.PageSize, "clamped");
-                AssertThrows<ArgumentException>(() => ModelProfileRoutes.ParseQuery(key => key == "pageSize" ? "x" : null), "bad page size");
+                AssertEqual(5, parsed.Offset, "skip");
+                AssertEqual(1000, parsed.Limit, "clamped");
+                AssertThrows<ArgumentException>(() => ModelProfileRoutes.ParseQuery(key => key == "maxResults" ? "x" : null), "bad page size");
                 return Task.CompletedTask;
             }));
 
@@ -83,15 +83,15 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(2L, listed.TotalRecords, "two profiles in tenant A");
                 AssertEqual(other.Profile.Id, listed.Objects[0].Id, "newest first");
                 AssertTrue(listed.Objects.All(p => p.Revisions.Count == 0), "list pages carry no revisions");
-                EnumerationResult<ModelProfile> paged = await GetAsync<EnumerationResult<ModelProfile>>(u, "/api/v1/model-profiles?pageSize=1&pageNumber=2").ConfigureAwait(false);
+                EnumerationResult<ModelProfile> paged = await GetAsync<EnumerationResult<ModelProfile>>(u, "/api/v1/model-profiles?maxResults=1&skip=1").ConfigureAwait(false);
                 AssertEqual(seeded.Profile.Id, paged.Objects.Single().Id, "page two");
-                AssertEqual(2, paged.TotalPages, "two pages");
+                AssertEqual(2, PageCount.Of(paged), "two pages");
                 EnumerationResult<ModelProfile> mux = await GetAsync<EnumerationResult<ModelProfile>>(u, "/api/v1/model-profiles?runtime=mux&provider=ollama&model=QWEN").ConfigureAwait(false);
                 AssertEqual(seeded.Profile.Id, mux.Objects.Single().Id, "filters");
                 EnumerationResult<ModelProfile> leakedQuery = await GetAsync<EnumerationResult<ModelProfile>>(u, "/api/v1/model-profiles?tenantId=" + adminB.TenantId).ConfigureAwait(false);
                 AssertEqual(2L, leakedQuery.TotalRecords, "a non-global caller cannot pick another tenant");
 
-                HttpResponseMessage enumerated = await u.PostAsync("/api/v1/model-profiles/enumerate", JsonHelper.ToJsonContent(new { runtime = "ClaudeCode", pageSize = 10 })).ConfigureAwait(false);
+                HttpResponseMessage enumerated = await u.PostAsync("/api/v1/model-profiles/enumerate", JsonHelper.ToJsonContent(new { runtime = "ClaudeCode", maxResults = 10 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, enumerated, "enumerate");
                 EnumerationResult<ModelProfile> byBody = await JsonHelper.DeserializeAsync<EnumerationResult<ModelProfile>>(enumerated).ConfigureAwait(false);
                 AssertEqual(other.Profile.Id, byBody.Objects.Single().Id, "enumerate filter");
@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(0L, (await GetAsync<EnumerationResult<ModelProfile>>(b, "/api/v1/model-profiles").ConfigureAwait(false)).TotalRecords, "another tenant lists nothing");
                 AssertEqual(seeded.Profile.Id, (await GetAsync<ModelProfile>(global, "/api/v1/model-profiles/" + seeded.Profile.Id).ConfigureAwait(false)).Id, "global admin reads any tenant");
                 AssertStatusCode(HttpStatusCode.NotFound, await u.GetAsync("/api/v1/model-profiles/mdl_missing").ConfigureAwait(false), "missing");
-                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/model-profiles?pageSize=x").ConfigureAwait(false), "bad page size");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/model-profiles?maxResults=x").ConfigureAwait(false), "bad page size");
 
                 string path = "/api/v1/model-profiles/" + seeded.Profile.Id;
                 object update = new
@@ -185,26 +185,26 @@ namespace Test.Shared.Suites.E2E
                     ModelProfile got = await OkAsync<ModelProfile>(user, "get_model_profile", new { id = seeded.Profile.Id }).ConfigureAwait(false);
                     AssertEqual(seeded.Profile.Id, got.Id, "get");
                     AssertEqual(2, got.Revisions.Count, "with revisions");
-                    EnumerationResult<ModelProfile> page = await OkAsync<EnumerationResult<ModelProfile>>(user, "list_model_profiles", new { runtime = "MUX", pageSize = 1 }).ConfigureAwait(false);
+                    EnumerationResult<ModelProfile> page = await OkAsync<EnumerationResult<ModelProfile>>(user, "list_model_profiles", new { runtime = "MUX", maxResults = 1 }).ConfigureAwait(false);
                     AssertEqual(1L, page.TotalRecords, "list");
-                    AssertEqual(1, page.PageSize, "page size honored");
+                    AssertEqual(1, page.MaxResults, "page size honored");
                     EnumerationResult<ModelProfile> defaults = await OkAsync<EnumerationResult<ModelProfile>>(user, "list_model_profiles", new { }).ConfigureAwait(false);
-                    AssertEqual(25, defaults.PageSize, "MCP default page size");
+                    AssertEqual(25, defaults.MaxResults, "MCP default page size");
                     EnumerationResult<ModelProfile> none = await OkAsync<EnumerationResult<ModelProfile>>(user, "list_model_profiles", new { model = "no-such-model" }).ConfigureAwait(false);
                     AssertEqual(0L, none.TotalRecords, "empty result");
 
                     await ErrorAsync(b, "get_model_profile", new { id = seeded.Profile.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     await ErrorAsync(user, "get_model_profile", new { id = "mdl_missing" }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     // The integer schema is enforced before the handler runs, so a bad page number answers plain text.
-                    McpToolCallResult badPage = await user.CallToolResultAsync("list_model_profiles", JsonHelper.Serialize(new { pageNumber = "x" })).ConfigureAwait(false);
-                    AssertContains("pageNumber must be a JSON integer", badPage.Text);
+                    McpToolCallResult badPage = await user.CallToolResultAsync("list_model_profiles", JsonHelper.Serialize(new { skip = "x" })).ConfigureAwait(false);
+                    AssertContains("skip must be a JSON integer", badPage.Text);
                     EnumerationResult<ModelProfile> leaked = await OkAsync<EnumerationResult<ModelProfile>>(b, "list_model_profiles", new { runtime = "Mux" }).ConfigureAwait(false);
                     AssertEqual(0L, leaked.TotalRecords, "another tenant lists nothing");
                     AssertEqual(seeded.Profile.Id, (await OkAsync<ModelProfile>(global, "get_model_profile", new { id = seeded.Profile.Id }).ConfigureAwait(false)).Id, "global admin");
                 }
             }));
 
-            cases.Add(CaseAsync("scorecard", "REST and MCP: the scorecard of one (profile, persona) with revision groups, exclusions, validation and tenant isolation", async () =>
+            cases.Add(CaseAsync("scorecard", "REST and MCP: the scorecard of one (profile, employee) with revision groups, exclusions, validation and tenant isolation", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser adminA = await E2ETenantUser.CreateAsync(fx.AuthClient, "mds-admin-a", true).ConfigureAwait(false);
@@ -217,7 +217,7 @@ namespace Test.Shared.Suites.E2E
                     {
                         await db.StageOutcomes.CreateAsync(new StageOutcome
                         {
-                            TenantId = adminA.TenantId, MissionId = "msn_sc_" + version, CaptainId = seeded.CaptainId, Persona = "Worker",
+                            TenantId = adminA.TenantId, MissionId = "msn_sc_" + version, CaptainId = seeded.CaptainId, EmployeeName = "Worker",
                             Runtime = AgentRuntimeEnum.Mux, ModelProvider = "Ollama", Model = "qwen3.8:27b", ContextTokens = 131072,
                             RuntimeVersion = version, ModelDigest = "sha256:aaa", Disposition = StageDispositionEnum.Completed,
                             StageCheckStatus = StageCheckStatusEnum.Passed, EndedUtc = DateTime.UtcNow.AddHours(-1)
@@ -225,7 +225,7 @@ namespace Test.Shared.Suites.E2E
                     }
                     await db.StageOutcomes.CreateAsync(new StageOutcome
                     {
-                        TenantId = adminA.TenantId, MissionId = "msn_sc_eval", CaptainId = seeded.CaptainId, Persona = "Worker",
+                        TenantId = adminA.TenantId, MissionId = "msn_sc_eval", CaptainId = seeded.CaptainId, EmployeeName = "Worker",
                         Runtime = AgentRuntimeEnum.Mux, ModelProvider = "Ollama", Model = "qwen3.8:27b", ContextTokens = 131072,
                         RuntimeVersion = "1.4.1", ModelDigest = "sha256:aaa", Disposition = StageDispositionEnum.Completed,
                         IsEvaluation = true, EndedUtc = DateTime.UtcNow.AddHours(-1)
@@ -235,7 +235,7 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient u = userA.CreateClient(fx.BaseUrl);
                 using HttpClient b = adminB.CreateClient(fx.BaseUrl);
                 string path = "/api/v1/model-profiles/" + seeded.Profile.Id + "/scorecard";
-                ModelScorecard card = await GetAsync<ModelScorecard>(u, path + "?persona=Worker").ConfigureAwait(false);
+                ModelScorecard card = await GetAsync<ModelScorecard>(u, path + "?employee=Worker").ConfigureAwait(false);
                 AssertEqual(seeded.Profile.Id, card.ProfileId, "profile");
                 AssertEqual(30, card.WindowDays, "default days");
                 AssertEqual(50, card.WindowMissions, "default missions");
@@ -250,27 +250,27 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(1, card.Exclusions.Single(e => e.Rule == "Evaluation").Removed, "evaluation removed");
                 AssertFalse(card.Groups[0].Metrics.Single(m => m.Key == "judge.findingCategories").Available, "unavailable metric");
 
-                ModelScorecard narrow = await GetAsync<ModelScorecard>(u, path + "?persona=worker&windowDays=7&windowMissions=1&vesselId=vsl_none").ConfigureAwait(false);
+                ModelScorecard narrow = await GetAsync<ModelScorecard>(u, path + "?employee=worker&windowDays=7&windowMissions=1&vesselId=vsl_none").ConfigureAwait(false);
                 AssertEqual(7, narrow.WindowDays, "explicit days");
                 AssertEqual(1, narrow.WindowMissions, "explicit missions");
                 AssertEqual(0, narrow.Missions, "no missions on that vessel");
-                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync(path).ConfigureAwait(false), "persona required");
-                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync(path + "?persona=Worker&windowDays=0").ConfigureAwait(false), "windowDays range");
-                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync(path + "?persona=Worker&windowMissions=x").ConfigureAwait(false), "windowMissions integer");
-                AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync(path + "?persona=Worker").ConfigureAwait(false), "another tenant");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync(path).ConfigureAwait(false), "employee required");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync(path + "?employee=Worker&windowDays=0").ConfigureAwait(false), "windowDays range");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync(path + "?employee=Worker&windowMissions=x").ConfigureAwait(false), "windowMissions integer");
+                AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync(path + "?employee=Worker").ConfigureAwait(false), "another tenant");
                 AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync(path + "?windowDays=x").ConfigureAwait(false), "another tenant before validation");
-                AssertStatusCode(HttpStatusCode.NotFound, await u.GetAsync("/api/v1/model-profiles/mdl_missing/scorecard?persona=Worker").ConfigureAwait(false), "missing profile");
+                AssertStatusCode(HttpStatusCode.NotFound, await u.GetAsync("/api/v1/model-profiles/mdl_missing/scorecard?employee=Worker").ConfigureAwait(false), "missing profile");
 
                 using (McpToolClient user = Mcp(fx, userA))
                 using (McpToolClient other = Mcp(fx, adminB))
                 {
                     await user.InitializeAsync().ConfigureAwait(false);
                     await other.InitializeAsync().ConfigureAwait(false);
-                    ModelScorecard viaMcp = await OkAsync<ModelScorecard>(user, "get_model_scorecard", new { id = seeded.Profile.Id, persona = "Worker", windowDays = 10 }).ConfigureAwait(false);
+                    ModelScorecard viaMcp = await OkAsync<ModelScorecard>(user, "get_model_scorecard", new { id = seeded.Profile.Id, employee = "Worker", windowDays = 10 }).ConfigureAwait(false);
                     AssertEqual(10, viaMcp.WindowDays, "MCP window");
                     AssertEqual(2, viaMcp.Groups.Count, "MCP groups");
-                    await ErrorAsync(other, "get_model_scorecard", new { id = seeded.Profile.Id, persona = "Worker", windowDays = 0 }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
-                    await ErrorAsync(user, "get_model_scorecard", new { id = seeded.Profile.Id, persona = "Worker", windowMissions = 0 }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
+                    await ErrorAsync(other, "get_model_scorecard", new { id = seeded.Profile.Id, employee = "Worker", windowDays = 0 }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
+                    await ErrorAsync(user, "get_model_scorecard", new { id = seeded.Profile.Id, employee = "Worker", windowMissions = 0 }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
                 }
             }));
 
@@ -288,7 +288,7 @@ namespace Test.Shared.Suites.E2E
                         bool passed = i < 3;
                         await db.StageOutcomes.CreateAsync(new StageOutcome
                         {
-                            TenantId = adminA.TenantId, MissionId = "msn_ma_" + i, CaptainId = seeded.CaptainId, Persona = "Worker",
+                            TenantId = adminA.TenantId, MissionId = "msn_ma_" + i, CaptainId = seeded.CaptainId, EmployeeName = "Worker",
                             Runtime = AgentRuntimeEnum.Mux, ModelProvider = "Ollama", Model = "qwen3.8:27b", ContextTokens = 131072,
                             RuntimeVersion = "1.4.1", ModelDigest = "sha256:aaa",
                             Disposition = passed ? StageDispositionEnum.Completed : StageDispositionEnum.Failed,
@@ -314,7 +314,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(ModelAlertRuleStateEnum.MinimumNotMet, target.Rules.Single(r => r.Rule == ModelAlertRuleEnum.CostPerAcceptedResult).State, "inactive rules are reported");
 
                 string path = "/api/v1/model-alerts/" + raised.Id;
-                EnumerationResult<ModelAlert> listed = await GetAsync<EnumerationResult<ModelAlert>>(u, "/api/v1/model-alerts?status=Open&persona=worker").ConfigureAwait(false);
+                EnumerationResult<ModelAlert> listed = await GetAsync<EnumerationResult<ModelAlert>>(u, "/api/v1/model-alerts?status=Open&employee=worker").ConfigureAwait(false);
                 AssertEqual(raised.Id, listed.Objects.Single().Id, "listed for a member of the tenant");
                 AssertEqual(5, listed.Objects.Single().SuggestedActions.Count, "with suggested actions");
                 AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/model-alerts?status=Bogus").ConfigureAwait(false), "invalid status");
@@ -365,7 +365,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(0, again.Raised.Count(r => r.Id == raised.Id), "not raised twice");
                     ModelAlertThresholds viaMcpThresholds = await OkAsync<ModelAlertThresholds>(user, "get_model_alert_thresholds", new { }).ConfigureAwait(false);
                     AssertEqual((double?)0.5, viaMcpThresholds.Defaults.FirstPassMinRate, "MCP thresholds");
-                    await ErrorAsync(admin, "update_model_alert_thresholds", new { overrides = new object[] { new { persona = "Worker", firstPassMinRate = 0.4 } } }, McpToolErrorCodeEnum.Forbidden).ConfigureAwait(false);
+                    await ErrorAsync(admin, "update_model_alert_thresholds", new { overrides = new object[] { new { employee = "Worker", firstPassMinRate = 0.4 } } }, McpToolErrorCodeEnum.Forbidden).ConfigureAwait(false);
                 }
             }));
 

@@ -6,12 +6,14 @@ import {
   getProjectProfile,
   listFleets,
   listVessels,
-  previewPersonaPrompt,
+  previewEmployeePrompt,
   updateProjectProfile,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import { blankPersonaOverride, KNOWN_PERSONAS, splitList } from '../lib/configuration';
-import type { Fleet, PersonaOverride, PersonaPromptPreview, ProjectProfile, Vessel } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import { DUTIES, dutyName } from '../lib/duties';
+import { employeeNames, listWorkingEmployees } from '../lib/employees';
+import { blankEmployeeOverride, KNOWN_EMPLOYEES, splitList } from '../lib/configuration';
+import type { Duty, Employee, Fleet, EmployeeOverride, EmployeePromptPreview, ProjectProfile, Vessel } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -38,10 +40,11 @@ const WORKFLOW_TIP = 'ID of the workflow profile (wfp_ prefix) whose commands th
 const SKILLS_TIP = 'Skills to add to every mission prompt for these vessels, one name or ID per line, for example tdd. Unknown or inactive skills are skipped.';
 const DEFAULT_TIP = 'When several active profiles match the same vessel at the same scope, the default one is used. Otherwise the most recently updated wins.';
 const ACTIVE_TIP = 'On: Armada can use this profile. Off: it is never chosen, even when a vessel names it.';
-const OVERRIDE_PERSONA_TIP = 'Name of the persona to customize, for example Worker or Architect. It must match the persona name exactly.';
-const OVERRIDE_TEMPLATE_TIP = 'Prompt template to use for this persona on these vessels instead of its own, for example persona.architect.strict. Blank keeps the persona\'s template.';
+const OVERRIDE_DUTY_TIP = 'The duty this override applies to, for an employee that has several. Every duty applies it to all its work.';
+const OVERRIDE_EMPLOYEE_TIP = 'Name of the employee to customize, for example Worker or Architect. It must match the employee name exactly.';
+const OVERRIDE_TEMPLATE_TIP = 'Prompt template to use for this employee on these vessels instead of its own, for example employee.architect.strict. Blank keeps the employee\'s template.';
 const OVERRIDE_ENABLED_TIP = 'On: the override is applied. Off: it is kept here but ignored.';
-const OVERRIDE_INSTRUCTIONS_TIP = 'Extra text added to the end of the persona\'s prompt for these vessels, for example Always update the API docs. Optional.';
+const OVERRIDE_INSTRUCTIONS_TIP = 'Extra text added to the end of the employee\'s prompt for these vessels, for example Always update the API docs. Optional.';
 
 export default function ProjectProfileDetail() {
   const { id } = useParams<{ id: string }>();
@@ -69,7 +72,8 @@ export default function ProjectProfileDetail() {
   const [active, setActive] = useState(true);
   const [defaultPipelineId, setDefaultPipelineId] = useState('');
   const [workflowProfileId, setWorkflowProfileId] = useState('');
-  const [overrides, setOverrides] = useState<PersonaOverride[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [overrides, setOverrides] = useState<EmployeeOverride[]>([]);
   const [skills, setSkills] = useState('');
   const [loading, setLoading] = useState(!createMode);
   const [saving, setSaving] = useState(false);
@@ -79,9 +83,12 @@ export default function ProjectProfileDetail() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
 
-  const [previewPersona, setPreviewPersona] = useState('Architect');
-  const [preview, setPreview] = useState<PersonaPromptPreview | null>(null);
+  const [previewEmployee, setPreviewEmployee] = useState('Architect');
+  const [preview, setPreview] = useState<EmployeePromptPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+
+  // Without the employees the built-in names are still offered.
+  useEffect(() => { listWorkingEmployees().then(setEmployees).catch(() => {}); }, []);
 
   useEffect(() => {
     void listAll(listFleets).then((r) => setFleets(r.objects || [])).catch(() => {}).finally(() => setFleetsLoading(false));
@@ -100,7 +107,7 @@ export default function ProjectProfileDetail() {
         setActive(p.active);
         setDefaultPipelineId(p.defaultPipelineId || '');
         setWorkflowProfileId(p.workflowProfileId || '');
-        setOverrides(p.personaOverrides || []);
+        setOverrides(p.employeeOverrides || []);
         setSkills((p.skills || []).join('\n'));
         setError('');
       })
@@ -119,8 +126,9 @@ export default function ProjectProfileDetail() {
       active,
       defaultPipelineId: defaultPipelineId || null,
       workflowProfileId: workflowProfileId || null,
-      personaOverrides: overrides.map((o) => ({
-        personaName: o.personaName.trim(),
+      employeeOverrides: overrides.map((o) => ({
+        employeeName: o.employeeName.trim(),
+        duty: o.duty ?? null,
         promptTemplateName: o.promptTemplateName || null,
         additionalInstructions: o.additionalInstructions || null,
         enabled: o.enabled,
@@ -153,14 +161,14 @@ export default function ProjectProfileDetail() {
     setConfirmOpen(false);
     if (!(await deletion.run({ kind: 'projectProfile', action: () => deleteProjectProfile(id!), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
     pushToast('warning', t('Project profile deleted.'));
-    navigate('/project-profiles');
+    navigate('/configuration?tab=project-profiles');
   }
 
   async function loadPreview() {
     if (createMode) return;
     setPreviewLoading(true);
     try {
-      const data = await previewPersonaPrompt(id!, previewPersona);
+      const data = await previewEmployeePrompt(id!, previewEmployee);
       setPreview(data);
       setError('');
     } catch (err: unknown) {
@@ -170,7 +178,7 @@ export default function ProjectProfileDetail() {
     }
   }
 
-  function updateOverride(index: number, patch: Partial<PersonaOverride>) {
+  function updateOverride(index: number, patch: Partial<EmployeeOverride>) {
     setOverrides((current) => current.map((o, i) => (i === index ? { ...o, ...patch } : o)));
   }
 
@@ -179,7 +187,7 @@ export default function ProjectProfileDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Project Profiles'), to: '/project-profiles' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Project Profiles'), to: '/configuration?tab=project-profiles' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -189,7 +197,7 @@ export default function ProjectProfileDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Project Profiles'), to: '/project-profiles' },
+          { label: t('Project Profiles'), to: '/configuration?tab=project-profiles' },
           { label: createMode ? t('New Project Profile') : name },
         ]}
         title={createMode ? t('Create Project Profile') : name}
@@ -306,27 +314,34 @@ export default function ProjectProfileDetail() {
 
       <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
         <div className="view-header" style={{ marginBottom: '0.5rem' }}>
-          <h3 title={t('Per-project changes to a persona: use a different prompt template and/or add instructions, without changing the shared persona.')}>{t('Persona Overrides')}</h3>
+          <h3 title={t('Per-project changes to an employee: use a different prompt template and/or add instructions, without changing the shared employee.')}>{t('Employee Overrides')}</h3>
           {canManage && (
-            <button className="btn" onClick={() => setOverrides((c) => [...c, blankPersonaOverride()])} title={t('Add a persona override row.')}>+ {t('Override')}</button>
+            <button className="btn" onClick={() => setOverrides((c) => [...c, blankEmployeeOverride()])} title={t('Add an employee override row.')}>+ {t('Override')}</button>
           )}
         </div>
         <p className="text-dim" style={{ marginTop: 0 }}>
-          {t('Swap a persona prompt template and/or append per-project instructions. Applied to this project\'s pipeline personas at dispatch.')}
+          {t('Swap an employee prompt template and/or append per-project instructions. Applied to this project\'s pipeline employees at dispatch.')}
         </p>
         {overrides.length === 0 ? (
-          <p className="text-dim">{t('No persona overrides. Personas use their built-in prompts.')}</p>
+          <p className="text-dim">{t('No employee overrides. Employees use their built-in prompts.')}</p>
         ) : (
           overrides.map((o, index) => (
             <div key={index} className="card" style={{ padding: '0.75rem', marginBottom: '0.5rem' }}>
               <div className="detail-form-grid">
-                <label className="form-field" title={t(OVERRIDE_PERSONA_TIP)}>
-                  <span>{t('Persona')}</span>
-                  <input title={t(OVERRIDE_PERSONA_TIP)} list="known-personas" type="text" value={o.personaName} onChange={(e) => updateOverride(index, { personaName: e.target.value })} disabled={!canManage} />
+                <label className="form-field" title={t(OVERRIDE_EMPLOYEE_TIP)}>
+                  <span>{t('Employee')}</span>
+                  <input title={t(OVERRIDE_EMPLOYEE_TIP)} list="known-employees" type="text" value={o.employeeName} onChange={(e) => updateOverride(index, { employeeName: e.target.value, duty: null })} disabled={!canManage} />
+                </label>
+                <label className="form-field" title={t(OVERRIDE_DUTY_TIP)}>
+                  <span>{t('Duty')}</span>
+                  <select title={t(OVERRIDE_DUTY_TIP)} value={o.duty ?? ''} onChange={(e) => updateOverride(index, { duty: (e.target.value || null) as Duty | null })} disabled={!canManage}>
+                    <option value="">{t('Every duty')}</option>
+                    {DUTIES.filter((duty) => duty === o.duty || (employees.find((p) => p.name === o.employeeName)?.duties ?? DUTIES).includes(duty)).map((duty) => <option key={duty} value={duty}>{dutyName(duty, t)}</option>)}
+                  </select>
                 </label>
                 <label className="form-field" title={t(OVERRIDE_TEMPLATE_TIP)}>
                   <span>{t('Prompt Template Name')}</span>
-                  <input title={t(OVERRIDE_TEMPLATE_TIP)} type="text" value={o.promptTemplateName || ''} onChange={(e) => updateOverride(index, { promptTemplateName: e.target.value || null })} placeholder="persona.architect" disabled={!canManage} />
+                  <input title={t(OVERRIDE_TEMPLATE_TIP)} type="text" value={o.promptTemplateName || ''} onChange={(e) => updateOverride(index, { promptTemplateName: e.target.value || null })} placeholder="employee.architect" disabled={!canManage} />
                 </label>
                 <label className="checkbox-row" title={t(OVERRIDE_ENABLED_TIP)}>
                   <input type="checkbox" title={t(OVERRIDE_ENABLED_TIP)} checked={o.enabled} onChange={(e) => updateOverride(index, { enabled: e.target.checked })} disabled={!canManage} />
@@ -343,8 +358,8 @@ export default function ProjectProfileDetail() {
             </div>
           ))
         )}
-        <datalist id="known-personas">
-          {KNOWN_PERSONAS.map((p) => <option key={p} value={p} />)}
+        <datalist id="known-employees">
+          {(employees.length > 0 ? employeeNames(employees) : KNOWN_EMPLOYEES).map((p) => <option key={p} value={p} />)}
         </datalist>
       </div>
 
@@ -357,31 +372,31 @@ export default function ProjectProfileDetail() {
       {!createMode && (
         <div className="card" style={{ padding: '1rem' }}>
           <div className="view-header" style={{ marginBottom: '0.5rem' }}>
-            <h3 title={t('Compare a persona\'s normal prompt with the prompt this profile produces for it, using the saved overrides.')}>{t('Persona Prompt Diff')}</h3>
+            <h3 title={t('Compare an employee\'s normal prompt with the prompt this profile produces for it, using the saved overrides.')}>{t('Employee Prompt Diff')}</h3>
             <div className="view-actions">
-              <input list="known-personas" type="text" aria-label={t('Persona')} title={t('Persona name to preview, for example Worker or Architect.')} value={previewPersona} onChange={(e) => setPreviewPersona(e.target.value)} />
-              <button className="btn" onClick={loadPreview} disabled={previewLoading} title={t('Show the base and effective prompt for this persona. Uses the saved profile, so save your changes first.')}>
+              <input list="known-employees" type="text" aria-label={t('Employee')} title={t('Employee name to preview, for example Worker or Architect.')} value={previewEmployee} onChange={(e) => setPreviewEmployee(e.target.value)} />
+              <button className="btn" onClick={loadPreview} disabled={previewLoading} title={t('Show the base and effective prompt for this employee. Uses the saved profile, so save your changes first.')}>
                 {previewLoading ? t('Loading...') : t('Preview')}
               </button>
             </div>
           </div>
           <p className="text-dim" style={{ marginTop: 0 }}>
-            {t('Save the profile first, then preview the base vs. effective persona prompt for the current overrides.')}
+            {t('Save the profile first, then preview the base vs. effective employee prompt for the current overrides.')}
           </p>
           {preview && (
             <>
               <p className="text-dim">
                 {preview.isOverridden
                   ? t('Overridden: {{base}} to {{eff}}', { base: preview.baseTemplateName, eff: preview.effectiveTemplateName })
-                  : t('No override applied for {{persona}}.', { persona: preview.personaName })}
+                  : t('No override applied for {{employee}}.', { employee: preview.employeeName })}
               </p>
               <div className="detail-form-grid">
                 <div>
-                  <strong title={t('The persona\'s prompt without this profile\'s override.')}>{t('Base')}</strong>
+                  <strong title={t('The employee\'s prompt without this profile\'s override.')}>{t('Base')}</strong>
                   <pre className="code-block" style={{ whiteSpace: 'pre-wrap', maxHeight: '360px', overflow: 'auto' }}>{preview.basePrompt}</pre>
                 </div>
                 <div>
-                  <strong title={t('The prompt the persona gets on vessels using this profile.')}>{t('Effective')}</strong>
+                  <strong title={t('The prompt the employee gets on vessels using this profile.')}>{t('Effective')}</strong>
                   <pre className="code-block" style={{ whiteSpace: 'pre-wrap', maxHeight: '360px', overflow: 'auto' }}>{preview.effectivePrompt}</pre>
                 </div>
               </div>
@@ -396,7 +411,7 @@ export default function ProjectProfileDetail() {
             {saving ? t('Saving...') : createMode ? t('Create Project Profile') : t('Save Changes')}
           </button>
         )}
-        <button className="btn" onClick={() => navigate('/project-profiles')} title={t('Return to the project profile list. Unsaved changes are discarded.')}>{t('Back')}</button>
+        <button className="btn" onClick={() => navigate('/configuration?tab=project-profiles')} title={t('Return to the project profile list. Unsaved changes are discarded.')}>{t('Back')}</button>
       </div>
     </div>
   );

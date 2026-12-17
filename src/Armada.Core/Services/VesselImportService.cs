@@ -373,7 +373,7 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        // A hosted Admiral (1.8.0) never browses, scans or imports folders on its own disk for a tenant.
+        // A hosted Admiral (2.0.0) never browses, scans or imports folders on its own disk for a tenant.
         private void EnsureNotHosted()
         {
             new HostedModePolicy(_Settings).EnsureAdmiralHostAllowed("Importing vessels from folders", "Add each vessel with its repository URL, and map it in Harbor > Settings > Repositories.");

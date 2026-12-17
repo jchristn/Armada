@@ -40,7 +40,7 @@ namespace Armada.Helm.Commands
             Row("Transient grace minutes", r.TransientGraceMinutes, e?.TransientGraceMinutes);
             Row("Judge rework rounds", r.JudgeReworkRounds, e?.JudgeReworkRounds);
             Row("Output repair attempts", r.OutputRepairAttempts, e?.OutputRepairAttempts);
-            Row("Escalate after resumes", r.EscalateAfterResumes, e?.EscalateAfterResumes);
+            Row("Tier up after resumes", r.TierUpAfterResumes, e?.TierUpAfterResumes);
 
             ModelProfileTimeouts t = profile.Timeouts;
             TimeoutPolicy? te = profile.EffectiveTimeouts;

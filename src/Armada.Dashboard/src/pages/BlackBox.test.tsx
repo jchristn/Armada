@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import BlackBox from './BlackBox';
 import BlackBoxEntry from './BlackBoxEntry';
-import { BlackBoxRedirect } from '../components/LegacyNavRedirects';
 import {
   enumerateBlackBox,
   enumerateBlackBoxFingerprints,
@@ -16,14 +15,14 @@ import {
   runBlackBoxGc,
   searchBlackBox,
   getBlackBoxRecoveryStats,
-} from '../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import { BLACKBOX_SAVED_FILTERS_KEY } from '../components/blackbox/savedFilters';
-import type { BlackBoxGcReport, BlackBoxRetentionStatus } from '../types/blackbox';
-import type { WebSocketMessage } from '../types/models';
+import type { BlackBoxGcReport, BlackBoxRetentionStatus } from '@armada/client/types/blackbox';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { blackBoxAttemptsFixture, page } from '../test/fixtures/blackbox';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   enumerateBlackBox: vi.fn(),
   enumerateBlackBoxFingerprints: vi.fn(),
   enumerateBlackBoxHotspots: vi.fn(),
@@ -69,7 +68,6 @@ function renderAt(url: string) {
     <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/missions" element={<BlackBox />} />
-        <Route path="/blackbox" element={<BlackBoxRedirect />} />
         <Route path="/blackbox/:id" element={<BlackBoxEntry />} />
       </Routes>
     </MemoryRouter>,
@@ -87,22 +85,22 @@ beforeEach(() => {
   auth.isTenantAdmin = true;
   localStorage.clear();
   vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_1', name: 'api-server' }]) as never);
-  vi.mocked(enumerateBlackBox).mockResolvedValue(page(blackBoxAttemptsFixture(), { totalPages: 3, totalRecords: 60 }) as never);
+  vi.mocked(enumerateBlackBox).mockResolvedValue(page(blackBoxAttemptsFixture(), { continuationToken: 'page_2', totalRecords: 60 }) as never);
   vi.mocked(searchBlackBox).mockResolvedValue(page([]) as never);
 });
 
 describe('Black Box page: entries', () => {
   it('lists entries with the ID column first and links to each entry', async () => {
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     const link = await screen.findByRole('link', { name: 'bbx_1' });
     expect(link).toHaveAttribute('href', '/blackbox/bbx_1');
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers[0]).toContain('ID');
-    expect(enumerateBlackBox).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25 });
+    expect(enumerateBlackBox).toHaveBeenCalledWith({ maxResults: 25 });
   });
 
   it('sends every applied filter, converting dates to UTC', async () => {
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     await screen.findByRole('link', { name: 'bbx_1' });
     await waitFor(() => expect(screen.getByRole('option', { name: 'api-server' })).toBeInTheDocument());
     const filters = screen.getByRole('search', { name: 'Black box filters' });
@@ -122,43 +120,43 @@ describe('Black Box page: entries', () => {
     await waitFor(() => expect(enumerateBlackBox).toHaveBeenLastCalledWith({
       vesselId: 'vsl_1', missionId: 'msn_1', phase: 'Landing', step: 'LocalMerge', kind: 'LandingConflict', triage: 'UserConfig',
       resolution: 'Open', pinned: false, isCurrent: true, path: 'src/',
-      createdAfter: '2026-10-01T00:00:00Z', createdBefore: '2026-10-31T23:59:59Z', pageNumber: 1, pageSize: 25,
+      createdAfter: '2026-10-01T00:00:00Z', createdBefore: '2026-10-31T23:59:59Z', maxResults: 25,
     }));
   });
 
   it('uses full-text search when a search term is set', async () => {
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     await screen.findByRole('link', { name: 'bbx_1' });
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'conflict' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
-    await waitFor(() => expect(searchBlackBox).toHaveBeenCalledWith({ query: 'conflict', pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(searchBlackBox).toHaveBeenCalledWith({ query: 'conflict', maxResults: 25 }));
     expect(await screen.findByText('No black box entries')).toBeInTheDocument();
     expect(screen.getByText('No entry matches these filters.')).toBeInTheDocument();
   });
 
   it('pages through the entries', async () => {
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     await screen.findByRole('link', { name: 'bbx_1' });
     fireEvent.click(screen.getAllByRole('button', { name: /next/i })[0]);
-    await waitFor(() => expect(enumerateBlackBox).toHaveBeenLastCalledWith({ pageNumber: 2, pageSize: 25 }));
+    await waitFor(() => expect(enumerateBlackBox).toHaveBeenLastCalledWith({ maxResults: 25, skip: 25 }));
   });
 
   it('reads the fingerprint filter from the URL', async () => {
     renderAt('/missions?tab=blackbox&bbtab=entries&fingerprint=fp_1');
-    await waitFor(() => expect(enumerateBlackBox).toHaveBeenCalledWith({ fingerprint: 'fp_1', pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(enumerateBlackBox).toHaveBeenCalledWith({ fingerprint: 'fp_1', maxResults: 25 }));
   });
 
   it('saves filters in this browser and applies them', async () => {
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     await screen.findByRole('link', { name: 'bbx_1' });
     fireEvent.change(screen.getByLabelText('Triage'), { target: { value: 'ArmadaDefect' } });
     fireEvent.change(screen.getByLabelText('Name for these filters'), { target: { value: 'Armada bugs' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save filters' }));
     expect(JSON.parse(localStorage.getItem(BLACKBOX_SAVED_FILTERS_KEY) ?? '[]')).toEqual([{ name: 'Armada bugs', query: { triage: 'ArmadaDefect' } }]);
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-    await waitFor(() => expect(enumerateBlackBox).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(enumerateBlackBox).toHaveBeenLastCalledWith({ maxResults: 25 }));
     fireEvent.change(screen.getByLabelText('Saved filters'), { target: { value: 'Armada bugs' } });
-    await waitFor(() => expect(enumerateBlackBox).toHaveBeenLastCalledWith({ triage: 'ArmadaDefect', pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(enumerateBlackBox).toHaveBeenLastCalledWith({ triage: 'ArmadaDefect', maxResults: 25 }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete the saved filters Armada bugs.' }));
     expect(JSON.parse(localStorage.getItem(BLACKBOX_SAVED_FILTERS_KEY) ?? '[]')).toEqual([]);
   });
@@ -166,7 +164,7 @@ describe('Black Box page: entries', () => {
   it('survives unreadable or unavailable saved-filter storage', async () => {
     localStorage.setItem(BLACKBOX_SAVED_FILTERS_KEY, '{not json');
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     await screen.findByRole('link', { name: 'bbx_1' });
     expect(screen.getByRole('option', { name: 'Saved filters (0)' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Name for these filters'), { target: { value: 'x' } });
@@ -177,7 +175,7 @@ describe('Black Box page: entries', () => {
 
   it('shows an error with retry', async () => {
     vi.mocked(enumerateBlackBox).mockRejectedValueOnce(new Error('offline'));
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     expect(await screen.findByText(/could not be loaded: offline/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('link', { name: 'bbx_1' })).toBeInTheDocument();
@@ -185,13 +183,13 @@ describe('Black Box page: entries', () => {
 
   it('shows the empty state', async () => {
     vi.mocked(enumerateBlackBox).mockResolvedValue(page([]) as never);
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     expect(await screen.findByText('No black box entries')).toBeInTheDocument();
     expect(screen.getByText(/whenever a mission or voyage fails/)).toBeInTheDocument();
   });
 
   it('reloads on a black box event', async () => {
-    renderAt('/blackbox');
+    renderAt('/missions?tab=blackbox');
     await screen.findByRole('link', { name: 'bbx_1' });
     const calls = vi.mocked(enumerateBlackBox).mock.calls.length;
     act(() => { socketListeners.forEach((l) => l({ type: 'blackbox.captured', data: { entryId: 'bbx_3' } })); });
@@ -228,7 +226,7 @@ describe('Black Box page: fingerprints, hotspots and retention', () => {
     expect(await screen.findByRole('link', { name: 'src/middleware' })).toHaveAttribute('href', '/missions?tab=blackbox&bbtab=entries&path=src%2Fmiddleware&vesselId=vsl_1');
     await waitFor(() => expect(screen.getByRole('link', { name: 'api-server' })).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Vessel'), { target: { value: 'vsl_1' } });
-    await waitFor(() => expect(enumerateBlackBoxHotspots).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, vesselId: 'vsl_1', role: undefined }));
+    await waitFor(() => expect(enumerateBlackBoxHotspots).toHaveBeenLastCalledWith({ maxResults: 25, vesselId: 'vsl_1', role: undefined }));
   });
 
   it('shows the retention policy, usage and a GC preview', async () => {
@@ -309,7 +307,7 @@ describe('Black box entry page', () => {
 describe('Black Box page: old /blackbox links', () => {
   it('redirect to the Missions Black Box tab, keeping the section and the filters', async () => {
     vi.mocked(enumerateBlackBoxFingerprints).mockResolvedValue(page([]) as never);
-    renderAt('/blackbox?tab=fingerprints&vesselId=vsl_1');
+    renderAt('/missions?tab=blackbox&bbtab=fingerprints&vesselId=vsl_1');
     expect(await screen.findByRole('tab', { name: 'Fingerprints' })).toHaveAttribute('aria-selected', 'true');
   });
 });

@@ -1,5 +1,5 @@
-import { pinBlackBox, reanalyzeBlackBox, unpinBlackBox } from '../../api/client';
-import type { BlackBoxEntry } from '../../types/blackbox';
+import { pinBlackBox, reanalyzeBlackBox, unpinBlackBox } from '@armada/client';
+import type { BlackBoxEntry } from '@armada/client/types/blackbox';
 import type { Severity } from '../../lib/notificationSeverity';
 import { browserPlatform } from '../../platform/browserPlatform';
 

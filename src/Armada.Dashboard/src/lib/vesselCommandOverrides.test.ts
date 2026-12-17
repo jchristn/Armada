@@ -1,4 +1,4 @@
-import type { Vessel } from '../types/models';
+import type { Vessel } from '@armada/client/types/models';
 import { findUnknownTemplateVariables, renderTemplatePreview } from './fleetActionTemplate';
 import { TEMPLATE_VARIABLES } from './fleetActionLabels';
 import { buildVesselPayload, emptyVesselForm, vesselToForm } from './vesselForm';

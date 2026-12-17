@@ -85,11 +85,6 @@ namespace Armada.Server
         public int? StageCheckTimeoutMinutes { get; set; }
 
         /// <summary>
-        /// Idle captain timeout in seconds (0 = disabled).
-        /// </summary>
-        public int? IdleCaptainTimeoutSeconds { get; set; }
-
-        /// <summary>
         /// Idle planning-session timeout in minutes (0 = disabled).
         /// </summary>
         public int? PlanningSessionInactivityTimeoutMinutes { get; set; }
@@ -241,7 +236,7 @@ namespace Armada.Server
         public int? MergeQueueLeaseSeconds { get; set; }
 
         /// <summary>
-        /// In-place resumes after an Unclassified exit before the mission goes to escalation. Clamped to 0..3. Null leaves it unchanged.
+        /// In-place resumes after an Unclassified exit before the mission goes to tier-up. Clamped to 0..3. Null leaves it unchanged.
         /// </summary>
         public int? UnclassifiedResumeLimit { get; set; }
 
@@ -251,9 +246,9 @@ namespace Armada.Server
         public int? JudgeReworkRounds { get; set; }
 
         /// <summary>
-        /// Escalation hops one mission may take (0 turns automatic escalation off). Clamped to 0..5. Null leaves it unchanged.
+        /// Tier-up hops one mission may take (0 turns automatic tier-up off). Clamped to 0..5. Null leaves it unchanged.
         /// </summary>
-        public int? MaxEscalations { get; set; }
+        public int? MaxTierUps { get; set; }
 
         /// <summary>
         /// Recoveries one mission gets for model timeouts (R17-2.4). Must be in range [0, 10]; out of range is refused with 400. Null leaves it unchanged.
@@ -289,7 +284,7 @@ namespace Armada.Server
         public int? StageBudgetMinutes { get; set; }
 
         /// <summary>
-        /// Server default overrun action (R17-4.1): RerouteThenEscalate, WarnOnly or Fail. Null leaves it unchanged.
+        /// Server default overrun action (R17-4.1): RerouteThenTierUp, WarnOnly or Fail. Null leaves it unchanged.
         /// </summary>
         public Armada.Core.Enums.StageOverrunActionEnum? StageOverrunAction { get; set; }
 
@@ -306,7 +301,7 @@ namespace Armada.Server
         public int? FirstResponseObservationWindow { get; set; }
 
         /// <summary>
-        /// Completed stages the observed stage duration per captain and persona covers (R17-5.17). Must be in range
+        /// Completed stages the observed stage duration per captain and employee covers (R17-5.17). Must be in range
         /// [5, 1000]; out of range is refused with 400. Null leaves it unchanged.
         /// </summary>
         public int? StageDurationObservationWindow { get; set; }
@@ -344,9 +339,9 @@ namespace Armada.Server
         public int? MaxParallelSlices { get; set; }
 
         /// <summary>
-        /// When true, a transient failure on a captain whose endpoint circuit breaker is open escalates right away. Null leaves it unchanged.
+        /// When true, a transient failure on a captain whose endpoint circuit breaker is open tiers up right away. Null leaves it unchanged.
         /// </summary>
-        public bool? EscalateOnOpenEndpointBreaker { get; set; }
+        public bool? TierUpOnOpenEndpointBreaker { get; set; }
 
         /// <summary>
         /// Routing from outcome data (RankByOutcomes, SuggestTiers, MinimumSamples 5..1000, HalfLifeDays 1..365). When supplied, replaces the full object; omitted fields take their defaults and out-of-range values are clamped. Applied live.

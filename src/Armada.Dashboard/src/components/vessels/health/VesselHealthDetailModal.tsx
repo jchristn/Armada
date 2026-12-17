@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from '../../../api/client';
+import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from '@armada/client';
 import { useLocale } from '../../../context/LocaleContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import type {
@@ -9,7 +9,7 @@ import type {
   VesselHealthDetail,
   VesselHealthOverride,
   VesselHealthStatus,
-} from '../../../types/models';
+} from '@armada/client/types/models';
 import {
   HEALTH_CRITERIA,
   HEALTH_STATUSES,
@@ -124,18 +124,16 @@ export default function VesselHealthDetailModal({
   // Dependency rows are paged by the server; the detail carries only dependencyCount.
   const [deps, setDeps] = useState<VesselDependency[]>([]);
   const [depsTotal, setDepsTotal] = useState(0);
-  const [depsPage, setDepsPage] = useState(0);
-  const [depsPages, setDepsPages] = useState(0);
+  const [depsToken, setDepsToken] = useState<string | null>(null);
   const [depsLoading, setDepsLoading] = useState(false);
 
-  const loadDependencies = useCallback(async (pageNumber: number) => {
+  const loadDependencies = useCallback(async (continuationToken?: string) => {
     setDepsLoading(true);
     try {
-      const page = await listVesselDependencies(vesselId, { pageNumber, pageSize: DEPENDENCY_PAGE_SIZE });
-      setDeps(prev => (pageNumber <= 1 ? page.objects ?? [] : [...prev, ...(page.objects ?? [])]));
+      const page = await listVesselDependencies(vesselId, { maxResults: DEPENDENCY_PAGE_SIZE, continuationToken });
+      setDeps(prev => (!continuationToken ? page.objects ?? [] : [...prev, ...(page.objects ?? [])]));
       setDepsTotal(page.totalRecords ?? 0);
-      setDepsPage(page.pageNumber ?? pageNumber);
-      setDepsPages(page.totalPages ?? 0);
+      setDepsToken(page.continuationToken ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -156,8 +154,8 @@ export default function VesselHealthDetailModal({
         dependencyCount: result.dependencyCount ?? 0,
         overrides: result.overrides ?? [],
       });
-      if ((result.dependencyCount ?? 0) > 0) void loadDependencies(1);
-      else { setDeps([]); setDepsTotal(0); setDepsPage(0); setDepsPages(0); }
+      if ((result.dependencyCount ?? 0) > 0) void loadDependencies();
+      else { setDeps([]); setDepsTotal(0); setDepsToken(null); }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -481,10 +479,10 @@ export default function VesselHealthDetailModal({
                   },
                 ]}
               />
-              {depsPage < depsPages && (
+              {depsToken && (
                 <div className="vh-deps-more" style={{ marginTop: '0.5rem' }}>
                   <span className="text-dim" style={{ marginRight: '0.5rem' }}>{formatCount(locale, deps.length)} / {formatCount(locale, depsTotal)}</span>
-                  <button type="button" className="btn btn-sm" disabled={depsLoading} onClick={() => void loadDependencies(depsPage + 1)}>{t('Load more')}</button>
+                  <button type="button" className="btn btn-sm" disabled={depsLoading} onClick={() => void loadDependencies(depsToken)}>{t('Load more')}</button>
                 </div>
               )}
               </>

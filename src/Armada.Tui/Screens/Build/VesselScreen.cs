@@ -248,12 +248,12 @@ namespace Armada.Tui.Screens.Build
             bool initial = !Loaded;
             Call(async (c, t) =>
             {
-                ArmadaPageQuery missions = new ArmadaPageQuery(1, 1000);
+                ArmadaPageQuery missions = new ArmadaPageQuery(1000);
                 missions.With("vesselId", VesselId);
-                Task<EnumerationResult<Vessel>?> vessels = c.Vessels.ListAsync(new ArmadaPageQuery(1, 9999), t);
-                Task<EnumerationResult<Fleet>?> fleets = c.Fleets.ListAsync(new ArmadaPageQuery(1, 9999), t);
+                Task<EnumerationResult<Vessel>?> vessels = c.Vessels.ListAsync(new ArmadaPageQuery(1000), t);
+                Task<EnumerationResult<Fleet>?> fleets = c.Fleets.ListAsync(new ArmadaPageQuery(1000), t);
                 Task<EnumerationResult<MissionSummary>?> mlist = c.Missions.ListSummariesAsync(missions, t);
-                Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync<Pipeline>((p, ct) => c.Pipelines.ListAsync(new ArmadaPageQuery(p, 1000), ct), ArmadaPaging.DefaultMaxPages, t);
+                Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => c.Pipelines.ListAsync(q, ct), ArmadaPaging.DefaultMaxPages, t);
                 await Task.WhenAll(vessels, fleets, mlist, pipelines).ConfigureAwait(false);
                 VesselLoad result = new VesselLoad();
                 result.Vessel = (vessels.Result?.Objects ?? new List<Vessel>()).FirstOrDefault(v => v.Id == VesselId);
@@ -392,8 +392,7 @@ namespace Armada.Tui.Screens.Build
         private async Task<GridPage<VesselReservation>> LoadReservationsAsync(GridQuery query, System.Threading.CancellationToken token)
         {
             EnumerationQuery q = new EnumerationQuery();
-            q.PageNumber = Math.Max(1, query.PageNumber);
-            q.PageSize = Math.Max(1, query.PageSize);
+            q.CopyPagingFrom(query.Paging);
             VesselReservationPage? page = await Context.Client.BlackBoxInsights.ListVesselReservationsAsync(VesselId, q, token).ConfigureAwait(false);
             ReservationPage = page;
             List<VesselReservation> rows = page?.Objects ?? new List<VesselReservation>();
@@ -403,8 +402,7 @@ namespace Armada.Tui.Screens.Build
         private async Task<GridPage<BlackBoxDoctorFinding>> LoadDoctorAsync(GridQuery query, System.Threading.CancellationToken token)
         {
             BlackBoxDoctorRequest q = new BlackBoxDoctorRequest();
-            q.PageNumber = Math.Max(1, query.PageNumber);
-            q.PageSize = Math.Max(1, query.PageSize);
+            q.CopyPagingFrom(query.Paging);
             BlackBoxDoctorPage? page = await Context.Client.BlackBoxInsights.GetVesselDoctorAsync(VesselId, q, token).ConfigureAwait(false);
             DoctorPage = page;
             List<BlackBoxDoctorFinding> rows = page?.Objects ?? new List<BlackBoxDoctorFinding>();

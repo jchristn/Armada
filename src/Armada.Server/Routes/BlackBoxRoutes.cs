@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
@@ -109,8 +110,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List a mission's black box entries")
                 .WithDescription("One page of the mission's black box entries (one per failed attempt, current and superseded), newest first. Page size 1 to 1000 (normalized), default 10. An unknown or invisible mission is an empty page.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedDescending (default) or CreatedAscending", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxEntrySummary>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -197,8 +197,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List the objects of a black box entry")
                 .WithDescription("One page of the entry's objects (record.json, the briefs and evidence) with name, content type, encoding, sizes and SHA-256. Page size 1 to 1000 (normalized), default 10.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxObjectSummary>>("One page"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithSecurity("ApiKey"));
@@ -238,7 +237,8 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Object name, URL-encoded (for example record.json or evidence%2Fdiff.patch)"))
                 .WithParameter(OpenApiParameterMetadata.Query("offset", "Byte offset (default 0)", false, OpenApiSchemaMetadata.Integer()))
                 .WithParameter(OpenApiParameterMetadata.Query("length", "Bytes to read (1-1048576, default 1048576)", false, OpenApiSchemaMetadata.Integer()))
-                .WithResponse(200, OpenApiResponseMetadata.Binary("Object bytes (Content-Type from the object)", "application/octet-stream"))
+                .WithResponse(200, OpenApi.OpenApiResponses.File("Object bytes (Content-Type from the object)", "*/*"))
+                .WithResponse(304, OpenApiResponseMetadata.Create("Not changed: If-None-Match holds the current ETag"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxObjectCorrupt or BlackBoxDeleting"))
@@ -258,6 +258,7 @@ namespace Armada.Server.Routes
                 .WithDescription("A .zip of every object of the entry plus manifest.json (BlackBoxDownloadManifest: entry, schema version, Armada version, objects, and any objects the store could not read).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithResponse(200, OpenApiResponseMetadata.Binary("Zip archive", "application/zip"))
+                .WithResponse(304, OpenApiResponseMetadata.Create("Not changed: If-None-Match holds the current ETag"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithSecurity("ApiKey"));
 
@@ -268,8 +269,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List the notes on a black box entry")
                 .WithDescription("One page of the entry's notes (operator, agent, Ask Armada and system annotations, including the record of every recovery run), newest first. Page size 1 to 1000 (normalized), default 10.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxNote>>("One page"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithSecurity("ApiKey"));
@@ -304,7 +304,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag(Tag)
                 .WithSummary("Enumerate black box entries")
-                .WithDescription("POST twin of GET /api/v1/blackbox: the filters and paging in the body (BlackBoxEnumerateRequest: vesselId, voyageId, missionId, captainId, fleetId, phase, step, kind, triage, resolution, state, captureMode, subjectType, fingerprint, pinned, isCurrent, path, harborId, createdAfter, createdBefore, pageNumber, pageSize, order); pageNumber and pageSize in the querystring override the body.")
+                .WithDescription("POST twin of GET /api/v1/blackbox: the filters and paging in the body (BlackBoxEnumerateRequest: vesselId, voyageId, missionId, captainId, fleetId, phase, step, kind, triage, resolution, state, captureMode, subjectType, fingerprint, pinned, isCurrent, path, harborId, createdAfter, createdBefore, maxResults, skip, continuationToken, order); maxResults, skip and continuationToken in the querystring override the body.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxEnumerateRequest>("Filters and paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxEntrySummary>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -638,7 +638,8 @@ namespace Armada.Server.Routes
                 .WithDescription("The FIX THIS brief as text/markdown, rendered live from the record (with the ten newest notes), with an ETag (its SHA-256). There is one brief per entry, written for a coding agent asked to FIX THIS. 400 InvalidArgument (field redactHosts) when redactHosts is not a boolean; 404 BlackBoxNotFound when there is no visible entry.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", idDescription))
                 .WithParameter(OpenApiParameterMetadata.Query("redactHosts", RedactHostsDescription, false, OpenApiSchemaMetadata.Boolean()))
-                .WithResponse(200, OpenApiResponseMetadata.Text("Markdown brief (text/markdown)"))
+                .WithResponse(200, OpenApi.OpenApiResponses.Content("Markdown brief", "text/markdown"))
+                .WithResponse(304, OpenApiResponseMetadata.Create("Not changed: If-None-Match holds the current ETag"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithSecurity("ApiKey");
@@ -681,8 +682,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Repository path recorded in any file role", false))
                 .WithParameter(OpenApiParameterMetadata.Query("createdAfter", "Created at or after (ISO 8601 UTC)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("createdBefore", "Created before (ISO 8601 UTC)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedDescending (default) or CreatedAscending", false));
         }
 

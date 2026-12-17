@@ -4,7 +4,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// A tenant and its entitlements as <see cref="TenantAdmission"/> last read them (1.8.0).
+    /// A tenant and its entitlements as <see cref="TenantAdmission"/> last read them (2.0.0).
     /// </summary>
     internal sealed class CachedTenant
     {

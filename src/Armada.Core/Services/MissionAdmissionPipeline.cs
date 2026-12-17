@@ -173,13 +173,13 @@ namespace Armada.Core.Services
                 if (loginHold != null) return loginHold;
                 blocker.Reason = MissionAssignmentBlockerReasonEnum.NoEligibleCaptain;
                 blocker.Summary = "Waiting for a captain: no available captain may take this mission"
-                    + (!String.IsNullOrEmpty(routingView.Persona) ? " (persona " + routingView.Persona + ")" : "")
+                    + (!String.IsNullOrEmpty(routingView.EmployeeName) ? " (employee " + routingView.EmployeeName + ")" : "")
                     + (routingView.Tier.HasValue ? " (tier " + routingView.Tier.Value + " or higher)" : "")
-                    + ". Check the persona's captain priorities and the captains' allowed personas and tiers."
+                    + ". Check the employee's captain priorities and the captains' allowed employees and tiers."
                     + (selection.Eligibility.ExcludedAuthors.Count > 0 && selection.Available.Any(c => selection.Eligibility.ExcludedAuthors.Contains(c.Id))
                         ? " Available captains that ran an earlier stage of the reviewed work are excluded because ExcludeReviewAuthorsFromJudge is on." : "");
                 if (selection.Eligibility.EnvelopeGate != null && !selection.Eligibility.EnvelopeGate.AnyCompatibleCaptain())
-                    blocker.Summary = "Waiting for a captain: no captain meets the Worker eligibility envelope or may run the Worker persona. "
+                    blocker.Summary = "Waiting for a captain: no captain meets the Worker eligibility envelope or may run the Worker employee. "
                         + WorkerEnvelopeRules.Describe(selection.Eligibility.EnvelopeGate.Envelope)
                         + " Give a captain a model profile that meets it, or change the vessel's envelope.";
                 ApplyRoutingRuleBlocker(blocker, routingView, selection);
@@ -204,7 +204,7 @@ namespace Armada.Core.Services
             return blocker;
         }
 
-        // 1.8.0: a suspended tenant's missions wait, and a tenant at its MaxConcurrentMissions waits for a slot.
+        // 2.0.0: a suspended tenant's missions wait, and a tenant at its MaxConcurrentMissions waits for a slot.
         internal async Task<MissionAssignmentBlocker?> EvaluateTenantAdmissionAsync(Mission mission, CancellationToken token)
         {
             if (String.IsNullOrEmpty(mission.TenantId)) return null;
@@ -252,9 +252,9 @@ namespace Armada.Core.Services
             WorkerEnvelopeOutcomeEnum outcome = WorkerEnvelopeOutcomeEnum.Assigned;
             if (selection.Selected == null && envelope != null)
             {
-                selection.Selected = envelope.SelectEscalation(view);
-                if (selection.Selected != null) selection.RoutingBuckets.Add(new CaptainRoutingBucket { ReasonCode = "WorkerEnvelopeEscalation", Captains = new List<Captain> { selection.Selected } });
-                outcome = selection.Selected != null ? WorkerEnvelopeOutcomeEnum.Escalated
+                selection.Selected = envelope.SelectTierUp(view);
+                if (selection.Selected != null) selection.RoutingBuckets.Add(new CaptainRoutingBucket { ReasonCode = "WorkerEnvelopeTierUp", Captains = new List<Captain> { selection.Selected } });
+                outcome = selection.Selected != null ? WorkerEnvelopeOutcomeEnum.TieredUp
                     : envelope.AnyCompatibleCaptain() ? WorkerEnvelopeOutcomeEnum.Waiting : WorkerEnvelopeOutcomeEnum.NoEligibleCaptain;
             }
             if (recordEnvelope && envelope != null)

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getUsageLatest, getUsageSeries } from '../../api/client';
+import { getUsageLatest, getUsageSeries } from '@armada/client';
+import { readPages } from '@armada/client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { accountAlias } from '../../lib/usage';
 import { usageWindowLabel } from '../../lib/usageWindowLabel';
-import type { UsageCoverage, UsageSeries, UsageSeriesFilter, UsageSnapshotView } from '../../types/models';
+import type { UsageCoverage, UsageSeries, UsageSeriesFilter, UsageSnapshotView } from '@armada/client/types/models';
 import AccountLimitsTable from './AccountLimitsTable';
 import UsageMissionDrilldown from './UsageMissionDrilldown';
 import UsageOverTimeChart, { type UsageBucketSelection } from './UsageOverTimeChart';
@@ -62,17 +63,9 @@ function UsageFilterForm({ fields, series = [], children, onRefresh, help }: { f
   const loadOptions = useCallback(async () => {
     const version = ++requestVersion.current;
     try {
-      const rows: UsageSnapshotView[] = [];
-      let pageNumber = 1;
-      let totalPages = 1;
-      do {
-        const page = await getUsageLatest({ pageNumber, pageSize: 100 });
-        if (version !== requestVersion.current) return;
-        rows.push(...page.objects);
-        totalPages = page.totalPages;
-        pageNumber++;
-      } while (pageNumber <= totalPages);
-      setObservations(rows);
+      const pages = await readPages((page) => getUsageLatest(page));
+      if (version !== requestVersion.current) return;
+      setObservations(pages.flatMap((page) => page.objects));
       setOptionsError('');
     } catch (error: unknown) {
       if (version === requestVersion.current) setOptionsError(error instanceof Error ? error.message : String(error));

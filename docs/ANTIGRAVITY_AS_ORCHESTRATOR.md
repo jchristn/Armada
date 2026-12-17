@@ -86,9 +86,9 @@ Since 1.6.0 a `dispatch` call (and `create_mission`) can say who runs the work w
 
 ## Mixed pipelines and failed missions
 
-Each mission in a `dispatch` call can name a `persona` and a `mode` (`Implementation`, `Audit`, `Research`). Armada
-applies them, except that a multi-stage pipeline still assigns its own personas. A pipeline can mix open models with
-frontier models: a persona's escalation ladder moves a stuck stage up to a stronger model on the same branch, and the
+Each mission in a `dispatch` call can name an `employee` and a `mode` (`Implementation`, `Audit`, `Research`). Armada
+applies them, except that a multi-stage pipeline still assigns its own employees. A pipeline can mix open models with
+frontier models: an employee's ladder moves a stuck stage up to a stronger model on the same branch, and the
 pipeline's Judge strength rule keeps a weak Judge from approving strong work. When a mission does fail, call
 `get_mission_attempts` before redispatching to see what Armada already tried, and `get_mission_submissions` for the
 Judge's findings. See [OPEN_MODELS.md](OPEN_MODELS.md).

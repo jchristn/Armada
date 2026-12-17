@@ -1,11 +1,12 @@
+import { pageOf } from '../test/asPage';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Planning from './Planning';
-import { getPlanningSession, listCaptains, listFleets, listPipelines, listPlanningSessionMessages, listPlanningSessions, listVessels, sendPlanningSessionMessage } from '../api/client';
+import { getPlanningSession, listCaptains, listFleets, listPipelines, listPlanningSessionMessages, listPlanningSessions, listVessels, sendPlanningSessionMessage } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { PlanningSession, PlanningSessionMessage, PlanningSessionView, WebSocketMessage } from '../types/models';
+import type { PlanningSession, PlanningSessionMessage, PlanningSessionView, WebSocketMessage } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   createPlanningSession: vi.fn(),
   deletePlanningSession: vi.fn(),
   dispatchPlanningSession: vi.fn(),
@@ -15,10 +16,10 @@ vi.mock('../api/client', () => ({
   listFleets: vi.fn(),
   listHarbors: vi.fn().mockResolvedValue([]),
   listPipelines: vi.fn(),
-  listRuntimeLogins: vi.fn().mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 0, totalRecords: 0, objects: [], totalMs: 0 }),
+  listRuntimeLogins: vi.fn().mockResolvedValue({ success: true, totalRecords: 0, objects: [], totalMs: 0 }),
   previewCaptainTargetSelection: vi.fn().mockRejectedValue(new Error('no preview')),
   listPlanningSessions: vi.fn(),
-  listPlanningSessionMessages: vi.fn().mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 0, totalRecords: 0, objects: [], totalMs: 0 }),
+  listPlanningSessionMessages: vi.fn().mockResolvedValue({ success: true, totalRecords: 0, objects: [], totalMs: 0 }),
   listVessels: vi.fn(),
   sendPlanningSessionMessage: vi.fn(),
   stopPlanningSession: vi.fn(),
@@ -50,7 +51,7 @@ vi.mock('../context/WebSocketContext', () => ({
 }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 function session(status: string, lastUpdateUtc: string): PlanningSession {
@@ -122,7 +123,7 @@ describe('Planning send ordering (F16)', () => {
   it('keeps the planning transcript position when streamed assistant text changes', async () => {
     vi.mocked(getPlanningSession).mockResolvedValue({ session: session('Responding', '2026-10-05T00:00:00Z'), messageCount: 1, captain: null, vessel: null });
     vi.mocked(listPlanningSessionMessages).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 1,
+      success: true, totalRecords: 1, totalMs: 1,
       objects: [message('psm_a', 'Assistant', 1, 'First part', '2026-10-05T00:00:00Z')],
     });
 
@@ -150,9 +151,9 @@ describe('Planning send ordering (F16)', () => {
     vi.mocked(getPlanningSession).mockResolvedValue({ session: session('Active', '2026-10-05T00:00:00Z'), messageCount: 150, captain: null, vessel: null });
     vi.mocked(listPlanningSessionMessages).mockImplementation(async (_id, query) => {
       const newestFirst = [...all].reverse();
-      const size = query?.pageSize ?? 10;
-      const number = query?.pageNumber ?? 1;
-      return { success: true, pageNumber: number, pageSize: size, totalPages: Math.ceil(150 / size), totalRecords: 150, totalMs: 1, objects: newestFirst.slice((number - 1) * size, number * size) };
+      const size = query?.maxResults ?? 10;
+      const number = pageOf(query);
+      return { success: true, totalRecords: 150, totalMs: 1, objects: newestFirst.slice((number - 1) * size, number * size) };
     });
 
     render(
@@ -166,9 +167,9 @@ describe('Planning send ordering (F16)', () => {
     expect((await screen.findAllByText('line 150')).length).toBeGreaterThan(0);
     expect(screen.queryByText('line 50')).not.toBeInTheDocument();
     const older = screen.getByRole('button', { name: 'Load earlier messages (100 of 150)' });
-    expect(vi.mocked(listPlanningSessionMessages)).toHaveBeenCalledWith('psn_1', expect.objectContaining({ pageNumber: 1, pageSize: 100, order: 'CreatedDescending' }));
+    expect(vi.mocked(listPlanningSessionMessages)).toHaveBeenCalledWith('psn_1', expect.objectContaining({ maxResults: 100, order: 'CreatedDescending' }));
     await act(async () => { fireEvent.click(older); });
-    expect(vi.mocked(listPlanningSessionMessages)).toHaveBeenCalledWith('psn_1', expect.objectContaining({ pageNumber: 2, pageSize: 100 }));
+    expect(vi.mocked(listPlanningSessionMessages)).toHaveBeenCalledWith('psn_1', expect.objectContaining({ maxResults: 100, skip: 100 }));
     expect((await screen.findAllByText('line 1')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /Load earlier messages/ })).not.toBeInTheDocument();
   });
@@ -176,8 +177,8 @@ describe('Planning send ordering (F16)', () => {
   it('counts every planning session, not just the first page, and loads the next page on request', async () => {
     const sessions = Array.from({ length: 100 }, (_, i) => ({ ...session('Stopped', '2026-10-05T00:00:00Z'), id: `psn_${i}`, title: `Plan ${i}` }));
     vi.mocked(listPlanningSessions).mockImplementation(async (query) => ({
-      success: true, pageNumber: query?.pageNumber ?? 1, pageSize: 100, totalPages: 2, totalRecords: 101, totalMs: 1,
-      objects: (query?.pageNumber ?? 1) === 1 ? sessions : [{ ...session('Stopped', '2026-10-05T00:00:00Z'), id: 'psn_last', title: 'Plan last' }],
+      success: true, totalRecords: 101, totalMs: 1,
+      objects: pageOf(query) === 1 ? sessions : [{ ...session('Stopped', '2026-10-05T00:00:00Z'), id: 'psn_last', title: 'Plan last' }],
     }));
 
     render(
@@ -191,7 +192,7 @@ describe('Planning send ordering (F16)', () => {
     expect(await screen.findByText('101 total')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Recent Sessions/ }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Load more (100 of 101)' })); });
-    expect(vi.mocked(listPlanningSessions)).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2, pageSize: 100 }));
+    expect(vi.mocked(listPlanningSessions)).toHaveBeenCalledWith(expect.objectContaining({ maxResults: 100, skip: 100 }));
     expect(await screen.findByText('Plan last')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Load more/ })).not.toBeInTheDocument();
   });

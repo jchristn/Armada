@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     /// Filters and paging for listing per-account usage latest-state rows. Expired rows (the account's
     /// membership closed) are excluded unless explicitly included, so a stale account never looks live.
     /// </summary>
-    public class UsageLatestStateQuery
+    public class UsageLatestStateQuery : PagedQuery
     {
         /// <summary>
         /// Tenant, or null for every tenant (global admin only).
@@ -40,13 +40,10 @@ namespace Armada.Core.Models
         public bool IncludeExpired { get; set; } = false;
 
         /// <summary>
-        /// Page number, 1 or more.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size, 1 to 1000.
-        /// </summary>
-        public int PageSize { get; set; } = 100;
+        public UsageLatestStateQuery() : base(100)
+        {
+        }
     }
 }

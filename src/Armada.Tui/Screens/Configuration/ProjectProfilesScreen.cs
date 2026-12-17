@@ -15,7 +15,7 @@ namespace Armada.Tui.Screens.Configuration
 
     /// <summary>
     /// Configuration, Project Profiles tab (dashboard <c>ProjectProfiles.tsx</c>): overview (total, active, defaults,
-    /// persona overrides), filters (search, scope, status) applied on the server, the grid (profile, scope, visibility,
+    /// employee overrides), filters (search, scope, status) applied on the server, the grid (profile, scope, visibility,
     /// overrides, skills, status, updated), row actions (Open, Edit, View JSON, Delete), and the create/edit form.
     /// Editing follows the scoped-visibility rules.
     /// </summary>
@@ -107,7 +107,7 @@ namespace Armada.Tui.Screens.Configuration
             grid.AddColumn(new GridColumn<ProjectProfile>("name", "Profile", p => p.Name) { Weight = 3, MinWidth = 16, Sortable = true, Pinned = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("scope", "Scope", p => p.Scope.ToString() + (p.IsDefault ? " (" + T("Default") + ")" : "")) { Width = 18, Sortable = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("visibility", "Visibility", p => T(ScopeRules.Label(p.OwnershipScope))) { Width = 13, Sortable = true });
-            grid.AddColumn(new GridColumn<ProjectProfile>("overrides", "Overrides", p => (p.PersonaOverrides?.Count ?? 0).ToString(CultureInfo.InvariantCulture) + " " + T("personas")) { Width = 13, Sortable = true });
+            grid.AddColumn(new GridColumn<ProjectProfile>("overrides", "Overrides", p => (p.EmployeeOverrides?.Count ?? 0).ToString(CultureInfo.InvariantCulture) + " " + T("employees")) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("skills", "Skills", p => (p.Skills?.Count ?? 0).ToString(CultureInfo.InvariantCulture) + " " + T("skills")) { Width = 11, Sortable = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("status", "Status", p => StatusBadge.Label(p.Active ? "Active" : "Inactive")) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
             grid.AddColumn(new GridColumn<ProjectProfile>("updated", "Last Updated", p => EntityUi.When(Context, p.LastUpdateUtc)) { Width = 13, Sortable = true });
@@ -127,7 +127,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override async Task<GridPage<ProjectProfile>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("search", EntityUi.Blank(Filter("search")));
             q.With("scope", EntityUi.Blank(Filter("scope")));
             string status = Filter("status");
@@ -142,7 +142,7 @@ namespace Armada.Tui.Screens.Configuration
             switch (sortKey)
             {
                 case "updated": return row.LastUpdateUtc;
-                case "overrides": return row.PersonaOverrides?.Count ?? 0;
+                case "overrides": return row.EmployeeOverrides?.Count ?? 0;
                 case "skills": return row.Skills?.Count ?? 0;
                 case "scope": return (int)row.Scope;
                 default: return null;
@@ -152,13 +152,13 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override async Task<List<KpiItem>?> FetchKpisAsync(CancellationToken token)
         {
-            List<ProjectProfile> all = await ArmadaPaging.ReadAllAsync<ProjectProfile>((p, ct) => Context.Client.ProjectProfiles.ListAsync(new ArmadaPageQuery(p, EntityLookups.PageSize), ct), 20, token).ConfigureAwait(false);
+            List<ProjectProfile> all = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.ProjectProfiles.ListAsync(q, ct), 20, token).ConfigureAwait(false);
             return new List<KpiItem>
             {
                 new KpiItem("Total Profiles", EntityUi.Number(Context, all.Count)),
                 new KpiItem("Active", EntityUi.Number(Context, all.Count(p => p.Active)), t => t.Success),
                 new KpiItem("Defaults", EntityUi.Number(Context, all.Count(p => p.IsDefault))),
-                new KpiItem("Persona Overrides", EntityUi.Number(Context, all.Sum(p => p.PersonaOverrides?.Count ?? 0)))
+                new KpiItem("Employee Overrides", EntityUi.Number(Context, all.Sum(p => p.EmployeeOverrides?.Count ?? 0)))
             };
         }
 

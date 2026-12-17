@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.Services
                             AssertTrue(MissionStateMachine.IsValidInternalTransition(from, to), from + " -> " + to + " is an operator edge but not an internal one");
 
                 AssertTrue(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.Assigned, MissionStatusEnum.Pending), "Assigned -> Pending (rollback, redispatch)");
-                AssertTrue(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.InProgress, MissionStatusEnum.Pending), "InProgress -> Pending (escalation)");
+                AssertTrue(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.InProgress, MissionStatusEnum.Pending), "InProgress -> Pending (tier-up)");
                 AssertTrue(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.InProgress, MissionStatusEnum.Verifying), "InProgress -> Verifying");
                 AssertFalse(MissionStateMachine.IsValidTransition(MissionStatusEnum.InProgress, MissionStatusEnum.Verifying), "operators cannot move a mission into Verifying");
                 AssertFalse(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.Complete, MissionStatusEnum.Cancelled), "a completed mission is never cancelled");

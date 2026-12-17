@@ -60,13 +60,13 @@ namespace Test.Shared.Suites.Database
                 AssertNull(await db.BlackBoxSuccesses.ReadAsync(a.Id, "ten_b").ConfigureAwait(false), "tenant scope");
                 AssertEqual(t0.AddHours(2), (await db.BlackBoxSuccesses.ReadLatestByMissionAsync("msn_1").ConfigureAwait(false))!.LandedUtc, "latest per mission");
 
-                EnumerationResult<BlackBoxSuccess> window = await db.BlackBoxSuccesses.EnumerateByVesselAsync("vsl_s", "ten_a", null, t0.AddMinutes(-1), t0.AddHours(3), new EnumerationQuery { PageSize = 2 }).ConfigureAwait(false);
-                AssertEqual(3L, window.TotalRecords, "tenant and vessel"); AssertEqual(2, window.Objects.Count); AssertEqual(2, window.TotalPages);
+                EnumerationResult<BlackBoxSuccess> window = await db.BlackBoxSuccesses.EnumerateByVesselAsync("vsl_s", "ten_a", null, t0.AddMinutes(-1), t0.AddHours(3), new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
+                AssertEqual(3L, window.TotalRecords, "tenant and vessel"); AssertEqual(2, window.Objects.Count); AssertEqual(2, PageCount.Of(window));
                 AssertEqual("msn_1,msn_2", String.Join(",", window.Objects.Select(s => s.MissionId)), "newest first");
                 AssertEqual(1L, (await db.BlackBoxSuccesses.EnumerateByVesselAsync("vsl_s", "ten_a", "usr_b", t0.AddMinutes(-1), t0.AddHours(3), new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "owner scope");
                 AssertEqual(1L, (await db.BlackBoxSuccesses.EnumerateByVesselAsync("vsl_s", "ten_a", null, t0.AddMinutes(30), t0.AddMinutes(90), new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "window");
                 AssertEqual(4L, (await db.BlackBoxSuccesses.EnumerateByVesselAsync("vsl_s", null, null, t0.AddMinutes(-1), t0.AddHours(3), new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "any tenant");
-                AssertEqual(0, (await db.BlackBoxSuccesses.EnumerateByVesselAsync("vsl_s", "ten_a", null, t0.AddMinutes(-1), t0.AddHours(3), new EnumerationQuery { PageNumber = 9 }).ConfigureAwait(false)).Objects.Count, "past the end");
+                AssertEqual(0, (await db.BlackBoxSuccesses.EnumerateByVesselAsync("vsl_s", "ten_a", null, t0.AddMinutes(-1), t0.AddHours(3), new EnumerationQuery { Skip = 80 }).ConfigureAwait(false)).Objects.Count, "past the end");
 
                 AssertEqual(5L, await db.BlackBoxSuccesses.CountAsync().ConfigureAwait(false));
                 AssertEqual(0, await db.BlackBoxSuccesses.DeleteExpiredAsync(t0.AddDays(6)).ConfigureAwait(false), "nothing expired yet");
@@ -91,7 +91,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("bbx-land-001.pull-request", read.PathId); AssertEqual("BBX-LAND-001", read.RuleId); AssertEqual("pbk_rb", read.RunbookId); AssertTrue(read.RunSucceeded); AssertEqual(t0, read.CreatedUtc);
                 AssertEqual(2L, (await db.BlackBoxRecoveryOutcomes.EnumerateByEntryAsync("bbx_1", new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "by entry");
 
-                EnumerationResult<BlackBoxRecoveryOutcome> pending = await db.BlackBoxRecoveryOutcomes.EnumeratePendingAsync(new EnumerationQuery { PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxRecoveryOutcome> pending = await db.BlackBoxRecoveryOutcomes.EnumeratePendingAsync(new EnumerationQuery { MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(2L, pending.TotalRecords); AssertEqual(p1.Id, pending.Objects.Single().Id, "oldest first");
                 AssertTrue(await db.BlackBoxRecoveryOutcomes.SettleAsync(p1.Id, BlackBoxRecoveryOutcomeEnum.Succeeded, "Complete", t0.AddHours(1)).ConfigureAwait(false), "settled");
                 AssertFalse(await db.BlackBoxRecoveryOutcomes.SettleAsync(p1.Id, BlackBoxRecoveryOutcomeEnum.Failed, "Failed", t0.AddHours(2)).ConfigureAwait(false), "settles once");
@@ -107,8 +107,8 @@ namespace Test.Shared.Suites.Database
                 BlackBoxRecoveryStat manual = stats.Objects.Single(s => s.PathId == "manual.path");
                 AssertEqual(1L, manual.Expired); AssertNull(manual.SuccessRate, "nothing settled"); AssertNull(manual.RuleId, "no rule");
                 AssertEqual("bbx-land-001.pull-request,bbx-land-001.stash-retry,manual.path", String.Join(",", stats.Objects.Select(s => s.PathId)), "most runs first, then path id");
-                EnumerationResult<BlackBoxRecoveryStat> page2 = await db.BlackBoxRecoveryOutcomes.EnumerateStatsAsync("ten_a", null, null, null, new EnumerationQuery { PageNumber = 2, PageSize = 2 }).ConfigureAwait(false);
-                AssertEqual("manual.path", page2.Objects.Single().PathId, "paged in SQL"); AssertEqual(2, page2.TotalPages);
+                EnumerationResult<BlackBoxRecoveryStat> page2 = await db.BlackBoxRecoveryOutcomes.EnumerateStatsAsync("ten_a", null, null, null, new EnumerationQuery { Skip = 2, MaxResults = 2 }).ConfigureAwait(false);
+                AssertEqual("manual.path", page2.Objects.Single().PathId, "paged in SQL"); AssertEqual(2, PageCount.Of(page2));
                 AssertEqual(1L, (await db.BlackBoxRecoveryOutcomes.EnumerateStatsAsync("ten_a", "usr_a", null, null, new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "owner scope");
                 AssertEqual(2L, (await db.BlackBoxRecoveryOutcomes.EnumerateStatsAsync("ten_a", null, null, "vsl_b", new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "vessel filter");
                 AssertEqual(2L, (await db.BlackBoxRecoveryOutcomes.EnumerateStatsAsync(null, null, "BBX-LAND-001", null, new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "rule filter, any tenant");

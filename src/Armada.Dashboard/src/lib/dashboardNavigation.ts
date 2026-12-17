@@ -4,6 +4,13 @@ import type { BreadcrumbItem } from '../components/shared/Breadcrumbs';
 /** Route and hub ancestry. Every routed page and mounted hub tab is audited against this registry. */
 export const dashboardHubs = [
   {
+    path: '/organization', label: 'Organization', param: 'tab', defaultTab: 'chart',
+    tabs: [
+      { key: 'chart', label: 'Org Chart' },
+      { key: 'employees', label: 'Employees' },
+    ],
+  },
+  {
     path: '/vessels', label: 'Vessels', param: 'tab', defaultTab: 'vessels',
     tabs: [
       { key: 'vessels', label: 'Vessels' },
@@ -30,7 +37,6 @@ export const dashboardHubs = [
       { key: 'workflow-profiles', label: 'Workflow Profiles' },
       { key: 'project-profiles', label: 'Project Profiles' },
       { key: 'skills', label: 'Skills' },
-      { key: 'personas', label: 'Personas' },
       { key: 'pipelines', label: 'Pipelines' },
       { key: 'prompts', label: 'Prompts' },
       { key: 'playbooks', label: 'Playbooks' },
@@ -124,7 +130,7 @@ export const dashboardCollections: Record<string, { label: string; to: string }>
   releases: { label: 'Releases', to: '/delivery?tab=releases' },
   incidents: { label: 'Incidents', to: '/delivery?tab=incidents' },
   runbooks: { label: 'Runbooks', to: '/delivery?tab=runbooks' },
-  personas: { label: 'Personas', to: '/configuration?tab=personas' },
+  employees: { label: 'Employees', to: '/organization?tab=employees' },
   pipelines: { label: 'Pipelines', to: '/configuration?tab=pipelines' },
   'prompt-templates': { label: 'Prompt Templates', to: '/configuration?tab=prompts' },
   playbooks: { label: 'Playbooks', to: '/configuration?tab=playbooks' },
@@ -176,6 +182,7 @@ export const dashboardBreadcrumbRoutes = [
   "/backlog/:id",
   "/objectives/:id",
   "/fleets/:id",
+  "/organization",
   "/vessels",
   "/vessels/import",
   "/vessels/health",
@@ -200,7 +207,7 @@ export const dashboardBreadcrumbRoutes = [
   "/merge-queue/:id",
   "/model-profiles/:id",
   "/configuration",
-  "/personas/:name",
+  "/employees/:id",
   "/pipelines/:name",
   "/prompt-templates/create",
   "/prompt-templates/:name",
@@ -231,6 +238,9 @@ export function dashboardBreadcrumbs(pathname: string, search = '', t: Translate
   pathname = pathname.replace(/\/+$/, '') || '/';
   if (pathname === '/') return [home(t)];
   const pattern = dashboardBreadcrumbRoutes.find(path => matchPath({ path, end: true }, pathname));
+  // An address of 1.x whose persona has no employee stays on the redirect, which says so.
+  const persona = matchPath({ path: '/personas/:name', end: true }, pathname);
+  if (persona) return [...collectionTrail(dashboardCollections.employees.to, t), { label: persona.params.name! }];
   if (!pattern) return [home(t), { label: t('Page not found') }];
   const match = matchPath({ path: pattern, end: true }, pathname)!;
   const params = new URLSearchParams(search);

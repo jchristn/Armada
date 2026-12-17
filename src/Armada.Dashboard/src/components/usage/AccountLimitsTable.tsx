@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getUsageLatest } from '../../api/client';
+import { getUsageLatest } from '@armada/client';
+import { servedPageSize, pageAt, pageCount } from '@armada/client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { captainUsagePath, nextReset, reservationEstimateFor, viewKind } from '../../lib/usage';
-import type { EnumerationResult, UsageSnapshotView } from '../../types/models';
+import type { EnumerationResult, UsageSnapshotView } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import UsageState from './UsageState';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
@@ -14,7 +15,7 @@ import UsageWindowBar from './UsageWindowBar';
 import { loginsOfUsage, useCaptainLogins } from './useCaptainLogins';
 import './UsageLogins.css';
 import { loginIdentity } from '../../lib/runtimeLogins';
-import type { RuntimeLogin } from '../../types/models';
+import type { RuntimeLogin } from '@armada/client/types/models';
 
 interface AccountLimitsTableProps {
   refreshRevision?: number;
@@ -25,15 +26,15 @@ interface AccountLimitsTableProps {
   hostId?: string;
 }
 
-const MAX_PAGE_SIZE = 100;
-
 /** Limits grouped by account and host: one row per account observation, member captains beneath it. */
 export default function AccountLimitsTable({ provider, accountKey, captainId, hostId, refreshRevision = 0 }: AccountLimitsTableProps) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const revision = useUsageRevision();
   const [pageNumber, setPageNumber] = useState(1);
   const [storedPageSize, setPageSize] = usePersistedPageSize('usage-account-limits');
-  const pageSize = Math.min(MAX_PAGE_SIZE, storedPageSize);
+  // The most rows the server returned when asked for more. The stored choice stays, because other tables follow it.
+  const [maximum, setMaximum] = useState(Number.MAX_SAFE_INTEGER);
+  const pageSize = Math.min(maximum, storedPageSize);
   const requestVersion = useRef(0);
   const [sort, setSort] = useState<{ field: string; dir: 'asc' | 'desc' }>({ field: 'updated', dir: 'desc' });
   const [attempt, setAttempt] = useState(0);
@@ -54,9 +55,11 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
     const version = ++requestVersion.current;
     setStatus('loading');
     try {
-      const data = await getUsageLatest({ provider: provider || undefined, accountKey: accountKey || undefined, captainId: captainId || undefined, hostId: hostId || undefined, pageNumber, pageSize, sortBy: sort.field, sortDirection: sort.dir === 'asc' ? 'ascending' : 'descending' });
+      const data = await getUsageLatest({ provider: provider || undefined, accountKey: accountKey || undefined, captainId: captainId || undefined, hostId: hostId || undefined, ...pageAt(pageNumber, pageSize), sortBy: sort.field, sortDirection: sort.dir === 'asc' ? 'ascending' : 'descending' });
       if (version !== requestVersion.current) return;
       setResult(data);
+      const served = servedPageSize(data, pageSize);
+      if (served < pageSize) setMaximum(served);
       setError('');
       setStatus('ready');
     } catch (err: unknown) {
@@ -198,10 +201,10 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
         pageNumber,
         pageSize,
         totalMs: result?.totalMs,
-        totalPages: result?.totalPages ?? 1,
+        totalPages: pageCount(result?.totalRecords, pageSize),
         totalRecords: result?.totalRecords ?? 0,
         onPageChange: setPageNumber,
-        onPageSizeChange: (size) => { setPageSize(Math.min(MAX_PAGE_SIZE, size)); setPageNumber(1); },
+        onPageSizeChange: (size) => { setPageSize(size); setPageNumber(1); },
       }}
     />
     </>

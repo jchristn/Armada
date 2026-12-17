@@ -101,7 +101,7 @@ namespace Armada.Core.Services
                 {
                     Id = task.Id ?? String.Empty,
                     Title = task.Title,
-                    Persona = task.Persona,
+                    EmployeeName = task.EmployeeName,
                     Grader = task.Grader?.Type,
                     Toolchain = ToolchainFor(task)
                 });

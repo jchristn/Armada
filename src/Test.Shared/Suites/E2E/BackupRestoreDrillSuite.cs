@@ -177,7 +177,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<List<Fleet>> ListFleetsAsync(HttpClient client)
         {
-            HttpResponseMessage response = await client.GetAsync("/api/v1/fleets?pageSize=1000").ConfigureAwait(false);
+            HttpResponseMessage response = await client.GetAsync("/api/v1/fleets?maxResults=1000").ConfigureAwait(false);
             AssertStatusCode(HttpStatusCode.OK, response, "list fleets");
             EnumerationResult<Fleet> page = await JsonHelper.DeserializeAsync<EnumerationResult<Fleet>>(response).ConfigureAwait(false);
             return page.Objects;

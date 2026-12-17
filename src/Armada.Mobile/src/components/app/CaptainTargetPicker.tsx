@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listCaptains, listHarbors, listRuntimeLogins } from '@dashboard/api/client';
-import { listAll } from '@dashboard/api/paging';
+import { listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import {
   CAPTAIN_TARGET_MODE_HINT, CAPTAIN_TARGET_MODE_TEXT, CAPTAIN_TARGET_MODES, STRICT_TOOLTIP, changeTargetMode, targetDraftError,
   type CaptainTargetDraft, type CaptainTargetMode,
@@ -10,7 +10,7 @@ import {
 import { summarizePreview } from '@dashboard/lib/captainTargetPreview';
 import { HARNESS_RUNTIMES, LOGIN_STATUS_TEXT, captainLoginText, loginHostLabel, loginIdentity, runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { useCaptainTargetPreview } from '@dashboard/lib/useCaptainTargetPreview';
-import type { Captain, Harbor, RuntimeLogin } from '@dashboard/types/models';
+import type { Captain, Harbor, RuntimeLogin } from '@armada/client/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
 import { targetBlockAdvice, type CaptainSelectionPreviewWithCounts } from '../../screens/captains/logins/loginsMobile';
 import { useTheme } from '../../theme/ThemeContext';
@@ -45,8 +45,8 @@ export function matchCountText(preview: CaptainSelectionPreviewWithCounts | null
 export interface CaptainTargetPickerProps {
   value: CaptainTargetDraft;
   onChange: (draft: CaptainTargetDraft) => void;
-  /** Persona the work runs as (for the preview); empty previews the Worker. */
-  persona?: string;
+  /** Employee the work runs as (for the preview); empty previews the Worker. */
+  employee?: string;
   vesselId?: string;
   disabled?: boolean;
   /** Field label; defaults to "Who runs it". */
@@ -66,7 +66,7 @@ export interface CaptainTargetPickerProps {
  * and the runner-up, or why it would wait and where to fix that. The preview keeps its space while it loads.
  */
 export function CaptainTargetPicker({
-  value, onChange, persona, vesselId, disabled = false, label, captains: givenCaptains, showValidation = false, testID = 'target',
+  value, onChange, employee, vesselId, disabled = false, label, captains: givenCaptains, showValidation = false, testID = 'target',
 }: CaptainTargetPickerProps) {
   const { t } = useLocale();
   const { colors } = useTheme();
@@ -85,7 +85,7 @@ export function CaptainTargetPicker({
 
   const captains = useMemo(() => givenCaptains ?? loadedCaptains ?? [], [givenCaptains, loadedCaptains]);
   const loginList = useMemo(() => logins ?? [], [logins]);
-  const preview = useCaptainTargetPreview(value, { persona, vesselId, enabled: !disabled && value.mode !== 'auto' });
+  const preview = useCaptainTargetPreview(value, { employee, vesselId, enabled: !disabled && value.mode !== 'auto' });
   const summary = preview.status === 'ready' && preview.preview ? summarizePreview(preview.preview, captains, loginList) : null;
   const error = targetDraftError(value);
   const runtimeMode = value.mode === 'runtime' || value.mode === 'lowestUsage';

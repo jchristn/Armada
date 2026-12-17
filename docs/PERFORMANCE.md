@@ -61,33 +61,33 @@ endpoints answer in about a millisecond, and the full list of 500 captains (436 
 | Endpoint | Request | p50 (ms) | p95 (ms) | max (ms) | Response bytes | HTTP |
 |---|---|---:|---:|---:|---:|---:|
 | status | `GET /api/v1/status` | 3.9 | 6.1 | 9.6 | 759 | 200 |
-| missions first page | `GET /api/v1/missions?pageSize=25` | 2.1 | 2.6 | 3.6 | 23877 | 200 |
-| missions deep page (350) | `GET /api/v1/missions?pageSize=25&pageNumber=350` | 26.8 | 46.9 | 63.8 | 23758 | 200 |
-| missions filtered (status) | `GET /api/v1/missions?pageSize=25&status=WorkProduced` | 0.9 | 1.3 | 1.4 | 22224 | 200 |
-| mission summaries (dashboard) | `GET /api/v1/missions/summaries?pageSize=10` | 1.5 | 2.0 | 2.2 | 7049 | 200 |
-| voyages first page | `GET /api/v1/voyages?pageSize=25` | 0.5 | 0.9 | 1.4 | 7063 | 200 |
-| voyages deep page (35) | `GET /api/v1/voyages?pageSize=25&pageNumber=35` | 0.8 | 1.2 | 6.8 | 7055 | 200 |
-| vessels first page | `GET /api/v1/vessels?pageSize=25` | 0.5 | 1.2 | 1.6 | 24132 | 200 |
-| vessels deep page (18) | `GET /api/v1/vessels?pageSize=25&pageNumber=18` | 0.8 | 1.2 | 1.5 | 24133 | 200 |
-| vessels all (dashboard, 9999) | `GET /api/v1/vessels?pageSize=9999` | 7.1 | 14.4 | 18.3 | 480608 | 200 |
-| captains all (dashboard, 9999) | `GET /api/v1/captains?pageSize=9999` | 9.2 | 16.8 | 20.0 | 435888 | 200 |
+| missions first page | `GET /api/v1/missions?maxResults=25` | 2.1 | 2.6 | 3.6 | 23877 | 200 |
+| missions deep page (350) | `GET /api/v1/missions?maxResults=25&skip=8725` | 26.8 | 46.9 | 63.8 | 23758 | 200 |
+| missions filtered (status) | `GET /api/v1/missions?maxResults=25&status=WorkProduced` | 0.9 | 1.3 | 1.4 | 22224 | 200 |
+| mission summaries (dashboard) | `GET /api/v1/missions/summaries?maxResults=10` | 1.5 | 2.0 | 2.2 | 7049 | 200 |
+| voyages first page | `GET /api/v1/voyages?maxResults=25` | 0.5 | 0.9 | 1.4 | 7063 | 200 |
+| voyages deep page (35) | `GET /api/v1/voyages?maxResults=25&skip=850` | 0.8 | 1.2 | 6.8 | 7055 | 200 |
+| vessels first page | `GET /api/v1/vessels?maxResults=25` | 0.5 | 1.2 | 1.6 | 24132 | 200 |
+| vessels deep page (18) | `GET /api/v1/vessels?maxResults=25&skip=425` | 0.8 | 1.2 | 1.5 | 24133 | 200 |
+| vessels all (dashboard, 9999) | `GET /api/v1/vessels?maxResults=9999` | 7.1 | 14.4 | 18.3 | 480608 | 200 |
+| captains all (dashboard, 9999) | `GET /api/v1/captains?maxResults=9999` | 9.2 | 16.8 | 20.0 | 435888 | 200 |
 | vessel health first page | `POST /api/v1/vessel-health/enumerate` | 0.7 | 3.4 | 7.4 | 18624 | 200 |
 | vessel health deep page (18) | `POST /api/v1/vessel-health/enumerate` | 1.0 | 1.6 | 2.0 | 18668 | 200 |
 | vessel health summary | `GET /api/v1/vessel-health/summary` | 0.5 | 1.1 | 1.2 | 165 | 200 |
 | jobs (unpaged list) | `GET /api/v1/jobs` | 0.8 | 1.6 | 1.8 | 43071 | 200 |
-| jobs active (header poll) | `GET /api/v1/jobs?status=Queued,Running&pageSize=50` | 0.7 | 1.2 | 1.4 | 102 | 200 |
+| jobs active (header poll) | `GET /api/v1/jobs?status=Queued,Running&maxResults=50` | 0.7 | 1.2 | 1.4 | 102 | 200 |
 | ask threads first page | `POST /api/v1/ask/threads/enumerate` | 1.6 | 2.5 | 3.0 | 8781 | 200 |
 | fleet action runs count | `POST /api/v1/fleet-action-runs/enumerate` | 0.4 | 0.8 | 1.4 | 104 | 200 |
-| latest account usage | `GET /api/v1/usage/latest?pageSize=25` | 0.4 | 1.0 | 1.2 | 105 | 200 |
+| latest account usage | `GET /api/v1/usage/latest?maxResults=25` | 0.4 | 1.0 | 1.2 | 105 | 200 |
 | selection summary | `GET /api/v1/missions/<mission>/captain-selection` | 0.7 | 1.5 | 1.9 | 718 | 200 |
-| selection history first page | `GET /api/v1/missions/<mission>/captain-selection/history?pageSize=25` | 1.1 | 1.9 | 2.1 | 11635 | 200 |
-| selection history deep page (8) | `GET /api/v1/missions/<mission>/captain-selection/history?pageSize=25&pageNumber=8` | 1.0 | 1.6 | 2.2 | 11509 | 200 |
+| selection history first page | `GET /api/v1/missions/<mission>/captain-selection/history?maxResults=25` | 1.1 | 1.9 | 2.1 | 11635 | 200 |
+| selection history deep page (8) | `GET /api/v1/missions/<mission>/captain-selection/history?maxResults=25&skip=175` | 1.0 | 1.6 | 2.2 | 11509 | 200 |
 | selection history filtered | `POST /api/v1/missions/<mission>/captain-selection/history/enumerate` | 1.2 | 1.9 | 2.0 | 10753 | 200 |
 | selection decision detail | `GET /api/v1/captain-selection-decisions/<decision>` | 0.9 | 1.5 | 1.9 | 8222 | 200 |
-| selection candidates page | `GET /api/v1/captain-selection-decisions/<decision>/candidates?pageSize=25` | 0.7 | 1.2 | 1.5 | 7092 | 200 |
+| selection candidates page | `GET /api/v1/captain-selection-decisions/<decision>/candidates?maxResults=25` | 0.7 | 1.2 | 1.5 | 7092 | 200 |
 | selection preview (read-only) | `POST /api/v1/missions/<mission>/captain-selection/preview` | 0.4 | 1.1 | 1.3 | 369 | 200 |
-| runtime logins first page | `GET /api/v1/runtime-logins?pageSize=25` | 0.5 | 1.2 | 1.8 | 16753 | 200 |
-| captains on one login | `GET /api/v1/captains?pageSize=25&loginId=<login>` | 0.5 | 1.1 | 1.2 | 8955 | 200 |
+| runtime logins first page | `GET /api/v1/runtime-logins?maxResults=25` | 0.5 | 1.2 | 1.8 | 16753 | 200 |
+| captains on one login | `GET /api/v1/captains?maxResults=25&loginId=<login>` | 0.5 | 1.1 | 1.2 | 8955 | 200 |
 | captains bound to a login | `POST /api/v1/runtime-logins/<login>/captains/enumerate` | 0.5 | 1.1 | 1.1 | 8952 | 200 |
 
 No mission is Pending, Assigned, or InProgress, so the server started on this data never dispatches work or launches
@@ -108,7 +108,7 @@ developer laptop running captains than a quiet server.
 | Deep page of a list | 500 ms |
 | `GET /api/v1/status` and dashboard summary endpoints | 300 ms |
 | Header activity poll (runs every 5 to 30 seconds per open dashboard) | 100 ms and under 10 KB |
-| Full lists the dashboard loads with `pageSize=9999` | 500 ms |
+| Full lists the dashboard loads with `maxResults=9999` | 500 ms |
 
 Every endpoint is inside its budget at 1x and at 5x. The tightest at 5x are the missions deep page (74 ms p95) and the
 status snapshot (50 ms p95).
@@ -120,16 +120,16 @@ All times in milliseconds, p50 / p95. "Before" and "after" are the 1x dataset; t
 | Endpoint | Request | Before | After | Bytes (after) | 5x |
 |----------|---------|-------:|------:|--------------:|---:|
 | Status snapshot | `GET /api/v1/status` | 12.7 / 15.9 | 11.4 / 15.1 | 55,071 | 44.2 / 49.6 |
-| Missions, first page | `GET /api/v1/missions?pageSize=25` | 2.0 / 2.7 | 1.9 / 2.4 | 17,652 | 5.9 / 6.8 |
-| Missions, page 350 | `GET /api/v1/missions?pageSize=25&pageNumber=350` | 24.7 / 32.6 | 21.5 / 23.5 | 17,533 | 64.2 / 74.2 |
-| Missions, status filter | `GET /api/v1/missions?pageSize=25&status=WorkProduced` | 1.1 / 1.5 | 0.7 / 1.0 | 15,999 | 1.0 / 1.5 |
-| Mission summaries (dashboard home) | `GET /api/v1/missions/summaries?pageSize=10` | 1.6 / 2.1 | 1.3 / 1.5 | 6,219 | 5.3 / 6.2 |
-| Voyages, first page | `GET /api/v1/voyages?pageSize=25` | 0.5 / 0.7 | 0.4 / 0.5 | 5,938 | 0.4 / 0.7 |
-| Voyages, page 35 | `GET /api/v1/voyages?pageSize=25&pageNumber=35` | 0.5 / 0.9 | 0.5 / 0.9 | 5,929 | 0.4 / 1.0 |
-| Vessels, first page | `GET /api/v1/vessels?pageSize=25` | 0.7 / 1.2 | 0.5 / 1.0 | 22,632 | 0.4 / 0.5 |
-| Vessels, page 18 | `GET /api/v1/vessels?pageSize=25&pageNumber=18` | 1.0 / 1.6 | 0.6 / 1.0 | 22,633 | 0.4 / 0.5 |
-| Vessels, all (dashboard home) | `GET /api/v1/vessels?pageSize=9999` | 10.3 / 13.3 | 6.4 / 8.1 | 450,608 | 9.1 / 14.3 |
-| Captains, all (dashboard home) | `GET /api/v1/captains?pageSize=9999` | 0.9 / 1.3 | 0.6 / 0.9 | 14,107 | 0.4 / 1.3 |
+| Missions, first page | `GET /api/v1/missions?maxResults=25` | 2.0 / 2.7 | 1.9 / 2.4 | 17,652 | 5.9 / 6.8 |
+| Missions, page 350 | `GET /api/v1/missions?maxResults=25&skip=8725` | 24.7 / 32.6 | 21.5 / 23.5 | 17,533 | 64.2 / 74.2 |
+| Missions, status filter | `GET /api/v1/missions?maxResults=25&status=WorkProduced` | 1.1 / 1.5 | 0.7 / 1.0 | 15,999 | 1.0 / 1.5 |
+| Mission summaries (dashboard home) | `GET /api/v1/missions/summaries?maxResults=10` | 1.6 / 2.1 | 1.3 / 1.5 | 6,219 | 5.3 / 6.2 |
+| Voyages, first page | `GET /api/v1/voyages?maxResults=25` | 0.5 / 0.7 | 0.4 / 0.5 | 5,938 | 0.4 / 0.7 |
+| Voyages, page 35 | `GET /api/v1/voyages?maxResults=25&skip=850` | 0.5 / 0.9 | 0.5 / 0.9 | 5,929 | 0.4 / 1.0 |
+| Vessels, first page | `GET /api/v1/vessels?maxResults=25` | 0.7 / 1.2 | 0.5 / 1.0 | 22,632 | 0.4 / 0.5 |
+| Vessels, page 18 | `GET /api/v1/vessels?maxResults=25&skip=425` | 1.0 / 1.6 | 0.6 / 1.0 | 22,633 | 0.4 / 0.5 |
+| Vessels, all (dashboard home) | `GET /api/v1/vessels?maxResults=9999` | 10.3 / 13.3 | 6.4 / 8.1 | 450,608 | 9.1 / 14.3 |
+| Captains, all (dashboard home) | `GET /api/v1/captains?maxResults=9999` | 0.9 / 1.3 | 0.6 / 0.9 | 14,107 | 0.4 / 1.3 |
 | Vessel health, first page | `POST /api/v1/vessel-health/enumerate` | 1.1 / 1.7 | 0.7 / 1.2 | 18,624 | 1.1 / 1.7 |
 | Vessel health, page 18 | `POST /api/v1/vessel-health/enumerate` | 1.3 / 1.8 | 1.1 / 1.9 | 18,667 | 1.4 / 1.7 |
 | Vessel health summary | `GET /api/v1/vessel-health/summary` | 0.5 / 0.7 | 0.5 / 0.6 | 165 | 1.1 / 1.3 |
@@ -146,7 +146,7 @@ after columns for endpoints that did not change are load, not improvement.
 The background-activity indicator polled `GET /api/v1/jobs`, which returned every job in scope, every 30 seconds
 while idle and every 5 seconds while something ran, from every open dashboard tab. Jobs were not pruned when this was
 measured (finished jobs are now pruned after `retention.jobRetentionDays`, default 30), so the poll grew without bound: 861 KB per poll at 2,000 jobs and 8.6 MB taking 129 ms at 20,000.
-`GET /api/v1/jobs` now accepts `status`, `kind`, `pageNumber`, and `pageSize` and returns one page when any of them is
+`GET /api/v1/jobs` now accepts `status`, `kind`, and `maxResults` and returns one page when any of them is
 present, backed by a paged, filtered query on both database providers. The indicator asks for
 `status=Queued,Running`, which is 102 bytes when nothing runs. The unparameterized call is unchanged, so existing
 clients keep working; the Jobs tab of Activity still uses it.
@@ -164,13 +164,13 @@ health loop and the dispatch pass, not behind a REST call, but on a large instal
 load went.
 
 - **One read per dispatch pass.** A pass reads captains, running missions, admission rows, voyages, vessels,
-  personas, endpoints and model profiles once and evaluates every pending mission against them, instead of reading
+  employees, endpoints and model profiles once and evaluates every pending mission against them, instead of reading
   them again per mission. Running missions on a vessel come from one indexed query rather than a scan of every active
   status on every vessel.
 - **The recovery coordinator reads only recently updated missions.** Failed and LandingFailed missions come from a
   time-bounded status query, backed by the (status, last update) index of migration 143, instead of a full scan
   filtered in memory.
-- **Orphaned dock reclaim reads mission statuses once per sweep** instead of once per dock, and escalation and Judge
+- **Orphaned dock reclaim reads mission statuses once per sweep** instead of once per dock, and tier-up and Judge
   routing read model profiles and parent missions in single batched queries.
 - **Live output buffers are ring buffers.** Appending past the cap no longer copies the whole buffer: 6,000 lines into
   256 KiB took 192 ms before and 8 ms after.
@@ -205,7 +205,7 @@ slow.
 - **`GET /api/v1/status` is N+1 over active voyages.** For each Open or InProgress voyage it reads the voyage again
   and then its mission summaries, and it returns all of them: 276 KB and 44 ms with 500 active voyages. It is also not
   tenant-scoped. A single grouped query, and a cap on the voyages it embeds, would flatten it.
-- **The dashboard home loads every vessel, captain, and fleet** (`pageSize=9999`) to compute counts and names. That is
+- **The dashboard home loads every vessel, captain, and fleet** (`maxResults=9999`) to compute counts and names. That is
   450 KB at 500 vessels and 900 KB at 2,500. Count endpoints, or the summaries the page actually shows, would remove
   most of it.
 - **Ask thread enumeration decorates each thread with a query** for its tracked work (an N+1 bounded by the page size

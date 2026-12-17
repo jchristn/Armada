@@ -10,13 +10,13 @@ import {
   listBlackBoxObjects,
   listMissionBlackBoxEntries,
   listVessels,
-} from '../../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { BlackBoxEntry, BlackBoxResilienceGap } from '../../types/blackbox';
+import type { BlackBoxEntry, BlackBoxResilienceGap } from '@armada/client/types/blackbox';
 import { findArmadaVessel, proposedChangeBrief, topProposedChange } from '../../lib/blackboxResilience';
 import { blackBoxAttemptsFixture, blackBoxEntryFixture, blackBoxResilienceFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   addBlackBoxNote: vi.fn(),
   applyBlackBoxRecommendation: vi.fn(),
   downloadBlackBox: vi.fn(),
@@ -199,18 +199,18 @@ describe('Armada resilience gaps tab', () => {
   }
 
   it('lists the gaps grouped by fingerprint and pages through them', async () => {
-    vi.mocked(enumerateBlackBoxResilienceGaps).mockResolvedValue(page([gap(1), gap(2)], { totalPages: 2, totalRecords: 30 }) as never);
+    vi.mocked(enumerateBlackBoxResilienceGaps).mockResolvedValue(page([gap(1), gap(2)], { continuationToken: 'page_2', totalRecords: 30 }) as never);
     render(<MemoryRouter><BlackBoxResilienceGapsTab vessels={[]} /></MemoryRouter>);
     expect(await screen.findByText('Change 1')).toBeInTheDocument();
     expect(screen.getByText('Change 2')).toBeInTheDocument();
     expect(screen.getByText('Critical')).toBeInTheDocument();
     expect(screen.getByText('Suspected')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'bbx_1' })).toHaveAttribute('href', '/blackbox/bbx_1');
-    expect(vi.mocked(enumerateBlackBoxResilienceGaps)).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, resolution: 'Open' }));
+    expect(vi.mocked(enumerateBlackBoxResilienceGaps)).toHaveBeenLastCalledWith(expect.objectContaining({ resolution: 'Open' }));
     const next = screen.getAllByRole('button').find((b) => /next/i.test(b.getAttribute('aria-label') ?? b.textContent ?? ''));
     expect(next).toBeTruthy();
     fireEvent.click(next!);
-    await waitFor(() => expect(vi.mocked(enumerateBlackBoxResilienceGaps)).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 2 })));
+    await waitFor(() => expect(vi.mocked(enumerateBlackBoxResilienceGaps)).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 25 })));
   });
 
   it('shows the empty state', async () => {

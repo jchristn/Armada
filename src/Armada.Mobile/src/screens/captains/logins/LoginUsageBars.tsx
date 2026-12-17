@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { UsageWindow } from '@dashboard/types/models';
+import type { UsageWindow } from '@armada/client/types/models';
 import { USAGE_LEVEL_TEXT, usageLevel, type UsageLevel } from '@dashboard/lib/usage';
 import { remainingPercent, type LoginUsageHeadline } from '@dashboard/lib/runtimeLogins';
 import { AppText, ProgressBar } from '../../../components/ui';

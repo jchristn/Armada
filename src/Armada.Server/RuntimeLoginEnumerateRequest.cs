@@ -6,7 +6,7 @@ namespace Armada.Server
 
     /// <summary>
     /// Body of <c>POST /api/v1/runtime-logins/enumerate</c> and the query of <c>GET /api/v1/runtime-logins</c>: the shared
-    /// paging contract (PageNumber, PageSize 1 to 1000 default 10, Order, CreatedAfter, CreatedBefore) plus login filters.
+    /// paging contract (MaxResults 1 to 1000 default 10, Skip, ContinuationToken, Order, CreatedAfter, CreatedBefore) plus login filters.
     /// <see cref="EnumerationQuery.Status"/> filters by login status (Unverified, SignedIn, SignedOut, Expired,
     /// Unreachable, Error). Querystring values override the body. Not thread safe.
     /// </summary>

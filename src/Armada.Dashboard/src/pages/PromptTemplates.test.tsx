@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PromptTemplates from './PromptTemplates';
-import { listPromptTemplates } from '../api/client';
-import type { PromptTemplate } from '../types/models';
+import { listPromptTemplates } from '@armada/client';
+import type { PromptTemplate } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -14,7 +14,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listPromptTemplates: vi.fn(),
   createPromptTemplate: vi.fn(),
   resetPromptTemplate: vi.fn(),
@@ -37,7 +37,7 @@ const template = {
 describe('PromptTemplates table', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.mocked(listPromptTemplates).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [template] } as never);
+    vi.mocked(listPromptTemplates).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [template] } as never);
   });
 
   it('shows the description on one line with the full text in the tooltip', async () => {

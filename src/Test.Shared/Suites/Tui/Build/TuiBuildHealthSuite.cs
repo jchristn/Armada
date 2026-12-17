@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Tui.Build
         internal static StubHttpHandler Stub()
         {
             StubHttpHandler stub = BuildStubs.Server();
-            stub.Json("POST", "/api/v1/vessel-health/enumerate", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":[" +
+            stub.Json("POST", "/api/v1/vessel-health/enumerate", "{\"Success\":true,\"MaxResults\":25,\"TotalRecords\":2,\"Objects\":[" +
                 "{\"Id\":\"vh_1\",\"VesselId\":\"vsl_demo\",\"VesselName\":\"DemoRepo\",\"FleetName\":\"Web\",\"CurrentBranch\":\"main\",\"OverallStatus\":\"Fail\",\"AheadOfDefault\":2,\"BehindDefault\":5,\"DivergenceStatus\":\"Fail\",\"IsDirty\":true,\"UntrackedCount\":1,\"BranchCount\":3,\"StaleBranchCount\":1,\"OutdatedCount\":2,\"OutdatedMajorCount\":1,\"DependencyStatus\":\"Fail\",\"VulnerableCount\":1,\"MaxVulnerabilitySeverity\":\"High\",\"VulnerabilityStatus\":\"Fail\",\"TestInfraStatus\":\"Pass\",\"CiStatus\":\"Warn\",\"EvaluatedUtc\":\"2026-10-04T09:00:00Z\"}," +
                 "{\"VesselId\":\"vsl_api\",\"VesselName\":\"ApiRepo\",\"OverallStatus\":\"Unknown\"}]}");
             stub.Json("GET", "/api/v1/vessel-health/summary", "{\"TotalVessels\":4,\"Pass\":1,\"Warn\":0,\"Fail\":2,\"Unknown\":1,\"NotApplicable\":0,\"NotEvaluated\":1}");
@@ -121,7 +121,7 @@ namespace Test.Shared.Suites.Tui.Build
                 "\"DependencyCount\":1," +
                 "\"Overrides\":[{\"Criterion\":\"Overall\",\"Status\":\"Warn\",\"Note\":\"Accepted risk\",\"LastUpdateUtc\":\"2026-10-04T09:30:00Z\"},{\"Criterion\":\"GitDivergence\",\"Status\":\"Pass\",\"Note\":\"Release branch\",\"LastUpdateUtc\":\"2026-10-04T09:30:00Z\"}]}";
             stub.Json("GET", "/api/v1/vessels/vsl_demo/health", detail);
-            stub.Json("POST", "/api/v1/vessels/vsl_demo/health/dependencies/enumerate", "{\"PageNumber\":1,\"PageSize\":50,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"dep_1\",\"VesselId\":\"vsl_demo\",\"Ecosystem\":\"NuGet\",\"ProjectPath\":\"src/App.csproj\",\"PackageName\":\"Newtonsoft.Json\",\"CurrentVersion\":\"12.0.1\",\"LatestVersion\":\"13.0.3\",\"Drift\":\"Major\",\"IsVulnerable\":true,\"Severity\":\"High\",\"AdvisoryUrl\":\"https://example.test/adv\"}]}");
+            stub.Json("POST", "/api/v1/vessels/vsl_demo/health/dependencies/enumerate", "{\"MaxResults\":50,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"dep_1\",\"VesselId\":\"vsl_demo\",\"Ecosystem\":\"NuGet\",\"ProjectPath\":\"src/App.csproj\",\"PackageName\":\"Newtonsoft.Json\",\"CurrentVersion\":\"12.0.1\",\"LatestVersion\":\"13.0.3\",\"Drift\":\"Major\",\"IsVulnerable\":true,\"Severity\":\"High\",\"AdvisoryUrl\":\"https://example.test/adv\"}]}");
             stub.Json("PUT", "/api/v1/vessels/vsl_demo/health/overrides/WorkingTree", detail);
             stub.Json("DELETE", "/api/v1/vessels/vsl_demo/health/overrides/Overall", detail);
             return stub;

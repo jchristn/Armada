@@ -22,7 +22,7 @@ namespace Armada.Tui.Screens.Operations
     /// Dispatch (W3.5, the Dispatch tab of <c>/dispatch</c>), the dashboard's Dispatch page: vessel (required),
     /// pipeline or inherit, priority (default 100), voyage title, description (<c>Ctrl+E</c> opens <c>$EDITOR</c>),
     /// playbooks with delivery modes, captain assignments per pipeline step (preferred captain and fallback tier,
-    /// seeded from each persona's default captain; a single "All steps" row when the pipeline is inherited), the
+    /// seeded from each employee's default captain; a single "All steps" row when the pipeline is inherited), the
     /// compact Vessel Readiness panel (<c>Alt+R</c> for the full panel), and the pre-fill banner for handoffs from
     /// Planning, Workspace, an incident, or a backlog item (<see cref="OpsHandoff"/>). <c>Alt+P</c> previews the black box overlap warnings and brief lint, <c>Ctrl+S</c> dispatches the
     /// voyage (any warnings the response carries open in a viewer), toasts the dashboard's message, and opens the voyage 1.5 s later. Not thread-safe.
@@ -67,12 +67,12 @@ namespace Armada.Tui.Screens.Operations
         public PlaybookSelectionField Playbooks { get; } = new PlaybookSelectionField();
 
         /// <summary>
-        /// Captain picker per step persona ("*" for all steps).
+        /// Captain picker per step employee ("*" for all steps).
         /// </summary>
         public Dictionary<string, SelectField<string>> StepCaptains { get; } = new Dictionary<string, SelectField<string>>(StringComparer.Ordinal);
 
         /// <summary>
-        /// Fallback tier picker per step persona.
+        /// Fallback tier picker per step employee.
         /// </summary>
         public Dictionary<string, SelectField<string>> StepTiers { get; } = new Dictionary<string, SelectField<string>>(StringComparer.Ordinal);
 
@@ -182,7 +182,7 @@ namespace Armada.Tui.Screens.Operations
             Playbooks.ModalHost = context.Modals;
             Target = new CaptainTargetSelector(context, () => IsLive);
             Target.VesselId = () => Vessel.Value;
-            Target.Persona = PreviewPersona;
+            Target.Employee = PreviewEmployee;
             Track(Target);
             Target.LoadLogins();
 
@@ -213,7 +213,7 @@ namespace Armada.Tui.Screens.Operations
                 Target.SchedulePreview();
             };
             Reference.Changed += (s, name) => ReferenceArrived(name);
-            Reference.Ensure("vessels", "pipelines", "captains", "personas", "playbooks");
+            Reference.Ensure("vessels", "pipelines", "captains", "employees", "playbooks");
             RebuildForm();
         }
 
@@ -222,14 +222,14 @@ namespace Armada.Tui.Screens.Operations
         #region Public-Methods
 
         /// <summary>
-        /// The distinct personas of the selected pipeline in stage order, or "*" when inherited (the dashboard's
-        /// effectivePersonas).
+        /// The distinct employees of the selected pipeline in stage order, or "*" when inherited (the dashboard's
+        /// effectiveEmployees).
         /// </summary>
-        /// <returns>Step personas.</returns>
-        public List<string> EffectivePersonas()
+        /// <returns>Step employees.</returns>
+        public List<string> EffectiveEmployees()
         {
             Pipeline? p = SelectedPipeline();
-            List<string> steps = p == null ? new List<string>() : p.Stages.OrderBy(s => s.Order).Select(s => s.PersonaName).Distinct(StringComparer.Ordinal).ToList();
+            List<string> steps = p == null ? new List<string>() : p.Stages.OrderBy(s => s.Order).Select(s => s.EmployeeName).Distinct(StringComparer.Ordinal).ToList();
             return steps.Count > 0 ? steps : new List<string> { "*" };
         }
 
@@ -267,13 +267,13 @@ namespace Armada.Tui.Screens.Operations
             bool multiStage = pipeline != null && pipeline.Stages.Count > 1;
             int priority = Int32.TryParse(Priority.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int pr) ? pr : 100;
             List<CaptainAssignmentOverride> assignments = new List<CaptainAssignmentOverride>();
-            foreach (string persona in _Steps)
+            foreach (string employee in _Steps)
             {
-                string? captain = StepCaptains.TryGetValue(persona, out SelectField<string>? c) ? c.Value : null;
-                string? tier = StepTiers.TryGetValue(persona, out SelectField<string>? t) ? t.Value : null;
+                string? captain = StepCaptains.TryGetValue(employee, out SelectField<string>? c) ? c.Value : null;
+                string? tier = StepTiers.TryGetValue(employee, out SelectField<string>? t) ? t.Value : null;
                 if (String.IsNullOrEmpty(captain) && String.IsNullOrEmpty(tier)) continue;
                 CaptainAssignmentOverride o = new CaptainAssignmentOverride();
-                o.Persona = persona;
+                o.EmployeeName = employee;
                 o.CaptainId = String.IsNullOrEmpty(captain) ? null : captain;
                 o.FallbackTier = Enum.TryParse(tier, out CaptainTierEnum parsed) ? parsed : (CaptainTierEnum?)null;
                 assignments.Add(o);
@@ -345,7 +345,7 @@ namespace Armada.Tui.Screens.Operations
         {
             return () =>
             {
-                Reference.Ensure(true, "vessels", "pipelines", "captains", "personas", "playbooks");
+                Reference.Ensure(true, "vessels", "pipelines", "captains", "employees", "playbooks");
                 Target.LoadLogins();
                 LoadReadiness();
             };
@@ -371,7 +371,7 @@ namespace Armada.Tui.Screens.Operations
             list.Add(Cmd("edit-description", "Edit description in $EDITOR", () => Description.EditExternally(), "ctrl+e"));
             list.Add(Cmd("preview", "Preview overlaps and brief lint", Preview, "alt+p"));
             list.Add(Cmd("manage-pipelines", "Manage pipelines", () => Context.Navigate("/configuration?tab=pipelines"), null));
-            list.Add(Cmd("manage-personas", "Manage persona defaults", () => Context.Navigate("/configuration?tab=personas"), null));
+            list.Add(Cmd("manage-employees", "Manage employee defaults", () => Context.Navigate(TabLinks.EmployeesPath), null));
             list.Add(Cmd("manage-playbooks", "Manage playbooks", () => Context.Navigate("/configuration?tab=playbooks"), null));
             return list;
         }
@@ -497,7 +497,7 @@ namespace Armada.Tui.Screens.Operations
         private List<SelectOption<string>> PipelineOptions()
         {
             List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", Tr("Inherit (vessel, then fleet, then WorkerOnly)")) };
-            options.AddRange(Reference.Pipelines.Select(p => new SelectOption<string>(p.Name, p.Name + " (" + String.Join(" -> ", p.Stages.OrderBy(s => s.Order).Select(s => s.PersonaName)) + ")")));
+            options.AddRange(Reference.Pipelines.Select(p => new SelectOption<string>(p.Name, p.Name + " (" + String.Join(" -> ", p.Stages.OrderBy(s => s.Order).Select(s => s.EmployeeName)) + ")")));
             return options;
         }
 
@@ -550,7 +550,7 @@ namespace Armada.Tui.Screens.Operations
                 Target.SetCaptains(Reference.Captains);
                 RebuildForm();
             }
-            else if (name == "personas")
+            else if (name == "employees")
             {
                 RebuildForm();
             }
@@ -565,7 +565,7 @@ namespace Armada.Tui.Screens.Operations
         {
             foreach (KeyValuePair<string, SelectField<string>> kvp in StepCaptains) _AssignedCaptain[kvp.Key] = kvp.Value.Value;
             foreach (KeyValuePair<string, SelectField<string>> kvp in StepTiers) _AssignedTier[kvp.Key] = kvp.Value.Value;
-            List<string> steps = EffectivePersonas();
+            List<string> steps = EffectiveEmployees();
             IWidget? focused = Form.Scope.Focused;
             bool active = Scope.IsActive;
             FormView form = new FormView();
@@ -588,23 +588,23 @@ namespace Armada.Tui.Screens.Operations
             bool specific = !(steps.Count == 1 && steps[0] == "*");
             for (int i = 0; i < steps.Count; i++)
             {
-                string persona = steps[i];
-                string label = persona == "*" ? Tr("All steps") : persona;
-                SelectField<string> captain = NewSelect(Tr("Preferred captain for {{persona}}", LocalizationArgs.Of("persona", persona)), CaptainOptions(), null);
-                Persona? definition = Reference.Personas.FirstOrDefault(p => p.Name == persona);
-                string? captainValue = _TouchedCaptain.Contains(persona) && _AssignedCaptain.TryGetValue(persona, out string? cv) ? cv : definition?.CaptainPriorities.Count > 0 ? null : definition?.DefaultCaptainId;
+                string employee = steps[i];
+                string label = employee == "*" ? Tr("All steps") : employee;
+                SelectField<string> captain = NewSelect(Tr("Preferred captain for {{employee}}", LocalizationArgs.Of("employee", employee)), CaptainOptions(), null);
+                Employee? definition = Reference.Employees.FirstOrDefault(p => p.Name == employee);
+                string? captainValue = _TouchedCaptain.Contains(employee) && _AssignedCaptain.TryGetValue(employee, out string? cv) ? cv : definition?.CaptainPriorities.Count > 0 ? null : definition?.DefaultCaptainId;
                 captain.SetValue(captainValue ?? "");
                 if (captain.Selected == null) captain.SetValue("");
-                SelectField<string> tier = NewSelect(Tr("Fallback tier for {{persona}}", LocalizationArgs.Of("persona", persona)), TierOptions(), null);
-                tier.SetValue(_AssignedTier.TryGetValue(persona, out string? tv) ? tv ?? "" : "");
+                SelectField<string> tier = NewSelect(Tr("Fallback tier for {{employee}}", LocalizationArgs.Of("employee", employee)), TierOptions(), null);
+                tier.SetValue(_AssignedTier.TryGetValue(employee, out string? tv) ? tv ?? "" : "");
                 if (tier.Selected == null) tier.SetValue("");
-                string touched = persona;
+                string touched = employee;
                 captain.ValueChanged += (s2, e2) => _TouchedCaptain.Add(touched);
-                StepCaptains[persona] = captain;
-                StepTiers[persona] = tier;
+                StepCaptains[employee] = captain;
+                StepTiers[employee] = tier;
                 string? hint = i == 0
                     ? (specific
-                        ? "Pick a preferred captain per pipeline step. When it is busy, Armada falls back to an idle captain at or above the fallback tier. Defaults come from each persona."
+                        ? "Pick a preferred captain per pipeline step. When it is busy, Armada falls back to an idle captain at or above the fallback tier. Defaults come from each employee."
                         : "No specific pipeline selected. This captain applies to every step of the mission; leave blank to let Armada auto-assign an idle captain.")
                     : null;
                 form.AddField(label + ": " + Tr("Preferred Captain"), captain, hint);
@@ -645,9 +645,9 @@ namespace Armada.Tui.Screens.Operations
             });
         }
 
-        private string? PreviewPersona()
+        private string? PreviewEmployee()
         {
-            List<string> steps = EffectivePersonas();
+            List<string> steps = EffectiveEmployees();
             return steps.Count > 0 && steps[0] != "*" ? steps[0] : null;
         }
 

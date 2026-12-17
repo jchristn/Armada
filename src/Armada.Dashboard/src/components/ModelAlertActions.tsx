@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { applyModelAlertAction, apiErrorMessage, ignoreModelAlert } from '../api/client';
-import type { ModelAlert, ModelAlertApplyResult, ModelAlertSuggestedAction } from '../types/models';
+import { applyModelAlertAction, apiErrorMessage, ignoreModelAlert } from '@armada/client';
+import type { ModelAlert, ModelAlertApplyResult, ModelAlertSuggestedAction } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 
 interface ModelAlertActionsProps {

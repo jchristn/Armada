@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Docs
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.ApiSurface;
+    using Armada.Core.Enums;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -110,20 +111,12 @@ namespace Test.Shared.Suites.Docs
                 }
 
                 List<string> problems = new List<string>();
-                foreach (string route in RetiredSurface.Routes())
-                {
-                    string[] parts = route.Split(' ');
-                    if (!rest.TryGetValue(route, out string? replacement)) problems.Add("RetiredSurface route missing from DEPRECATION.md Removed: " + route);
-                    else if (!String.Equals(replacement, RetiredSurface.RouteReplacement(parts[0], parts[1]), StringComparison.Ordinal)) problems.Add(route + ": replacement differs");
-                }
+                // 2.0.0 dropped the 410 answers of these routes, so only their absence from the surface is checked.
+                HashSet<string> live = new HashSet<string>(Test.Shared.Infrastructure.ApiSurface.ApiSurfaceFiles.LoadBaseline().Rest.Select(r => r.Method.ToUpperInvariant() + " " + r.Route), StringComparer.OrdinalIgnoreCase);
+                AssertTrue(rest.Count >= 13, "the removed routes are listed");
+                foreach (string route in rest.Keys.Where(live.Contains)) problems.Add("DEPRECATION.md lists a route as removed that the API still has: " + route);
 
-                foreach (string route in rest.Keys)
-                {
-                    string[] parts = route.Split(' ');
-                    if (parts.Length != 2 || RetiredSurface.RouteReplacement(parts[0], parts[1]) == null) problems.Add("DEPRECATION.md Removed route not in RetiredSurface: " + route);
-                }
-
-                foreach (string tool in RetiredSurface.Tools())
+                foreach (string tool in RetiredSurface.Entries.Where(e => e.Kind == RetiredSurfaceKindEnum.Tool && e.RetiredIn == "1.3.0").Select(e => e.Name))
                 {
                     if (!mcp.TryGetValue(tool, out string? replacement)) problems.Add("RetiredSurface tool missing from DEPRECATION.md Removed: " + tool);
                     else if (!String.Equals(replacement, RetiredSurface.ToolReplacement(tool), StringComparison.Ordinal)) problems.Add(tool + ": replacement differs");

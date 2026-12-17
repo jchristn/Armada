@@ -171,103 +171,24 @@ namespace Armada.Core.Services
             }
         }
 
-        /// <summary>
-        /// One-time import of incidents recorded before the incidents table existed: when the table is empty, the latest
-        /// incident.snapshot event of each incident becomes its row (a newer snapshot wins; equal timestamps fall back to
-        /// the larger event id). Later calls do nothing.
-        /// </summary>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>Number of incidents imported.</returns>
-        public async Task<int> ImportLegacySnapshotsAsync(CancellationToken token = default)
-        {
-            if (await _Database.Incidents.CountAsync(token).ConfigureAwait(false) > 0) return 0;
-            AuthContext system = new AuthContext { IsAuthenticated = true, IsAdmin = true, AuthMethod = "system" };
-            List<Incident> incidents = await ReadLatestSnapshotsAsync(system, token).ConfigureAwait(false);
-            foreach (Incident incident in incidents)
-            {
-                if (await _Database.Incidents.ReadAsync(incident.Id, null, token).ConfigureAwait(false) == null)
-                    await _Database.Incidents.CreateAsync(incident, token).ConfigureAwait(false);
-            }
-
-            return incidents.Count;
-        }
-
-        private async Task<List<Incident>> ReadLatestSnapshotsAsync(AuthContext auth, CancellationToken token)
-        {
-            List<ArmadaEvent> snapshots = await ReadIncidentSnapshotEventsAsync(auth, null, token).ConfigureAwait(false);
-            Dictionary<string, ArmadaEvent> latestByIncidentId = new Dictionary<string, ArmadaEvent>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (ArmadaEvent snapshot in snapshots)
-            {
-                if (String.IsNullOrWhiteSpace(snapshot.EntityId))
-                    continue;
-
-                if (!latestByIncidentId.TryGetValue(snapshot.EntityId, out ArmadaEvent? existing)
-                    || IsSnapshotNewer(snapshot, existing))
-                {
-                    latestByIncidentId[snapshot.EntityId] = snapshot;
-                }
-            }
-
-            List<Incident> incidents = new List<Incident>();
-            foreach (ArmadaEvent snapshot in latestByIncidentId.Values)
-            {
-                Incident? incident = DeserializeIncident(snapshot);
-                if (incident != null)
-                    incidents.Add(incident);
-            }
-
-            return incidents;
-        }
-
         private async Task<List<ArmadaEvent>> ReadIncidentSnapshotEventsAsync(
             AuthContext auth,
-            string? incidentId,
+            string incidentId,
             CancellationToken token)
         {
-            if (!String.IsNullOrWhiteSpace(incidentId))
+            if (auth.IsAdmin)
+                return await _Database.Events.EnumerateByEntityAsync("incident", incidentId, 500, token).ConfigureAwait(false);
+            if (auth.IsTenantAdmin)
+                return await _Database.Events.EnumerateByEntityAsync(auth.TenantId!, "incident", incidentId, 500, token).ConfigureAwait(false);
+            return (await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, new EnumerationQuery
             {
-                if (auth.IsAdmin)
-                    return await _Database.Events.EnumerateByEntityAsync("incident", incidentId, 500, token).ConfigureAwait(false);
-                if (auth.IsTenantAdmin)
-                    return await _Database.Events.EnumerateByEntityAsync(auth.TenantId!, "incident", incidentId, 500, token).ConfigureAwait(false);
-                return (await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, new EnumerationQuery
-                {
-                    PageNumber = 1,
-                    PageSize = 500
-                }, token).ConfigureAwait(false)).Objects
-                    .Where(item =>
-                        String.Equals(item.EntityType, "incident", StringComparison.OrdinalIgnoreCase)
-                        && String.Equals(item.EntityId, incidentId, StringComparison.OrdinalIgnoreCase)
-                        && String.Equals(item.EventType, "incident.snapshot", StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-            }
-
-            EnumerationQuery query = new EnumerationQuery
-            {
-                PageNumber = 1,
-                PageSize = 500,
-                EventType = "incident.snapshot"
-            };
-
-            List<ArmadaEvent> results = new List<ArmadaEvent>();
-            while (true)
-            {
-                EnumerationResult<ArmadaEvent> page;
-                if (auth.IsAdmin)
-                    page = await _Database.Events.EnumerateAsync(query, token).ConfigureAwait(false);
-                else if (auth.IsTenantAdmin)
-                    page = await _Database.Events.EnumerateAsync(auth.TenantId!, query, token).ConfigureAwait(false);
-                else
-                    page = await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, query, token).ConfigureAwait(false);
-
-                results.AddRange(page.Objects.Where(item => String.Equals(item.EntityType, "incident", StringComparison.OrdinalIgnoreCase)));
-                if (page.Objects.Count < query.PageSize)
-                    break;
-                query.PageNumber += 1;
-            }
-
-            return results;
+                MaxResults = 500
+            }, token).ConfigureAwait(false)).Objects
+                .Where(item =>
+                    String.Equals(item.EntityType, "incident", StringComparison.OrdinalIgnoreCase)
+                    && String.Equals(item.EntityId, incidentId, StringComparison.OrdinalIgnoreCase)
+                    && String.Equals(item.EventType, "incident.snapshot", StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
         private async Task WriteSnapshotAsync(AuthContext auth, Incident incident, CancellationToken token)
@@ -296,33 +217,6 @@ namespace Armada.Core.Services
                 await _Database.Events.DeleteAsync(auth.TenantId!, id, token).ConfigureAwait(false);
             else
                 await _Database.Events.DeleteAsync(auth.TenantId!, auth.UserId!, id, token).ConfigureAwait(false);
-        }
-
-        private static Incident? DeserializeIncident(ArmadaEvent snapshot)
-        {
-            if (String.IsNullOrWhiteSpace(snapshot.Payload))
-                return null;
-
-            Incident? incident = JsonSerializer.Deserialize<Incident>(snapshot.Payload, _JsonOptions);
-            if (incident == null)
-                return null;
-
-            incident.TenantId = incident.TenantId ?? snapshot.TenantId;
-            incident.UserId = incident.UserId ?? snapshot.UserId;
-            incident.LastUpdateUtc = incident.LastUpdateUtc == default ? snapshot.CreatedUtc : incident.LastUpdateUtc;
-            return incident;
-        }
-
-        private static bool IsSnapshotNewer(ArmadaEvent candidate, ArmadaEvent existing)
-        {
-            if (candidate.CreatedUtc > existing.CreatedUtc)
-                return true;
-            if (candidate.CreatedUtc < existing.CreatedUtc)
-                return false;
-
-            string candidateId = candidate.Id ?? String.Empty;
-            string existingId = existing.Id ?? String.Empty;
-            return StringComparer.Ordinal.Compare(candidateId, existingId) > 0;
         }
 
         private static void ApplyLifecycleTimestamps(Incident incident)

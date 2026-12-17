@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST routes for model profiles (the model as served, with immutable revisions) under /api/v1/model-profiles.
@@ -73,8 +74,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("runtime", "Runtime filter (case-insensitive), for example ClaudeCode or Mux", false))
                 .WithParameter(OpenApiParameterMetadata.Query("provider", "Provider filter (case-insensitive), for example Ollama", false))
                 .WithParameter(OpenApiParameterMetadata.Query("model", "Only models whose name contains this text (case-insensitive)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 100)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProfile>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -96,7 +96,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("ModelProfiles")
                 .WithSummary("Enumerate model profiles")
-                .WithDescription("One page of model profiles visible to the caller, newest first, without their revisions. The JSON body (ModelProfileQuery) carries TenantId (global admins only), Runtime, Provider, ModelContains, PageNumber, and PageSize (1-1000, default 100).")
+                .WithDescription("One page of model profiles visible to the caller, newest first, without their revisions. The JSON body (ModelProfileQuery) carries TenantId (global admins only), Runtime, Provider, ModelContains, MaxResults (1-1000, default 100), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<ModelProfileQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProfile>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -144,9 +144,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("ModelProfiles")
                 .WithSummary("Get a model scorecard")
-                .WithDescription("The read-only scorecard of one (model profile, persona), optionally one vessel, computed from stage outcomes, token usage and timing over a rolling window: the last windowDays days or the last windowMissions missions, whichever is smaller (default 30 days, 50 missions). Every rate is a count with its denominator plus a 95% Wilson score interval: first-pass success, accepted results, stage-check status counts (skipped by reason), Judge verdicts on this profile's work, protocol repairs and repairs that ran out, tool failures, resumes in place and stalls, escalations away and what followed, suspected causes (Unknown and Mixed as their own buckets), and tokens and wall time per accepted result summed over every attempt that led to it. Metrics Armada does not record are returned with available false and the reason. Revisions are separate groups unless marked compatible. Exclusions lists every attribution rule and how many items it removed (evaluation and battery missions, NotTheModel, Infra, OperatorAction, runtime environment, unsettled, other stages, Judge verdicts on other captains' work). Nothing changes routing or captains. 400 when persona is missing or a window value is out of range; 404 when the profile does not exist or belongs to another tenant.")
+                .WithDescription("The read-only scorecard of one (model profile, employee), optionally one vessel, computed from stage outcomes, token usage and timing over a rolling window: the last windowDays days or the last windowMissions missions, whichever is smaller (default 30 days, 50 missions). Every rate is a count with its denominator plus a 95% Wilson score interval: first-pass success, accepted results, stage-check status counts (skipped by reason), Judge verdicts on this profile's work, protocol repairs and repairs that ran out, tool failures, resumes in place and stalls, tier-ups away and what followed, suspected causes (Unknown and Mixed as their own buckets), and tokens and wall time per accepted result summed over every attempt that led to it. Metrics Armada does not record are returned with available false and the reason. Revisions are separate groups unless marked compatible. Exclusions lists every attribution rule and how many items it removed (evaluation and battery missions, NotTheModel, Infra, OperatorAction, runtime environment, unsettled, other stages, Judge verdicts on other captains' work). Nothing changes routing or captains. 400 when employee is missing or a window value is out of range; 404 when the profile does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model profile ID (mdl_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("persona", "Persona (required), for example Worker or Judge", true))
+                .WithParameter(OpenApiParameterMetadata.Query("employee", "Employee ID or name", false))
+                .WithParameter(OpenApiParameterMetadata.Query("duty", "Duty, for example Build or Judge", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Only stages on this vessel", false))
                 .WithParameter(OpenApiParameterMetadata.Query("windowDays", "Window length in days (1-365, default 30)", false, OpenApiSchemaMetadata.Integer()))
                 .WithParameter(OpenApiParameterMetadata.Query("windowMissions", "Window length in missions (1-500, default 50)", false, OpenApiSchemaMetadata.Integer()))
@@ -172,7 +173,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("ModelProfiles")
                 .WithSummary("Update a model profile")
-                .WithDescription("Updates the mutable parts of a profile: Capabilities, Rendering (explicit overrides; null values mean no override), Recovery (per-model recovery policy: MaxResumes 0-10, UnclassifiedResumes 0-3, TransientGraceMinutes 0-120, JudgeReworkRounds 1-5 which can raise but never lower the global value, OutputRepairAttempts 0-3, EscalateAfterResumes 0-10 which hands a task failure to the persona escalation ladder after that many resumes; null values use the global setting) and Notes. A section the body omits keeps its value; a section it carries replaces it whole; an empty Notes clears the notes. The identity and the revisions never change. Global admins and tenant admins of the profile's tenant only (403 otherwise).")
+                .WithDescription("Updates the mutable parts of a profile: Capabilities, Rendering (explicit overrides; null values mean no override), Recovery (per-model recovery policy: MaxResumes 0-10, UnclassifiedResumes 0-3, TransientGraceMinutes 0-120, JudgeReworkRounds 1-5 which can raise but never lower the global value, OutputRepairAttempts 0-3, TierUpAfterResumes 0-10 which hands a task failure to the employee tier-up ladder after that many resumes; null values use the global setting) and Notes. A section the body omits keeps its value; a section it carries replaces it whole; an empty Notes clears the notes. The identity and the revisions never change. Global admins and tenant admins of the profile's tenant only (403 otherwise).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model profile ID (mdl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<ModelProfileUpdateRequest>("Capabilities, Rendering, Recovery, Tiering (tier only) and Notes"))
                 .WithResponse(200, OpenApiJson.For<ModelProfile>("The updated profile with its revisions"))
@@ -227,10 +228,7 @@ namespace Armada.Server.Routes
                 ModelContains = Blank(value("model"))
             };
 
-            int? pageNumber = ParseInt(value("pageNumber"), "pageNumber");
-            if (pageNumber.HasValue) query.PageNumber = pageNumber.Value;
-            int? pageSize = ParseInt(value("pageSize"), "pageSize");
-            if (pageSize.HasValue) query.PageSize = pageSize.Value;
+            query.ApplyPagingQuerystring(value);
             return query;
         }
 
@@ -245,13 +243,22 @@ namespace Armada.Server.Routes
         public static ModelScorecardRequest ParseScorecardRequest(Func<string, string?> value)
         {
             if (value == null) throw new ArgumentNullException(nameof(value));
-            return new ModelScorecardRequest
+            ModelScorecardRequest query = new ModelScorecardRequest
             {
-                Persona = Blank(value("persona")),
+                Employee = Blank(value("employee")),
                 VesselId = Blank(value("vesselId")),
                 WindowDays = ParseInt(value("windowDays"), "windowDays"),
                 WindowMissions = ParseInt(value("windowMissions"), "windowMissions")
             };
+
+            string? duty = Blank(value("duty"));
+            if (duty != null)
+            {
+                if (!EnumNames.TryParse(duty, true, out DutyEnum parsed)) throw new ArgumentException("Invalid duty: " + duty);
+                query.Duty = parsed;
+            }
+
+            return query;
         }
 
         #endregion

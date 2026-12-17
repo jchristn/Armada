@@ -202,6 +202,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             if (String.IsNullOrWhiteSpace(objectiveId)) throw new ArgumentNullException(nameof(objectiveId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(objectiveId, tenantId, userId);
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             StringBuilder where = new StringBuilder("FROM objective_refinement_sessions WHERE objective_id = @objective_id");
             if (!String.IsNullOrEmpty(tenantId)) where.Append(" AND tenant_id = @tenant_id");

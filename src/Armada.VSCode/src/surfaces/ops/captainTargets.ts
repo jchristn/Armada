@@ -41,7 +41,7 @@ export const TARGET_SOURCE_TEXT: Record<string, string> = {
   Mission: 'from the mission',
   Voyage: 'from the voyage',
   Stage: 'from the pipeline stage',
-  Persona: 'from the persona',
+  Employee: 'from the employee',
   Server: 'from the server setting',
 };
 

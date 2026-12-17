@@ -1,4 +1,5 @@
-import type { HistoricalTimelineEntry, HistoricalTimelineQuery } from '../types/models';
+import { pageAt } from '@armada/client/paging';
+import type { HistoricalTimelineEntry, HistoricalTimelineQuery } from '@armada/client/types/models';
 
 /** History page filter state (the select values use 'all' for "no filter"). */
 export interface HistoryFilterState {
@@ -14,8 +15,7 @@ export interface HistoryFilterState {
 /** The timeline query for the History filters (GET/HEAD/OPTIONS request rows are left out unless asked for). */
 export function buildHistoryTimelineQuery(filters: HistoryFilterState, pageSize = 250, pageNumber = 1): HistoricalTimelineQuery {
   return {
-    pageNumber,
-    pageSize,
+    ...pageAt(pageNumber, pageSize),
     objectiveId: filters.objectiveId === 'all' ? null : filters.objectiveId,
     text: filters.text || null,
     actor: filters.actor || null,

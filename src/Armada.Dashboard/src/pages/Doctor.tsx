@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { getDoctor } from '../api/client';
+import { getDoctor } from '@armada/client';
 import StatusBadge from '../components/shared/StatusBadge';
 import ErrorModal from '../components/shared/ErrorModal';
 import PageHeader from '../components/shared/PageHeader';

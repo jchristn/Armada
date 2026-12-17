@@ -1,6 +1,6 @@
 import ActionMenu from '../shared/ActionMenu';
 import { useLocale } from '../../context/LocaleContext';
-import type { WorkspaceTreeEntry } from '../../types/models';
+import type { WorkspaceTreeEntry } from '@armada/client/types/models';
 
 interface WorkspaceTreeProps {
   entriesByDirectory: Record<string, WorkspaceTreeEntry[]>;

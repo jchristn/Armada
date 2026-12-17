@@ -7,7 +7,7 @@ namespace Armada.Core.Database.Interfaces
 
     /// <summary>
     /// Database operations for model alerts (model_alerts): one row per alert condition (tenant, profile, revision group,
-    /// persona, vessel scope, rule), identified by a unique alert key. Suggested actions are computed on read and are not
+    /// employee, vessel scope, rule), identified by a unique alert key. Suggested actions are computed on read and are not
     /// stored; applied actions are kept on the row as the audit record.
     /// </summary>
     public interface IModelAlertMethods
@@ -22,7 +22,7 @@ namespace Armada.Core.Database.Interfaces
         Task<ModelAlert> CreateAsync(ModelAlert alert, string alertKey, CancellationToken token = default);
 
         /// <summary>
-        /// Update an alert's mutable values (everything but the id, tenant, key, profile, revision group, persona, vessel
+        /// Update an alert's mutable values (everything but the id, tenant, key, profile, revision group, employee, vessel
         /// and rule).
         /// </summary>
         /// <param name="alert">Alert.</param>

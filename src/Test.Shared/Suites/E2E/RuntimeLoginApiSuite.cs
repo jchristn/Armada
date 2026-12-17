@@ -23,7 +23,7 @@ namespace Test.Shared.Suites.E2E
     /// End-to-end runtime logins through the real server (ML-6.9): every REST route with its status codes, paging and
     /// filters; tenant isolation; captain binding with the Login summary and loginId filter; host operations answering 503
     /// until an implementation is registered; the write-only API key that is never returned and never in request history;
-    /// drain, usage and health; the mission-less captain selection preview; target validation on mission create; persona
+    /// drain, usage and health; the mission-less captain selection preview; target validation on mission create; employee
     /// SelectionStrategy clearing; and the MCP tools with the same rules.
     /// </summary>
     public sealed class RuntimeLoginApiSuite : IArmadaTestSuite
@@ -65,9 +65,9 @@ namespace Test.Shared.Suites.E2E
 
                 EnumerationResult<RuntimeLogin> all = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins").ConfigureAwait(false);
                 AssertEqual(3L, all.TotalRecords, "three logins in tenant A, readable by a regular user");
-                EnumerationResult<RuntimeLogin> page2 = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins?pageSize=1&pageNumber=2").ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> page2 = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins?maxResults=1&skip=1").ConfigureAwait(false);
                 AssertEqual(1, page2.Objects.Count, "one row per page");
-                AssertEqual(3, page2.TotalPages, "three pages");
+                AssertEqual(3, PageCount.Of(page2), "three pages");
                 EnumerationResult<RuntimeLogin> codexOnly = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins?runtime=codex").ConfigureAwait(false);
                 AssertEqual(codex.Id, codexOnly.Objects.Single().Id, "runtime filter");
                 EnumerationResult<RuntimeLogin> byName = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins?name=FOUND&sortBy=Name").ConfigureAwait(false);
@@ -75,7 +75,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/runtime-logins?status=Sleeping").ConfigureAwait(false), "bad status");
                 AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/runtime-logins?runtime=Nope").ConfigureAwait(false), "bad runtime");
 
-                HttpResponseMessage enumerated = await u.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Runtime = "ClaudeCode", SortBy = "Name", Order = "CreatedAscending", PageSize = 10 })).ConfigureAwait(false);
+                HttpResponseMessage enumerated = await u.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Runtime = "ClaudeCode", SortBy = "Name", Order = "CreatedAscending", MaxResults = 10 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, enumerated, "enumerate");
                 EnumerationResult<RuntimeLogin> claude = await JsonHelper.DeserializeAsync<EnumerationResult<RuntimeLogin>>(enumerated).ConfigureAwait(false);
                 AssertEqual(2L, claude.TotalRecords, "two Claude Code logins");
@@ -147,9 +147,9 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(enumeratedCaptains.Objects.Single().Login, "enumerate carries the summary");
                 AssertEqual(0L, (await GetAsync<EnumerationResult<Captain>>(a, "/api/v1/captains?loginId=" + spare.Id).ConfigureAwait(false)).TotalRecords, "no captain on the spare login");
 
-                EnumerationResult<Captain> onLogin = await GetAsync<EnumerationResult<Captain>>(a, "/api/v1/runtime-logins/" + login.Id + "/captains?pageSize=10").ConfigureAwait(false);
+                EnumerationResult<Captain> onLogin = await GetAsync<EnumerationResult<Captain>>(a, "/api/v1/runtime-logins/" + login.Id + "/captains?maxResults=10").ConfigureAwait(false);
                 AssertEqual(bound.Id, onLogin.Objects.Single().Id, "captains route");
-                AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/runtime-logins/" + login.Id + "/captains?pageSize=0").ConfigureAwait(false), "bad page size");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/runtime-logins/" + login.Id + "/captains?maxResults=many").ConfigureAwait(false), "bad page size");
 
                 HttpResponseMessage inUse = await a.DeleteAsync("/api/v1/runtime-logins/" + login.Id).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.Conflict, inUse, "bound captains block a plain delete");
@@ -344,7 +344,7 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient b = other.CreateClient(fx.BaseUrl);
                 RuntimeLogin login = await CreateAsync(a, new { Name = "preview", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("preview") }).ConfigureAwait(false);
 
-                HttpResponseMessage previewed = await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Runtime", Runtime = "ClaudeCode", Strategy = "MostRemainingAllowance" }, Persona = "Worker" })).ConfigureAwait(false);
+                HttpResponseMessage previewed = await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Runtime", Runtime = "ClaudeCode", Strategy = "MostRemainingAllowance" }, EmployeeName = "Worker" })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, previewed, "runtime preview");
                 CaptainSelectionPreview preview = await JsonHelper.DeserializeAsync<CaptainSelectionPreview>(previewed).ConfigureAwait(false);
                 AssertTrue(preview.IsPreview, "is a preview");
@@ -366,7 +366,7 @@ namespace Test.Shared.Suites.E2E
                     AssertTrue(made.IsSuccessStatusCode, "captain " + i + " created: " + await made.Content.ReadAsStringAsync().ConfigureAwait(false));
                     bound.Add((await JsonHelper.DeserializeAsync<Captain>(made).ConfigureAwait(false)).Id);
                 }
-                HttpResponseMessage counted = await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login", LoginId = login.Id }, PageSize = 1 })).ConfigureAwait(false);
+                HttpResponseMessage counted = await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login", LoginId = login.Id }, MaxResults = 1 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, counted, "login preview with one row per page");
                 CaptainSelectionPreview matches = await JsonHelper.DeserializeAsync<CaptainSelectionPreview>(counted).ConfigureAwait(false);
                 AssertEqual(1, matches.Candidates.Objects.Count, "one row on the page (" + matches.ReasonCode + ")");
@@ -382,21 +382,21 @@ namespace Test.Shared.Suites.E2E
 
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/missions", JsonHelper.ToJsonContent(new { Title = "invalid target", Description = "x", CaptainTarget = new { Kind = "Runtime" } })).ConfigureAwait(false), "mission with an invalid target");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "invalid voyage target", CaptainTarget = new { Kind = "Captain" }, Missions = new[] { new { Title = "m", Description = "d" } } })).ConfigureAwait(false), "voyage with an invalid default target");
-                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(new { Name = "rlg-bad-stage-target", Stages = new[] { new { Order = 1, PersonaName = "Worker", CaptainTarget = new { Kind = "Login" } } } })).ConfigureAwait(false), "pipeline with an invalid stage target");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(new { Name = "rlg-bad-stage-target", Stages = new[] { new { Order = 1, EmployeeName = "Worker", CaptainTarget = new { Kind = "Login" } } } })).ConfigureAwait(false), "pipeline with an invalid stage target");
             }));
 
-            cases.Add(CaseAsync("persona_selection_strategy_can_be_cleared", "A persona's SelectionStrategy is kept when omitted, set when sent, and cleared by an explicit null", async () =>
+            cases.Add(CaseAsync("employee_selection_strategy_can_be_cleared", "An employee's SelectionStrategy is kept when omitted, set when sent, and cleared by an explicit null", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-persona", true).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-employee", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                string name = "RlgPersona" + Guid.NewGuid().ToString("N").Substring(0, 6);
-                AssertStatusCode(HttpStatusCode.Created, await a.PostAsync("/api/v1/personas", JsonHelper.ToJsonContent(new { Name = name, Description = "d", PromptTemplateName = "persona.worker" })).ConfigureAwait(false), "create persona");
-                Persona set = await JsonHelper.DeserializeAsync<Persona>(await a.PutAsync("/api/v1/personas/" + name, JsonHelper.ToJsonContent(new { SelectionStrategy = "MostRemainingAllowance" })).ConfigureAwait(false)).ConfigureAwait(false);
+                string name = "RlgEmployee" + Guid.NewGuid().ToString("N").Substring(0, 6);
+                AssertStatusCode(HttpStatusCode.Created, await a.PostAsync("/api/v1/employees", JsonHelper.ToJsonContent(new { Name = name, Description = "d", PromptTemplateName = "employee.worker" })).ConfigureAwait(false), "create employee");
+                Employee set = await JsonHelper.DeserializeAsync<Employee>(await a.PutAsync(await EmployeeStore.PathOfAsync(a, name).ConfigureAwait(false), JsonHelper.ToJsonContent(new { SelectionStrategy = "MostRemainingAllowance" })).ConfigureAwait(false)).ConfigureAwait(false);
                 AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, set.SelectionStrategy, "set");
-                Persona kept = await JsonHelper.DeserializeAsync<Persona>(await a.PutAsync("/api/v1/personas/" + name, JsonHelper.ToJsonContent(new { Description = "kept" })).ConfigureAwait(false)).ConfigureAwait(false);
+                Employee kept = await JsonHelper.DeserializeAsync<Employee>(await a.PutAsync(await EmployeeStore.PathOfAsync(a, name).ConfigureAwait(false), JsonHelper.ToJsonContent(new { Description = "kept" })).ConfigureAwait(false)).ConfigureAwait(false);
                 AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, kept.SelectionStrategy, "omitted keeps it");
-                Persona cleared = await JsonHelper.DeserializeAsync<Persona>(await a.PutAsync("/api/v1/personas/" + name, new StringContent("{\"SelectionStrategy\":null}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).ConfigureAwait(false);
+                Employee cleared = await JsonHelper.DeserializeAsync<Employee>(await a.PutAsync(await EmployeeStore.PathOfAsync(a, name).ConfigureAwait(false), new StringContent("{\"SelectionStrategy\":null}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).ConfigureAwait(false);
                 AssertNull(cleared.SelectionStrategy, "explicit null clears it");
             }));
 
@@ -431,16 +431,16 @@ namespace Test.Shared.Suites.E2E
                     await ErrorAsync(b, "get_runtime_login_sign_in", new { loginId = created.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     await ErrorAsync(b, "open_runtime_login_terminal", new { loginId = created.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
 
-                    McpToolCallResult listA = await a.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", pageSize = 10 })).ConfigureAwait(false);
+                    McpToolCallResult listA = await a.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", maxResults = 10 })).ConfigureAwait(false);
                     AssertContains(created.Id, listA.Text, "enumerate lists the login");
                     AssertFalse(listA.Text.Contains("via MCP", StringComparison.Ordinal), "notes excluded by default");
                     AssertContains("NotesLength", listA.Text, "notes length hint");
                     McpToolCallResult withNotes = await a.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", includeNotes = true, runtime = "ClaudeCode" })).ConfigureAwait(false);
                     AssertContains("via MCP", withNotes.Text, "includeNotes");
-                    McpToolCallResult listB = await b.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", pageSize = 10 })).ConfigureAwait(false);
+                    McpToolCallResult listB = await b.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", maxResults = 10 })).ConfigureAwait(false);
                     AssertFalse(listB.Text.Contains(created.Id, StringComparison.Ordinal), "tenant B does not see tenant A's login");
 
-                    McpToolCallResult preview = await a.CallToolResultAsync("preview_captain_selection", JsonHelper.Serialize(new { target = new { kind = "Runtime", runtime = "Codex" }, persona = "Judge" })).ConfigureAwait(false);
+                    McpToolCallResult preview = await a.CallToolResultAsync("preview_captain_selection", JsonHelper.Serialize(new { target = new { kind = "Runtime", runtime = "Codex" }, employee = "Judge" })).ConfigureAwait(false);
                     AssertFalse(preview.IsError, "preview without a mission: " + preview.Text);
                     AssertContains("IsPreview", preview.Text, "a preview body");
                     await ErrorAsync(a, "preview_captain_selection", new { target = new { kind = "Login" } }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
@@ -545,12 +545,12 @@ namespace Test.Shared.Suites.E2E
                 List<string> walked = new List<string>();
                 for (int pageNumber = 1; pageNumber <= 4; pageNumber++)
                 {
-                    EnumerationResult<RuntimeLogin> page = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=Usage&order=CreatedAscending&pageSize=1&pageNumber=" + pageNumber).ConfigureAwait(false);
-                    AssertEqual(4, page.TotalPages, "four one-row pages");
+                    EnumerationResult<RuntimeLogin> page = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=Usage&order=CreatedAscending&maxResults=1&skip=" + (pageNumber - 1)).ConfigureAwait(false);
+                    AssertEqual(4, PageCount.Of(page), "four one-row pages");
                     walked.AddRange(page.Objects.Select(l => l.Name));
                 }
                 AssertEqual(String.Join(",", leastUsed.Objects.Select(l => l.Name)), String.Join(",", walked), "pages walk the same order without overlap");
-                HttpResponseMessage enumerated = await a.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Name = tag, SortBy = "Usage", PageSize = 2 })).ConfigureAwait(false);
+                HttpResponseMessage enumerated = await a.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Name = tag, SortBy = "Usage", MaxResults = 2 })).ConfigureAwait(false);
                 EnumerationResult<RuntimeLogin> enumeratedBody = await JsonHelper.DeserializeAsync<EnumerationResult<RuntimeLogin>>(enumerated).ConfigureAwait(false);
                 AssertEqual(String.Join(",", heavy.Name, weekly.Name), String.Join(",", enumeratedBody.Objects.Select(l => l.Name)), "enumerate body SortBy Usage");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/runtime-logins?sortBy=Popularity").ConfigureAwait(false), "unknown sort key");
@@ -572,7 +572,7 @@ namespace Test.Shared.Suites.E2E
                 Harbor harbor = await db.Harbors.CreateAsync(new Harbor { TenantId = admin.TenantId, Name = "studio-mac-" + tag }).ConfigureAwait(false);
                 RuntimeLogin onHarbor = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = admin.TenantId, Name = "sort-harbor-" + tag, Runtime = AgentRuntimeEnum.Codex, HarborId = harbor.Id, ConfigDirectory = TestLoginPaths.For("sort-harbor-" + tag) }).ConfigureAwait(false);
                 AssertEqual(harbor.Name, (await GetAsync<RuntimeLogin>(a, "/api/v1/runtime-logins/" + onHarbor.Id).ConfigureAwait(false)).HostName, "get names the Harbor");
-                EnumerationResult<RuntimeLogin> named = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&pageSize=100").ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> named = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&maxResults=100").ConfigureAwait(false);
                 AssertEqual(harbor.Name, named.Objects.Single(l => l.Id == onHarbor.Id).HostName, "list names the Harbor");
                 AssertTrue(named.Objects.Where(l => l.HarborId == null).All(l => l.HostName == "Admiral"), "Admiral-host rows say Admiral");
                 AssertEqual("Admiral", (await GetAsync<RuntimeLogin>(a, "/api/v1/runtime-logins/" + idle.Id).ConfigureAwait(false)).HostName, "get on the Admiral host");
@@ -678,7 +678,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(heavy.Id, viaSdk?.ClosestFiveHour?.Login.Id, "SDK closest five-hour");
             }));
 
-            cases.Add(CaseAsync("persona_priority_matches_now", "The persona priority preview counts, per row, matching, eligible and free captains with the router's rules, for a saved or unsaved list, on REST, MCP and the SDK, and stays tenant scoped (UX1-24, UX1-M17)", async () =>
+            cases.Add(CaseAsync("employee_priority_matches_now", "The employee priority preview counts, per row, matching, eligible and free captains with the router's rules, for a saved or unsaved list, on REST, MCP and the SDK, and stays tenant scoped (UX1-24, UX1-M17)", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-prio-a", true).ConfigureAwait(false);
@@ -701,64 +701,64 @@ namespace Test.Shared.Suites.E2E
                     AssertTrue(created.IsSuccessStatusCode, "create captain: " + await created.Content.ReadAsStringAsync().ConfigureAwait(false));
                 }
 
-                const string route = "/api/v1/captain-selection/persona-priorities/preview";
-                object unsaved = new { Persona = "Worker", CaptainPriorities = new object[] { new { LoginId = work.Id }, new { Runtime = "Codex" }, new { Runtime = "Gemini" } } };
-                PersonaPriorityPreview preview = await PostAsync<PersonaPriorityPreview>(a, route, unsaved).ConfigureAwait(false);
+                const string route = "/api/v1/captain-selection/employee-priorities/preview";
+                object unsaved = new { EmployeeName = "Worker", CaptainPriorities = new object[] { new { LoginId = work.Id }, new { Runtime = "Codex" }, new { Runtime = "Gemini" } } };
+                EmployeePriorityPreview preview = await PostAsync<EmployeePriorityPreview>(a, route, unsaved).ConfigureAwait(false);
                 AssertTrue(preview.Unsaved, "an unsaved list");
                 AssertEqual(3, preview.Priorities.Count, "one row per matcher");
                 AssertEqual(4, preview.CaptainCount, "only the tenant's captains are considered");
-                PersonaPriorityMatch login = preview.Priorities[0];
+                EmployeePriorityMatch login = preview.Priorities[0];
                 AssertEqual(2, login.MatchCount, "login row matches both captains on the login");
                 AssertEqual(1, login.EligibleCount, "the inactive captain is not eligible");
                 AssertEqual(1, login.FreeCount, "the active one is free");
                 AssertNull(login.ReasonCode, "no reason when a captain is free");
-                PersonaPriorityMatch codex = preview.Priorities[1];
+                EmployeePriorityMatch codex = preview.Priorities[1];
                 AssertEqual(2, codex.MatchCount, "runtime row matches both Codex captains");
                 AssertEqual(1, codex.EligibleCount, "the captain on the drained login is not eligible");
                 AssertEqual(1, codex.FreeCount, "the unbound Codex captain is free");
-                PersonaPriorityMatch gemini = preview.Priorities[2];
+                EmployeePriorityMatch gemini = preview.Priorities[2];
                 AssertEqual(0, gemini.MatchCount, "no Gemini captain");
                 AssertEqual("NoMatchingCaptain", gemini.ReasonCode, "reason for an empty row");
                 AssertEqual((int?)0, preview.SelectedIndex, "dispatch draws from the first row");
 
-                PersonaPriorityPreview drainedOnly = await PostAsync<PersonaPriorityPreview>(a, route, new { CaptainPriorities = new object[] { new { LoginId = drained.Id } } }).ConfigureAwait(false);
+                EmployeePriorityPreview drainedOnly = await PostAsync<EmployeePriorityPreview>(a, route, new { CaptainPriorities = new object[] { new { LoginId = drained.Id } } }).ConfigureAwait(false);
                 AssertEqual(1, drainedOnly.Priorities[0].MatchCount, "the drained login's captain matches");
                 AssertEqual(0, drainedOnly.Priorities[0].EligibleCount, "but is not eligible");
                 AssertEqual("LoginInactive", drainedOnly.Priorities[0].ReasonCode, "the router's reason");
                 AssertNull(drainedOnly.SelectedIndex, "nothing to draw from");
 
-                PersonaPriorityPreview waiting = await PostAsync<PersonaPriorityPreview>(a, route, new { CaptainPriorities = new object[] { new { LoginId = drained.Id }, new { Runtime = "Codex" } }, PriorityAvailability = "WaitForFirstPriority" }).ConfigureAwait(false);
+                EmployeePriorityPreview waiting = await PostAsync<EmployeePriorityPreview>(a, route, new { CaptainPriorities = new object[] { new { LoginId = drained.Id }, new { Runtime = "Codex" } }, PriorityAvailability = "WaitForFirstPriority" }).ConfigureAwait(false);
                 AssertFalse(waiting.Priorities[1].Considered, "a first-priority wait ignores later rows");
                 AssertEqual(2, waiting.Priorities[1].MatchCount, "the row still reports its matches");
                 AssertEqual(0, waiting.Priorities[1].FreeCount, "but none can take the work");
                 AssertEqual("NotConsidered", waiting.Priorities[1].ReasonCode, "reason");
-                AssertNull(waiting.SelectedIndex, "the persona waits");
+                AssertNull(waiting.SelectedIndex, "the employee waits");
 
-                string personaName = "prio-persona-" + tag;
-                HttpResponseMessage persona = await a.PostAsync("/api/v1/personas", JsonHelper.ToJsonContent(new { Name = personaName, PromptTemplateName = "persona.worker", CaptainPriorities = new object[] { new { Runtime = "Codex" } } })).ConfigureAwait(false);
-                AssertTrue(persona.IsSuccessStatusCode, "create persona: " + await persona.Content.ReadAsStringAsync().ConfigureAwait(false));
-                PersonaPriorityPreview saved = await PostAsync<PersonaPriorityPreview>(a, route, new { Persona = personaName }).ConfigureAwait(false);
+                string employeeName = "prio-employee-" + tag;
+                HttpResponseMessage employee = await a.PostAsync("/api/v1/employees", JsonHelper.ToJsonContent(new { Name = employeeName, PromptTemplateName = "employee.worker", CaptainPriorities = new object[] { new { Runtime = "Codex" } } })).ConfigureAwait(false);
+                AssertTrue(employee.IsSuccessStatusCode, "create employee: " + await employee.Content.ReadAsStringAsync().ConfigureAwait(false));
+                EmployeePriorityPreview saved = await PostAsync<EmployeePriorityPreview>(a, route, new { Employee = employeeName }).ConfigureAwait(false);
                 AssertFalse(saved.Unsaved, "the saved list");
-                AssertTrue(saved.PersonaFound, "persona found");
+                AssertNotNull(saved.EmployeeId, "employee found");
                 AssertEqual(1, saved.Priorities.Count, "saved rows");
                 AssertEqual(2, saved.Priorities[0].MatchCount, "saved row matches");
 
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(route, JsonHelper.ToJsonContent(new { CaptainPriorities = new object[] { new { } } })).ConfigureAwait(false), "a matcher with no fields");
                 AssertStatusCode(HttpStatusCode.NotFound, await a.PostAsync(route, JsonHelper.ToJsonContent(new { VesselId = "vsl_missing" })).ConfigureAwait(false), "unknown vessel");
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.PostAsync(route, JsonHelper.ToJsonContent(unsaved)).ConfigureAwait(false), "anonymous");
-                PersonaPriorityPreview foreign = await PostAsync<PersonaPriorityPreview>(b, route, unsaved).ConfigureAwait(false);
+                EmployeePriorityPreview foreign = await PostAsync<EmployeePriorityPreview>(b, route, unsaved).ConfigureAwait(false);
                 AssertEqual(0, foreign.Priorities[0].MatchCount, "another tenant never counts tenant A's captains");
                 AssertEqual(0, foreign.CaptainCount, "tenant B has no captains");
 
                 using McpToolClient mcp = Mcp(fx, admin);
                 await mcp.InitializeAsync().ConfigureAwait(false);
-                PersonaPriorityPreview viaMcp = await OkAsync<PersonaPriorityPreview>(mcp, "preview_persona_priorities", new { captainPriorities = new object[] { new { loginId = work.Id }, new { runtime = "Codex" } } }).ConfigureAwait(false);
+                EmployeePriorityPreview viaMcp = await OkAsync<EmployeePriorityPreview>(mcp, "preview_employee_priorities", new { captainPriorities = new object[] { new { loginId = work.Id }, new { runtime = "Codex" } } }).ConfigureAwait(false);
                 AssertEqual(1, viaMcp.Priorities[0].FreeCount, "MCP login row");
                 AssertEqual(1, viaMcp.Priorities[1].EligibleCount, "MCP runtime row");
-                await ErrorAsync(mcp, "preview_persona_priorities", new { captainPriorities = new object[] { new { } } }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
+                await ErrorAsync(mcp, "preview_employee_priorities", new { captainPriorities = new object[] { new { } } }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
 
                 using Armada.Client.ArmadaClient sdk = new Armada.Client.ArmadaClient(new Armada.Client.ArmadaClientOptions(fx.BaseUrl) { BearerToken = admin.BearerToken });
-                PersonaPriorityPreview? viaSdk = await sdk.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest { CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex } } }).ConfigureAwait(false);
+                EmployeePriorityPreview? viaSdk = await sdk.CaptainSelection.PreviewEmployeePrioritiesAsync(new EmployeePriorityPreviewRequest { CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex } } }).ConfigureAwait(false);
                 AssertEqual(2, viaSdk?.Priorities[0].MatchCount, "SDK");
             }));
 
@@ -802,7 +802,7 @@ namespace Test.Shared.Suites.E2E
             RequestHistoryEntry? entry = null;
             for (int attempt = 0; attempt < 30 && entry == null; attempt++)
             {
-                HttpResponseMessage page = await fx.AuthClient.GetAsync("/api/v1/request-history?route=" + Uri.EscapeDataString(route) + "&pageSize=250").ConfigureAwait(false);
+                HttpResponseMessage page = await fx.AuthClient.GetAsync("/api/v1/request-history?route=" + Uri.EscapeDataString(route) + "&maxResults=250").ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, page, "request history");
                 EnumerationResult<RequestHistoryEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<RequestHistoryEntry>>(page).ConfigureAwait(false);
                 entry = result.Objects.FirstOrDefault(e => e.QueryString != null && e.QueryString.Contains(trace, StringComparison.Ordinal));

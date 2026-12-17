@@ -20,8 +20,8 @@
 ## Stages that do not wait forever (1.7.0)
 
 A captain that is alive but slow, such as a local model on one GPU, used to hold a voyage until it timed out. In 1.7.0
-each pipeline stage, persona and captain can carry a first-response timeout and a stage budget. A stage that runs over
-moves to another eligible captain on its own branch, escalates a tier, or waits for a person with the reason and the
+each pipeline stage, employee and captain can carry a first-response timeout and a stage budget. A stage that runs over
+moves to another eligible captain on its own branch, moves up a tier, or waits for a person with the reason and the
 actions that apply. Recovery is counted per cause, so restarting the container can no longer use up a stage's
 model-timeout allowance, and every voyage can say why it has not finished. SQLite and PostgreSQL are the two supported
 database providers. See [Recovery](https://github.com/jchristn/armada/blob/main/docs/RECOVERY.md) and the
@@ -30,20 +30,20 @@ database providers. See [Recovery](https://github.com/jchristn/armada/blob/main/
 ## Open and frontier models in one pipeline
 
 Armada 1.7.0 runs open models such as Qwen3.8, served by Ollama, vLLM or an OpenAI-compatible proxy, in the same
-pipeline as Opus and GPT-6.1. Work an open model cannot finish moves up a persona's escalation ladder to a stronger
+pipeline as Opus and GPT-6.1. Work an open model cannot finish moves up an employee's ladder to a stronger
 model on the same branch, a Judge must be at least as strong as the work it reviews, and each model profile carries
 its own recovery policy, timeouts scaled to its speed and a prompt sized to its context window. See
 [Open models](https://github.com/jchristn/armada/blob/main/docs/OPEN_MODELS.md).
 
-## Persona captain priorities
+## Employee captain priorities
 
-Define an ordered hierarchy of preferred captain classes on each persona, matching runtime, model, Mux endpoint, and minimum capability tier. Configure whether busy classes permit lower priorities or wait for the first choice, and whether an exhausted hierarchy waits or allows any eligible captain. Pipelines and Architect-generated missions use the same routing. Existing personas retain their default-captain behavior until a hierarchy is configured. See [Captain routing](docs/CAPTAIN_ROUTING.md) for setup and examples.
+Define an ordered hierarchy of preferred captain classes on each employee, matching runtime, model, Mux endpoint, and minimum capability tier. Configure whether busy classes permit lower priorities or wait for the first choice, and whether an exhausted hierarchy waits or allows any eligible captain. Pipelines and Architect-generated missions use the same routing. Existing employees retain their default-captain behavior until a hierarchy is configured. See [Captain routing](docs/CAPTAIN_ROUTING.md) for setup and examples.
 
-The dashboard persona editor uses a wide, responsive two-column form with draggable priority cards, keyboard/arrow reordering, direct position selection, and visible save actions. Persona prompts provide evidence and validation guidance for downstream captains. Existing untouched defaults upgrade automatically; operator-edited templates remain intact. The [prompt improvement plan](PROMPT_AND_HANDOFF_IMPROVEMENTS.md) includes live-template replication and rollback commands.
+The dashboard employee editor uses a wide, responsive two-column form with draggable priority cards, keyboard/arrow reordering, direct position selection, and visible save actions. Employee prompts provide evidence and validation guidance for downstream captains. Existing untouched defaults upgrade automatically; operator-edited templates remain intact. The [prompt improvement plan](https://github.com/jchristn/Armada/blob/main/archive/PROMPT_AND_HANDOFF_IMPROVEMENTS.md) includes live-template replication and rollback commands.
 
 ## Multiple logins per harness
 
-An Admiral in a container still runs captains as real vendor accounts, and 1.6.0 lets it run several per harness. A runtime login is one Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, pi or Mux account on one host, usually a Harbor on a developer machine, and each captain bound to it runs as that account. A usage limit on one login cools down only its captains, and a dispatch, persona or pipeline stage can ask for "any Claude Code" or the login with the most remaining allowance. Sign-in tokens and API keys stay on the login's host and never enter the Admiral's database. See [Runtime logins](docs/RUNTIME_LOGINS.md).
+An Admiral in a container still runs captains as real vendor accounts, and 1.6.0 lets it run several per harness. A runtime login is one Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, pi or Mux account on one host, usually a Harbor on a developer machine, and each captain bound to it runs as that account. A usage limit on one login cools down only its captains, and a dispatch, employee or pipeline stage can ask for "any Claude Code" or the login with the most remaining allowance. Sign-in tokens and API keys stay on the login's host and never enter the Admiral's database. See [Runtime logins](docs/RUNTIME_LOGINS.md).
 
 ## Usage-based captain selection
 
@@ -73,7 +73,7 @@ and a **dock** is the worktree a captain works in.
 | [`jchristn77/armada-dashboard`](https://hub.docker.com/r/jchristn77/armada-dashboard) | Standalone React dashboard served by nginx (unprivileged) | 8080 |
 | [`jchristn77/armada-proxy`](https://hub.docker.com/r/jchristn77/armada-proxy) | Armada.Proxy, a relay for reaching an Admiral that is not directly exposed | 7893 |
 
-Published release tags: `v1.8.0` and `latest`, multi-arch (`linux/amd64`, `linux/arm64/v8`). All three images run as non-root users
+Published release tags: `v2.0.0` and `latest`, multi-arch (`linux/amd64`, `linux/arm64/v8`). All three images run as non-root users
 (UID 1654 for the Admiral and proxy, 101 for the dashboard).
 
 Every image that serves HTTP includes `curl`, and the compose files define healthchecks that probe

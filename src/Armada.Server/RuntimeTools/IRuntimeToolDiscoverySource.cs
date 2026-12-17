@@ -58,9 +58,10 @@ namespace Armada.Server.RuntimeTools
         /// <param name="captain">Mux captain.</param>
         /// <param name="executor">Executor that targets the host where mux runs.</param>
         /// <param name="workingDirectory">Working directory, or null.</param>
+        /// <param name="configDirectory">Config directory of the captain's runtime login, or null for the host's own.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The probe result.</returns>
-        Task<MuxProbeResult> ProbeMuxAsync(Captain captain, IHostCommandExecutor executor, string? workingDirectory, CancellationToken token = default);
+        Task<MuxProbeResult> ProbeMuxAsync(Captain captain, IHostCommandExecutor executor, string? workingDirectory, string? configDirectory, CancellationToken token = default);
 
         /// <summary>
         /// Connect to a configured MCP server and list its tools (all pages).

@@ -68,8 +68,7 @@ namespace Armada.Tui.Screens.Build
         protected override async Task<GridPage<ModelProfile>> FetchAsync(GridQuery query, CancellationToken token)
         {
             ModelProfileQuery q = new ModelProfileQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             string model = ModelFilter.Value.Trim();
             if (model.Length > 0) q.ModelContains = model;
             EnumerationResult<ModelProfile>? result = await Context.Client.ModelProfiles.ListAsync(q, token).ConfigureAwait(false);

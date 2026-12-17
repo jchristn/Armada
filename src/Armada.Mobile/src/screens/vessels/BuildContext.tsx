@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { buildVesselContext, listCaptains } from '@dashboard/api/client';
-import type { Captain, Vessel } from '@dashboard/types/models';
+import { buildVesselContext, listCaptains } from '@armada/client';
+import type { Captain, Vessel } from '@armada/client/types/models';
 import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Button, TextField } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
@@ -22,7 +22,7 @@ export function BuildContext({ vessel, refine, onClose, onBuilt }: { vessel: Ves
 
   useEffect(() => {
     let live = true;
-    listCaptains({ pageSize: 200 })
+    listCaptains({ maxResults: 200 })
       .then((result) => {
         if (!live) return;
         setCaptains(result.objects);

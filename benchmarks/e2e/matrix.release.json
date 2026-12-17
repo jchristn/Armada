@@ -10,10 +10,10 @@
   "pipeline": {
     "name": "E2E-Release",
     "stages": {
-      "Architect": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" },
-      "Worker": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" },
-      "TestEngineer": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" },
-      "Judge": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" }
+      "Architect": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
+      "Worker": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
+      "TestEngineer": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
+      "Judge": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" }
     }
   },
   "staffings": [

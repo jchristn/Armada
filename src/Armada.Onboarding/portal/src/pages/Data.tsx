@@ -102,7 +102,7 @@ export function Data() {
         <h2 id="data-export">Export your data</h2>
         <p>
           Get a zip file with your account's users (without passwords), credentials (without tokens), fleets,
-          vessels, captains, missions, voyages, signals, events, personas and pipelines. A download link lasts 7 days.
+          vessels, captains, missions, voyages, signals, events, employees and pipelines. A download link lasts 7 days.
         </p>
         <div className="form-actions">
           <button type="button" className="btn btn-primary" onClick={onExport} disabled={busy !== null || inProgress}>

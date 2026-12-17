@@ -154,7 +154,7 @@ namespace Test.Shared.Infrastructure
 
             BaseUrl = "http://127.0.0.1:" + Settings.AdmiralPort;
             Client?.Dispose();
-            Client = new HttpClient();
+            Client = new HttpClient(new OpenApi.OpenApiAnswerHandler(() => _Server));
             Client.BaseAddress = new Uri(BaseUrl);
             Client.DefaultRequestHeaders.Add("X-Api-Key", Settings.ApiKey);
             Client.Timeout = TimeSpan.FromSeconds(60);

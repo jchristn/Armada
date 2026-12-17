@@ -1,6 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
+    using Armada.Core.Database;
     using Armada.Core.Models;
 
     /// <summary>
@@ -23,7 +24,7 @@ namespace Armada.Core.Services
         internal static string Build(Mission stage)
         {
             return SectionMarker + "\n"
-                + "Mission: " + stage.Id + " (" + PersonaCatalog.NormalizeName(stage.Persona) + ")\n"
+                + "Mission: " + stage.Id + " (" + LegacyPersonaDuties.NormalizeName(stage.EmployeeName) + ")\n"
                 + "Branch: " + (stage.BranchName ?? "unknown") + "\n"
                 + "Commit: " + (stage.CommitHash ?? "unknown; verify branch HEAD") + "\n"
                 + "Keep the original acceptance criteria and recheck every prior finding: resolved, superseded, or unresolved.\n"

@@ -330,22 +330,6 @@ namespace Armada.Core.Database.BlackBox
             return value.Replace("!", "!!").Replace("%", "!%").Replace("_", "!_").Replace("[", "![");
         }
 
-        /// <summary>
-        /// Normalize page bounds: size 1..1000, number at least 1.
-        /// </summary>
-        /// <param name="pageNumber">Requested page number.</param>
-        /// <param name="pageSize">Requested page size.</param>
-        /// <param name="number">Normalized page number.</param>
-        /// <param name="size">Normalized page size.</param>
-        /// <param name="offset">Row offset.</param>
-        public static void NormalizePage(int pageNumber, int pageSize, out int number, out int size, out int offset)
-        {
-            size = pageSize < 1 ? 1 : (pageSize > 1000 ? 1000 : pageSize);
-            number = pageNumber < 1 ? 1 : pageNumber;
-            long rawOffset = ((long)number - 1) * size;
-            offset = rawOffset > Int32.MaxValue ? Int32.MaxValue : (int)rawOffset;
-        }
-
         #endregion
     }
 }

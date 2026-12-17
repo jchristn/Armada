@@ -70,8 +70,7 @@ namespace Armada.Core.Services
             {
                 Status = CheckRunStatusEnum.Running,
                 Source = CheckRunSourceEnum.Armada,
-                PageNumber = 1,
-                PageSize = 200
+                MaxResults = 200
             };
 
             while (true)
@@ -85,8 +84,7 @@ namespace Armada.Core.Services
                     interrupted.Add(run);
                 }
 
-                if (page.Objects.Count < query.PageSize || query.PageNumber >= page.TotalPages) break;
-                query.PageNumber++;
+                if (!query.MoveNext(page)) break;
             }
 
             int cancelled = 0;
@@ -462,8 +460,7 @@ namespace Armada.Core.Services
             query.Source = CheckRunSourceEnum.External;
             query.ProviderName = providerName;
             query.ExternalId = externalId;
-            query.PageNumber = 1;
-            query.PageSize = 5;
+            query.MaxResults = 5;
 
             EnumerationResult<CheckRun> results = await _Database.CheckRuns.EnumerateAsync(query, token).ConfigureAwait(false);
             return results.Objects.FirstOrDefault();

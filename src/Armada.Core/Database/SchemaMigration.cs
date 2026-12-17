@@ -31,6 +31,12 @@ namespace Armada.Core.Database
         /// </summary>
         public string? AlreadyAppliedCheckSql { get; set; } = null;
 
+        /// <summary>
+        /// Steps the statements were generated from, one per statement in the same order. Empty for a migration written
+        /// by hand. <see cref="SchemaStepRunner"/> uses it for the steps that one fixed statement cannot express.
+        /// </summary>
+        internal IReadOnlyList<SchemaOperation> Operations { get; init; } = Array.Empty<SchemaOperation>();
+
         #endregion
 
         #region Constructors-and-Factories

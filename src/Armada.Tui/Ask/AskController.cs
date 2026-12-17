@@ -527,8 +527,8 @@ namespace Armada.Tui.Ask
             ListLoading = true;
             ListError = null;
             AskThreadEnumerateQuery query = new AskThreadEnumerateQuery();
-            query.PageNumber = Math.Max(1, page);
-            query.PageSize = ThreadPageSize;
+            query.Skip = (Math.Max(1, page) - 1) * ThreadPageSize;
+            query.MaxResults = ThreadPageSize;
             query.Search = Query.Length > 0 ? Query : null;
             query.IncludeArchived = IncludeArchived;
             ArmadaClient client = Context.Client;
@@ -547,10 +547,10 @@ namespace Armada.Tui.Ask
                             if (t.Id == openId) t.UnreadCount = 0;
                         }
 
-                        if (query.PageNumber == 1) Threads = incoming;
+                        if (page <= 1) Threads = incoming;
                         else Threads = AskThreadListLogic.Sort(Threads.Where(p => !incoming.Any(i => i.Id == p.Id)).Concat(incoming));
-                        ListPage = query.PageNumber;
-                        ListHasMore = query.PageNumber < Math.Max(1, result?.TotalPages ?? 1);
+                        ListPage = Math.Max(1, page);
+                        ListHasMore = !String.IsNullOrEmpty(result?.ContinuationToken);
                     });
                 }
                 catch (ArmadaApiException ex)
@@ -587,7 +587,7 @@ namespace Armada.Tui.Ask
                 try
                 {
                     AskMessageEnumerateQuery q = new AskMessageEnumerateQuery();
-                    q.PageSize = MessagePageSize;
+                    q.MaxResults = MessagePageSize;
                     Task<AskThreadState> detailTask = AskThreadState.ReadAsync(client, threadId);
                     Task<AskMessagePage?> pageTask = client.Ask.EnumerateMessagesAsync(threadId, q);
                     await Task.WhenAll(detailTask, pageTask).ConfigureAwait(false);
@@ -635,7 +635,7 @@ namespace Armada.Tui.Ask
                 try
                 {
                     AskMessageEnumerateQuery q = new AskMessageEnumerateQuery();
-                    q.PageSize = MessagePageSize;
+                    q.MaxResults = MessagePageSize;
                     AskMessagePage? page = await client.Ask.EnumerateMessagesAsync(threadId, q).ConfigureAwait(false);
                     await OnUiAsync(() =>
                     {
@@ -1203,7 +1203,7 @@ namespace Armada.Tui.Ask
             ArmadaClient client = Context.Client;
             AskMessageEnumerateQuery q = new AskMessageEnumerateQuery();
             q.BeforeSequence = oldest.Sequence;
-            q.PageSize = MessagePageSize;
+            q.MaxResults = MessagePageSize;
             _ = Task.Run(async () =>
             {
                 try
@@ -1495,19 +1495,7 @@ namespace Armada.Tui.Ask
                     try
                     {
                         // Every page of the message's tool calls, in the order they were made.
-                        int pageNumber = 1;
-                        while (true)
-                        {
-                            EnumerationQuery q = new EnumerationQuery();
-                            q.PageNumber = pageNumber;
-                            q.PageSize = 100;
-                            q.Order = EnumerationOrderEnum.CreatedAscending;
-                            EnumerationResult<AskMessageToolCall>? page = await client.Ask.EnumerateToolCallsAsync(threadId, messageId, q).ConfigureAwait(false);
-                            if (page == null || page.Objects.Count == 0) break;
-                            calls.AddRange(page.Objects);
-                            if (pageNumber >= page.TotalPages) break;
-                            pageNumber++;
-                        }
+                        calls = await ArmadaPaging.ReadAllAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending }, (query, t) => client.Ask.EnumerateToolCallsAsync(threadId, messageId, query, t)).ConfigureAwait(false);
 
                         Context.Dispatcher.Post(() =>
                         {
@@ -1545,8 +1533,7 @@ namespace Armada.Tui.Ask
                 try
                 {
                     EnumerationQuery q = new EnumerationQuery();
-                    q.PageNumber = 1;
-                    q.PageSize = AskWorkRows.PageSize;
+                    q.MaxResults = AskWorkRows.PageSize;
                     q.Order = EnumerationOrderEnum.CreatedAscending;
                     rows = new AskWorkRows();
                     if (type == AskTrackedEntityTypeEnum.FleetActionRun)
@@ -1618,7 +1605,7 @@ namespace Armada.Tui.Ask
                 try
                 {
                     ArmadaPageQuery q = new ArmadaPageQuery();
-                    q.PageSize = 200;
+                    q.MaxResults = 200;
                     EnumerationResult<Captain>? result = await client.Captains.ListAsync(q).ConfigureAwait(false);
                     list = result?.Objects ?? new List<Captain>();
                 }

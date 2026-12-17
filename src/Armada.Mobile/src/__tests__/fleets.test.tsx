@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Fleet, Pipeline, Vessel } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Fleet, Pipeline, Vessel } from '@armada/client/types/models';
 import { FleetDetailView } from '../screens/fleets/FleetDetailView';
 import { pipelineLabel } from '../screens/fleets/FleetFormSheet';
 import { FleetsTab } from '../screens/fleets/FleetsTab';
@@ -8,7 +8,7 @@ import { filterFleets, vesselCounts, vesselsOfFleet } from '../screens/fleets/fl
 import { BuildProviders, page } from '../test/buildFixtures';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 // The swipe container has no gesture runtime under Jest; render its rows directly (SwipeRow keeps the actions as
 // accessibility actions, which the tests use).
@@ -40,7 +40,7 @@ function vessel(over: Partial<Vessel> = {}): Vessel {
 
 const CORE = fleet();
 const EDGE = fleet({ id: 'flt_2', name: 'edge', description: null });
-const PIPELINE = { id: 'ppl_1', name: 'Reviewed', stages: [{ personaName: 'Worker' }, { personaName: 'Judge' }] } as Pipeline;
+const PIPELINE = { id: 'ppl_1', name: 'Reviewed', stages: [{ employeeName: 'Worker' }, { employeeName: 'Judge' }] } as Pipeline;
 const VESSELS = [vessel(), vessel({ id: 'vsl_2', name: 'web' }), vessel({ id: 'vsl_3', name: 'tools', fleetId: 'flt_2' })];
 
 beforeEach(() => {

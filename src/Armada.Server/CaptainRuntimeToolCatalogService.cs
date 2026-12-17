@@ -20,7 +20,7 @@ namespace Armada.Server
         #region Public-Members
 
         /// <summary>
-        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) no runtime tool inventory is read or probed.
+        /// The hosted-mode policy, or null. On a hosted Admiral (2.0.0) no runtime tool inventory is read or probed.
         /// </summary>
         public HostedModePolicy? Policy { get; set; } = null;
 
@@ -82,7 +82,7 @@ namespace Armada.Server
             if (captain == null) throw new ArgumentNullException(nameof(captain));
             if (database == null) throw new ArgumentNullException(nameof(database));
 
-            // A hosted Admiral (1.8.0) never reads runtime configuration, starts MCP servers or calls their URLs on its
+            // A hosted Admiral (2.0.0) never reads runtime configuration, starts MCP servers or calls their URLs on its
             // own host for a captain, and does not probe them on a Harbor either (the probe connects from the Admiral).
             if (Policy != null && Policy.IsHosted && captain.Runtime != AgentRuntimeEnum.ApiEndpoint && captain.Runtime != AgentRuntimeEnum.Custom)
             {
@@ -267,9 +267,10 @@ namespace Armada.Server
             // never discards the MCP server probe that determines the "connected to Armada" state.
             MuxProbeResult? probe = null;
             string? probeError = null;
+            string? loginDirectory = await MuxProbeDirectory.ResolveAsync(database, captain, host.IsRemote, token).ConfigureAwait(false);
             try
             {
-                probe = await _Discovery.ProbeMuxAsync(captain, host.Executor, host.WorkingDirectory, token).ConfigureAwait(false);
+                probe = await _Discovery.ProbeMuxAsync(captain, host.Executor, host.WorkingDirectory, loginDirectory, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -284,7 +285,7 @@ namespace Armada.Server
 
             try
             {
-                string configDirectory = ResolveMuxConfigDirectory(probe, options);
+                string configDirectory = ResolveMuxConfigDirectory(probe, loginDirectory);
 
                 int builtInToolCount = probe != null ? Math.Max(0, probe.BuiltInToolCount) : 0;
                 if (probe != null && (probe.ToolsEnabled || builtInToolCount > 0))
@@ -1004,16 +1005,16 @@ namespace Armada.Server
             };
         }
 
-        private string ResolveMuxConfigDirectory(MuxProbeResult? probe, MuxCaptainOptions? options)
+        private string ResolveMuxConfigDirectory(MuxProbeResult? probe, string? loginDirectory)
         {
             if (!String.IsNullOrWhiteSpace(probe?.ConfigDirectory))
             {
                 return probe.ConfigDirectory;
             }
 
-            if (!String.IsNullOrWhiteSpace(options?.ConfigDirectory))
+            if (!String.IsNullOrWhiteSpace(loginDirectory))
             {
-                return options.ConfigDirectory!;
+                return loginDirectory;
             }
 
             return Path.Combine(_Discovery.GetUserProfileDirectory(), ".mux");

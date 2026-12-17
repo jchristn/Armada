@@ -1,4 +1,4 @@
-import type { BlackBoxEntry, BlackBoxEntrySummary } from '@dashboard/types/blackbox';
+import type { BlackBoxEntry, BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import type { StatusTone } from '../../components/ui/StatusBadge';
 import { entrySubject } from './blackBoxModel';
 

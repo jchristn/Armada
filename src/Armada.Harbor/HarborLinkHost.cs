@@ -26,6 +26,12 @@ namespace Armada.Harbor
         /// <summary>Raised when the link state changes. May be called on any thread.</summary>
         public Action<HarborLinkStateEnum>? OnLinkState { get; set; }
 
+        /// <summary>
+        /// Raised with the reason when a handshake is refused, before the state becomes Refused, and with null when a link
+        /// is accepted. May be called on any thread.
+        /// </summary>
+        public Action<string?>? OnRefusal { get; set; }
+
         /// <summary>Raised with a one-line description of what the link is doing. May be called on any thread.</summary>
         public Action<string>? OnDetail { get; set; }
 
@@ -104,7 +110,8 @@ namespace Armada.Harbor
 
         /// <summary>
         /// Keep the link to the Admiral up until cancelled: connect, run the session, and retry three seconds after any
-        /// drop or connect failure. The job runner and dock manager are created once and kept across sessions, so jobs
+        /// drop or connect failure, or with growing waits while the handshake is refused (see
+        /// <see cref="HarborReconnectPolicy"/>). The job runner and dock manager are created once and kept across sessions, so jobs
         /// keep running through a link drop and report when the link is back.
         /// </summary>
         /// <param name="token">Cancellation token; cancel to disconnect.</param>
@@ -163,8 +170,10 @@ namespace Armada.Harbor
             Armada.Runtimes.UsageProbeHostRunner usageProbeRunner = _UsageProbeRunner!;
             Armada.Runtimes.Logins.RuntimeLoginHostOperations runtimeLoginHandler = _RuntimeLoginHandler!;
 
+            HarborReconnectPolicy reconnect = new HarborReconnectPolicy();
             while (!token.IsCancellationRequested)
             {
+                TimeSpan delay;
                 // Checked on every session, so a CLI installed while Harbor runs is offered after the next reconnect.
                 List<HarborCapability> capabilities = BuildCapabilities();
                 using (WebSocketHarborTransport transport = new WebSocketHarborTransport(new Uri(_Settings.ServerLinkUrl), BuildHeaders()))
@@ -213,6 +222,7 @@ namespace Armada.Harbor
                         OnDetail?.Invoke("Reaching the Admiral at " + _Settings.ServerLinkUrl + "...");
                         await client.RunSessionAsync(transport, token, () =>
                         {
+                            OnRefusal?.Invoke(null);
                             OnLinkState?.Invoke(HarborLinkStateEnum.Connected);
                             OnDetail?.Invoke(client.UpdateRecommended
                                 ? "Ready. Harbor update recommended: the Admiral expects " + String.Join(", ", client.MissingCapabilities) + ", which this Harbor does not have, and runs the earlier behavior for them."
@@ -225,9 +235,21 @@ namespace Armada.Harbor
 
                         // A session ended by Disconnect or Reconnect must not report over the state they set.
                         if (token.IsCancellationRequested) break;
-                        OnLinkState?.Invoke(HarborLinkStateEnum.Disconnected);
-                        OnDetail?.Invoke("The connection to the Admiral closed. Trying again in 3 seconds.");
-                        Info("Link closed; retrying in 3s", HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+                        if (client.RefusalReason != null)
+                        {
+                            delay = reconnect.AfterRefusal();
+                            OnRefusal?.Invoke(client.RefusalReason);
+                            OnLinkState?.Invoke(HarborLinkStateEnum.Refused);
+                            OnDetail?.Invoke(HarborRefusalText.Detail(client.RefusalReason, delay));
+                            Info("Link refused; retrying in " + HarborReconnectPolicy.Describe(delay), HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+                        }
+                        else
+                        {
+                            delay = reconnect.AfterDrop();
+                            OnLinkState?.Invoke(HarborLinkStateEnum.Disconnected);
+                            OnDetail?.Invoke("The connection to the Admiral closed. Trying again in " + HarborReconnectPolicy.Describe(delay) + ".");
+                            Info("Link closed; retrying in " + HarborReconnectPolicy.Describe(delay), HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+                        }
                     }
                     catch (OperationCanceledException)
                     {
@@ -236,8 +258,9 @@ namespace Armada.Harbor
                     catch (Exception ex)
                     {
                         if (token.IsCancellationRequested) break;
+                        delay = reconnect.AfterDrop();
                         OnLinkState?.Invoke(HarborLinkStateEnum.Error);
-                        OnDetail?.Invoke(DescribeConnectError(ex));
+                        OnDetail?.Invoke(DescribeConnectError(ex, delay));
                         Info("Connect failed: " + ex.Message, HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
                     }
 
@@ -248,7 +271,7 @@ namespace Armada.Harbor
                 if (token.IsCancellationRequested) break;
                 try
                 {
-                    await Task.Delay(3000, token).ConfigureAwait(false);
+                    await Task.Delay(delay, token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -314,15 +337,16 @@ namespace Armada.Harbor
             Log(new HarborLogEntry(HarborLogDirection.Info, message) { Category = category, Outcome = outcome });
         }
 
-        private string DescribeConnectError(Exception ex)
+        private string DescribeConnectError(Exception ex, TimeSpan delay)
         {
+            string retry = " Trying again in " + HarborReconnectPolicy.Describe(delay) + ".";
             if (ex is WebSocketException || ex.InnerException is WebSocketException)
             {
                 return "Could not connect to the Admiral at " + _Settings.ServerLinkUrl + ": " + Sentence(ex.Message)
-                    + " Check that the Admiral is running, and the Admiral address and access key in Settings. Trying again in 3 seconds.";
+                    + " Check that the Admiral is running, and the Admiral address and access key in Settings." + retry;
             }
 
-            return "Could not connect to the Admiral: " + Sentence(ex.Message) + " Trying again in 3 seconds.";
+            return "Could not connect to the Admiral: " + Sentence(ex.Message) + retry;
         }
 
         private static string Sentence(string message)

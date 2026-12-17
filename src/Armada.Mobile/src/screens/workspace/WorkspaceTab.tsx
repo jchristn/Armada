@@ -1,8 +1,8 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getWorkspaceStatus, listVessels } from '@dashboard/api/client';
-import type { Vessel, WorkspaceStatusResult } from '@dashboard/types/models';
+import { getWorkspaceStatus, listVessels } from '@armada/client';
+import type { Vessel, WorkspaceStatusResult } from '@armada/client/types/models';
 import { ListPane } from '../../build/ListPane';
 import { useLiveResource } from '../../build/useLiveResource';
 import { AppText, StatusBadge } from '../../components/ui';
@@ -28,7 +28,7 @@ export function WorkspaceTab() {
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
   const [statusById, setStatusById] = useState<Record<string, WorkspaceStatusResult | undefined>>({});
-  const vessels = useLiveResource(async () => (await listVessels({ pageSize: 9999 }))?.objects ?? [], [], { live: ['vessel.'] });
+  const vessels = useLiveResource(async () => (await listVessels({ maxResults: 9999 }))?.objects ?? [], [], { live: ['vessel.'] });
 
   // Re-read on focus: opening a workspace moves its vessel to the front.
   useFocusEffect(useCallback(() => { void readRecentWorkspaceVessels().then(setRecent); }, []));

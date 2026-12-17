@@ -181,7 +181,7 @@ namespace Test.Shared.Suites.E2E
                     await Post(path + "/recovery", "", HttpStatusCode.BadRequest).ConfigureAwait(false);
                     await Post(path + "/recovery", "{\"expectedRevision\":", HttpStatusCode.BadRequest).ConfigureAwait(false);
                     await Post(path + "/recovery", "{\"expectedRevision\":\"zero\",\"allowFallback\":true,\"reason\":\"x\"}", HttpStatusCode.BadRequest).ConfigureAwait(false);
-                    await Post(path + "/history/enumerate", "{\"PageSize\":", HttpStatusCode.BadRequest).ConfigureAwait(false);
+                    await Post(path + "/history/enumerate", "{\"MaxResults\":", HttpStatusCode.BadRequest).ConfigureAwait(false);
                     await Post("/api/v1/captain-selection-decisions/" + records.Decision.Id + "/candidates/enumerate?tenantId=" + Constants.DefaultTenantId, "{", HttpStatusCode.BadRequest).ConfigureAwait(false);
 
                     using (HttpResponseMessage response = await server.Client.GetAsync(path + "/history?outcome=waiting", token).ConfigureAwait(false))
@@ -191,7 +191,7 @@ namespace Test.Shared.Suites.E2E
                     }
                     using (HttpResponseMessage response = await server.Client.GetAsync(path + "/history?trigger=redispatch", token).ConfigureAwait(false))
                         AssertStatusCode(HttpStatusCode.OK, response);
-                    foreach (string query in new[] { "?outcome=Bogus", "?trigger=Nope", "?pageSize=0", "?pageSize=1001", "?pageNumber=0" })
+                    foreach (string query in new[] { "?outcome=Bogus", "?trigger=Nope", "?maxResults=many", "?maxResults=1.5", "?continuationToken=damaged", "?skip=5&continuationToken=x" })
                         using (HttpResponseMessage response = await server.Client.GetAsync(path + "/history" + query, token).ConfigureAwait(false))
                             AssertEqual(HttpStatusCode.BadRequest, response.StatusCode, "history" + query);
 
@@ -372,12 +372,12 @@ namespace Test.Shared.Suites.E2E
                         string denied = await McpTestCalls.CallToolAsync(foreignMcp, "get_captain_selection_decision", new { decisionId = records.Decision.Id }).ConfigureAwait(false);
                         AssertContains("not found", denied.ToLowerInvariant()); AssertFalse(denied.Contains("Historical captain", StringComparison.Ordinal));
                     }
-                    using (HttpResponseMessage enumeration = await caller.PostAsync(path + "/history/enumerate", JsonHelper.ToJsonContent(new { Outcome = "Waiting", PageSize = 1 }), token).ConfigureAwait(false))
+                    using (HttpResponseMessage enumeration = await caller.PostAsync(path + "/history/enumerate", JsonHelper.ToJsonContent(new { Outcome = "Waiting", MaxResults = 1 }), token).ConfigureAwait(false))
                     {
                         enumeration.EnsureSuccessStatusCode();
                         AssertEqual(1L, (await JsonHelper.DeserializeAsync<EnumerationResult<CaptainSelectionDecisionView>>(enumeration).ConfigureAwait(false)).TotalRecords);
                     }
-                    using (HttpResponseMessage comparison = await caller.PostAsync(detailPath + "/candidates/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1 }), token).ConfigureAwait(false))
+                    using (HttpResponseMessage comparison = await caller.PostAsync(detailPath + "/candidates/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1 }), token).ConfigureAwait(false))
                     {
                         comparison.EnsureSuccessStatusCode();
                         AssertEqual(1L, (await JsonHelper.DeserializeAsync<EnumerationResult<CaptainSelectionCandidateView>>(comparison).ConfigureAwait(false)).TotalRecords);
@@ -387,7 +387,7 @@ namespace Test.Shared.Suites.E2E
                         response.EnsureSuccessStatusCode();
                         AssertEqual("VesselMissing", (await JsonHelper.DeserializeAsync<CaptainSelectionPreview>(response).ConfigureAwait(false)).ReasonCode);
                     }
-                    AssertEqual(1L, (await database.CaptainSelections.EnumerateByMissionAsync(owner.TenantId, mission.Id, owner.UserId, token: token).ConfigureAwait(false)).TotalRecords);
+                    AssertEqual(1L, (await database.CaptainSelections.EnumerateHistoryAsync(owner.TenantId, mission.Id, owner.UserId, new CaptainSelectionHistoryQuery(), token).ConfigureAwait(false)).TotalRecords);
                     AssertEqual(MissionStatusEnum.Pending, (await database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false))!.Status);
                 })
             });

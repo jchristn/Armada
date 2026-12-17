@@ -9,7 +9,7 @@ var auth = http.post(base + '/api/v1/authenticate', {
 });
 if (!auth.ok) throw new Error('authenticate failed: ' + auth.status);
 var headers = { 'X-Token': json(auth.body).Token, 'Content-Type': 'application/json' };
-var captains = http.get(base + '/api/v1/captains?pageSize=1000', { headers: headers });
+var captains = http.get(base + '/api/v1/captains?maxResults=1000', { headers: headers });
 if (!captains.ok) throw new Error('list captains failed: ' + captains.status);
 var existing = (json(captains.body).Objects || []).filter(function (c) { return c.Name === 'ask-follow-captain'; });
 if (existing.length === 0) {

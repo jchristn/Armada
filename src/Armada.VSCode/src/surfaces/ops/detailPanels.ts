@@ -6,8 +6,8 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getVoyage, listMissionSummaries } from '@dashboard/api/client';
-import type { MissionSummary } from '@dashboard/types/models';
+import { getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getVoyage, listMissionSummaries } from '@armada/client';
+import type { MissionSummary } from '@armada/client/types/models';
 import { describeError } from '../../transport/errors';
 import { getMissionAttempts, getRuntimeLogin } from '../../transport/hostClient';
 import { openAsPage } from '../dashboard/pageRouting';
@@ -144,7 +144,7 @@ export class DetailPanelManager implements vscode.Disposable {
         page.live = false;
         let missions: MissionSummary[] = this._Store.missionsOfVoyage(page.id);
         try {
-          missions = (await listMissionSummaries({ pageNumber: 1, pageSize: 250, filters: { voyageId: page.id } })).objects ?? missions;
+          missions = (await listMissionSummaries({ maxResults: 250, filters: { voyageId: page.id } })).objects ?? missions;
         } catch {
           /* the store's page is the fallback */
         }

@@ -47,9 +47,9 @@ namespace Armada.Core.Models
         public string? VesselId { get; set; } = null;
 
         /// <summary>
-        /// Persona / pipeline stage, or null.
+        /// Employee / pipeline stage, or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Assigned captain, or null.
@@ -62,7 +62,7 @@ namespace Armada.Core.Models
         public string? CaptainName { get; set; } = null;
 
         /// <summary>
-        /// Pipeline stage (the mission's persona), or null.
+        /// Pipeline stage (the mission's employee), or null.
         /// </summary>
         public string? PipelineStage { get; set; } = null;
 

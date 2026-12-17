@@ -40,8 +40,7 @@ namespace Armada.Helm.Commands
 
             VesselHealthEnumerateRequest request = new VesselHealthEnumerateRequest();
             request.SortBy = VesselHealthSortEnum.OverallStatus;
-            if (settings.Page.HasValue) request.PageNumber = settings.Page.Value;
-            if (settings.PageSize.HasValue) request.PageSize = settings.PageSize.Value;
+            settings.ApplyPaging(request, 10);
             if (!String.IsNullOrWhiteSpace(settings.Fleet)) request.FleetId = settings.Fleet.Trim();
             if (!String.IsNullOrWhiteSpace(settings.Status))
             {
@@ -67,7 +66,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Vessel Health", null);
             table.AddColumn("Vessel");
             table.AddColumn("Fleet");

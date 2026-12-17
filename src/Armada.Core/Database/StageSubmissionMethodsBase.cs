@@ -42,15 +42,16 @@ namespace Armada.Core.Database
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
                 await _Sql.ExecuteAsync(conn, tx,
-                    "INSERT INTO stage_submissions (id, tenant_id, mission_id, attempt_id, persona, kind, source, payload_json, created_utc) "
-                    + "VALUES (@id, @tenant_id, @mission_id, @attempt_id, @persona, @kind, @source, @payload_json, @created_utc);",
+                    "INSERT INTO stage_submissions (id, tenant_id, mission_id, attempt_id, employee_name, employee_id, kind, source, payload_json, created_utc) "
+                    + "VALUES (@id, @tenant_id, @mission_id, @attempt_id, @employee_name, @employee_id, @kind, @source, @payload_json, @created_utc);",
                     cmd =>
                     {
                         _Sql.Add(cmd, "@id", submission.Id);
                         _Sql.Add(cmd, "@tenant_id", submission.TenantId);
                         _Sql.Add(cmd, "@mission_id", submission.MissionId);
                         _Sql.Add(cmd, "@attempt_id", submission.AttemptId);
-                        _Sql.Add(cmd, "@persona", submission.Persona ?? "");
+                        _Sql.Add(cmd, "@employee_name", submission.EmployeeName ?? "");
+                        EmployeeColumns.AddId(cmd, submission.EmployeeId);
                         _Sql.Add(cmd, "@kind", submission.Kind.ToString());
                         _Sql.Add(cmd, "@source", submission.Source.ToString());
                         _Sql.Add(cmd, "@payload_json", JsonSerializer.Serialize(submission.Submission, _JsonOptions));
@@ -94,7 +95,8 @@ namespace Armada.Core.Database
             submission.TenantId = BlackBoxSqlDialect.ReadString(reader["tenant_id"]);
             submission.MissionId = reader["mission_id"].ToString() ?? "";
             submission.AttemptId = reader["attempt_id"].ToString() ?? "";
-            submission.Persona = reader["persona"].ToString() ?? "";
+            submission.EmployeeName = reader["employee_name"].ToString() ?? "";
+            submission.EmployeeId = EmployeeColumns.ReadId(reader);
             submission.Kind = BlackBoxSqlDialect.ReadEnum(reader["kind"], StageSubmissionKindEnum.Result);
             submission.Source = BlackBoxSqlDialect.ReadEnum(reader["source"], StageSubmissionSourceEnum.Mcp);
             string payload = reader["payload_json"].ToString() ?? "{}";

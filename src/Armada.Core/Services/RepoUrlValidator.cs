@@ -4,7 +4,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Checks a vessel's repository URL before it is stored. Always: it must not start with '-' (git would read it as an
-    /// option) and must not contain whitespace or control characters. In hosted mode (1.8.0) it must also be an https URL
+    /// option) and must not contain whitespace or control characters. In hosted mode (2.0.0) it must also be an https URL
     /// or an ssh URL (ssh://host/path or the scp form user@host:path); file URLs, local paths, http, git:// and ext:: are
     /// refused, and a host may not start with '-'. Thread-safe and stateless.
     /// </summary>

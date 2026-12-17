@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Dispatch from './Dispatch';
-import { createVoyage, listCaptains, listPersonas, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection } from '../api/client';
+import { createVoyage, listCaptains, enumerateEmployees, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
-  listVessels: vi.fn(), listPipelines: vi.fn(), listCaptains: vi.fn(), listPersonas: vi.fn(), createVoyage: vi.fn(),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
+  listVessels: vi.fn(), listPipelines: vi.fn(), listCaptains: vi.fn(), enumerateEmployees: vi.fn(), createVoyage: vi.fn(),
   getVesselReadiness: vi.fn(async () => null), listRuntimeLogins: vi.fn(), listHarbors: vi.fn(async () => []), previewCaptainTargetSelection: vi.fn(),
 }));
 vi.mock('../components/blackbox/DispatchWarnings', () => ({ default: () => null }));
@@ -24,14 +24,14 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTe
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 beforeEach(() => {
   vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_1', name: 'gateway' }]) as never);
   vi.mocked(listPipelines).mockResolvedValue(page([]) as never);
   vi.mocked(listCaptains).mockResolvedValue(page([]) as never);
-  vi.mocked(listPersonas).mockResolvedValue(page([]) as never);
+  vi.mocked(enumerateEmployees).mockResolvedValue(page([]) as never);
   vi.mocked(listRuntimeLogins).mockResolvedValue(page([{ id: 'rlg_w', name: 'Work', runtime: 'Codex', harborId: null, accountEmail: 'codex-a@example.com', status: 'SignedIn', active: true }]) as never);
   vi.mocked(previewCaptainTargetSelection).mockResolvedValue({ missionId: '', mode: 'Enforce', strategy: 'FirstAvailable', evaluatedUtc: '', reasonCode: 'NoEligibleCaptain', candidates: page([]) } as never);
   vi.mocked(createVoyage).mockReset().mockResolvedValue({ id: 'vyg_1' } as never);

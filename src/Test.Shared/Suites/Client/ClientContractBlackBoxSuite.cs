@@ -66,12 +66,12 @@ namespace Test.Shared.Suites.Client
 
                 EnumerationResult<BlackBoxEntrySummary> attempts = (await c.BlackBox.EnumerateMissionEntriesAsync(seeded.MissionId))!;
                 AssertEqual(1L, attempts.TotalRecords, "attempts");
-                EnumerationResult<BlackBoxEntrySummary> attemptsGet = (await c.BlackBox.ListMissionEntriesAsync(seeded.MissionId, 1, 3))!;
-                AssertEqual(3, attemptsGet.PageSize, "GET twin page size sent");
+                EnumerationResult<BlackBoxEntrySummary> attemptsGet = (await c.BlackBox.ListMissionEntriesAsync(seeded.MissionId, new PagedQuery { MaxResults = 3 }))!;
+                AssertEqual(3, attemptsGet.MaxResults, "GET twin page size sent");
                 AssertEqual(seeded.EntryId, attemptsGet.Objects.Single().Id, "GET twin");
-                EnumerationResult<BlackBoxObjectSummary> objectsGet = (await c.BlackBox.ListObjectsAsync(seeded.EntryId, 1, 2))!;
+                EnumerationResult<BlackBoxObjectSummary> objectsGet = (await c.BlackBox.ListObjectsAsync(seeded.EntryId, new PagedQuery { MaxResults = 2 }))!;
                 AssertEqual(2, objectsGet.Objects.Count, "objects GET twin");
-                EnumerationResult<BlackBoxObjectSummary> objects = (await c.BlackBox.EnumerateObjectsAsync(seeded.EntryId, new EnumerationQuery { PageSize = 100 }))!;
+                EnumerationResult<BlackBoxObjectSummary> objects = (await c.BlackBox.EnumerateObjectsAsync(seeded.EntryId, new EnumerationQuery { MaxResults = 100 }))!;
                 AssertTrue(objects.Objects.Any(o => o.Name == "evidence/contract.log"), "objects");
 
                 BlackBoxObjectContent first = await c.BlackBox.ReadObjectAsync(seeded.EntryId, "evidence/contract.log", 0, 1000);
@@ -97,9 +97,9 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("lists_and_writes", "Enumerate, search, bundle, hotspots, fingerprints, notes, resolve, pin, unpin and reanalyze", async (c, fx) =>
             {
                 BlackBoxSeed seeded = await SeedAsync(fx).ConfigureAwait(false);
-                EnumerationResult<BlackBoxEntrySummary> page = (await c.BlackBox.EnumerateAsync(new BlackBoxEnumerateRequest { MissionId = seeded.MissionId, PageSize = 5 }))!;
+                EnumerationResult<BlackBoxEntrySummary> page = (await c.BlackBox.EnumerateAsync(new BlackBoxEnumerateRequest { MissionId = seeded.MissionId, MaxResults = 5 }))!;
                 AssertEqual(seeded.EntryId, page.Objects.Single().Id, "enumerate filter sent");
-                AssertEqual(5, page.PageSize, "page size sent");
+                AssertEqual(5, page.MaxResults, "page size sent");
                 AssertNotNull(await c.BlackBox.EnumerateAsync(), "no query");
                 EnumerationResult<BlackBoxEntrySummary> listed = (await c.BlackBox.ListAsync(new BlackBoxEnumerateRequest { MissionId = seeded.MissionId, Phase = BlackBoxPhaseEnum.Completion, IsCurrent = true }))!;
                 AssertEqual(seeded.EntryId, listed.Objects.Single().Id, "GET list with query filters");
@@ -109,11 +109,11 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(found.Objects.Any(o => o.Id == seeded.EntryId), "search");
                 BlackBoxBundleResult bundle = (await c.BlackBox.GetBundleAsync(new BlackBoxBundleRequest { MissionId = seeded.MissionId, Max = 1, AllFailures = true }))!;
                 AssertEqual(1, bundle.EntryCount, "bundle");
-                EnumerationResult<BlackBoxHotspot> hotspots = (await c.BlackBox.EnumerateHotspotsAsync(new BlackBoxHotspotEnumerateRequest { Role = BlackBoxFileRoleEnum.OutOfScope, PageSize = 50 }))!;
+                EnumerationResult<BlackBoxHotspot> hotspots = (await c.BlackBox.EnumerateHotspotsAsync(new BlackBoxHotspotEnumerateRequest { Role = BlackBoxFileRoleEnum.OutOfScope, MaxResults = 50 }))!;
                 AssertTrue(hotspots.Objects.Any(h => h.Directory == "lib/contract"), "hotspot role sent");
-                AssertNotNull(await c.BlackBox.EnumerateFingerprintsAsync(new BlackBoxFingerprintEnumerateRequest { PageSize = 5 }), "fingerprints");
-                EnumerationResult<BlackBoxResilienceGap> gaps = (await c.BlackBox.EnumerateResilienceGapsAsync(new BlackBoxResilienceGapRequest { PageSize = 500 }))!;
-                AssertTrue(gaps.PageSize <= BlackBoxLimits.MaxResilienceGapPageSize, "resilience gaps page size capped and sent");
+                AssertNotNull(await c.BlackBox.EnumerateFingerprintsAsync(new BlackBoxFingerprintEnumerateRequest { MaxResults = 5 }), "fingerprints");
+                EnumerationResult<BlackBoxResilienceGap> gaps = (await c.BlackBox.EnumerateResilienceGapsAsync(new BlackBoxResilienceGapRequest { MaxResults = 500 }))!;
+                AssertTrue(gaps.MaxResults <= BlackBoxLimits.MaxResilienceGapPageSize, "resilience gaps page size capped and sent");
                 AssertFalse(gaps.Objects.Any(g => g.LatestEntryId == seeded.EntryId), "the seeded completion failure is not a resilience gap");
                 AssertNotNull(await c.BlackBox.EnumerateResilienceGapsAsync(), "resilience gaps without a request");
                 EnumerationResult<BlackBoxEntrySummary> outside = (await c.BlackBox.ListAsync(new BlackBoxEnumerateRequest { MissionId = seeded.MissionId, ResilienceScope = false }))!;
@@ -130,7 +130,7 @@ namespace Test.Shared.Suites.Client
                 AssertEqual("contract note", note.Body, "note");
                 EnumerationResult<BlackBoxNote> notes = (await c.BlackBox.EnumerateNotesAsync(seeded.EntryId))!;
                 AssertTrue(notes.Objects.Any(n => n.Id == note.Id), "notes");
-                EnumerationResult<BlackBoxNote> notesGet = (await c.BlackBox.ListNotesAsync(seeded.EntryId, 1, 5))!;
+                EnumerationResult<BlackBoxNote> notesGet = (await c.BlackBox.ListNotesAsync(seeded.EntryId, new PagedQuery { MaxResults = 5 }))!;
                 AssertTrue(notesGet.Objects.Any(n => n.Id == note.Id), "notes GET twin");
                 AssertEqual(BlackBoxResolutionEnum.Duplicate, (await c.BlackBox.ResolveAsync(seeded.EntryId, new BlackBoxResolveRequest { Resolution = BlackBoxResolutionEnum.Duplicate, Link = "bbx_other" }))!.Resolution, "resolve");
                 AssertTrue((await c.BlackBox.PinAsync(seeded.EntryId))!.Pinned, "pin");

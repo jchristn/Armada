@@ -228,7 +228,7 @@ namespace Armada.Helm.Commands
                 // Find mission log path from the voyage's first missions (one bounded page)
                 if (captainLogPath == null)
                 {
-                    EnumerationResult<Mission>? firstMissions = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyageId}&pageSize=10&order=CreatedAscending").ConfigureAwait(false);
+                    EnumerationResult<Mission>? firstMissions = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyageId}&maxResults=10&order=CreatedAscending").ConfigureAwait(false);
                     ArmadaLogPaths logPaths = ArmadaLogPaths.ForDefaultDataDirectory();
                     foreach (Mission m in firstMissions?.Objects ?? new List<Mission>())
                     {

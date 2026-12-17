@@ -286,8 +286,7 @@ namespace Armada.Tui.Screens.Operations
         protected override async Task<GridPage<Objective>> FetchAsync(GridQuery query, CancellationToken token)
         {
             ObjectiveQuery q = new ObjectiveQuery();
-            q.PageNumber = 1;
-            q.PageSize = 9999;
+            q.MaxResults = 1000;
             string? user = UserScope?.Value;
             if (!String.IsNullOrEmpty(user)) q.UserId = user;
             EnumerationResult<Objective>? result = await Context.Client.Objectives.ListBacklogAsync(q, token).ConfigureAwait(false);

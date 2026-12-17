@@ -4,10 +4,11 @@ namespace Armada.Core.Models
     using System.Collections.Generic;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Armada.Core.Database;
     using Armada.Core.Services;
 
     /// <summary>
-    /// The report of a Full Evaluate (docs/MODEL_HETEROGENEITY.md, Evaluate (Full)): per-persona mechanical outcomes with
+    /// The report of a Full Evaluate (docs/MODEL_HETEROGENEITY.md, Evaluate (Full)): per-employee mechanical outcomes with
     /// counts from the Quick probes and the fixture battery (the source of truth), and the evaluator's narrative, which
     /// may cite only those counts. Stored on the run and on the advisory model profile revision it records. A run that
     /// was cancelled or timed out keeps a partial report with Complete false and the reason.
@@ -68,13 +69,13 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Personas scored.
+        /// Employees scored.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
-        public List<string> Personas
+        public List<string> Employees
         {
-            get => _Personas;
-            set => _Personas = value ?? new List<string>();
+            get => _Employees;
+            set => _Employees = value ?? new List<string>();
         }
 
         /// <summary>
@@ -108,7 +109,7 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Notes on how the packs, personas and evaluator were chosen.
+        /// Notes on how the packs, employees and evaluator were chosen.
         /// </summary>
         [CollectionBound(EvaluationLimits.MaxNotes)]
         public List<string> Notes
@@ -128,13 +129,13 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Per-persona battery outcomes with counts.
+        /// Per-employee battery outcomes with counts.
         /// </summary>
-        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per persona scored")]
-        public List<ModelEvaluationPersonaOutcome> PersonaOutcomes
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per employee scored")]
+        public List<ModelEvaluationEmployeeOutcome> EmployeeOutcomes
         {
-            get => _PersonaOutcomes;
-            set => _PersonaOutcomes = value ?? new List<ModelEvaluationPersonaOutcome>();
+            get => _EmployeeOutcomes;
+            set => _EmployeeOutcomes = value ?? new List<ModelEvaluationEmployeeOutcome>();
         }
 
         /// <summary>
@@ -166,19 +167,19 @@ namespace Armada.Core.Models
         #region Private-Members
 
         private List<string> _Packs = new List<string>();
-        private List<string> _Personas = new List<string>();
+        private List<string> _Employees = new List<string>();
         private List<string> _Warnings = new List<string>();
         private List<string> _Notes = new List<string>();
         private List<ModelEvaluationCount> _Probes = new List<ModelEvaluationCount>();
-        private List<ModelEvaluationPersonaOutcome> _PersonaOutcomes = new List<ModelEvaluationPersonaOutcome>();
+        private List<ModelEvaluationEmployeeOutcome> _EmployeeOutcomes = new List<ModelEvaluationEmployeeOutcome>();
         private ModelEvaluationNarrative _Narrative = new ModelEvaluationNarrative();
 
-        private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions
+        private static readonly JsonSerializerOptions _Json = StoredNames.Accept(new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             PropertyNameCaseInsensitive = true,
             Converters = { new JsonStringEnumConverter() }
-        };
+        });
 
         #endregion
 

@@ -103,6 +103,7 @@ namespace Armada.Core.Services.Ask
         #region Private-Members
 
         private readonly string _Header = "[AskThreadService] ";
+        private const string _MessageList = "ask_messages";
         private readonly DatabaseDriver _Database;
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
@@ -202,7 +203,7 @@ namespace Armada.Core.Services.Ask
             AskThreadDetail detail = new AskThreadDetail();
             detail.TrackedWorkCount = await _Database.AskTrackedWork.CountByThreadAsync(thread.TenantId!, thread.Id, null, token).ConfigureAwait(false);
             detail.PendingProposalCount = await _Database.AskActionProposals.CountByThreadAsync(thread.TenantId!, thread.Id, AskProposalStatusEnum.Pending, token).ConfigureAwait(false);
-            EnumerationResult<CliPermissionRequest> cli = await _Database.CliPermissionRequests.EnumeratePageAsync(new CliPermissionRequestQuery { TenantId = thread.TenantId, ThreadId = thread.Id, Status = CliPermissionRequestStatusEnum.Pending }, 1, 1, token).ConfigureAwait(false);
+            EnumerationResult<CliPermissionRequest> cli = await _Database.CliPermissionRequests.EnumeratePageAsync(new CliPermissionRequestQuery { TenantId = thread.TenantId, ThreadId = thread.Id, Status = CliPermissionRequestStatusEnum.Pending, MaxResults = 1 }, token).ConfigureAwait(false);
             detail.PendingCliPermissionCount = cli.TotalRecords;
 
             thread.ActiveWorkCount = (int)await _Database.AskTrackedWork.CountByThreadAsync(thread.TenantId!, thread.Id, AskTrackedWorkStateEnum.Active, token).ConfigureAwait(false);
@@ -323,6 +324,7 @@ namespace Armada.Core.Services.Ask
             AskTurnProgress? progress = ActiveTurnProgressResolver?.Invoke(thread.Id);
             if (progress != null) calls = progress.ToolCalls;
             if (query.Order != EnumerationOrderEnum.CreatedAscending) calls = Enumerable.Reverse(calls).ToList();
+            query.BindTo(thread.Id, "active");
             return CollectionLimits.Page(query, calls);
         }
 
@@ -453,13 +455,27 @@ namespace Armada.Core.Services.Ask
         /// <param name="request">Paging request.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page, or null when the thread is not found or not owned.</returns>
+        /// <exception cref="PagingException">Thrown when the continuation token is damaged, belongs to another thread, or comes with BeforeSequence.</exception>
         public async Task<AskMessagePage?> EnumerateMessagesAsync(AuthContext auth, string threadId, AskMessageEnumerateRequest? request, CancellationToken token = default)
         {
             AskThread? thread = await ReadOwnedAsync(auth, threadId, token).ConfigureAwait(false);
             if (thread == null) return null;
             request ??= new AskMessageEnumerateRequest();
 
-            AskMessagePage page = await _Database.AskMessages.EnumerateAsync(thread.TenantId!, thread.Id, request.BeforeSequence, request.PageSize, token).ConfigureAwait(false);
+            string binding = QueryBinding.OfScope(thread.TenantId, thread.Id);
+            int? before = request.BeforeSequence;
+            if (!String.IsNullOrEmpty(request.ContinuationToken))
+            {
+                if (before.HasValue) throw PagingException.Mixed("BeforeSequence cannot be combined with ContinuationToken. Send one of them.");
+                ContinuationToken position = ContinuationToken.Decode(request.ContinuationToken);
+                if (!position.IsKeyset || position.List != _MessageList || position.Binding != binding || position.SortKey > Int32.MaxValue) throw PagingException.MismatchedToken();
+                before = (int)position.SortKey!.Value;
+            }
+
+            int size = request.MaxResults ?? AskMessageEnumerateRequest.DefaultPageSize;
+            AskMessagePage page = await _Database.AskMessages.EnumerateAsync(thread.TenantId!, thread.Id, before, size, token).ConfigureAwait(false);
+            if (page.HasMore && page.Messages.Count > 0)
+                page.ContinuationToken = new ContinuationToken { List = _MessageList, Binding = binding, SortKey = page.Messages[0].Sequence, Id = page.Messages[0].Id }.Encode();
             await PopulateAsync(thread, page.Messages, token, auth).ConfigureAwait(false);
             return page;
         }
@@ -1039,7 +1055,7 @@ namespace Armada.Core.Services.Ask
                 {
                     if (cliRequests == null)
                     {
-                        cliRequests = await _Database.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { TenantId = thread.TenantId, ThreadId = thread.Id, Limit = 1000 }, token).ConfigureAwait(false);
+                        cliRequests = await _Database.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { TenantId = thread.TenantId, ThreadId = thread.Id, MaxResults = 1000 }, token).ConfigureAwait(false);
                     }
 
                     message.CliPermissionRequest = cliRequests.FirstOrDefault(r => String.Equals(r.MessageId, message.Id, StringComparison.Ordinal));

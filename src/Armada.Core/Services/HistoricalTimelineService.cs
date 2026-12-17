@@ -16,11 +16,11 @@ namespace Armada.Core.Services
         public class HistoricalTimelineService
         {
         private readonly DatabaseDriver _Database;
-        private static readonly JsonSerializerOptions _EventPayloadJsonOptions = new JsonSerializerOptions
+        private static readonly JsonSerializerOptions _EventPayloadJsonOptions = StoredNames.Accept(new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
             Converters = { new JsonStringEnumConverter() }
-        };
+        });
 
         /// <summary>
         /// Instantiate.
@@ -175,34 +175,14 @@ namespace Armada.Core.Services
                 filtered = filtered.Where(entry => allowed.Contains(entry.SourceType));
             }
 
-            // Stable total order (occurrence time, then source type and id) so consecutive pages never overlap or skip.
-            List<HistoricalTimelineEntry> ordered = query.Order == EnumerationOrderEnum.CreatedAscending
-                ? filtered
-                    .OrderBy(entry => entry.OccurredUtc)
-                    .ThenBy(entry => entry.SourceType, StringComparer.Ordinal)
-                    .ThenBy(entry => entry.SourceId, StringComparer.Ordinal)
-                    .ToList()
-                : filtered
-                    .OrderByDescending(entry => entry.OccurredUtc)
-                    .ThenByDescending(entry => entry.SourceType, StringComparer.Ordinal)
-                    .ThenByDescending(entry => entry.SourceId, StringComparer.Ordinal)
-                    .ToList();
-
-            int pageSize = query.PageSize;
-            int offset = query.Offset;
-            List<HistoricalTimelineEntry> page = ordered.Skip(offset).Take(pageSize).ToList();
-
+            // New entries arrive all the time (each request is one), so a walk goes on after the last entry it returned
+            // instead of at an offset. The id makes the order total.
+            bool ascending = query.Order == EnumerationOrderEnum.CreatedAscending;
+            KeysetPage page = new KeysetPage("history", query, QueryBinding.Of(query, new string?[] { auth.TenantId, auth.UserId }), "occurred_utc", ascending);
+            EnumerationResult<HistoricalTimelineEntry> result = page.Cut(filtered, ascending, entry => entry.OccurredUtc, entry => entry.Id);
             stopwatch.Stop();
-
-            return new EnumerationResult<HistoricalTimelineEntry>
-            {
-                PageNumber = query.PageNumber,
-                PageSize = pageSize,
-                TotalRecords = ordered.Count,
-                TotalPages = pageSize > 0 ? (int)Math.Ceiling((double)ordered.Count / pageSize) : 0,
-                Objects = page,
-                TotalMs = Math.Round(stopwatch.Elapsed.TotalMilliseconds, 2)
-            };
+            result.TotalMs = Math.Round(stopwatch.Elapsed.TotalMilliseconds, 2);
+            return result;
         }
 
         private async Task<List<HistoricalTimelineEntry>> BuildObjectiveEntriesAsync(AuthContext auth, CancellationToken token)
@@ -295,7 +275,7 @@ namespace Armada.Core.Services
                 MissionId = mission.Id,
                 VoyageId = mission.VoyageId,
                 ActorId = mission.CaptainId,
-                ActorDisplay = mission.Persona ?? mission.CaptainId,
+                ActorDisplay = mission.EmployeeName ?? mission.CaptainId,
                 Title = mission.Title,
                 // Summaries leave out the mission brief (and the diff and agent output), so a timeline over many
                 // missions does not read every mission's large text; the failure reason describes a failed one.
@@ -335,8 +315,6 @@ namespace Armada.Core.Services
                 OccurredUtc = voyage.LastUpdateUtc,
                 MetadataJson = JsonSerializer.Serialize(new
                 {
-                    voyage.AutoPush,
-                    voyage.AutoCreatePullRequests,
                     voyage.AutoMergePullRequests,
                     voyage.LandingMode,
                     voyage.SourcePlanningSessionId
@@ -669,24 +647,21 @@ namespace Armada.Core.Services
         {
             // The time range is applied in the query (a mission's timeline time is its last update), page by page.
             List<MissionSummary> missions = new List<MissionSummary>();
-            int pageNumber = 1;
+            EnumerationQuery query = new EnumerationQuery
+            {
+                MaxResults = CollectionLimits.MaxPageSize,
+                UpdatedAfter = timelineQuery.FromUtc?.ToUniversalTime(),
+                UpdatedBefore = timelineQuery.ToUtc?.ToUniversalTime()
+            };
             while (true)
             {
-                EnumerationQuery query = new EnumerationQuery
-                {
-                    PageNumber = pageNumber,
-                    PageSize = CollectionLimits.MaxPageSize,
-                    UpdatedAfter = timelineQuery.FromUtc?.ToUniversalTime(),
-                    UpdatedBefore = timelineQuery.ToUtc?.ToUniversalTime()
-                };
                 EnumerationResult<MissionSummary> page = auth.IsAdmin
                     ? await _Database.Missions.EnumerateSummariesAsync(query, token).ConfigureAwait(false)
                     : auth.IsTenantAdmin
                         ? await _Database.Missions.EnumerateSummariesAsync(auth.TenantId!, query, token).ConfigureAwait(false)
                         : await _Database.Missions.EnumerateSummariesAsync(auth.TenantId!, auth.UserId!, query, token).ConfigureAwait(false);
                 missions.AddRange(page.Objects);
-                if (page.Objects.Count < query.PageSize || pageNumber >= page.TotalPages) break;
-                pageNumber++;
+                if (!query.MoveNext(page)) break;
             }
             return missions;
         }
@@ -739,8 +714,7 @@ namespace Armada.Core.Services
                 VoyageId = query.VoyageId,
                 FromUtc = query.FromUtc,
                 ToUtc = query.ToUtc,
-                PageNumber = 1,
-                PageSize = 500
+                MaxResults = 500
             };
 
             List<CheckRun> results = new List<CheckRun>();
@@ -748,9 +722,7 @@ namespace Armada.Core.Services
             {
                 EnumerationResult<CheckRun> page = await _Database.CheckRuns.EnumerateAsync(checkQuery, token).ConfigureAwait(false);
                 results.AddRange(page.Objects);
-                if (page.Objects.Count < checkQuery.PageSize)
-                    break;
-                checkQuery.PageNumber += 1;
+                if (!checkQuery.MoveNext(page)) break;
             }
 
             return results;
@@ -760,8 +732,7 @@ namespace Armada.Core.Services
         {
             EnumerationQuery eventQuery = new EnumerationQuery
             {
-                PageNumber = 1,
-                PageSize = 500,
+                MaxResults = 500,
                 VesselId = query.VesselId,
                 MissionId = query.MissionId,
                 VoyageId = query.VoyageId,
@@ -781,9 +752,7 @@ namespace Armada.Core.Services
                     page = await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, eventQuery, token).ConfigureAwait(false);
 
                 results.AddRange(page.Objects);
-                if (page.Objects.Count < eventQuery.PageSize)
-                    break;
-                eventQuery.PageNumber += 1;
+                if (!eventQuery.MoveNext(page)) break;
             }
 
             return results;
@@ -795,8 +764,7 @@ namespace Armada.Core.Services
             {
                 TenantId = auth.IsAdmin ? null : auth.TenantId,
                 UserId = auth.IsAdmin || auth.IsTenantAdmin ? null : auth.UserId,
-                PageNumber = 1,
-                PageSize = 500
+                MaxResults = 500
             };
 
             return await _Database.Releases.EnumerateAllAsync(releaseQuery, token).ConfigureAwait(false);
@@ -814,8 +782,7 @@ namespace Armada.Core.Services
                 VoyageId = query.VoyageId,
                 FromUtc = query.FromUtc,
                 ToUtc = query.ToUtc,
-                PageNumber = 1,
-                PageSize = 500
+                MaxResults = 500
             };
 
             List<Deployment> results = new List<Deployment>();
@@ -823,9 +790,7 @@ namespace Armada.Core.Services
             {
                 EnumerationResult<Deployment> page = await _Database.Deployments.EnumerateAsync(deploymentQuery, token).ConfigureAwait(false);
                 results.AddRange(page.Objects);
-                if (page.Objects.Count < deploymentQuery.PageSize)
-                    break;
-                deploymentQuery.PageNumber += 1;
+                if (!deploymentQuery.MoveNext(page)) break;
             }
 
             return results;
@@ -909,8 +874,7 @@ namespace Armada.Core.Services
         {
             EnumerationQuery query = new EnumerationQuery
             {
-                PageNumber = 1,
-                PageSize = 500
+                MaxResults = 500
             };
             List<ArmadaEvent> events = new List<ArmadaEvent>();
 
@@ -920,9 +884,7 @@ namespace Armada.Core.Services
                 {
                     EnumerationResult<ArmadaEvent> page = await _Database.Events.EnumerateAsync(query, token).ConfigureAwait(false);
                     events.AddRange(page.Objects);
-                    if (page.Objects.Count < query.PageSize)
-                        break;
-                    query.PageNumber += 1;
+                    if (!query.MoveNext(page)) break;
                 }
             }
             else if (auth.IsTenantAdmin)
@@ -931,9 +893,7 @@ namespace Armada.Core.Services
                 {
                     EnumerationResult<ArmadaEvent> page = await _Database.Events.EnumerateAsync(auth.TenantId!, query, token).ConfigureAwait(false);
                     events.AddRange(page.Objects);
-                    if (page.Objects.Count < query.PageSize)
-                        break;
-                    query.PageNumber += 1;
+                    if (!query.MoveNext(page)) break;
                 }
             }
             else
@@ -942,9 +902,7 @@ namespace Armada.Core.Services
                 {
                     EnumerationResult<ArmadaEvent> page = await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, query, token).ConfigureAwait(false);
                     events.AddRange(page.Objects);
-                    if (page.Objects.Count < query.PageSize)
-                        break;
-                    query.PageNumber += 1;
+                    if (!query.MoveNext(page)) break;
                 }
             }
 

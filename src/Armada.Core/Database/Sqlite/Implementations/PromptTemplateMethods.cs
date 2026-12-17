@@ -306,7 +306,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 {
                     cmd.CommandText = "SELECT * FROM prompt_templates" + whereClause +
                         orderClause +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                        " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {

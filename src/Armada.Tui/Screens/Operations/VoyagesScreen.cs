@@ -96,7 +96,7 @@ namespace Armada.Tui.Screens.Operations
         /// <inheritdoc />
         protected override async Task<GridPage<Voyage>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("userId", UserScope?.Value);
             EnumerationResult<Voyage>? result = await Context.Client.Voyages.ListAsync(q, token).ConfigureAwait(false);
             List<Voyage> rows = result?.Objects ?? new List<Voyage>();

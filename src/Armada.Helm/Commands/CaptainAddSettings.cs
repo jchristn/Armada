@@ -54,13 +54,6 @@ namespace Armada.Helm.Commands
         public string? ModelEndpointId { get; set; }
 
         /// <summary>
-        /// Optional Mux config directory override.
-        /// </summary>
-        [Description("Mux config directory override")]
-        [CommandOption("--mux-config-dir <DIR>")]
-        public string? MuxConfigDirectory { get; set; }
-
-        /// <summary>
         /// Named Mux endpoint.
         /// </summary>
         [Description("Named Mux endpoint")]

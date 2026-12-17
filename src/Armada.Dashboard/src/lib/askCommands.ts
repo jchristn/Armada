@@ -1,4 +1,4 @@
-import type { AskQuickAction, Captain } from '../types/models';
+import type { AskQuickAction, Captain } from '@armada/client/types/models';
 
 /**
  * Ask Armada slash commands, shared by the dashboard and the mobile app (the TUI mirrors these rules in

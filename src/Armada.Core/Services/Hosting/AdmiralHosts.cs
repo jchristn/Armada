@@ -20,7 +20,7 @@ namespace Armada.Core.Services.Hosting
         public ILandingHost? Landing { get; set; } = null;
 
         /// <summary>
-        /// Voyage completion, escalation and concurrency announcements, or null.
+        /// Voyage completion, tier-up and concurrency announcements, or null.
         /// </summary>
         public IAdmiralNotifications? Notifications { get; set; } = null;
 

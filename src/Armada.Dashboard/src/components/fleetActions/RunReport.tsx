@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { FleetActionRun } from '../../types/models';
+import type { FleetActionRun } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import CodeStatusBadge from '../shared/CodeStatusBadge';
 import Markdown from '../shared/Markdown';
@@ -27,23 +27,21 @@ interface RunReportProps {
 export default function RunReport({ run }: RunReportProps) {
   const { t } = useLocale();
   const [entries, setEntries] = useState<ReportEntry[]>([]);
-  const [pageNumber, setPageNumber] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [nextToken, setNextToken] = useState<string | null>(null);
   const [totalRecords, setTotalRecords] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
   const seq = useRef(0);
 
-  const loadPage = useCallback(async (page: number) => {
+  const loadPage = useCallback(async (continuationToken?: string) => {
     const current = ++seq.current;
     setLoading(true);
     try {
-      const result = await fetchReportPage(run.id, page, REPORT_PAGE_SIZE);
+      const result = await fetchReportPage(run.id, { maxResults: REPORT_PAGE_SIZE, continuationToken });
       if (current !== seq.current) return;
-      setEntries((prev) => (page === 1 ? result.entries : [...prev, ...result.entries.filter((e) => !prev.some((p) => p.id === e.id))]));
-      setPageNumber(page);
-      setTotalPages(result.totalPages);
+      setEntries((prev) => (!continuationToken ? result.entries : [...prev, ...result.entries.filter((e) => !prev.some((p) => p.id === e.id))]));
+      setNextToken(result.continuationToken);
       setTotalRecords(result.totalRecords);
       setError('');
     } catch (err: unknown) {
@@ -53,7 +51,7 @@ export default function RunReport({ run }: RunReportProps) {
     }
   }, [run.id, t]);
 
-  useEffect(() => { void loadPage(1); }, [loadPage]);
+  useEffect(() => { void loadPage(); }, [loadPage]);
 
   async function download() {
     setDownloading(true);
@@ -68,7 +66,7 @@ export default function RunReport({ run }: RunReportProps) {
     }
   }
 
-  const hasMore = pageNumber > 0 && pageNumber < totalPages && entries.length < totalRecords;
+  const hasMore = !!nextToken && entries.length < totalRecords;
 
   return (
     <div className="fleet-run-report">
@@ -78,13 +76,13 @@ export default function RunReport({ run }: RunReportProps) {
           <span className="text-dim">{t('{count, plural, one {# vessel} other {# vessels}}', { count: totalRecords })}</span>
         </div>
         <div className="table-toolbar-right">
-          <button type="button" className="btn btn-sm" onClick={() => void loadPage(1)} disabled={loading} title={t('Reload the vessel reports now.')}>{t('Refresh')}</button>
+          <button type="button" className="btn btn-sm" onClick={() => void loadPage()} disabled={loading} title={t('Reload the vessel reports now.')}>{t('Refresh')}</button>
           <button type="button" className="btn btn-sm" onClick={() => void download()} disabled={downloading || run.targetCount === 0} title={t('Save every vessel report as one Markdown file.')}>
             {downloading ? t('Preparing...') : t('Download report (.md)')}
           </button>
         </div>
       </div>
-      {error && <ErrorState message={error} onRetry={() => void loadPage(1)} />}
+      {error && <ErrorState message={error} onRetry={() => void loadPage()} />}
       {loading && entries.length === 0 && !error && <LoadingState />}
       {!loading && !error && entries.length === 0 && <EmptyState title={t('This run has no targets')} />}
       {entries.map((entry) => {
@@ -104,7 +102,7 @@ export default function RunReport({ run }: RunReportProps) {
       })}
       {hasMore && (
         <div className="fleet-run-report-more">
-          <button type="button" className="btn btn-sm" onClick={() => void loadPage(pageNumber + 1)} disabled={loading} title={t('Show the next vessel reports.')}>
+          <button type="button" className="btn btn-sm" onClick={() => void loadPage(nextToken)} disabled={loading} title={t('Show the next vessel reports.')}>
             {loading ? t('Loading...') : t('Load more')}
           </button>
         </div>

@@ -77,23 +77,12 @@ namespace Armada.Core.Models
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>
-        /// Per-voyage override for AutoPush. Null = use global setting.
-        /// </summary>
-        public bool? AutoPush { get; set; } = null;
-
-        /// <summary>
-        /// Per-voyage override for AutoCreatePullRequests. Null = use global setting.
-        /// </summary>
-        public bool? AutoCreatePullRequests { get; set; } = null;
-
-        /// <summary>
         /// Per-voyage override for AutoMergePullRequests. Null = use global setting.
         /// </summary>
         public bool? AutoMergePullRequests { get; set; } = null;
 
         /// <summary>
         /// Per-voyage override for landing mode. Null = use vessel or global setting.
-        /// When set, this takes precedence over per-voyage boolean overrides.
         /// </summary>
         public LandingModeEnum? LandingMode { get; set; } = null;
 
@@ -115,18 +104,9 @@ namespace Armada.Core.Models
         public List<SelectedPlaybook> SelectedPlaybooks { get; set; } = new List<SelectedPlaybook>();
 
         /// <summary>
-        /// Serialized per-persona captain overrides selected at dispatch, as a JSON array of
-        /// <see cref="CaptainAssignmentOverride"/>. Resolves the preferred captain and fallback tier for every
-        /// mission of a given persona in this voyage, including fan-out missions created later. Null or empty
-        /// means no per-voyage overrides (fall back to persona defaults / normal routing). Deprecated (D-029, removed
-        /// in 2.0): read <see cref="CaptainAssignments"/> instead.
-        /// </summary>
-        public string? CaptainOverridesJson { get; set; } = null;
-
-        /// <summary>
-        /// Per-persona captain assignments selected at dispatch, stored as relational rows (voyage_captain_assignments,
-        /// migration 149). Routing reads these and falls back to <see cref="CaptainOverridesJson"/> for voyages written
-        /// before 1.6.0 whose rows were not backfilled. New voyages write only these rows. At most
+        /// Per-employee captain assignments selected at dispatch, stored as relational rows (voyage_captain_assignments,
+        /// migration 149). They decide the captains of every mission of an employee in this voyage, including fan-out
+        /// missions created later. An empty list means no per-voyage assignment. At most
         /// <see cref="CollectionLimits.MaxConfigItems"/> entries.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]

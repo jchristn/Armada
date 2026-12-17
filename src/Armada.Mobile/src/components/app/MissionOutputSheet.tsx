@@ -1,4 +1,4 @@
-import { getMissionDiff, getMissionLog } from '@dashboard/api/client';
+import { getMissionDiff, getMissionLog } from '@armada/client';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

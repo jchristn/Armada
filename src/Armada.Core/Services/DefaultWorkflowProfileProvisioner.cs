@@ -37,7 +37,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) no layout is read: the Admiral neither reads a
+        /// The hosted-mode policy, or null. On a hosted Admiral (2.0.0) no layout is read: the Admiral neither reads a
         /// vessel's paths on its own host nor clones its repository URL there, and the vessel keeps a generic profile.
         /// </summary>
         public HostedModePolicy? Policy { get; set; } = null;
@@ -151,7 +151,7 @@ namespace Armada.Core.Services
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 
-            // A hosted Admiral (1.8.0) never reads a tenant's paths on its own host and never clones a tenant's URL there.
+            // A hosted Admiral (2.0.0) never reads a tenant's paths on its own host and never clones a tenant's URL there.
             if (Policy != null && Policy.IsHosted) return null;
 
             if (!String.IsNullOrWhiteSpace(vessel.WorkingDirectory) && Directory.Exists(vessel.WorkingDirectory))

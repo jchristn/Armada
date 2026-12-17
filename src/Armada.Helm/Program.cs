@@ -88,7 +88,7 @@ namespace Armada.Helm
             HelpHeading("Missions (armada mission ...)");
             HelpRow("mission list", "List missions");
             HelpRow("mission show <id|name>", "Show mission details");
-            HelpRow("mission create", "Create a standalone mission (--persona, --mode, --runtime, --login)");
+            HelpRow("mission create", "Create a standalone mission (--employee, --duty, --mode, --runtime, --login)");
             HelpRow("mission cancel <id>", "Cancel a mission");
             HelpRow("mission restart <id>", "Restart a failed mission (edit instructions)");
             HelpRow("mission retry <id>", "Retry a failed mission (new copy)");
@@ -96,12 +96,12 @@ namespace Armada.Helm
             HelpRow("mission lint-brief", "Lint a mission brief before dispatch (--brief-file, --vessel)");
             HelpRow("mission selection <id>", "Captain selection: summary, --history, or --preview");
             HelpRow("mission selection-recovery <id>", "Allow audited selection recovery (--allow-fallback, --reason)");
-            HelpRow("mission attempts <id>", "Attempts, repairs and escalations");
+            HelpRow("mission attempts <id>", "Attempts, repairs and tier-ups");
 
             HelpHeading("Voyages (armada voyage ...)");
             HelpRow("voyage list", "List all voyages");
             HelpRow("voyage show <id|name>", "Show voyage details");
-            HelpRow("voyage create", "Launch a voyage with missions (--captain, --login, --runtime)");
+            HelpRow("voyage create", "Launch a voyage with missions (--employee, --duty, --captain, --login, --runtime)");
             HelpRow("voyage cancel <id>", "Cancel a voyage and its pending missions");
             HelpRow("voyage retry <id>", "Retry failed missions in a voyage");
             HelpRow("voyage failure <id>", "Show the voyage's black box entry");
@@ -187,11 +187,15 @@ namespace Armada.Helm
             HelpRow("runtime-login drain <id|name>", "Stop new missions on the login");
             HelpRow("runtime-login open-terminal <id|name>", "Open a sign-in terminal on the login's host");
 
-            HelpHeading("Personas and model profiles");
-            HelpRow("persona list", "List personas");
-            HelpRow("persona show <name>", "Captain priorities and escalation ladder");
-            HelpRow("persona priorities <name>", "Replace captain priorities (--priority, --clear) or --strategy");
-            HelpRow("persona ladder <name>", "Show or replace the escalation ladder (--rung, --clear)");
+            HelpHeading("Employees and model profiles");
+            HelpRow("employee list", "List employees");
+            HelpRow("employee show <name>", "Captain priorities and tier-up ladder");
+            HelpRow("employee priorities <name>", "Replace captain priorities (--priority, --clear) or --strategy");
+            HelpRow("employee stage-time <name>", "Show or set the stage time budget and timeouts");
+            HelpRow("employee ladder <name>", "Show or replace the tier-up ladder (--rung, --clear)");
+            HelpRow("employee revisions <name>", "List the revisions of an employee, or read one (--number)");
+            HelpRow("employee rollback <name> <number>", "Restore an earlier revision (--reason, --evidence)");
+            HelpRow("org tree [name]", "Who reports to whom (--include-retired)");
             HelpRow("pipeline stage-target <pipeline> [order]", "Show or set who runs a stage (--captain, --login, --runtime, --clear)");
             HelpRow("model-profile list", "List model profiles (tier, served context)");
             HelpRow("model-profile show <id>", "Context, tier, recovery policy and timeouts");
@@ -319,7 +323,8 @@ namespace Armada.Helm
                 mission.AddCommand<MissionListCommand>("list")
                     .WithDescription("List missions");
                 mission.AddCommand<MissionCreateCommand>("create")
-                    .WithDescription("Create a new mission");
+                    .WithDescription("Create a new mission")
+                    .WithExample("mission", "create", "\"Audit the parser\"", "--vessel", "my-repo", "--duty", "Judge", "--mode", "Audit");
                 mission.AddCommand<MissionSelectionCommand>("selection")
                     .WithDescription("Inspect captain selection, history or a read-only preview")
                     .WithExample("mission", "selection", "msn_example", "--history", "--json");
@@ -329,7 +334,7 @@ namespace Armada.Helm
                 mission.AddCommand<MissionShowCommand>("show")
                     .WithDescription("Show mission details (accepts name or ID)");
                 mission.AddCommand<MissionAttemptsCommand>("attempts")
-                    .WithDescription("Show a mission's attempts, failure kinds, repairs and escalations")
+                    .WithDescription("Show a mission's attempts, failure kinds, repairs and tier-ups")
                     .WithExample("mission", "attempts", "msn_example");
                 mission.AddCommand<MissionCancelCommand>("cancel")
                     .WithDescription("Cancel a mission");
@@ -438,7 +443,7 @@ namespace Armada.Helm
                     .WithExample("blackbox", "export-fixture", "bbx_abc123", "--name", "land-003-example");
                 blackbox.AddCommand<BlackBoxTimelineCommand>("timeline")
                     .WithDescription("Show an entry's combined timeline (oldest first)")
-                    .WithExample("blackbox", "timeline", "bbx_abc123", "--page-size", "50");
+                    .WithExample("blackbox", "timeline", "bbx_abc123", "--max-results", "50");
                 blackbox.AddCommand<BlackBoxDiffCommand>("diff")
                     .WithDescription("Show what changed between two entries")
                     .WithExample("blackbox", "diff", "bbx_abc123", "bbx_def456");
@@ -469,25 +474,41 @@ namespace Armada.Helm
                     .WithExample("battery", "report", "gate-example");
             });
 
-            config.AddBranch("persona", persona =>
+            config.AddBranch("employee", employee =>
             {
-                persona.SetDescription("Personas: captain priorities and escalation ladders");
-                persona.AddCommand<PersonaListCommand>("list")
-                    .WithDescription("List personas");
-                persona.AddCommand<PersonaShowCommand>("show")
-                    .WithDescription("Show a persona's captain priorities and escalation ladder");
-                persona.AddCommand<PersonaPrioritiesCommand>("priorities")
-                    .WithDescription("Replace a persona's captain priorities, or set its selection strategy")
-                    .WithExample("persona", "priorities", "Worker", "--priority", "login=personal", "--priority", "runtime=ClaudeCode", "--strategy", "lowest-usage")
-                    .WithExample("persona", "priorities", "Judge", "--strategy", "server");
-                persona.AddCommand<PersonaStageTimeCommand>("stage-time")
-                    .WithDescription("Show or set a persona's first-response timeout, stage budget and overrun action")
-                    .WithExample("persona", "stage-time", "Worker", "--stage-budget", "30", "--overrun-action", "reroute")
-                    .WithExample("persona", "stage-time", "Worker", "--first-response-timeout", "inherit");
-                persona.AddCommand<PersonaLadderCommand>("ladder")
-                    .WithDescription("Show or replace a persona's escalation ladder")
-                    .WithExample("persona", "ladder", "Worker", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium")
-                    .WithExample("persona", "ladder", "Worker", "--clear");
+                employee.SetDescription("Employees: who does the work. Their duties, captain priorities, tier-up ladders and revisions");
+                employee.AddCommand<EmployeeListCommand>("list")
+                    .WithDescription("List employees");
+                employee.AddCommand<EmployeeShowCommand>("show")
+                    .WithDescription("Show an employee's captain priorities and tier-up ladder");
+                employee.AddCommand<EmployeePrioritiesCommand>("priorities")
+                    .WithDescription("Replace an employee's captain priorities, or set its selection strategy")
+                    .WithExample("employee", "priorities", "Worker", "--priority", "login=personal", "--priority", "runtime=ClaudeCode", "--strategy", "lowest-usage")
+                    .WithExample("employee", "priorities", "Judge", "--strategy", "server");
+                employee.AddCommand<EmployeeStageTimeCommand>("stage-time")
+                    .WithDescription("Show or set an employee's first-response timeout, stage budget and overrun action")
+                    .WithExample("employee", "stage-time", "Worker", "--stage-budget", "30", "--overrun-action", "reroute")
+                    .WithExample("employee", "stage-time", "Worker", "--first-response-timeout", "inherit");
+                employee.AddCommand<EmployeeLadderCommand>("ladder")
+                    .WithDescription("Show or replace an employee's tier-up ladder")
+                    .WithExample("employee", "ladder", "Worker", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium")
+                    .WithExample("employee", "ladder", "Worker", "--clear");
+                employee.AddCommand<EmployeeRevisionsCommand>("revisions")
+                    .WithDescription("List an employee's revisions, or read one")
+                    .WithExample("employee", "revisions", "Worker")
+                    .WithExample("employee", "revisions", "Worker", "--number", "3");
+                employee.AddCommand<EmployeeRollbackCommand>("rollback")
+                    .WithDescription("Restore an earlier revision of an employee, as a new revision")
+                    .WithExample("employee", "rollback", "Worker", "3", "--reason", "\"Revision 4 skips the tests\"");
+            });
+
+            config.AddBranch("org", org =>
+            {
+                org.SetDescription("The organization: who reports to whom");
+                org.AddCommand<OrgTreeCommand>("tree")
+                    .WithDescription("Show who reports to whom, for one employee or for everyone")
+                    .WithExample("org", "tree")
+                    .WithExample("org", "tree", "\"Ask Armada\"", "--json");
             });
 
             config.AddBranch("model-profile", profile =>
@@ -787,6 +808,9 @@ namespace Armada.Helm
                     args = rewritten;
                 }
             }
+
+            Armada.Core.ApiSurface.RetiredSurfaceEntry? removed = Armada.Core.ApiSurface.RetiredSurface.MatchCommandLine(args);
+            if (removed != null) return HelmErrorHandler.WriteRemoved(removed, Console.Error);
 
             bool wantsTopLevelHelp =
                 args.Length == 0

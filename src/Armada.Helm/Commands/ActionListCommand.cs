@@ -22,10 +22,9 @@ namespace Armada.Helm.Commands
 
             FleetActionEnumerateRequest query = new FleetActionEnumerateRequest
             {
-                PageNumber = settings.Page ?? 1,
-                PageSize = settings.PageSize ?? 100,
                 IncludeInactive = settings.IncludeInactive
             };
+            settings.ApplyPaging(query, 100);
 
             EnumerationResult<FleetAction>? result = await PostAsync<EnumerationResult<FleetAction>>("/api/v1/fleet-actions/enumerate", query).ConfigureAwait(false);
             if (IsJsonMode(settings))
@@ -40,7 +39,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Fleet Actions", null);
             table.AddColumn("Id");
             table.AddColumn("Name");
@@ -64,11 +63,7 @@ namespace Armada.Helm.Commands
 
         private async Task<int> ListRunsAsync(ActionListSettings settings)
         {
-            EnumerationQuery query = new EnumerationQuery
-            {
-                PageNumber = settings.Page ?? 1,
-                PageSize = settings.PageSize ?? 25
-            };
+            EnumerationQuery query = settings.ApplyPaging(new EnumerationQuery(), 25);
 
             EnumerationResult<FleetActionRun>? result = await PostAsync<EnumerationResult<FleetActionRun>>("/api/v1/fleet-action-runs/enumerate", query).ConfigureAwait(false);
             if (IsJsonMode(settings))
@@ -83,7 +78,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Fleet Action Runs", null);
             table.AddColumn("Id");
             table.AddColumn("Action");

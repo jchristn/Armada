@@ -6,6 +6,9 @@ import { useSplitSelection } from '../../components/app/useSplitSelection';
 import { EmptyState, IconButton, SplitView } from '../../components/ui';
 import { BlackBoxEntryScreen } from '../blackbox/BlackBoxEntryScreen';
 import { BlackBoxList } from '../blackbox/BlackBoxList';
+import { useAuth } from '../../auth/AuthContext';
+import { LEGACY_MISSION_TABS } from '../../contract/legacyRoutes';
+import { contractMode } from '../../contract/serverContract';
 import { useLocale } from '../../i18n/LocaleContext';
 import { MergeEntryDetail } from './MergeEntryDetail';
 import { MergeQueueList } from './MergeQueueList';
@@ -37,7 +40,11 @@ const blackBoxRoute = (id: string) => `/blackbox/${id}`;
 export function MissionsHubScreen({ initialMissionTab = 'overview' }: { initialMissionTab?: MissionDetailTab } = {}) {
   const { t } = useLocale();
   const router = useRouter();
-  const [tab, setTab] = useHubTab<MissionsHubTab>(TAB_KEYS, 'missions');
+  const { contract } = useAuth();
+  const legacy = contractMode(contract) === 'legacy';
+  const [requested, setTab] = useHubTab<MissionsHubTab>(TAB_KEYS, 'missions');
+  const tabs = legacy ? MISSIONS_HUB_TABS.filter((item) => LEGACY_MISSION_TABS.includes(item.key)) : MISSIONS_HUB_TABS;
+  const tab = tabs.some((item) => item.key === requested) ? requested : 'missions';
   const missions = useSplitSelection(missionRoute);
   const voyages = useSplitSelection(voyageRoute);
   const merges = useSplitSelection(mergeRoute);
@@ -58,7 +65,7 @@ export function MissionsHubScreen({ initialMissionTab = 'overview' }: { initialM
     }
   }, [isTablet, missions, router]);
 
-  const headerRight = tab === 'voyages'
+  const headerRight = tab === 'voyages' && !legacy
     ? () => <IconButton icon="add" label={t('Create Voyage')} onPress={() => router.push('/voyages/create')} testID="voyages-create" />
     : undefined;
 
@@ -88,7 +95,7 @@ export function MissionsHubScreen({ initialMissionTab = 'overview' }: { initialM
   return (
     <View style={styles.fill} testID="missions-hub">
       <Stack.Screen options={{ title: t('Missions'), headerRight }} />
-      <HubTabBar tabs={MISSIONS_HUB_TABS} active={tab} onChange={setTab} label={t('Mission sections')} testID="missions-hub" />
+      <HubTabBar tabs={tabs} active={tab} onChange={setTab} label={t('Mission sections')} testID="missions-hub" />
       <SplitView master={master} detail={detail} onBack={clear} backLabel={t('Back')} />
     </View>
   );

@@ -1,8 +1,8 @@
 import type { EffectCallback } from 'react';
 import { AppState } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { CaptainSelectionDecisionView } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { CaptainSelectionDecisionView } from '@armada/client/types/models';
 import { CaptainSelectionSection } from '../screens/operations/mission/CaptainSelectionSection';
 import { page } from '../test/operationsClient';
 import { renderScreen } from '../test/screen';
@@ -20,7 +20,7 @@ jest.mock('expo-router', () => ({
     }, [effect]);
   },
 }));
-jest.mock('@dashboard/api/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
 const api = client as jest.Mocked<typeof client>;
 const decision: CaptainSelectionDecisionView = { id: 'csd_one', tenantId: 'tenant', missionId: 'msn_one', trigger: 'Dispatch', outcome: 'Admitted', mode: 'Enforce', strategy: 'MostRemainingAllowance',
   selectedCaptainId: 'cpt_one', selectedCaptainName: 'Retained captain', selectedCaptainAvailable: false, intendedModel: 'configured-model', reportedModel: 'runtime-model',
@@ -33,7 +33,7 @@ beforeEach(() => {
   api.getCaptainSelection.mockResolvedValue({ missionId: 'msn_one', currentMode: 'Enforce', currentStrategy: 'MostRemainingAllowance', historyAvailable: true, currentAttempt: decision, latestDecision: decision });
   api.getCaptainSelectionDecision.mockResolvedValue({ decision, policy: { mode: 'Enforce', strategy: 'MostRemainingAllowance', reservePercent: 10, perAttemptReservationPercent: 2 } as never,
     candidates: rows, executionEvents: page([]) });
-  api.getCaptainSelectionCandidates.mockResolvedValue({ ...rows, pageNumber: 2 });
+  api.getCaptainSelectionCandidates.mockResolvedValue(rows);
   api.getCaptainSelectionHistory.mockResolvedValue(page([{ ...decision, id: 'csd_older', outcome: 'Waiting', reasonCode: 'PlacementWaiting' }], 1, 10));
   api.previewCaptainSelection.mockResolvedValue({ missionId: 'msn_one', isPreview: true, mode: 'Enforce', strategy: 'MostRemainingAllowance', evaluatedUtc: decision.evaluatedUtc,
     reasonCode: 'VesselMissing', candidates: page([]) });
@@ -67,7 +67,7 @@ it('separates intended/reported models, keeps deleted captains unlinked and page
   await fireEvent.press(screen.getByRole('button', { name: 'Compare captains' }));
   expect(await screen.findByText('Enough allowance remains after estimated reservations.')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-  await waitFor(() => expect(api.getCaptainSelectionCandidates).toHaveBeenCalledWith('csd_one', 'tenant', 2, 10, expect.any(AbortSignal)));
+  await waitFor(() => expect(api.getCaptainSelectionCandidates).toHaveBeenCalledWith('csd_one', 'tenant', { maxResults: 10, skip: 10 }, expect.any(AbortSignal)));
   expect(open).not.toHaveBeenCalled();
 });
 it('counts unlisted candidates by reason after the listed comparison rows', async () => {
@@ -87,16 +87,16 @@ it('filters history on the server and opens a retained decision', async () => {
   await screen.findByRole('tab', { name: 'History' });
   await fireEvent.press(screen.getByRole('tab', { name: 'History' }));
   await fireEvent.press(await screen.findByRole('tab', { name: 'Waiting' }));
-  await waitFor(() => expect(api.getCaptainSelectionHistory).toHaveBeenLastCalledWith('msn_one', { outcome: 'Waiting', pageNumber: 1, pageSize: 10 }, expect.any(AbortSignal)));
+  await waitFor(() => expect(api.getCaptainSelectionHistory).toHaveBeenLastCalledWith('msn_one', { outcome: 'Waiting', maxResults: 10 }, expect.any(AbortSignal)));
   await fireEvent.press(await screen.findByRole('button', { name: 'View' }));
-  await waitFor(() => expect(api.getCaptainSelectionDecision).toHaveBeenLastCalledWith('csd_older', 'tenant', 1, 10, expect.any(AbortSignal)));
+  await waitFor(() => expect(api.getCaptainSelectionDecision).toHaveBeenLastCalledWith('csd_older', 'tenant', { maxResults: 10 }, expect.any(AbortSignal)));
 });
 it('shows a blocked read-only preview and clears evidence after access is revoked', async () => {
   await renderScreen(<CaptainSelectionSection missionId="msn_one" status="Pending" onOpen={open} />);
   await screen.findByText('runtime-model');
   await fireEvent.press(screen.getByRole('button', { name: 'Preview current selection' }));
   expect(await screen.findByText("The mission's vessel is unavailable.")).toBeOnTheScreen();
-  expect(api.previewCaptainSelection).toHaveBeenCalledWith('msn_one', 1, 10, expect.any(AbortSignal));
+  expect(api.previewCaptainSelection).toHaveBeenCalledWith('msn_one', { maxResults: 10 }, expect.any(AbortSignal));
   api.getCaptainSelection.mockRejectedValueOnce(new client.ApiError('Denied', 403, null));
   await fireEvent.press(screen.getByRole('button', { name: 'Refresh captain selection' }));
   await screen.findByRole('alert');

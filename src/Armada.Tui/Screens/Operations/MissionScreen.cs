@@ -124,7 +124,7 @@ namespace Armada.Tui.Screens.Operations
         public OpsDocumentView Playbooks { get; } = new OpsDocumentView();
 
         /// <summary>
-        /// Attempts panel: recovery counters, escalations and each attempt (RS-12.9).
+        /// Attempts panel: recovery counters, tier-ups and each attempt (RS-12.9).
         /// </summary>
         public OpsDocumentView Attempts { get; } = new OpsDocumentView();
 
@@ -223,7 +223,7 @@ namespace Armada.Tui.Screens.Operations
 
             SubscribeCoalesced("mission.changed", Load);
             SubscribeCoalesced(ArmadaEventTypes.MissionAttemptChanged, LoadAttempts);
-            SubscribeCoalesced(ArmadaEventTypes.MissionEscalated, LoadAttempts);
+            SubscribeCoalesced(ArmadaEventTypes.MissionTieredUp, LoadAttempts);
             SubscribeCoalesced(ArmadaEventTypes.MissionRepaired, LoadAttempts);
             SubscribeCoalesced("blackbox.", () => { if (Failure.Loaded) Failure.Reload(); });
             Track(Context.Events.Subscribe(ArmadaEventTypes.CaptainSelectionChanged, Selection.OnSocketMessage));
@@ -400,7 +400,7 @@ namespace Armada.Tui.Screens.Operations
             {
                 GitHubPullRequestDetail? pr = await c.Missions.GetGitHubPullRequestAsync(MissionId, t).ConfigureAwait(false);
                 EnumerationQuery page = new EnumerationQuery();
-                page.PageSize = PullRequestPageSize;
+                page.MaxResults = PullRequestPageSize;
                 EnumerationResult<GitHubPullRequestReview>? reviews = pr == null || pr.ReviewCount == 0 ? null : await c.Missions.EnumeratePullRequestReviewsAsync(MissionId, page, t).ConfigureAwait(false);
                 EnumerationResult<GitHubPullRequestCheck>? checks = pr == null || pr.CheckCount == 0 ? null : await c.Missions.EnumeratePullRequestChecksAsync(MissionId, page, t).ConfigureAwait(false);
                 return new PullRequestEvidence(pr, reviews?.Objects, checks?.Objects);
@@ -433,7 +433,7 @@ namespace Armada.Tui.Screens.Operations
             Call((c, t) =>
             {
                 ArmadaPageQuery q = new ArmadaPageQuery();
-                q.PageSize = 1000;
+                q.MaxResults = 1000;
                 q.With("missionId", MissionId);
                 return c.CheckRuns.ListAsync(q, t);
             }, r =>
@@ -444,7 +444,7 @@ namespace Armada.Tui.Screens.Operations
             Call((c, t) =>
             {
                 DeploymentQuery q = new DeploymentQuery();
-                q.PageSize = 1000;
+                q.MaxResults = 1000;
                 q.MissionId = MissionId;
                 return c.Deployments.ListAsync(q, t);
             }, r =>
@@ -456,12 +456,12 @@ namespace Armada.Tui.Screens.Operations
 
         private void LoadHierarchyAndWaits()
         {
-            Call((c, t) => c.Concurrency.GetMissionWaitsAsync(MissionId, 1, 100, t), page =>
+            Call((c, t) => c.Concurrency.GetMissionWaitsAsync(MissionId, new PagedQuery { MaxResults = 100 }, t), page =>
             {
                 Waits = page?.Objects ?? new List<MissionWaitInterval>();
                 Invalidate();
             }, null, ex => { });
-            Call((c, t) => c.Missions.ListSummariesAsync(new ArmadaPageQuery(1, 50).With("parentMissionId", MissionId).With("order", "CreatedAscending"), t), page =>
+            Call((c, t) => c.Missions.ListSummariesAsync(new ArmadaPageQuery(50).With("parentMissionId", MissionId).With("order", "CreatedAscending"), t), page =>
             {
                 Children = page?.Objects ?? new List<MissionSummary>();
                 ChildCount = page?.TotalRecords ?? 0;
@@ -571,9 +571,9 @@ namespace Armada.Tui.Screens.Operations
             doc.Field("Actual Captain", CaptainRef(m.CaptainId));
             if (m.RescueOfMissionId != null) doc.Field("Rescue of", m.RescueOfMissionId);
             doc.Field("Parent Mission", m.ParentMissionId);
-            doc.Field("Persona", String.IsNullOrEmpty(m.Persona) ? Tr("Worker") : m.Persona);
+            doc.Field("Employee", String.IsNullOrEmpty(m.EmployeeName) ? Tr("Worker") : m.EmployeeName);
             if (!String.IsNullOrEmpty(m.DependsOnMissionId)) doc.Field("Depends On", m.DependsOnMissionId);
-            if (m.Status == MissionStatusEnum.WorkProduced && m.DependsOnMissionId == null && !String.IsNullOrEmpty(m.Persona) && !PersonaCatalog.Matches(m.Persona, PersonaCatalog.Worker))
+            if (m.Status == MissionStatusEnum.WorkProduced && m.DependsOnMissionId == null && DutyResolver.OfOrBuild(m) != DutyEnum.Build)
                 doc.Field("Pipeline Status", Tr("Work complete -- handed off to the next pipeline stage"));
             doc.Field("Branch Name", m.BranchName);
             doc.Field("Dock", m.DockId);

@@ -19,6 +19,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -212,7 +213,7 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
                                         'publish-server', 'deploy-dashboard', 'run-local', 'install-startup',
                                         'update-startup', 'remove-startup', 'factory-reset', 'stop-armada-server',
                                         'start-armada-server', 'e2e-split-mode', 'generate-api-surface',
-                                        'generate-blackbox-schema', 'run-db-parity-tests', 'run-upgrade-test',
+                                        'generate-blackbox-schema', 'generate-python-sdk', 'run-db-parity-tests', 'run-upgrade-test',
                                         'build-server', 'build-dashboard', 'build-proxy', 'build-all']}
     REJECT['healthcheck-server'] = ['http://a', 'extra']
     REJECT['stop-repo-mcp-hosts'] = [str(repo), 'extra']
@@ -580,6 +581,12 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
             p, calls = run(platform, s, '--out')
             assert p.returncode == 2 and not dn(calls)
             count += 2
+        # The generator itself is not in this copy of the repository: the arguments are checked, and it is what runs.
+        p, calls = run(platform, 'generate-python-sdk', '--document')
+        assert p.returncode == 2 and not dn(calls), (platform, p.stderr)
+        p, calls = run(platform, 'generate-python-sdk', '--check', ARMADA_PYTHON=sys.executable)
+        assert p.returncode != 0 and 'sdk/python/generator/generate.py' in p.stderr and not dn(calls), (platform, p.stderr)
+        count += 2
 
 # ---- Native libraries on Linux and WSL (fake ldconfig) ----
 LDC = r'''#!/bin/sh

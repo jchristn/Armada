@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listUsers } from '@dashboard/api/client';
-import type { Fleet, UserMaster, Vessel } from '@dashboard/types/models';
+import { listUsers } from '@armada/client';
+import type { Fleet, UserMaster, Vessel } from '@armada/client/types/models';
 import {
   DEFAULT_BACKLOG_FILTERS,
   OBJECTIVE_BACKLOG_STATES,

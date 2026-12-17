@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { isPushCategory, type PushRegistrationRecord } from './types';
+import { pushCategories, type PushRegistrationRecord } from './types';
 
 /**
  * Per-profile push registration records, in secure storage next to the profile's tokens (the Expo push token is
@@ -60,7 +60,7 @@ function parse(raw: string | null): PushRegistrationRecord | null {
       deviceId: value.deviceId,
       expoPushToken: value.expoPushToken,
       userId: typeof value.userId === 'string' ? value.userId : null,
-      categories: Array.isArray(value.categories) ? value.categories.filter(isPushCategory) : [],
+      categories: pushCategories(value.categories),
       registeredUtc: typeof value.registeredUtc === 'string' ? value.registeredUtc : '',
     };
   } catch {

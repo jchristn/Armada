@@ -21,7 +21,7 @@ namespace Armada.Core.BlackBox
         public static IReadOnlyList<string> Names { get; } = new List<string>
         {
             "entryId", "missionId", "voyageId", "vesselId", "vesselName", "dockId", "harborId", "harborName", "captainId",
-            "captainName", "captainRuntime", "captainModel", "persona", "title", "branchName", "targetBranch", "checkoutPath",
+            "captainName", "captainRuntime", "captainModel", "employee", "title", "branchName", "targetBranch", "checkoutPath",
             "worktreePath", "missionCommit", "startCommit", "dirtyCount", "conflictCount", "conflictedFiles",
             "conflictMission", "conflictMissionTitle", "conflictCommit", "conflictLandedUtc", "conflictOverlapCount",
             "failingCommand", "commandExitCode", "exitCode", "phase", "step", "kind", "reason", "exceptionMessage",
@@ -61,7 +61,7 @@ namespace Armada.Core.BlackBox
                 case "captainName": return Blank(s?.CaptainName ?? s?.CaptainId);
                 case "captainRuntime": return Blank(s?.CaptainRuntime);
                 case "captainModel": return Blank(s?.CaptainModel);
-                case "persona": return Blank(s?.Persona);
+                case "employee": return Blank(s?.EmployeeName);
                 case "title": return Blank(s?.Title);
                 case "branchName": return Blank(w?.BranchName ?? s?.BranchName);
                 case "targetBranch": return Blank(w?.TargetBranch ?? s?.VesselDefaultBranch);

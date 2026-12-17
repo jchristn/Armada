@@ -1,12 +1,12 @@
 import Constants from 'expo-constants';
-import { getHealth } from '@dashboard/api/client';
-import type { AccountState } from '@dashboard/types/models';
+import { getHealth } from '@armada/client';
+import type { AccountState } from '@armada/client/types/models';
 import { useQuery } from '../data/useQuery';
 import { externalUrl, openExternalUrl } from '../lib/externalLinks';
 import { normalizeServerUrl } from '../profiles/serverUrl';
 
 /**
- * The hosted Armada platform (1.8.0): an Admiral whose health reports a PortalUrl has a web account portal for
+ * The hosted Armada platform (2.0.0): an Admiral whose health reports a PortalUrl has a web account portal for
  * sign-up, account management, subscription, data export and account deletion. The app never sells anything; it
  * only opens those portal pages in the system browser.
  */

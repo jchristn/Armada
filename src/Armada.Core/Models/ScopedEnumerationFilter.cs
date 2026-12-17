@@ -22,6 +22,11 @@ namespace Armada.Core.Models
         public string? TenantId { get; set; } = null;
 
         /// <summary>
+        /// Tenant whose rows are left out, or null for none. Read when <see cref="RestrictTenant"/> is false.
+        /// </summary>
+        public string? ExcludeTenantId { get; set; } = null;
+
+        /// <summary>
         /// When true, only tenant-wide rows plus user-specific rows owned by <see cref="ViewerUserId"/> (rows of a scoped
         /// entity; see <see cref="ScopedVisibility.CanView"/>). When false, every row in the tenant scope.
         /// </summary>
@@ -60,6 +65,21 @@ namespace Armada.Core.Models
             if (auth.IsTenantAdmin) return filter;
             filter.RestrictToViewer = true;
             filter.ViewerUserId = auth.UserId;
+            return filter;
+        }
+
+        /// <summary>
+        /// The filter for employees: <see cref="ForScopedEntity"/>, without the employees of the system tenant for everyone
+        /// outside it. That tenant is in no list of tenants, and its employees, which work only for the API key, would show
+        /// an administrator every built-in employee twice.
+        /// </summary>
+        /// <param name="auth">Caller.</param>
+        /// <returns>The filter.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="auth"/> is null.</exception>
+        public static ScopedEnumerationFilter ForEmployees(AuthContext auth)
+        {
+            ScopedEnumerationFilter filter = ForScopedEntity(auth);
+            if (!filter.RestrictTenant && !String.Equals(auth.TenantId, Constants.SystemTenantId, StringComparison.Ordinal)) filter.ExcludeTenantId = Constants.SystemTenantId;
             return filter;
         }
 

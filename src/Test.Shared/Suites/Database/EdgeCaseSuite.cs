@@ -46,9 +46,9 @@ namespace Test.Shared.Suites.Database
 
                     // Page 0 should be clamped to page 1
                     EnumerationQuery queryZero = new EnumerationQuery();
-                    queryZero.PageNumber = 0;
-                    queryZero.PageSize = 10;
-                    AssertEqual(1, queryZero.PageNumber, "PageNumber 0 should clamp to 1");
+                    queryZero.Skip = 0;
+                    queryZero.MaxResults = 10;
+                    AssertEqual(0, queryZero.Offset, "Skip 0 starts at the first record");
 
                     EnumerationResult<Fleet> resultZero = await db.Fleets.EnumerateAsync(queryZero);
                     AssertEqual(3, (int)resultZero.TotalRecords, "TotalRecords for page 0");
@@ -56,9 +56,9 @@ namespace Test.Shared.Suites.Database
 
                     // Negative page should also clamp to 1
                     EnumerationQuery queryNeg = new EnumerationQuery();
-                    queryNeg.PageNumber = -5;
-                    queryNeg.PageSize = 10;
-                    AssertEqual(1, queryNeg.PageNumber, "PageNumber -5 should clamp to 1");
+                    queryNeg.Skip = -1;
+                    queryNeg.MaxResults = 10;
+                    AssertEqual(0, queryNeg.Offset, "a negative Skip is none");
 
                     EnumerationResult<Fleet> resultNeg = await db.Fleets.EnumerateAsync(queryNeg);
                     AssertEqual(3, (int)resultNeg.TotalRecords, "TotalRecords for negative page");
@@ -80,13 +80,12 @@ namespace Test.Shared.Suites.Database
 
                     // Request page 100 with page size 10 - way beyond end
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageNumber = 100;
-                    query.PageSize = 10;
+                    query.Skip = 990;
+                    query.MaxResults = 10;
 
                     EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(0, result.Objects.Count, "Objects should be empty beyond last page");
                     AssertEqual(5, (int)result.TotalRecords, "TotalRecords should still be correct");
-                    AssertEqual(1, result.TotalPages, "TotalPages should be 1 for 5 records with pageSize 10");
                 }
             }));
 
@@ -106,19 +105,19 @@ namespace Test.Shared.Suites.Database
                     for (int page = 1; page <= count; page++)
                     {
                         EnumerationQuery query = new EnumerationQuery();
-                        query.PageNumber = page;
-                        query.PageSize = 1;
+                        query.Skip = page - 1;
+                        query.MaxResults = 1;
 
                         EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(query);
                         AssertEqual(1, result.Objects.Count, "Page " + page + " should have exactly 1 record");
                         AssertEqual(count, (int)result.TotalRecords, "TotalRecords on page " + page);
-                        AssertEqual(count, result.TotalPages, "TotalPages with pageSize 1");
+                        AssertEqual(count, PageCount.Of(result), "pages of one");
                     }
 
                     // Page beyond count should be empty
                     EnumerationQuery queryBeyond = new EnumerationQuery();
-                    queryBeyond.PageNumber = count + 1;
-                    queryBeyond.PageSize = 1;
+                    queryBeyond.Skip = count;
+                    queryBeyond.MaxResults = 1;
 
                     EnumerationResult<Fleet> resultBeyond = await db.Fleets.EnumerateAsync(queryBeyond);
                     AssertEqual(0, resultBeyond.Objects.Count, "Page beyond count should be empty");
@@ -138,7 +137,7 @@ namespace Test.Shared.Suites.Database
 
                     EnumerationQuery query = new EnumerationQuery();
                     query.Order = EnumerationOrderEnum.CreatedAscending;
-                    query.PageSize = 100;
+                    query.MaxResults = 100;
 
                     EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(3, result.Objects.Count, "Should have 3 fleets");
@@ -170,7 +169,7 @@ namespace Test.Shared.Suites.Database
 
                     EnumerationQuery query = new EnumerationQuery();
                     query.Order = EnumerationOrderEnum.CreatedDescending;
-                    query.PageSize = 100;
+                    query.MaxResults = 100;
 
                     EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(3, result.Objects.Count, "Should have 3 fleets");
@@ -206,7 +205,7 @@ namespace Test.Shared.Suites.Database
                     query.CreatedAfter = BaseTime.AddHours(1);
                     query.CreatedBefore = BaseTime.AddHours(5);
                     query.Order = EnumerationOrderEnum.CreatedAscending;
-                    query.PageSize = 100;
+                    query.MaxResults = 100;
 
                     EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(3, (int)result.TotalRecords, "Should match 3 records in date range");
@@ -231,12 +230,11 @@ namespace Test.Shared.Suites.Database
                     // Filter with a date range that matches nothing (far future)
                     EnumerationQuery query = new EnumerationQuery();
                     query.CreatedAfter = BaseTime.AddYears(100);
-                    query.PageSize = 100;
+                    query.MaxResults = 100;
 
                     EnumerationResult<Fleet> result = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(0, (int)result.TotalRecords, "TotalRecords should be 0");
                     AssertEqual(0, result.Objects.Count, "Objects should be empty");
-                    AssertEqual(0, result.TotalPages, "TotalPages should be 0");
                 }
             }));
 
@@ -418,7 +416,7 @@ namespace Test.Shared.Suites.Database
 
                     // Enumerate all with a single large page
                     EnumerationQuery querySingle = new EnumerationQuery();
-                    querySingle.PageSize = 1000;
+                    querySingle.MaxResults = 1000;
 
                     EnumerationResult<Fleet> resultSingle = await db.Fleets.EnumerateAsync(querySingle);
                     AssertEqual(totalRecords, (int)resultSingle.TotalRecords, "TotalRecords should be 100");
@@ -431,13 +429,12 @@ namespace Test.Shared.Suites.Database
                     for (int page = 1; page <= 10; page++)
                     {
                         EnumerationQuery queryPaged = new EnumerationQuery();
-                        queryPaged.PageNumber = page;
-                        queryPaged.PageSize = pageSize;
+                        queryPaged.Skip = (page - 1) * pageSize;
+                        queryPaged.MaxResults = pageSize;
                         queryPaged.Order = EnumerationOrderEnum.CreatedAscending;
 
                         EnumerationResult<Fleet> resultPaged = await db.Fleets.EnumerateAsync(queryPaged);
                         AssertEqual(totalRecords, (int)resultPaged.TotalRecords, "TotalRecords on page " + page);
-                        AssertEqual(10, resultPaged.TotalPages, "TotalPages for 100 records with pageSize 10");
                         AssertEqual(pageSize, resultPaged.Objects.Count, "Page " + page + " should have " + pageSize + " records");
 
                         foreach (Fleet fleet in resultPaged.Objects)

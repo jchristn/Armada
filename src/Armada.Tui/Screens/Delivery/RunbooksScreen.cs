@@ -160,8 +160,7 @@ namespace Armada.Tui.Screens.Delivery
         protected override async Task<GridPage<Runbook>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
             RunbookQuery q = new RunbookQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             q.Search = EntityUi.Blank(Filter("search"));
             string state = Filter("state");
             if (state == "active") q.Active = true;
@@ -288,7 +287,7 @@ namespace Armada.Tui.Screens.Delivery
         {
             try
             {
-                return await ArmadaPaging.ReadAllAsync<Runbook>((p, ct) => Context.Client.Runbooks.ListAsync(new RunbookQuery { PageNumber = p, PageSize = EntityLookups.PageSize }, ct), 20, token).ConfigureAwait(false);
+                return await ArmadaPaging.ReadAllAsync(new RunbookQuery(), (q, ct) => Context.Client.Runbooks.ListAsync(q, ct), 20, token).ConfigureAwait(false);
             }
             catch (ArmadaApiException)
             {
@@ -300,7 +299,7 @@ namespace Armada.Tui.Screens.Delivery
         {
             try
             {
-                return await ArmadaPaging.ReadAllAsync<RunbookExecution>((p, ct) => Context.Client.Runbooks.ListExecutionsAsync(new RunbookExecutionQuery { PageNumber = p, PageSize = EntityLookups.PageSize }, ct), 20, token).ConfigureAwait(false);
+                return await ArmadaPaging.ReadAllAsync(new RunbookExecutionQuery(), (q, ct) => Context.Client.Runbooks.ListExecutionsAsync(q, ct), 20, token).ConfigureAwait(false);
             }
             catch (ArmadaApiException)
             {

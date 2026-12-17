@@ -1,9 +1,9 @@
 import { duplicateDisplayName } from '../lib/duplicates';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createRelease, deleteRelease, listReleases, listVessels, listWorkflowProfiles, updateRelease } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, WorkflowProfile } from '../types/models';
+import { createRelease, deleteRelease, listReleases, listVessels, listWorkflowProfiles, updateRelease } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, WorkflowProfile } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';

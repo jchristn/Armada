@@ -50,7 +50,7 @@ namespace Armada.Client
         /// Dashboard <c>enumerateModelEndpoints</c>: POST /api/v1/model-endpoints/enumerate, one page of the endpoints visible
         /// to the caller with the exact total.
         /// </summary>
-        /// <param name="query">Paging (PageSize 1 to 1000) and created-time filters, or null for the first page of 10.</param>
+        /// <param name="query">Paging (MaxResults 1 to 1000) and created-time filters, or null for the first page of 10.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>

@@ -9,7 +9,7 @@
 
 ### v1.3.0 concurrency schema boundary
 
-Migrations 119–121 complete the storage transition. Captain responses contain `MaxConcurrency`, `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; `CurrentMissionId` and `CurrentDockId` are removed. Read each mission for its `DockId`, `ProcessId`, heartbeat and recovery attempts. Captain `ProcessId` is reserved for exclusive sessions. Vessel requests use `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage`; `AllowConcurrentMissions` is removed and supplying it returns an explicit migration error. Helm rejects `--allow-concurrent` with replacement options.
+Migrations 119–121 complete the storage transition. Captain responses contain `MaxConcurrency`, `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; `CurrentMissionId` and `CurrentDockId` are removed. Read each mission for its `DockId`, `ProcessId`, heartbeat and recovery attempts. Captain `ProcessId` is reserved for exclusive sessions. Vessel requests use `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage`; `AllowConcurrentMissions` is removed. Helm rejects `--allow-concurrent` with replacement options.
 
 Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles. Hierarchy execution, branch strategies and wait reporting remain separate plan items; persisted metadata and wait storage do not imply those operations are available yet.
 
@@ -18,9 +18,9 @@ This is an owner-approved compatibility exception for v1.3.0; see [compatibility
 
 ## v1.3.0: parallelization and concurrency
 
-Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Planning/refinement/analysis are exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/persona/tier routing. See [testing](CONCURRENCY_TESTING.md).
+Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Planning/refinement/analysis are exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/employee/tier routing. See [testing](CONCURRENCY_TESTING.md).
 
-**Version:** 1.8.0
+**Version:** 2.0.0
 **Default URL:** `http://localhost:7891/mcp`
 **Protocol:** [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), Streamable HTTP transport
 **Server Library:** Voltaic (McpHttpServer)
@@ -297,11 +297,14 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [get_prompt_template](#get_prompt_template)
     - [update_prompt_template](#update_prompt_template)
     - [reset_prompt_template](#reset_prompt_template)
-  - **Persona Management**
-    - [create_persona](#create_persona)
-    - [get_persona](#get_persona)
-    - [update_persona](#update_persona)
-    - [delete_persona](#delete_persona)
+  - **Employees and the Organization**
+    - [create_employee](#employee-tools)
+    - [get_employee](#employee-tools)
+    - [update_employee](#employee-tools)
+    - [retire_employee](#employee-tools)
+    - [rollback_employee](#employee-tools)
+    - [get_organization_tree](#employee-tools)
+  - [Employee tools](#employee-tools)
   - **Pipeline Management**
     - [create_pipeline](#create_pipeline)
     - [get_pipeline](#get_pipeline)
@@ -330,8 +333,8 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
 
 ## Overview
 
-**Contract.** Tool names, argument names and types, and which arguments are required are frozen for 1.0 and listed in
-[API_SURFACE_1.0.md](API_SURFACE_1.0.md) (rules: [COMPATIBILITY.md](COMPATIBILITY.md)). Arguments are camelCase (matched
+**Contract.** Tool names, argument names and types, and which arguments are required are covered by the compatibility promise and listed in
+[API_SURFACE_2.0.md](API_SURFACE_2.0.md) (rules: [COMPATIBILITY.md](COMPATIBILITY.md)). Arguments are camelCase (matched
 case-insensitively); tool results carry the same entity shapes as the REST API, with PascalCase property names (the
 camelCase exceptions are the `list_prompt_templates` envelope and rows, the `delete_cli_permission_rule` result, and the `cli_permission_prompt` answer). Unlike REST, MCP results keep null-valued properties. Enums are emitted as their
 names, as on REST. New tools, new optional arguments,
@@ -445,7 +448,7 @@ call against the caller (including Ask Armada proposals executed after approval)
 
 | Level | Tools |
 |---|---|
-| Authenticated | Reads (`status`, `enumerate`, `get_*`, `list_*`, `mission_status`, `voyage_status`, logs, diffs, `vessel_health`, `search_memory`, `token_usage_summary`, ...), writes to caller-owned resources (memories, model endpoints, harbors), persona, pipeline, and prompt-template writes (as on REST: a regular user creates only `UserSpecific` ones and edits only their own), and `cli_permission_prompt` and `decide_cli_permission_request` (the handlers check the caller; see [CLI Permissions](#cli-permissions)), and the black box readers plus `annotate_blackbox`, `resolve_blackbox`, `pin_blackbox`, `run_blackbox_recovery` and `apply_blackbox_recommendation` (a recovery step is then authorized as its own tool; see [Black Box](#black-box)) |
+| Authenticated | Reads (`status`, `enumerate`, `get_*`, `list_*`, `mission_status`, `voyage_status`, logs, diffs, `vessel_health`, `search_memory`, `token_usage_summary`, ...), writes to caller-owned resources (memories, model endpoints, harbors), employee, pipeline, and prompt-template writes (as on REST: a regular user creates only `UserSpecific` ones and edits only their own), and `cli_permission_prompt` and `decide_cli_permission_request` (the handlers check the caller; see [CLI Permissions](#cli-permissions)), and the black box readers plus `annotate_blackbox`, `resolve_blackbox`, `pin_blackbox`, `run_blackbox_recovery` and `apply_blackbox_recommendation` (a recovery step is then authorized as its own tool; see [Black Box](#black-box)) |
 | TenantAdmin | Every other write or execution (dispatch, captains, missions, voyages, docks, merge queue, signals, events, objectives, backlog, playbooks, workflow profiles (including `validate_workflow_profile`, as on REST), releases, deployments, runbooks, check runs, fleet actions, vessel import, vessel health), and the black box `get_blackbox_retention`, `delete_blackbox_entries` and `reanalyze_blackbox` |
 | AdminOnly | `backup`, `restore`, `stop_server` (a credential is required even on loopback; use `X-Api-Key` from `settings.json`), and the black box `get_blackbox_storage`, `purge_blackbox`, `run_blackbox_gc` and `export_blackbox_fixture` |
 
@@ -454,7 +457,7 @@ A denied call returns an `McpToolError` with `ErrorCode` `Forbidden` whose messa
 
 ### MCP Authentication Scope
 
-Owned (Category A) entities - fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue, objectives/backlog - are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, personas, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
+Owned (Category A) entities - fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue, objectives/backlog - are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
 
 ### Mission-Scoped Captain Calls
 
@@ -478,10 +481,10 @@ vessel. Mission tokens are refused by the REST API, `/ws`, and the Harbor link. 
 without `IsolateCaptainLaunch`, and every captain when `Mcp.MissionScopedTokens` is false, keep using their host MCP
 configuration (the loopback identity above when it is allowed).
 
-API-endpoint mission captains also receive `ARMADA_MCP_TOOL_SCOPE`, the Armada tools their persona is shown up front
-(`PersonaToolScope`): every persona gets `get_handoff_artifact`, `search_memory`, `mission_status` and
+API-endpoint mission captains also receive `ARMADA_MCP_TOOL_SCOPE`, the Armada tools their employee is shown up front
+(`DutyToolScope`): every employee gets `get_handoff_artifact`, `search_memory`, `mission_status` and
 `update_vessel_context`; the Architect adds `voyage_status`, the Judge adds `get_mission_log`, and the Recorder adds
-`voyage_status`, `get_mission_log`, `create_memory`, `update_memory` and `delete_memory`. Every persona with an output contract also gets its submit tool
+`voyage_status`, `get_mission_log`, `create_memory`, `update_memory` and `delete_memory`. Every employee with an output contract also gets its submit tool
 (`armada_submit_plan`, `armada_submit_verdict` or `armada_submit_result`; see [Stage Submissions](#stage-submissions)). The rest of the catalog is
 found through `armada_discover_mcp_tools`, and any tool the token permits can still be called by name. The scope changes
 which schemas are sent, not what the token may do. CLI runtimes load MCP schemas themselves and get no scope.
@@ -490,8 +493,8 @@ which schemas are sent, not what the token may do. CLI runtimes load MCP schemas
 
 | Kind | Tools |
 |---|---|
-| Captain (called by a mission's captain with its scoped token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the persona scope above (`PersonaToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
-| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
+| Captain (called by a mission's captain with its scoped token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the employee scope above (`DutyToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
+| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and employee writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
 
 A captain token carries its mission owner's permissions, so it can technically call an operator tool the owner may
 call; the scope only decides which schemas a captain sees first. `get_mission_attempts`, found through `armada_discover_mcp_tools`, reads
@@ -516,8 +519,8 @@ handler is registered through the Ask gate, which checks that claim:
   `fleet_action_run_status`, `vessel_health`, `papercut_summary`, `token_usage_summary`, `search_memory`,
   `evaluate_autoland`, every `get_*` reader (`get_backlog_item`, `get_backlog_planning_session`,
   `get_backlog_refinement_session`, `get_captain`, `get_captain_log`, `get_captain_tools`, `get_check_run`,
-  `get_deployment`, `get_dock`, `get_fleet`, `get_harbor`, `get_harbor_metrics`, `get_memory`, `get_merge_entry`, `get_mission_diff`,
-  `get_mission_log`, `get_model_endpoint`, `get_objective`, `get_persona`, `get_pipeline`, `get_playbook`,
+  `get_deployment`, `get_dock`, `get_employee`, `get_fleet`, `get_harbor`, `get_harbor_metrics`, `get_memory`, `get_merge_entry`, `get_mission_diff`,
+  `get_mission_log`, `get_model_endpoint`, `get_objective`, `get_organization_tree`, `get_pipeline`, `get_playbook`,
   `get_prompt_template`, `get_release`, `get_runbook`, `get_runbook_execution`, `get_vessel`, `get_workflow_profile`), the
   workflow profile readers (`validate_workflow_profile`, `resolve_workflow_profile`, `preview_workflow_profile`; validate
   saves nothing), and the `list_*` readers
@@ -584,8 +587,9 @@ Since 1.6.0 a call that sends an argument no Armada tool declares is refused bef
 with `Code` `UnknownArgument` and a message that names the argument and lists the ones the tool takes
 (`Tool 'create_runtime_login' has no argument 'bogus'. Its arguments are active, apiKey, ...`). Earlier versions ignored
 such arguments silently, so a misspelled optional argument had no effect. Argument names are matched without case, as
-before. A retired argument a tool still recognizes (`voyage_status` `includeMissions`) keeps its specific error that
-names the replacement.
+before. An argument that 2.0.0 removed (for example `muxConfigDirectory` of `create_captain`) is answered with `ErrorCode`
+`InvalidArgument`, `Code` `Removed`, a message that names the replacement, and `Data` with the same removal notice REST
+sends for a removed route: `Kind`, `Name` (`create_captain.muxConfigDirectory`), `Replacement`, `RemovedIn` and `Link`.
 
 An argument the called tool does not declare but another tool does (for example `section`, which
 `read_blackbox_section` takes, sent to `get_blackbox`) is still accepted, because some tools read members of a shared
@@ -606,11 +610,11 @@ A create or update whose name, email, or file name is already taken returns `Err
 ```
 
 The tools check before writing: `create_fleet` / `update_fleet`, `add_vessel` / `update_vessel`, `create_captain` /
-`update_captain` (names unique within the caller's tenant), `create_persona`, `create_pipeline` (names unique within the
+`update_captain` (names unique within the caller's tenant), `create_employee`, `create_pipeline` (names unique within the
 tenant), `create_prompt_template` (names unique on the server, built-in names included), and `create_playbook` /
 `update_playbook` (file names unique within the tenant). Any other unique-constraint violation the database reports on
 any tool (for example two concurrent creates of one name) is the same `Conflict` / `DuplicateEntity` with a generic
-message such as `A persona with the same name or ID already exists.`; database provider text is never returned. The
+message such as `An employee with the same name or ID already exists.`; database provider text is never returned. The
 REST equivalent is `409 Conflict` with `Data.Code` `DuplicateEntity` (see
 [REST_API.md](REST_API.md#duplicate-entities)).
 
@@ -670,7 +674,7 @@ No parameters required.
     "LatencyMs": null,
     "CapabilityManifest": {
       "ProtocolVersion": "2026-04-03",
-      "ArmadaVersion": "1.8.0",
+      "ArmadaVersion": "2.0.0",
       "Features": [
         "remoteControl.handshake",
         "remoteControl.heartbeat",
@@ -830,7 +834,7 @@ No parameters required.
 
 ### enumerate
 
-Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, personas, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
+Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees, employee_revisions, employees, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
 
 **Input Schema:**
 
@@ -838,9 +842,10 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 {
   "type": "object",
   "properties": {
-    "entityType": { "type": "string", "description": "Entity type to enumerate (inbox [the needs-you items, most urgent first], cli_permission_rules [vesselId and captainId filter], cli_permission_requests [newest first; status, missionId, threadId, captainId, vesselId filter], objectives [aliases backlog, backlog_item, backlog_items], fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, personas, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox [black box entry summaries; status filters resolution, search matches reason, summary and notes])" },
-    "pageNumber": { "type": "integer", "description": "Page number (1-based, default 1)" },
-    "pageSize": { "type": "integer", "description": "Results per page (default 10, normalized into 1..1000; a few entity types apply their REST route's lower maximum, and the result's PageSize reports the size used)" },
+    "entityType": { "type": "string", "description": "Entity type to enumerate (inbox [the needs-you items, most urgent first], cli_permission_rules [vesselId and captainId filter], cli_permission_requests [newest first; status, missionId, threadId, captainId, vesselId filter], objectives [aliases backlog, backlog_item, backlog_items], fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees [status, duty and parentEmployeeId filter], employee_revisions [requires employeeId], employees, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox [black box entry summaries; status filters resolution, search matches reason, summary and notes])" },
+    "maxResults": { "type": "integer", "description": "Most records to return (default 10, at most 1000; a larger number gets that)." },
+    "skip": { "type": "integer", "description": "Records to pass over from the start of the list (default 0). Not with continuationToken." },
+    "continuationToken": { "type": "string", "description": "ContinuationToken of the previous reply, to read the page after it. Keep every filter and the order the same." },
     "order": { "type": "string", "description": "Sort order: CreatedAscending, CreatedDescending" },
     "createdAfter": { "type": "string", "description": "ISO 8601 timestamp filter" },
     "createdBefore": { "type": "string", "description": "ISO 8601 timestamp filter" },
@@ -894,7 +899,8 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `events` | `eventType`, `captainId`, `missionId`, `vesselId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `merge_queue` | `status` (Queued/Testing/Passed/Failed/Landed/Cancelled), `createdAfter`, `createdBefore` |
 | `harbors` | `createdAfter`, `createdBefore`, `order`. Counted and paged in the database within the caller's tenant, newest first, ties by id. |
-| `personas` | `createdAfter`, `createdBefore`, `order`. Visibility (tenant-wide plus own) applies in the database before counting, so `TotalRecords` is exact. |
+| `employees` | `status` (Active/Frozen/Retired), `duty`, `parentEmployeeId` (direct reports), `createdAfter`, `createdBefore`, `order`. The caller's scope applies in the database before counting. |
+| `employee_revisions` | `employeeId` (required), `createdAfter`, `createdBefore`, `order`. Newest first. `NotFound` for an employee outside the caller's scope. |
 | `playbooks` | `createdAfter`, `createdBefore` |
 | `prompt_templates` | `createdAfter`, `createdBefore` |
 | `pipelines` | `createdAfter`, `createdBefore` |
@@ -918,9 +924,13 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `blackbox` (aliases `black_box`, `blackbox_entries`, `blackbox-entries`) | `status` (the resolution: Open/Resolved/Duplicate/WontFix/ArmadaFixed; `InvalidArgument` otherwise), `search` (case-insensitive substring of the reason, summary and notes), `fleetId`, `vesselId`, `voyageId`, `missionId`, `captainId`, `createdAfter`, `createdBefore`, `order`. Rows are `BlackBoxEntrySummary` objects, visible to the caller exactly as with [list_blackbox_entries](#list_blackbox_entries), which takes the richer filters (phase, step, kind, triage, fingerprint, path, pinned, isCurrent). `Unavailable` when the black box is not running (always over stdio) |
 
 **Page contract (docs/ENUMERATION.md):** every `entityType` returns the same page shape as the REST enumerate routes:
-`PageNumber`, `PageSize`, `TotalPages`, `TotalRecords`, `Objects` (plus `Success` and `TotalMs`). `pageSize` defaults to
-10 and is normalized into 1..1000; a few entity types apply a lower documented maximum from their REST twin, and the
-result's `PageSize` always reports the size used. A page past the end returns an empty `Objects` with accurate totals.
+`MaxResults`, `Skip`, `ContinuationToken`, `TotalRecords`, `Objects` (plus `Success` and `TotalMs`). Every list tool takes `maxResults`, `skip` and `continuationToken`
+(`list_ask_messages` has no `skip`): send the reply's `ContinuationToken` back with the same filter to read on, until it
+is null. `maxResults` defaults to 10 and is normalized into 1..1000; a few entity types apply a lower documented maximum
+from their REST twin, and the result's `MaxResults` always reports the size used. `skip` with
+`continuationToken` is `InvalidArgument` with `Code` `PagingStyleMixed`. `pageNumber` and `pageSize` were removed in 2.0.0:
+a call with one of them answers the removal notice and does nothing. A token of another list or
+filter is `ContinuationTokenMismatch`, and a damaged one `ContinuationTokenInvalid`. A page past the end returns an empty `Objects` with accurate totals.
 The caller's visibility is applied before counting, so `TotalRecords` is exact for the caller: for `pipelines`,
 `playbooks`, `prompt_templates`, `workflow_profiles`, `project_profiles` and `skills` a regular user sees the
 tenant-wide rows plus their own, a tenant admin the whole tenant, and the filter runs in the database before the page is
@@ -929,7 +939,7 @@ totals counted rows the caller could not see). Objects never embed growing child
 (with or without `includeDescription`) carry scalar fields only; read a mission's playbook snapshots and assignment
 blocker with `get_mission` / `mission_status`, and a voyage's missions with `voyage_status`. Configuration lists on
 `pipelines` (`Stages`) and `workflow_profiles` / `project_profiles` (`LanguageHints`, `RequiredInputs`, `ExpectedArtifacts`,
-`Environments`, `PersonaOverrides`, `Skills`) hold at most 256 entries each (every write path rejects more).
+`Environments`, `EmployeeOverrides`, `Skills`) hold at most 256 entries each (every write path rejects more).
 
 | Include flag | Applies to | Default | Description |
 |---|---|---|---|
@@ -946,8 +956,8 @@ blocker with `get_mission` / `mission_status`, and a voyage's missions with `voy
 {
   "entityType": "missions",
   "status": "InProgress",
-  "pageNumber": 2,
-  "pageSize": 25
+  "maxResults": 25,
+  "skip": 25
 }
 ```
 
@@ -956,9 +966,9 @@ blocker with `get_mission` / `mission_status`, and a voyage's missions with `voy
 ```json
 {
   "Success": true,
-  "PageNumber": 2,
-  "PageSize": 25,
-  "TotalPages": 4,
+  "MaxResults": 25,
+  "Skip": 25,
+  "ContinuationToken": "eyJ2IjoxLCJsIjoi...",
   "TotalRecords": 87,
   "Objects": [ { "Id": "msn_...", "..." : "..." }, "..." ],
   "TotalMs": 1.23
@@ -1006,15 +1016,15 @@ Deployment items also carry `EnvironmentName` and `DeploymentTitle`, and their `
 `CanDecide`) and `ExpiresUtc`. `Severity` is `Critical`, `Warning`, or `Info`.
 
 ```json
-{ "entityType": "inbox", "pageNumber": 1, "pageSize": 25 }
+{ "entityType": "inbox", "maxResults": 25 }
 ```
 
 ```json
 {
   "Success": true,
-  "PageNumber": 1,
-  "PageSize": 25,
-  "TotalPages": 1,
+  "MaxResults": 25,
+  "Skip": 0,
+  "ContinuationToken": null,
   "TotalRecords": 1,
   "Objects": [
     {
@@ -1038,14 +1048,14 @@ Deployment items also carry `EnvironmentName` and `DeploymentTitle`, and their `
 `enumerate` with `entityType` `cli_permission_requests` returns one page of CLI permission requests, newest first, with
 `TotalRecords`. Filters: `status` (`Pending`, `Allowed`, `Denied`, `Expired`, or `Cancelled`; any other value is an
 `InvalidArgument` error), `missionId`, `threadId` (Ask thread, `ath_`), `captainId`, and `vesselId`; paging is
-`pageNumber` and `pageSize` (1 to 1000, default 10). Visibility is the same as `get_cli_permission_request` (see
+`maxResults` (1 to 1000, default 10), `skip` and `continuationToken`. Visibility is the same as `get_cli_permission_request` (see
 [CLI Permissions](#cli-permissions)); each request carries the tool name, redacted `InputText`, `SummaryText`,
 `SuggestedRule`, captain, vessel, mission or thread, `Status`, `ExpiresUtc`, and the caller's `CanDecide` and
 `CanRemember`. It replaces the removed `list_cli_permission_requests` tool (D-017), whose `limit` stopped at 1000.
 REST: `POST /api/v1/cli-permissions/requests/enumerate`.
 
 ```json
-{ "entityType": "cli_permission_requests", "status": "Pending", "pageSize": 25 }
+{ "entityType": "cli_permission_requests", "status": "Pending", "maxResults": 25 }
 ```
 
 `entityType` `cli_permission_rules` (filters `vesselId` and `captainId`) replaces the removed
@@ -1071,7 +1081,7 @@ Create a reusable action.
 | `commandText` | string | Command | Shell command template |
 | `promptTemplate` | string | Mission | Prompt template |
 | `pipelineId` | string | No | Pipeline for Mission dispatch |
-| `persona` | string | No | Persona name applied at dispatch (Mission kind) |
+| `employee` | string | No | Employee name applied at dispatch (Mission kind) |
 | `timeoutSeconds` | int | No | Per-target timeout, 5-7200 (default from settings) |
 | `defaultConcurrency` | int | No | 1-32, default 4 |
 | `requiresCleanWorkingTree` | bool | No | Skip dirty working trees; default true for Command |
@@ -1090,7 +1100,7 @@ A list over its limit is `InvalidArgument` with `Code` `CollectionLimitExceeded`
 
 ### update_fleet_action
 
-Partial update; only supplied fields change. Same parameters as `create_fleet_action` plus required `actionId` (`fac_`). An empty string clears `description`, `pipelineId` and `persona`.
+Partial update; only supplied fields change. Same parameters as `create_fleet_action` plus required `actionId` (`fac_`). An empty string clears `description`, `pipelineId` and `employee`.
 
 **Response:** the updated FleetAction.
 
@@ -1131,7 +1141,7 @@ Start a run. Pass `actionId` for a saved action, or the inline definition fields
 |---|---|---|---|
 | `runId` | string | Yes | Run ID (`far_`) |
 
-**Response:** `{ "Run": FleetActionRun }` with the target counts (`TargetCount`, `SucceededCount`, `FailedCount`, `SkippedCount`, `CancelledCount`). Targets are not embedded: page them with `enumerate` (`entityType` `fleet_action_run_target`, `runId`, `pageNumber`, `pageSize`, optional `status`). Target summaries carry `Status`, `SkipReason`, `FailureReason`, `ExitCode`, `VoyageId`, `DurationMs`, and `OutputLength` / `ErrorLength` / `RenderedLength` hints instead of text.
+**Response:** `{ "Run": FleetActionRun }` with the target counts (`TargetCount`, `SucceededCount`, `FailedCount`, `SkippedCount`, `CancelledCount`). Targets are not embedded: page them with `enumerate` (`entityType` `fleet_action_run_target`, `runId`, `maxResults`, `skip`, `continuationToken`, optional `status`). Target summaries carry `Status`, `SkipReason`, `FailureReason`, `ExitCode`, `VoyageId`, `DurationMs`, and `OutputLength` / `ErrorLength` / `RenderedLength` hints instead of text.
 
 ### cancel_fleet_action_run
 
@@ -1152,10 +1162,10 @@ internal account keys are never accepted or returned.
 | Tool | Arguments | Purpose |
 |---|---|---|
 | `get_captain_selection` | `missionId` | Current admitted attempt, latest retained decision, recovery permissions and `CanManageRecovery` |
-| `get_captain_selection_history` | `missionId`, optional `query` (`pageNumber`, `pageSize`, `trigger`, `outcome`, `fromUtc`, `toUtc`) | Paged retained decisions; filters apply before counts |
-| `get_captain_selection_decision` | `decisionId`, optional `tenantId` (global administrators), `pageNumber`, `pageSize` | Immutable decision, recorded policy, candidate page and runtime model evidence |
-| `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `persona`, `vesselId`, `tier`, `pageSize` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`), with `CandidateCount` (every candidate considered) and `EligibleCount` (how many could be picked now) counted across all pages; no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found. Candidates carry optional `ActiveMissionCount` and `MaxConcurrency` (1.7.0); a full captain the mission would run on reports `AtCapacity` with its expected free slot in `NextReconsiderUtc` |
-| `preview_persona_priorities` | optional `persona` (default Worker), `captainPriorities` (unsaved matchers, at most 256; omit to preview the saved list), `priorityAvailability`, `priorityExhaustion`, `vesselId`, `tier`, `tenantId` (global administrators) | Read-only "matches now" per persona captain priority (1.6.0): for each row, `matchCount` (captains in scope that match), `eligibleCount` (passing the router's eligibility rules now) and `freeCount` (eligible with a free slot within capacity limits), with `considered`, `reasonCode` and the `selectedIndex` dispatch would draw from. Same body as REST `POST /api/v1/captain-selection/persona-priorities/preview`; an invalid matcher is `InvalidArgument` |
+| `get_captain_selection_history` | `missionId`, optional `query` (`maxResults`, `skip`, `continuationToken`, `trigger`, `outcome`, `fromUtc`, `toUtc`) | Paged retained decisions; filters apply before counts |
+| `get_captain_selection_decision` | `decisionId`, optional `tenantId` (global administrators), `maxResults`, `skip`, `continuationToken` | Immutable decision, recorded policy, candidate page and runtime model evidence |
+| `preview_captain_selection` | `missionId`, optional `maxResults`, `skip`, `continuationToken`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `employee`, `vesselId`, `tier`, `maxResults` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`), with `CandidateCount` (every candidate considered) and `EligibleCount` (how many could be picked now) counted across all pages; no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found. Candidates carry optional `ActiveMissionCount` and `MaxConcurrency` (1.7.0); a full captain the mission would run on reports `AtCapacity` with its expected free slot in `NextReconsiderUtc` |
+| `preview_employee_priorities` | optional `employee` (id or name), `duty` (default: the employee's first), `captainPriorities` (unsaved matchers, at most 256), `priorityAvailability`, `priorityExhaustion`, `vesselId`, `tier`, `tenantId` (global administrators) | The same count for an employee's captain priorities (2.0.0). Same body as REST `POST /api/v1/captain-selection/employee-priorities/preview`; `NotFound` for an employee outside the caller's scope |
 | `authorize_captain_selection_recovery` | `missionId`, `recovery` (`expectedRevision`, `allowFallback`, `reserveException`, `reason`) | Audited recovery permissions; tenant or system administrator; stale revision is a conflict |
 | `get_usage_selection_settings` | none | Effective server-wide policy, live revision and override metadata (global administrator) |
 | `update_usage_selection_settings` | `settings`, optional `expectedRevision` | Replace the live policy (global administrator); environment overrides stay read-only |
@@ -1208,7 +1218,7 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 |---|---|
 | `kind` | `Captain` (needs `captainId`), `Login` (needs `loginId`: any captain on that login) or `Runtime` (needs `runtime`, optional `model`: any captain of that runtime) |
 | `captainId`, `loginId`, `runtime`, `model` | The matching fields for the kind; a field the kind does not use, or a missing required one, is `InvalidArgument` |
-| `strategy` | `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage, measured per login), `MostUsedAllowance` (shown as Drain one login first) or (1.7.0) `Fastest` (the lowest observed stage duration for the persona; captains without enough completed stages of it come after); omit for the server setting |
+| `strategy` | `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage, measured per login), `MostUsedAllowance` (shown as Drain one login first) or (1.7.0) `Fastest` (the lowest observed stage duration for the employee; captains without enough completed stages of it come after); omit for the server setting |
 | `strict` | Wait for a matching captain instead of falling back (default false) |
 
 ```json
@@ -1218,12 +1228,12 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 A `Captain` or `Login` target whose id does not name a captain or runtime login in the caller's tenant is
 `InvalidArgument` with a message naming the field and the id (for example `captainTarget.LoginId: runtime login
 'rlg_x' was not found in this tenant.`), and nothing is stored. The same check applies on create and update to
-persona `captainPriorities` and `escalationLadder` matchers (`captainId`, `loginId`), pipeline stage targets and
+employee `captainPriorities` and `ladder` matchers (`captainId`, `loginId`), pipeline stage targets and
 `dispatch` `captainAssignments` rows.
 
 ## Memory
 
-Durable agent memory. The Recorder persona uses these tools to persist and consolidate what a voyage produced; other personas use `search_memory` to recall it. Memories are classified as **Episodic** (what happened), **Semantic** (standalone facts), or **Procedural** (how-to). Working memory is never stored. All memory tools are scoped to the authenticated caller.
+Durable agent memory. The Recorder employee uses these tools to persist and consolidate what a voyage produced; other employees use `search_memory` to recall it. Memories are classified as **Episodic** (what happened), **Semantic** (standalone facts), or **Procedural** (how-to). Working memory is never stored. All memory tools are scoped to the authenticated caller.
 
 ### search_memory
 
@@ -1233,7 +1243,7 @@ Search memories (use before writing, to consolidate against existing ones). Orde
 - `type` (string) -- `Episodic`, `Semantic`, or `Procedural`
 - `topic` (string) -- exact topic/grouping
 - `vesselId` (string) -- associated or originating vessel
-- `pageNumber`, `pageSize` (integer)
+- `maxResults` (integer), `skip`, `continuationToken`
 
 Returns a paged `EnumerationResult` of memories.
 
@@ -1415,15 +1425,15 @@ These tools are not on the Ask read-only list, so inside an Ask conversation eac
 |---|---|---|---|
 | `tenantId` | string | No | Tenant filter (global admins only; ignored otherwise) |
 | `missionId`, `voyageId`, `vesselId`, `captainId` | string | No | Filters |
-| `persona`, `model` | string | No | Exact, case-insensitive |
+| `employee`, `model` | string | No | Exact, case-insensitive |
 | `suspectedCause` | string | No | `Protocol`, `InstructionFollowing`, `ToolUse`, `Context`, `Capability`, `NotTheModel`, `Unknown`, `Mixed`, or `None` |
 | `causeSource` | string | No | `None`, `Rule`, `Judge`, or `Manual` |
-| `disposition` | string | No | `Completed`, `Relaunched`, `OutputRepair`, `Escalated`, `Failed`, `Interrupted`, `Cancelled`, or `Pending` |
+| `disposition` | string | No | `Completed`, `Relaunched`, `OutputRepair`, `TieredUp`, `Failed`, `Interrupted`, `Cancelled`, or `Pending` |
 | `isEvaluation` | boolean | No | Evaluation attempts only (true) or production only (false) |
 | `fromUtc`, `toUtc` | string | No | Ended at or after / before (ISO 8601 UTC) |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 25) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 25) |
 
-**Response:** `EnumerationResult<StageOutcome>` (`objects`, `totalRecords`, `totalPages`), newest first.
+**Response:** `EnumerationResult<StageOutcome>` (`objects`, `totalRecords`, `continuationToken`), newest first.
 
 ### get_stage_outcome
 
@@ -1455,14 +1465,14 @@ classified by hand are left alone. **Response:** `{ "examined": 12, "changed": 3
 | `outcomeId` | string | Yes | Outcome ID (`sto_`) |
 
 **Response:** an unsaved FailureCauseRule with the outcome's cause and tenant, priority 5, and a match on its failure
-kind, runtime failure kind, stage-check status and reason, disposition, and persona. Nothing is stored; edit it and pass
+kind, runtime failure kind, stage-check status and reason, disposition, and employee. Nothing is stored; edit it and pass
 it to `create_failure_cause_rule`. `Conflict` when the outcome's cause is `None`.
 
 ### list_failure_cause_rules
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 100) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 100) |
 
 **Response:** `EnumerationResult<FailureCauseRule>` in evaluation order (priority, then name, then id), built-in rules
 included, paged in the database. Each `match` list holds at most 256 entries; `create_failure_cause_rule` and
@@ -1480,7 +1490,7 @@ included, paged in the database. Each `match` list holds at most 256 entries; `c
 |---|---|---|---|
 | `name` | string | Yes | Unique per tenant, at most 200 characters |
 | `cause` | string | Yes | Any cause except `None` |
-| `match` | object | Yes | `personas`, `runtimes`, `failureKinds`, `runtimeFailureKinds`, `stageCheckStatuses`, `stageCheckReasons`, `dispositions` (string arrays of enum names) and `textPattern` (regular expression); at least one criterion |
+| `match` | object | Yes | `employees`, `runtimes`, `failureKinds`, `runtimeFailureKinds`, `stageCheckStatuses`, `stageCheckReasons`, `dispositions` (string arrays of enum names) and `textPattern` (regular expression); at least one criterion |
 | `description` | string | No | What the rule recognizes and why |
 | `priority` | integer | No | Evaluation order, lowest first (default 100; built-ins use 10 to 111) |
 | `enabled` | boolean | No | Default true |
@@ -1540,16 +1550,16 @@ many more there were (a `completionLines` marker starts with `[ARMADA:TRUNCATED]
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `missionId` | string | Yes | Mission ID (`msn_`) |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 25) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 25) |
 
-**Response:** `EnumerationResult<HandoffArtifact>` (`objects`, `totalRecords`, `totalPages`), newest first, without
+**Response:** `EnumerationResult<HandoffArtifact>` (`objects`, `totalRecords`, `continuationToken`), newest first, without
 `output` and `diff` (their lengths stay).
 
 ## Stage Submissions
 
-Since 1.5.0 a captain submits its stage output as typed JSON instead of (or as well as) marker lines. Each persona has
+Since 1.5.0 a captain submits its stage output as typed JSON instead of (or as well as) marker lines. Each employee has
 one submit tool; its `inputSchema` is generated from the submission models, and the call is checked at once with the
-same rules the text parsers apply (the Judge lenses, affected case, Spec Conflict and PASS evidence rules; the persona's
+same rules the text parsers apply (the Judge lenses, affected case, Spec Conflict and PASS evidence rules; the employee's
 report sections and the verifier block rule; the Architect plan validator). An invalid call stores nothing and returns
 `accepted: false` with the errors in order (at most 20, with JSON path, line and position for a wrong type; types are
 never coerced), so the model fixes them and calls again in the same run. An accepted call is stored on the mission
@@ -1561,7 +1571,7 @@ that fans out, the verdict that lands or sends work back, the completion line, t
 findings. A submission always wins over a marker line, section or plan block the captain also wrote; the disagreement is
 logged. Without a submission, or when a block in the output does not validate, the marker text decides as before.
 
-| Tool | Persona | Caller |
+| Tool | Employee | Caller |
 |---|---|---|
 | `armada_submit_plan` | Architect | Only the captain of a running mission (`Assigned` or `InProgress`), with that mission's scoped token; for its own mission only |
 | `armada_submit_verdict` | Judge | Same |
@@ -1569,8 +1579,8 @@ logged. Without a submission, or when a block in the output does not validate, t
 | `get_mission_submissions` | Any | Any authenticated person, with the handoff artifact access rules; Ask sessions get `Forbidden` |
 
 A call from a caller without a mission-scoped token, or from an Ask session, is `Forbidden`. A tool that does not match
-the mission's persona (a Worker calling `armada_submit_verdict`) returns `accepted: false` naming the right tool. Every
-persona's `ARMADA_MCP_TOOL_SCOPE` includes its submit tool. API endpoint captains are offered the same tool natively
+the mission's employee (a Worker calling `armada_submit_verdict`) returns `accepted: false` naming the right tool. Every
+employee's `ARMADA_MCP_TOOL_SCOPE` includes its submit tool. API endpoint captains are offered the same tool natively
 (see [CAPTAINS.md](CAPTAINS.md#apiendpoint)).
 
 ### armada_submit_plan
@@ -1596,7 +1606,7 @@ are required by the schema; the plan validator checks the rest.
 |---|---|---|---|
 | `status` | string | Yes | `complete`, or `blocked` (Test Engineer, Linter and Usability Engineer only) |
 | `summary` | string | Yes | Brief plain-text summary |
-| `sections` | array | Per persona | `{heading, body}`; the report sections the persona's contract lists (for example Coverage Added, Negative Paths and Residual Risks for the Test Engineer) |
+| `sections` | array | Per employee | `{heading, body}`; the report sections the employee's contract lists (for example Coverage Added, Negative Paths and Residual Risks for the Test Engineer) |
 | `findings` | array | For blocked | As for the verdict; `blocked` needs a blocking finding with a file or a concrete scenario |
 | `evidence` | object | No | `checksRun` and `inspectedFiles` |
 
@@ -1609,7 +1619,7 @@ and `message`.
 |---|---|---|---|
 | `missionId` | string | Yes | Mission ID (`msn_`) |
 
-**Response:** the mission's `StageSubmission` records, newest first: `id`, `missionId`, `attemptId`, `persona`, `kind`
+**Response:** the mission's `StageSubmission` records, newest first: `id`, `missionId`, `attemptId`, `employee`, `kind`
 (`Plan`, `Verdict`, `Result`), `source` (`Mcp`, or `Native` for an API endpoint captain without MCP access), `submission`
 (the typed plan, verdict or result) and `createdUtc`.
 
@@ -1619,21 +1629,21 @@ Evaluate runs probe-only mechanical probes (output contract, served context, ASC
 speed, determinism) against a captain through its own runtime, or against a model endpoint through the API endpoint
 runtime, and records a run (`mpr_`) with one result per probe: `Passed`, `Failed`, or `CouldNotRun` with the reason (a
 probe a runtime cannot run is never `Failed`). Depth `Quick` (the default) runs only those probes. Depth `Full` adds a
-fixture battery run (packs default to those matching the languages of the tenant's repositories; personas default to all
+fixture battery run (packs default to those matching the languages of the tenant's repositories; employees default to all
 the captain is allowed), then an evaluator captain (default: the highest-tier idle captain of a different model family; a
 same-family one only when no other is idle, with a warning in the report) grades the battery attempts that need a
 subjective grade and writes strengths and weaknesses from the mechanical counts only. Every count the evaluator cites
 must match; a reply that does not parse or cites a wrong count is rejected with the reason and the mechanical report is
-kept. The run carries a `report` (per-persona counts, the narrative, evaluator, warnings, `complete`); a complete report
+kept. The run carries a `report` (per-employee counts, the narrative, evaluator, warnings, `complete`); a complete report
 is also recorded as an advisory model profile revision. A cancelled or timed-out Full run ends `Cancelled` with a partial
 report marked incomplete and its open battery mission cancelled. Full has its own token budget
 (`evaluation.fullRunTokenBudget`) and timeout (`evaluation.fullRunTimeoutMinutes`) and holds the per-inference-host
 evaluation slot for its whole run. Runs are tagged as evaluation, never count in stage outcomes, scorecards or alerts,
-and change no routing, persona captain lists, prompts or captain settings. The
+and change no routing, employee captain lists, prompts or captain settings. The
 REST equivalents and the run shape are in [REST_API.md](REST_API.md#evaluate-model-probe-runs); the tools enforce the
 same access rules through the same service. Errors are `McpToolError`s: `NotFound` (missing, or another tenant's),
 `Forbidden` (not an admin for a captain, a Full Evaluate or a cancel, or a captain session), `InvalidArgument` (not
-exactly one id, an unknown depth or status, an unknown pack, a persona the captain is not allowed, a run count outside 1
+exactly one id, an unknown depth or status, an unknown pack, an employee the captain is not allowed, a run count outside 1
 to 10), and `Unavailable` on the stdio server. `get_model_probe_run` and `list_model_probe_runs` are on the
 Ask read-only list; `evaluate_captain` becomes a proposal inside an Ask conversation.
 
@@ -1653,7 +1663,7 @@ Ask read-only list; `evaluate_captain` becomes a proposal inside an Ask conversa
 | `depth` | string | No | `Quick` (default) or `Full` |
 | `evaluatorCaptainId` | string | No | Full only: evaluator captain (`cpt_`, same tenant); default the highest-tier idle captain of another model family |
 | `packs` | string[] | No | Full only: battery packs; default those matching the tenant's repository languages |
-| `personas` | string[] | No | Full only: personas to score; default all the captain is allowed |
+| `employees` | string[] | No | Full only: employees to score; default all the captain is allowed |
 | `runCount` | integer | No | Full only: runs of each battery task (1-10, default 3) |
 
 **Response:** the queued ModelProbeRun; the probes run in the background. Poll `get_model_probe_run`.
@@ -1672,7 +1682,7 @@ Ask read-only list; `evaluate_captain` becomes a proposal inside an Ask conversa
 |---|---|---|---|
 | `captainId`, `modelEndpointId` | string | No | Filters |
 | `status` | string | No | `Queued`, `Running`, `Completed`, `Failed`, or `Cancelled` |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 25) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 25) |
 
 **Response:** `EnumerationResult<ModelProbeRun>` (without results), newest first.
 
@@ -1716,7 +1726,7 @@ server; a non-integer page argument is refused by the schema before the tool run
 |---|---|---|---|
 | `runtime`, `provider` | string | No | Filters (case-insensitive) |
 | `model` | string | No | Only models whose name contains this text (case-insensitive) |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 25) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 25) |
 
 **Response:** `EnumerationResult<ModelProfile>` (without revisions), newest first.
 
@@ -1730,7 +1740,7 @@ a section, a null value uses the global setting. Admins only (`TenantAdmin`).
 | `id` | string | Yes | Profile ID (`mpf_`) |
 | `capabilities` | object | No | `toolsAvailable`, `mcpAvailable` |
 | `rendering` | object | No | `template` (`Current`, `Lean`, `Compact`), `repeatContractAtEnd`, `maxFilesPerMission` |
-| `recovery` | object | No | `maxResumes` 0-10, `unclassifiedResumes` 0-3, `transientGraceMinutes` 0-120, `judgeReworkRounds` 1-5, `outputRepairAttempts` 0-3, `escalateAfterResumes` |
+| `recovery` | object | No | `maxResumes` 0-10, `unclassifiedResumes` 0-3, `transientGraceMinutes` 0-120, `judgeReworkRounds` 1-5, `outputRepairAttempts` 0-3, `tierUpAfterResumes` |
 | `timeouts` | object | No | `stallThresholdMinutes`, `toolWaitHardLimitMinutes`, `maxRuntimeMinutes`, `firstOutputMinutes` |
 | `tiering` | object | No | `tier`: `Economy`, `Standard`, `Premium`, or null to clear. The suggested tier is read-only |
 | `notes` | string | No | At most 4000 characters; empty clears |
@@ -1739,7 +1749,7 @@ a section, a null value uses the global setting. Admins only (`TenantAdmin`).
 
 ### get_model_scorecard
 
-The read-only scorecard of one (profile, persona), optionally one vessel, computed from stage outcomes, token usage and
+The read-only scorecard of one (profile, employee), optionally one vessel, computed from stage outcomes, token usage and
 timing. Same rules and shape as `GET /api/v1/model-profiles/{id}/scorecard`
 ([REST_API.md](REST_API.md#model-scorecard)): revision groups (pooled only when marked compatible), metrics as count of
 denominator with a 95% Wilson interval, unavailable metrics with a reason, and the exclusions each attribution rule
@@ -1749,19 +1759,19 @@ and an out-of-range window on a visible profile is `InvalidArgument`.
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `id` | string | Yes | Model profile ID (`mdl_`) |
-| `persona` | string | Yes | Persona, for example `Worker` or `Judge` (case-insensitive) |
+| `employee` | string | Yes | Employee, for example `Worker` or `Judge` (case-insensitive) |
 | `vesselId` | string | No | Only stages on this vessel |
 | `windowDays` | integer | No | Window length in days (1-365, default 30) |
 | `windowMissions` | integer | No | Window length in missions (1-500, default 50) |
 
-**Response:** a ModelScorecard (`profileId`, `identity`, `persona`, `windowDays`, `windowMissions`, `windowLimitedBy`,
+**Response:** a ModelScorecard (`profileId`, `identity`, `employee`, `windowDays`, `windowMissions`, `windowLimitedBy`,
 `windowStartUtc`, `windowEndUtc`, `missions`, `attempts`, `truncated`, `exclusions`, `groups`).
 
 ---
 
 ## Model Alerts
 
-Scorecard thresholds crossed for a (model profile, revision group, persona, vessel or all vessels, rule), raised as inbox
+Scorecard thresholds crossed for a (model profile, revision group, employee, vessel or all vessels, rule), raised as inbox
 items (kind `model_alert`) with suggested actions. Same rules, defaults and shapes as REST `/api/v1/model-alerts`
 ([REST_API.md](REST_API.md#model-alerts)): evaluation reads scorecard data only, alerts are deduplicated per condition and
 resolve themselves when the condition no longer holds, and a suggested action changes something only when applied. The
@@ -1780,9 +1790,9 @@ alert is resolved before the other arguments are validated, so another tenant's 
 |---|---|---|---|
 | `status` | string | No | `Open` or `Resolved` (default both) |
 | `profileId` | string | No | Model profile ID (`mdl_`) |
-| `persona` | string | No | Persona (case-insensitive) |
+| `employee` | string | No | Employee (case-insensitive) |
 | `includeIgnored` | boolean | No | Include alerts hidden by Ignore (default true) |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 25) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 25) |
 
 **Response:** `EnumerationResult<ModelAlert>`, most recently raised first, each with `suggestedActions` and `actions`.
 
@@ -1793,7 +1803,7 @@ alert is resolved before the other arguments are validated, so another tenant's 
 | `id` | string | Yes | Model alert ID (`mal_`) |
 
 **Response:** the ModelAlert (`rule`, `status`, `title`, `detail`, `count`, `of`, `value`, `threshold`, `revisionGroup`,
-`persona`, `vesselId`, `ignoredUntilUtc`, `actions`, `suggestedActions`).
+`employee`, `vesselId`, `ignoredUntilUtc`, `actions`, `suggestedActions`).
 
 ### evaluate_model_alerts
 
@@ -1804,23 +1814,23 @@ rules are `Unavailable`, rules below their minimum `MinimumNotMet` - `raised`, `
 
 ### get_model_alert_thresholds
 
-No parameters. **Response:** `defaults` (every value set) and per-persona `overrides`.
+No parameters. **Response:** `defaults` (every value set) and per-employee `overrides`.
 
 ### update_model_alert_thresholds
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `defaults` | object | No | `firstPassMinRate`, `firstPassMinMissions`, `escalationsInARow`, `protocolRepairMaxRate`, `protocolRepairMinAttempts`, `costMedianMultiplier`, `costMinAccepted` (null uses the built-in default) |
-| `overrides` | array | No | Per-persona overrides: `persona` plus any of the default fields (null keeps the default) |
+| `defaults` | object | No | `firstPassMinRate`, `firstPassMinMissions`, `tierUpsInARow`, `protocolRepairMaxRate`, `protocolRepairMinAttempts`, `costMedianMultiplier`, `costMinAccepted` (null uses the built-in default) |
+| `overrides` | array | No | Per-employee overrides: `employee` plus any of the default fields (null keeps the default) |
 
-**Response:** the stored thresholds. `InvalidArgument` for a value out of range or a persona listed twice.
+**Response:** the stored thresholds. `InvalidArgument` for a value out of range or an employee listed twice.
 
 ### apply_model_alert_action
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `id` | string | Yes | Model alert ID (`mal_`) |
-| `action` | string | Yes | `MoveDown`, `RemoveFromPersona`, `CompactTemplate` (always unavailable), `Reevaluate` or `Ignore` |
+| `action` | string | Yes | `MoveDown`, `RemoveFromEmployee`, `CompactTemplate` (always unavailable), `Reevaluate` or `Ignore` |
 | `days` | integer | No | For `Ignore`: days to hide the alert (1-365, default 7) |
 
 **Response:** a ModelAlertApplyResult (`record`, `alert`). `InvalidArgument` for an unknown or unavailable action.
@@ -1892,7 +1902,7 @@ mutation with Conflict; the guard cannot lock external writers or concurrent run
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 100) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 100) |
 
 **Response:** `EnumerationResult<BatteryPackInfo>`, ordered by pack directory name; only the page's manifests are read.
 Malformed packs are listed with `valid: false` and their `errors` (at most 256). Every manifest list holds at most 256
@@ -1908,9 +1918,9 @@ entries; a pack with more is malformed and lists the first 256 tasks and toolcha
 | `runCount` | integer | No | Runs of each task (1-10, default 3) |
 | `seed` | integer | No | Seed to record (default: picked at random) |
 | `createFixtureVessel` | boolean | No | Create the pack's fixture vessel if it does not exist yet (default false) |
-| `promptVariant` | string | No | `Current`, `Lean`, or `Compact`: the persona prompt variant every task renders with (default: the captain's own setting) |
+| `promptVariant` | string | No | `Current`, `Lean`, or `Compact`: the employee prompt variant every task renders with (default: the captain's own setting) |
 | `pipeline` | string | No | Pipeline name to run each Worker task under as a full voyage. Default: the built-in `ModelEvaluation` pipeline with `captainId` alone |
-| `captainOverrides` | object[] | With `pipeline` | `{ persona, captainId }` for each persona of the pipeline, applied strictly. Every captain must be visible to the caller |
+| `captainOverrides` | object[] | With `pipeline` | `{ employeeName, captainId }` for each employee of the pipeline, applied strictly. Every captain must be visible to the caller |
 
 With `pipeline`, only the packs' Worker tasks run, each as a voyage through every stage of the pipeline staffed by
 `captainOverrides`, graded on the final branch. This measures a mixed pipeline, for example an Opus Architect, a Qwen
@@ -1932,7 +1942,7 @@ Worker and Test Engineer, and a GPT Judge. The run records the pipeline and the 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `runId` | string | Yes | Run ID (`bat_`) |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 10) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 10) |
 | `status` | string | No | Outcome filter: `Passed`, `Failed`, `CouldNotRun`, `PendingEvaluation` |
 | `order` | string | No | `CreatedDescending` (default) or `CreatedAscending` |
 
@@ -1947,7 +1957,7 @@ missing run or another tenant's run.
 | `tenantId` | string | No | Tenant filter (global admins only) |
 | `captainId` | string | No | Captain filter (`cpt_`) |
 | `status` | string | No | `Queued`, `Running`, `Completed`, `Failed`, `Cancelled` |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 25) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 25) |
 
 **Response:** `EnumerationResult<BatteryRun>`, newest first, without per-task results.
 
@@ -1975,29 +1985,29 @@ Pipeline reliability reads, with the same rules and shapes as [REST_API.md](REST
 | `missionId` | string | Yes | Mission ID (`msn_`) |
 
 **Response:** `MissionAttemptHistory`: the recovery counters (including, from 1.7.0, recoveries per cause:
-`modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries`), escalation state, persona and mode, and every attempt
+`modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries`), tier-up state, employee and mode, and every attempt
 oldest first (captain, model, disposition, failure kind, runtime failure kind, contract repair kind, `isRepair`,
-`escalated`, `nextCaptainId`, Judge verdict, timing). `NotFound` when the mission is missing or out of scope.
+`tieredUp`, `nextCaptainId`, Judge verdict, timing). `NotFound` when the mission is missing or out of scope.
 
 ### get_reliability_summary
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `tenantId` | string | No | Tenant filter (global admins only) |
-| `model`, `persona`, `vesselId` | string | No | Filters |
+| `model`, `employee`, `vesselId` | string | No | Filters |
 | `includeEvaluation` | boolean | No | Include battery and evaluation attempts (default false) |
 | `fromUtc`, `toUtc` | string | No | Window (ISO 8601 UTC; default the last 14 days, at most 90) |
-| `sort` | string | No | `Attempts` (default), `CompletionRate`, `UnclassifiedRate`, `Repairs`, `Escalations`, `Failures`, `Model`, `Persona` |
+| `sort` | string | No | `Attempts` (default), `CompletionRate`, `UnclassifiedRate`, `Repairs`, `TierUps`, `Failures`, `Model`, `EmployeeName` |
 | `descending` | boolean | No | Default true |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 50) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 50) |
 
-**Response:** `ReliabilitySummary` with rows per (model, persona) and totals.
+**Response:** `ReliabilitySummary` with rows per (model, employee) and totals.
 
 ### list_gate_reports
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-100, default 10) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-100, default 10) |
 
 **Response:** `EnumerationResult<GateReport>`, newest first. Global and tenant admins. Uploading is REST only
 (`POST /api/v1/reliability/gate-reports`, global admins).
@@ -2221,7 +2231,7 @@ sections are null (`Attempts` is an empty list, and `Redaction` and `Truncation`
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `entryId` / `missionId` / `voyageId` | string | One of them | The entry |
-| `pageNumber`, `pageSize` | integer | No | Paging (page size 1-1000, default 10; out-of-range values are normalized) |
+| `maxResults`, `skip`, `continuationToken` | integer | No | Paging (page size 1-1000, default 10; out-of-range values are normalized) |
 | `order` | string | No | `CreatedDescending` (default) or `CreatedAscending` |
 
 **Response:** `EnumerationResult<BlackBoxObjectSummary>` (`Name`, `ContentType`, `ContentEncoding`, `SizeBytes` stored,
@@ -2230,9 +2240,9 @@ sections are null (`Attempts` is an empty list, and `Redaction` and `Truncation`
 ```json
 {
   "Success": true,
-  "PageNumber": 1,
-  "PageSize": 10,
-  "TotalPages": 1,
+  "MaxResults": 10,
+  "Skip": 0,
+  "ContinuationToken": null,
   "TotalRecords": 5,
   "Objects": [
     { "Name": "brief.md", "ContentType": "text/markdown", "ContentEncoding": "gzip", "SizeBytes": 2720, "UncompressedBytes": 6450, "Sha256": "0d9b1fd5d99d9bb7a46a0f68703c085c971a22d630d2dc9c73deda2c84a7d9d0", "IsMissing": false, "CreatedUtc": "2026-10-29T21:11:39.855168Z" },
@@ -2301,21 +2311,21 @@ base64 otherwise, with `Encoding` `utf-8` or `base64`), `Offset`, `Length` (byte
 | `path` | string | No | Repository path recorded in any file role |
 | `resilienceScope` | boolean | No | Entries in Armada's handoff and landing scope (true) or outside it (false) |
 | `createdAfter`, `createdBefore` | string | No | ISO 8601 (inclusive / exclusive) |
-| `pageNumber`, `pageSize`, `order` | | No | Paging (1-1000, default 10), `CreatedDescending` (default) or `CreatedAscending` |
+| `maxResults`, `skip`, `continuationToken`, `order` | | No | Paging (1-1000, default 10), `CreatedDescending` (default) or `CreatedAscending` |
 
 The `BlackBoxEnumerateRequest` fields the schema does not list (`harborId`, `captureMode`) are also accepted.
 **Response:** `EnumerationResult<BlackBoxEntrySummary>`, newest first:
 
 ```json
-{ "vesselId": "vsl_mvu1ffz5_4Vb0gY5fhKv", "isCurrent": true, "pageSize": 5 }
+{ "vesselId": "vsl_mvu1ffz5_4Vb0gY5fhKv", "isCurrent": true, "maxResults": 5 }
 ```
 
 ```json
 {
   "Success": true,
-  "PageNumber": 1,
-  "PageSize": 5,
-  "TotalPages": 1,
+  "MaxResults": 5,
+  "Skip": 0,
+  "ContinuationToken": null,
   "TotalRecords": 3,
   "Objects": [
     {
@@ -2363,7 +2373,7 @@ Full-text search (case-insensitive substring) over the reason, summary and notes
 | filters and paging | | No | As [list_blackbox_entries](#list_blackbox_entries) |
 
 ```json
-{ "query": "SQLitePCL", "pageSize": 5 }
+{ "query": "SQLitePCL", "maxResults": 5 }
 ```
 
 **Response:** `EnumerationResult<BlackBoxEntrySummary>` (rows as above). `InvalidArgument` for an empty or over-long
@@ -2374,16 +2384,16 @@ query.
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `entryId` / `missionId` / `voyageId` | string | One of them | The entry |
-| `pageNumber`, `pageSize`, `order` | | No | Paging (1-1000, default 10) |
+| `maxResults`, `skip`, `continuationToken`, `order` | | No | Paging (1-1000, default 10) |
 
 **Response:** `EnumerationResult<BlackBoxNote>`, newest first. Every recovery dry run and run adds a note:
 
 ```json
 {
   "Success": true,
-  "PageNumber": 1,
-  "PageSize": 10,
-  "TotalPages": 1,
+  "MaxResults": 10,
+  "Skip": 0,
+  "ContinuationToken": null,
   "TotalRecords": 2,
   "Objects": [
     {
@@ -2446,16 +2456,16 @@ Directories that recur in failures, most files first.
 | `vesselId` | string | No | Vessel filter |
 | `role` | string | No | `Conflicted` (the default when omitted), `DirtyInCheckout`, `OutOfScope`, `ChangedByMission`, `ChangedByConflictingMission`, `BoundaryViolation` |
 | `createdAfter`, `createdBefore` | string | No | ISO 8601 |
-| `pageNumber`, `pageSize`, `order` | | No | Paging (1-1000, default 10) |
+| `maxResults`, `skip`, `continuationToken`, `order` | | No | Paging (1-1000, default 10) |
 
 **Response:** `EnumerationResult<BlackBoxHotspot>` (`VesselId`, `Directory`, `FileCount`, `EntryCount`, `LastSeenUtc`):
 
 ```json
 {
   "Success": true,
-  "PageNumber": 1,
-  "PageSize": 5,
-  "TotalPages": 1,
+  "MaxResults": 5,
+  "Skip": 0,
+  "ContinuationToken": null,
   "TotalRecords": 2,
   "Objects": [
     { "VesselId": "vsl_mvu1ffz5_4Vb0gY5fhKv", "Directory": "src/Armada.Server/Routes", "FileCount": 12, "EntryCount": 1, "LastSeenUtc": "2026-10-29T21:11:05.310433Z" },
@@ -2475,14 +2485,14 @@ Failure modes (entries grouped by fingerprint), by count, then last seen. Compar
 | `vesselId` | string | No | Vessel filter |
 | `resolution` | string | No | Count only entries with this resolution |
 | `createdAfter`, `createdBefore` | string | No | ISO 8601 |
-| `pageNumber`, `pageSize`, `order` | | No | Paging (1-1000, default 10) |
+| `maxResults`, `skip`, `continuationToken`, `order` | | No | Paging (1-1000, default 10) |
 
 ```json
 {
   "Success": true,
-  "PageNumber": 1,
-  "PageSize": 5,
-  "TotalPages": 1,
+  "MaxResults": 5,
+  "Skip": 0,
+  "ContinuationToken": null,
   "TotalRecords": 3,
   "Objects": [
     { "Fingerprint": "0c0d4699f8052fede78fbc067119a0dd57940124eefd9ae8b0bfc8df8d7a0149", "Count": 1, "OpenCount": 1, "FirstSeenUtc": "2026-10-29T21:11:05.377352Z", "LastSeenUtc": "2026-10-29T21:11:05.377352Z", "LatestEntryId": "bbx_mvu1ftep_b5OtDr4leub", "Phase": "Handoff", "Step": "DependencyCancelled", "FailureKind": "DependencyFailed" }
@@ -2505,7 +2515,7 @@ missions that make handoff and landing more resilient.
 | `resolution` | string | No | Count only entries with this resolution |
 | `phase` | string | No | `Handoff`, `Landing`, `MergeQueue`, `Recovery`, `Provision`, `Completion` or `Review` (default: the whole scope) |
 | `createdAfter`, `createdBefore` | string | No | ISO 8601 |
-| `pageNumber`, `pageSize`, `order` | | No | Paging (page size at most 50; larger values are capped) |
+| `maxResults`, `skip`, `continuationToken`, `order` | | No | Paging (page size at most 50; larger values are capped) |
 
 **Response:** `EnumerationResult<BlackBoxResilienceGap>`: `Fingerprint`, `Phase`, `Step`, `FailureKind`, `Occurrences`,
 `OpenCount`, `FirstSeenUtc`, `LastSeenUtc`, `LatestEntryId`, `LatestMissionId`, `LatestMissionTitle`, `VesselName`,
@@ -2516,9 +2526,9 @@ to what the caller can see; `InvalidArgument` when `createdAfter` is after `crea
 ```json
 {
   "Success": true,
-  "PageNumber": 1,
-  "PageSize": 10,
-  "TotalPages": 1,
+  "MaxResults": 10,
+  "Skip": 0,
+  "ContinuationToken": null,
   "TotalRecords": 1,
   "Objects": [
     {
@@ -2534,7 +2544,7 @@ to what the caller can see; `InvalidArgument` when `createdAfter` is after `crea
       "LatestMissionId": "msn_mvu1fjp0_9Wd6Uuyp262",
       "LatestMissionTitle": "Retry landings deferred on a dirty checkout",
       "VesselName": "demo-api",
-      "ArmadaVersions": [ "1.8.0" ],
+      "ArmadaVersions": [ "2.0.0" ],
       "Severity": "High",
       "SelfHealable": "Yes",
       "Suspected": false,
@@ -2566,7 +2576,7 @@ to what the caller can see; `InvalidArgument` when `createdAfter` is after `crea
   "Total": 1,
   "Truncated": false,
   "Versions": [
-    { "ArmadaVersion": "1.8.0+5de469cff2709733b1ffb68fbc45d1303e9e41be", "Count": 1, "OpenCount": 1, "ArmadaFixedCount": 0, "FirstSeenUtc": "2026-10-29T21:11:05.382585Z", "LastSeenUtc": "2026-10-29T21:11:05.382585Z" }
+    { "ArmadaVersion": "2.0.0+5de469cff2709733b1ffb68fbc45d1303e9e41be", "Count": 1, "OpenCount": 1, "ArmadaFixedCount": 0, "FirstSeenUtc": "2026-10-29T21:11:05.382585Z", "LastSeenUtc": "2026-10-29T21:11:05.382585Z" }
   ]
 }
 ```
@@ -3026,8 +3036,9 @@ never proposed, so a captain cannot approve its own proposals, start turns, or c
 |---|---|---|---|
 | `search` | string | No | Text to match in conversation titles |
 | `includeArchived` | boolean | No | Include archived conversations (default `false`) |
-| `pageNumber` | integer | No | Page number, 1-based (default 1) |
-| `pageSize` | integer | No | Results per page (default 25) |
+| `maxResults` | integer | No | Most records in the page (default 25) |
+| `skip` | integer | No | Records to pass over from the start (default 0) |
+| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 
 **Response:** `EnumerationResult<AskThread>`, pinned first, then most recent activity, with unread counts.
 
@@ -3098,9 +3109,10 @@ or belong to someone else are listed under `notFound` and left alone. More than 
 |---|---|---|---|
 | `threadId` | string | Yes | Conversation ID |
 | `beforeSequence` | integer | No | Return messages before this sequence number (pass the lowest one you have to page back) |
-| `pageSize` | integer | No | Messages per page (default 50) |
+| `maxResults` | integer | No | Most messages in the page (default 50, at most 200) |
+| `continuationToken` | string | No | Token of the last result, to read the messages before it; not with `beforeSequence` |
 
-**Response:** `AskMessagePage { Messages, HasMore }`, newest page first. Each message carries `toolCallCount`; read the
+**Response:** `AskMessagePage { Messages, HasMore, ContinuationToken }`, newest page first. Each message carries `toolCallCount`; read the
 calls with [list_ask_tool_calls](#list_ask_tool_calls).
 
 ### send_ask_message
@@ -3194,8 +3206,9 @@ rows; read them with [list_ask_work_missions](#list_ask_work_missions) and [list
 |---|---|---|---|
 | `threadId` | string | Yes | Conversation ID |
 | `status` | string | No | State filter: `Active`, `Succeeded`, `Failed`, `Cancelled` (anything else is `InvalidArgument`) |
-| `pageNumber` | integer | No | 1-based page number (default 1) |
-| `pageSize` | integer | No | Items per page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `skip` | integer | No | Records to pass over from the start (default 0) |
+| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 | `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
 
 **Response:** `EnumerationResult<AskTrackedWork>`, paged in the database; each item carries a counts-only snapshot.
@@ -3207,8 +3220,9 @@ rows; read them with [list_ask_work_missions](#list_ask_work_missions) and [list
 |---|---|---|---|
 | `threadId` | string | Yes | Conversation ID |
 | `workId` | string | Yes | Tracked work ID (`atw_`) |
-| `pageNumber` | integer | No | 1-based page number (default 1) |
-| `pageSize` | integer | No | Items per page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `skip` | integer | No | Records to pass over from the start (default 0) |
+| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 | `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
 
 **Response:** `EnumerationResult<AskWorkMissionSnapshot>`: a voyage's missions paged in the database, or the single row
@@ -3220,8 +3234,9 @@ of tracked mission work. Fleet action runs answer `InvalidArgument`; use [list_a
 |---|---|---|---|
 | `threadId` | string | Yes | Conversation ID |
 | `workId` | string | Yes | Tracked work ID of a fleet action run |
-| `pageNumber` | integer | No | 1-based page number (default 1) |
-| `pageSize` | integer | No | Items per page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `skip` | integer | No | Records to pass over from the start (default 0) |
+| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 
 **Response:** `EnumerationResult<AskWorkTargetSnapshot>`, one row per vessel by vessel name. Other work types answer
 `InvalidArgument`.
@@ -3232,8 +3247,9 @@ of tracked mission work. Fleet action runs answer `InvalidArgument`; use [list_a
 |---|---|---|---|
 | `threadId` | string | Yes | Conversation ID |
 | `status` | string | No | Proposal status filter, for example `Pending` (anything unknown is `InvalidArgument`) |
-| `pageNumber` | integer | No | 1-based page number (default 1) |
-| `pageSize` | integer | No | Items per page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `skip` | integer | No | Records to pass over from the start (default 0) |
+| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 | `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
 
 **Response:** `EnumerationResult<AskActionProposal>`, paged in the database.
@@ -3244,8 +3260,9 @@ of tracked mission work. Fleet action runs answer `InvalidArgument`; use [list_a
 |---|---|---|---|
 | `threadId` | string | Yes | Conversation ID |
 | `messageId` | string | No | Message ID (`amg_`); omit it for the calls the running turn has made so far |
-| `pageNumber` | integer | No | 1-based page number (default 1) |
-| `pageSize` | integer | No | Items per page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
+| `skip` | integer | No | Records to pass over from the start (default 0) |
+| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 | `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
 
 **Response:** `EnumerationResult<AskMessageToolCall>`. `NotFound` when the message is not in the conversation.
@@ -3310,11 +3327,11 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
     },
     "captainAssignments": {
       "type": "array",
-      "description": "Optional per-persona captain overrides. Each entry binds a pipeline step (persona) to a preferred captain and a fallback tier.",
+      "description": "Optional per-employee captain overrides. Each entry binds a pipeline step (employee) to a preferred captain and a fallback tier.",
       "items": {
         "type": "object",
         "properties": {
-          "persona": { "type": "string", "description": "Persona name the override applies to (e.g. Worker, Architect, Judge)" },
+          "employeeName": { "type": "string", "description": "Employee name the override applies to (e.g. Worker, Architect, Judge)" },
           "captainId": { "type": "string", "description": "Preferred captain id (cpt_ prefix), or omit for tier-only routing" },
           "fallbackTier": { "type": "string", "description": "Fallback tier when the preferred captain is busy: Economy, Standard, or Premium" },
           "strictCaptain": { "type": "boolean", "description": "Wait for the named captain, login or runtime instead of falling back (default false)" },
@@ -3323,7 +3340,7 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
           "model": { "type": "string", "description": "Optional exact model narrowing runtime" },
           "strategy": { "type": "string", "description": "FirstAvailable, MostRemainingAllowance (Lowest usage per login) or MostUsedAllowance (Drain one login first); omit for the server setting" }
         },
-        "required": ["persona"]
+        "required": ["employeeName"]
       }
     }
   },
@@ -3336,12 +3353,12 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `title` | string | Yes | Voyage title |
 | `description` | string | No | Voyage description |
 | `vesselId` | string | No | Target vessel ID (prefix `vsl_`). Omit (with no `missions`) to create a bare voyage; missions are added later. |
-| `missions` | array | No | Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding persona priorities), `tier` (minimum captain tier for every stage), `persona` (when every mission names one and no pipeline is given, each runs as one stage with its persona; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). Omit for a bare voyage. |
+| `missions` | array | No | Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). Omit for a bare voyage. |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` -- resolves by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
 | `selectedPlaybooks` | array | No | Ordered playbook selections with `playbookId` and `deliveryMode` |
-| `captainAssignments` | array | No | Per-persona captain overrides. Array of `{ persona` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` -- binds a pipeline step (persona) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
+| `captainAssignments` | array | No | Per-employee captain overrides. Array of `{ employeeName` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` -- binds a pipeline step (employee) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
 | `landingMode` | string | No | `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None` for this voyage (overrides the vessel and server default) |
 | `isEvaluation` | boolean | No | `true` for evaluation work (fixture battery, model evaluation): the voyage and every mission it creates are flagged `IsEvaluation`, and their stage outcomes never count as production data. Default `false` |
 
@@ -3394,7 +3411,7 @@ dispatch routes exactly as in 1.5.0.
   "vesselId": "vsl_abc123",
   "pipeline": "Reviewed",
   "captainTarget": { "kind": "Runtime", "runtime": "ClaudeCode", "strategy": "MostRemainingAllowance" },
-  "captainAssignments": [ { "persona": "Judge", "runtime": "Codex" } ],
+  "captainAssignments": [ { "employeeName": "Judge", "runtime": "Codex" } ],
   "missions": [ { "title": "Fix flaky test", "description": "Stabilize the login test" } ]
 }
 ```
@@ -3435,8 +3452,7 @@ time with [enumerate](#enumerate) (`entityType` `missions`, `voyageId`).
 | `summary` | boolean | No | `true` | Trimmed voyage (`Id`, `Title`, `Description`, `Status`, `CreatedUtc`, `LastUpdateUtc`, `ApprovalOptions`, `IsEvaluation`, `LastBlackBoxEntryId`) with the counts; `false` returns the full voyage with the counts |
 | `includeBlockers` | boolean | No | `false` | Add `Blockers`, the [get_voyage_blockers](#get_voyage_blockers) report (1.7.0) |
 
-`includeMissions: true` is rejected with `ErrorCode` `InvalidArgument` naming the replacement; the former
-`includeDescription`, `includeDiffs` and `includeLogs` flags are gone.
+Read the missions with [enumerate](#enumerate) (entityType `missions` and `voyageId`).
 
 **Response:**
 
@@ -3481,19 +3497,20 @@ Same scope as `enumerate` voyages.
 {
   "type": "object",
   "properties": {
-    "pageNumber": { "type": "integer", "description": "Page number (1-based, default 1)" },
-    "pageSize": { "type": "integer", "description": "Page size (1 to 1000, default 10; out-of-range values are normalized)" },
+    "maxResults": { "type": "integer", "description": "Most records to return (1 to 1000, default 10; out-of-range values are normalized)" },
+    "skip": { "type": "integer", "description": "Records to pass over from the start (default 0). Not with continuationToken." },
+    "continuationToken": { "type": "string", "description": "continuationToken of the last result, to read the next page." },
     "status": { "type": "string", "description": "Building, Open, InProgress, Complete, Failed, or Cancelled" },
     "order": { "type": "string", "description": "CreatedDescending (default) or CreatedAscending" },
-    "includeBlockers": { "type": "boolean", "description": "Add each voyage's Blockers (VoyageBlockerReport); pageSize is then at most 100 (default false)." }
+    "includeBlockers": { "type": "boolean", "description": "Add each voyage's Blockers (VoyageBlockerReport); maxResults is then at most 100 (default false)." }
   }
 }
 ```
 
-**Response:** `{ "PageNumber", "PageSize", "TotalPages", "TotalRecords", "Objects": [VoyageProgress] }`, each object the
+**Response:** `{ "MaxResults", "Skip", "ContinuationToken", "TotalRecords", "Objects": [VoyageProgress] }`, each object the
 voyage with `TotalMissions`, `CompletedMissions`, `FailedMissions`, `InProgressMissions`, `MissionCountsByStatus`,
 `VesselId` and `VesselCount` (as `GET /api/v1/voyages/{id}`), and `Blockers` with `includeBlockers` (1.7.0). An unknown
-`status` or `order`, or `includeBlockers` with a `pageSize` above 100, returns `InvalidArgument`.
+`status` or `order`, or `includeBlockers` with a `maxResults` above 100, returns `InvalidArgument`.
 
 ---
 
@@ -3664,7 +3681,6 @@ Register a new vessel (git repository) in a fleet.
     },
     "maxParallelVoyages": { "type": "integer", "description": "Admitted voyage groups; 0 is unlimited; default 1" },
     "maxParallelMissionsPerVoyage": { "type": "integer", "description": "Running missions per voyage; 0 is unlimited; default 4" },
-    "allowConcurrentMissions": { "type": "boolean", "description": "Legacy stored flag; use numeric limits" },
     "autoApprove": {
       "type": "boolean",
       "description": "Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting; omit to use the captain's setting"
@@ -3694,7 +3710,6 @@ Register a new vessel (git repository) in a fleet.
 | `gitHubTokenOverride` | string | No | Optional per-vessel GitHub token override. The raw token is accepted on create but never returned by MCP reads. |
 | `maxParallelVoyages` | integer | No | Admitted voyage groups, 0..1000; zero unlimited; negative becomes 1; configured default (1) on creation |
 | `maxParallelMissionsPerVoyage` | integer | No | Running missions per voyage, same bounds; configured default (4) on creation |
-| `allowConcurrentMissions` | boolean | No | Legacy stored field; use numeric limits |
 | `autoApprove` | boolean | No | Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting; omit to use the captain's setting |
 | `enableModelContext` | boolean | No | Enable model context accumulation (default true) |
 | `defaultPipelineId` | string | No | Default pipeline ID for voyages dispatched to this vessel |
@@ -4517,7 +4532,7 @@ Update an existing vessel's properties.
 
 **Response:** Updated [Vessel](#vessel) object, or `{ "Error": "Vessel not found", "ErrorCode": "NotFound" }`. A taken name returns `{ "Error": "A vessel named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`.
 
-The `autoLand*` and `definitionOfDone*` arguments are accepted by the handler but are not declared in the tool's advertised input schema, so they are not part of the frozen 1.0 surface in [API_SURFACE_1.0.md](API_SURFACE_1.0.md); prefer the REST vessel routes for those fields.
+The `autoLand*` and `definitionOfDone*` arguments are accepted by the handler but are not declared in the tool's advertised input schema, so they are not part of the covered surface in [API_SURFACE_2.0.md](API_SURFACE_2.0.md); prefer the REST vessel routes for those fields.
 
 `autoApprove` sets the per-vessel override (true or false wins over the captain's setting for missions on this vessel); `clearAutoApprove: true` removes it so the captain's own setting applies again. Omitting both keeps the stored value.
 
@@ -4665,8 +4680,9 @@ and ordered by ecosystem, package name, then project path. Same rows as `GET /ap
   "type": "object",
   "properties": {
     "vesselId": { "type": "string", "description": "Vessel ID (vsl_ prefix)" },
-    "pageNumber": { "type": "integer", "description": "Page number (default 1)" },
-    "pageSize": { "type": "integer", "description": "Page size, 1 to 1000 (default 10)" }
+    "maxResults": { "type": "integer", "description": "Most records to return, 1 to 1000 (default 10)" },
+    "skip": { "type": "integer", "description": "Records to pass over from the start (default 0). Not with continuationToken." },
+    "continuationToken": { "type": "string", "description": "continuationToken of the last result, to read the next page." }
   },
   "required": ["vesselId"]
 }
@@ -4676,9 +4692,9 @@ and ordered by ecosystem, package name, then project path. Same rows as `GET /ap
 
 ```json
 {
-  "PageNumber": 1,
-  "PageSize": 10,
-  "TotalPages": 3,
+  "MaxResults": 10,
+  "Skip": 0,
+  "ContinuationToken": "eyJ2IjoxLCJsIjoi...",
   "TotalRecords": 30,
   "Objects": [ { "Ecosystem": "NuGet", "PackageName": "Newtonsoft.Json", "CurrentVersion": "12.0.1", "LatestVersion": "13.0.4", "Drift": "Major", "IsVulnerable": true, "Severity": "High", "...": "..." } ]
 }
@@ -4768,7 +4784,7 @@ Create and dispatch a standalone mission to a vessel. The Admiral assigns a capt
     "description": { "type": "string", "description": "Mission description/instructions" },
     "vesselId": { "type": "string", "description": "Target vessel ID (vsl_ prefix)" },
     "voyageId": { "type": "string", "description": "Optional voyage ID to associate with (vyg_ prefix)" },
-    "persona": { "type": "string", "description": "Persona for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+    "employee": { "type": "string", "description": "Employee for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
     "mode": { "type": "string", "description": "Execution mode: Implementation (default), Audit, or Research. Audit and Research are read-only modes that produce a written report instead of a commit; their empty diff is treated as success, not a no-op failure." },
     "tier": { "type": "string", "description": "Optional minimum captain tier for this mission (Economy, Standard, or Premium); only captains at or above it are assigned" },
     "requestedCaptainId": { "type": "string", "description": "Optional preferred captain (cpt_ prefix); when busy, dispatch falls back by tier" },
@@ -4820,7 +4836,8 @@ Update an existing mission's metadata fields. Operational fields (status, timest
     "branchName": { "type": "string", "description": "Git branch name for this mission" },
     "prUrl": { "type": "string", "description": "Pull request URL" },
     "parentMissionId": { "type": "string", "description": "Parent mission ID for sub-tasks (msn_ prefix)" },
-    "persona": { "type": "string", "description": "Persona for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+    "employee": { "type": "string", "description": "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+    "duty": { "type": "string", "description": "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
     "mode": { "type": "string", "description": "Execution mode: Implementation, Audit, or Research (read-only report modes)" },
     "workerEnvelope": { "type": "object", "description": "Worker eligibility envelope for this mission. The object replaces the mission's envelope; pass {} to clear it; omit it to keep the stored value." }
   },
@@ -4839,7 +4856,8 @@ Update an existing mission's metadata fields. Operational fields (status, timest
 | `branchName` | No | Git branch name |
 | `prUrl` | No | Pull request URL |
 | `parentMissionId` | No | Parent mission ID for sub-tasks |
-| `persona` | No | Persona for this mission |
+| `employee` | No | Employee ID or name. An unknown or retired one, or one without the duty, is `InvalidArgument` |
+| `duty` | No | Duty of the work. Alone, it goes to the built-in employee for it |
 | `mode` | No | Execution mode: Implementation, Audit, or Research |
 | `workerEnvelope` | No | Worker eligibility envelope (same fields as `add_vessel`). Replaces the mission's envelope, `{}` clears it, omitted keeps it. It may only tighten the vessel default (`InvalidArgument` otherwise) and may only change while the mission is Pending, or Assigned and not started (`Conflict` otherwise) |
 
@@ -5051,14 +5069,12 @@ Register a new captain (AI agent).
     "name": { "type": "string", "description": "Captain display name" },
     "runtime": { "type": "string", "description": "Agent runtime: ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, Pi, ApiEndpoint, Custom" },
     "model": { "type": "string", "description": "Optional model override for this captain. When omitted, the runtime chooses automatically" },
-    "modelEndpointId": { "type": "string", "description": "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; persona priorities with runtime ApiEndpoint and this endpoint select it" },
+    "modelEndpointId": { "type": "string", "description": "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; employee priorities with runtime ApiEndpoint and this endpoint select it" },
     "reasoningEffort": { "type": "string", "description": "Reasoning effort: Off, Minimal, Low, Medium, or High. Translated per runtime (Claude thinking budget, Codex reasoning effort, Mux --effort). Ignored by runtimes without a control." },
     "tier": { "type": "string", "description": "Capability tier for dispatch routing: Economy, Standard, or Premium. Empty auto-classifies from the model name." },
     "loginId": { "type": "string", "description": "Runtime login (rlg_ prefix) the captain runs as; its runtime and host must match the captain's. Omit for the host default login" },
     "systemInstructions": { "type": "string", "description": "System instructions for this captain -- injected into every mission prompt to specialize behavior" },
-    "allowedPersonas": { "type": "string", "description": "JSON array of persona names this captain is allowed to use" },
-    "preferredPersona": { "type": "string", "description": "Preferred persona name for this captain" },
-    "muxConfigDirectory": { "type": "string", "description": "Optional Mux config directory override" },
+    "allowedDuties": { "type": "array", "items": { "type": "string" }, "description": "Duties the captain may carry; an empty list allows every duty" },
     "muxEndpoint": { "type": "string", "description": "Named Mux endpoint for this captain" },
     "muxBaseUrl": { "type": "string", "description": "Optional Mux base URL override" },
     "muxAdapterType": { "type": "string", "description": "Optional Mux adapter type override" },
@@ -5080,9 +5096,7 @@ Register a new captain (AI agent).
 | `reasoningEffort` | string | No | Reasoning effort: `Off`, `Minimal`, `Low`, `Medium`, or `High`. Translated to each runtime's native control at launch |
 | `tier` | string | No | Capability tier for dispatch routing: `Economy`, `Standard`, or `Premium`. Empty/null auto-classifies from the model name |
 | `systemInstructions` | string | No | System instructions injected into every mission prompt for this captain |
-| `allowedPersonas` | string | No | JSON array of persona names this captain is allowed to use, for example `["Worker","Judge"]` |
-| `preferredPersona` | string | No | Preferred persona name for this captain |
-| `muxConfigDirectory` | string | No | Optional Mux config directory override (Mux runtime only) |
+| `allowedDuties` | string[] | No | Duties the captain may carry, for example `["Build","Judge"]`; an empty list allows every duty |
 | `muxEndpoint` | string | No | Named Mux endpoint to use for this captain (Mux runtime only) |
 | `muxBaseUrl` | string | No | Optional Mux base URL override (Mux runtime only) |
 | `muxAdapterType` | string | No | Optional Mux adapter type override (Mux runtime only) |
@@ -5090,9 +5104,9 @@ Register a new captain (AI agent).
 | `muxMaxTokens` | integer | No | Optional Mux max tokens override (Mux runtime only) |
 | `muxSystemPromptPath` | string | No | Optional Mux system prompt file path (Mux runtime only) |
 | `muxApprovalPolicy` | string | No | Optional Mux approval policy override (Mux runtime only) |
-| `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; `0` clears it. A stage or persona setting wins over it |
+| `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; `0` clears it. A stage or employee setting wins over it |
 | `stageBudgetMinutes` | integer | No | Run-time budget for stages this captain runs, in minutes (1.7.0), 1 to 1440; `0` clears it |
-| `overrunAction` | string | No | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
+| `overrunAction` | string | No | `RerouteThenTierUp`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
 | `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag (default `true`). `false` runs it without auto-approve where the runtime supports it (Claude Code acceptEdits, Codex workspace-write sandbox, Gemini auto_edit, Cursor without --force, OpenCode without --auto, pi --exclude-tools bash,powershell, Mux deny) |
 
 **Response:** [Captain](#captain) object. Invalid or unavailable models are returned as MCP tool errors. A taken name returns `{ "Error": "A captain named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`. The Mux options apply only when `runtime` is `Mux`.
@@ -5138,8 +5152,9 @@ snapshot is reused for 60 seconds so further pages do not probe again; `refresh:
   "type": "object",
   "properties": {
     "captainId": { "type": "string", "description": "Captain ID (cpt_ prefix)" },
-    "pageNumber": { "type": "integer", "description": "One-based page of tools (default 1)" },
-    "pageSize": { "type": "integer", "description": "Tools per page, 1 to 1000 (default 10)" },
+    "maxResults": { "type": "integer", "description": "Most tools to return, 1 to 1000 (default 10)" },
+    "skip": { "type": "integer", "description": "Records to pass over from the start (default 0). Not with continuationToken." },
+    "continuationToken": { "type": "string", "description": "continuationToken of the last result, to read the next page." },
     "sourceKind": { "type": "string", "description": "Only tools of this source kind: McpServer, RuntimeBuiltIn, or Internal" },
     "refresh": { "type": "boolean", "description": "true to probe the runtime again instead of reusing the recent snapshot" }
   },
@@ -5168,7 +5183,7 @@ changes a setting from it. Same as `GET /api/v1/captains/{id}/first-response`.
 
 ### get_captain_stage_speed
 
-Observed stage duration of a captain per persona over its most recent completed stages (1.7.0; the window is
+Observed stage duration of a captain per employee over its most recent completed stages (1.7.0; the window is
 `StageDurationObservationWindow`, default 50), with the fleet median and a slow flag (p50 more than 5 times the fleet
 median). Routing prefers the faster of otherwise equal captains and the `Fastest` strategy ranks by it. Same as
 `GET /api/v1/captains/{id}/stage-speed`.
@@ -5177,14 +5192,14 @@ median). Routing prefers the faster of otherwise equal captains and the `Fastest
 |---|---|---|---|
 | `captainId` | string | Yes | Captain ID (prefix `cpt_`) |
 
-**Response:** `CaptainStageSpeed` (`CaptainId`, `Window`, `Personas` with `Persona`, `Samples`, `P50Ms`, `P95Ms`,
+**Response:** `CaptainStageSpeed` (`CaptainId`, `Window`, `Employees` with `EmployeeName`, `Samples`, `P50Ms`, `P95Ms`,
 `Ranked`, `FleetMedianMs`, `Slow`; `Slow`, `ComputedUtc`), or `NotFound`.
 
 ---
 
 ### get_stage_speed
 
-Observed stage duration per persona of every captain with completed stages in the caller's tenant (1.7.0). No
+Observed stage duration per employee of every captain with completed stages in the caller's tenant (1.7.0). No
 parameters. Same as `GET /api/v1/stage-speed`.
 
 **Response:** `StageSpeedReport` (`Window`, `MinimumSamples`, `SlowFactor`, `Captains`, `ComputedUtc`).
@@ -5193,7 +5208,7 @@ parameters. Same as `GET /api/v1/stage-speed`.
 
 ### update_captain
 
-Update a captain's properties (name, runtime, model, tier, personas, Mux options, auto-approve). Operational fields (state, process, mission) are preserved.
+Update a captain's properties (name, runtime, model, tier, employees, Mux options, auto-approve). Operational fields (state, process, mission) are preserved.
 
 **Input Schema:**
 
@@ -5210,9 +5225,7 @@ Update a captain's properties (name, runtime, model, tier, personas, Mux options
     "tier": { "type": "string", "description": "Capability tier: Economy, Standard, or Premium. Empty string clears it (auto-classify from model)." },
     "loginId": { "type": "string", "description": "Runtime login (rlg_ prefix) the captain runs as. Empty string returns it to the host default login; omit to keep" },
     "systemInstructions": { "type": "string", "description": "New system instructions for this captain" },
-    "allowedPersonas": { "type": "string", "description": "New JSON array of persona names this captain is allowed to use" },
-    "preferredPersona": { "type": "string", "description": "New preferred persona name for this captain" },
-    "muxConfigDirectory": { "type": "string", "description": "Optional Mux config directory override; empty string clears it" },
+    "allowedDuties": { "type": "array", "items": { "type": "string" }, "description": "Duties the captain may carry; an empty list allows every duty" },
     "muxEndpoint": { "type": "string", "description": "Named Mux endpoint; empty string clears it" },
     "muxBaseUrl": { "type": "string", "description": "Optional Mux base URL override; empty string clears it" },
     "muxAdapterType": { "type": "string", "description": "Optional Mux adapter type override; empty string clears it" },
@@ -5235,9 +5248,7 @@ Update a captain's properties (name, runtime, model, tier, personas, Mux options
 | `reasoningEffort` | string | No | Reasoning effort: `Off`, `Minimal`, `Low`, `Medium`, or `High`. Empty string clears it |
 | `tier` | string | No | Capability tier: `Economy`, `Standard`, or `Premium`. Empty string clears it (auto-classify from model) |
 | `systemInstructions` | string | No | New system instructions for this captain |
-| `allowedPersonas` | string | No | New JSON array of persona names this captain is allowed to use, for example `["Worker","Judge"]` |
-| `preferredPersona` | string | No | New preferred persona name for this captain |
-| `muxConfigDirectory` | string | No | Optional Mux config directory override; empty string clears it (Mux runtime only) |
+| `allowedDuties` | string[] | No | Duties the captain may carry, for example `["Build","Judge"]`; an empty list allows every duty |
 | `muxEndpoint` | string | No | Named Mux endpoint; empty string clears it (Mux runtime only) |
 | `muxBaseUrl` | string | No | Optional Mux base URL override; empty string clears it (Mux runtime only) |
 | `muxAdapterType` | string | No | Optional Mux adapter type override; empty string clears it (Mux runtime only) |
@@ -5246,9 +5257,9 @@ Update a captain's properties (name, runtime, model, tier, personas, Mux options
 | `muxSystemPromptPath` | string | No | Optional Mux system prompt file path; empty string clears it (Mux runtime only) |
 | `muxApprovalPolicy` | string | No | Optional Mux approval policy override; empty string clears it (Mux runtime only) |
 | `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag. Omit to keep the current value |
-| `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; omitted keeps it and `0` clears it. A stage or persona setting wins over it |
+| `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; omitted keeps it and `0` clears it. A stage or employee setting wins over it |
 | `stageBudgetMinutes` | integer | No | Run-time budget for stages this captain runs, in minutes (1.7.0), 1 to 1440; `0` clears it |
-| `overrunAction` | string | No | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
+| `overrunAction` | string | No | `RerouteThenTierUp`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
 
 **Response:** Updated [Captain](#captain) object, or `{ "Error": "Captain not found", "ErrorCode": "NotFound" }`. A taken name returns `{ "Error": "A captain named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`. Invalid or unavailable models are returned as MCP tool errors. The Mux options apply only when the captain's `runtime` is `Mux`.
 
@@ -6311,8 +6322,9 @@ One page of the captain launches recorded on a Harbor, newest first. Use `openOn
   "properties": {
     "harborId": { "type": "string", "description": "Harbor ID (hbr_ prefix)" },
     "openOnly": { "type": "boolean", "description": "Only jobs that have not ended (default false: jobs launched in the last 7 days)" },
-    "pageNumber": { "type": "integer", "description": "Page number (1-based, default 1)" },
-    "pageSize": { "type": "integer", "description": "Results per page (1 to 1000, default 10)" }
+    "maxResults": { "type": "integer", "description": "Most records to return (1 to 1000, default 10)" },
+    "skip": { "type": "integer", "description": "Records to pass over from the start (default 0). Not with continuationToken." },
+    "continuationToken": { "type": "string", "description": "continuationToken of the last result, to read the next page." }
   },
   "required": ["harborId"]
 }
@@ -6421,7 +6433,7 @@ Core CRUD and reorder tools (`*` marks a required argument):
 
 | Tool | Permission | Arguments | Notes |
 |---|---|---|---|
-| `list_objectives` | Authenticated | `owner`, `category`, `parentObjectiveId`, `vesselId`, `fleetId`, `status`, `backlogState`, `kind`, `priority`, `effort`, `targetVersion`, `search`, `pageNumber`, `pageSize` | Enumerate objective/backlog records |
+| `list_objectives` | Authenticated | `owner`, `category`, `parentObjectiveId`, `vesselId`, `fleetId`, `status`, `backlogState`, `kind`, `priority`, `effort`, `targetVersion`, `search`, `maxResults`, `skip`, `continuationToken` | Enumerate objective/backlog records |
 | `list_backlog` | Authenticated | Same as `list_objectives` | Preferred user-facing alias |
 | `get_objective` | Authenticated | `objectiveId`* | Returns the expanded backlog shape |
 | `get_backlog_item` | Authenticated | `objectiveId`* | Alias over the same objective-backed record |
@@ -6438,10 +6450,10 @@ Refinement tools:
 
 | Tool | Permission | Arguments | Notes |
 |---|---|---|---|
-| `list_backlog_refinement_sessions` | Authenticated | `objectiveId`*, `pageNumber` (default 1), `pageSize` (default 25, max 1000) | One page of session metadata for one backlog item, paged in the database, most recently updated first |
+| `list_backlog_refinement_sessions` | Authenticated | `objectiveId`*, `maxResults` (default 25, max 1000), `skip`, `continuationToken` | One page of session metadata for one backlog item, paged in the database, most recently updated first |
 | `create_backlog_refinement_session` | TenantAdmin | `objectiveId`*, `captainId`*, `fleetId`, `vesselId`, `title`, `initialMessage` | Start captain-backed refinement; `vesselId` is optional |
 | `get_backlog_refinement_session` | Authenticated | `sessionId`* (`ors_`) | Returns session, `messageCount`, captain, vessel, and linked backlog item (no transcript) |
-| `list_backlog_refinement_session_messages` | Authenticated | `sessionId`* (`ors_`), `pageNumber`, `pageSize` (1 to 1000, default 10), `order` | One page of the transcript, newest first by default; `totalRecords` is the transcript length |
+| `list_backlog_refinement_session_messages` | Authenticated | `sessionId`* (`ors_`), `maxResults` (1 to 1000, default 10), `skip`, `continuationToken`, `order` | One page of the transcript, newest first by default; `totalRecords` is the transcript length |
 | `send_backlog_refinement_message` | TenantAdmin | `sessionId`*, `content`* | Append one user message; launches the next refinement turn |
 | `summarize_backlog_refinement_session` | TenantAdmin | `sessionId`*, `messageId` | Create/select a structured summary (latest assistant turn when `messageId` is omitted) |
 | `apply_backlog_refinement_summary` | TenantAdmin | `sessionId`*, `messageId`, `markMessageSelected` (default `true`), `promoteBacklogState` (default `true`), `endSession` (default `true`) | Apply the summary back to the backlog item. Ends the session and releases its captain unless `endSession` is `false`. Returns `{ Summary, Objective, Session }` |
@@ -6453,7 +6465,7 @@ Planning handoff tools:
 |---|---|---|---|
 | `create_backlog_planning_session` | TenantAdmin | `objectiveId`*, `captainId`*, `vesselId`*, `fleetId`, `pipelineId`, `title`, `selectedPlaybooks` | Start a repository-aware planning session from one backlog item |
 | `get_backlog_planning_session` | Authenticated | `sessionId`* (`psn_`) | Returns `PlanningSessionDetail`: session, captain, vessel, `messageCount`, and `linkedObjectiveCount` (no transcript or linked items; list the items with `list_backlog` filtered by `planningSessionId`) |
-| `list_backlog_planning_session_messages` | Authenticated | `sessionId`* (`psn_`), `pageNumber`, `pageSize` (1 to 1000, default 10), `order` | One page of the transcript, newest first by default |
+| `list_backlog_planning_session_messages` | Authenticated | `sessionId`* (`psn_`), `maxResults` (1 to 1000, default 10), `skip`, `continuationToken`, `order` | One page of the transcript, newest first by default |
 | `dispatch_backlog_planning_session` | TenantAdmin | `sessionId`*, `messageId`, `title`, `description`, `captainTarget` | Dispatch a voyage from the planning session and link it to every linked backlog item. An optional `captainTarget` (1.6.0, see [Captain targets](#captain-targets)) applies to every dispatched mission. Returns `PlanningSessionDispatchResult { voyage, linkedObjectiveCount }` |
 
 Shared input notes:
@@ -6819,9 +6831,10 @@ List prompt templates (lightweight, paginated), optionally filtered by category.
 {
   "type": "object",
   "properties": {
-    "category": { "type": "string", "description": "Optional category filter such as 'persona' or 'mission'" },
-    "pageNumber": { "type": "integer", "description": "1-based page number (default 1)" },
-    "pageSize": { "type": "integer", "description": "Results per page (default 10, min 1, max 1000; out-of-range values are normalized)" }
+    "category": { "type": "string", "description": "Optional category filter such as 'employee' or 'mission'" },
+    "maxResults": { "type": "integer", "description": "Most records to return (default 10, min 1, max 1000; out-of-range values are normalized)" },
+    "skip": { "type": "integer", "description": "Records to pass over from the start (default 0). Not with continuationToken." },
+    "continuationToken": { "type": "string", "description": "continuationToken of the last result, to read the next page." }
   }
 }
 ```
@@ -6829,10 +6842,11 @@ List prompt templates (lightweight, paginated), optionally filtered by category.
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `category` | string | No | Optional category filter |
-| `pageNumber` | integer | No | 1-based page number (default 1) |
-| `pageSize` | integer | No | Results per page (default 10, min 1, max 1000; out-of-range values are normalized and the result's `pageSize` reports the size used) |
+| `maxResults` | integer | No | Most records in the page (default 10, min 1, max 1000; out-of-range values are normalized and the result's `maxResults` reports the size used) |
+| `skip` | integer | No | Records to pass over from the start (default 0) |
+| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 
-**Response:** a paginated envelope `{ success, pageNumber, pageSize, totalPages, totalRecords, objects }`, where each item in `objects` carries `name`, `category`, `description`, `active`, `isBuiltIn`, `contentLength`, and `lastUpdateUtc`. The template body is intentionally omitted -- retrieve it per-template via [get_prompt_template](#get_prompt_template). Rows are ordered by category, then name, then id, and the page is cut in the database with the caller's visibility (tenant-wide templates, the caller's own, and shared templates stored without a tenant) applied before counting, so `totalRecords` is exact.
+**Response:** a paginated envelope `{ success, maxResults, skip, continuationToken, totalRecords, objects }`, where each item in `objects` carries `name`, `category`, `description`, `active`, `isBuiltIn`, `contentLength`, and `lastUpdateUtc`. The template body is intentionally omitted -- retrieve it per-template via [get_prompt_template](#get_prompt_template). Rows are ordered by category, then name, then id, and the page is cut in the database with the caller's visibility (tenant-wide templates, the caller's own, and shared templates stored without a tenant) applied before counting, so `totalRecords` is exact.
 
 ---
 
@@ -6848,7 +6862,7 @@ Create a new prompt template.
   "properties": {
     "scope": { "type": "string", "enum": ["TenantWide", "UserSpecific"], "description": "Ownership: UserSpecific (only you) or TenantWide; a regular user can create only UserSpecific templates" },
     "name": { "type": "string", "description": "Template name" },
-    "category": { "type": "string", "description": "Template category such as 'persona' or 'mission'" },
+    "category": { "type": "string", "description": "Template category such as 'employee' or 'mission'" },
     "content": { "type": "string", "description": "Template content" },
     "description": { "type": "string", "description": "Template description" },
     "active": { "type": "boolean", "description": "Whether the template is active" }
@@ -6879,7 +6893,7 @@ Get a prompt template by name.
 {
   "type": "object",
   "properties": {
-    "name": { "type": "string", "description": "Template name (e.g. 'mission.rules', 'persona.worker')" }
+    "name": { "type": "string", "description": "Template name (e.g. 'mission.rules', 'employee.worker')" }
   },
   "required": ["name"]
 }
@@ -6887,7 +6901,7 @@ Get a prompt template by name.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `name` | string | Yes | Template name (e.g. `"mission.rules"`, `"persona.worker"`) |
+| `name` | string | Yes | Template name (e.g. `"mission.rules"`, `"employee.worker"`) |
 
 **Response:** [PromptTemplate](#prompttemplate) object, or `{ "Error": "Template not found: <name>", "ErrorCode": "NotFound" }`.
 
@@ -6945,149 +6959,28 @@ Reset a prompt template to its built-in default content.
 
 ---
 
-### create_persona
+### Employee tools
 
-Create a custom persona.
+Employees and the organization tree (2.0.0). The fields, rules and refusals are those of
+[REST_API.md](REST_API.md#employees), with argument names in camel case. Any authenticated person may call the tools, and
+a caller who is no admin changes only its own employees. A mission's captain cannot change an employee. List employees and revisions with
+[enumerate](#enumerate), entity types `employees` and `employee_revisions`.
 
-**Input Schema:**
+| Tool | Arguments | Answer |
+|---|---|---|
+| `create_employee` | `name`; optional `title`, `description`, `parentEmployeeId`, `ownerUserId`, `duties`, `promptTemplateName`, `scope`, `shared`, `defaultCaptainId`, `captainPriorities`, `ladder`, `priorityAvailability`, `priorityExhaustion`, `selectionStrategy`, `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction`, `reason`, `evidence` | The employee |
+| `get_employee` | `employeeId` or `name` | The employee |
+| `update_employee` | `employeeId`, and the fields of `create_employee` to change. A field left out stays; null clears the fields that say so | The employee |
+| `retire_employee` | `employeeId`; optional `successorId` | The retired employee. Its direct reports moved to the successor, or to its manager |
+| `rollback_employee` | `employeeId`, `number`; optional `reason`, `evidence` | The employee with the definition of that revision, kept as a new revision |
+| `get_organization_tree` | optional `employeeId`, `includeRetired`, `maxResults`, `skip`, `continuationToken` | With `employeeId`, that employee and everyone below it; without, a page of whole trees by the name of the root, 100 at a time |
 
-```json
-{
-  "type": "object",
-  "properties": {
-    "name": { "type": "string", "description": "Persona name" },
-    "description": { "type": "string", "description": "Persona description" },
-    "promptTemplateName": { "type": "string", "description": "Name of the prompt template to use for this persona" },
-    "defaultCaptainId": { "type": "string", "description": "Optional default (preferred) captain id (cpt_ prefix) for this persona" },
-    "scope": { "type": "string", "enum": ["TenantWide", "UserSpecific"], "description": "Ownership: UserSpecific (only you) or TenantWide" },
-    "captainPriorities": { "type": "array", "items": { "type": "object", "properties": { "runtime": { "type": "string", "enum": ["ClaudeCode", "Codex", "Gemini", "Cursor", "Mux", "OpenCode", "Pi", "ApiEndpoint", "Custom"] }, "model": { "type": "string", "minLength": 1, "maxLength": 1024 }, "endpoint": { "type": "string", "minLength": 1, "maxLength": 1024, "description": "Mux endpoint name (runtime Mux) or exact managed inference endpoint ID (runtime ApiEndpoint; matches captain ModelEndpointId)" }, "minimumTier": { "type": "string", "enum": ["Economy", "Standard", "Premium"] } } } },
-    "priorityAvailability": { "type": "string", "enum": ["FallThrough", "WaitForFirstPriority"] },
-    "priorityExhaustion": { "type": "string", "enum": ["Wait", "UseEligibleCaptain"] }
-  },
-  "required": ["name", "promptTemplateName"]
-}
-```
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `name` | string | Yes | Persona name |
-| `description` | string | No | Persona description |
-| `promptTemplateName` | string | Yes | Name of the prompt template to use for this persona |
-| `defaultCaptainId` | string | No | Optional default (preferred) captain id (prefix `cpt_`); must be visible to the caller |
-| `scope` | string | No | `UserSpecific` or `TenantWide`; a regular user always gets `UserSpecific`, an administrator defaults to `TenantWide` |
-| `firstResponseTimeoutMs` | integer | No | First-response timeout for this persona's stages in milliseconds (1.7.0), 1000 to 1800000, or null to inherit |
-| `stageBudgetMinutes` | integer | No | Run-time budget for this persona's stages in minutes (1.7.0), 1 to 1440, or null to inherit |
-| `overrunAction` | string | No | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0), or null to inherit |
-
-The persona is owned by the caller and is never built in; validation matches `POST /api/v1/personas`.
-
-**Response:** The newly created [Persona](#persona) object. A taken name returns `{ "Error": "A persona named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`; a default captain that is not found or an invalid routing configuration returns `ErrorCode` `InvalidArgument`.
-
----
-
-
-Optional `captainPriorities` supplies ordered matching classes; at least one field is required per entry. All fields in an entry must match. `priorityAvailability` defaults to `FallThrough`; `WaitForFirstPriority` waits strictly for the first entry and ignores `priorityExhaustion`. Exhaustion defaults to `Wait`; `UseEligibleCaptain` permits ordinary routing after all entries are exhausted. A nonempty hierarchy supersedes defaultCaptainId, while explicit dispatch captain assignments take precedence. Updates preserve omitted/null routing fields; an empty array clears priorities. Invalid settings return InvalidArgument without changing stored data. Persona results include the hierarchy and both policies. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
-
-### get_persona
-
-Get a persona by name.
-
-**Input Schema:**
+A write the organization tree does not allow is `Conflict`, or `InvalidArgument` for `ManagerNotFound`, and `Code` holds the
+reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequired` or `TooManyReports`.
 
 ```json
-{
-  "type": "object",
-  "properties": {
-    "name": { "type": "string", "description": "Persona name" }
-  },
-  "required": ["name"]
-}
+{ "name": "create_employee", "arguments": { "name": "Payments Builder", "duties": ["Build"], "reason": "First hire for payments" } }
 ```
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `name` | string | Yes | Persona name |
-
-**Response:** [Persona](#persona) object, or `{ "Error": "Persona not found: <name>", "ErrorCode": "NotFound" }`.
-
----
-
-### update_persona
-
-Update persona properties.
-
-**Input Schema:**
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "name": { "type": "string", "description": "Persona name" },
-    "description": { "type": "string", "description": "New persona description" },
-    "promptTemplateName": { "type": "string", "description": "New prompt template name" },
-    "defaultCaptainId": { "type": "string", "description": "Default (preferred) captain id (cpt_ prefix); an empty string clears it, and omitting it keeps it" },
-    "scope": { "type": "string", "enum": ["TenantWide", "UserSpecific"], "description": "Ownership: UserSpecific (only you) or TenantWide" },
-    "captainPriorities": { "type": "array", "items": { "type": "object", "properties": { "runtime": { "type": "string", "enum": ["ClaudeCode", "Codex", "Gemini", "Cursor", "Mux", "OpenCode", "Pi", "ApiEndpoint", "Custom"] }, "model": { "type": "string", "minLength": 1, "maxLength": 1024 }, "endpoint": { "type": "string", "minLength": 1, "maxLength": 1024, "description": "Mux endpoint name (runtime Mux) or exact managed inference endpoint ID (runtime ApiEndpoint; matches captain ModelEndpointId)" }, "minimumTier": { "type": "string", "enum": ["Economy", "Standard", "Premium"] } } } },
-    "priorityAvailability": { "type": "string", "enum": ["FallThrough", "WaitForFirstPriority"] },
-    "priorityExhaustion": { "type": "string", "enum": ["Wait", "UseEligibleCaptain"] }
-  },
-  "required": ["name"]
-}
-```
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `name` | string | Yes | Persona name |
-| `description` | string | No | New persona description |
-| `promptTemplateName` | string | No | New prompt template name |
-| `defaultCaptainId` | string | No | Default (preferred) captain id (prefix `cpt_`); omitting it keeps it, an empty string clears it (the schema accepts only strings, so send `""` where REST would send `null`) |
-| `scope` | string | No | `UserSpecific` or `TenantWide`; changed only for an administrator |
-
-Same rules as `PUT /api/v1/personas/{name}`.
-
-**Response:** Updated [Persona](#persona) object, or `{ "Error": "Persona not found: <name>", "ErrorCode": "NotFound" }`; `Forbidden` when the caller may not edit it; `InvalidArgument` for a default captain that is not found or invalid routing.
-
-**1.6.0:** `selectionStrategy` sets the persona's strategy (`FirstAvailable`, `MostRemainingAllowance`,
-`MostUsedAllowance`); omitting it keeps the stored value and an explicit `null` returns the persona to the server
-setting. Priority and ladder rows may match `captainId` and `loginId` (AND with the other fields).
-
-**1.7.0:** `firstResponseTimeoutMs`, `stageBudgetMinutes` and `overrunAction` set the persona's stage time settings;
-omitting one keeps it and an explicit `null` clears it. Out of range is `InvalidArgument`. See
-[OPERATIONS.md](OPERATIONS.md#stage-time).
-
----
-
-
-Optional `captainPriorities` supplies ordered matching classes; at least one field is required per entry. All fields in an entry must match. `priorityAvailability` defaults to `FallThrough`; `WaitForFirstPriority` waits strictly for the first entry and ignores `priorityExhaustion`. Exhaustion defaults to `Wait`; `UseEligibleCaptain` permits ordinary routing after all entries are exhausted. A nonempty hierarchy supersedes defaultCaptainId, while explicit dispatch captain assignments take precedence. Updates preserve omitted/null routing fields; an empty array clears priorities. Invalid settings return InvalidArgument without changing stored data. Persona results include the hierarchy and both policies. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
-
-### delete_persona
-
-Delete a custom persona. Built-in personas cannot be deleted.
-
-**Input Schema:**
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "name": { "type": "string", "description": "Persona name" }
-  },
-  "required": ["name"]
-}
-```
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `name` | string | Yes | Persona name to delete |
-
-**Response:**
-
-```json
-{ "Status": "deleted", "Name": "my-custom-persona" }
-```
-
-Returns `{ "Error": "Persona not found: <name>", "ErrorCode": "NotFound" }` if the name does not exist.
-Returns `{ "Error": "Built-in personas cannot be deleted", "ErrorCode": "InvalidArgument" }` if the persona is built-in (REST answers `400`), and `Forbidden` when the caller may not delete it.
 
 ---
 
@@ -7110,14 +7003,14 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
       "items": {
         "type": "object",
         "properties": {
-          "personaName": { "type": "string", "description": "Persona name for this stage" },
+          "employeeName": { "type": "string", "description": "Employee name for this stage" },
           "isOptional": { "type": "boolean", "description": "Whether this stage is optional (default false)" },
           "description": { "type": "string", "description": "Stage description" },
           "requiresReview": { "type": "boolean", "description": "Whether the stage's mission waits for human review before the pipeline advances (default false)" },
           "reviewDenyAction": { "type": "string", "description": "What a review denial does: RetryStage, FailPipeline (default RetryStage)" },
           "captainTarget": { "type": "object", "description": "Optional captain target for this stage, for example lowest usage Codex for a Judge stage. A mission target or voyage assignment wins over it" }
         },
-        "required": ["personaName"]
+        "required": ["employeeName"]
       },
       "description": "Ordered list of pipeline stages"
     }
@@ -7130,7 +7023,7 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
 |---|---|---|---|
 | `name` | string | Yes | Pipeline name |
 | `description` | string | No | Pipeline description |
-| `stages` | array | Yes | Ordered list of pipeline stages, each with `personaName` (required), `isOptional` (optional, default false), `description` (optional), `requiresReview` (optional, default false), and `reviewDenyAction` (optional, `RetryStage` or `FailPipeline`, default `RetryStage`; any other value is `InvalidArgument`), and the 1.7.0 stage time settings `firstResponseTimeoutMs` (1000 to 1800000), `stageBudgetMinutes` (1 to 1440) and `overrunAction` (`RerouteThenEscalate`, `WarnOnly`, `Fail`), each optional and null to inherit |
+| `stages` | array | Yes | Ordered list of pipeline stages, each with `employeeName` (required), `isOptional` (optional, default false), `description` (optional), `requiresReview` (optional, default false), and `reviewDenyAction` (optional, `RetryStage` or `FailPipeline`, default `RetryStage`; any other value is `InvalidArgument`), and the 1.7.0 stage time settings `firstResponseTimeoutMs` (1000 to 1800000), `stageBudgetMinutes` (1 to 1440) and `overrunAction` (`RerouteThenTierUp`, `WarnOnly`, `Fail`), each optional and null to inherit |
 | `judgeStrength` | string | No | Judge strength rule (RS-8.7): `Wait` (the default for a new pipeline), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews. `Wait` holds it with a `judge_strength` blocker until such a captain is free; `ProceedAndFlag` runs the best available Judge and records `mission.judge_strength_exception` |
 | `maxArchitectSlices` | integer \| null | No | Most slices the pipeline's Architect may plan (1.7.0): 0 is unlimited, 1 to 50 caps it; null or omitted uses the size probe's recommendation (server defaults 1, 2 and 4 for Small, Medium and Large) |
 | `maxParallelSlices` | integer \| null | No | Most slices of one plan that run at once (1.7.0): 0 is no slice limit, 1 to 20 limits it; null or omitted uses the server's `MaxParallelSlices` (default 2). Slices run together only when they are disjoint |
@@ -7142,9 +7035,9 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
   "name": "code-review-pipeline",
   "description": "Implement, test, and review",
   "stages": [
-    { "personaName": "worker", "description": "Implement the feature" },
-    { "personaName": "tester", "description": "Write and run tests", "isOptional": true },
-    { "personaName": "reviewer", "description": "Code review" }
+    { "employeeName": "worker", "description": "Implement the feature" },
+    { "employeeName": "tester", "description": "Write and run tests", "isOptional": true },
+    { "employeeName": "reviewer", "description": "Code review" }
   ]
 }
 ```
@@ -7184,7 +7077,7 @@ Get a pipeline by name.
 
 Update pipeline properties and stages. If `stages` is provided, it replaces all existing stages, but a stage argument
 left out (`description`, `captainTarget`, `isOptional`, `requiresReview`, `reviewDenyAction`, `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction`) keeps the stored value of
-the stage at the same position when its persona is the same. Send `description: ""` to clear a description.
+the stage at the same position when its employee is the same. Send `description: ""` to clear a description.
 
 **Input Schema:**
 
@@ -7199,14 +7092,14 @@ the stage at the same position when its persona is the same. Send `description: 
       "items": {
         "type": "object",
         "properties": {
-          "personaName": { "type": "string", "description": "Persona name for this stage" },
+          "employeeName": { "type": "string", "description": "Employee name for this stage" },
           "isOptional": { "type": "boolean", "description": "Whether this stage is optional (default false)" },
           "description": { "type": "string", "description": "Stage description" },
           "requiresReview": { "type": "boolean", "description": "Whether the stage's mission waits for human review before the pipeline advances (default false)" },
           "reviewDenyAction": { "type": "string", "description": "What a review denial does: RetryStage, FailPipeline (default RetryStage)" },
           "captainTarget": { "type": "object", "description": "Optional captain target for this stage, for example lowest usage Codex for a Judge stage. A mission target or voyage assignment wins over it" }
         },
-        "required": ["personaName"]
+        "required": ["employeeName"]
       },
       "description": "New ordered list of pipeline stages (replaces all existing stages)"
     }
@@ -7598,10 +7491,10 @@ Restore Armada from a previously created backup ZIP file.
 
 ## Per-Step Captain Selection
 
-Personas can carry a default captain, and a dispatch can dictate which captain runs each pipeline step, with a capability-tier fallback when that captain is busy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for the full model.
+Employees can carry a default captain, and a dispatch can dictate which captain runs each pipeline step, with a capability-tier fallback when that captain is busy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for the full model.
 
-- `create_persona` / `update_persona` accept `defaultCaptainId` (a `cpt_` id, validated against an existing captain). `update_persona` clears it with an empty string. `get_persona` returns it.
-- `dispatch` accepts `captainAssignments`, an array of `{ persona, captainId, fallbackTier, strictCaptain }` that binds each pipeline step (persona) to a preferred captain and a fallback tier (`Economy` | `Standard` | `Premium`). Entries in `missions` may also carry a per-mission `requestedCaptainId` and `tier`.
+- `create_employee` / `update_employee` accept `defaultCaptainId` (a `cpt_` id, validated against an existing captain). `update_employee` clears it with an empty string. `get_employee` returns it.
+- `dispatch` accepts `captainAssignments`, an array of `{ employeeName, captainId, fallbackTier, strictCaptain }` that binds each pipeline step (employee) to a preferred captain and a fallback tier (`Economy` | `Standard` | `Premium`). Entries in `missions` may also carry a per-mission `requestedCaptainId` and `tier`.
 - Mission responses (`mission_status`, `get_mission_diff`, `get_mission_log`, `enumerate` for missions) include both `requestedCaptainId` (the preferred captain) and `captainId` (the captain that actually ran).
 
 ## Data Types
@@ -7663,9 +7556,9 @@ Paginated result wrapper returned by `enumerate`.
 | Field | Type | Description |
 |---|---|---|
 | `Success` | bool | Whether the query succeeded |
-| `PageNumber` | int | Current page number (1-based) |
-| `PageSize` | int | Items per page |
-| `TotalPages` | int | Total number of pages |
+| `MaxResults` | int | Most records in the page |
+| `Skip` | int | Records to pass over from the start (default 0) |
+| `ContinuationToken` | string | Token of the last result, to read the next page; not with `Skip` |
 | `TotalRecords` | long | Total matching records |
 | `Objects` | array | Array of entity objects for this page |
 | `TotalMs` | double | Query execution time in milliseconds |
@@ -7744,15 +7637,12 @@ Paginated result wrapper returned by `enumerate`.
 | `CreatedUtc` | string | ISO 8601 creation timestamp |
 | `CompletedUtc` | string \| null | ISO 8601 completion timestamp |
 | `LastUpdateUtc` | string | ISO 8601 last update timestamp |
-| `AutoPush` | bool \| null | Legacy; ignored since 1.0.1 (use `LandingMode`) |
-| `AutoCreatePullRequests` | bool \| null | Legacy; ignored since 1.0.1 (use `LandingMode` `PullRequest`) |
 | `AutoMergePullRequests` | bool \| null | Override the global auto-merge setting for pull requests opened by the `PullRequest` landing mode |
 | `LandingMode` | string \| null | [LandingModeEnum](#landingmodeenum) - per-voyage landing policy override |
 | `TenantId` | string \| null | Tenant identifier. |
 | `UserId` | string \| null | Owning user identifier. |
 | `SourcePlanningSessionId` | string \| null | Source planning session identifier, if this voyage originated from planning. |
 | `SourcePlanningMessageId` | string \| null | Source planning message identifier, if dispatch was created from a specific transcript entry. |
-| `CaptainOverridesJson` | string \| null | Serialized per-persona captain overrides selected at dispatch, as a JSON array of `CaptainAssignmentOverride`. Resolves the preferred captain and fallback tier for every mission of a given persona in this voyage, including fan-out missions created later. Null or empty means no per-voyage overrides (fall back to persona defaults / normal routing). Deprecated (D-029, removed in 2.0): read `CaptainAssignments` instead. |
 
 #### Mission
 
@@ -7770,15 +7660,15 @@ Paginated result wrapper returned by `enumerate`.
 | `PlaybookSnapshots` | array\<[MissionPlaybookSnapshot](#missionplaybooksnapshot)\> | Immutable playbook materialization used for execution |
 | `ParentMissionId` | string \| null | Parent mission ID for sub-tasks |
 | `RescueOfMissionId` | string \| null | Server-owned original failed mission addressed by a rescue; cleared when the original is purged |
-| `EscalationCount` | int | Times the mission was escalated to a stronger captain; routing reads this, never the description |
-| `EscalatedFromCaptainId` | string \| null | Captain that held the mission when it was last escalated |
-| `EscalatedFromModel` | string \| null | Model that held the mission when it was last escalated |
+| `TierUpCount` | int | Times the mission was tiered up to a stronger captain; routing reads this, never the description |
+| `TieredUpFromCaptainId` | string \| null | Captain that held the mission when it was last tiered up |
+| `TieredUpFromModel` | string \| null | Model that held the mission when it was last tiered up |
 | `FanOutCompletedUtc` | datetime \| null | When an Architect's fan-out finished writing every slice and dependency |
 | `ArchitectSourceMissionId` | string \| null | Architect mission whose plan created this Worker slice |
 | `ArchitectPlanIndex` | int \| null | Zero-based index of this slice in its Architect's plan |
 | `LaunchIntentUtc` | datetime \| null | When the Admiral recorded its intent to launch the captain; null when no launch is in flight |
 | `LaunchJobId` | string \| null | Identifier of the in-flight launch job |
-| `Notes` | array\<MissionNote\> | Notes Armada attached after creation (handoff, review feedback, reviewer guidance, prior Judge findings, output repair, resume, escalation, integration merge), at most one per `Kind`, each with `Body` and `UpdatedUtc`. The description never changes; captains receive it followed by these notes |
+| `Notes` | array\<MissionNote\> | Notes Armada attached after creation (handoff, review feedback, reviewer guidance, prior Judge findings, output repair, resume, tier-up, integration merge), at most one per `Kind`, each with `Body` and `UpdatedUtc`. The description never changes; captains receive it followed by these notes |
 | `BranchStrategy` | string | Persisted branch metadata, default New; hierarchy execution remains in the plan |
 | `BaseBranchName` | string \| null | Server-owned base branch metadata |
 | `Depth` | int | Server-owned hierarchy depth, default 0 |
@@ -7799,14 +7689,14 @@ Paginated result wrapper returned by `enumerate`.
 | `LastUpdateUtc` | string | ISO 8601 last update timestamp |
 | `TenantId` | string \| null | Tenant identifier. |
 | `UserId` | string \| null | Owning user identifier. |
-| `RequestedCaptainId` | string \| null | Optional preferred (dictated) captain identifier for this mission, referenced by captain id (cpt_ prefix). Resolved at creation from the dispatch payload, the voyage override, or the persona default. When set and that captain is idle, dispatch assigns it (bypassing the persona fence); when it is busy, dispatch falls back to an idle captain at or above `Tier`. Null means no preference (normal persona/tier routing). |
+| `RequestedCaptainId` | string \| null | Optional preferred (dictated) captain identifier for this mission, referenced by captain id (cpt_ prefix). Resolved at creation from the dispatch payload, the voyage override, or the employee default. When set and that captain is idle, dispatch assigns it (bypassing the employee fence); when it is busy, dispatch falls back to an idle captain at or above `Tier`. Null means no preference (normal employee/tier routing). |
 | `AssignedHarborId` | string \| null | Identifier of the Harbor (host runner) this mission was routed to when its dock was provisioned, or null when it runs on the Admiral's own host (Local mode) or has not yet been routed. |
 | `Mode` | string | MissionModeEnum value. Execution mode. Implementation (default) is a write mission that lands its diff; Audit and Research are read-only modes that produce a written report and whose empty diff is treated as success rather than a no-op failure. |
 | `RedispatchAttempts` | int | Number of times this mission has been automatically re-dispatched after a detected no-op completion. Bounds the auto-retry before the mission is failed and surfaced to the operator. |
 | `Tier` | string \| null | CaptainTierEnum value. Optional required capability tier. Dispatch routes the mission to an idle captain at or above this tier (preferring the lowest eligible tier). Null means Standard. |
 | `AgentOutput` | string \| null | Accumulated agent stdout output captured during mission execution. Used to read an architect's plan block and by pipeline handoff to pass context to the next stage. |
-| `Persona` | string \| null | Persona assigned to this mission (e.g. "Worker", "Architect", "Judge"). Null defaults to "Worker" for backward compatibility. |
-| `DependsOnMissionId` | string \| null | Mission ID that this mission depends on. When set, this mission cannot be assigned until the dependency completes successfully. Used by pipelines to chain persona stages. |
+| `EmployeeName` | string \| null | Employee assigned to this mission (e.g. "Worker", "Architect", "Judge"). Null defaults to "Worker" for backward compatibility. |
+| `DependsOnMissionId` | string \| null | Mission ID that this mission depends on. When set, this mission cannot be assigned until the dependency completes successfully. Used by pipelines to chain employee stages. |
 | `FailureReason` | string \| null | Human-readable reason for failure or landing failure. Set when a mission transitions to Failed or LandingFailed status. |
 | `FailureKind` | string \| null | MissionFailureKindEnum value. Structured classification of the failure, set at the point the mission fails (null while the mission has not failed, or for failures recorded before the column existed). Recovery decisions switch on this value; `FailureReason` is human-readable text only and is never parsed. |
 | `WaitForVoyageWorkers` | bool | When true, a Worker waits for other implementation pipelines, including reviews and checks, to settle (Complete, WorkProduced, Failed, Cancelled, or LandingFailed). Its own downstream stages and the Architect are excluded. Reworks inherit the barrier set from the structured architect plan (`waitForOtherMissions`). |
@@ -7842,8 +7732,7 @@ Paginated result wrapper returned by `enumerate`.
 | `PlanningSessionSupportReason` | string \| null | Reason the captain cannot be used for planning sessions, if any. |
 | `ModelEndpointId` | string \| null | Identifier of the inference ModelEndpoint this captain drives, when `Runtime` is `ApiEndpoint`. Null for CLI-harness runtimes. Must reference a configured Inference endpoint. |
 | `SystemInstructions` | string \| null | User-supplied system instructions for this captain. Injected into every mission's instructions before vessel context and mission details. Use this to specialize captain behavior, add guardrails, or provide persistent context. |
-| `AllowedPersonas` | string \| null | JSON array of persona names this captain is allowed to fill. Null means the captain can take on any persona. Example: ["Worker", "Judge"] |
-| `PreferredPersona` | string \| null | Preferred persona for dispatch routing priority. The Admiral prefers to assign work matching this persona to this captain. |
+| `AllowedDuties` | string[] | Duties the captain may carry, for example `["Build","Judge"]`. An empty list allows every duty |
 | `ReasoningEffort` | string \| null | ReasoningEffortEnum value. Optional reasoning-effort level for this captain, translated to each runtime's native control at launch (Claude Code thinking budget, Codex model_reasoning_effort, Mux --effort). Runtimes without a native control ignore it. Null means "use the runtime default". |
 | `Tier` | string \| null | CaptainTierEnum value. Optional capability/cost tier used by dispatch to route missions of a given complexity. Null means the tier is auto-classified from the model name at selection time (8B parameters or fewer is Economy; unknown is Standard). A Claude Code, Codex or Gemini captain with no model and no tier ranks as Standard but can take Premium work. |
 | `RuntimeOptionsJson` | string \| null | Runtime-specific configuration serialized as JSON. Use this for settings that should not be promoted into generic captain fields. |
@@ -8051,7 +7940,7 @@ A registered host-side runner. Only `name`, `maxConcurrentJobs`, and `enabled` a
 | Field | Type | Description |
 |---|---|---|
 | `Id` | string | Prompt template ID |
-| `Name` | string | Template name (e.g. `"mission.rules"`, `"persona.worker"`) |
+| `Name` | string | Template name (e.g. `"mission.rules"`, `"employee.worker"`) |
 | `Description` | string \| null | Template description |
 | `Category` | string \| null | Template category |
 | `Content` | string | Template content |
@@ -8063,22 +7952,9 @@ A registered host-side runner. Only `name`, `maxConcurrentJobs`, and `enabled` a
 | `CreatedUtc` | string | Creation timestamp in UTC. |
 | `LastUpdateUtc` | string | Last update timestamp in UTC. |
 
-#### Persona
+#### Employee
 
-| Field | Type | Description |
-|---|---|---|
-| `Id` | string | Persona ID |
-| `Name` | string | Persona name |
-| `Description` | string \| null | Persona description |
-| `PromptTemplateName` | string | Name of the prompt template used by this persona |
-| `IsBuiltIn` | bool | Whether this is a built-in persona |
-| `Active` | bool | Whether the persona is active |
-| `TenantId` | string \| null | Tenant identifier. |
-| `UserId` | string \| null | Owning user identifier (null for tenant-wide objects). |
-| `Scope` | string | Armada.Core.Enums.ScopeEnum value. Ownership scope: tenant-wide objects are visible to everyone in the tenant but editable only by tenant/global admins; user-specific objects are owned by `UserId`. Defaults tenant-wide. |
-| `DefaultCaptainId` | string \| null | Optional default (preferred) captain for this persona, referenced by captain id (cpt_ prefix). At dispatch, each pipeline step for this persona is pre-filled with this captain, and any mission created for this persona inherits it as its preferred captain when none is explicitly dictated (including fan-out missions produced by an Architect stage). Null means no default; a dangling id (captain later deleted) resolves to "no default" at assignment time and falls back to normal persona/tier routing. |
-| `CreatedUtc` | string | Creation timestamp in UTC. |
-| `LastUpdateUtc` | string | Last update timestamp in UTC. |
+The fields of the [REST `Employee`](REST_API.md#employees) record.
 
 #### Pipeline
 
@@ -8103,7 +7979,7 @@ A registered host-side runner. Only `name`, `maxConcurrentJobs`, and `enabled` a
 
 | Field | Type | Description |
 |---|---|---|
-| `PersonaName` | string | Persona name for this stage |
+| `EmployeeName` | string | Employee name for this stage |
 | `IsOptional` | bool | Reserved: stored and returned, but dispatch runs every stage regardless |
 | `Description` | string \| null | Stage description |
 | `Id` | string | Unique identifier. |
@@ -8374,23 +8250,23 @@ Any MCP-compatible client can connect to the Armada MCP server using the HTTP tr
 }
 ```
 
-### Persona prompt improvements
+### Employee prompt improvements
 
-The default persona guidance and additive replication procedure are documented in [Prompt and Handoff Improvements](../archive/PROMPT_AND_HANDOFF_IMPROVEMENTS.md). Live prompt-template edits apply when future mission instructions are generated; they do not rewrite in-flight briefs. No request fields, output signals, plan schema, or endpoints change. Embedded defaults in upgraded builds include the guidance; startup upgrades only recognized untouched previous defaults and retains operator-edited templates.
+The default employee guidance and additive replication procedure are documented in [Prompt and Handoff Improvements](../archive/PROMPT_AND_HANDOFF_IMPROVEMENTS.md). Live prompt-template edits apply when future mission instructions are generated; they do not rewrite in-flight briefs. No request fields, output signals, plan schema, or endpoints change. Embedded defaults in upgraded builds include the guidance; startup upgrades only recognized untouched previous defaults and retains operator-edited templates.
 
 Synthetic activity generation is an operator CLI/global-admin REST workflow (`POST /api/v1/activity/synthetic`), with no new MCP write tool. Existing enumerate/history/token-summary tools can read the generated synthetic records. See [synthetic activity guide](SYNTHETIC_ACTIVITY.md).
 
 ### Strict captain assignments
 
-Set `captainAssignments[].strictCaptain` to `true` alongside `captainId` to wait for that selected captain instead of falling back when busy/unavailable. The default is `false`; tier fallback remains unchanged. Exact persona overrides take precedence over `*`. Strict selection also prevents automatic rework escalation to a different captain: an exhausted or stagnant chain reports remediation and preserves its work. Without a selected captain this flag has no effect. C# clients share `CaptainAssignmentOverride.StrictCaptain`. See [PIPELINES.md](PIPELINES.md#validated-slice-contracts) for plan validation and full-pipeline rework.
+Set `captainAssignments[].strictCaptain` to `true` alongside `captainId` to wait for that selected captain instead of falling back when busy/unavailable. The default is `false`; tier fallback remains unchanged. Exact employee overrides take precedence over `*`. Strict selection also prevents automatic rework tier-up to a different captain: an exhausted or stagnant chain reports remediation and preserves its work. Without a selected captain this flag has no effect. C# clients share `CaptainAssignmentOverride.StrictCaptain`. See [PIPELINES.md](PIPELINES.md#validated-slice-contracts) for plan validation and full-pipeline rework.
 
 ## Account usage
 
 `usage_status` is an authenticated, read-only Ask tool. Optional `captainId`,
 `harborId`, `hostId`, `runtime`, `provider`, `accountKey`, `from`, `to`, `tenantId`,
-`pageNumber` and `pageSize` select the same tenant-scoped public views as REST.
+`maxResults`, `skip` and `continuationToken` select the same tenant-scoped public views as REST.
 Without dates it returns latest account groups; dates select bounded snapshots.
-The default page is 1 with 25 objects, bounded to 100. A global administrator
+A page has 25 objects by default and at most 100. A global administrator
 can explicitly select one tenant; omission does not combine tenants.
 
 `capture_captain_usage` requires `captainId`; optional `harborId` selects and saves
@@ -8425,7 +8301,7 @@ enabled, `token_usage_summary` also fills `EstimatedCost`, `Cost`, `CostByProvid
 ### Usage examples and failures
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"usage_status","arguments":{"provider":"anthropic","hostId":"hbr_example","pageSize":25}}}
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"usage_status","arguments":{"provider":"anthropic","hostId":"hbr_example","maxResults":25}}}
 ```
 
 ```json
@@ -8433,7 +8309,7 @@ enabled, `token_usage_summary` also fills `EstimatedCost`, `Cost`, `CostByProvid
 ```
 
 The IDs above are illustrative. A status page with no observations has Objects=[],
-TotalRecords=0 and TotalPages=0; it does not imply zero account usage. AuthMissing
+TotalRecords=0 and ContinuationToken=null; it does not imply zero account usage. AuthMissing
 is an observation status with empty windows and a stable error code. It remains
 readable and tells the operator to authenticate on the named credential host.
 A capture receipt has JobId, Status, JoinedExisting and NextEligibleUtc. Passive
@@ -8478,7 +8354,7 @@ Live mission diffs and instruction files resolve only the mission’s recorded `
 
 Pending mission reads include `AssignmentBlocker` (`assignmentBlocker` after camel-case client normalization). REST `GET /api/v1/missions/{id}` and MCP `mission_status` compute the same explanation; non-Pending missions have no blocker. The existing safety, capacity, tenant and user restrictions still apply.
 
-Captain eligibility uses the same selection path as dispatch, including unresolved voyage overrides, strict pins, persona defaults/priorities, tiers, author exclusions, Worker envelopes and runtime/endpoint capacity. Diagnostics resolve preferences on a temporary view without changing the mission version, claiming slots, launching work or recording envelope decision events. `CaptainConcurrencyLimit` identifies full eligible captains even when unrelated captains are free. A Working captain with spare slots includes `EligibleForMission` and a `Detail` explanation when its routing rules exclude this mission. Snapshot readiness does not reserve capacity or guarantee launch success.
+Captain eligibility uses the same selection path as dispatch, including unresolved voyage overrides, strict pins, employee defaults/priorities, tiers, author exclusions, Worker envelopes and runtime/endpoint capacity. Diagnostics resolve preferences on a temporary view without changing the mission version, claiming slots, launching work or recording envelope decision events. `CaptainConcurrencyLimit` identifies full eligible captains even when unrelated captains are free. A Working captain with spare slots includes `EligibleForMission` and a `Detail` explanation when its routing rules exclude this mission. Snapshot readiness does not reserve capacity or guarantee launch success.
 
 Dependency readiness is checked before capacity, using the same path as dispatch. Missing or unfinished dependencies report `DependencyNotFinished`; a `WorkProduced` dependency whose handoff is not prepared reports `DependencyHandoffPending`. Integration missions report `WaitingForVoyageWorkers` until sibling pipelines settle. A failed sibling summary predicts `Blocked` when `BlockDependentsOfFailedStages` is enabled, otherwise `Cancelled`; reading diagnostics does not apply that transition or claim slots. Dispatch applies it on the next pass. Existing reason values and response fields are unchanged.
 

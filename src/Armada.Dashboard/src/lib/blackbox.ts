@@ -7,7 +7,7 @@ import type {
   BlackBoxStorageTarget,
   BlackBoxSubjectType,
   BlackBoxTriage,
-} from '../types/blackbox';
+} from '@armada/client/types/blackbox';
 import type { AskNavigationState } from './askNavigation';
 
 // Shared helpers of the dashboard's black box surfaces (components/blackbox, pages/BlackBox*.tsx, Inbox).

@@ -10,6 +10,7 @@ import { activate, ArmadaExtensionApi } from '../../src/extension';
 import { FAILURES_EXPLORER_VIEW_ID } from '../../src/surfaces/blackbox/failuresTreeProvider';
 import { ASK_VIEW_ID } from '../../src/surfaces/ask/askView';
 import { NAV_VIEW_ID } from '../../src/surfaces/nav/navTree';
+import { ORGANIZATION_VIEW_ID } from '../../src/surfaces/organization/organizationTree';
 import { CONVERSATIONS_VIEW_ID } from '../../src/surfaces/ask/conversationsTree';
 import { fake, FakeMemento, FakeSecretStorage, Uri } from '../fakes/vscode';
 
@@ -36,8 +37,8 @@ const EXTENSION_ID = `${MANIFEST.publisher}.${MANIFEST.name}`;
 const CONNECTED: ConnectionState = {
   phase: 'connected',
   target: { kind: 'local', baseUrl: 'http://127.0.0.1:7890', label: 'local', source: '/h/.armada/settings.json' },
-  serverVersion: '1.3.0',
-  contractVersion: '1.0',
+  serverVersion: '2.0.0',
+  contractVersion: '2.0',
   identity: { email: 'dev@example.com', tenantId: 'ten_1', tenantName: 'Default', globalAdmin: true, tenantAdmin: true },
 };
 
@@ -61,7 +62,7 @@ describe('status bar', () => {
     const connected = describeStatus(CONNECTED, 'websocket');
     assert.strictEqual(connected.text, '$(plug) Armada: local');
     assert.match(connected.tooltip, /connected to http:\/\/127\.0\.0\.1:7890 \(local Admiral\)/);
-    assert.match(connected.tooltip, /Armada 1\.3\.0, contract 1\.0/);
+    assert.match(connected.tooltip, /Armada 2\.0\.0, contract 2\.0/);
     assert.match(connected.tooltip, /dev@example\.com \(Default\), global admin/);
     assert.match(connected.tooltip, /Live updates: WebSocket/);
     const remote = describeStatus({ ...CONNECTED, target: { kind: 'remote', baseUrl: 'https://a.example.com', label: 'a.example.com', source: 'armada.url' } }, 'polling');
@@ -89,15 +90,15 @@ describe('extension manifest and activation', () => {
     assert.deepStrictEqual(MANIFEST.activationEvents, ['onStartupFinished', 'onFileSystem:armada-vessel', 'onWebviewPanel:armada.dashboardPage']);
   });
 
-  it('contributes the Armada container with the chat, its conversations and the Armada tree, and the Explorer Black Box behind its setting', () => {
+  it('contributes the Armada container with the chat, its conversations, the organization and the Armada tree, and the Explorer Black Box behind its setting', () => {
     const container = MANIFEST.contributes.viewsContainers.activitybar.find((c) => c.id === 'armada');
     assert.ok(container);
     assert.ok(fs.existsSync(path.join(ROOT, container.icon)), 'container icon exists');
-    assert.deepStrictEqual(MANIFEST.contributes.views.armada.map((v) => v.id), [ASK_VIEW_ID, CONVERSATIONS_VIEW_ID, NAV_VIEW_ID]);
+    assert.deepStrictEqual(MANIFEST.contributes.views.armada.map((v) => v.id), [ASK_VIEW_ID, CONVERSATIONS_VIEW_ID, ORGANIZATION_VIEW_ID, NAV_VIEW_ID]);
     const explorer = MANIFEST.contributes.views.explorer.find((v) => v.id === FAILURES_EXPLORER_VIEW_ID);
     assert.strictEqual(explorer?.when, 'config.armada.failures.showInExplorer');
     assert.strictEqual(MANIFEST.contributes.configuration.properties['armada.failures.showInExplorer'].default, false);
-    for (const view of [NAV_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]) {
+    for (const view of [NAV_VIEW_ID, ORGANIZATION_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]) {
       const welcome = MANIFEST.contributes.viewsWelcome.filter((w) => w.view === view);
       assert.ok(welcome.some((w) => w.when.includes('!armada.connected') && w.contents.includes('command:armada.connect')), `disconnected welcome for ${view}`);
     }
@@ -117,7 +118,7 @@ describe('extension manifest and activation', () => {
       for (const welcome of MANIFEST.contributes.viewsWelcome) {
         for (const match of welcome.contents.matchAll(/command:([A-Za-z.]+)/g)) assert.ok(contributed.includes(match[1]), `welcome link ${match[1]}`);
       }
-      assert.deepStrictEqual(fake.treeViews, [NAV_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]);
+      assert.deepStrictEqual(fake.treeViews, [NAV_VIEW_ID, ORGANIZATION_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]);
       assert.deepStrictEqual(fake.statusBarItems.map((i) => (typeof i.command === 'string' ? i.command : (i.command as { command: string } | undefined)?.command)), ['armada.page.open', 'armada.showConnectionActions']);
       assert.strictEqual(api.connection.state.phase, 'disconnected', 'no network work during activate');
       assert.strictEqual(api.liveMode(), 'stopped');

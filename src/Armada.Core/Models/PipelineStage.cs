@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// A single stage within a pipeline, associating a persona with an execution order.
+    /// A single stage within a pipeline, associating an employee with an execution order.
     /// </summary>
     public class PipelineStage
     {
@@ -39,17 +39,27 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Name of the persona for this stage (references Persona.Name).
+        /// Name of the employee for this stage (references Employee.Name).
         /// </summary>
-        public string PersonaName
+        public string EmployeeName
         {
-            get => _PersonaName;
+            get => _EmployeeName;
             set
             {
-                if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(PersonaName));
-                _PersonaName = value;
+                if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(EmployeeName));
+                _EmployeeName = value;
             }
         }
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for the duty the employee name stands for.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Reserved. Marks a stage as optional (the original design let the Admiral skip such a stage), but no skip
@@ -75,8 +85,8 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Optional captain target for this stage's missions, for example "lowest usage Codex" for a Judge stage. Null
-        /// routes the stage by its persona. A mission target and the voyage assignment for the stage's persona win over
-        /// it; it wins over the persona's priorities and default captain. Copied onto each mission when the voyage is
+        /// routes the stage by its employee. A mission target and the voyage assignment for the stage's employee win over
+        /// it; it wins over the employee's priorities and default captain. Copied onto each mission when the voyage is
         /// created, so a later pipeline edit does not change running voyages.
         /// </summary>
         public CaptainTarget? CaptainTarget { get; set; } = null;
@@ -120,7 +130,7 @@ namespace Armada.Core.Models
 
         private string _Id = Constants.IdGenerator.GenerateKSortable("pps_", 24);
         private int _Order = 1;
-        private string _PersonaName = "Worker";
+        private string _EmployeeName = "Worker";
 
         #endregion
 
@@ -134,14 +144,14 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Instantiate with order and persona.
+        /// Instantiate with order and employee.
         /// </summary>
         /// <param name="order">Execution order.</param>
-        /// <param name="personaName">Persona name for this stage.</param>
-        public PipelineStage(int order, string personaName)
+        /// <param name="employeeName">Employee name for this stage.</param>
+        public PipelineStage(int order, string employeeName)
         {
             Order = order;
-            PersonaName = personaName;
+            EmployeeName = employeeName;
         }
 
         #endregion

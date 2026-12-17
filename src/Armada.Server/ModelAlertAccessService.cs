@@ -16,7 +16,7 @@ namespace Armada.Server
     /// Caller-scoped access to model alerts, shared by REST and MCP (docs/MODEL_HETEROGENEITY.md, Alerts). Anyone signed
     /// in reads the alerts of their own tenant (a global admin reads every tenant). Evaluating, applying a suggested action
     /// and ignoring need a tenant admin of the alert's tenant or a global admin; changing the thresholds (global settings)
-    /// needs a global admin. A suggested action changes something only when applied here, through the existing persona
+    /// needs a global admin. A suggested action changes something only when applied here, through the existing employee
     /// and Evaluate services, and is recorded on the alert. Throws KeyNotFound (404), Argument (400) and
     /// UnauthorizedAccess (403) exceptions.
     /// </summary>
@@ -31,7 +31,7 @@ namespace Armada.Server
         private readonly Func<Task> _SaveSettings;
         private readonly ModelProbeAccessService? _Probes;
         private readonly LoggingModule _Logging;
-        private readonly PersonaWriteService _Personas;
+        private readonly EmployeeService _Employees;
         private readonly ModelAlertActionPlanner _Planner;
 
         #endregion
@@ -56,7 +56,7 @@ namespace Armada.Server
             _SaveSettings = saveSettings ?? throw new ArgumentNullException(nameof(saveSettings));
             _Probes = probes;
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
-            _Personas = new PersonaWriteService(database);
+            _Employees = new EmployeeService(database, new OrganizationTreeService(database));
             _Planner = new ModelAlertActionPlanner(database);
         }
 
@@ -81,12 +81,12 @@ namespace Armada.Server
                 TenantId = caller.IsAdmin ? Blank(source.TenantId) : caller.TenantId,
                 Status = source.Status,
                 ProfileId = Blank(source.ProfileId),
-                Persona = Blank(source.Persona),
+                Employee = Blank(source.Employee),
+                Duty = source.Duty,
                 IncludeIgnored = source.IncludeIgnored,
-                NotIgnoredAtUtc = source.IncludeIgnored ? null : DateTime.UtcNow,
-                PageNumber = source.PageNumber,
-                PageSize = source.PageSize
+                NotIgnoredAtUtc = source.IncludeIgnored ? null : source.ClockUtc
             };
+            effective.CopyPagingFrom(source);
             EnumerationResult<ModelAlert> page = await _Database.ModelAlerts.EnumerateAsync(effective, token).ConfigureAwait(false);
             foreach (ModelAlert alert in page.Objects) await AttachActionsAsync(caller, alert, token).ConfigureAwait(false);
             return page;
@@ -126,7 +126,7 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// The alert thresholds: defaults and per-persona overrides, plus the built-in defaults where unset.
+        /// The alert thresholds: defaults and per-employee overrides, plus the built-in defaults where unset.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <returns>The thresholds (Defaults has every value set).</returns>
@@ -136,7 +136,7 @@ namespace Armada.Server
             RequirePerson(caller);
             ModelAlertThresholds current = _Settings().Thresholds;
             ModelAlertThreshold defaults = current.EffectiveFor(null);
-            defaults.Persona = null;
+            defaults.Employee = null;
             return new ModelAlertThresholds
             {
                 Defaults = defaults,
@@ -166,17 +166,17 @@ namespace Armada.Server
                 Defaults = Copy(thresholds.Defaults),
                 Overrides = thresholds.Overrides.Select(Copy).ToList()
             };
-            stored.Defaults.Persona = null;
-            foreach (ModelAlertThreshold item in stored.Overrides) item.Persona = item.Persona!.Trim();
+            stored.Defaults.Employee = null;
+            foreach (ModelAlertThreshold item in stored.Overrides) item.Employee = item.Employee!.Trim();
             _Settings().Thresholds = stored;
             await _SaveSettings().ConfigureAwait(false);
-            _Logging.Info(_Header + "thresholds updated by " + caller.UserId + " (" + stored.Overrides.Count + " persona overrides)");
+            _Logging.Info(_Header + "thresholds updated by " + caller.UserId + " (" + stored.Overrides.Count + " employee overrides)");
             return GetThresholds(caller);
         }
 
         /// <summary>
         /// Apply one suggested action of an alert. The alert is resolved and tenant-checked before the request is
-        /// validated. The action goes through the existing persona and Evaluate services and is recorded on the alert.
+        /// validated. The action goes through the existing employee and Evaluate services and is recorded on the alert.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="alertId">Alert identifier.</param>
@@ -191,7 +191,7 @@ namespace Armada.Server
             RequirePerson(caller);
             ModelAlert alert = await ReadVisibleAsync(caller, alertId, token).ConfigureAwait(false);
             RequireAdmin(caller);
-            if (request == null || !request.Action.HasValue) throw new ArgumentException("action is required (MoveDown, RemoveFromPersona, CompactTemplate, Reevaluate, ApplyTier or Ignore).");
+            if (request == null || !request.Action.HasValue) throw new ArgumentException("action is required (MoveDown, RemoveFromEmployee, CompactTemplate, Reevaluate, ApplyTier or Ignore).");
             if (!Enum.IsDefined(typeof(ModelAlertActionEnum), request.Action.Value)) throw new ArgumentException("Unknown action.");
 
             ModelAlertActionEnum action = request.Action.Value;
@@ -207,7 +207,7 @@ namespace Armada.Server
                 case ModelAlertActionEnum.MoveDown:
                     await MoveDownAsync(caller, plan, record, token).ConfigureAwait(false);
                     break;
-                case ModelAlertActionEnum.RemoveFromPersona:
+                case ModelAlertActionEnum.RemoveFromEmployee:
                     await RemoveAsync(caller, plan, record, token).ConfigureAwait(false);
                     break;
                 case ModelAlertActionEnum.Reevaluate:
@@ -257,33 +257,33 @@ namespace Armada.Server
 
         private async Task MoveDownAsync(AuthContext caller, ModelAlertActionPlan plan, ModelAlertActionRecord record, CancellationToken token)
         {
-            Persona persona = plan.Persona!;
+            Employee employee = plan.Employee!;
             HashSet<int> moving = new HashSet<int>(plan.EntryIndexes);
-            List<PersonaCaptainPriority> reordered = new List<PersonaCaptainPriority>();
-            for (int i = 0; i < persona.CaptainPriorities.Count; i++) if (!moving.Contains(i)) reordered.Add(persona.CaptainPriorities[i]);
-            foreach (int i in plan.EntryIndexes) reordered.Add(persona.CaptainPriorities[i]);
-            await UpdatePersonaAsync(caller, persona.Name, new PersonaUpdateRequest { CaptainPriorities = reordered }, false, token).ConfigureAwait(false);
+            List<EmployeeCaptainPriority> reordered = new List<EmployeeCaptainPriority>();
+            for (int i = 0; i < employee.CaptainPriorities.Count; i++) if (!moving.Contains(i)) reordered.Add(employee.CaptainPriorities[i]);
+            foreach (int i in plan.EntryIndexes) reordered.Add(employee.CaptainPriorities[i]);
+            await UpdateEmployeeAsync(caller, employee.Id, new EmployeeUpdateRequest { CaptainPriorities = reordered }, token).ConfigureAwait(false);
             record.Changed = true;
-            record.TargetId = persona.Name;
-            record.Result = "Moved " + plan.EntryIndexes.Count + " " + persona.Name + " captain priority entr" + (plan.EntryIndexes.Count == 1 ? "y" : "ies")
-                + " (" + Describe(persona, plan.EntryIndexes) + ") to the bottom of the list.";
+            record.TargetId = employee.Name;
+            record.Result = "Moved " + plan.EntryIndexes.Count + " " + employee.Name + " captain priority entr" + (plan.EntryIndexes.Count == 1 ? "y" : "ies")
+                + " (" + Describe(employee, plan.EntryIndexes) + ") to the bottom of the list.";
         }
 
         private async Task RemoveAsync(AuthContext caller, ModelAlertActionPlan plan, ModelAlertActionRecord record, CancellationToken token)
         {
-            Persona persona = plan.Persona!;
+            Employee employee = plan.Employee!;
             HashSet<int> removing = new HashSet<int>(plan.EntryIndexes);
-            PersonaUpdateRequest update = new PersonaUpdateRequest();
+            EmployeeUpdateRequest update = new EmployeeUpdateRequest();
             if (removing.Count > 0)
-                update.CaptainPriorities = persona.CaptainPriorities.Where((p, i) => !removing.Contains(i)).ToList();
-            if (plan.DefaultCaptainOnProfile) update.DefaultCaptainId = null;
-            await UpdatePersonaAsync(caller, persona.Name, update, plan.DefaultCaptainOnProfile, token).ConfigureAwait(false);
+                update.CaptainPriorities = employee.CaptainPriorities.Where((p, i) => !removing.Contains(i)).ToList();
+            update.DefaultCaptainIdPresent = plan.DefaultCaptainOnProfile;
+            await UpdateEmployeeAsync(caller, employee.Id, update, token).ConfigureAwait(false);
             List<string> parts = new List<string>();
-            if (removing.Count > 0) parts.Add("removed " + removing.Count + " captain priority entr" + (removing.Count == 1 ? "y" : "ies") + " (" + Describe(persona, plan.EntryIndexes) + ")");
-            if (plan.DefaultCaptainOnProfile) parts.Add("cleared the default captain " + persona.DefaultCaptainId);
+            if (removing.Count > 0) parts.Add("removed " + removing.Count + " captain priority entr" + (removing.Count == 1 ? "y" : "ies") + " (" + Describe(employee, plan.EntryIndexes) + ")");
+            if (plan.DefaultCaptainOnProfile) parts.Add("cleared the default captain " + employee.DefaultCaptainId);
             record.Changed = true;
-            record.TargetId = persona.Name;
-            record.Result = persona.Name + ": " + String.Join("; ", parts) + ".";
+            record.TargetId = employee.Name;
+            record.Result = employee.Name + ": " + String.Join("; ", parts) + ".";
         }
 
         private async Task ApplyTierAsync(AuthContext caller, ModelAlert alert, ModelAlertActionPlan plan, ModelAlertActionRecord record, CancellationToken token)
@@ -312,27 +312,27 @@ namespace Armada.Server
             record.Result = "Started Quick Evaluate " + run.Id + " of captain " + captain.Name + " (" + captain.Id + "); status " + run.Status + ".";
         }
 
-        private async Task UpdatePersonaAsync(AuthContext caller, string name, PersonaUpdateRequest update, bool defaultCaptainIdPresent, CancellationToken token)
+        private async Task UpdateEmployeeAsync(AuthContext caller, string id, EmployeeUpdateRequest update, CancellationToken token)
         {
-            PersonaWriteResult result = await _Personas.UpdateAsync(caller, name, update, defaultCaptainIdPresent, token).ConfigureAwait(false);
+            EmployeeWriteResult result = await _Employees.UpdateAsync(caller, id, update, null, token).ConfigureAwait(false);
             switch (result.Status)
             {
-                case PersonaWriteStatusEnum.Ok:
+                case EmployeeWriteStatusEnum.Ok:
                     return;
-                case PersonaWriteStatusEnum.NotFound:
+                case EmployeeWriteStatusEnum.NotFound:
                     throw new KeyNotFoundException(result.Message);
-                case PersonaWriteStatusEnum.Forbidden:
+                case EmployeeWriteStatusEnum.Forbidden:
                     throw new UnauthorizedAccessException(result.Message);
                 default:
                     throw new ArgumentException(result.Message);
             }
         }
 
-        private static string Describe(Persona persona, List<int> indexes)
+        private static string Describe(Employee employee, List<int> indexes)
         {
             return String.Join(", ", indexes.Select(i =>
             {
-                PersonaCaptainPriority p = persona.CaptainPriorities[i];
+                EmployeeCaptainPriority p = employee.CaptainPriorities[i];
                 return (p.Runtime.HasValue ? p.Runtime.Value + " " : "") + p.Model + (String.IsNullOrEmpty(p.Endpoint) ? "" : " @" + p.Endpoint);
             }));
         }
@@ -355,10 +355,10 @@ namespace Armada.Server
             ModelAlertThreshold s = source ?? new ModelAlertThreshold();
             return new ModelAlertThreshold
             {
-                Persona = s.Persona,
+                Employee = s.Employee,
                 FirstPassMinRate = s.FirstPassMinRate,
                 FirstPassMinMissions = s.FirstPassMinMissions,
-                EscalationsInARow = s.EscalationsInARow,
+                TierUpsInARow = s.TierUpsInARow,
                 ProtocolRepairMaxRate = s.ProtocolRepairMaxRate,
                 ProtocolRepairMinAttempts = s.ProtocolRepairMinAttempts,
                 CostMedianMultiplier = s.CostMedianMultiplier,

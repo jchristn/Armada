@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { CliPermissionRequest } from '@dashboard/types/models';
+import type { CliPermissionRequest } from '@armada/client/types/models';
 import { prettyJson } from '@dashboard/lib/askFormat';
 import { decisionSourceText, isPendingRequest, requestStatusLabel } from '@dashboard/lib/cliPermissions';
 import { useLocale } from '../../i18n/LocaleContext';

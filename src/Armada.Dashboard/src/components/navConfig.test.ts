@@ -21,14 +21,14 @@ describe('navConfig', () => {
   it('exposes exactly the consolidated destinations', () => {
     const present = [
       '/', '/ask', '/inbox', '/dispatch', '/missions',
-      '/delivery', '/fleet-actions', '/vessels', '/captains', '/configuration', '/activity',
+      '/delivery', '/fleet-actions', '/organization', '/vessels', '/captains', '/configuration', '/activity',
       '/api-explorer', '/server',
     ];
     const sidebarTargets = [dashboardItem, askArmadaItem, ...navSections.flatMap((s) => s.items)].map((i) => i.to);
     expect(sidebarTargets).toEqual(expect.arrayContaining(present));
     // Planning, Jobs, Storage, CLI Tool Permissions and Black Box are hub tabs since v1.2.0.
-    // 13 sidebar destinations: Battery packs moved into the Captains hub as a tab (/captains?tab=battery).
-    expect(sidebarTargets).toHaveLength(13);
+    // 14 sidebar destinations: Organization joined BUILD in 2.0.0; Battery packs moved into the Captains hub as a tab (/captains?tab=battery).
+    expect(sidebarTargets).toHaveLength(14);
     expect(sidebarTargets).not.toContain('/battery');
   });
 
@@ -36,7 +36,7 @@ describe('navConfig', () => {
     expect(navSections.map((s) => s.label)).toEqual(['OPERATIONS', 'BUILD', 'CONFIGURATION', 'SYSTEM']);
     const byKey = Object.fromEntries(navSections.map((s) => [s.key, s.items.map((i) => i.to)]));
     expect(byKey.operations).toEqual(['/inbox', '/dispatch', '/fleet-actions', '/missions', '/activity']);
-    expect(byKey.fleet).toEqual(['/vessels', '/captains', '/delivery']);
+    expect(byKey.fleet).toEqual(['/organization', '/vessels', '/captains', '/delivery']);
     expect(byKey.system).toEqual(['/api-explorer', '/server']);
     const operations = navSections.find((s) => s.key === 'operations')!;
     // Old Activity and Delivery child routes still highlight the section that now hosts them.
@@ -58,11 +58,12 @@ describe('navConfig', () => {
   });
 
   it('keeps the folded pages searchable in the command palette, pointing at their new tabs', () => {
-    expect(commands.slice(-5)).toEqual([
+    expect(commands.slice(-6)).toEqual([
       { to: '/dispatch?tab=planning', label: 'Planning', section: 'OPERATIONS' },
       { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS' },
       { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM' },
       { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM' },
+      { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD' },
       { to: '/evaluations', label: 'Evaluations', section: 'BUILD' },
     ]);
     for (const old of ['/planning', '/jobs', '/storage', '/cli-permissions', '/blackbox']) {
@@ -74,7 +75,7 @@ describe('navConfig', () => {
     const removed = [
       '/notifications', '/docks', '/doctor', '/fleets', '/workspace',
       '/history', '/requests', '/events', '/signals',
-      '/workflow-profiles', '/project-profiles', '/skills', '/personas',
+      '/workflow-profiles', '/project-profiles', '/skills', '/employees',
       '/pipelines', '/prompt-templates', '/playbooks',
       '/voyages', '/merge-queue', '/backlog',
       '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks',

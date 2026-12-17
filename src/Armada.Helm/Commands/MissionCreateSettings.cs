@@ -93,11 +93,18 @@ namespace Armada.Helm.Commands
         public string? BranchStrategy { get; set; }
 
         /// <summary>
-        /// Optional persona for the mission (for example Worker, Architect, Judge).
+        /// Optional employee for the mission (for example Worker, Architect, Judge).
         /// </summary>
-        [Description("Persona for the mission (for example Worker, Architect, Judge); default Worker")]
-        [CommandOption("--persona <PERSONA>")]
-        public string? Persona { get; set; }
+        [Description("Employee for the mission, by name or ID (for example Worker, Architect, Judge); default Worker")]
+        [CommandOption("--employee <EMPLOYEE>")]
+        public string? EmployeeName { get; set; }
+
+        /// <summary>
+        /// Optional duty of the mission. Without one the employee's first duty counts; with no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        [Description("Kind of work the mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge or Record. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty")]
+        [CommandOption("--duty <DUTY>")]
+        public string? Duty { get; set; }
 
         /// <summary>
         /// Optional mission mode: Implementation, Audit or Research.

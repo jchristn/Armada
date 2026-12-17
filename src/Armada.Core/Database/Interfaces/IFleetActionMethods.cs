@@ -49,7 +49,7 @@ namespace Armada.Core.Database.Interfaces
         Task DeleteAsync(string tenantId, string id, CancellationToken token = default);
 
         /// <summary>
-        /// Enumerate actions in a tenant with paging (newest first by default). Honors PageNumber, PageSize,
+        /// Enumerate actions in a tenant with paging (newest first by default). Honors MaxResults, Skip, ContinuationToken,
         /// Order, CreatedAfter, and CreatedBefore. Inactive actions are excluded unless includeInactive is true.
         /// </summary>
         Task<EnumerationResult<FleetAction>> EnumerateAsync(string tenantId, EnumerationQuery query, bool includeInactive = false, CancellationToken token = default);

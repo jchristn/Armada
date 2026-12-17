@@ -168,7 +168,7 @@ namespace Test.Shared.Suites.Services
                 string id = (await bb.Capture.RecordMissionFailureAsync(mission, MissionStatusEnum.InProgress, BlackBoxStepEnum.ScopeViolation, c => { c.Dock = dock; c.MergeEntryId = merge.Id; c.Vessel = vessel; }).ConfigureAwait(false))!;
                 await bb.Service.AddNoteAsync(BlackBoxTestKit.Admin(), id, new BlackBoxNoteAddRequest { Body = "Looking into it" }).ConfigureAwait(false);
 
-                BlackBoxTimelinePage all = await bb.Insights.Service.GetTimelineAsync(BlackBoxTestKit.Admin(), id, new EnumerationQuery { PageSize = 1000, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
+                BlackBoxTimelinePage all = await bb.Insights.Service.GetTimelineAsync(BlackBoxTestKit.Admin(), id, new EnumerationQuery { MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
                 List<BlackBoxTimelineSourceEnum> sources = all.Objects.Select(i => i.Source).Distinct().ToList();
                 foreach (BlackBoxTimelineSourceEnum expected in new[] { BlackBoxTimelineSourceEnum.Entry, BlackBoxTimelineSourceEnum.Note, BlackBoxTimelineSourceEnum.Mission, BlackBoxTimelineSourceEnum.Dock, BlackBoxTimelineSourceEnum.MergeEntry, BlackBoxTimelineSourceEnum.Captain, BlackBoxTimelineSourceEnum.Harbor })
                     AssertTrue(sources.Contains(expected), "source " + expected);
@@ -179,9 +179,9 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(all.Truncated);
                 AssertTrue(all.Sources.Count >= 7, "per-source counts");
 
-                BlackBoxTimelinePage first = await bb.Insights.Service.GetTimelineAsync(BlackBoxTestKit.Admin(), id, new EnumerationQuery { PageSize = 3, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
+                BlackBoxTimelinePage first = await bb.Insights.Service.GetTimelineAsync(BlackBoxTestKit.Admin(), id, new EnumerationQuery { MaxResults = 3, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
                 AssertEqual(3, first.Objects.Count); AssertEqual(all.TotalRecords, first.TotalRecords, "paged with an exact total");
-                BlackBoxTimelinePage newest = await bb.Insights.Service.GetTimelineAsync(BlackBoxTestKit.Admin(), id, new EnumerationQuery { PageSize = 1, Order = EnumerationOrderEnum.CreatedDescending }).ConfigureAwait(false);
+                BlackBoxTimelinePage newest = await bb.Insights.Service.GetTimelineAsync(BlackBoxTestKit.Admin(), id, new EnumerationQuery { MaxResults = 1, Order = EnumerationOrderEnum.CreatedDescending }).ConfigureAwait(false);
                 AssertEqual(all.Objects.Last().TimestampUtc, newest.Objects.Single().TimestampUtc, "newest first when asked");
                 await AssertThrowsAsync<BlackBoxNotFoundException>(() => bb.Insights.Service.GetTimelineAsync(BlackBoxTestKit.User("ten_x", "usr_x", true), id, null), "invisible entry").ConfigureAwait(false);
             }));

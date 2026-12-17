@@ -331,7 +331,7 @@ namespace Armada.Runtimes
                     _RepeatCount = 1;
                 }
 
-                // RS-7.5: twice the limit ends the run as a task failure, so escalation can pick another captain.
+                // RS-7.5: twice the limit ends the run as a task failure, so tier-up can pick another captain.
                 if (_RepeatCount >= _RepeatedToolCallLimit * 2)
                 {
                     return new RuntimeProviderError

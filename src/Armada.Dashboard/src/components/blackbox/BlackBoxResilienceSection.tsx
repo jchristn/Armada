@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listVessels } from '../../api/client';
-import type { BlackBoxEntry, BlackBoxHandoffTrail, BlackBoxResilience } from '../../types/blackbox';
+import { listVessels } from '@armada/client';
+import type { BlackBoxEntry, BlackBoxHandoffTrail, BlackBoxResilience } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { blackBoxAskHref, blackBoxAskState } from '../../lib/blackbox';
 import {
@@ -55,7 +55,7 @@ export default function BlackBoxResilienceSection({ entry, resilience, handoff }
       let vesselId: string | null = null;
       if (top) {
         try {
-          const result = await listVessels({ pageNumber: 1, pageSize: VESSEL_PAGE_SIZE });
+          const result = await listVessels({ maxResults: VESSEL_PAGE_SIZE });
           vesselId = findArmadaVessel(result.objects ?? [])?.id ?? null;
         } catch {
           vesselId = null;
@@ -92,7 +92,7 @@ export default function BlackBoxResilienceSection({ entry, resilience, handoff }
         : <p className="text-dim" style={{ margin: '0 0 0.35rem' }}>{t('Outside Armada\'s handoff and landing; the rules still suggest an Armada change.')}</p>}
       <div className="blackbox-chips" style={{ marginBottom: '0.35rem' }}>
         <span className={resilience.selfHealable === 'Yes' ? 'blackbox-chip blackbox-chip-warning' : 'blackbox-chip'} data-testid="blackbox-self-healable" title={t('Whether Armada could have recovered from this by itself.')}>{t('Self-healable: {{value}}', { value: t(resilience.selfHealable) })}</span>
-        <span className={severityChipClass(resilience.severity)} title={t('Severity of the Armada change, escalated when the failure recurs or survives an upgrade.')}>{t('Severity: {{severity}}', { severity: t(resilience.severity) })}</span>
+        <span className={severityChipClass(resilience.severity)} title={t('Severity of the Armada change, raised when the failure recurs or survives an upgrade.')}>{t('Severity: {{severity}}', { severity: t(resilience.severity) })}</span>
         {resilience.occurrences30Days != null && <span className="blackbox-chip">{t('{{count}} in the last 30 days', { count: resilience.occurrences30Days })}</span>}
         {(resilience.armadaVersionCount ?? 0) > 1 && <span className="blackbox-chip">{t('Seen in {{count}} Armada versions', { count: resilience.armadaVersionCount ?? 0 })}</span>}
       </div>

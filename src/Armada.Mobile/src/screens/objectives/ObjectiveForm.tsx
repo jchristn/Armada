@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import type { Objective } from '@dashboard/types/models';
+import type { Objective } from '@armada/client/types/models';
 import {
   OBJECTIVE_BACKLOG_STATES,
   OBJECTIVE_EFFORTS,

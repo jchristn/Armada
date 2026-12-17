@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { listCredentials, createCredential, updateCredential, deleteCredential, listUsers, listTenants, apiErrorMessage } from '../../api/client';
-import { listAll } from '../../api/paging';
-import type { Credential, UserMaster, TenantMetadata } from '../../types/models';
+import { listCredentials, createCredential, updateCredential, deleteCredential, listUsers, listTenants, apiErrorMessage } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Credential, UserMaster, TenantMetadata } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../../components/shared/DataTable';
 import ActionMenu from '../../components/shared/ActionMenu';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';

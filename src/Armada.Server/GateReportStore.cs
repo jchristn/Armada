@@ -100,22 +100,15 @@ namespace Armada.Server
         /// <summary>
         /// One page of stored reports, newest first.
         /// </summary>
-        /// <param name="pageNumber">Page number (from 1).</param>
-        /// <param name="pageSize">Page size (1 to 100).</param>
+        /// <param name="query">Paging (at most 100 to a page).</param>
         /// <returns>The page.</returns>
-        public EnumerationResult<GateReport> List(int pageNumber, int pageSize)
+        public EnumerationResult<GateReport> List(PagedQuery query)
         {
-            int size = Math.Clamp(pageSize, 1, 100);
-            int number = Math.Max(1, pageNumber);
+            if (query == null) throw new ArgumentNullException(nameof(query));
             List<string> ids;
             lock (_Lock) ids = Ids();
-            EnumerationResult<GateReport> result = new EnumerationResult<GateReport>();
-            result.PageNumber = number;
-            result.PageSize = size;
-            result.TotalRecords = ids.Count;
-            result.TotalPages = ids.Count == 0 ? 0 : (ids.Count + size - 1) / size;
-            result.Objects = ids.Skip((number - 1) * size).Take(size).Select(Read).Where(r => r != null).Select(r => r!).ToList();
-            return result;
+            List<GateReport> reports = ids.Skip(query.Offset).Take(query.Limit).Select(Read).Where(r => r != null).Select(r => r!).ToList();
+            return EnumerationResult<GateReport>.Create(query, reports, ids.Count);
         }
 
         /// <summary>

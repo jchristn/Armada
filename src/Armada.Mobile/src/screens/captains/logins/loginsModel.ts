@@ -1,4 +1,4 @@
-import type { RuntimeLogin, RuntimeLoginStatus } from '@dashboard/types/models';
+import type { RuntimeLogin, RuntimeLoginStatus } from '@armada/client/types/models';
 import { LOGIN_STATUS_TEXT, loginStatusTone, runtimeLoginErrorDetail, runtimeLoginErrorText } from '@dashboard/lib/runtimeLogins';
 import { errorMessage } from '../../../data/errors';
 import type { StatusTone } from '../../../components/ui/StatusBadge';

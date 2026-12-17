@@ -13,10 +13,10 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Persona names (case-insensitive).
+        /// Employee names (case-insensitive).
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
-        public List<string> Personas { get; set; } = new List<string>();
+        public List<string> Employees { get; set; } = new List<string>();
 
         /// <summary>
         /// Runtimes.

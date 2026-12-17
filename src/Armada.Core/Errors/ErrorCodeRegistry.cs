@@ -1,0 +1,232 @@
+namespace Armada.Core.Errors
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Core.Enums;
+
+    /// <summary>
+    /// Every code a caller can receive when an act is refused or work waits, with what to do about it. A code that product
+    /// code raises and this table lacks fails Services.ErrorCodes or Services.SourceGuards. Reasons that only explain a
+    /// result, such as why a captain was chosen or what a health check found, have their own catalogs and are not here.
+    /// </summary>
+    public static class ErrorCodeRegistry
+    {
+        /// <summary>
+        /// The entries: categories, refusals, waits, then the codes 2.0.0 is still to raise.
+        /// </summary>
+        public static IReadOnlyList<ErrorCodeEntry> Entries { get; } = new List<ErrorCodeEntry>
+        {
+            Category("BadRequest", "The request is missing something or a value is wrong.", "Fix the request. The message or Data names the field."),
+            Category("NotAuthorized", "No credential was sent, or it is not valid.", "Sign in or send a valid credential."),
+            Category("Forbidden", "The caller is known and lacks the permission.", "Ask an administrator for the permission."),
+            Category("NotFound", "The entity does not exist or the caller cannot see it.", "Check the id."),
+            Category("Conflict", "The state of the entity does not allow the act, or a unique value is taken.", "Read the entity again, then decide."),
+            Category("SlowDown", "Too many requests.", "Wait, then retry more slowly."),
+            Category("InternalError", "The server failed unexpectedly.", "Retry once, then report it with the request id."),
+            Category("UnprocessableEntity", "The request is well formed and cannot be carried out.", "Read Data and change the request."),
+            Category("NotImplemented", "The operation is not supported here.", "Use another runtime or server."),
+            Category("ServiceUnavailable", "A service the operation needs is not available.", "Retry later."),
+            Category("GatewayTimeout", "The operation timed out waiting for something else.", "Retry later."),
+            Category("InvalidArgument", "An argument is missing, malformed or out of range.", "Fix the argument."),
+            Category("Unavailable", "A service the operation needs is not configured or not available.", "Retry later, or have it configured."),
+            Category("Failed", "An MCP tool failed for a reason with no category of its own.", "Read the message."),
+            Category("RequestTimeout", "The request took longer than the server allows.", "Retry, or ask for less at once."),
+            Category("UnknownAction", "The WebSocket command does not exist.", "Check the command name."),
+
+            Refusal("Removed", "The route, tool or command left in the release the answer names.", "Use the replacement the answer names."),
+            Refusal("ContractMismatch", "The client and the Admiral are on different contract majors.", "Update the side the answer names."),
+            Refusal("DuplicateEntity", "A value that must be unique is already taken.", "Choose another value."),
+            Refusal("CollectionLimitExceeded", "A list in the request is longer than allowed.", "Send fewer items."),
+            Refusal("PagingValueInvalid", "A paging number in the querystring of a list is not a whole number.", "Send a whole number, or leave it out."),
+            Refusal("PagingStyleMixed", "A list query combined ContinuationToken with Skip, or with BeforeSequence for Ask messages.", "Send one of them."),
+            Refusal("ContinuationTokenInvalid", "The continuation token is damaged or from another version.", "Send it exactly as received, or start over without it."),
+            Refusal("ContinuationTokenMismatch", "The continuation token was issued for another list, filter or order.", "Keep the query the same while following a token, or start over without it."),
+            Refusal("TenantLimitExceeded", "The tenant is at a limit of its entitlements.", "Remove something, or ask for a higher limit."),
+            Refusal("HostedModeRefused", "The act is off while the Admiral runs in hosted mode.", "Use the way the message names."),
+            Refusal("OutboundUrlRefused", "The address is private or otherwise not allowed.", "Use an address the Admiral may call."),
+            Refusal("ManagerNotFound", "The manager or successor named is not in the tenant, or the caller cannot see it.", "Check the employee id."),
+            Refusal("ManagerRetired", "The manager or successor named is retired.", "Name an active employee."),
+            Refusal("Cycle", "The move would put an employee below itself.", "Choose a manager outside its own team."),
+            Refusal("TooDeep", "The organization tree would pass its depth limit.", "Choose a manager nearer the root."),
+            Refusal("SuccessorRequired", "The employee has direct reports and nobody to take them.", "Name a successor."),
+            Refusal("TooManyReports", "The manager has as many direct reports as one may have.", "Choose another manager."),
+            Refusal("VesselCheckoutUnavailable", "No host has a checkout of the vessel for the act.", "Connect a Harbor that has the checkout."),
+            Refusal("RuntimeLoginInUse", "Captains still use the login.", "Move or delete those captains first."),
+            Refusal("RuntimeLoginMismatch", "The login belongs to another runtime or host than the captain.", "Choose a login that matches."),
+            Refusal("RuntimeLoginOperationsUnavailable", "This server cannot run login operations.", "Run them on the host that holds the login."),
+            Refusal("RuntimeLoginUnsupportedOnHost", "The host of the login does not support the operation.", "Update the Harbor, or use another host."),
+            Refusal("RuntimeLoginUnavailable", "The host of the login cannot be reached.", "Connect the Harbor and retry."),
+            Refusal("RuntimeLoginBusy", "Another operation on the login is running.", "Wait for it to end, then retry."),
+            Refusal("UnknownTemplateVariable", "A fleet action template names a variable that does not exist.", "Use one of the variables Data lists."),
+            Refusal("InvalidJsonValue", "A field of the JSON body has a value of the wrong type or range.", "Fix the field Data names."),
+            Refusal("MalformedJson", "The body is not valid JSON.", "Fix the syntax."),
+            Refusal("UnknownArgument", "An MCP call sent an argument the tool does not have.", "Remove it. Read the tool schema."),
+            Refusal("EnvironmentOverride", "The usage selection policy comes from the environment and is read-only here.", "Change the environment variables and restart."),
+            Refusal("EnforcementUnavailable", "This server cannot enforce usage selection.", "Choose Observe or Disabled."),
+            Refusal("SettingsRevisionConflict", "The usage selection policy changed after it was read.", "Read the settings again, then save."),
+            Refusal("StaleConcurrencyRevision", "The concurrency settings changed after they were read.", "Read the settings again, then save."),
+            Refusal("UsageSelectionUnavailable", "The server cannot save the usage selection policy now.", "Retry later."),
+            Refusal("InvalidUsageSelection", "A number in the usage selection policy is not valid.", "Fix the field Data names."),
+            Refusal("InvalidWeathertopSettings", "The Weathertop address is not an absolute http or https URL.", "Fix the address."),
+            Refusal("InvalidRuntimeLogins", "A runtime login setting has a wrong value.", "Fix the field Data names."),
+            Refusal("RuntimeLoginConflict", "The login conflicts with one that exists.", "Read the message, then change the login."),
+            Refusal("RecoveryRevisionConflict", "The recovery state changed after it was read.", "Read it again, then retry."),
+            Refusal("HierarchyHasUnfinishedDescendants", "Missions below this one have not finished.", "Finish or cancel them, or purge with cascade."),
+            Refusal("CaptureDisabled", "Usage capture is off for the server or for the captain.", "Turn it on in the usage settings."),
+            Refusal("NoMembers", "No captain uses the account whose usage was asked for.", "Choose an account a captain uses."),
+            Refusal("Cooldown", "The usage of the account was read a short time ago.", "Wait until NextEligibleUtc."),
+            Refusal("LeaseHeld", "Another server is reading the usage of the account.", "Wait, then read the latest usage."),
+            Refusal("HostUnresolved", "No host is known for the sign-in of the captain.", "Select a credential Harbor in the capture settings."),
+            Refusal("HostDisabled", "The Harbor that holds the sign-in is disabled.", "Enable it, or select another Harbor."),
+            Refusal("HostUnavailable", "The Harbor that holds the sign-in is not connected.", "Connect it, then retry."),
+            Refusal("BlackBoxActionsUnavailable", "Black box actions are not available on this server.", "Use a server where they are configured."),
+            Refusal("BlackBoxConfirmationRequired", "The black box act needs an explicit confirmation.", "Send it again with the confirmation."),
+            Refusal("BlackBoxDeleting", "The black box entry is being deleted.", "Nothing. It is going away."),
+            Refusal("BlackBoxNotFound", "The black box entry does not exist.", "Check the id."),
+            Refusal("BlackBoxObjectCorrupt", "A stored black box object does not match its hash.", "Report it. The object cannot be read."),
+            Refusal("BlackBoxObjectMissing", "A stored black box object is gone.", "Nothing. Retention or a deletion removed it."),
+            Refusal("BlackBoxStoreUnavailable", "The black box store cannot be reached.", "Retry later."),
+            Refusal("PathNotVisibleToAdmiral", "The Admiral cannot see the directory to import.", "Use a path on the Admiral host."),
+            Refusal("CandidateLimitReached", "Discovery stopped at its limit of candidates.", "Import a narrower directory."),
+            Refusal("VesselAlreadyExists", "A vessel already has this directory or remote URL.", "Use that vessel."),
+            Refusal("NotSelected", "The candidate was not selected for the import.", "Select it and import again."),
+            Refusal("NotImportable", "The candidate is not a repository that can be imported.", "Choose another directory."),
+            Refusal("PathMissing", "The directory was gone when the import ran.", "Check the path and import again."),
+            Refusal("CreateFailed", "The vessel could not be created.", "Read the outcome message."),
+            Refusal("Cancelled", "The import was cancelled before this candidate.", "Import again."),
+            Refusal("PathNotAllowed", "The path is outside the allowed import roots.", "Use an allowed root, or have it added."),
+            Refusal("HarborNotSupported", "Discovery on a Harbor is not supported.", "Import on the Admiral host."),
+            Refusal("InvalidRequest", "The import request lacks something or has a wrong value.", "Fix the request."),
+            Refusal("BatchNotFound", "The import batch does not exist.", "Check the id."),
+            Refusal("BatchBusy", "The batch is already being imported.", "Wait for it to end."),
+            Refusal("DirectoryNotFound", "The directory does not exist.", "Check the path."),
+            Refusal("CategorizationCaptainRequired", "Categorizing an import needs a captain and none was named.", "Name a captain."),
+            Refusal("CategorizationCaptainNotFound", "The captain named for the categorization does not exist.", "Name another captain."),
+
+            Wait("AwaitingDispatch", "Nothing blocks the mission. The next dispatch pass takes it.", "Wait. It starts by itself."),
+            Wait("VesselMissing", "The mission has no vessel, or the vessel is gone.", "Choose a vessel, or cancel the mission."),
+            Wait("VesselMisconfigured", "The vessel has the same directory as its local path and its working directory.", "Fix the vessel."),
+            Wait("DependencyNotFinished", "The mission it depends on has not finished.", "Wait. It starts by itself."),
+            Wait("DependencyHandoffPending", "The stage before it finished and the handoff is being prepared.", "Wait. It starts by itself."),
+            Wait("WaitingForVoyageWorkers", "It comes after other missions of the voyage that still run.", "Wait. It starts by itself."),
+            Wait("VesselBroadScopeMissionActive", "A broad-scope mission holds the vessel.", "Wait. It starts by itself."),
+            Wait("BroadScopeWaitingForVessel", "It is broad scope and other missions run on the vessel.", "Wait. It starts by itself."),
+            Wait("NoCaptains", "No captain exists.", "Create a captain."),
+            Wait("NoIdleCaptain", "Every captain is busy.", "Wait. It starts by itself."),
+            Wait("NoEligibleCaptain", "No captain may take the stage.", "Add or free a captain that matches."),
+            Wait("LaunchFailing", "The captain could not be started. It is tried again after a backoff.", "Read the reason on the mission and fix the host."),
+            Wait("PlacementWaiting", "No host can take the work tree yet.", "Connect a Harbor with what the mission needs, or wait."),
+            Wait("BranchInUse", "Another mission works on the same branch.", "Wait. It starts by itself."),
+            Wait("VesselVoyageLimit", "The vessel runs its limit of voyages.", "Wait. It starts by itself."),
+            Wait("VoyageMissionLimit", "The voyage runs its limit of missions.", "Wait. It starts by itself."),
+            Wait("GlobalMissionLimit", "The Admiral runs its limit of missions.", "Wait. It starts by itself."),
+            Wait("CaptainConcurrencyLimit", "Every captain that may take it has no free slot.", "Wait. It starts by itself."),
+            Wait("RuntimeMissionLimit", "The runtimes that may take it are at their limit.", "Wait. It starts by itself."),
+            Wait("EndpointMissionLimit", "The endpoints that may take it are at their limit.", "Wait. It starts by itself."),
+            Wait("EndpointUnavailable", "The endpoint is disabled, unhealthy or paused after failures.", "Check the endpoint, or wait."),
+            Wait("ParentNotFinished", "Its parent mission has not finished.", "Wait. It starts by itself."),
+            Wait("LoginConcurrencyLimit", "The login runs its limit of missions.", "Wait. It starts by itself."),
+            Wait("HarborLacksRuntimeLogins", "The Harbor of the login is too old to use it.", "Update the Harbor."),
+            Wait("LoginInactive", "The login is drained or inactive.", "Activate the login."),
+            Wait("SliceParallelLimit", "The plan runs its limit of slices.", "Wait. It starts by itself."),
+            Wait("SliceOverlap", "Another unfinished slice touches the same files.", "Wait. It starts by itself."),
+            Wait("TenantSuspended", "The tenant is suspended, inactive or being deleted.", "Ask an administrator of the Admiral."),
+            Wait("TenantConcurrencyLimit", "The tenant runs its limit of missions.", "Wait. It starts by itself."),
+            Wait("WaitingForCapacity", "The stage waits for a free captain or slot.", "Wait. It starts by itself."),
+            Wait("WaitingOnDependency", "The stage waits for an earlier one.", "Wait. It starts by itself."),
+            Wait("HeldForReview", "The stage finished and a person has to review it.", "Approve or deny the review."),
+            Wait("AwaitingLanding", "The work waits in the merge queue or for its pull request.", "Merge the pull request, or wait."),
+            Wait("LandingInProgress", "The work is being tested or merged.", "Wait. It starts by itself."),
+            Wait("LandingFailed", "The work could not land.", "Read the landing error and retry the landing."),
+            Wait("BackingOff", "The stage failed to start and waits before the next try.", "Wait. It starts by itself."),
+            Wait("OverBudget", "The stage used its time budget.", "Extend it, or stop it."),
+            Wait("PausedForPerson", "The stage cannot go on without a person.", "Read the reason on the stage and answer it."),
+            Wait("RecoveryPending", "The captain stopped and recovery will start the stage again.", "Wait. It starts by itself."),
+            Wait("Unknown", "The voyage is open and no rule explains why.", "Report it."),
+
+            Planned("AuthorityRequired", ErrorCodeKindEnum.Refusal, "The act is outside the authority of the caller, and a proposal was filed.", "Wait for the answer, or ask with request_authority.", "AG-2.2"),
+            Planned("PersonOnly", ErrorCodeKindEnum.Refusal, "Only a signed-in person may do it.", "Stop. No token can do it unless its owner lent it that kind.", "AG-2.4"),
+            Planned("ElevationRequired", ErrorCodeKindEnum.Refusal, "The act needs fresh proof that its person is present.", "Authenticate again and retry. A token cannot.", "AG-2.4"),
+            Planned("RunEnded", ErrorCodeKindEnum.Refusal, "The run of the token is over.", "Nothing. The run has no further acts.", "AG-2.1"),
+            Planned("Frozen", ErrorCodeKindEnum.Refusal, "A freeze holds the scope.", "Wait for the release, and do not retry.", "AG-2.20"),
+            Planned("Stale", ErrorCodeKindEnum.Refusal, "What an approval was based on has moved.", "Read the item again and answer the new one.", "AG-2.21"),
+            Planned("IdempotencyConflict", ErrorCodeKindEnum.Refusal, "The key was used before with a different request.", "Send a new key.", "AG-2.27"),
+            Planned("NotRevealable", ErrorCodeKindEnum.Refusal, "The Admiral holds no copy of the value.", "Read it where the answer says it lives.", "AG-2.8"),
+            Planned("NotExposed", ErrorCodeKindEnum.Refusal, "An outside caller addressed an employee that is not exposed to it.", "Ask the owner of the employee.", "AG-4.5"),
+            Planned("RemoteUnavailable", ErrorCodeKindEnum.Refusal, "The agent behind a remote employee cannot be reached, or its changed Agent Card is not approved.", "Retry later, or route the work to another employee.", "AG-4.13"),
+            Planned("NoLine", ErrorCodeKindEnum.Refusal, "The caller has no line to the employee it addressed.", "Go through the common manager the answer names.", "AG-7.5"),
+            Planned("DisputeDecided", ErrorCodeKindEnum.Refusal, "A manager already decided the finding.", "Follow the decision.", "AG-7.6"),
+            Planned("GuardTripped", ErrorCodeKindEnum.Refusal, "A guard refused the act. The guard field names it, with the limit and how much is used.", "Follow the row of that guard: wait, escalate or stop.", "AG-7.10"),
+            Planned("ReleaseBlocked", ErrorCodeKindEnum.Refusal, "A release precondition does not hold. The answer names the condition.", "Fix the condition named, or ask the person who can.", "AG-8.38"),
+            Planned("WaitingForApprover", ErrorCodeKindEnum.Wait, "Nobody who may approve the act holds the permission now.", "Ask an administrator to name an approver.", "AG-2.14"),
+            Planned("NoCaptainInAllowedSet", ErrorCodeKindEnum.Wait, "No captain the employee is allowed to use can take the work.", "Widen the allowed captains, or wait for one.", "AG-2.17"),
+            Planned("WaitingForApproval", ErrorCodeKindEnum.Wait, "An act waits for an approval.", "Answer it in Needs You.", "AG-2.21"),
+            Planned("AwaitingAmendment", ErrorCodeKindEnum.Wait, "The work waits for a change to the plan.", "Wait. It starts by itself.", "AG-7.3"),
+            Planned("AwaitingAnswer", ErrorCodeKindEnum.Wait, "The work waits for the answer to an escalation.", "Answer the escalation.", "AG-7.7")
+        };
+
+        private static readonly Dictionary<string, ErrorCodeEntry> _ByCode = Entries.ToDictionary(e => e.Code, StringComparer.Ordinal);
+
+        /// <summary>
+        /// Find a code.
+        /// </summary>
+        /// <param name="code">The code, as it is sent.</param>
+        /// <returns>The entry, or null when the registry has none.</returns>
+        public static ErrorCodeEntry? Find(string? code)
+        {
+            return code != null && _ByCode.TryGetValue(code, out ErrorCodeEntry? entry) ? entry : null;
+        }
+
+        /// <summary>
+        /// The field that carries codes of a kind on a surface. Every code of the kind is in the same field.
+        /// </summary>
+        /// <param name="kind">What the code says.</param>
+        /// <param name="surface">Surface.</param>
+        /// <returns>The field, as a path in the answer.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The kind or the surface is not a defined value.</exception>
+        public static string FieldFor(ErrorCodeKindEnum kind, ErrorSurfaceEnum surface)
+        {
+            string? field = kind switch
+            {
+                ErrorCodeKindEnum.Category => Pick(surface, "Error", "ErrorCode", "code", "error.code"),
+                ErrorCodeKindEnum.Refusal => Pick(surface, "Data.Code", "Code", "data.code", "error.data[].reason"),
+                ErrorCodeKindEnum.Wait => Pick(surface, "AssignmentBlocker.Reason", "AssignmentBlocker.Reason", "assignmentBlocker.reason", "status.message.metadata.waitReason"),
+                _ => null
+            };
+            return field ?? throw new ArgumentOutOfRangeException(nameof(kind), "No field is set for " + kind + " on " + surface + ".");
+        }
+
+        private static string? Pick(ErrorSurfaceEnum surface, string rest, string mcp, string webSocket, string a2a)
+        {
+            return surface switch
+            {
+                ErrorSurfaceEnum.Rest => rest,
+                ErrorSurfaceEnum.Mcp => mcp,
+                ErrorSurfaceEnum.WebSocket => webSocket,
+                ErrorSurfaceEnum.A2A => a2a,
+                _ => null
+            };
+        }
+
+        private static ErrorCodeEntry Category(string code, string meaning, string action)
+        {
+            return new ErrorCodeEntry(code, ErrorCodeKindEnum.Category, meaning, action);
+        }
+
+        private static ErrorCodeEntry Refusal(string code, string meaning, string action)
+        {
+            return new ErrorCodeEntry(code, ErrorCodeKindEnum.Refusal, meaning, action);
+        }
+
+        private static ErrorCodeEntry Wait(string code, string meaning, string action)
+        {
+            return new ErrorCodeEntry(code, ErrorCodeKindEnum.Wait, meaning, action);
+        }
+
+        private static ErrorCodeEntry Planned(string code, ErrorCodeKindEnum kind, string meaning, string action, string item)
+        {
+            return new ErrorCodeEntry(code, kind, meaning, action, item);
+        }
+    }
+}

@@ -1,6 +1,7 @@
 namespace Armada.Client.Socket
 {
     using System;
+    using System.Collections.Generic;
     using System.IO;
     using System.Net.WebSockets;
     using System.Text;
@@ -35,10 +36,12 @@ namespace Armada.Client.Socket
         #region Public-Methods
 
         /// <inheritdoc />
-        public Task ConnectAsync(Uri uri, CancellationToken token)
+        public Task ConnectAsync(ArmadaSocketHandshake handshake, CancellationToken token)
         {
-            if (uri == null) throw new ArgumentNullException(nameof(uri));
-            return _Socket.ConnectAsync(uri, token);
+            if (handshake == null) throw new ArgumentNullException(nameof(handshake));
+            foreach (KeyValuePair<string, string> header in handshake.Headers) _Socket.Options.SetRequestHeader(header.Key, header.Value);
+            foreach (string subprotocol in handshake.Subprotocols) _Socket.Options.AddSubProtocol(subprotocol);
+            return _Socket.ConnectAsync(handshake.Uri, token);
         }
 
         /// <inheritdoc />

@@ -1,10 +1,10 @@
 import { duplicateDisplayName } from '../lib/duplicates';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createProjectProfile, deleteProjectProfile, listFleets, listProjectProfiles, listVessels, updateProjectProfile } from '../api/client';
-import { listAll } from '../api/paging';
+import { createProjectProfile, deleteProjectProfile, listFleets, listProjectProfiles, listVessels, updateProjectProfile } from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import { splitList } from '../lib/configuration';
-import type { Fleet, ProjectProfile, Vessel, ScopeEnum } from '../types/models';
+import type { Fleet, ProjectProfile, Vessel, ScopeEnum } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';
@@ -159,7 +159,7 @@ export default function ProjectProfiles() {
         active: createForm.active,
         defaultPipelineId: createForm.defaultPipelineId || null,
         workflowProfileId: createForm.workflowProfileId || null,
-        personaOverrides: (editing ?? duplicateSource)?.personaOverrides || [],
+        employeeOverrides: (editing ?? duplicateSource)?.employeeOverrides || [],
         skills: splitList(createForm.skills),
       };
       if (editing) {
@@ -197,7 +197,7 @@ export default function ProjectProfiles() {
 
   const defaultCount = profiles.filter((profile) => profile.isDefault).length;
   const activeCount = profiles.filter((profile) => profile.active).length;
-  const overrideCount = profiles.reduce((total, profile) => total + (profile.personaOverrides?.length || 0), 0);
+  const overrideCount = profiles.reduce((total, profile) => total + (profile.employeeOverrides?.length || 0), 0);
 
   function handleDelete(profile: ProjectProfile) {
     setConfirm({
@@ -216,7 +216,7 @@ export default function ProjectProfiles() {
   const emptyState = (
     <div className="playbook-empty-state">
       <strong>{t('No project profiles match the current filters.')}</strong>
-      <span>{canManage ? t('Create a project profile to customize personas, pipeline, and skills for a project.') : t('Ask a tenant administrator to define project profiles.')}</span>
+      <span>{canManage ? t('Create a project profile to customize employees, pipeline, and skills for a project.') : t('Ask a tenant administrator to define project profiles.')}</span>
     </div>
   );
 
@@ -232,7 +232,7 @@ export default function ProjectProfiles() {
       ),
     },
     {
-      key: 'name', label: t('Profile'), required: true, headerTitle: t('Project profile name. A project profile picks the pipeline, workflow profile, persona overrides and skills for the vessels it applies to.'),
+      key: 'name', label: t('Profile'), required: true, headerTitle: t('Project profile name. A project profile picks the pipeline, workflow profile, employee overrides and skills for the vessels it applies to.'),
       clearFilter: () => setColFilters(f => ({ ...f, name: '' })),
       filter: <input type="text" className="col-filter" aria-label={t('Profile')} title={t('Show only profiles whose name contains this text.')} value={colFilters.name} onChange={e => setColFilters(f => ({ ...f, name: e.target.value }))} placeholder={t('Filter...')} />,
       render: (profile) => <strong>{profile.name}</strong>,
@@ -251,7 +251,7 @@ export default function ProjectProfiles() {
       ),
     },
     { key: 'visibility', label: t('Visibility'), headerTitle: t('Tenant-wide profiles are usable by everyone in the tenant and edited by admins; personal ones only by their owner.'), cellClassName: 'cell-nowrap', render: (profile) => <ScopeBadge scope={profile.ownershipScope} /> },
-    { key: 'overrides', label: t('Overrides'), headerTitle: t('How many personas this profile customizes, with a different prompt template or extra instructions for this project.'), cellClassName: 'text-dim cell-nowrap', render: (profile) => <>{profile.personaOverrides?.length || 0} {t('personas')}</> },
+    { key: 'overrides', label: t('Overrides'), headerTitle: t('How many employees this profile customizes, with a different prompt template or extra instructions for this project.'), cellClassName: 'text-dim cell-nowrap', render: (profile) => <>{profile.employeeOverrides?.length || 0} {t('employees')}</> },
     { key: 'skills', label: t('Skills'), headerTitle: t('How many skills are added to mission prompts for vessels using this profile.'), cellClassName: 'text-dim cell-nowrap', render: (profile) => <>{profile.skills?.length || 0} {t('skills')}</> },
     { key: 'status', label: t('Status'), headerTitle: t('Only active profiles are used. An inactive profile is never chosen, even when a vessel names it.'), cellClassName: 'cell-nowrap', render: (profile) => <StatusBadge status={profile.active ? 'Active' : 'Inactive'} /> },
     {
@@ -267,9 +267,9 @@ export default function ProjectProfiles() {
           <ActionMenu
             id={`project-profile-${profile.id}`}
             items={[
-              { label: 'Open', title: 'Open the full editor, including persona overrides.', onClick: () => navigate(`/project-profiles/${profile.id}`) },
-              { label: 'Duplicate', title: 'Edit a new copy before saving, including its persona overrides.', onClick: () => openDuplicate(profile) },
-              ...(canEditRow ? [{ label: 'Edit', title: 'Quick edit of the name, scope, pipeline, workflow profile and skills. Use Open for persona overrides.', onClick: () => openEdit(profile) }] : []),
+              { label: 'Open', title: 'Open the full editor, including employee overrides.', onClick: () => navigate(`/project-profiles/${profile.id}`) },
+              { label: 'Duplicate', title: 'Edit a new copy before saving, including its employee overrides.', onClick: () => openDuplicate(profile) },
+              ...(canEditRow ? [{ label: 'Edit', title: 'Quick edit of the name, scope, pipeline, workflow profile and skills. Use Open for employee overrides.', onClick: () => openEdit(profile) }] : []),
               { label: 'View JSON', title: 'Show this profile\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: profile.name, data: profile }) },
               ...(canEditRow ? [{ label: 'Delete', danger: true as const, title: 'Permanently delete this profile. Vessels using it fall back to their fleet or global profile. You confirm first.', onClick: () => handleDelete(profile) }] : []),
             ]}
@@ -283,10 +283,10 @@ export default function ProjectProfiles() {
     <div>
       <PageHeader
         title={t('Project Profiles')}
-        subtitle={t('Per-project customization that binds a pipeline, workflow profile, persona prompt overrides, and skills, resolved global to fleet to vessel.')}
+        subtitle={t('Per-project customization that binds a pipeline, workflow profile, employee prompt overrides, and skills, resolved global to fleet to vessel.')}
         actions={(
           <>
-            <button className="btn btn-primary" onClick={openCreate} title={t('Create a project profile to choose the pipeline, workflow profile, persona overrides and skills for some vessels.')}>
+            <button className="btn btn-primary" onClick={openCreate} title={t('Create a project profile to choose the pipeline, workflow profile, employee overrides and skills for some vessels.')}>
               + {t('Project Profile')}
             </button>
           </>
@@ -376,8 +376,8 @@ export default function ProjectProfiles() {
           <span>{t('Defaults')}</span>
           <strong><LoadingValue loading={!loaded}>{defaultCount}</LoadingValue></strong>
         </div>
-        <div className="card playbook-overview-card" title={t('Total persona customizations across all project profiles.')}>
-          <span>{t('Persona Overrides')}</span>
+        <div className="card playbook-overview-card" title={t('Total employee customizations across all project profiles.')}>
+          <span>{t('Employee Overrides')}</span>
           <strong><LoadingValue loading={!loaded}>{overrideCount}</LoadingValue></strong>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { createSkill, deleteSkill, getSkill, updateSkill } from '../api/client';
-import type { Skill } from '../types/models';
+import { createSkill, deleteSkill, getSkill, updateSkill } from '@armada/client';
+import type { Skill } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -98,7 +98,7 @@ export default function SkillDetail() {
     setConfirmOpen(false);
     if (!(await deletion.run({ kind: 'skill', action: () => deleteSkill(id!), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
     pushToast('warning', t('Skill deleted.'));
-    navigate('/skills');
+    navigate('/configuration?tab=skills');
   }
 
   if (loading) return <p className="text-dim">{t('Loading...')}</p>;
@@ -106,7 +106,7 @@ export default function SkillDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Skills'), to: '/skills' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Skills'), to: '/configuration?tab=skills' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -116,7 +116,7 @@ export default function SkillDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Skills'), to: '/skills' },
+          { label: t('Skills'), to: '/configuration?tab=skills' },
           { label: createMode ? t('New Skill') : name },
         ]}
         title={createMode ? t('Create Skill') : name}
@@ -214,7 +214,7 @@ export default function SkillDetail() {
           <button className="btn btn-primary" disabled={!canManage || saving} onClick={handleSave} title={createMode ? t('Create this skill. Add it to a project profile to use it.') : t('Save changes to this skill. Missions started after saving get the new text.')}>
             {saving ? t('Saving...') : createMode ? t('Create Skill') : t('Save Changes')}
           </button>
-          <button className="btn" onClick={() => navigate('/skills')} title={t('Return to the skill list. Unsaved changes are discarded.')}>
+          <button className="btn" onClick={() => navigate('/configuration?tab=skills')} title={t('Return to the skill list. Unsaved changes are discarded.')}>
             {t('Back')}
           </button>
         </div>

@@ -78,7 +78,7 @@ namespace Test.Shared.Suites.E2E
                     Mission? landed = null;
                     AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
                     {
-                        landed = (await admin.Missions.ListAsync(new ArmadaPageQuery(1, 100)).ConfigureAwait(false))?.Objects.FirstOrDefault(m => m.Title == missionTitle);
+                        landed = (await admin.Missions.ListAsync(new ArmadaPageQuery(100)).ConfigureAwait(false))?.Objects.FirstOrDefault(m => m.Title == missionTitle);
                         return landed != null && landed.Status == MissionStatusEnum.Complete;
                     }, LiveTimeoutMs).ConfigureAwait(false), "the mission landed (status " + (landed?.Status.ToString() ?? "none") + " " + landed?.FailureReason + "): " + Errors());
                     await fx.Server.Admiral.HealthCheckAsync().ConfigureAwait(false);
@@ -86,7 +86,7 @@ namespace Test.Shared.Suites.E2E
                     AskMessage? report = null;
                     AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
                     {
-                        AskMessagePage? page = await admin.Ask.EnumerateMessagesAsync(thread.Id, new AskMessageEnumerateQuery { PageSize = 200 }).ConfigureAwait(false);
+                        AskMessagePage? page = await admin.Ask.EnumerateMessagesAsync(thread.Id, new AskMessageEnumerateQuery { MaxResults = 200 }).ConfigureAwait(false);
                         report = page?.Messages.FirstOrDefault(m => m.Kind == AskMessageKindEnum.WorkReport && m.ContentText.Length > 0);
                         return report != null;
                     }, LiveTimeoutMs).ConfigureAwait(false), "the thread got the captain's report: " + Errors() + "\n" + await DumpAsync(admin, thread.Id).ConfigureAwait(false));
@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(captain.Id, report.CaptainId, "written by the thread's captain");
                     AssertNotNull(report.TrackedWorkId, "linked to the tracked work");
 
-                    AskMessagePage messages = (await admin.Ask.EnumerateMessagesAsync(thread.Id, new AskMessageEnumerateQuery { PageSize = 200 }).ConfigureAwait(false))!;
+                    AskMessagePage messages = (await admin.Ask.EnumerateMessagesAsync(thread.Id, new AskMessageEnumerateQuery { MaxResults = 200 }).ConfigureAwait(false))!;
                     AskMessage final = messages.Messages.Last(m => m.Kind == AskMessageKindEnum.WorkUpdate && m.Sequence < report.Sequence);
                     AssertContains("finished", final.ContentText, "the final milestone");
                     AssertContains("**Outcome**", final.ContentText, "carries the outcome");
@@ -144,7 +144,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<string> DumpAsync(ArmadaClient admin, string threadId)
         {
-            AskMessagePage? page = await admin.Ask.EnumerateMessagesAsync(threadId, new AskMessageEnumerateQuery { PageSize = 200 }).ConfigureAwait(false);
+            AskMessagePage? page = await admin.Ask.EnumerateMessagesAsync(threadId, new AskMessageEnumerateQuery { MaxResults = 200 }).ConfigureAwait(false);
             if (page == null) return "(no messages)";
             return String.Join("\n", page.Messages.Select(m => m.Sequence + " " + m.Role + "/" + m.Kind + ": " + (m.ContentText.Length > 300 ? m.ContentText.Substring(0, 300) : m.ContentText)));
         }

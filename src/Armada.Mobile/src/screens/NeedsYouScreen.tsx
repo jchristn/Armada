@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { CLI_PERMISSION_EVENT_PREFIX } from '@dashboard/lib/cliPermissions';
 import { inboxItemKey, splitInbox } from '@dashboard/lib/inboxKinds';
 import { ApprovalCard, InterventionCard } from '../components/approvals/ApprovalCard';

@@ -321,7 +321,7 @@ run_push_sim() {
     return
   fi
   push_sim_flow "$udid" "${dir}/02-tap-notification.yaml" \
-    '{"aps":{"alert":{"title":"E2E permission request","body":"Captain wants to use Bash"},"category":"armada_approve_deny","badge":1,"sound":"default"},"body":{"url":"/cli-permissions?request=cpr_e2e_push1","kind":"cli_permission","entityId":"cpr_e2e_push1","category":"CliPermission"}}'
+    '{"aps":{"alert":{"title":"E2E permission request","body":"Captain wants to use Bash"},"category":"armada_approve_deny","badge":1,"sound":"default"},"body":{"url":"/server?tab=cli-permissions&request=cpr_e2e_push1","kind":"cli_permission","entityId":"cpr_e2e_push1","category":"CliPermission"}}'
 }
 
 run_ios() {

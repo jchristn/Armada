@@ -1,14 +1,14 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { enumerateVesselHealth, getVesselHealthSummary, listFleets, listVessels } from '@dashboard/api/client';
-import type { Fleet, Job, VesselHealth, VesselHealthStatus, VesselHealthSummary } from '@dashboard/types/models';
+import { enumerateVesselHealth, getVesselHealthSummary, listFleets, listVessels } from '@armada/client';
+import type { Fleet, Job, VesselHealth, VesselHealthStatus, VesselHealthSummary } from '@armada/client/types/models';
 import { DEFAULT_HEALTH_FILTERS, buildEnumerateRequest, filtersFromQuery, hasActiveFilters, type HealthFilters } from '@dashboard/lib/health/healthFilters';
 import { formatCount, statusLabel } from '@dashboard/lib/health/healthText';
 import { describeEvaluationStart, useHealthEvaluation } from '@dashboard/lib/health/useHealthEvaluation';
 import { ListPane } from '../../../build/ListPane';
 import { useLiveResource, errorMessage } from '../../../build/useLiveResource';
-import { usePagedList } from '../../../build/usePagedList';
+import { PAGE_SIZE, usePagedList } from '../../../build/usePagedList';
 import { useAuth } from '../../../auth/AuthContext';
 import { AppText, Banner, Button, SwipeRow } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
@@ -75,8 +75,8 @@ export function VesselHealthTab() {
   }, [nameDraft]);
 
   useEffect(() => {
-    listFleets({ pageSize: 9999 }).then((r) => setFleets(r?.objects ?? [])).catch(() => setFleets([]));
-    listVessels({ pageSize: 9999 }).then((r) => {
+    listFleets({ maxResults: 9999 }).then((r) => setFleets(r?.objects ?? [])).catch(() => setFleets([]));
+    listVessels({ maxResults: 9999 }).then((r) => {
       const map: Record<string, string> = {};
       for (const v of r?.objects ?? []) if (v.defaultBranch) map[v.id] = v.defaultBranch;
       setDefaultBranches(map);
@@ -85,7 +85,7 @@ export function VesselHealthTab() {
 
   const filterKey = JSON.stringify(filters);
   const list = usePagedList<VesselHealth>(
-    (pageNumber, pageSize) => enumerateVesselHealth(buildEnumerateRequest({ ...filters, page: pageNumber }, pageSize)),
+    (page) => enumerateVesselHealth({ ...buildEnumerateRequest({ ...filters, page: 1 }, page.maxResults ?? PAGE_SIZE), ContinuationToken: page.continuationToken }),
     [filterKey],
   );
   const summary = useLiveResource<VesselHealthSummary>(() => getVesselHealthSummary(), []);

@@ -5,8 +5,8 @@
  */
 
 import * as vscode from 'vscode';
-import * as api from '@dashboard/api/client';
-import type { Harbor } from '@dashboard/types/models';
+import * as api from '@armada/client';
+import type { Harbor } from '@armada/client/types/models';
 import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';

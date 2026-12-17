@@ -4,6 +4,7 @@ namespace Armada.Core.BlackBox
     using System.Text;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Armada.Core.Database;
     using Armada.Core.Models;
 
     /// <summary>
@@ -61,7 +62,7 @@ namespace Armada.Core.BlackBox
                 AllowTrailingCommas = true
             };
             options.Converters.Add(new BlackBoxTolerantEnumConverterFactory());
-            return options;
+            return StoredNames.AcceptMembers(options);
         }
     }
 }

@@ -1,4 +1,4 @@
-import { createVoyage, getSettings, listPersonas, listPipelines, listVessels } from '@dashboard/api/client';
+import { createVoyage, getSettings, listPipelines, listVessels } from '@armada/client';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
 import {
@@ -11,13 +11,14 @@ import {
   type VoyageMissionRow,
 } from '@dashboard/lib/voyageForm';
 import { emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
-import type { Persona, Pipeline, Vessel } from '@dashboard/types/models';
+import type { Employee, Pipeline, Vessel } from '@armada/client/types/models';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Banner, Button, FormActions, IconButton, Screen, Section, TextField } from '../../components/ui';
 import { SelectField } from '../../components/ui/SelectField';
 import { useLocale } from '../../i18n/LocaleContext';
+import { loadEmployees } from '../../resource/employees';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
 import { PlaybookPicker } from '../../components/app/PlaybookPicker';
@@ -46,7 +47,7 @@ export function VoyageCreateScreen() {
   const [form, setForm] = useState<VoyageFormState>(emptyVoyageForm);
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [globalLanding, setGlobalLanding] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -56,9 +57,9 @@ export function VoyageCreateScreen() {
 
   useEffect(() => {
     let mounted = true;
-    listVessels({ pageSize: 1000 }).then((r) => { if (mounted) setVessels(sortByName(r?.objects)); }).catch(() => undefined);
-    listPipelines({ pageSize: 1000 }).then((r) => { if (mounted) setPipelines(r?.objects ?? []); }).catch(() => undefined);
-    listPersonas({ pageSize: 1000 }).then((r) => { if (mounted) setPersonas(r?.objects ?? []); }).catch(() => undefined);
+    listVessels({ maxResults: 1000 }).then((r) => { if (mounted) setVessels(sortByName(r?.objects)); }).catch(() => undefined);
+    listPipelines({ maxResults: 1000 }).then((r) => { if (mounted) setPipelines(r?.objects ?? []); }).catch(() => undefined);
+    loadEmployees().then((r) => { if (mounted) setEmployees(r); }).catch(() => undefined);
     getSettings().then((s) => { if (mounted) setGlobalLanding(globalLandingModeFrom(s)); }).catch(() => undefined);
     return () => { mounted = false; };
   }, []);
@@ -147,7 +148,7 @@ export function VoyageCreateScreen() {
             allowEmpty
             placeholder={t('Inherit (vessel, then fleet, then WorkerOnly)')}
             closeLabel={t('Close')}
-            options={pipelines.map((p) => ({ value: p.name, label: `${p.name} (${p.stages.map((s) => s.personaName).join(' -> ')})` }))}
+            options={pipelines.map((p) => ({ value: p.name, label: `${p.name} (${p.stages.map((s) => s.employeeName).join(' -> ')})` }))}
           />
           <SelectField
             testID="voyage-landing-mode"
@@ -162,7 +163,7 @@ export function VoyageCreateScreen() {
         </View>
       </Section>
 
-      <Section title={t('Who runs it')} footer={t('Who runs every step of every mission in this voyage. It overrides the personas\' captain priorities. Automatic leaves the choice to normal routing by persona and tier.')}>
+      <Section title={t('Who runs it')} footer={t('Who runs every step of every mission in this voyage. It overrides the employees\' captain priorities. Automatic leaves the choice to normal routing by employee and tier.')}>
         <View style={styles.body}>
           <CaptainTargetPicker value={voyageTarget} onChange={setVoyageTarget} vesselId={form.vesselId || undefined} disabled={submitting} showValidation={targetTried} testID="voyage-target" />
         </View>
@@ -209,15 +210,15 @@ export function VoyageCreateScreen() {
                 multiline
               />
               <SelectField
-                testID={`voyage-mission-persona-${i}`}
-                label={t('Persona')}
-                value={m.persona ?? ''}
-                onChange={(persona) => updateMission(i, { persona })}
+                testID={`voyage-mission-employee-${i}`}
+                label={t('Employee')}
+                value={m.employee ?? ''}
+                onChange={(employee) => updateMission(i, { employee })}
                 allowEmpty
                 placeholder={t('From the pipeline')}
                 closeLabel={t('Close')}
-                options={[...new Set(personas.map((p) => p.name))].map((name) => ({ value: name, label: name }))}
-                hint={t('When every mission names a persona and no pipeline is chosen, each runs as one step with its persona. A multi-step pipeline picks its own personas.')}
+                options={[...new Set(employees.map((p) => p.name))].map((name) => ({ value: name, label: name }))}
+                hint={t('When every mission names an employee and no pipeline is chosen, each runs as one step with its employee. A multi-step pipeline picks its own employees.')}
               />
               <SelectField
                 testID={`voyage-mission-mode-${i}`}
@@ -238,7 +239,7 @@ export function VoyageCreateScreen() {
                     label={t('Who runs this mission')}
                     value={m.targetDraft}
                     onChange={(targetDraft) => updateMission(i, { targetDraft })}
-                    persona={m.persona || undefined}
+                    employee={m.employee || undefined}
                     vesselId={form.vesselId || undefined}
                     disabled={submitting}
                     showValidation={targetTried}

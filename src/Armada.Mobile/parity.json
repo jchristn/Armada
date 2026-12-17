@@ -33,30 +33,6 @@
     },
     {
       "kind": "route",
-      "key": "/admin/credentials",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/admin/credentials.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /server?tab=credentials"
-    },
-    {
-      "kind": "route",
-      "key": "/admin/tenants",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/admin/tenants.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /server?tab=tenants"
-    },
-    {
-      "kind": "route",
-      "key": "/admin/users",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/admin/users.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /server?tab=users"
-    },
-    {
-      "kind": "route",
       "key": "/api-explorer",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/api-explorer/index.tsx",
@@ -89,14 +65,6 @@
     },
     {
       "kind": "route",
-      "key": "/backlog",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/backlog/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /dispatch?tab=backlog"
-    },
-    {
-      "kind": "route",
       "key": "/backlog/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/backlog/[id].tsx",
@@ -110,14 +78,6 @@
       "mobile": "src/app/(app)/(work)/battery.tsx",
       "workstream": "W3.2",
       "notes": "Server filesystem pack editor is a dashboard administration surface; REST, MCP and ArmadaClient provide programmatic management."
-    },
-    {
-      "kind": "route",
-      "key": "/blackbox",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/blackbox/index.tsx",
-      "workstream": "W2.2",
-      "notes": "redirect to /missions?tab=blackbox (the old tab becomes bbtab, filters kept)"
     },
     {
       "kind": "route",
@@ -145,27 +105,11 @@
     },
     {
       "kind": "route",
-      "key": "/captains/logins",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/captains/logins/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /captains?tab=logins"
-    },
-    {
-      "kind": "route",
       "key": "/captains/logins/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/captains/logins/[id].tsx",
       "workstream": "ML-10.4",
       "notes": "RuntimeLoginDetailScreen; beside the Logins list on tablets"
-    },
-    {
-      "kind": "route",
-      "key": "/checks",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/checks/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /delivery?tab=checks"
     },
     {
       "kind": "route",
@@ -177,14 +121,6 @@
     },
     {
       "kind": "route",
-      "key": "/cli-permissions",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/cli-permissions.tsx",
-      "workstream": "W4.4",
-      "notes": "CliPermissionsRedirect (navigation/legacyRedirects): to /server?tab=cli-permissions, the old ?tab= becomes ?section=, ?request= and other params kept"
-    },
-    {
-      "kind": "route",
       "key": "/configuration",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/configuration.tsx",
@@ -193,27 +129,11 @@
     },
     {
       "kind": "route",
-      "key": "/dashboard",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/dashboard.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /"
-    },
-    {
-      "kind": "route",
       "key": "/delivery",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/delivery.tsx",
       "workstream": "W4.1",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/deployments",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/deployments/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /delivery?tab=deployments"
     },
     {
       "kind": "route",
@@ -233,14 +153,6 @@
     },
     {
       "kind": "route",
-      "key": "/docks",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/docks/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /captains?tab=docks"
-    },
-    {
-      "kind": "route",
       "key": "/docks/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/docks/[id].tsx",
@@ -249,19 +161,11 @@
     },
     {
       "kind": "route",
-      "key": "/doctor",
+      "key": "/employees/:id",
       "status": "implemented",
-      "mobile": "src/app/(app)/(more)/doctor.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /server?tab=diagnostics"
-    },
-    {
-      "kind": "route",
-      "key": "/environments",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/environments/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /delivery?tab=environments"
+      "mobile": "src/app/(app)/(work)/employees/[id].tsx",
+      "workstream": "AG-1.30",
+      "notes": "Overview, Definition and History tabs (?tab=)"
     },
     {
       "kind": "route",
@@ -289,14 +193,6 @@
     },
     {
       "kind": "route",
-      "key": "/events",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/events/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /activity?source=events"
-    },
-    {
-      "kind": "route",
       "key": "/events/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/events/[id].tsx",
@@ -321,27 +217,11 @@
     },
     {
       "kind": "route",
-      "key": "/fleets",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/fleets/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /vessels?tab=fleets"
-    },
-    {
-      "kind": "route",
       "key": "/fleets/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/fleets/[id].tsx",
       "workstream": "W3.2",
       "notes": "FleetDetailView: edit, duplicate, View JSON, delete; vessels open /vessels/:id"
-    },
-    {
-      "kind": "route",
-      "key": "/history",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/history.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /activity?source=history"
     },
     {
       "kind": "route",
@@ -353,35 +233,11 @@
     },
     {
       "kind": "route",
-      "key": "/incidents",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/incidents/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /delivery?tab=incidents"
-    },
-    {
-      "kind": "route",
       "key": "/incidents/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/incidents/[id].tsx",
       "workstream": "W4.1",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/jobs",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/jobs.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /activity?source=jobs (Jobs became an Activity source in the v1.2.0 nav consolidation)"
-    },
-    {
-      "kind": "route",
-      "key": "/merge-queue",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/merge-queue/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /missions?tab=merge-queue"
     },
     {
       "kind": "route",
@@ -409,14 +265,6 @@
     },
     {
       "kind": "route",
-      "key": "/model-profiles",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/model-profiles/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /captains?tab=profiles"
-    },
-    {
-      "kind": "route",
       "key": "/model-profiles/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/model-profiles/[id].tsx",
@@ -441,27 +289,19 @@
     },
     {
       "kind": "route",
-      "key": "/notifications",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(approvals)/notifications.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /inbox"
-    },
-    {
-      "kind": "route",
-      "key": "/objectives",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/objectives/index.tsx",
-      "workstream": "W3.3",
-      "notes": "ObjectivesList (backlog): filters in a sheet, swipe row actions, split view on tablets; embeddable for the Dispatch Backlog tab"
-    },
-    {
-      "kind": "route",
       "key": "/objectives/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/objectives/[id].tsx",
       "workstream": "W3.3",
       "notes": "ObjectiveDetailScreen (same page as /backlog/:id)"
+    },
+    {
+      "kind": "route",
+      "key": "/organization",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(work)/organization.tsx",
+      "workstream": "AG-1.30",
+      "notes": "Organization hub: Org Chart and Employees"
     },
     {
       "kind": "route",
@@ -475,25 +315,17 @@
       "kind": "route",
       "key": "/personas",
       "status": "implemented",
-      "mobile": "src/app/(app)/(more)/personas/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /configuration?tab=personas"
+      "mobile": "src/app/(app)/(work)/personas/index.tsx",
+      "workstream": "AG-1.30",
+      "notes": "redirect to /organization?tab=employees"
     },
     {
       "kind": "route",
       "key": "/personas/:name",
       "status": "implemented",
-      "mobile": "src/app/(app)/(more)/personas/[name].tsx",
-      "workstream": "W4.2",
-      "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/pipelines",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/pipelines/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /configuration?tab=pipelines"
+      "mobile": "src/app/(app)/(work)/personas/[name].tsx",
+      "workstream": "AG-1.30",
+      "notes": "redirect to the employee the name resolves to"
     },
     {
       "kind": "route",
@@ -521,14 +353,6 @@
     },
     {
       "kind": "route",
-      "key": "/playbooks",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/playbooks/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /configuration?tab=playbooks"
-    },
-    {
-      "kind": "route",
       "key": "/playbooks/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/playbooks/[id].tsx",
@@ -553,27 +377,11 @@
     },
     {
       "kind": "route",
-      "key": "/project-profiles",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/project-profiles/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /configuration?tab=project-profiles"
-    },
-    {
-      "kind": "route",
       "key": "/project-profiles/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/project-profiles/[id].tsx",
       "workstream": "W4.2",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/prompt-templates",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/prompt-templates/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /configuration?tab=prompts"
     },
     {
       "kind": "route",
@@ -593,14 +401,6 @@
     },
     {
       "kind": "route",
-      "key": "/releases",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/releases/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /delivery?tab=releases"
-    },
-    {
-      "kind": "route",
       "key": "/releases/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/releases/[id].tsx",
@@ -617,27 +417,11 @@
     },
     {
       "kind": "route",
-      "key": "/requests",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/requests/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /activity?source=requests"
-    },
-    {
-      "kind": "route",
       "key": "/requests/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/requests/[id].tsx",
       "workstream": "W4.3",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/runbooks",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/runbooks/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /delivery?tab=runbooks"
     },
     {
       "kind": "route",
@@ -654,14 +438,6 @@
       "mobile": "src/app/(app)/(more)/server.tsx",
       "workstream": "W4.4",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/settings",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/settings.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /server"
     },
     {
       "kind": "route",
@@ -697,27 +473,11 @@
     },
     {
       "kind": "route",
-      "key": "/skills",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/skills/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /configuration?tab=skills"
-    },
-    {
-      "kind": "route",
       "key": "/skills/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/skills/[id].tsx",
       "workstream": "W4.2",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/storage",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/storage.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /server?tab=storage (Storage became a Settings tab in the v1.2.0 nav consolidation)"
     },
     {
       "kind": "route",
@@ -769,14 +529,6 @@
     },
     {
       "kind": "route",
-      "key": "/voyages",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/voyages/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /missions?tab=voyages"
-    },
-    {
-      "kind": "route",
       "key": "/voyages/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/voyages/[id].tsx",
@@ -793,27 +545,11 @@
     },
     {
       "kind": "route",
-      "key": "/workflow-profiles",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(more)/workflow-profiles/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /configuration?tab=workflow-profiles"
-    },
-    {
-      "kind": "route",
       "key": "/workflow-profiles/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/workflow-profiles/[id].tsx",
       "workstream": "W4.2",
       "notes": ""
-    },
-    {
-      "kind": "route",
-      "key": "/workspace",
-      "status": "implemented",
-      "mobile": "src/app/(app)/(work)/workspace/index.tsx",
-      "workstream": "W0.5",
-      "notes": "redirect to /vessels?tab=workspace"
     },
     {
       "kind": "route",
@@ -941,7 +677,7 @@
       "status": "implemented",
       "mobile": "src/screens/captains/ReliabilityTab.tsx",
       "workstream": "W3.2",
-      "notes": "summary per model and persona with window, filters, sort, include evaluations, totals, and the latest gate report"
+      "notes": "summary per model and employee with window, filters, sort, include evaluations, totals, and the latest gate report"
     },
     {
       "kind": "tab",
@@ -982,14 +718,6 @@
       "mobile": "/configuration?tab=memory",
       "workstream": "W4.2",
       "notes": "Memory"
-    },
-    {
-      "kind": "tab",
-      "key": "Configuration:personas",
-      "status": "implemented",
-      "mobile": "/configuration?tab=personas",
-      "workstream": "W4.2",
-      "notes": "Personas"
     },
     {
       "kind": "tab",
@@ -1158,6 +886,22 @@
       "mobile": "VoyagesList",
       "workstream": "W2.2",
       "notes": "Voyages"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:chart",
+      "status": "implemented",
+      "mobile": "src/screens/organization/OrgChartTab.tsx",
+      "workstream": "AG-1.30",
+      "notes": "read-only list grouped by manager"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:employees",
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeesTab.tsx",
+      "workstream": "AG-1.30",
+      "notes": "list with duty and status filters, create, edit, duplicate, retire"
     },
     {
       "kind": "tab",
@@ -1545,6 +1289,14 @@
     },
     {
       "kind": "api",
+      "key": "createEmployee",
+      "status": "implemented",
+      "mobile": "EmployeeFormSheet, EmployeesTab, EmployeeDetail",
+      "workstream": "AG-1.30",
+      "notes": "create and duplicate"
+    },
+    {
+      "kind": "api",
       "key": "createEnvironment",
       "status": "implemented",
       "mobile": "src/screens/delivery/EnvironmentsTab.tsx, EnvironmentDetail.tsx",
@@ -1630,14 +1382,6 @@
       "mobile": "",
       "workstream": "W3.3",
       "notes": "no dashboard page calls it: the backlog pages use the /backlog aliases of the same server resource (listBacklog, getBacklogItem, ...), and so does the app"
-    },
-    {
-      "kind": "api",
-      "key": "createPersona",
-      "status": "implemented",
-      "mobile": "src/screens/configuration/PersonasTab, PersonaDetail",
-      "workstream": "W4.2",
-      "notes": "Personas"
     },
     {
       "kind": "api",
@@ -1982,14 +1726,6 @@
       "mobile": "src/screens/objectives/useRefinement.ts",
       "workstream": "W3.3",
       "notes": "objective refinement panel"
-    },
-    {
-      "kind": "api",
-      "key": "deletePersona",
-      "status": "implemented",
-      "mobile": "src/screens/configuration/PersonasTab, PersonaDetail",
-      "workstream": "W4.2",
-      "notes": "Personas"
     },
     {
       "kind": "api",
@@ -2409,6 +2145,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEmployeeRevisions",
+      "status": "implemented",
+      "mobile": "EmployeeHistory",
+      "workstream": "AG-1.30",
+      "notes": "History tab, paged, newest first"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEmployees",
+      "status": "implemented",
+      "mobile": "src/resource/employees.ts",
+      "workstream": "AG-1.30",
+      "notes": "Employees list, direct reports, and every employee picker"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEnvironments",
       "status": "not-applicable",
       "mobile": "",
@@ -2813,7 +2565,7 @@
       "status": "implemented",
       "mobile": "CaptainStageSpeedSection",
       "workstream": "W3.2",
-      "notes": "Captain detail Observed speed section: p50, p95 and sample count per persona, with the slow badge"
+      "notes": "Captain detail Observed speed section: p50, p95 and sample count per employee, with the slow badge"
     },
     {
       "kind": "api",
@@ -2878,6 +2630,38 @@
       "mobile": "src/screens/system/DiagnosticsTab.tsx",
       "workstream": "W4.4",
       "notes": "Server hub Diagnostics tab; Home links to /server?tab=diagnostics as the dashboard does"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployee",
+      "status": "implemented",
+      "mobile": "EmployeeDetail",
+      "workstream": "AG-1.30",
+      "notes": "detail"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeByName",
+      "status": "implemented",
+      "mobile": "src/navigation/retiredRedirects.tsx",
+      "workstream": "AG-1.30",
+      "notes": "/personas/:name"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeDuties",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "the app shows the duties every employee record carries; output contracts per duty are not shown on mobile"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeRevision",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "the History tab opens a revision from the page it already read"
     },
     {
       "kind": "api",
@@ -3067,7 +2851,7 @@
       "kind": "api",
       "key": "getMissionBlackBoxBrief",
       "status": "implemented",
-      "mobile": "@dashboard/api/client (shared)",
+      "mobile": "@armada/client (shared)",
       "workstream": "W2.2",
       "notes": "black box read, brief, resolve and recovery are available to the app through the shared client (MISSION_BLACKBOX_PLAN.md 8.4); the mission screen adds a Failure panel when the dashboard does"
     },
@@ -3185,11 +2969,19 @@
     },
     {
       "kind": "api",
-      "key": "getPersona",
+      "key": "getOrganizationSubtree",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "the Org Chart reads whole trees; direct reports come from the employee list"
+    },
+    {
+      "kind": "api",
+      "key": "getOrganizationTree",
       "status": "implemented",
-      "mobile": "src/screens/configuration/PersonasTab, PersonaDetail",
-      "workstream": "W4.2",
-      "notes": "Personas"
+      "mobile": "OrgChartTab",
+      "workstream": "AG-1.30",
+      "notes": "Org Chart"
     },
     {
       "kind": "api",
@@ -3373,7 +3165,7 @@
       "status": "implemented",
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
-      "notes": "Captains list slow badge on captains whose p50 for a persona is more than 5 times the fleet median"
+      "notes": "Captains list slow badge on captains whose p50 for an employee is more than 5 times the fleet median"
     },
     {
       "kind": "api",
@@ -3571,7 +3363,7 @@
       "kind": "api",
       "key": "getVoyageBlackBoxBrief",
       "status": "implemented",
-      "mobile": "@dashboard/api/client (shared)",
+      "mobile": "@armada/client (shared)",
       "workstream": "W2.2",
       "notes": "black box read, brief, resolve and recovery are available to the app through the shared client (MISSION_BLACKBOX_PLAN.md 8.4); the mission screen adds a Failure panel when the dashboard does"
     },
@@ -4057,14 +3849,6 @@
     },
     {
       "kind": "api",
-      "key": "listPersonas",
-      "status": "implemented",
-      "mobile": "src/screens/configuration/PersonasTab, PersonaDetail",
-      "workstream": "W4.2",
-      "notes": "Personas"
-    },
-    {
-      "kind": "api",
       "key": "listPipelines",
       "status": "implemented",
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
@@ -4155,7 +3939,7 @@
       "kind": "api",
       "key": "listRuntimeLogins",
       "status": "implemented",
-      "mobile": "LoginsTab, CaptainLoginField, CaptainTargetPicker, PersonaPrioritySheet",
+      "mobile": "LoginsTab, CaptainLoginField, CaptainTargetPicker, EmployeePrioritySheet",
       "workstream": "ML-10.4",
       "notes": "Logins tab (paged, server filters) and every login picker"
     },
@@ -4401,27 +4185,27 @@
     },
     {
       "kind": "api",
+      "key": "previewEmployeePriorities",
+      "status": "implemented",
+      "mobile": "EmployeePrioritySheet",
+      "workstream": "AG-1.30",
+      "notes": "how many captains each entry matches now (shared useEmployeePriorityPreview)"
+    },
+    {
+      "kind": "api",
+      "key": "previewEmployeePrompt",
+      "status": "implemented",
+      "mobile": "src/screens/configuration/ProjectProfilesTab, ProjectProfileDetail",
+      "workstream": "AG-1.30",
+      "notes": "Project profiles"
+    },
+    {
+      "kind": "api",
       "key": "previewMissionOverlap",
       "status": "implemented",
       "mobile": "src/screens/blackbox/DispatchWarnings.tsx",
       "workstream": "W2.2",
       "notes": "live overlap and brief check (debounced) on Dispatch, Create Voyage (per mission) and Create Mission; create responses show OverlapWarnings and BriefLintWarnings in a sheet"
-    },
-    {
-      "kind": "api",
-      "key": "previewPersonaPriorities",
-      "status": "implemented",
-      "mobile": "src/screens/configuration/PersonaPrioritySheet.tsx",
-      "workstream": "ML-15",
-      "notes": "router's matches now per priority row (shared usePersonaPriorityPreview), unsaved list included"
-    },
-    {
-      "kind": "api",
-      "key": "previewPersonaPrompt",
-      "status": "implemented",
-      "mobile": "src/screens/configuration/ProjectProfilesTab, ProjectProfileDetail",
-      "workstream": "W4.2",
-      "notes": "Project profiles"
     },
     {
       "kind": "api",
@@ -4657,6 +4441,14 @@
     },
     {
       "kind": "api",
+      "key": "retireEmployee",
+      "status": "implemented",
+      "mobile": "useRetireEmployee",
+      "workstream": "AG-1.30",
+      "notes": "retire, with an optional successor for the direct reports"
+    },
+    {
+      "kind": "api",
       "key": "retryCheckRun",
       "status": "implemented",
       "mobile": "src/screens/delivery/CheckRunsTab.tsx, CheckRunDetail.tsx",
@@ -4678,6 +4470,14 @@
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "rollbackEmployee",
+      "status": "implemented",
+      "mobile": "EmployeeHistory",
+      "workstream": "AG-1.30",
+      "notes": "restore an earlier revision"
     },
     {
       "kind": "api",
@@ -5009,6 +4809,14 @@
     },
     {
       "kind": "api",
+      "key": "updateEmployee",
+      "status": "implemented",
+      "mobile": "EmployeeFormSheet, EmployeeDetail",
+      "workstream": "AG-1.30",
+      "notes": "edit, with the reason kept on the revision"
+    },
+    {
+      "kind": "api",
       "key": "updateEnvironment",
       "status": "implemented",
       "mobile": "src/screens/delivery/EnvironmentsTab.tsx, EnvironmentDetail.tsx",
@@ -5094,14 +4902,6 @@
       "mobile": "",
       "workstream": "W3.3",
       "notes": "no dashboard page calls it: the backlog pages use the /backlog aliases of the same server resource (listBacklog, getBacklogItem, ...), and so does the app"
-    },
-    {
-      "kind": "api",
-      "key": "updatePersona",
-      "status": "implemented",
-      "mobile": "src/screens/configuration/PersonasTab, PersonaDetail",
-      "workstream": "W4.2",
-      "notes": "Personas"
     },
     {
       "kind": "api",
@@ -5385,6 +5185,14 @@
     },
     {
       "kind": "event",
+      "key": "mission.attempt_changed",
+      "status": "implemented",
+      "mobile": "MissionAttemptsSection",
+      "workstream": "W1.4",
+      "notes": "reloads the mission attempts timeline (ATTEMPT_EVENTS)"
+    },
+    {
+      "kind": "event",
       "key": "mission.changed",
       "status": "implemented",
       "mobile": "NotificationContext",
@@ -5393,7 +5201,7 @@
     },
     {
       "kind": "event",
-      "key": "mission.escalated",
+      "key": "mission.repaired",
       "status": "implemented",
       "mobile": "MissionAttemptsSection",
       "workstream": "W1.4",
@@ -5401,7 +5209,7 @@
     },
     {
       "kind": "event",
-      "key": "mission.repaired",
+      "key": "mission.tiered_up",
       "status": "implemented",
       "mobile": "MissionAttemptsSection",
       "workstream": "W1.4",
@@ -5682,14 +5490,6 @@
     {
       "kind": "setting",
       "key": "settings.heartbeatIntervalSeconds",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerSettingsTab.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.idleCaptainTimeoutSeconds",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx",
       "workstream": "W4.4",

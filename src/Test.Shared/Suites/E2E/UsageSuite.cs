@@ -46,14 +46,14 @@ namespace Test.Shared.Suites.E2E
                             foreach (Captain captain in new[] { a, b })
                                 await db.UsageMemberships.CreateAsync(new UsageAccountMembership { TenantId = owner.TenantId, CaptainId = captain.Id, HostId = sample.HostId, Runtime = sample.Runtime, Provider = sample.Provider, AccountKey = account, EffectiveFromUtc = now.AddHours(-1) }).ConfigureAwait(false);
                     }
-                    string path = "/api/v1/usage/latest?captainIds=" + a.Id + "," + b.Id + "," + empty.Id + "&pageSize=1";
+                    string path = "/api/v1/usage/latest?captainIds=" + a.Id + "," + b.Id + "," + empty.Id + "&maxResults=1";
                     EnumerationResult<UsageSnapshotView> result = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, path).ConfigureAwait(false);
                     AssertEqual(1L, result.TotalRecords, "batch filter happens before paging");
                     AssertEqual("selected", result.Objects.Single().AccountKey);
                     AssertEqual(2, result.Objects.Single().CaptainIds.Count, "shared account appears once and keeps membership");
-                    EnumerationResult<UsageSnapshotView> oldest = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, "/api/v1/usage/latest?sortBy=updated&sortDirection=ascending&pageSize=1").ConfigureAwait(false);
+                    EnumerationResult<UsageSnapshotView> oldest = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, "/api/v1/usage/latest?sortBy=updated&sortDirection=ascending&maxResults=1").ConfigureAwait(false);
                     AssertEqual("unrelated", oldest.Objects.Single().AccountKey, "sorting precedes paging");
-                    EnumerationResult<UsageSnapshotView> newest = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, "/api/v1/usage/latest?sortBy=updated&sortDirection=descending&pageSize=1").ConfigureAwait(false);
+                    EnumerationResult<UsageSnapshotView> newest = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, "/api/v1/usage/latest?sortBy=updated&sortDirection=descending&maxResults=1").ConfigureAwait(false);
                     AssertEqual("selected", newest.Objects.Single().AccountKey);
                     AssertTrue(newest.TotalMs > 0, "shared table receives measured query time");
                     await UsageTestData.StatusAsync(client, "/api/v1/usage/latest?sortBy=unsupported", HttpStatusCode.BadRequest).ConfigureAwait(false);
@@ -115,16 +115,16 @@ namespace Test.Shared.Suites.E2E
                     E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "usage-empty").ConfigureAwait(false);
                     using HttpClient client = user.CreateClient(fx.BaseUrl);
                     EnumerationResult<UsageSnapshot> snapshots = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshot>>(client, "/api/v1/usage/snapshots").ConfigureAwait(false);
-                    AssertEqual(1, snapshots.PageNumber); AssertEqual(25, snapshots.PageSize); AssertEqual(0L, snapshots.TotalRecords);
+                    AssertEqual(0, snapshots.Skip); AssertEqual(25, snapshots.MaxResults); AssertEqual(0L, snapshots.TotalRecords);
                     AssertEqual(0, snapshots.Objects.Count);
                     EnumerationResult<UsageSnapshot> latest = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshot>>(client, "/api/v1/usage/latest").ConfigureAwait(false);
-                    AssertEqual(25, latest.PageSize); AssertEqual(0L, latest.TotalRecords);
+                    AssertEqual(25, latest.MaxResults); AssertEqual(0L, latest.TotalRecords);
                     string range = UsageTestData.Range(DateTime.UtcNow.AddHours(-1), DateTime.UtcNow);
                     UsageSeriesResult series = await UsageTestData.GetAsync<UsageSeriesResult>(client, "/api/v1/usage/series?" + range).ConfigureAwait(false);
                     AssertEqual(0, series.Series.Count, "no phantom utilization"); AssertEqual(5, series.BucketMinutes); AssertEqual("account", series.GroupBy);
                     UsageMissionResult missions = await UsageTestData.GetAsync<UsageMissionResult>(client, "/api/v1/usage/missions?provider=anthropic&" + range).ConfigureAwait(false);
-                    AssertEqual(0L, missions.TotalRecords); AssertEqual(25, missions.PageSize);
-                    foreach (string path in new[] { "/api/v1/usage/snapshots?pageSize=0", "/api/v1/usage/snapshots?pageSize=101", "/api/v1/usage/snapshots?pageNumber=0", "/api/v1/usage/snapshots?from=bad", "/api/v1/usage/series", "/api/v1/usage/missions?" + range, "/api/v1/usage/series?" + range + "&bucketMinutes=7", "/api/v1/usage/series?" + range + "&metric=bogus", "/api/v1/usage/missions?" + range + "&provider=anthropic&sortBy=bogus", "/api/v1/usage/snapshots?" + UsageTestData.Range(DateTime.UtcNow, DateTime.UtcNow.AddDays(-1)), "/api/v1/usage/snapshots?" + UsageTestData.Range(DateTime.UtcNow.AddDays(-91), DateTime.UtcNow) })
+                    AssertEqual(0L, missions.TotalRecords); AssertEqual(25, missions.MaxResults);
+                    foreach (string path in new[] { "/api/v1/usage/snapshots?maxResults=many", "/api/v1/usage/snapshots?maxResults=1.5", "/api/v1/usage/snapshots?skip=5&continuationToken=x", "/api/v1/usage/snapshots?from=bad", "/api/v1/usage/series", "/api/v1/usage/missions?" + range, "/api/v1/usage/series?" + range + "&bucketMinutes=7", "/api/v1/usage/series?" + range + "&metric=bogus", "/api/v1/usage/missions?" + range + "&provider=anthropic&sortBy=bogus", "/api/v1/usage/snapshots?" + UsageTestData.Range(DateTime.UtcNow, DateTime.UtcNow.AddDays(-1)), "/api/v1/usage/snapshots?" + UsageTestData.Range(DateTime.UtcNow.AddDays(-91), DateTime.UtcNow) })
                         await UsageTestData.StatusAsync(client, path, HttpStatusCode.BadRequest).ConfigureAwait(false);
                     foreach (string path in new[] { "/api/v1/usage/snapshots", "/api/v1/usage/latest", "/api/v1/usage/series?" + range, "/api/v1/usage/missions?provider=anthropic&" + range })
                         await UsageTestData.StatusAsync(fx.UnauthClient, path, HttpStatusCode.Unauthorized).ConfigureAwait(false);
@@ -196,13 +196,13 @@ namespace Test.Shared.Suites.E2E
                     await UsageTestData.TokenAsync(db, owner.TenantId, captain.Id, from.AddMinutes(1), "joined", "membership", "mission", mission.Id, 20).ConfigureAwait(false);
                     await UsageTestData.TokenAsync(db, owner.TenantId, captain.Id, from.AddMinutes(2), "joined", "membership", "mission", "msn_deleted", 10).ConfigureAwait(false);
                     await UsageTestData.TokenAsync(db, other.TenantId, captain.Id, from.AddMinutes(1), "joined", "membership", "mission", mission.Id, 20).ConfigureAwait(false);
-                    string path = "/api/v1/usage/missions?provider=anthropic&pageSize=1&" + UsageTestData.Range(from, from.AddMinutes(5));
+                    string path = "/api/v1/usage/missions?provider=anthropic&maxResults=1&" + UsageTestData.Range(from, from.AddMinutes(5));
                     UsageMissionResult first = await UsageTestData.GetAsync<UsageMissionResult>(client, path).ConfigureAwait(false);
-                    AssertEqual(2L, first.TotalRecords); AssertEqual(2, first.TotalPages); AssertEqual(1, first.Objects.Count);
+                    AssertEqual(2L, first.TotalRecords); AssertEqual(2, PageCount.Of(first)); AssertEqual(1, first.Objects.Count);
                     AssertEqual(mission.Id, first.Objects.Single().MissionId); AssertEqual("private-mission-title", first.Objects.Single().Title);
                     AssertEqual("own-vessel", first.Objects.Single().VesselName); AssertEqual("own-captain", first.Objects.Single().CaptainName);
                     AssertEqual("/missions/" + mission.Id, first.Objects.Single().MissionUrl);
-                    UsageMissionResult second = await UsageTestData.GetAsync<UsageMissionResult>(client, path + "&pageNumber=2").ConfigureAwait(false);
+                    UsageMissionResult second = await UsageTestData.GetAsync<UsageMissionResult>(client, path + "&skip=1").ConfigureAwait(false);
                     AssertEqual("msn_deleted", second.Objects.Single().MissionId); AssertEqual(10L, second.Objects.Single().TotalTokens);
                     UsageMissionResult foreign = await UsageTestData.GetAsync<UsageMissionResult>(otherClient, path).ConfigureAwait(false);
                     AssertEqual(1L, foreign.TotalRecords); AssertNull(foreign.Objects.Single().Title); AssertNull(foreign.Objects.Single().CaptainName); AssertNull(foreign.Objects.Single().VesselName); AssertNull(foreign.Objects.Single().MissionUrl);

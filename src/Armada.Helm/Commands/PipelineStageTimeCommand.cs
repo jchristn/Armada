@@ -89,7 +89,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            AnsiConsole.MarkupLine((flags.Any ? "[green]Saved.[/] " : "") + "Stage " + stage.Order.ToString(CultureInfo.InvariantCulture) + " (" + Markup.Escape(stage.PersonaName) + "): "
+            AnsiConsole.MarkupLine((flags.Any ? "[green]Saved.[/] " : "") + "Stage " + stage.Order.ToString(CultureInfo.InvariantCulture) + " (" + Markup.Escape(stage.EmployeeName) + "): "
                 + Markup.Escape(StageTimeFlags.Describe(stage.FirstResponseTimeoutMs, stage.StageBudgetMinutes, stage.OverrunAction)));
             return 0;
         }
@@ -105,10 +105,10 @@ namespace Armada.Helm.Commands
 
             Table table = TableRenderer.CreateTable("Stage time: " + pipeline.Name, null);
             table.AddColumn("[bold]Order[/]");
-            table.AddColumn("[bold]Persona[/]");
+            table.AddColumn("[bold]Employee[/]");
             table.AddColumn("[bold]Stage time[/]");
             foreach (PipelineStage stage in stages)
-                table.AddRow(stage.Order.ToString(CultureInfo.InvariantCulture), Markup.Escape(stage.PersonaName), Markup.Escape(StageTimeFlags.Describe(stage.FirstResponseTimeoutMs, stage.StageBudgetMinutes, stage.OverrunAction)));
+                table.AddRow(stage.Order.ToString(CultureInfo.InvariantCulture), Markup.Escape(stage.EmployeeName), Markup.Escape(StageTimeFlags.Describe(stage.FirstResponseTimeoutMs, stage.StageBudgetMinutes, stage.OverrunAction)));
             AnsiConsole.Write(table);
             AnsiConsole.MarkupLine("[dim]Change one with: armada pipeline stage-time " + Markup.Escape(pipeline.Name) + " <order> --stage-budget 20 --overrun-action reroute[/]");
             return 0;

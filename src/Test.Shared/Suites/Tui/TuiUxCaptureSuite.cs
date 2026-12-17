@@ -132,7 +132,7 @@ namespace Test.Shared.Suites.Tui
                         "{\"Id\":\"cpt_9\",\"Name\":\"claude-9\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":2}");
                     stub.Json("GET", "/api/v1/usage/latest", "{\"Objects\":[" +
                         "{\"HostId\":\"host-unbound\",\"Provider\":\"anthropic\",\"LoginId\":null,\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_9\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":10}]}," +
-                        "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"LoginId\":\"rlg_personal\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}],\"TotalPages\":1}");
+                        "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"LoginId\":\"rlg_personal\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}]}");
                     using (TuiTestHost host = TuiCase.SignedIn(width, height, "/activity?source=usage-limits", stub))
                     {
                         AssertTrue(host.PumpUntil(() => host.Screen().Contains("personal@example.com", StringComparison.Ordinal), 3000), "login group\n" + host.Screen());

@@ -2,17 +2,18 @@
 // the shared-module test (src/__tests__/sharedModules.test.ts), and the extension's shared-module lint
 // (src/Armada.VSCode/eslint.dashboard-shared.config.mjs, `npm run lint:shared` there).
 //
-// Shared: every non-test module under the dashboard's api/, types/, and lib/ folders, plus i18n/catalog.ts. Shared
-// modules must be host-agnostic: no window, document, localStorage, navigator, import.meta, or react-dom.
+// Shared: every non-test module under the dashboard's lib/ folder, plus i18n/catalog.ts, and the whole TypeScript client
+// (sdk/typescript), which is a dependency (@armada/client) whose source the apps compile themselves. Shared modules must be host-agnostic: no window, document, localStorage, navigator, import.meta, or react-dom.
 // Dashboard-only: lib modules that are browser hooks or DOM helpers by nature; the mobile app has its own
 // equivalents. Adding a module here needs a reason in the comment next to it.
 const path = require('path');
 
 const dashboardSrc = path.resolve(__dirname, '..', 'Armada.Dashboard', 'src');
+const clientSrc = path.resolve(__dirname, '..', '..', 'sdk', 'typescript', 'src');
 const usageMessagesDir = path.resolve(__dirname, '..', 'Armada.Core', 'Resources');
-const i18nDir = path.resolve(__dirname, '..', 'Armada.Server', 'wwwroot', 'i18n');
+const i18nDir = path.resolve(__dirname, '..', 'Armada.Core', 'Resources', 'i18n');
 
-const sharedDirs = ['api', 'types', 'lib'];
+const sharedDirs = ['lib'];
 const sharedFiles = ['i18n/catalog.ts'];
 
 const dashboardOnly = [
@@ -32,7 +33,7 @@ const dashboardOnly = [
 ];
 
 module.exports = {
-  sharedRoots: { dashboardSrc, i18nDir, usageMessagesDir },
+  sharedRoots: { dashboardSrc, clientSrc, i18nDir, usageMessagesDir },
   sharedDirs,
   sharedFiles,
   dashboardOnly,

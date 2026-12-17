@@ -10,7 +10,7 @@ namespace Armada.Tui.Screens.Operations
     /// <summary>Text for the voyage mission tree: flattening, titles, pipeline and branch labels.</summary>
     public static class MissionTreeText
     {
-        private static readonly Regex _PersonaSuffix = new Regex(@"\s*\[([^\]]+)\]\s*$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        private static readonly Regex _EmployeeSuffix = new Regex(@"\s*\[([^\]]+)\]\s*$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
         /// <summary>Depth-first rows, children under their parent and the integration mission last at its level.</summary>
         /// <param name="roots">Top-level nodes.</param>
@@ -29,23 +29,23 @@ namespace Armada.Tui.Screens.Operations
 
         /// <summary>"Add the table [Worker]" reads "Add the table".</summary>
         /// <param name="title">Mission title.</param>
-        /// <returns>Title without a trailing persona tag.</returns>
+        /// <returns>Title without a trailing employee tag.</returns>
         public static string BaseTitle(string? title)
         {
             string value = title ?? String.Empty;
-            string trimmed = _PersonaSuffix.Replace(value, String.Empty);
+            string trimmed = _EmployeeSuffix.Replace(value, String.Empty);
             return trimmed.Length == 0 ? value : trimmed;
         }
 
         /// <summary>The pipeline as "Worker: Complete > Judge: InProgress".</summary>
         /// <param name="row">Row.</param>
-        /// <returns>Pipeline text, or "-" for a single-stage mission without a persona tag.</returns>
+        /// <returns>Pipeline text, or "-" for a single-stage mission without an employee tag.</returns>
         public static string Pipeline(MissionTreeRow row)
         {
             if (row == null) throw new ArgumentNullException(nameof(row));
             List<MissionSummary> chain = new List<MissionSummary> { row.Mission };
             chain.AddRange(row.Stages);
-            if (row.Stages.Count == 0 && !_PersonaSuffix.IsMatch(row.Mission.Title ?? String.Empty)) return "-";
+            if (row.Stages.Count == 0 && !_EmployeeSuffix.IsMatch(row.Mission.Title ?? String.Empty)) return "-";
             return String.Join(" > ", chain.Select(m => Stage(m) + ": " + m.Status));
         }
 
@@ -76,8 +76,8 @@ namespace Armada.Tui.Screens.Operations
 
         private static string Stage(MissionSummary mission)
         {
-            Match match = _PersonaSuffix.Match(mission.Title ?? String.Empty);
-            return match.Success ? match.Groups[1].Value : String.IsNullOrEmpty(mission.Persona) ? "Stage" : mission.Persona!;
+            Match match = _EmployeeSuffix.Match(mission.Title ?? String.Empty);
+            return match.Success ? match.Groups[1].Value : String.IsNullOrEmpty(mission.EmployeeName) ? "Stage" : mission.EmployeeName!;
         }
 
         private static IEnumerable<MissionTreeNode> Ordered(IEnumerable<MissionTreeNode> nodes)

@@ -13,12 +13,12 @@ import {
   rejectAskProposal,
   runAskQuickAction,
   sendAskMessage,
-} from '../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { AskMessage, AskThread, AskThreadView, EnumerationResult, WebSocketMessage } from '../types/models';
+import type { AskMessage, AskThread, AskThreadView, EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
 
-vi.mock('../api/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api/client')>();
+vi.mock('@armada/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@armada/client')>();
   return {
     ...actual,
     enumerateAskThreads: vi.fn(),
@@ -58,7 +58,7 @@ vi.mock('../lib/askPaging', async (importOriginal) => {
   // The page reads the thread's collections through lib/askPaging (covered by askPaging.test.ts); these tests feed
   // the composed view straight from the mocked getAskThread.
   const actual = await importOriginal<typeof import('../lib/askPaging')>();
-  const client = await import('../api/client');
+  const client = await import('@armada/client');
   return {
     ...actual,
     loadAskThreadView: (id: string) => client.getAskThread(id),
@@ -82,13 +82,13 @@ const pushToast = vi.fn();
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }) }));
 vi.mock('../components/vessels/import/ImportWizard', () => ({ default: ({ open }: { open: boolean }) => (open ? <div>import wizard open</div> : null) }));
 
-const api = await import('../api/client');
+const api = await import('@armada/client');
 
 function emit(type: string, data: unknown) {
   act(() => { handlers.forEach((h) => h({ type, data })); });
 }
 
-const page = <T,>(objects: T[]): EnumerationResult<T> => ({ success: true, pageNumber: 1, pageSize: 50, totalPages: 1, totalRecords: objects.length, objects, totalMs: 1 });
+const page = <T,>(objects: T[]): EnumerationResult<T> => ({ success: true, totalRecords: objects.length, objects, totalMs: 1 });
 
 const threads: AskThread[] = [
   { id: 'ath_1', title: 'Billing fix', captainId: 'cpt_1', autoApprove: false, pinned: true, archived: false, lastMessageUtc: '2026-10-04T10:00:00Z', unreadCount: 0, activeWorkCount: 1 },
@@ -181,7 +181,7 @@ describe('AskArmada thread list', () => {
     vi.mocked(enumerateAskThreads).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
     fireEvent.click(refresh);
     expect(enumerateAskThreads).toHaveBeenCalledTimes(calls + 1);
-    expect(enumerateAskThreads).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, search: 'Billing', includeArchived: true }));
+    expect(enumerateAskThreads).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Billing', includeArchived: true }));
     expect(refresh).toBeDisabled();
     expect(refresh).toHaveAttribute('aria-busy', 'true');
     expect(refresh).toHaveClass('refreshing');
@@ -505,7 +505,7 @@ describe('AskArmada conversation', () => {
       : { messages, hasMore: true }));
     renderAt('/ask/ath_1');
     fireEvent.click(await screen.findByRole('button', { name: 'Load earlier messages' }));
-    await waitFor(() => expect(enumerateAskMessages).toHaveBeenCalledWith('ath_1', { beforeSequence: 1, pageSize: 30 }));
+    await waitFor(() => expect(enumerateAskMessages).toHaveBeenCalledWith('ath_1', { beforeSequence: 1, maxResults: 30 }));
     expect(await screen.findByText('An older question')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load earlier messages' })).not.toBeInTheDocument();
   });

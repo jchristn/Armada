@@ -10,7 +10,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Applies each tenant's entitlement <c>RetentionDays</c> (1.8.0): a tenant whose plan keeps finished work for
+    /// Applies each tenant's entitlement <c>RetentionDays</c> (2.0.0): a tenant whose plan keeps finished work for
     /// fewer days than the server's <c>DataRetentionDays</c> (or any days, when server expiry is off) gets a data expiry
     /// pass of its own at its shorter cutoff. A longer plan retention never extends the server's.
     /// </summary>

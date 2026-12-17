@@ -1,6 +1,6 @@
 import { appPathFromLink, isRootLink } from '../navigation/deepLinks';
 import { matchRoute } from '../navigation/routeMatch';
-import { isPushCategory, type PushCategory } from './types';
+import { pushCategories, type PushCategory } from './types';
 
 /**
  * Validation of what arrives in a push. A push payload is outside input (anyone holding the Expo token could send
@@ -25,11 +25,9 @@ export const PUSH_KINDS = [
   'voyage_finished',
   // Advisory model scorecard alert: opens Needs You; never Approve / Deny (not in ACTIONABLE_KINDS).
   'model_alert',
-  // A mission moved to the next captain on its persona escalation ladder, and a mission whose recovery policy ran out
-  // (resumes, repairs, and escalations spent). Both open the mission; never Approve / Deny. The app accepts them now
-  // so an Admiral that sends them is handled; the settings list them once the server has matching PushCategoryEnum
-  // values (registering an unknown category would be refused).
-  'escalated',
+  // A mission moved up to the next captain on its employee's tier-up ladder, and a mission whose recovery policy ran out
+  // (resumes, repairs, and tier-ups spent). Both open the mission; never Approve / Deny.
+  'tiered_up',
   'recovery_exhausted',
   // A runtime login signed out or expired, or its automatic renewal failed twice (1.6.0, push category RuntimeLogin).
   // Both open the login; never Approve / Deny.
@@ -45,6 +43,9 @@ export const ACTIONABLE_KINDS: readonly PushKind[] = ['ask_proposal', 'cli_permi
 
 /** App-only screens a link may open besides the dashboard routes (same list as app/+native-intent.tsx). */
 export const APP_ONLY_ROUTES = ['/approvals', '/notification-center', '/more', '/preferences', '/profiles'];
+
+/** What an Admiral on 1.x calls a kind that 2.0 renamed. */
+const LEGACY_KINDS: Record<string, PushKind> = { escalated: 'tiered_up' };
 
 export interface PushPayload {
   kind: PushKind;
@@ -87,9 +88,9 @@ export function appPathForPushLink(link: unknown): string | null {
 export function parsePushData(data: unknown): PushPayload | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const record = data as Record<string, unknown>;
-  const kind = record.kind;
+  const kind = typeof record.kind === 'string' ? LEGACY_KINDS[record.kind] ?? record.kind : null;
   if (typeof kind !== 'string' || !(PUSH_KINDS as readonly string[]).includes(kind)) return null;
-  const category = record.category === 'Test' ? 'Test' : isPushCategory(record.category) ? record.category : null;
+  const category = record.category === 'Test' ? 'Test' : pushCategories([record.category])[0] ?? null;
   return {
     kind: kind as PushKind,
     path: appPathForPushLink(record.url),

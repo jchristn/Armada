@@ -53,8 +53,9 @@ namespace Armada.Server.Mcp.Tools
                         effort = new { type = "string", description = "Optional effort filter: " + McpToolHelpers.EnumNames<ObjectiveEffortEnum>() },
                         targetVersion = new { type = "string", description = "Optional target-version filter" },
                         search = new { type = "string", description = "Optional free-text search" },
-                        pageNumber = new { type = "integer", description = "Optional page number" },
-                        pageSize = new { type = "integer", description = "Optional page size, 1 to 1000 (default 50)" }
+                        maxResults = McpPagingSchema.MaxResults(50),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -84,8 +85,9 @@ namespace Armada.Server.Mcp.Tools
                         effort = new { type = "string", description = "Optional effort filter: " + McpToolHelpers.EnumNames<ObjectiveEffortEnum>() },
                         targetVersion = new { type = "string", description = "Optional target-version filter" },
                         search = new { type = "string", description = "Optional free-text search" },
-                        pageNumber = new { type = "integer", description = "Optional page number" },
-                        pageSize = new { type = "integer", description = "Optional page size, 1 to 1000 (default 50)" }
+                        maxResults = McpPagingSchema.MaxResults(50),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -420,8 +422,9 @@ namespace Armada.Server.Mcp.Tools
                         properties = new
                         {
                             objectiveId = new { type = "string", description = "Backlog item ID (obj_ prefix)" },
-                            pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                            pageSize = new { type = "integer", description = "Results per page, 1 to 1000 (default 25)" }
+                            maxResults = McpPagingSchema.MaxResults(25),
+                            skip = McpPagingSchema.Skip,
+                            continuationToken = McpPagingSchema.ContinuationToken
                         },
                         required = new[] { "objectiveId" }
                     },
@@ -433,9 +436,7 @@ namespace Armada.Server.Mcp.Tools
                         Objective? objective = await objectiveService.ReadAsync(auth, request.ObjectiveId).ConfigureAwait(false);
                         if (objective == null) return (object)McpToolError.NotFound("Backlog item not found");
 
-                        EnumerationQuery query = new EnumerationQuery();
-                        query.PageNumber = request.PageNumber.HasValue ? request.PageNumber.Value : 1;
-                        query.PageSize = request.PageSize.HasValue ? request.PageSize.Value : 25;
+                        EnumerationQuery query = request.ApplyTo(new EnumerationQuery(25));
                         return (object)await EnumerateObjectiveRefinementSessionsAsync(database, auth, objective.Id, query).ConfigureAwait(false);
                     });
 
@@ -510,8 +511,9 @@ namespace Armada.Server.Mcp.Tools
                         properties = new
                         {
                             sessionId = new { type = "string", description = "Objective refinement session ID (ors_ prefix)" },
-                            pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                            pageSize = new { type = "integer", description = "Results per page, 1 to 1000 (default 10)" },
+                            maxResults = McpPagingSchema.MaxResults(),
+                            skip = McpPagingSchema.Skip,
+                            continuationToken = McpPagingSchema.ContinuationToken,
                             order = new { type = "string", description = "CreatedDescending (newest first, default) or CreatedAscending (oldest first)" }
                         },
                         required = new[] { "sessionId" }
@@ -706,8 +708,9 @@ namespace Armada.Server.Mcp.Tools
                         properties = new
                         {
                             sessionId = new { type = "string", description = "Planning session ID (psn_ prefix)" },
-                            pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                            pageSize = new { type = "integer", description = "Results per page, 1 to 1000 (default 10)" },
+                            maxResults = McpPagingSchema.MaxResults(),
+                            skip = McpPagingSchema.Skip,
+                            continuationToken = McpPagingSchema.ContinuationToken,
                             order = new { type = "string", description = "CreatedDescending (newest first, default) or CreatedAscending (oldest first)" }
                         },
                         required = new[] { "sessionId" }

@@ -60,12 +60,30 @@ namespace Armada.Client.Socket
         /// </summary>
         public bool AllTenants { get; set; } = false;
 
+        /// <summary>
+        /// Checks the Admiral's contract before each connection attempt and throws
+        /// <see cref="ArmadaContractMismatchException"/> when its major differs: pass
+        /// <see cref="ArmadaClient.EnsureContractAsync"/> of the client beside the socket. Null lets the socket check by
+        /// itself, unless it has a <see cref="TransportFactory"/>.
+        /// </summary>
+        public Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>? ContractCheck { get; set; } = null;
+
+        /// <summary>
+        /// Time a command may take, in milliseconds. Default 120000. Clamped to 1000..3600000.
+        /// </summary>
+        public int CommandTimeoutMs
+        {
+            get { return _CommandTimeoutMs; }
+            set { _CommandTimeoutMs = Math.Clamp(value, 1000, 3600000); }
+        }
+
         #endregion
 
         #region Private-Members
 
         private string _BaseUrl = "http://127.0.0.1:7890";
         private int _ConnectTimeoutMs = 10000;
+        private int _CommandTimeoutMs = 120000;
 
         #endregion
 

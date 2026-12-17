@@ -3,7 +3,7 @@ namespace Armada.Core.Services
     using System;
 
     /// <summary>
-    /// One tenant's current one-minute request window (1.8.0).
+    /// One tenant's current one-minute request window (2.0.0).
     /// </summary>
     public class TenantRequestWindow
     {

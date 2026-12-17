@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import type { AskQuickAction } from '@dashboard/types/models';
+import type { AskQuickAction } from '@armada/client/types/models';
 import { parseBlackBoxCommand } from '@dashboard/lib/askBlackBox';
 import { quickActionForm } from '@dashboard/lib/askQuickActions';
 import {

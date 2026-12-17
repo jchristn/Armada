@@ -7,7 +7,7 @@ namespace Armada.Core.ApiSurface
     /// The single list of public surfaces that ship as experimental at 1.0 and are therefore excluded from the
     /// compatibility promise in docs/COMPATIBILITY.md: REST routes, MCP tools, WebSocket endpoints, and settings keys.
     /// The Admiral prefixes the OpenAPI summary of every experimental route and the description of every experimental MCP
-    /// tool with <see cref="Marker"/>; the API surface file (docs/api-surface-1.0.json) records the flag, and the contract
+    /// tool with <see cref="Marker"/>; the API surface file (docs/api-surface-2.0.json) records the flag, and the contract
     /// test ignores removals and changes of experimental items. Graduating an item means removing it from this list (and
     /// regenerating the surface file) in a minor release.
     /// </summary>

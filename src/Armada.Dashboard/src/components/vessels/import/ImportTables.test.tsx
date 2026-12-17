@@ -4,11 +4,11 @@ import { MemoryRouter } from 'react-router-dom';
 import ImportHistory from './ImportHistory';
 import ImportResultsStep from './ImportResultsStep';
 import ImportReviewStep from './ImportReviewStep';
-import { enumerateVesselImportBatches } from '../../../api/client';
+import { enumerateVesselImportBatches } from '@armada/client';
 import { translateTemplate } from '../../../i18n/runtime';
-import type { VesselImportBatch, VesselImportItem } from '../../../types/models';
+import type { VesselImportBatch, VesselImportItem } from '@armada/client/types/models';
 
-vi.mock('../../../api/client', () => ({ enumerateVesselImportBatches: vi.fn() }));
+vi.mock('@armada/client', () => ({ enumerateVesselImportBatches: vi.fn() }));
 // Stable across renders (components keep `t` in effect dependencies).
 const localeValue = {
   t: (text: string, params?: Record<string, string | number>) => translateTemplate('en', text, null, params),
@@ -35,7 +35,7 @@ describe('ImportHistory', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.mocked(enumerateVesselImportBatches).mockReset();
-    vi.mocked(enumerateVesselImportBatches).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 10, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [batch] } as never);
+    vi.mocked(enumerateVesselImportBatches).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [batch] } as never);
   });
 
   it('shows the batch ID and categorization in their own columns instead of stacked sublines', async () => {

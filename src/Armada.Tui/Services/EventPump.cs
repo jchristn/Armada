@@ -4,6 +4,7 @@ namespace Armada.Tui.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Client.Socket;
 
     /// <summary>
@@ -54,6 +55,11 @@ namespace Armada.Tui.Services
         /// </summary>
         public event EventHandler? Reconnected;
 
+        /// <summary>
+        /// Raised on the UI thread when the Admiral is on another contract major, so no events arrive.
+        /// </summary>
+        public event EventHandler<ArmadaContractMismatchException>? ContractMismatch;
+
         #endregion
 
         #region Private-Members
@@ -97,6 +103,7 @@ namespace Armada.Tui.Services
                 IsLive = live;
                 ConnectionChanged?.Invoke(this, live);
             });
+            socket.ContractMismatch += (s, mismatch) => _Dispatcher.Post(() => ContractMismatch?.Invoke(this, mismatch));
             socket.Reconnected += (s, e) => _Dispatcher.Post(() => Reconnected?.Invoke(this, EventArgs.Empty));
             _Socket = socket;
             socket.Start();

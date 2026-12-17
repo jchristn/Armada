@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import MergeQueue from './MergeQueue';
-import { deleteMergeEntry, listMergeQueue, listVessels } from '../api/client';
-import type { MergeEntry } from '../types/models';
+import { deleteMergeEntry, listMergeQueue, listVessels } from '@armada/client';
+import type { MergeEntry } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -14,7 +14,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listMergeQueue: vi.fn(),
   listVessels: vi.fn(),
   enqueueMerge: vi.fn(),
@@ -41,7 +41,7 @@ const entry: MergeEntry = {
 };
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects } as never;
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects } as never;
 }
 
 describe('MergeQueue table', () => {

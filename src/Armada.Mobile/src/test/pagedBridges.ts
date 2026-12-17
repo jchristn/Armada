@@ -13,7 +13,7 @@ const BRIDGES: [string, string][] = [
 function asPage(value: unknown): unknown {
   if (value && !Array.isArray(value) && typeof value === 'object' && 'objects' in value) return value;
   const objects = Array.isArray(value) ? value : [];
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: objects.length > 0 ? 1 : 0, totalRecords: objects.length, totalMs: 0, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 0, objects };
 }
 
 export function addPagedBridges(mocks: Record<string, unknown>): void {

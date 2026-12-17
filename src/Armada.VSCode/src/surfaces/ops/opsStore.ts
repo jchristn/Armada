@@ -5,8 +5,8 @@
  * polling ticks, and when the connection changes. No `vscode` import, so it is unit tested with a stubbed fetch.
  */
 
-import { enumerateVoyageProgress, getInbox, listCaptains, listFleets, listMergeQueue, listMissionSummaries, listVessels } from '@dashboard/api/client';
-import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from '@dashboard/types/models';
+import { enumerateVoyageProgress, getInbox, listCaptains, listFleets, listMergeQueue, listMissionSummaries, listVessels } from '@armada/client';
+import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from '@armada/client/types/models';
 import { describeError } from '../../transport/errors';
 
 /** The domains the store loads. */
@@ -180,28 +180,28 @@ export class OpsStore {
       switch (domain) {
         case 'missions': {
           // The newest 50 are enough for the status bar, notifications and titles; the dashboard pages list the rest.
-          const page = await listMissionSummaries({ pageNumber: 1, pageSize: 50 });
+          const page = await listMissionSummaries({ maxResults: 50 });
           this.missions = sortNewest(page.objects ?? [], (m) => m.lastUpdateUtc ?? m.createdUtc);
           this.missionTotal = page.totalRecords ?? this.missions.length;
           break;
         }
         case 'voyages': {
           // Each voyage carries why it is not finished, for the tree tooltip (R17-6.5).
-          const page = await enumerateVoyageProgress({ pageNumber: 1, pageSize: 100 }, { includeBlockers: true });
+          const page = await enumerateVoyageProgress({ maxResults: 100 }, { includeBlockers: true });
           this.voyages = sortNewest(page.objects ?? [], (v) => v.voyage.lastUpdateUtc ?? v.voyage.createdUtc);
           break;
         }
         case 'captains':
-          this.captains = ((await listCaptains({ pageNumber: 1, pageSize: 500 })).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
+          this.captains = ((await listCaptains({ maxResults: 500 })).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
           break;
         case 'fleet': {
-          const [vessels, fleets] = await Promise.all([listVessels({ pageNumber: 1, pageSize: 1000 }), listFleets({ pageNumber: 1, pageSize: 500 })]);
+          const [vessels, fleets] = await Promise.all([listVessels({ maxResults: 1000 }), listFleets({ maxResults: 500 })]);
           this.vessels = (vessels.objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
           this.fleets = (fleets.objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
           break;
         }
         case 'merge':
-          this.mergeQueue = sortNewest((await listMergeQueue({ pageNumber: 1, pageSize: 200 })).objects ?? [], (e) => e.lastUpdateUtc ?? e.createdUtc);
+          this.mergeQueue = sortNewest((await listMergeQueue({ maxResults: 200 })).objects ?? [], (e) => e.lastUpdateUtc ?? e.createdUtc);
           break;
         case 'inbox':
           this.inbox = (await getInbox()) ?? [];

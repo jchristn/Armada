@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listRuntimeLoginCaptains, listRuntimeLogins } from '../../api/client';
-import type { RuntimeLogin } from '../../types/models';
+import { listRuntimeLoginCaptains, listRuntimeLogins } from '@armada/client';
+import type { RuntimeLogin } from '@armada/client/types/models';
 
 /** Most logins read for the usage grouping; a tenant with more groups the first ones and leaves the rest by account. */
 export const USAGE_LOGIN_LIMIT = 50;
@@ -28,10 +28,10 @@ export function useCaptainLogins(revision = 0): CaptainLoginMap {
       const byCaptain = new Map<string, RuntimeLogin>();
       const byId = new Map<string, RuntimeLogin>();
       try {
-        const logins = await listRuntimeLogins({ pageNumber: 1, pageSize: USAGE_LOGIN_LIMIT, sortBy: 'Name' });
+        const logins = await listRuntimeLogins({ maxResults: USAGE_LOGIN_LIMIT, sortBy: 'Name' });
         for (const login of logins?.objects ?? []) byId.set(login.id, login);
         const pages = await Promise.all((logins?.objects ?? []).map((login) =>
-          listRuntimeLoginCaptains(login.id, 1, USAGE_LOGIN_CAPTAIN_LIMIT).then((p) => ({ login, captains: p?.objects ?? [] })).catch(() => ({ login, captains: [] }))));
+          listRuntimeLoginCaptains(login.id, { maxResults: USAGE_LOGIN_CAPTAIN_LIMIT }).then((p) => ({ login, captains: p?.objects ?? [] })).catch(() => ({ login, captains: [] }))));
         for (const { login, captains } of pages) for (const captain of captains) byCaptain.set(captain.id, login);
       } catch {
         // No runtime logins on this server, or not readable: usage stays grouped by account.

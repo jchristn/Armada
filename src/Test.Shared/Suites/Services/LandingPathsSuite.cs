@@ -296,30 +296,6 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("voyage_legacy_flags_ignored", "A voyage's legacy AutoPush and AutoCreatePullRequests flags no longer change the landing", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
-                {
-                    StubGitService git = new StubGitService();
-                    MissionLandingHandler handler = CreateHandler(testDb.Driver, git, new RecordingMergeQueueService());
-                    LandingTestEntitiesResult entities = await CreateEntitiesAsync(testDb.Driver, LandingModeEnum.LocalMerge, null, git).ConfigureAwait(false);
-                    Voyage voyage = new Voyage("legacy-flags-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-                    voyage.AutoPush = true;
-                    voyage.AutoCreatePullRequests = true;
-                    voyage = await testDb.Driver.Voyages.CreateAsync(voyage).ConfigureAwait(false);
-                    entities.Mission.VoyageId = voyage.Id;
-                    await testDb.Driver.Missions.UpdateAsync(entities.Mission).ConfigureAwait(false);
-
-                    await handler.HandleMissionCompleteAsync(entities.Mission, entities.Dock).ConfigureAwait(false);
-
-                    Mission? mission = await testDb.Driver.Missions.ReadAsync(entities.Mission.Id).ConfigureAwait(false);
-                    AssertEqual(MissionStatusEnum.Complete, mission!.Status, "the vessel's LocalMerge applies");
-                    AssertEqual(git.PushCalls.Count > 0 ? 0 : 1, git.MergeBranchCalls.Count, "Only LocalMerge changes the developer checkout");
-                    AssertEqual(0, git.PushCalls.Count, "no push");
-                    AssertEqual(0, git.PrCalls.Count, "no pull request");
-                }
-            }));
-
             cases.Add(CaseAsync("pull_request_opened", "PullRequest: push and PR create set PullRequestOpen with the PR URL", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

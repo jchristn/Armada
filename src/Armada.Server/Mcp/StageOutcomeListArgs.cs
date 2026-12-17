@@ -1,10 +1,12 @@
 namespace Armada.Server.Mcp
 {
+    using Armada.Core.Enums;
+
     /// <summary>
     /// MCP arguments for list_stage_outcomes and reclassify_stage_outcomes (the stage outcome filters; reclassify
     /// ignores paging).
     /// </summary>
-    public class StageOutcomeListArgs
+    public class StageOutcomeListArgs : PagingArgs
     {
         /// <summary>
         /// Tenant filter (global admins only), or null.
@@ -32,9 +34,14 @@ namespace Armada.Server.Mcp
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
-        /// Persona name (exact, case-insensitive), or null.
+        /// Employee name (exact, case-insensitive), or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Model (exact, case-insensitive), or null.
@@ -70,15 +77,5 @@ namespace Armada.Server.Mcp
         /// Ended before (ISO 8601 UTC), or null.
         /// </summary>
         public string? ToUtc { get; set; } = null;
-
-        /// <summary>
-        /// Page number (default 1).
-        /// </summary>
-        public int? PageNumber { get; set; } = null;
-
-        /// <summary>
-        /// Page size (1-1000, default 25 for MCP).
-        /// </summary>
-        public int? PageSize { get; set; } = null;
     }
 }

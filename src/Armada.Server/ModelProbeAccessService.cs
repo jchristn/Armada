@@ -198,10 +198,9 @@ namespace Armada.Server
                 CaptainId = Blank(source.CaptainId),
                 ModelEndpointId = Blank(source.ModelEndpointId),
                 Status = source.Status,
-                FromUtc = source.FromUtc,
-                PageNumber = source.PageNumber,
-                PageSize = source.PageSize
+                FromUtc = source.FromUtc
             };
+            effective.CopyPagingFrom(source);
             return await _Database.ModelProbeRuns.EnumerateAsync(effective, token).ConfigureAwait(false);
         }
 

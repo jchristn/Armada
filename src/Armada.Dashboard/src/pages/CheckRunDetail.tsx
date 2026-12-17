@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from '../api/client';
-import type { CheckRun, Vessel, WebSocketMessage, WorkflowProfile } from '../types/models';
+import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from '@armada/client';
+import type { CheckRun, Vessel, WebSocketMessage, WorkflowProfile } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -86,7 +86,7 @@ export default function CheckRunDetail() {
           nextRun.workflowProfileId ? getWorkflowProfile(nextRun.workflowProfileId).catch(() => null) : Promise.resolve(null),
           nextRun.vesselId
             ? listCheckRuns({
-              pageSize: 1000,
+              maxResults: 1000,
               filters: {
                 vesselId: nextRun.vesselId,
                 type: nextRun.type,
@@ -149,7 +149,7 @@ export default function CheckRunDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'checkRun', action: () => deleteCheckRun(run.id), errorMessage: (err) => (err instanceof Error ? err.message : t('Delete failed.')) }))) return;
         pushToast('warning', t('Check run deleted.'));
-        navigate('/checks');
+        navigate('/delivery?tab=checks');
       },
     });
   }
@@ -168,7 +168,7 @@ export default function CheckRunDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Checks'), to: '/checks' },
+          { label: t('Checks'), to: '/delivery?tab=checks' },
           { label: run.label || run.id },
         ]}
         title={run.label || run.type}

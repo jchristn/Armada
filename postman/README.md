@@ -16,7 +16,7 @@ See [docs/TESTING.md](../docs/TESTING.md#open-model-simulator) for the scripting
 # Reliability folder
 
 The `Reliability` folder covers the 1.5.0 reliability reads: a mission's attempt history
-(`GET /api/v1/missions/{id}/attempts`), reliability per model and persona (`GET /api/v1/reliability/summary`), and the
+(`GET /api/v1/missions/{id}/attempts`), reliability per model and employee (`GET /api/v1/reliability/summary`), and the
 acceptance gate reports (`POST` and `GET /api/v1/reliability/gate-reports`, `GET .../gate-reports/latest`). Set
 `missionId` to a mission with recorded attempts. Uploading a gate report needs a global admin. The battery run list
 and cancel requests (`List Battery Runs`, `Cancel Battery Run`) are in the `Captains` folder with the other battery
@@ -123,7 +123,7 @@ develop the dashboard and the VS Code extension against the black box routes:
 
 ```sh
 postman mock run postman/mocks/blackbox --port 4931 --no-history
-curl -s http://localhost:4931/api/v1/blackbox?pageSize=1 -H 'Authorization: Bearer default'
+curl -s http://localhost:4931/api/v1/blackbox?maxResults=1 -H 'Authorization: Bearer default'
 postman collection run Armada.postman_collection.json -i "Black Box" --env-var baseUrl=http://localhost:4931
 ```
 
@@ -150,10 +150,10 @@ Requests that use a login elsewhere:
   enumerate.
 - `Missions`: `Create Mission (Captain Target)` sends a `CaptainTarget` of kind `Login`.
 - `Voyages`: `Dispatch to lowest usage Claude Code` (a voyage-level `Runtime` target with strategy
-  `MostRemainingAllowance`), `Any Codex` (a strict `Runtime` target per mission) and `Dispatch with Per-Persona
+  `MostRemainingAllowance`), `Any Codex` (a strict `Runtime` target per mission) and `Dispatch with Per-Employee
   Targets` (assignment rows with `Runtime`, `Strategy`, `LoginId` and `StrictCaptain`).
-- `Personas`: `Update Persona Login Priorities` (priority rows with `LoginId` and `CaptainId`, and
-  `SelectionStrategy`) and `Clear Persona Selection Strategy` (an explicit null).
+- `Employees`: `Update Employee Login Priorities` (priority rows with `LoginId` and `CaptainId`, and
+  `SelectionStrategy`) and `Clear Employee Selection Strategy` (an explicit null).
 - `Pipelines`: `Create Pipeline with Stage Targets` (a Judge stage on lowest usage Codex).
 - `Captain Selection`: `Preview Captain Target` asks who would run a target now, without a mission.
 

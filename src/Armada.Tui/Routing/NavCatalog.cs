@@ -81,6 +81,7 @@ namespace Armada.Tui.Routing
         private static bool SectionOwns(NavItem item, string path)
         {
             if (item.To == "/missions") return path.StartsWith("/voyages") || path.StartsWith("/merge-queue") || path.StartsWith("/blackbox");
+            if (item.To == "/organization") return path.StartsWith("/employees");
             if (item.To == "/vessels") return path.StartsWith("/fleets") || path.StartsWith("/workspace");
             if (item.To == "/captains") return path.StartsWith("/docks");
             if (item.To == "/dispatch") return path.StartsWith("/backlog") || path.StartsWith("/objectives") || path.StartsWith("/planning");
@@ -108,18 +109,19 @@ namespace Armada.Tui.Routing
                     new NavItem("/activity", "Activity", "One log across requests, events, signals, history, token usage and captain usage.", "~", "y"),
                 }));
             sections.Add(new NavSection("fleet", "BUILD",
-                new[] { "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/incidents", "/runbooks" },
+                new[] { "/organization", "/employees", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/incidents", "/runbooks" },
                 new[]
                 {
+                    new NavItem("/organization", "Organization", "Who reports to whom, and the employees that do the work, as tabs", "O", "r"),
                     new NavItem("/vessels", "Vessels", "Repositories grouped by fleet, plus the vessel workspace, on one surface", "V", "v"),
                     new NavItem("/captains", "Captains", "AI coding agents that execute missions", "C", "c"),
                     new NavItem("/delivery", "Delivery", "Deployments, Environments, Releases, Incidents, Checks, and Runbooks as tabs", "D", "d"),
                 }));
             sections.Add(new NavSection("configuration", "CONFIGURATION",
-                new[] { "/configuration", "/workflow-profiles", "/project-profiles", "/skills", "/personas", "/pipelines", "/prompt-templates", "/playbooks" },
+                new[] { "/configuration", "/workflow-profiles", "/project-profiles", "/skills", "/pipelines", "/prompt-templates", "/playbooks" },
                 new[]
                 {
-                    new NavItem("/configuration", "Configuration", "Workflow Profiles, Project Profiles, Skills, Personas, Pipelines, Prompts, and Playbooks as tabs", "=", "o"),
+                    new NavItem("/configuration", "Configuration", "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, and Playbooks as tabs", "=", "o"),
                 }));
             sections.Add(new NavSection("system", "SYSTEM",
                 new[] { "/storage", "/server", "/doctor", "/settings", "/admin", "/api-explorer", "/cli-permissions" },

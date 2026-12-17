@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { VesselReadinessResult, VesselSetupChecklistItem } from '../types/models';
+import type { VesselReadinessResult, VesselSetupChecklistItem } from '@armada/client/types/models';
 import {
   formatInputProvider,
   readinessLabel,

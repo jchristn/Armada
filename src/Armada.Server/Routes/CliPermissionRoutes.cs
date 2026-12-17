@@ -65,7 +65,7 @@ namespace Armada.Server.Routes
                         : JsonSerializer.Deserialize<CliPermissionRequestEnumerateRequest>(body, _JsonOptions) ?? new CliPermissionRequestEnumerateRequest();
                     page.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
                     page.ThreadId = Blank(QueryValueReader.Read(req.Query, "threadId")) ?? page.ThreadId;
-                    return await _Service.EnumerateAsync(ctx, page.ToFilter(), page.PageNumber, page.PageSize).ConfigureAwait(false);
+                    return await _Service.EnumerateAsync(ctx, page.ToFilter()).ConfigureAwait(false);
                 }
                 catch (JsonException ex)
                 {
@@ -80,7 +80,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("CliPermissions")
                 .WithSummary("Enumerate CLI permission requests")
-                .WithDescription("One page of the permission prompts CLI captains raised for their own tools, newest first, with the total. Admins see their tenant (global admins every tenant); other users see requests from their own missions and Ask conversations. Inputs are redacted. Each request carries canDecide and canRemember for the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries Status (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ThreadId, CaptainId, VesselId, PageNumber, and PageSize (1 to 1000, default 10).")
+                .WithDescription("One page of the permission prompts CLI captains raised for their own tools, newest first, with the total. Admins see their tenant (global admins every tenant); other users see requests from their own missions and Ask conversations. Inputs are redacted. Each request carries canDecide and canRemember for the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries Status (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ThreadId, CaptainId, VesselId, MaxResults (1 to 1000, default 10), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<CliPermissionRequestEnumerateRequest>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<CliPermissionRequest>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -144,13 +144,14 @@ namespace Armada.Server.Routes
                 {
                     EnumerationQuery page = EnumerationRequestReader.Read(req, _JsonOptions);
                     CliPermissionRuleQuery query = new CliPermissionRuleQuery { VesselId = Blank(page.VesselId), CaptainId = Blank(page.CaptainId) };
+                    query.CopyPagingFrom(page);
                     string? scope = Blank(QueryValueReader.Read(req.Query, "scope"));
                     if (scope != null)
                     {
                         if (!EnumNames.TryParse(scope, true, out CliPermissionRuleScopeEnum parsed)) throw new ArgumentException("Invalid scope: " + scope);
                         query.Scope = parsed;
                     }
-                    return await _Service.EnumerateRulesAsync(ctx, query, page.PageNumber, page.PageSize).ConfigureAwait(false);
+                    return await _Service.EnumerateRulesAsync(ctx, query).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -160,7 +161,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("CliPermissions")
                 .WithSummary("Enumerate CLI permission rules")
-                .WithDescription("One page of the rules visible to the caller (the caller's tenant plus rules for every tenant; global admins see all), newest first, counted and cut in the database. Filters: vesselId and captainId (body or querystring) and scope (querystring: Global, Vessel, or Captain). Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the rules visible to the caller (the caller's tenant plus rules for every tenant; global admins see all), newest first, counted and cut in the database. Filters: vesselId and captainId (body or querystring) and scope (querystring: Global, Vessel, or Captain). Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<CliPermissionRule>>("One page"))
                 .WithSecurity("ApiKey"));

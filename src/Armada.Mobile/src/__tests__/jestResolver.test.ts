@@ -8,10 +8,10 @@ const resolveRequest = require('../../jest.resolver') as (
   request: string,
   options: { basedir: string; defaultResolver: (request: string, options: { basedir: string }) => string },
 ) => string;
-const sharing = require('../../sharing.config') as { sharedRoots: { dashboardSrc: string } };
+const sharing = require('../../sharing.config') as { sharedRoots: { dashboardSrc: string; clientSrc: string } };
 
 const projectRoot = path.resolve(__dirname, '..', '..');
-const sharedDir = path.join(sharing.sharedRoots.dashboardSrc, 'api');
+const sharedDir = path.join(sharing.sharedRoots.dashboardSrc, 'lib');
 
 function capture(request: string, basedir: string): string {
   let seen = '';
@@ -29,10 +29,11 @@ describe('jest resolver', () => {
   it('resolves bare imports from shared dashboard modules from the mobile project', () => {
     expect(capture('@babel/runtime/helpers/interopRequireDefault', sharedDir)).toBe(projectRoot);
     expect(capture('react', sharing.sharedRoots.dashboardSrc)).toBe(projectRoot);
+    expect(capture('@babel/runtime/helpers/interopRequireDefault', path.join(sharing.sharedRoots.clientSrc, 'api'))).toBe(projectRoot);
   });
 
   it('leaves relative imports from shared modules and imports from app modules alone', () => {
-    expect(capture('./client', sharedDir)).toBe(sharedDir);
+    expect(capture('./navModel', sharedDir)).toBe(sharedDir);
     const appDir = path.join(projectRoot, 'src', 'auth');
     expect(capture('react', appDir)).toBe(appDir);
   });

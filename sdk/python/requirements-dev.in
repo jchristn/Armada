@@ -1,0 +1,8 @@
+# What generating, checking and testing armada-client needs. requirements-dev.txt pins it all; after a change here run:
+#   uv pip compile requirements-dev.in --universal --python-version 3.11 -o requirements-dev.txt
+attrs
+httpx2
+websockets
+openapi-python-client==0.30.0
+mypy
+pytest

@@ -39,7 +39,7 @@ namespace Armada.Core.Services
         private DatabaseDriver _Database;
         private LoggingModule _Logging;
         private Dictionary<string, EmbeddedTemplate> _EmbeddedDefaults;
-        internal Dictionary<string, string> _PreviousPersonaContents = new Dictionary<string, string>(StringComparer.Ordinal);
+        internal Dictionary<string, string> _PreviousEmployeeContents = new Dictionary<string, string>(StringComparer.Ordinal);
 
         #endregion
 
@@ -57,11 +57,11 @@ namespace Armada.Core.Services
             _EmbeddedDefaults = BuildEmbeddedDefaults();
             foreach (KeyValuePair<string, EmbeddedTemplate> entry in _EmbeddedDefaults)
             {
-                if (!PersonaPromptImprovements.Additions.ContainsKey(entry.Key)) continue;
-                _PreviousPersonaContents[entry.Key] = entry.Value.Content;
+                if (!EmployeePromptImprovements.Additions.ContainsKey(entry.Key)) continue;
+                _PreviousEmployeeContents[entry.Key] = entry.Value.Content;
                 // The architect brief already states this index rule earlier; remove the repetition to keep
-                // the shared long-command reminder within the existing concise persona budget.
-                entry.Value.Content = BriefContent(PersonaPromptImprovements.Briefs[entry.Key]);
+                // the shared long-command reminder within the existing concise employee budget.
+                entry.Value.Content = BriefContent(EmployeePromptImprovements.Briefs[entry.Key]);
             }
             AddWorkerEnvelopePlaceholder(_EmbeddedDefaults);
         }
@@ -142,23 +142,6 @@ namespace Armada.Core.Services
             "- Do not use ANSI color codes or terminal formatting in output -- keep all output plain text\n" +
             "- You cannot ask the operator questions during a mission and nobody will answer them: when a choice has a sensible default (for example the newest target framework of a multi-targeted .NET project whose SDK is installed; `dotnet --list-sdks` shows them), make it, say what you chose in your result, and continue\n" +
             "- Stop and report instead of choosing only when the choice is risky or hard to undo, or the mission could mean materially different things\n";
-
-        /// <summary>
-        /// The built-in mission rules before the decision-making rules were added. Used to upgrade an untouched built-in
-        /// template in place.
-        /// </summary>
-        internal const string _MissionRulesLegacyDefault =
-            "## Rules\n" +
-            "- Work only within this worktree directory\n" +
-            "- Stay strictly within the mission scope and listed files\n" +
-            "- Do not create, modify, or delete files outside the listed scope unless the mission explicitly requires it\n" +
-            "- If you discover a necessary out-of-scope change, report it in your result instead of expanding scope on your own\n" +
-            "- Commit all changes to the current branch\n" +
-            "- Commit and push your changes -- the Admiral will also push if needed\n" +
-            "- If you encounter a blocking issue, commit what you have and exit\n" +
-            "- Exit with code 0 on success\n" +
-            "- Do not use extended/Unicode characters (em dashes, smart quotes, etc.) -- use only ASCII characters in all output and commit messages\n" +
-            "- Do not use ANSI color codes or terminal formatting in output -- keep all output plain text\n";
 
         /// <summary>
         /// Current default content for the Ask Armada system prompt. Instructs the model to use only the
@@ -379,26 +362,12 @@ namespace Armada.Core.Services
             "- This is a conversational chat, not a mission: do not modify files, run destructive commands, or dispatch work unless the operator explicitly asks you to.\n";
 
         /// <summary>
-        /// The original seeded Ask Armada system prompt. Used to detect an untouched built-in template so it
-        /// can be upgraded in place without clobbering an operator's edits.
-        /// </summary>
-        private const string _AskSystemLegacyDefault =
-            "You are an AI captain answering questions inside Armada's \"Ask Armada\" chat.\n" +
-            "\n" +
-            "- Assume questions are in general being asked about Armada MCP operations (fleets, vessels, captains, missions, voyages, docks, and the merge queue) unless the operator clearly indicates otherwise.\n" +
-            "- Answer the operator's questions about the fleet, missions, voyages, captains, docks, and repositories clearly and concisely.\n" +
-            "- When Armada MCP tools are available to you, use them to look up live state (for example status and enumerate) before answering rather than guessing.\n" +
-            "- Prefer short, direct answers. Use lists and code blocks where they genuinely help.\n" +
-            "- If you are unsure, or you lack the tools or context to answer accurately, say so plainly instead of inventing details.\n" +
-            "- This is a conversational chat, not a mission: do not modify files, run destructive commands, or dispatch work unless the operator explicitly asks you to.\n";
-
-        /// <summary>
         /// Heading marking the memory-recall section, used to detect whether a template already carries it.
         /// </summary>
         private const string _MemoryRecallMarker = "## Recall Existing Memory";
 
         /// <summary>
-        /// Guidance appended to every working persona template so agents recall the vessel's durable memory
+        /// Guidance appended to every working employee template so agents recall the vessel's durable memory
         /// before acting. The Recorder writes memory; everyone else should read it.
         /// </summary>
         internal const string _MemoryRecallGuidance =
@@ -428,9 +397,6 @@ namespace Armada.Core.Services
         public static readonly string CommitTrailersPreambleDefault =
             "After that description, append the following trailers at the end of the commit message (after a blank line):";
 
-        private static readonly string _CommitInstructionsPreambleLegacyDefault =
-            "IMPORTANT: Every git commit you create MUST have a clear, descriptive commit message. The message MUST include: (1) a concise summary line stating what the commit does, and (2) a full manifest and description of what was changed -- list every file added, modified, or deleted and, for each, explain what changed and why. After that description, append the following trailers at the end of the commit message (after a blank line):";
-
         /// <summary>
         /// Seed all built-in templates into the database if they don't already exist.
         /// Called on startup.
@@ -445,11 +411,11 @@ namespace Armada.Core.Services
                 bool exists = await _Database.PromptTemplates.ExistsByNameAsync(name, token).ConfigureAwait(false);
                 if (!exists)
                 {
-                    // Every working persona (everyone except the Recorder itself) is reminded to recall the
+                    // Every working employee (everyone except the Recorder itself) is reminded to recall the
                     // vessel's durable memory before acting, so recorded knowledge is actually reused.
                     string content = embedded.Content;
-                    if (String.Equals(embedded.Category, "persona", StringComparison.OrdinalIgnoreCase)
-                        && !String.Equals(name, "persona.recorder", StringComparison.OrdinalIgnoreCase)
+                    if (String.Equals(embedded.Category, "employee", StringComparison.OrdinalIgnoreCase)
+                        && !String.Equals(name, "employee.recorder", StringComparison.OrdinalIgnoreCase)
                         && !content.Contains(_MemoryRecallMarker, StringComparison.Ordinal))
                     {
                         content += _MemoryRecallGuidance;
@@ -467,17 +433,16 @@ namespace Armada.Core.Services
                 }
             }
 
-            await UpgradeLegacyPersonaTemplateReferencesAsync(token).ConfigureAwait(false);
-            await UpgradeBuiltInPersonaExecutionGuidanceAsync(token).ConfigureAwait(false);
-            await UpgradeBuiltInPersonaMemoryRecallAsync(token).ConfigureAwait(false);
+            await RemoveLaunchPromptAsync(token).ConfigureAwait(false);
+            await UpgradeBuiltInEmployeeExecutionGuidanceAsync(token).ConfigureAwait(false);
+            await UpgradeBuiltInEmployeeMemoryRecallAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInAskSystemAsync(token).ConfigureAwait(false);
-            await UpgradeBuiltInCommitPreambleAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInMissionRulesAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInContextCompletionAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInProgressSignalsAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInWorkerEnvelopeAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInMergeConflictAvoidanceAsync(token).ConfigureAwait(false);
-            await UpgradeBuiltInPersonaVariantsAsync(token).ConfigureAwait(false);
+            await UpgradeBuiltInEmployeeVariantsAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInModelContextUpdatesAsync(token).ConfigureAwait(false);
         }
 
@@ -494,19 +459,19 @@ namespace Armada.Core.Services
             _Logging.Debug(_Header + "upgraded built-in mission.model_context_updates to the current default");
         }
 
-        private async Task UpgradeBuiltInPersonaVariantsAsync(CancellationToken token)
+        private async Task UpgradeBuiltInEmployeeVariantsAsync(CancellationToken token)
         {
             // Lean and Compact variants are stored like any built-in template; an untouched copy of an earlier variant
             // upgrades to the current one, an edited copy is kept.
-            foreach (string personaTemplateName in PersonaPromptVariants.PersonaTemplateNames)
+            foreach (string employeeTemplateName in EmployeePromptVariants.EmployeeTemplateNames)
             {
                 foreach (PromptVariantEnum variant in new[] { PromptVariantEnum.Lean, PromptVariantEnum.Compact })
                 {
                     token.ThrowIfCancellationRequested();
-                    IReadOnlyList<string> previous = PersonaPromptVariants.GetPreviousContents(personaTemplateName, variant);
-                    string? current = PersonaPromptVariants.GetContent(personaTemplateName, variant);
+                    IReadOnlyList<string> previous = EmployeePromptVariants.GetPreviousContents(employeeTemplateName, variant);
+                    string? current = EmployeePromptVariants.GetContent(employeeTemplateName, variant);
                     if (previous.Count == 0 || current == null) continue;
-                    string name = MissionPromptBuilder.GetPersonaVariantTemplateName(personaTemplateName, variant);
+                    string name = MissionPromptBuilder.GetEmployeeVariantTemplateName(employeeTemplateName, variant);
                     PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
                     if (existing == null || !existing.IsBuiltIn) continue;
                     string stored = NormalizeLineEndings(existing.Content);
@@ -521,27 +486,26 @@ namespace Armada.Core.Services
 
         private async Task UpgradeBuiltInMergeConflictAvoidanceAsync(CancellationToken token)
         {
-            // v1.3.0 named owned and concurrently owned paths and 1.7.0 shortened the text; an untouched built-in copy of
-            // either earlier default upgrades, an edited one is kept.
+            // 1.7.0 shortened the text; an untouched built-in copy of the earlier default upgrades, an edited one is kept.
             const string name = "mission.merge_conflict_avoidance";
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
             string stored = NormalizeLineEndings(existing.Content);
-            if (stored != NormalizeLineEndings(MergeConflictPrompt.LegacyDefault) && stored != NormalizeLineEndings(MergeConflictPrompt.PreviousDefault)) return;
+            if (stored != NormalizeLineEndings(MergeConflictPrompt.PreviousDefault)) return;
             existing.Content = MergeConflictPrompt.Default;
             existing.LastUpdateUtc = DateTime.UtcNow;
             await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
             _Logging.Debug(_Header + "upgraded built-in mission.merge_conflict_avoidance with owned and concurrent paths");
         }
 
-        // The persona default built from a brief: the architect's repeated index rule is removed to stay within the
-        // persona budget, and the shared long-command reminder is appended.
+        // The employee default built from a brief: the architect's repeated index rule is removed to stay within the
+        // employee budget, and the shared long-command reminder is appended.
         private static string BriefContent(string brief)
             => brief.Replace("Use decisionIndexes for the 1-based indexes of only this slice's relevant decisions ([] if none).", String.Empty)
                 + "\nPrint progress before long commands; skip the full test suite when Armada runs post-stage checks.\n";
 
         // What a seeded install stored for a brief, so an untouched copy of an earlier brief is recognized.
-        internal static string ShippedPersonaContent(string name, string brief)
+        internal static string ShippedEmployeeContent(string name, string brief)
         {
             Dictionary<string, EmbeddedTemplate> one = new Dictionary<string, EmbeddedTemplate>
             {
@@ -555,8 +519,8 @@ namespace Armada.Core.Services
         {
             // The Architect and Judge get the Worker eligibility envelope (docs/MODEL_HETEROGENEITY.md, 3.3). The value is
             // empty when no envelope is set, so the rendered prompt is unchanged. The Lean and Compact variants carry the
-            // placeholder in PersonaPromptVariants.
-            foreach (string name in new[] { "persona.architect", "persona.judge" })
+            // placeholder in EmployeePromptVariants.
+            foreach (string name in new[] { "employee.architect", "employee.judge" })
             {
                 if (!defaults.TryGetValue(name, out EmbeddedTemplate? embedded) || embedded.Content.Contains(WorkerEnvelopePlaceholder, StringComparison.Ordinal)) continue;
                 const string judgeEvidence = "\n\n## Prior stage evidence";
@@ -590,14 +554,15 @@ namespace Armada.Core.Services
         private async Task UpgradeBuiltInProgressSignalsAsync(CancellationToken token)
         {
             // Earlier defaults listed the result and verdict lines (now only in StageOutputContract), and before that had
-            // no blocked outcome line; 1.7.0 shortened the text. An untouched built-in copy of any of them upgrades; an
+            // no blocked outcome line; 1.7.0 shortened the text, and 2.0.0 says employee where it said persona. An untouched built-in copy of any of them upgrades; an
             // edited one is kept as is.
             const string name = "mission.progress_signals";
             string current = _EmbeddedDefaults[name].Content;
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
-            string withContract = PersonaPromptImprovements.PreviousTemplates[name + ".v1"];
-            List<string> previous = new List<string> { withContract, withContract.Replace(CaptainBlockedContract.PreviousSignalLine, String.Empty), MissionSectionDefaults.PreviousProgressSignals };
+            string withContract = EmployeePromptImprovements.PreviousTemplates[name + ".v1"];
+            List<string> previous = new List<string> { withContract, withContract.Replace(CaptainBlockedContract.PreviousSignalLine, String.Empty), MissionSectionDefaults.PreviousProgressSignals,
+                current.Replace(CaptainBlockedContract.SignalLine, CaptainBlockedContract.SignalLineBefore20, StringComparison.Ordinal) };
             string stored = NormalizeLineEndings(existing.Content);
             if (!previous.Any(p => NormalizeLineEndings(p) == stored)) return;
             existing.Content = current;
@@ -623,23 +588,23 @@ namespace Armada.Core.Services
             await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
         }
 
-        private async Task UpgradeBuiltInPersonaExecutionGuidanceAsync(CancellationToken token)
+        private async Task UpgradeBuiltInEmployeeExecutionGuidanceAsync(CancellationToken token)
         {
-            foreach (KeyValuePair<string, string> previous in _PreviousPersonaContents)
+            foreach (KeyValuePair<string, string> previous in _PreviousEmployeeContents)
             {
                 token.ThrowIfCancellationRequested();
                 PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(previous.Key, token).ConfigureAwait(false);
                 if (existing == null || !existing.IsBuiltIn) continue;
-                string recall = previous.Key == "persona.recorder" ? String.Empty : _MemoryRecallGuidance;
-                string improved = PersonaPromptImprovements.Apply(previous.Key, previous.Value);
-                string recallBeforeImprovement = PersonaPromptImprovements.Apply(previous.Key, previous.Value + recall);
+                string recall = previous.Key == "employee.recorder" ? String.Empty : _MemoryRecallGuidance;
+                string improved = EmployeePromptImprovements.Apply(previous.Key, previous.Value);
+                string recallBeforeImprovement = EmployeePromptImprovements.Apply(previous.Key, previous.Value + recall);
                 List<string> shippedVersions = new List<string> { previous.Value, previous.Value + recall, improved, improved + recall, recallBeforeImprovement };
-                foreach (IReadOnlyDictionary<string, string> snapshot in new[] { PersonaPromptImprovements.PreviousBriefs, PersonaPromptImprovements.RecentBriefs, PersonaPromptImprovements.EvidenceBriefs, PersonaPromptImprovements.ScopedBriefs, PersonaPromptImprovements.DecisionBriefs, PersonaPromptImprovements.ConcurrencyBriefs, PersonaPromptImprovements.ContractBriefs, PersonaPromptImprovements.Briefs })
+                foreach (IReadOnlyDictionary<string, string> snapshot in new[] { EmployeePromptImprovements.PreviousBriefs, EmployeePromptImprovements.RecentBriefs, EmployeePromptImprovements.EvidenceBriefs, EmployeePromptImprovements.ScopedBriefs, EmployeePromptImprovements.DecisionBriefs, EmployeePromptImprovements.ConcurrencyBriefs, EmployeePromptImprovements.ContractBriefs, EmployeePromptImprovements.Briefs })
                 {
                     if (!snapshot.TryGetValue(previous.Key, out string? brief)) continue;
                     // Both the brief as written and the content a seeded install stored from it count as untouched.
                     shippedVersions.Add(brief);
-                    shippedVersions.Add(ShippedPersonaContent(previous.Key, brief));
+                    shippedVersions.Add(ShippedEmployeeContent(previous.Key, brief));
                 }
                 string stored = NormalizeLineEndings(existing.Content);
                 if (stored == NormalizeLineEndings(_EmbeddedDefaults[previous.Key].Content)) continue;
@@ -647,7 +612,7 @@ namespace Armada.Core.Services
                 existing.Content = _EmbeddedDefaults[previous.Key].Content;
                 existing.LastUpdateUtc = DateTime.UtcNow;
                 await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
-                _Logging.Debug(_Header + "upgraded untouched built-in persona execution guidance for '" + previous.Key + "'");
+                _Logging.Debug(_Header + "upgraded untouched built-in employee execution guidance for '" + previous.Key + "'");
             }
         }
 
@@ -660,8 +625,7 @@ namespace Armada.Core.Services
         {
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync("mission.rules", token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
-            if (!String.Equals(existing.Content, _MissionRulesLegacyDefault, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, _MissionRulesUnconditionalPushDefault, StringComparison.Ordinal)
+            if (!String.Equals(existing.Content, _MissionRulesUnconditionalPushDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, MissionSectionDefaults.PreviousRules, StringComparison.Ordinal))
             {
                 return;
@@ -674,26 +638,6 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Upgrade the built-in commit instructions preamble in place when it still holds the original seeded content,
-        /// which ended by introducing the commit trailers. The trailer sentence now lives in
-        /// <c>commit.trailers_preamble</c> so the commit message guidance applies even when trailers are disabled. An
-        /// operator who has edited the template keeps their version untouched.
-        /// </summary>
-        /// <param name="token">Cancellation token.</param>
-        private async Task UpgradeBuiltInCommitPreambleAsync(CancellationToken token)
-        {
-            PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync("commit.instructions_preamble", token).ConfigureAwait(false);
-            if (existing == null || !existing.IsBuiltIn) return;
-            if (!String.Equals(existing.Content, _CommitInstructionsPreambleLegacyDefault, StringComparison.Ordinal)) return;
-
-            existing.Content = CommitInstructionsPreambleDefault;
-            existing.Description = "Commit message instructions injected into every mission prompt: what a commit message must contain.";
-            existing.LastUpdateUtc = DateTime.UtcNow;
-            await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
-            _Logging.Debug(_Header + "upgraded built-in commit.instructions_preamble to the current default");
-        }
-
-        /// <summary>
         /// Upgrade the built-in Ask Armada system prompt in place when it still holds the original seeded
         /// content, so existing deployments pick up the honesty guidance on the next startup. An operator who
         /// has edited the template keeps their version untouched.
@@ -703,8 +647,7 @@ namespace Armada.Core.Services
         {
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync("ask.system", token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
-            if (!String.Equals(existing.Content, _AskSystemLegacyDefault, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, _AskSystemPreviousDefault, StringComparison.Ordinal)
+            if (!String.Equals(existing.Content, _AskSystemPreviousDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemScopeDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemDecisionsDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemDispatchDefault, StringComparison.Ordinal)
@@ -719,21 +662,21 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Bring existing built-in persona templates up to date with the memory-recall guidance. Seeding is
+        /// Bring existing built-in employee templates up to date with the memory-recall guidance. Seeding is
         /// existence-guarded, so a deployment created before the guidance was introduced would otherwise never
-        /// receive it. This appends the guidance (idempotently) to every built-in persona template that lacks it
+        /// receive it. This appends the guidance (idempotently) to every built-in employee template that lacks it
         /// and still holds the content Armada shipped, except the Recorder's own template. Templates an operator
         /// edited are left exactly as they are (resetting one to its default picks up the guidance).
         /// </summary>
         /// <param name="token">Cancellation token.</param>
-        private async Task UpgradeBuiltInPersonaMemoryRecallAsync(CancellationToken token)
+        private async Task UpgradeBuiltInEmployeeMemoryRecallAsync(CancellationToken token)
         {
             List<PromptTemplate> all = await _Database.PromptTemplates.EnumerateAsync(token).ConfigureAwait(false);
             foreach (PromptTemplate template in all)
             {
                 if (!template.IsBuiltIn) continue;
-                if (!String.Equals(template.Category, "persona", StringComparison.OrdinalIgnoreCase)) continue;
-                if (String.Equals(template.Name, "persona.recorder", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!String.Equals(template.Category, "employee", StringComparison.OrdinalIgnoreCase)) continue;
+                if (String.Equals(template.Name, "employee.recorder", StringComparison.OrdinalIgnoreCase)) continue;
                 if (!String.IsNullOrEmpty(template.Content) && template.Content.Contains(_MemoryRecallMarker, StringComparison.Ordinal)) continue;
 
                 // Only upgrade content that is still exactly what Armada shipped. An operator who edited the template
@@ -838,27 +781,23 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private async Task UpgradeLegacyPersonaTemplateReferencesAsync(CancellationToken token)
+        // 2.0.0 removed agent.launch_prompt, which no launch read. The built-in copy is deleted; a copy an operator edited
+        // becomes an ordinary template, so its text is kept and it can be deleted.
+        private async Task RemoveLaunchPromptAsync(CancellationToken token)
         {
-            List<PromptTemplate> templates = await _Database.PromptTemplates.EnumerateAsync(token).ConfigureAwait(false);
-            foreach (PromptTemplate template in templates)
+            PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync("agent.launch_prompt", token).ConfigureAwait(false);
+            if (existing == null || !existing.IsBuiltIn) return;
+            if (NormalizeLineEndings(existing.Content) == "Mission: {MissionTitle}\n\n{MissionDescription}")
             {
-                if (!template.IsBuiltIn) continue;
-
-                string? updatedDescription = PersonaCatalog.ReplaceLegacyTestEngineer(template.Description);
-                string updatedContent = PersonaCatalog.ReplaceLegacyTestEngineer(template.Content) ?? template.Content;
-                bool changed =
-                    !String.Equals(updatedDescription, template.Description, StringComparison.Ordinal) ||
-                    !String.Equals(updatedContent, template.Content, StringComparison.Ordinal);
-
-                if (!changed) continue;
-
-                template.Description = updatedDescription;
-                template.Content = updatedContent;
-                template.LastUpdateUtc = DateTime.UtcNow;
-                await _Database.PromptTemplates.UpdateAsync(template, token).ConfigureAwait(false);
-                _Logging.Debug(_Header + "updated built-in template references: '" + template.Name + "'");
+                await _Database.PromptTemplates.DeleteAsync(existing.Id, token).ConfigureAwait(false);
+                _Logging.Debug(_Header + "deleted the unused built-in template 'agent.launch_prompt'");
+                return;
             }
+
+            existing.IsBuiltIn = false;
+            existing.LastUpdateUtc = DateTime.UtcNow;
+            await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "template 'agent.launch_prompt' is no longer built in and nothing reads it; your edited copy was kept");
         }
 
         private static string NormalizeLineEndings(string? value)
@@ -944,14 +883,6 @@ namespace Armada.Core.Services
                 Content = MissionSectionDefaults.ModelContextUpdates
             };
 
-            defaults["agent.launch_prompt"] = new EmbeddedTemplate
-            {
-                Name = "agent.launch_prompt",
-                Description = "Default launch prompt sent to the agent when starting a mission.",
-                Category = "agent",
-                Content = "Mission: {MissionTitle}\n\n{MissionDescription}"
-            };
-
             defaults["commit.instructions_preamble"] = new EmbeddedTemplate
             {
                 Name = "commit.instructions_preamble",
@@ -968,68 +899,68 @@ namespace Armada.Core.Services
                 Content = CommitTrailersPreambleDefault
             };
 
-            defaults["persona.worker"] = new EmbeddedTemplate
+            defaults["employee.worker"] = new EmbeddedTemplate
             {
-                Name = "persona.worker",
-                Description = "Default worker persona for captains executing missions.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.worker"]
+                Name = "employee.worker",
+                Description = "Default worker employee for captains executing missions.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.worker"]
             };
 
-            defaults["persona.architect"] = new EmbeddedTemplate
+            defaults["employee.architect"] = new EmbeddedTemplate
             {
-                Name = "persona.architect",
-                Description = "Architect persona for analyzing codebases and decomposing work into missions.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.architect"]
+                Name = "employee.architect",
+                Description = "Architect employee for analyzing codebases and decomposing work into missions.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.architect"]
             };
 
-            defaults["persona.product_manager"] = new EmbeddedTemplate
+            defaults["employee.product_manager"] = new EmbeddedTemplate
             {
-                Name = "persona.product_manager",
-                Description = "Product manager persona for turning dispatched work into a coherent product strategy and requirements picture.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.product_manager"]
+                Name = "employee.product_manager",
+                Description = "Product manager employee for turning dispatched work into a coherent product strategy and requirements picture.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.product_manager"]
             };
 
-            defaults["persona.judge"] = new EmbeddedTemplate
+            defaults["employee.judge"] = new EmbeddedTemplate
             {
-                Name = "persona.judge",
-                Description = "Judge persona for reviewing mission diffs against requirements.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.judge"]
+                Name = "employee.judge",
+                Description = "Judge employee for reviewing mission diffs against requirements.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.judge"]
             };
 
-            defaults["persona.recorder"] = new EmbeddedTemplate
+            defaults["employee.recorder"] = new EmbeddedTemplate
             {
-                Name = "persona.recorder",
-                Description = "Recorder persona: reviews the voyage conversation and distills durable memories into all available memory facilities.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.recorder"]
+                Name = "employee.recorder",
+                Description = "Recorder employee: reviews the voyage conversation and distills durable memories into all available memory facilities.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.recorder"]
             };
 
-            defaults["persona.test_engineer"] = new EmbeddedTemplate
+            defaults["employee.test_engineer"] = new EmbeddedTemplate
             {
-                Name = "persona.test_engineer",
-                Description = "Test engineer persona for analyzing diffs and writing test coverage.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.test_engineer"]
+                Name = "employee.test_engineer",
+                Description = "Test engineer employee for analyzing diffs and writing test coverage.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.test_engineer"]
             };
 
-            defaults["persona.usability_engineer"] = new EmbeddedTemplate
+            defaults["employee.usability_engineer"] = new EmbeddedTemplate
             {
-                Name = "persona.usability_engineer",
-                Description = "Usability engineer persona for improving user-facing clarity, completeness, and consistency.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.usability_engineer"]
+                Name = "employee.usability_engineer",
+                Description = "Usability engineer employee for improving user-facing clarity, completeness, and consistency.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.usability_engineer"]
             };
 
-            defaults["persona.linter"] = new EmbeddedTemplate
+            defaults["employee.linter"] = new EmbeddedTemplate
             {
-                Name = "persona.linter",
-                Description = "Linter persona for evaluating changed code and documentation for style and correctness.",
-                Category = "persona",
-                Content = PersonaPromptImprovements.OriginalDefaults["persona.linter"]
+                Name = "employee.linter",
+                Description = "Linter employee for evaluating changed code and documentation for style and correctness.",
+                Category = "employee",
+                Content = EmployeePromptImprovements.OriginalDefaults["employee.linter"]
             };
 
             // Structure/layout templates -- control how sections are framed in the CLAUDE.md
@@ -1096,7 +1027,7 @@ namespace Armada.Core.Services
                 Content =
                     "# Mission Instructions\n" +
                     "\n" +
-                    "{PersonaPrompt}\n" +
+                    "{EmployeePrompt}\n" +
                     "\n" +
                     "## Mission\n" +
                     "- **Title:** {MissionTitle}\n" +
@@ -1151,18 +1082,18 @@ namespace Armada.Core.Services
                     "- Put every repository in exactly one fleet.\n"
             };
 
-            // Lean and Compact persona prompt variants (selected per captain or per voyage, see PromptVariantResolver).
-            foreach (string personaTemplateName in PersonaPromptVariants.PersonaTemplateNames)
+            // Lean and Compact employee prompt variants (selected per captain or per voyage, see PromptVariantResolver).
+            foreach (string employeeTemplateName in EmployeePromptVariants.EmployeeTemplateNames)
             {
                 foreach (PromptVariantEnum variant in new[] { PromptVariantEnum.Lean, PromptVariantEnum.Compact })
                 {
-                    string variantName = MissionPromptBuilder.GetPersonaVariantTemplateName(personaTemplateName, variant);
+                    string variantName = MissionPromptBuilder.GetEmployeeVariantTemplateName(employeeTemplateName, variant);
                     defaults[variantName] = new EmbeddedTemplate
                     {
                         Name = variantName,
-                        Description = variant.ToString() + " variant of " + personaTemplateName + " (prompt variant comparison; Current is " + personaTemplateName + ").",
-                        Category = "persona",
-                        Content = PersonaPromptVariants.GetContent(personaTemplateName, variant)!
+                        Description = variant.ToString() + " variant of " + employeeTemplateName + " (prompt variant comparison; Current is " + employeeTemplateName + ").",
+                        Category = "employee",
+                        Content = EmployeePromptVariants.GetContent(employeeTemplateName, variant)!
                     };
                 }
             }

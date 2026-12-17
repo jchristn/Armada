@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { VesselReadinessResult } from '../../types/models';
+import type { VesselReadinessResult } from '@armada/client/types/models';
 import { formatInputProvider, readinessBranchSummary, readinessCheckout, readinessCheckoutText, readinessDriftSummary, readinessLabel, readinessTone } from '../../lib/readiness';
 import { useLocale } from '../../context/LocaleContext';
 import CopyButton from './CopyButton';

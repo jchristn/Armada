@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createWorkflowProfile, deleteWorkflowProfile, listWorkflowProfiles, resolveWorkflowProfile, updateWorkflowProfile } from '@dashboard/api/client';
-import type { WorkflowProfile } from '@dashboard/types/models';
+import { createWorkflowProfile, deleteWorkflowProfile, listWorkflowProfiles, resolveWorkflowProfile, updateWorkflowProfile } from '@armada/client';
+import type { WorkflowProfile } from '@armada/client/types/models';
 import { countProfileCapabilities } from '@dashboard/lib/configuration';
 import { buildWorkflowProfileDuplicatePayload } from '@dashboard/lib/duplicates';
 import { useAuth } from '../../auth/AuthContext';

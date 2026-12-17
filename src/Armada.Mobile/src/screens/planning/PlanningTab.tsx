@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n/LocaleContext';
-import { PLANNING_PATH } from '../../navigation/legacyRedirects';
+import { PLANNING_PATH } from '../../navigation/hubLinks';
 import { useLayout } from '../../navigation/useLayout';
 import { PlanningScreen } from './PlanningScreen';
 import { PlanningSessionView } from './PlanningSessionView';

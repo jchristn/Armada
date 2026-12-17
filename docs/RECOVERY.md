@@ -11,12 +11,12 @@ every place that used to decide.
   out, an agent process that exits, and a Harbor that drops away are counted separately. Using up one never spends
   another, so restarting the Admiral cannot by itself fail a stage that still has restart allowance left.
 - **When an allowance runs out, a work stage tries a stronger captain first.** Worker and Test Engineer stages
-  escalate one tier when another captain can take them; review and planning stages (Judge, Architect, Product
+  move up one tier when another captain can take them; review and planning stages (Judge, Architect, Product
   Manager, Recorder) fail instead, because a different reviewer or planner would change what is being judged. The
   failure reason names the cause that ran out and the rest of the history, for example "Model timeouts used up (3 of
   3: first response over 300 s at 04:28, 04:31, 04:39). Admiral restarts: 1 of 5."
 - **A stage that runs too long is moved, not waited on.** With a stage budget or first-response timeout set, an
-  overrun reroutes the stage to another eligible captain, keeping its branch and commits; then escalates; then holds
+  overrun reroutes the stage to another eligible captain, keeping its branch and commits; then tiers up; then holds
   it for a person. Nothing waits silently for hours. See [Stage time budgets](#stage-time-budgets).
 - **Work that exists is never thrown away by recovery.** A landing cut off by a restart is resumed in every landing
   mode; when its allowance is used up the work is held as LandingFailed with its branch kept, never discarded.
@@ -26,15 +26,15 @@ every place that used to decide.
 | Cause | What it covers | Setting | Default | Range | When it runs out |
 |---|---|---|---|---|---|
 | Admiral restart | The Admiral stopped while the stage ran or while its work was landing | `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | Running stage: fails. Landing: held as LandingFailed (kind Infra), branch kept |
-| Model timeout | No first response in time, a stall with no output, a transient provider timeout | `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Work stage: escalates; review or planning stage: fails |
-| Process exit | The agent process exited without a result (crash, interruption, signed-out login) | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Work stage: escalates; review or planning stage: fails |
+| Model timeout | No first response in time, a stall with no output, a transient provider timeout | `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Work stage: tiers up; review or planning stage: fails |
+| Process exit | The agent process exited without a result (crash, interruption, signed-out login) | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Work stage: tiers up; review or planning stage: fails |
 | Host lost | The Harbor running the stage went away and did not return in time | `MaxHostLostRecoveries` | 3 | 0 to 10 | Fails |
-| No-op | The stage finished without changing anything it was asked to change | `MaxNoOpRedispatchAttempts` | 1 | 0 to 5 | Work stage: escalates; otherwise no action |
+| No-op | The stage finished without changing anything it was asked to change | `MaxNoOpRedispatchAttempts` | 1 | 0 to 5 | Work stage: tiers up; otherwise no action |
 
 Set them in `settings.json` or with `PUT /api/v1/settings`; a value outside its range is refused (400) before
-anything changes. Escalation itself is limited by `MaxEscalations` (default 2, 0 to
+anything changes. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to
 5). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict
-captain assignment is never escalated to another captain.
+captain assignment is never tiered up to another captain.
 
 Upgrading from 1.6.0 starts every counter at 0. 1.6.0 had one shared counter, so a stage that had used its stall
 recoveries could be failed by a single restart; that is gone.
@@ -43,8 +43,8 @@ recoveries could be failed by a single restart; that is gone.
 
 A stage can carry a **first-response timeout** (how long one model call may take to start answering) and a **stage
 budget** (the wall-clock minutes the stage may run on one captain, across relaunches, not counting time it waits for
-a captain; a reroute or escalation for time starts the next captain with the full budget). Both
-resolve narrowest first: pipeline stage, persona, captain, model endpoint (first response only), server default. A
+a captain; a reroute or tier-up for time starts the next captain with the full budget). Both
+resolve narrowest first: pipeline stage, employee, captain, model endpoint (first response only), server default. A
 stage with neither set behaves as in 1.6.0. Two first-response timeouts on one captain
 (`FirstResponseTimeoutsPerOverrun`) count as an overrun.
 
@@ -52,12 +52,12 @@ The overrun action decides what happens next:
 
 | Overrun action | What Armada does |
 |---|---|
-| `RerouteThenEscalate` (default) | Stops the run, commits the dock's work, and requeues the stage on another eligible captain from its captain target and persona priorities, excluding the slow captain for this stage. If the stage is strictly pinned, or no other captain is eligible, escalates one tier when the persona allows; otherwise holds the stage (Blocked, kind `MaxRuntimeExceeded`) and shows an *Over budget* blocker on the voyage with three actions: extend the budget, choose a captain, cancel. |
+| `RerouteThenTierUp` (default) | Stops the run, commits the dock's work, and requeues the stage on another eligible captain from its captain target and employee priorities, excluding the slow captain for this stage. If the stage is strictly pinned, or no other captain is eligible, moves up one tier when the employee allows; otherwise holds the stage (Blocked, kind `MaxRuntimeExceeded`) and shows an *Over budget* blocker on the voyage with three actions: extend the budget, choose a captain, cancel. |
 | `WarnOnly` | Records the overrun and notifies once per run; the stage keeps running. |
 | `Fail` | Fails the stage with the budget in the reason. |
 
-A reroute or escalation for time spends no recovery allowance. The events are `mission.stage_over_budget`,
-`mission.stage_rerouted` and `mission.stage_escalated_for_time`, each with the resolved settings and where each came
+A reroute or tier-up for time spends no recovery allowance. The events are `mission.stage_over_budget`,
+`mission.stage_rerouted` and `mission.stage_tiered_up_for_time`, each with the resolved settings and where each came
 from. [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) explains how the next captain is chosen and
 [PIPELINES.md](PIPELINES.md) where the settings live.
 
@@ -96,7 +96,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | `MaxLandingRetries`, `MaxLandingRetriesPerSweep`, `LandingDeferralDeadlineHours` | settings, counted from events | 3, 3, 24 | Dirty-checkout landing deferrals only. |
 | `MergeQueueRequeueLimit` | setting, counted from events | 3 | Lost landing handoff, **every** landing mode, not only MergeQueue. |
 | `MaxMissionRecoveryAttempts` | setting, `Incident.RecoveryAttempts` | 2 | Rescue missions. |
-| `MaxEscalations` | setting, `Mission.EscalationCount` | 2 | Escalation to another captain. |
+| `MaxTierUps` | setting, `Mission.TierUpCount` | 2 | Tier-up to another captain. |
 | `HarborDisconnectGraceMinutes` | setting | 60 | Hold before an unreachable captain is treated as stalled. |
 | `MaxOutputRepairAttempts` | setting, `Mission.OutputRepairAttempts` | 1 | Broken output contract. |
 | Crash loop | `CaptainCrashLoopThreshold` / `WindowMinutes`, in memory | | Quarantines the captain, not a mission budget. |
@@ -112,16 +112,16 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | A3 | same, legacy loop | startup | other active missions of a stale captain | Admiral restart | `RedispatchAttempts++`, **no check** | Pending, dock kept | `mission.dock_preserved` |
 | A4 | `PEH.HandleProcessExitCoreAsync` | runtime exit callback; health check | Assigned (waits 30 s), Verifying (to A12), InProgress, Testing | any exit; claimed through `TryClaimProcessExitAsync` | below | exit 0: Verifying then A12; non-zero: A4a, A4b, else A7 | `captain.process_exited` |
 | A4a | `PEH.TryRerouteAfterLoginSignOutAsync` | A4 | InProgress/Testing | login signed out | `RedispatchAttempts` vs limit, `++` | Pending, dock reclaimed, login gate | `mission.redispatched` |
-| A4b | `PEH.DecideRuntimeExitAsync` + `RecoveryPolicyEngine.DecideRuntimeExit` | A4 | InProgress/Testing | interruption (exit < 0), transient, task failure, unclassified, repeated malformed tool call or iteration limit; usage limit, auth, model unavailable and crash get no step | redispatch: `RedispatchAttempts`; resume: `StallRecoveryAttempts` vs `MaxRecoveryAttempts`, unclassified allowance, outage grace | redispatch A6, resume A5, escalate A8, else A7 | as targets |
+| A4b | `PEH.DecideRuntimeExitAsync` + `RecoveryPolicyEngine.DecideRuntimeExit` | A4 | InProgress/Testing | interruption (exit < 0), transient, task failure, unclassified, repeated malformed tool call or iteration limit; usage limit, auth, model unavailable and crash get no step | redispatch: `RedispatchAttempts`; resume: `StallRecoveryAttempts` vs `MaxRecoveryAttempts`, unclassified allowance, outage grace | redispatch A6, resume A5, tier up A8, else A7 | as targets |
 | A5 | `PEH.TryResumeInPlaceAsync` / `ResumeInPlaceAsync` | A4b, A6, A12 | InProgress/Assigned/Testing only; **returns handled without acting** on any other status (Review) | caller's | via A13 | relaunch in place | `mission.resumed` |
 | A6 | `PEH.HandleInterruptedProcessExitAsync` | A2, A4b, A9 | InProgress/Assigned/Testing | interruption | caller checks; `RedispatchAttempts++` on requeue | active dock: A5; else Pending with DockId cleared | `mission.redispatched` |
-| A7 | `PEH.HandleTerminalProcessExitFailureAsync` | A2, A4, A9, A12 | moves to Failed | exhausted interruption, usage limit, auth, crash, model unavailable, stage check | crash loop quarantine | Failed; halt voyage (E2); dock reclaimed; captain quarantined, stalled or released; `Escalation.FireAsync(MissionFailed)`; error signal | `mission.failed`, `captain.quarantined`; reason `RuntimeExitInfo.Describe()` |
-| A8 | `MissionEscalationService.ChooseEscalationAsync` / `ApplyEscalationAsync` | A4b, A12, B1 | not Judge, Architect, ProductManager, Recorder; not a strict captain override | caller's | `EscalationCount < MaxEscalations` | Pending pinned to another captain | `mission.escalated` |
+| A7 | `PEH.HandleTerminalProcessExitFailureAsync` | A2, A4, A9, A12 | moves to Failed | exhausted interruption, usage limit, auth, crash, model unavailable, stage check | crash loop quarantine | Failed; halt voyage (E2); dock reclaimed; captain quarantined, stalled or released; `Tier-up.FireAsync(MissionFailed)`; error signal | `mission.failed`, `captain.quarantined`; reason `RuntimeExitInfo.Describe()` |
+| A8 | `MissionTierUpService.ChooseAsync` / `ApplyAsync` | A4b, A12, B1 | not Judge, Architect, ProductManager, Recorder; not a strict captain override | caller's | `TierUpCount < MaxTierUps` | Pending pinned to another captain | `mission.tiered_up` |
 | A9 | `CHC.HealthCheckCaptainAsync`, exit branch | health phase "captain health checks" | InProgress/Assigned/Review/Testing | dead or reused PID, reported as exit -1 | engine ProcessLost: `RedispatchAttempts` vs limit | claim the exit; A6, A4 or A7 | `captain.completed`; step `RedispatchExhausted` |
-| A10 | `CHC.FailMaxRuntimeAsync` | same phase; confirmed stop | active | max runtime | none | stop, Failed, dock reclaimed, captain released; **no voyage halt, no escalation fire** | `mission.failed`; "Mission exceeded max runtime of N minutes" |
-| A11 | `CHC` stall branch, `FailStallRecoveryExhaustedAsync` | same phase | active, or awaiting relaunch | stall, first-output timeout | `StallRecoveryAttempts < MaxRecoveryAttempts` | under: stop and A13; over: Failed, dock retained; **no voyage halt, no escalation fire** | `captain.stalled`, `mission.failed`; "Captain stalled, recovery exhausted. ..." |
+| A10 | `CHC.FailMaxRuntimeAsync` | same phase; confirmed stop | active | max runtime | none | stop, Failed, dock reclaimed, captain released; **no voyage halt, no escalation rule** | `mission.failed`; "Mission exceeded max runtime of N minutes" |
+| A11 | `CHC` stall branch, `FailStallRecoveryExhaustedAsync` | same phase | active, or awaiting relaunch | stall, first-output timeout | `StallRecoveryAttempts < MaxRecoveryAttempts` | under: stop and A13; over: Failed, dock retained; **no voyage halt, no escalation rule** | `captain.stalled`, `mission.failed`; "Captain stalled, recovery exhausted. ..." |
 | A12 | `CHC.FinishVerificationAsync` | A4 exit 0; health check; restart replay | Verifying | blocking stage check | `StallRecoveryAttempts < MaxRecoveryAttempts` | A5, else A8, else A7 (step `StageCheck`) | `mission.stage_check_started`, `mission.stage_check_stale` |
-| A13 | `CaptainService.TryRecoverAsync` | A5, A11, C2, A14 | Assigned/InProgress/Testing/Review | caller's; Harbor offline waits | `StallRecoveryAttempts++` and `RedispatchAttempts++` on every relaunch | relaunch to InProgress; voyage cancelled: Cancelled; failure: Failed with **no event, no halt, no escalation** | "Auto-recovery failed ..." (five texts) |
+| A13 | `CaptainService.TryRecoverAsync` | A5, A11, C2, A14 | Assigned/InProgress/Testing/Review | caller's; Harbor offline waits | `StallRecoveryAttempts++` and `RedispatchAttempts++` on every relaunch | relaunch to InProgress; voyage cancelled: Cancelled; failure: Failed with **no event, no halt, no tier-up** | "Auto-recovery failed ..." (five texts) |
 | A14 | `CaptainService.RetryRelaunchesAwaitingHarborAsync` | health phase "relaunch captains whose Harbor reconnected" | Assigned/InProgress without a process | host lost, then back | `MaxRecoveryAttempts` | A13 | none |
 | A15 | `ARP.RecoverOrphanedMissionAsync` | health phase "orphaned mission recovery" | active, captain moved on | process gone | none | never launched: Pending; gone: WorkProduced held with kind Infra | `mission.orphan_recovered`; "Orphaned agent exit was not verified; stage checks and landing remain outstanding." |
 | A16 | `AgentLifecycleHandler.RestoreHarborMissionsAsync`, `ReplayRecordedExitAsync` | startup, before listening | Assigned/InProgress on a Harbor dock with a job record | Admiral restart during a Harbor job | none | reattach; an ended job replays its exit into A4 after up to 10 minutes | none |
@@ -147,7 +147,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | # | Site | Trigger | Handles | Modes | Budget | Action | Events; reason |
 |---|---|---|---|---|---|---|---|
 | D1 | `SCH` landing handoff | completion | WorkProduced with a dock, no dependents | all; MergeQueue must show a durable entry | none | exception: LandingFailed | "Landing handoff failed: ..." |
-| D2 | `MLH.HandleMissionCompleteAsync` | D1, D4b, D10 | WorkProduced (owner checks); review personas have untracked scratch removed | PR: PullRequestOpen; MergeAndPush/LocalMerge: Complete or LandingFailed; no snapshot or branch: stays WorkProduced; MergeQueue: enqueue (failure only logged); None or Harbor without checkout: stays WorkProduced | none | as listed | `mission.completed`, `mission.landing_failed`, `mission.pull_request_open`, `merge_queue.enqueued`, `mission.landing_target_advanced`, `mission.review_scratch_removed`, `mission.landing_deferred` |
+| D2 | `MLH.HandleMissionCompleteAsync` | D1, D4b, D10 | WorkProduced (owner checks); review employees have untracked scratch removed | PR: PullRequestOpen; MergeAndPush/LocalMerge: Complete or LandingFailed; no snapshot or branch: stays WorkProduced; MergeQueue: enqueue (failure only logged); None or Harbor without checkout: stays WorkProduced | none | as listed | `mission.completed`, `mission.landing_failed`, `mission.pull_request_open`, `merge_queue.enqueued`, `mission.landing_target_advanced`, `mission.review_scratch_removed`, `mission.landing_deferred` |
 | D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking | **None skipped**; MergeQueue with **any** entry skipped | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing` |
 | D4a | `ARP.RequeueLostMergeHandoffAsync` | D3 | | MergeQueue | requeue events vs limit | new Queued merge entry | `mission.landing_handoff_requeued` |
 | D4b | `ARP.ResumeLostLandingAsync` to `LandingService.RetryLandingAsync` | D3 | | MergeAndPush, LocalMerge, PullRequest | resume events vs limit | D10; "ran" means **Complete only** | `mission.landing_handoff_resumed` |
@@ -168,7 +168,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 | # | Site | Trigger | Handles | Budget | Action | Events |
 |---|---|---|---|---|---|---|
-| E1 | `MissionRecoveryCoordinator.MaintainCoreAsync` | timer | Failed/LandingFailed in 24 h, kind Compile, TestFail, LandingConflict, Timeout or Crash, Worker only, no dependencies | `MaxMissionRecoveryAttempts` | rescue mission; a landed rescue completes the original | `mission.rescue_deduplicated`, `Escalation(RecoveryExhausted)` |
+| E1 | `MissionRecoveryCoordinator.MaintainCoreAsync` | timer | Failed/LandingFailed in 24 h, kind Compile, TestFail, LandingConflict, Timeout or Crash, Worker only, no dependencies | `MaxMissionRecoveryAttempts` | rescue mission; a landed rescue completes the original | `mission.rescue_deduplicated`, `Tier-up(RecoveryExhausted)` |
 | E2 | `ARP.HaltVoyageAsync` | A7 only | siblings | | pipeline: cancel or block the failed chain; otherwise cancel the voyage | `voyage.stage_failed`, `voyage.cancelled` |
 | E3 | `MissionHandoffService.SettleStagesBehindFailedDependenciesAsync`, `CancelDependentPipelineStagesAsync` | health phase; B1 | Pending dependents of a failed stage | | Blocked or Cancelled | none |
 | E4 | `ARP.RecoverOverdueReviewsAsync` | health phase | Review past its deadline | | release the captain or apply the approval default | `mission.review_overdue` |
@@ -177,7 +177,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 1. Exit callback (A4), health check (A9) and orphan recovery (A15) can all act on one InProgress mission whose process
    is gone. `TryClaimProcessExitAsync` picks one, but they decide differently: the health check reports exit -1 and
-   requeues, the callback may resume or escalate, orphan recovery holds the work.
+   requeues, the callback may resume or tier up, orphan recovery holds the work.
 2. Startup cleanup (A2) and Harbor restore (A16) are kept apart only by ordering and `IsProcessTracked`; A2 is the only
    caller of A6 that does not claim the exit.
 3. Five paths relaunch the same captain with no process (stall, awaiting relaunch, Harbor back, confirmed stop,
@@ -200,14 +200,14 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 5. A PullRequestOpen mission whose PR was closed without merging, or whose Harbor never returns, stays open forever.
 6. Most Infra landing failures have no automatic path (not rescue-eligible; D7.5 needs the commit on origin), and a
    LandingConflict on a pipeline stage is not rescue-eligible.
-7. Terminal side effects differ: only A7 halts the voyage, fires escalation and quarantines; A10 and A11 emit
+7. Terminal side effects differ: only A7 halts the voyage, fires the escalation rule and quarantines; A10 and A11 emit
    `mission.failed` without them; A13's failure emits nothing; B1 cancels dependents instead of halting.
 8. One counter serves three budgets: every relaunch through A13 increments `RedispatchAttempts`, so stall recoveries
    spend the interruption allowance, and a single Admiral restart can then fail work with "Restart recovery limit
    reached after Admiral interruption". A3 increments it with no check.
 9. The engine's resume allowance is the stall recovery counter.
-10. Usage limit, auth failure, model unavailable and crash never resume or escalate but are rescue-eligible as Crash;
-    stall exhaustion and max runtime never escalate or rescue; review personas never escalate.
+10. Usage limit, auth failure, model unavailable and crash never resume or tier up but are rescue-eligible as Crash;
+    stall exhaustion and max runtime never tier up or rescue; review employees never tier up.
 11. A Review mission with a dead process and an active dock is marked handled by A5 without any action.
 12. InProgress with no process id and no recovery attempt (an exit handler that threw) is left until the next restart.
 13. An interrupted mission without an active dock loses its partial work (DockId cleared); the legacy startup loop
@@ -220,7 +220,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp), whether the cause's allowance is
-left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryPersonaKindEnum`: Work; Review is Judge; Planning is
+left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryEmployeeKindEnum`: Work; Review is Judge; Planning is
 Architect, Product Manager, Recorder). Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
 does not, and when a new mission status is neither in the table nor listed as needing no recovery.
 
@@ -230,7 +230,7 @@ does not, and when a new mission status is neither in the table nor listed as ne
 | restart_relaunch | InProgress, Testing, Review, Verifying | any | AdmiralRestart | left | any | Relaunch | mission.resumed |
 | restart_exhausted | stopped | any | AdmiralRestart | used up | any | Fail | mission.failed |
 | stage_failure_relaunch | stopped | any | ModelTimeout, ProcessExit | left | any | Relaunch | mission.resumed |
-| stage_failure_escalate | stopped | any | ModelTimeout, ProcessExit | used up | Work | Escalate | mission.escalated |
+| stage_failure_tier_up | stopped | any | ModelTimeout, ProcessExit | used up | Work | TierUp | mission.tiered_up |
 | stage_failure_fail | stopped | any | ModelTimeout, ProcessExit | used up | Review, Planning | Fail | mission.failed |
 | host_lost_relaunch | stopped | any | HostLost | left | any | Relaunch | mission.resumed |
 | host_lost_exhausted | stopped | any | HostLost | used up | any | Fail | mission.failed |
@@ -241,13 +241,13 @@ does not, and when a new mission status is neither in the table nor listed as ne
 | manual_landing_waits | WorkProduced | None | AdmiralRestart | any | any | NoAction | |
 | settled_landing_restart | LandingFailed, PullRequestOpen | any | AdmiralRestart | any | any | NoAction | |
 | no_op_requeue | WorkProduced | any | NoOp | left | Work | Requeue | mission.redispatched |
-| no_op_escalate | WorkProduced | any | NoOp | used up | Work | Escalate | mission.escalated |
+| no_op_tier_up | WorkProduced | any | NoOp | used up | Work | TierUp | mission.tiered_up |
 | no_op_not_a_work_stage | WorkProduced | any | NoOp | any | Review, Planning | NoAction | |
 | no_op_settled | LandingFailed, PullRequestOpen | any | NoOp | any | any | NoAction | |
 | finished_run_unaffected | unlanded | any | ModelTimeout, ProcessExit, HostLost | any | any | NoAction | |
 
-Fail, HoldForPerson and Escalate rows carry a reason naming the cause that ran out, for example "Model timeouts used
-up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39)."; an escalation that finds no stronger captain fails
+Fail, HoldForPerson and TierUp rows carry a reason naming the cause that ran out, for example "Model timeouts used
+up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39)."; a tier-up that finds no stronger captain fails
 with its row's reason.
 
 ### Recovery owner (R17-2.3 to R17-2.6)
@@ -279,8 +279,8 @@ before failing. Reasons name the cause, for example "Admiral restarts used up (5
 ### Stage overruns (R17-4.5)
 
 `UnlandedWorkRecovery.DecideOverrun` decides an overrun from the resolved `StageTimeSettings` (`StageTimeResolver`):
-`WarnOnly` is NoAction, `Fail` is Fail, and `RerouteThenEscalate` is Reroute when the stage is not strictly pinned and
-another captain is eligible, else Escalate when the persona allows, else HoldForPerson. `StageOverrunHandler` carries it
+`WarnOnly` is NoAction, `Fail` is Fail, and `RerouteThenTierUp` is Reroute when the stage is not strictly pinned and
+another captain is eligible, else TierUp when the employee allows, else HoldForPerson. `StageOverrunHandler` carries it
 out: it stops the run, commits the dock, records the exclusion in `mission_captain_exclusions` (router rule
 `StageRerouted`) and requeues the stage on its branch with a resume note. The budget clock (`StageBudgetClock`) runs only
 in Assigned, InProgress, Testing and Verifying and is applied inside the checked transition; the health loop evaluates

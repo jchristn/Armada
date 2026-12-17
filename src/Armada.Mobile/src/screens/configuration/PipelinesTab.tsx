@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createPipeline, deletePipeline, listPersonas, listPipelines, updatePipeline } from '@dashboard/api/client';
-import type { Pipeline } from '@dashboard/types/models';
+import { createPipeline, deletePipeline, listPipelines, updatePipeline } from '@armada/client';
+import type { Pipeline } from '@armada/client/types/models';
 import { buildPipelineDuplicatePayload } from '@dashboard/lib/duplicates';
 import { formatStages, splitList } from '@dashboard/lib/configuration';
 import { canEdit, resolveCreateScope } from '@dashboard/lib/scoping';
@@ -12,14 +12,15 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL, useReference } from '../../resource/lookups';
+import { ALL } from '../../resource/lookups';
+import { useEmployees } from '../../resource/employees';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { pipelinePath, scopeBadge, scopeField, scopeValue, useViewer } from './common';
 import { PipelineDetailView } from './PipelineDetail';
 import { blankStage, stageEntries, stagesPayload } from './pipelineForm';
 
 /**
- * Configuration > Pipelines: multi-stage workflows of personas. Create with the stage personas (one per line; review
+ * Configuration > Pipelines: multi-stage workflows of employees. Create with the stage employees (one per line; review
  * gates and order are edited on the pipeline); edit name, description, and visibility; duplicate; delete non-built-in
  * pipelines where the scope rules allow.
  */
@@ -29,7 +30,7 @@ export function PipelinesTab() {
   const viewer = useViewer();
   const { confirm, dialog } = useConfirm('pipeline-confirm');
   const selection = useSelection(pipelinePath);
-  const personaNames = useReference(() => listPersonas(ALL)).map((p) => p.name);
+  const employeeNames = useEmployees().map((p) => p.name);
   const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listPipelines(ALL)).objects ?? [], [], { fallbackError: t('Failed to load pipelines.') });
   useReloadOnFocus(reload);
   const pipelines = useMemo(() => [...(data ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [data]);
@@ -135,7 +136,7 @@ export function PipelinesTab() {
         fields={() => [
           { kind: 'text', key: 'name', label: t('Name'), required: true },
           { kind: 'multiline', key: 'description', label: t('Description') },
-          ...(isEdit ? [] : [{ kind: 'multiline' as const, key: 'stages', label: t('Stages'), hint: `${t('Persona Name')}: ${personaNames.join(', ')}`, placeholder: 'Architect\nWorker' }]),
+          ...(isEdit ? [] : [{ kind: 'multiline' as const, key: 'stages', label: t('Stages'), hint: `${t('Employee Name')}: ${employeeNames.join(', ')}`, placeholder: 'Architect\nWorker' }]),
           scopeField(t, viewer),
         ]}
         submitLabel={t('Save')}
@@ -145,7 +146,7 @@ export function PipelinesTab() {
             await updatePipeline(editing.name, { name: str(v, 'name'), description: str(v, 'description') || null, stages: stagesPayload(stageEntries(editing.stages)) as Pipeline['stages'], scope: scopeValue(viewer, v, editing.scope) });
             pushToast('success', t('Pipeline "{{name}}" saved.', { name: editing.name }));
           } else {
-            const stages = splitList(str(v, 'stages')).map((personaName) => ({ ...blankStage(), personaName }));
+            const stages = splitList(str(v, 'stages')).map((employeeName) => ({ ...blankStage(), employeeName }));
             await createPipeline({ name: str(v, 'name'), description: str(v, 'description') || null, stages: stagesPayload(stages) as Pipeline['stages'], scope: scopeValue(viewer, v) });
             pushToast('success', t('Pipeline "{{name}}" created.', { name: str(v, 'name') }));
           }

@@ -35,6 +35,8 @@ const ICONS: Record<string, IconName> = {
   missions: 'flag-outline',
   delivery: 'rocket-outline',
   vessels: 'boat-outline',
+  organization: 'people-outline',
+  employees: 'people-outline',
   captains: 'person-circle-outline',
   configuration: 'options-outline',
   activity: 'pulse-outline',

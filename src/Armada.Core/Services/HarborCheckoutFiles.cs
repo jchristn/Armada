@@ -61,12 +61,13 @@ namespace Armada.Core.Services
         {
             if (page == null) throw new ArgumentNullException(nameof(page));
             HarborFileRequest message = NewRequest(HarborFileOperationEnum.List, path);
-            message.PageNumber = page.PageNumber;
-            message.PageSize = page.PageSize;
+            message.MaxResults = page.Limit;
+            message.Skip = page.Offset;
             HarborFileResult result = await SendAsync(message, token).ConfigureAwait(false);
             WorkspaceTreeResult tree = result.Tree ?? throw new InvalidOperationException(Describe() + " returned no listing.");
-            // A Harbor that predates paged listings answers with every entry; cut the page here so the reply stays bounded.
-            return WorkspaceFileEngine.PageTree(tree, page);
+            // The Harbor cuts the page. The token is made here, where the caller's query is known.
+            tree.Entries = tree.TakePage(EnumerationResult<WorkspaceTreeEntry>.Create(page, tree.Entries, tree.TotalRecords));
+            return tree;
         }
 
         /// <inheritdoc />

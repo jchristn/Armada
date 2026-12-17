@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { FleetActionKind, FleetActionRun, FleetActionRunStatus, FleetActionTargetStatus } from '@dashboard/types/models';
+import type { FleetActionKind, FleetActionRun, FleetActionRunStatus, FleetActionTargetStatus } from '@armada/client/types/models';
 import { KIND_LABELS, runStatusBadge, targetStatusBadge, TEMPLATE_VARIABLES } from '@dashboard/lib/fleetActionLabels';
 import { runProgress } from '@dashboard/lib/fleetActionForm';
 import { CodeBlock } from '../../components/ask/CodeBlock';

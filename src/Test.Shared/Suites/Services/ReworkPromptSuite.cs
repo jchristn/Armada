@@ -80,7 +80,7 @@ namespace Test.Shared.Suites.Services
             {
                 string persisted = TaskSpec + ReworkPromptBuilder.BuildSection(2, null);
                 string prompt = ReworkPromptBuilder.Compose(persisted, null);
-                AssertContains("## Rework round 2 requested by the Judge", prompt, "a missing reviewer persona reads as the Judge");
+                AssertContains("## Rework round 2 requested by the Judge", prompt, "a missing reviewer employee reads as the Judge");
                 AssertContains("The reviewer's findings are in the prior stage evidence below.", prompt, "fallback findings line kept");
                 AssertFalse(prompt.Contains(ReworkPromptBuilder.FindingsPlaceholder, StringComparison.Ordinal), "placeholder removed");
                 foreach (string demand in ReworkPromptBuilder.Demands) AssertContains(demand, prompt, "demand kept");
@@ -169,7 +169,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("legacy_section_contract_removed", "RS-6.11: a rework section persisted before 1.5.0 loses its own contract block at launch, so the file states the contract once", TestTags.Reliability, () =>
             {
                 Mission judge = Judge(JudgeOutput(1));
-                string legacy = TaskSpec + ReworkPromptBuilder.BuildSection(1, judge.Persona)
+                string legacy = TaskSpec + ReworkPromptBuilder.BuildSection(1, judge.EmployeeName)
                     + "\n### Output contract\n" + ReworkPromptBuilder.OutputContract + "\n" + PipelineHandoffContext.Build(judge);
                 string prompt = ReworkPromptBuilder.Compose(legacy, HandoffRenderer.RenderWithBudget(HandoffArtifactBuilder.Build(judge), null, 4000));
                 AssertNoContract(prompt);
@@ -234,7 +234,7 @@ namespace Test.Shared.Suites.Services
         private static Mission Judge(string output)
         {
             Mission judge = new Mission("[Judge] Review parser", "Review the parser change.");
-            judge.Persona = "Judge";
+            judge.EmployeeName = "Judge";
             judge.AgentOutput = output;
             judge.BranchName = "armada/parser";
             judge.CommitHash = "abc1234";
@@ -245,7 +245,7 @@ namespace Test.Shared.Suites.Services
         private static string ReworkDescription(Mission judge)
         {
             // As persisted: the task, the rework section at scheduling, then the prior-stage section at handoff.
-            return TaskSpec + ReworkPromptBuilder.BuildSection(1, judge.Persona) + PipelineHandoffContext.Build(judge);
+            return TaskSpec + ReworkPromptBuilder.BuildSection(1, judge.EmployeeName) + PipelineHandoffContext.Build(judge);
         }
 
         private static void AssertNoContract(string prompt)

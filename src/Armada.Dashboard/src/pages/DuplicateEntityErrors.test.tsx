@@ -3,21 +3,21 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import Fleets from './Fleets';
-import Personas from './Personas';
+import Employees from './Employees';
 import Pipelines from './Pipelines';
 import VesselFormModal from '../components/vessels/VesselFormModal';
 import {
-  ApiError, NetworkError, createFleet, createPersona, createPipeline, createVessel, listFleets, listPersonas,
+  ApiError, NetworkError, createFleet, createEmployee, createPipeline, createVessel, listFleets, enumerateEmployees,
   listPipelines, listPromptTemplates, listVessels,
-} from '../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('../api/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api/client')>();
+vi.mock('@armada/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@armada/client')>();
   return {
     ...actual,
-    listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), listPersonas: vi.fn(), listPromptTemplates: vi.fn(),
-    createFleet: vi.fn(), createPersona: vi.fn(), createPipeline: vi.fn(), createVessel: vi.fn(),
+    listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), enumerateEmployees: vi.fn(), listPromptTemplates: vi.fn(),
+    createFleet: vi.fn(), createEmployee: vi.fn(), createPipeline: vi.fn(), createVessel: vi.fn(),
   };
 });
 
@@ -30,10 +30,12 @@ const localeValue = {
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isTenantAdmin: true, isAdmin: true, user: { user: { id: 'usr_1', tenantId: 'default' } } }) }));
+// Live updates need the WebSocket provider, which these page tests do not mount.
+vi.mock('../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects } as never;
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects } as never;
 }
 
 /** The 409 the server returns for a duplicate name: Conflict, its message, and a DuplicateEntity detail in Data. */
@@ -46,18 +48,18 @@ beforeEach(() => {
   vi.mocked(listFleets).mockResolvedValue(page([]));
   vi.mocked(listVessels).mockResolvedValue(page([]));
   vi.mocked(listPipelines).mockResolvedValue(page([]));
-  vi.mocked(listPersonas).mockResolvedValue(page([]));
+  vi.mocked(enumerateEmployees).mockResolvedValue(page([]));
   vi.mocked(listPromptTemplates).mockResolvedValue(page([]));
 });
 
-async function createThrough(element: ReactElement, addLabel: string, list: () => unknown) {
+async function createThrough(element: ReactElement, addLabel: string, list: () => unknown, role = 'alertdialog') {
   render(<MemoryRouter>{element}</MemoryRouter>);
   await waitFor(() => expect(list).toHaveBeenCalled());
-  fireEvent.click(screen.getByRole('button', { name: addLabel }));
+  fireEvent.click(screen.getAllByRole('button', { name: addLabel })[0]);
   const name = await screen.findByRole('textbox', { name: 'Name' });
   fireEvent.change(name, { target: { value: 'core' } });
   fireEvent.submit(name.closest('form') as HTMLFormElement);
-  return screen.findByRole('alertdialog');
+  return screen.findByRole(role);
 }
 
 describe('create forms show the server message for a duplicate entity', () => {
@@ -74,10 +76,10 @@ describe('create forms show the server message for a duplicate entity', () => {
     expect(dialog).toHaveTextContent('Save failed.');
   });
 
-  it('Personas shows the 409 message', async () => {
-    vi.mocked(createPersona).mockRejectedValue(duplicate('A persona named core already exists', 'Persona'));
-    const dialog = await createThrough(<Personas />, '+ Persona', listPersonas);
-    expect(dialog).toHaveTextContent('A persona named core already exists');
+  it('Employees shows the 409 message', async () => {
+    vi.mocked(createEmployee).mockRejectedValue(duplicate('An employee named core already exists', 'Employee'));
+    await createThrough(<Employees />, '+ Employee', enumerateEmployees, 'dialog');
+    expect(await screen.findByText('An employee named core already exists')).toHaveAttribute('role', 'alert');
   });
 
   it('Pipelines shows the 409 message', async () => {

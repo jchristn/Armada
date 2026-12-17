@@ -359,7 +359,7 @@ namespace Armada.Core.BlackBox
                     MissionId = mission.Id,
                     EventType = "captain.process_exited",
                     Order = EnumerationOrderEnum.CreatedDescending,
-                    PageSize = 1
+                    MaxResults = 1
                 }, budget).ConfigureAwait(false);
                 ArmadaEvent? last = exits.Objects.FirstOrDefault();
                 int? fromEvent = BlackBoxRecoveredFacts.ParseExitCode(last?.Message);
@@ -405,7 +405,7 @@ namespace Armada.Core.BlackBox
                 CaptainRuntime = captain?.Runtime.ToString(),
                 CaptainModel = captain?.Model,
                 ModelEndpointId = captain?.ModelEndpointId,
-                Persona = mission.Persona,
+                EmployeeName = mission.EmployeeName,
                 HarborId = harbor?.Id ?? entry.HarborId,
                 HarborName = harbor?.Name,
                 DockId = mission.DockId ?? dock?.Id,
@@ -512,7 +512,7 @@ namespace Armada.Core.BlackBox
 
         private BlackBoxConfiguration ConfigurationOf(Mission mission, Vessel? vessel, Voyage? voyage, Captain? captain)
         {
-            // The persona and workflow profile need reads; BlackBoxConfigurationEnricher adds them during enrichment.
+            // The employee and workflow profile need reads; BlackBoxConfigurationEnricher adds them during enrichment.
             return BlackBoxConfigurationResolver.Resolve(new BlackBoxConfigurationInputs { Settings = _Settings, Mission = mission, Vessel = vessel, Voyage = voyage, Captain = captain });
         }
 
@@ -672,7 +672,7 @@ namespace Armada.Core.BlackBox
             int total = 0;
             foreach (MissionStatusEnum status in Enum.GetValues(typeof(MissionStatusEnum)))
             {
-                EnumerationQuery query = new EnumerationQuery { VoyageId = voyage.Id, Status = status.ToString(), PageSize = 1 };
+                EnumerationQuery query = new EnumerationQuery { VoyageId = voyage.Id, Status = status.ToString(), MaxResults = 1 };
                 EnumerationResult<Mission> page = await _Database.Missions.EnumerateAsync(query, budget).ConfigureAwait(false);
                 if (page.TotalRecords > 0)
                 {
@@ -684,7 +684,7 @@ namespace Armada.Core.BlackBox
             Mission? root = null;
             foreach (MissionStatusEnum failed in new[] { MissionStatusEnum.Failed, MissionStatusEnum.LandingFailed, MissionStatusEnum.Blocked })
             {
-                EnumerationQuery query = new EnumerationQuery { VoyageId = voyage.Id, Status = failed.ToString(), PageSize = BlackBoxLimits.MaxVoyageFailedMissions, Order = EnumerationOrderEnum.CreatedAscending };
+                EnumerationQuery query = new EnumerationQuery { VoyageId = voyage.Id, Status = failed.ToString(), MaxResults = BlackBoxLimits.MaxVoyageFailedMissions, Order = EnumerationOrderEnum.CreatedAscending };
                 EnumerationResult<Mission> page = await _Database.Missions.EnumerateAsync(query, budget).ConfigureAwait(false);
                 foreach (Mission m in page.Objects)
                 {

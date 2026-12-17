@@ -1,4 +1,4 @@
-import type { MissionWaitGate, MissionWaitInterval } from '../types/models';
+import type { MissionWaitGate, MissionWaitInterval } from '@armada/client/types/models';
 import { selectionReasons } from './usageSelection';
 import { ASSIGNMENT_BLOCKER_TITLES } from './missionActions';
 

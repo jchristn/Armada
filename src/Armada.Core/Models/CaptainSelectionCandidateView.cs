@@ -45,7 +45,7 @@ namespace Armada.Core.Models
         public int? MaxConcurrency { get; set; }
 
         /// <summary>
-        /// Observed stage duration p50 in milliseconds for the mission's persona (R17-5.17), or null when the captain has
+        /// Observed stage duration p50 in milliseconds for the mission's employee (R17-5.17), or null when the captain has
         /// too few completed stages of it.
         /// </summary>
         public long? StageP50Ms { get; set; }

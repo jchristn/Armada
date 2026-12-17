@@ -153,26 +153,26 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 for (int i = 0; i < 3; i++) await CreateBareVoyageAsync(fx.AuthClient, "Progress page " + i).ConfigureAwait(false);
 
-                EnumerationResult<VoyageProgress> all = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate", new { PageSize = 5000 }).ConfigureAwait(false);
-                AssertEqual(CollectionLimits.MaxPageSize, all.PageSize, "page size normalized to 1000");
+                EnumerationResult<VoyageProgress> all = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate", new { MaxResults = 5000 }).ConfigureAwait(false);
+                AssertEqual(CollectionLimits.MaxPageSize, all.MaxResults, "page size normalized to 1000");
                 AssertTrue(all.TotalRecords >= 3, "the new open voyages are counted");
                 AssertTrue(all.Objects.All(p => p.Voyage.Status == VoyageStatusEnum.Open || p.Voyage.Status == VoyageStatusEnum.InProgress), "active only");
 
                 List<string> paged = new List<string>();
                 for (int page = 1; page <= all.TotalRecords; page++)
                 {
-                    EnumerationResult<VoyageProgress> one = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate?pageSize=1&pageNumber=" + page, new { PageSize = 50 }).ConfigureAwait(false);
-                    AssertEqual(1, one.PageSize, "querystring overrides the body");
+                    EnumerationResult<VoyageProgress> one = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate?maxResults=1&skip=" + (page - 1), new { MaxResults = 50 }).ConfigureAwait(false);
+                    AssertEqual(1, one.MaxResults, "querystring overrides the body");
                     AssertEqual(all.TotalRecords, one.TotalRecords, "stable total");
                     paged.AddRange(one.Objects.Select(p => p.Voyage.Id));
                 }
 
                 AssertEqual(String.Join(",", all.Objects.Select(p => p.Voyage.Id)), String.Join(",", paged), "pages of one reproduce the full order without gaps or overlap");
-                EnumerationResult<VoyageProgress> past = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate", new { PageNumber = 100000, PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<VoyageProgress> past = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate", new { Skip = 999990, MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "empty past the end");
                 AssertEqual(all.TotalRecords, past.TotalRecords, "accurate total past the end");
 
-                EnumerationResult<VoyageProgress> cancelled = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate", new { Status = "Cancelled", PageSize = 1000 }).ConfigureAwait(false);
+                EnumerationResult<VoyageProgress> cancelled = await PostAsync<VoyageProgress>(fx.AuthClient, "/api/v1/voyages/progress/enumerate", new { Status = "Cancelled", MaxResults = 1000 }).ConfigureAwait(false);
                 AssertTrue(cancelled.Objects.All(p => p.Voyage.Status == VoyageStatusEnum.Cancelled), "status filter");
 
                 using (HttpResponseMessage bad = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate", JsonHelper.ToJsonContent(new { Status = "Sideways" })).ConfigureAwait(false))

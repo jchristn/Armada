@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import MissionDetail from './MissionDetail';
-import { deleteMission, getHarbor, getMissionDiff, getMission, getMissionBlackBox, getMissionLandingPreview, listCaptains, listCheckRuns, listDeployments, listVessels, purgeMission, retryMissionLanding } from '../api/client';
+import { deleteMission, getHarbor, getMissionDiff, getMission, getMissionBlackBox, getMissionLandingPreview, listCaptains, listCheckRuns, listDeployments, listVessels, purgeMission, retryMissionLanding } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, Harbor, LandingPreviewResult, Mission } from '../types/models';
+import type { Captain, Harbor, LandingPreviewResult, Mission } from '@armada/client/types/models';
 import { blackBoxEntryFixture } from '../test/fixtures/blackbox';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getMission: vi.fn(),
   getMissionAttempts: vi.fn(() => Promise.reject(new Error('not found'))),
   listMissionSubmissions: vi.fn(() => Promise.resolve([])),
@@ -55,7 +55,7 @@ vi.mock('../context/WebSocketContext', () => ({
   useMissionAttemptRevision: () => 0,
 }));
 
-const emptyPage = { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] };
+const emptyPage = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
 
 function mission(overrides: Partial<Mission>): Mission {
   return {
@@ -177,7 +177,7 @@ describe('MissionDetail waiting and landing', () => {
         dependsOnMissionId: null,
         blockingMissionIds: [],
         captains: [
-          { ...idle, captainId: 'cpt_flint', captainName: 'Mux flint', state: 'Idle', detail: 'idle (not assigned: persona not allowed)', eligibleForMission: false },
+          { ...idle, captainId: 'cpt_flint', captainName: 'Mux flint', state: 'Idle', detail: 'idle (not assigned: employee not allowed)', eligibleForMission: false },
           { ...idle, captainId: 'cpt_opus', captainName: 'Opus', state: 'Idle', detail: 'idle (assigned)', eligibleForMission: true },
         ],
         computedUtc: '2026-10-05T00:00:00Z',
@@ -187,7 +187,7 @@ describe('MissionDetail waiting and landing', () => {
 
     renderPage();
 
-    const notAssigned = await screen.findByText('idle (not assigned: persona not allowed)');
+    const notAssigned = await screen.findByText('idle (not assigned: employee not allowed)');
     expect(notAssigned).toHaveClass('text-dim');
     expect(notAssigned.closest('li')).toHaveAttribute('data-eligible', 'false');
     const assigned = screen.getByText('idle (assigned)');

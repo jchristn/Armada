@@ -47,8 +47,7 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage response = await authClient.GetAsync("/api/v1/docks");
                 EnumerationResult<Dock> result = await JsonHelper.DeserializeAsync<EnumerationResult<Dock>>(response);
                 AssertNotNull(result.Objects, "Should have Objects");
-                AssertTrue(result.PageSize > 0, "Should have PageSize");
-                AssertTrue(result.PageNumber >= 1, "Should have PageNumber");
+                AssertTrue(result.MaxResults > 0, "Should have MaxResults");
             }));
 
             cases.Add(CaseAsync("list_docks_returns_non_negative_total_records", "ListDocks_ReturnsNonNegativeTotalRecords", TestTags.Positive, async () =>
@@ -103,10 +102,10 @@ namespace Test.Shared.Suites.E2E
                 HttpClient authClient = fx.AuthClient;
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/docks/enumerate",
-                    JsonHelper.ToJsonContent(new { PageSize = 5, PageNumber = 1 }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 5 }));
                 AssertStatusCode(HttpStatusCode.OK, response);
                 EnumerationResult<Dock> result = await JsonHelper.DeserializeAsync<EnumerationResult<Dock>>(response);
-                AssertEqual(5, result.PageSize);
+                AssertEqual(5, result.MaxResults);
             }));
 
             cases.Add(CaseAsync("enumerate_docks_null_body_returns_result", "EnumerateDocks_NullBody_ReturnsResult", TestTags.Positive, async () =>

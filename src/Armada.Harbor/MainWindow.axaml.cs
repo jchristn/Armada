@@ -51,6 +51,14 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// Why the last handshake was refused, or null when the last link was accepted or the operator disconnected.
+        /// </summary>
+        public string? RefusalReason
+        {
+            get { return _RefusalReason; }
+        }
+
+        /// <summary>
         /// True while the link loop runs (connecting, connected, or retrying).
         /// </summary>
         public bool IsLinkRunning
@@ -83,6 +91,7 @@ namespace Armada.Harbor
         private CancellationTokenSource? _RunCts;
         private HarborLinkStateEnum _LinkState = HarborLinkStateEnum.Idle;
         private string? _McpUrl = null;
+        private string? _RefusalReason = null;
         // The job runner and what Harbor knows about its jobs live as long as the window, not one link session or one
         // Connect: a job keeps running through a link drop or a Disconnect, keeps its place in Running now, is listed in
         // the next session's heartbeats, and reports its remaining output and its exit when the link is back.
@@ -125,6 +134,7 @@ namespace Armada.Harbor
             _Logging = CreateLogging();
             _Host = new HarborLinkHost(_Settings, _Logging, _JobState, _LinkStatistics, _LogClassifier);
             _Host.OnLinkState = SetLinkState;
+            _Host.OnRefusal = SetRefusal;
             _Host.OnDetail = SetDetail;
             _Host.OnMcp = SetMcp;
             _Host.OnLog = AppendLog;
@@ -341,6 +351,7 @@ namespace Armada.Harbor
             _RunCts?.Cancel();
             _RunCts = null;
             UpdateConnectButton();
+            SetRefusal(null);
             SetLinkState(HarborLinkStateEnum.Idle);
             // The link loop stops without reporting, so clear what it last said ("Ready", a retry countdown).
             SetDetail("Not connected. Connect to start taking work from the Admiral.");
@@ -605,6 +616,10 @@ namespace Armada.Harbor
                         StatusText.Text = "Error";
                         brush = "HarborDangerBrush";
                         break;
+                    case HarborLinkStateEnum.Refused:
+                        StatusText.Text = "Refused";
+                        brush = "HarborDangerBrush";
+                        break;
                     default:
                         // Idle (the operator disconnected) and Disconnected (the link closed and is retrying).
                         StatusText.Text = "Disconnected";
@@ -623,6 +638,11 @@ namespace Armada.Harbor
         private void RaiseStateChanged()
         {
             StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void SetRefusal(string? reason)
+        {
+            Dispatcher.UIThread.Post(() => _RefusalReason = reason);
         }
 
         private void SetDetail(string detail)

@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, listCaptains, createCaptain, updateCaptain, deleteCaptain, stopCaptain, recallCaptain, stopAllCaptains, restartCaptain, getCaptainTools, getStageSpeed, enumerateModelEndpoints, evaluateCaptain, setCaptainCliPermissionPolicy } from '../api/client';
-import { listAll } from '../api/paging';
-import type { ModelEndpoint, ModelEvaluationOptions, ModelProbeDepth } from '../types/models';
-import type { Captain, CaptainToolAccessResult } from '../types/models';
+import { apiErrorMessage, listCaptains, createCaptain, updateCaptain, deleteCaptain, stopCaptain, recallCaptain, stopAllCaptains, restartCaptain, getCaptainTools, getStageSpeed, enumerateModelEndpoints, evaluateCaptain, setCaptainCliPermissionPolicy } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { ModelEndpoint, ModelEvaluationOptions, ModelProbeDepth } from '@armada/client/types/models';
+import type { Captain, CaptainToolAccessResult } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
@@ -13,7 +13,7 @@ import CaptainTierBadge from '../components/shared/CaptainTierBadge';
 import CaptainToolViewer from '../components/captains/CaptainToolViewer';
 import StageSpeedChip from '../components/captains/StageSpeedChip';
 import { slowCaptainMap } from '../lib/stageSpeed';
-import type { StageDurationObservation } from '../types/models';
+import type { StageDurationObservation } from '@armada/client/types/models';
 import ModelEvaluateDialog from '../components/ModelEvaluateDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';
@@ -214,9 +214,9 @@ export default function Captains() {
   }
 
   function openEdit(c: Captain) {
-    // Carry the persona fields even though this modal does not show them, so saving keeps them unchanged.
+    // Carry the employee fields even though this modal does not show them, so saving keeps them unchanged.
     setLoginError('');
-    setForm(captainFormFromCaptain(c, { withEndpoint: true, withPersonas: true, withLogin: true }));
+    setForm(captainFormFromCaptain(c, { withEndpoint: true, withDuties: true, withLogin: true }));
     setEditing(c);
     setShowForm(true);
   }
@@ -404,7 +404,7 @@ export default function Captains() {
 
     try {
       // Probe once (refresh) for the summary and sources; the viewer then reads each tool section a page at a time.
-      const result = await getCaptainTools(captain.id, { refresh: true, pageSize: 1 });
+      const result = await getCaptainTools(captain.id, { refresh: true, maxResults: 1 });
       setToolViewer({
         open: true,
         captainName: captain.name,
@@ -525,14 +525,14 @@ export default function Captains() {
           { label: 'Evaluations', title: 'All evaluations of this captain', onClick: () => navigate(evaluationsListPath(c.id)) },
           ...(canCaptainStartPlanning(c) ? [{ label: 'Start Planning', title: 'Open a planning session with this captain to break work into missions before dispatching. Reserves the captain while the session runs.', onClick: () => handleStartPlanning(c) }] : []),
           { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions and instructions.', onClick: () => openEdit(c) },
-          { label: 'Duplicate', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, personas and runtime options, then open it.', onClick: () => void handleDuplicate(c) },
+          { label: 'Duplicate', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate(c) },
           { label: 'View Tools', title: 'Show the MCP servers and tools this captain\'s runtime can reach, checked live where Armada can.', onClick: () => void handleViewTools(c) },
           ...(canEvaluate ? [{ label: 'Evaluate', title: 'Start evaluation', onClick: () => setEvaluateTarget(c) }] : []),
           { label: 'View JSON', title: 'Show this captain\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Captain')}: ${c.name}`, data: c }) },
           { label: 'View Notifications', title: 'Open the inbox of items waiting on a person, such as reviews, failures and stalled captains.', onClick: () => navigate('/inbox') },
           { label: 'Stop', title: 'Kill the captain\'s process and return it to Idle. A mission it is running is marked Failed and its dock is reclaimed. You confirm first.', onClick: () => handleStop(c.id, c.name) },
           { label: 'Recall', title: 'Pull the captain off its current mission and return it to Idle. The mission is marked Failed. You confirm first.', onClick: () => handleRecall(c.id, c.name) },
-          { label: 'Restart', title: 'Delete this captain and create a new one with the same name, runtime, model, instructions and personas. The new captain gets a new ID.', onClick: () => handleRestart(c.id, c.name) },
+          { label: 'Restart', title: 'Delete this captain and create a new one with the same name, runtime, model, instructions and employees. The new captain gets a new ID.', onClick: () => handleRestart(c.id, c.name) },
           { label: 'Delete', danger: true, title: 'Permanently remove this captain. You confirm first; this cannot be undone.', onClick: () => handleDelete(c.id, c.name) },
         ]} />
       ),
@@ -672,6 +672,7 @@ export default function Captains() {
             <MuxRuntimeFields
               runtime={form.runtime}
               form={form}
+              loginId={form.loginId}
               onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
               t={t}
             />

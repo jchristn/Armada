@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # =====================================================================
-# generate-api-surface.sh -- regenerate the frozen public API surface
-# (V1 readiness W2.1): docs/api-surface-1.0.json (read by the E2E.ApiContract
-# test) and docs/API_SURFACE_1.0.md (the human-readable view).
+# generate-api-surface.sh -- regenerate the public API surface
+# (V1 readiness W2.1): docs/api-surface-2.0.json (read by the E2E.ApiContract
+# test), docs/API_SURFACE_2.0.md (the human-readable view), and the command
+# reference between the markers in docs/WEBSOCKET_API.md.
 #
 # Boots a throwaway in-process Admiral (temp data directory, random free
 # ports; never ~/.armada) through src/Test.Automated and records the REST

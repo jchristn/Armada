@@ -954,13 +954,13 @@ namespace Armada.Tui.Screens.Operations
                     // Every session is deleted by reading bounded pages until none is left; a session that cannot be
                     // deleted (still running) is skipped by paging past it.
                     int failures = 0;
-                    int pageNumber = 1;
+                    int skip = 0;
                     HashSet<string> attempted = new HashSet<string>(StringComparer.Ordinal);
                     while (!t.IsCancellationRequested)
                     {
                         EnumerationQuery query = new EnumerationQuery();
-                        query.PageNumber = pageNumber;
-                        query.PageSize = 100;
+                        query.Skip = skip;
+                        query.MaxResults = 100;
                         EnumerationResult<PlanningSession>? page = await Context.Client.PlanningSessions.ListAsync(query, t).ConfigureAwait(false);
                         if (page == null || page.Objects.Count == 0) break;
                         bool progressed = false;
@@ -975,8 +975,8 @@ namespace Armada.Tui.Screens.Operations
                         // Sessions that could not be deleted stay on the page; move past them once each was tried.
                         if (!progressed)
                         {
-                            if (pageNumber >= page.TotalPages) break;
-                            pageNumber++;
+                            if (String.IsNullOrEmpty(page.ContinuationToken)) break;
+                            skip += 100;
                         }
                     }
 
@@ -1049,8 +1049,7 @@ namespace Armada.Tui.Screens.Operations
         private void LoadNewestMessages(string sessionId)
         {
             EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = 1;
-            query.PageSize = MessagePageSize;
+            query.MaxResults = MessagePageSize;
             query.Order = EnumerationOrderEnum.CreatedDescending;
             Call((c, t) => c.PlanningSessions.ListMessagesAsync(sessionId, query, t), page =>
             {
@@ -1067,8 +1066,8 @@ namespace Armada.Tui.Screens.Operations
             if (session == null || !HasOlderMessages || _LoadingOlder) return;
             string sessionId = session.Id;
             EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = _NextOlderPage;
-            query.PageSize = MessagePageSize;
+            query.Skip = (_NextOlderPage - 1) * MessagePageSize;
+            query.MaxResults = MessagePageSize;
             query.Order = EnumerationOrderEnum.CreatedDescending;
             _LoadingOlder = true;
             Call((c, t) => c.PlanningSessions.ListMessagesAsync(sessionId, query, t), page =>
@@ -1088,8 +1087,7 @@ namespace Armada.Tui.Screens.Operations
         private async Task<GridPage<PlanningSession>> LoadSessionsAsync(GridQuery grid, CancellationToken token)
         {
             EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = grid.PageNumber;
-            query.PageSize = grid.PageSize;
+            query.CopyPagingFrom(grid.Paging);
             query.Order = EnumerationOrderEnum.CreatedDescending;
             try
             {

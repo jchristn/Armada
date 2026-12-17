@@ -101,7 +101,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 + "{\"Id\":\"evt_1\",\"EventType\":\"mission.completed\",\"EntityType\":\"mission\",\"EntityId\":\"msn_1\",\"CaptainId\":\"cpt_1\",\"MissionId\":\"msn_1\",\"VesselId\":\"vsl_1\",\"Message\":\"done\",\"Payload\":\"{\\\"Status\\\":\\\"Complete\\\"}\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\"},"
                 + "{\"Id\":\"evt_2\",\"EventType\":\"mission.failed\",\"EntityType\":\"mission\",\"EntityId\":\"msn_2\",\"Message\":\"failed\",\"CreatedUtc\":\"2026-10-04T09:00:00Z\"},"
                 + "{\"Id\":\"evt_3\",\"EventType\":\"captain.stalled\",\"EntityType\":\"captain\",\"EntityId\":\"cpt_1\",\"Message\":\"stalled\",\"CreatedUtc\":\"2026-10-04T08:00:00Z\"}"
-                + "],\"TotalRecords\":3,\"TotalPages\":1}");
+                + "],\"TotalRecords\":3}");
             stub.Json("GET", "/api/v1/events/evt_1", "{\"Id\":\"evt_1\",\"EventType\":\"mission.completed\",\"EntityType\":\"mission\",\"EntityId\":\"msn_1\",\"CaptainId\":\"cpt_1\",\"MissionId\":\"msn_1\",\"VesselId\":\"vsl_1\",\"Message\":\"done\",\"Payload\":\"{\\\"Status\\\":\\\"Complete\\\"}\",\"TenantId\":\"ten_default\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\"}");
             stub.Json("GET", "/api/v1/captains", "{\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"Alpha\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/vessels", "{\"Objects\":[{\"Id\":\"vsl_1\",\"Name\":\"armada\"}],\"TotalRecords\":1}");

@@ -14,7 +14,7 @@ export const PUSH_CATEGORIES = [
   'CaptainStalled',
   'VoyageFinished',
   'ModelAlert',
-  'MissionEscalated',
+  'MissionTieredUp',
   'RecoveryExhausted',
   'RuntimeLogin',
 ] as const;
@@ -22,6 +22,15 @@ export const PUSH_CATEGORIES = [
 export type PushCategory = (typeof PUSH_CATEGORIES)[number];
 
 export type PushPlatform = 'Ios' | 'Android';
+
+/** What an Admiral on 1.x calls the tier-up category; also in registrations stored before this app was updated. */
+export const LEGACY_TIER_UP_CATEGORY = 'MissionEscalated';
+
+/** Pure: the categories a server or an older build listed, under their present names; unknown ones are dropped. */
+export function pushCategories(values: unknown): PushCategory[] {
+  if (!Array.isArray(values)) return [];
+  return values.map((value) => (value === LEGACY_TIER_UP_CATEGORY ? 'MissionTieredUp' : value)).filter(isPushCategory);
+}
 
 export function isPushCategory(value: unknown): value is PushCategory {
   return typeof value === 'string' && (PUSH_CATEGORIES as readonly string[]).includes(value);

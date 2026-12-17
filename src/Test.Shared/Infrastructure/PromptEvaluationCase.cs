@@ -16,10 +16,10 @@ namespace Test.Shared.Infrastructure
         public string Kind { get; set; } = "";
 
         /// <summary>Prompt template the case evaluates.</summary>
-        [JsonPropertyName("persona")]
-        public string Persona { get; set; } = "";
+        [JsonPropertyName("employee")]
+        public string EmployeeName { get; set; } = "";
 
-        /// <summary>The improvement the case carries itself, or null when it uses the deployed persona additions.</summary>
+        /// <summary>The improvement the case carries itself, or null when it uses the deployed employee additions.</summary>
         [JsonPropertyName("improvedAddition")]
         public string? ImprovedAddition { get; set; } = null;
     }

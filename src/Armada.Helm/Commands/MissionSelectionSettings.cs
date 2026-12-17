@@ -40,8 +40,8 @@ namespace Armada.Helm.Commands
             if ((History ? 1 : 0) + (Preview ? 1 : 0) + (DecisionId != null ? 1 : 0) > 1) return ValidationResult.Error("Choose only one of --history, --preview or --decision.");
             if (Outcome != null && (!History || Outcome != "Admitted" && Outcome != "Waiting")) return ValidationResult.Error("--outcome requires --history and must be Admitted or Waiting.");
             if (TenantId != null && DecisionId == null) return ValidationResult.Error("--tenant applies only to --decision.");
-            if (Page < 1 || PageSize < 1 || PageSize > 1000) return ValidationResult.Error("--page must be positive and --page-size must be 1..1000.");
-            return ValidationResult.Success();
+            if (MaxResults < 1 || MaxResults > 1000) return ValidationResult.Error("--max-results must be 1..1000.");
+            return base.Validate();
         }
     }
 }

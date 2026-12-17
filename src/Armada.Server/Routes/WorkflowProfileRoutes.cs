@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for workflow-profile management and resolution.
@@ -70,8 +71,7 @@ namespace Armada.Server.Routes
                 .WithTag("WorkflowProfiles")
                 .WithSummary("List workflow profiles")
                 .WithDescription("Returns paginated workflow profiles scoped to the authenticated tenant.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("scope", "Optional scope filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("fleetId", "Optional fleet filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
@@ -342,10 +342,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, WorkflowProfileQuery query)
         {
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = pageSize;
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "scope"), true, out WorkflowProfileScopeEnum scope))
                 query.Scope = scope;
             if (DateTime.TryParse(QueryValueReader.Read(req.Query, "fromUtc"), out DateTime fromUtc))

@@ -349,7 +349,7 @@ namespace Test.Shared.Suites.Database
 
                 InboxService inbox = new InboxService(fixture.Database, new SyslogLogging.LoggingModule());
                 AuthContext owner = AuthContext.Authenticated(fixture.Tenant.Id, fixture.Owner.Id, false, false, "Session");
-                EnumerationResult<InboxItem> items = await inbox.EnumerateAsync(owner, new EnumerationQuery { PageNumber = 1, PageSize = 25 }, token).ConfigureAwait(false);
+                EnumerationResult<InboxItem> items = await inbox.EnumerateAsync(owner, new EnumerationQuery { MaxResults = 25 }, token).ConfigureAwait(false);
                 InboxItem item = items.Objects.Single(i => i.Kind == InboxItemKinds.SelectionBlocked);
                 AssertEqual("/missions/" + fixture.Missions[0].Id, item.Href);
                 AssertEqual(fixture.Missions[0].Id, item.EntityId);
@@ -382,7 +382,7 @@ namespace Test.Shared.Suites.Database
                 using UsageEnforcementFixture fixture = await UsageEnforcementFixture.CreateAsync(20, token).ConfigureAwait(false);
                 AssertTrue(await fixture.Database.CaptainSelections.TryAdmitLegacyAsync(fixture.Captains[0].Id, fixture.Missions[0].Id, "host", token: token).ConfigureAwait(false));
                 AssertTrue(await fixture.Database.CaptainSelections.MarkLaunchAttemptedAsync(fixture.Tenant.Id, fixture.Missions[0].Id, fixture.Captains[0].Id, await fixture.ExecutionKeyAsync(0, token).ConfigureAwait(false), token).ConfigureAwait(false));
-                AssertEqual(0L, (await fixture.Database.CaptainSelections.EnumerateByMissionAsync(fixture.Tenant.Id, fixture.Missions[0].Id, token: token).ConfigureAwait(false)).TotalRecords, "Disabled does not invent selection history");
+                AssertEqual(0L, (await fixture.Database.CaptainSelections.EnumerateHistoryAsync(fixture.Tenant.Id, fixture.Missions[0].Id, null, new CaptainSelectionHistoryQuery(), token).ConfigureAwait(false)).TotalRecords, "Disabled does not invent selection history");
                 UsageUntrackedExecution debt = (await fixture.Database.CaptainSelections.ReadUntrackedExecutionsAsync(token: token).ConfigureAwait(false)).Single();
                 AssertTrue(debt.AccountAttributionVerified);
                 fixture.Policy.UnknownUsageBehavior = UsageUnknownBehaviorEnum.Wait;
@@ -421,7 +421,7 @@ namespace Test.Shared.Suites.Database
                 Mission stopped = (await fixture.Database.Missions.ReadAsync(fixture.Missions[0].Id, token).ConfigureAwait(false))!;
                 stopped.Status = MissionStatusEnum.Cancelled; await fixture.Database.Missions.UpdateAsync(stopped, token).ConfigureAwait(false);
                 AssertFalse(await fixture.Database.CaptainSelections.ReleaseStoppedUnstartedAsync(fixture.Tenant.Id, adopted.ExecutionKey, token).ConfigureAwait(false));
-                AssertEqual(0L, (await fixture.Database.CaptainSelections.EnumerateByMissionAsync(fixture.Tenant.Id, fixture.Missions[0].Id, token: token).ConfigureAwait(false)).TotalRecords);
+                AssertEqual(0L, (await fixture.Database.CaptainSelections.EnumerateHistoryAsync(fixture.Tenant.Id, fixture.Missions[0].Id, null, new CaptainSelectionHistoryQuery(), token).ConfigureAwait(false)).TotalRecords);
                 AssertFalse(await fixture.Database.CaptainSelections.UpdateUntrackedExecutionAsync(adopted, adopted.Revision + 1, token).ConfigureAwait(false));
             });
             Add("execution_host_mismatch_never_spends_another_hosts_account", async token =>

@@ -10,6 +10,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for the skills directory.
@@ -60,8 +61,7 @@ namespace Armada.Server.Routes
                 .WithTag("Skills")
                 .WithSummary("List skills")
                 .WithDescription("Returns paginated skills scoped to the authenticated tenant.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("category", "Optional category filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional name/description search", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Optional active-state filter", false))
@@ -234,10 +234,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, SkillQuery query)
         {
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = pageSize;
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             query.Category = NormalizeEmpty(QueryValueReader.Read(req.Query, "category")) ?? query.Category;
             query.Search = NormalizeEmpty(QueryValueReader.Read(req.Query, "search")) ?? query.Search;
             if (TryParseNullableBool(QueryValueReader.Read(req.Query, "active"), out bool? active))

@@ -22,9 +22,9 @@ namespace Test.Shared.Suites.Services
     /// <summary>
     /// Descriptors for mission prompt generation: <see cref="MissionService.GenerateClaudeMdAsync"/>
     /// project-context/style-guide/model-context composition, runtime-specific instruction files,
-    /// section ordering and de-duplication, stale mission-block sanitization, persona output
+    /// section ordering and de-duplication, stale mission-block sanitization, employee output
     /// contracts, and the shared <see cref="MissionPromptBuilder"/> launch prompt (compaction,
-    /// hard cap, and persona-specific signal markers). Each case runs over a fresh SQLite store
+    /// hard cap, and employee-specific signal markers). Each case runs over a fresh SQLite store
     /// with a stub git service and cleans up its temp working directory.
     /// </summary>
     public sealed class MissionPromptSuite : IArmadaTestSuite
@@ -701,7 +701,7 @@ namespace Test.Shared.Suites.Services
                         Mission mission = new Mission();
                         mission.Title = "Judge signal test";
                         mission.Description = "Verify structured output markers are present.";
-                        mission.Persona = "Judge";
+                        mission.EmployeeName = "Judge";
 
                         await service.GenerateClaudeMdAsync(tempDir, mission, vessel);
 
@@ -746,7 +746,7 @@ namespace Test.Shared.Suites.Services
                         captain.SystemInstructions = "Be concise and careful.";
 
                         Mission mission = new Mission("Plan work", "Break this objective into missions.");
-                        mission.Persona = "Architect";
+                        mission.EmployeeName = "Architect";
 
                         await service.GenerateClaudeMdAsync(tempDir, mission, vessel, captain);
 
@@ -763,7 +763,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("template_resolved_persona_prompts_require_structured_test_and_judge_analysis", "Template-resolved persona prompts require structured test and judge analysis", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("template_resolved_employee_prompts_require_structured_test_and_judge_analysis", "Template-resolved employee prompts require structured test and judge analysis", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -779,12 +779,12 @@ namespace Test.Shared.Suites.Services
 
                     try
                     {
-                        Vessel vessel = new Vessel("PersonaPromptVessel", "https://github.com/test/repo");
+                        Vessel vessel = new Vessel("EmployeePromptVessel", "https://github.com/test/repo");
 
                         Mission judgeMission = new Mission();
                         judgeMission.Title = "Judge structure test";
                         judgeMission.Description = "Verify judge review requirements.";
-                        judgeMission.Persona = "Judge";
+                        judgeMission.EmployeeName = "Judge";
 
                         await service.GenerateClaudeMdAsync(tempDir, judgeMission, vessel);
 
@@ -797,7 +797,7 @@ namespace Test.Shared.Suites.Services
                         Mission testMission = new Mission();
                         testMission.Title = "Test coverage structure test";
                         testMission.Description = "Verify test engineer requirements.";
-                        testMission.Persona = "Test Engineer";
+                        testMission.EmployeeName = "Test Engineer";
 
                         await service.GenerateClaudeMdAsync(tempDir, testMission, vessel);
 
@@ -834,7 +834,7 @@ namespace Test.Shared.Suites.Services
                         Mission mission = new Mission();
                         mission.Title = "Judge custom instruction contract test";
                         mission.Description = "Verify custom judge instructions still include the required structured output contract.";
-                        mission.Persona = "Judge";
+                        mission.EmployeeName = "Judge";
 
                         Captain captain = new Captain("judge-captain");
                         captain.Runtime = Armada.Core.Enums.AgentRuntimeEnum.ClaudeCode;
@@ -858,11 +858,11 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            foreach (string persona in new[] { "Worker", "Judge", "Test Engineer" })
+            foreach (string employee in new[] { "Worker", "Judge", "Test Engineer" })
             foreach (string captainMode in new[] { "none", "empty", "whitespace" })
             {
-                cases.Add(CaseAsync("default_contract_delivered_" + persona.Replace(" ", "_") + "_" + captainMode,
-                    "Required " + persona + " contract reaches the mission file with " + captainMode + " captain instructions", TestTags.Positive, async () =>
+                cases.Add(CaseAsync("default_contract_delivered_" + employee.Replace(" ", "_") + "_" + captainMode,
+                    "Required " + employee + " contract reaches the mission file with " + captainMode + " captain instructions", TestTags.Positive, async () =>
                 {
                     using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
                     IPromptTemplateService templates;
@@ -873,13 +873,13 @@ namespace Test.Shared.Suites.Services
                     try
                     {
                         Vessel vessel = new Vessel("contract-delivery", "https://github.com/test/repo");
-                        Mission mission = new Mission("Verify instruction delivery", "Review the requested work.") { Persona = persona };
+                        Mission mission = new Mission("Verify instruction delivery", "Review the requested work.") { EmployeeName = employee };
                         Captain? captain = captainMode == "none" ? null : new Captain("default-instructions")
                         {
                             Runtime = Armada.Core.Enums.AgentRuntimeEnum.ApiEndpoint,
                             SystemInstructions = captainMode == "whitespace" ? "   " : String.Empty
                         };
-                        string contract = StageOutputContract.For(persona);
+                        string contract = StageOutputContract.For(DutyResolver.OfName(employee));
                         AssertTrue(!String.IsNullOrWhiteSpace(contract), "the role has a required contract independently of custom instructions");
                         AssertEqual(String.Empty, MissionPromptBuilder.BuildTemplateParams(mission, vessel, captain)["CaptainInstructions"], "captain instructions do not repeat the contract");
                         await service.GenerateClaudeMdAsync(tempDir, mission, vessel, captain);
@@ -890,7 +890,7 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
-            cases.Add(CaseAsync("template_resolved_claude_md_contains_persona_prompt", "Template-resolved CLAUDE.md contains persona prompt", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("template_resolved_claude_md_contains_employee_prompt", "Template-resolved CLAUDE.md contains employee prompt", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -906,19 +906,19 @@ namespace Test.Shared.Suites.Services
 
                     try
                     {
-                        Vessel vessel = new Vessel("PersonaVessel", "https://github.com/test/repo");
+                        Vessel vessel = new Vessel("EmployeeVessel", "https://github.com/test/repo");
 
                         Mission mission = new Mission();
-                        mission.Title = "Architect persona test";
-                        mission.Description = "Verify architect persona prompt.";
-                        mission.Persona = "Architect";
+                        mission.Title = "Architect employee test";
+                        mission.Description = "Verify architect employee prompt.";
+                        mission.EmployeeName = "Architect";
 
                         await service.GenerateClaudeMdAsync(tempDir, mission, vessel);
 
                         string content = await File.ReadAllTextAsync(Path.Combine(tempDir, "CLAUDE.md"));
                         AssertTrue(
                             content.Contains("decompose") || content.Contains("analyze"),
-                            "Architect persona should contain 'decompose' or 'analyze'");
+                            "Architect employee should contain 'decompose' or 'analyze'");
                     }
                     finally
                     {
@@ -1107,7 +1107,7 @@ namespace Test.Shared.Suites.Services
                     captain.SystemInstructions = "Be concise and careful.";
 
                     Mission mission = new Mission("Write tests", "Add unit tests for the service layer.");
-                    mission.Persona = "Test Engineer";
+                    mission.EmployeeName = "Test Engineer";
                     mission.BranchName = "armada/prompt-captain/msn_test";
 
                     Dock dock = new Dock(vessel.Id);
@@ -1148,7 +1148,7 @@ namespace Test.Shared.Suites.Services
                     captain.SystemInstructions = new string('I', 2000);
 
                     Mission mission = new Mission("Large mission", new string('D', 20000));
-                    mission.Persona = "Architect";
+                    mission.EmployeeName = "Architect";
                     mission.BranchName = "armada/large-prompt";
 
                     Dock dock = new Dock(vessel.Id);
@@ -1176,7 +1176,7 @@ namespace Test.Shared.Suites.Services
                     captain.Runtime = AgentRuntimeEnum.ClaudeCode;
 
                     Mission mission = new Mission("Plan work", "Break this objective into missions.");
-                    mission.Persona = "Architect";
+                    mission.EmployeeName = "Architect";
                     mission.BranchName = "armada/architect";
 
                     Dock dock = new Dock(vessel.Id);
@@ -1206,7 +1206,7 @@ namespace Test.Shared.Suites.Services
                     captain.SystemInstructions = "End with exactly one standalone verdict line and give a brief explanation.";
 
                     Mission mission = new Mission("Review work", "Assess the submitted change.");
-                    mission.Persona = "Judge";
+                    mission.EmployeeName = "Judge";
                     mission.BranchName = "armada/judge-launch";
 
                     Dock dock = new Dock(vessel.Id);
@@ -1283,12 +1283,12 @@ namespace Test.Shared.Suites.Services
                     MissionService service = CreateMissionServiceWithTemplates(logging, testDb.Driver, CreateSettings(), new StubGitService(), out IPromptTemplateService templates);
 
                     Mission prior = new Mission("Implement feature", "Do the work");
-                    prior.Persona = "Worker";
+                    prior.EmployeeName = "Worker";
                     prior.DiffSnapshot = "diff --git a/src/a.cs b/src/a.cs\n+PRIOR_DIFF_MARKER";
                     prior.AgentOutput = "PRIOR_OUTPUT_MARKER\n[ARMADA:RESULT] COMPLETE";
                     prior = await testDb.Driver.Missions.CreateAsync(prior);
 
-                    foreach (string persona in new[] { "Judge", "TestEngineer", "Linter" })
+                    foreach (string employee in new[] { "Judge", "TestEngineer", "Linter" })
                     {
                         string tempDir = Path.Combine(Path.GetTempPath(), "armada_prompt_test_" + Guid.NewGuid().ToString("N"));
                         Directory.CreateDirectory(tempDir);
@@ -1296,16 +1296,16 @@ namespace Test.Shared.Suites.Services
                         {
                             Vessel vessel = new Vessel("PromptVessel", "https://github.com/test/repo");
                             Mission mission = new Mission("Review feature", "Review the work");
-                            mission.Persona = persona;
+                            mission.EmployeeName = employee;
                             mission.DependsOnMissionId = prior.Id;
 
                             await service.GenerateClaudeMdAsync(tempDir, mission, vessel);
 
                             string content = await File.ReadAllTextAsync(Path.Combine(tempDir, "CLAUDE.md"));
-                            AssertContains("PRIOR_DIFF_MARKER", content, persona + " diff");
-                            AssertContains("PRIOR_OUTPUT_MARKER", content, persona + " output");
-                            AssertFalse(content.Contains("{Diff}", StringComparison.Ordinal), persona + ": {Diff} left unfilled");
-                            AssertFalse(content.Contains("{PreviousStageOutput}", StringComparison.Ordinal), persona + ": {PreviousStageOutput} left unfilled");
+                            AssertContains("PRIOR_DIFF_MARKER", content, employee + " diff");
+                            AssertContains("PRIOR_OUTPUT_MARKER", content, employee + " output");
+                            AssertFalse(content.Contains("{Diff}", StringComparison.Ordinal), employee + ": {Diff} left unfilled");
+                            AssertFalse(content.Contains("{PreviousStageOutput}", StringComparison.Ordinal), employee + ": {PreviousStageOutput} left unfilled");
                         }
                         finally
                         {
@@ -1327,7 +1327,7 @@ namespace Test.Shared.Suites.Services
                     HashSet<string> supplied = new HashSet<string>(MissionPromptBuilder.TemplateParameterNames, StringComparer.Ordinal);
 
                     Dictionary<string, string> built = MissionPromptBuilder.BuildTemplateParams(new Mission("T", "D"), new Vessel("V", "https://github.com/test/repo"), new Captain("c"), null);
-                    HashSet<string> builtKeys = new HashSet<string>(built.Keys, StringComparer.Ordinal) { "PersonaPrompt", "ExistingClaudeMd" };
+                    HashSet<string> builtKeys = new HashSet<string>(built.Keys, StringComparer.Ordinal) { "EmployeePrompt", "ExistingClaudeMd" };
                     AssertTrue(builtKeys.SetEquals(supplied), "TemplateParameterNames must match what the builder fills: builder=" + String.Join(",", builtKeys) + " list=" + String.Join(",", supplied));
 
                     foreach (string name in templates.GetEmbeddedDefaultNames())
@@ -1368,16 +1368,16 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(CaseAsync("persona_prompt_template_name_is_applied", "A mission uses its persona's PromptTemplateName, falling back to the default template when it does not exist", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("employee_prompt_template_name_is_applied", "A mission uses its employee's PromptTemplateName, falling back to the default template when it does not exist", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     LoggingModule logging = CreateLogging();
                     MissionService service = CreateMissionServiceWithTemplates(logging, testDb.Driver, CreateSettings(), new StubGitService(), out IPromptTemplateService templates);
 
-                    await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("custom.security_review", "CUSTOM_PERSONA_TEMPLATE_MARKER for {MissionTitle}") { Category = "persona" });
-                    await testDb.Driver.Personas.CreateAsync(new Persona("SecurityAuditor", "custom.security_review"));
-                    await testDb.Driver.Personas.CreateAsync(new Persona("Judge", "missing.template_name"));
+                    await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("custom.security_review", "CUSTOM_PERSONA_TEMPLATE_MARKER for {MissionTitle}") { Category = "employee" });
+                    await testDb.Driver.Employees.CreateAsync(new Employee("SecurityAuditor", "custom.security_review"));
+                    await testDb.Driver.Employees.CreateAsync(new Employee("Judge", "missing.template_name"));
 
                     Vessel vessel = new Vessel("PromptVessel", "https://github.com/test/repo");
 
@@ -1388,16 +1388,16 @@ namespace Test.Shared.Suites.Services
                     try
                     {
                         Mission custom = new Mission("Audit auth", "Audit the auth code");
-                        custom.Persona = "SecurityAuditor";
+                        custom.EmployeeName = "SecurityAuditor";
                         await service.GenerateClaudeMdAsync(dirA, custom, vessel);
                         string customContent = await File.ReadAllTextAsync(Path.Combine(dirA, "CLAUDE.md"));
                         AssertContains("CUSTOM_PERSONA_TEMPLATE_MARKER for Audit auth", customContent);
 
                         Mission judge = new Mission("Review", "Review the work");
-                        judge.Persona = "Judge";
+                        judge.EmployeeName = "Judge";
                         await service.GenerateClaudeMdAsync(dirB, judge, vessel);
                         string judgeContent = await File.ReadAllTextAsync(Path.Combine(dirB, "CLAUDE.md"));
-                        AssertContains("You are an Armada judge agent", judgeContent, "missing persona template falls back to persona.judge");
+                        AssertContains("You are an Armada judge agent", judgeContent, "missing employee template falls back to employee.judge");
                     }
                     finally
                     {

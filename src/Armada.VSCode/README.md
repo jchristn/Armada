@@ -14,9 +14,10 @@ chat. The extension is being built out to full parity with the dashboard, the TU
 
 ## The Armada view container
 
-The Armada icon in the activity bar opens three views, as in Mux: **Ask Armada** (the chat), **Conversations** (its
-conversation list) and **Manage** (everything else, in one tree laid out like the dashboard's navigation). They update
-live from the Admiral's event stream, and a status bar item shows the active mission count and what needs you.
+The Armada icon in the activity bar opens four views: **Ask Armada** (the chat), **Conversations** (its conversation
+list), **Organization** (your employees, each under its manager) and **Manage** (everything else, in one tree laid out
+like the dashboard's navigation). They update live from the Admiral's event stream, and a status bar item shows the
+active mission count and what needs you.
 
 - **Ask Armada**: a chat with a captain, as on the dashboard's Ask page: your messages on the right, Armada's replies
   on the left, streaming replies with a running timer, tool calls, and cards to approve or reject the actions it
@@ -36,8 +37,16 @@ live from the Admiral's event stream, and a status bar item shows the active mis
   right-click to rename, summarize, mark read or unread, archive or unarchive, or delete (select several to act on
   them together). The title bar starts a new conversation, searches titles, summaries and messages, shows or hides
   archived conversations, and refreshes.
+- **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
+  work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
+  what each one means. Click an employee to open its page; right-click to edit it, retire it, or pick from **Employee
+  Actions...** (its duties and revisions, rolling back to a revision, everyone below it, which captains its priorities
+  match now, its prompt for a project profile). The title bar adds an employee and refreshes; the view follows
+  changes live. Retired employees are not shown. Retiring keeps the record, its revisions and its history, and its name
+  stays taken; its direct reports move to the employee you name, or to its manager. Built-in employees cannot be retired.
 - **Manage**: the dashboard's navigation as a table of contents. Armada Overview, then the dashboard's hubs in its
-  order (Operations: Needs You, Dispatch, Fleet Actions, Missions, Activity; Build: Vessels, Captains, Delivery;
+  order (Operations: Needs You, Dispatch, Fleet Actions, Missions, Activity; Build: Organization, Vessels,
+  Captains, Delivery;
   Configuration; System: API Explorer, Settings), each listing its tabs as the dashboard does (Activity: All Activity,
   API Requests, Events, Signals, Token Usage, Captain Usage, Concurrency; Configuration: Workflow Profiles through
   Memory; and so on). Click any entry to open its dashboard page in an editor tab (see **Dashboard pages** below); the
@@ -60,6 +69,8 @@ and actions as the browser, following the VS Code theme.
   manage what it offers; the backlog form picks its vessel.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
   Events, Signals, the Token Usage heatmap, Captain Usage and Concurrency.
+- **Organization**: the Org Chart and Employees. An employee's page opens from either, from its `emp_` id, or from the
+  Organization view.
 - **Captains**: Captains, Logins (`/captains?tab=logins`), Model Profiles (each model as served: tier, recovery policy,
   timeouts, discovered context and capabilities), Docks, Battery Packs and Evaluations. A `mdl_` id opens its model
   profile page and an `rlg_` id its login page.
@@ -126,8 +137,9 @@ Commands, notifications and the status bar open missions, voyages, captains and 
 `armada.pages.openRecords` to `details` for the extension's compact detail views. The compact mission view shows the
 mission's mode, why a waiting mission has no captain yet (the typed reason and the advice that clears it), and, on an
 Admiral with 1.5.0 or later, its attempts: each attempt's model and captain, disposition, failure kind, repair,
-escalation, Judge verdict and duration, with the tier, escalation count and recovery counters above them. It reloads
-on every mission event, including escalations, repairs and attempt changes. Logs and changes open as read-only
+tier-up, Judge verdict and duration, with the tier, tier-up count and recovery counters above them. (A tier-up hands the
+work to a stronger model.) It names the employee that does the work and the duty of the stage, and it reloads
+on every mission event, including tier-ups, repairs and attempt changes. Logs and changes open as read-only
 documents with search and diff highlighting, and **Open Vessel Workspace** adds a vessel's checkout to the Explorer as a
 VS Code file system (browse, edit and save, search, run a command, see changes, open a terminal on its host, even on a
 remote Admiral or Harbor). Labels follow VS Code's display language through the Admiral's translation catalog
@@ -161,9 +173,10 @@ works is kept in VS Code secret storage for that Admiral.
 
 Each connection probes `GET /api/v1/status/health`, checks the Admiral's contract version (the major part must match
 the extension's; otherwise it says whether the Admiral or the extension is too old; an Admiral from before contract
-versions, 1.3.0 and earlier, reports none and is treated as contract 1), then proves the credential with
-`GET /api/v1/whoami`. The context keys `armada.connected`, `armada.connectionState`, `armada.role.globalAdmin` and
-`armada.role.tenantAdmin` follow the result, for menus and `when` clauses.
+versions, 1.3.0 and earlier, reports none, is treated as contract 1 and is refused). The message for an Admiral that is
+too old names the last version of the extension that works with it, 1.8.0 (Extensions view, **Install Specific
+Version...**). The extension then proves the credential with `GET /api/v1/whoami`. The context keys
+`armada.connected`, `armada.connectionState`, `armada.role.globalAdmin` and `armada.role.tenantAdmin` follow the result, for menus and `when` clauses.
 
 The status bar shows the state and the target (`Armada: local`, `Armada: armada.example.com`, `Armada: server too
 old`, ...), and its tooltip says where the Admiral was found and which credential is in use. Click it for connection
@@ -179,8 +192,9 @@ The extension does not start an Admiral yet; start Armada yourself (for example 
 ## Live updates
 
 The extension keeps one WebSocket connection (`/ws`) per Admiral, subscribes once, and passes every event to the
-surfaces that listen (today the black box). When the socket drops it reconnects after 5 seconds, doubling up to 5
-minutes, and meanwhile polls every `armada.liveUpdates.pollIntervalSeconds`. With `armada.liveUpdates.useWebSocket`
+surfaces that listen (the black box, the Organization view, open pages). Every request and the socket carry the contract
+version in `X-Armada-Contract`, and the Admiral refuses another major. When the socket drops it reconnects after
+5 seconds, doubling up to 5 minutes, and meanwhile polls every `armada.liveUpdates.pollIntervalSeconds`. With `armada.liveUpdates.useWebSocket`
 off it only polls.
 
 ## Black box
@@ -220,7 +234,7 @@ off it only polls.
 ## Requirements
 
 - VS Code 1.101 or later (or a compatible editor such as Cursor).
-- An Armada Admiral with contract version 1.x (or one from before contract versions), and a credential for it: one
+- An Armada Admiral with contract version 2.x (Armada 2.0.0 or later), and a credential for it: one
   already on the machine (Harbor's access key, the local API key, a TUI session), or a bearer token from
   `POST /api/v1/credentials` or an API key entered in **Armada: Connect**.
 
@@ -266,6 +280,12 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Open Dashboard in Browser | Open the connected Admiral's dashboard in the browser |
 | Armada: Dispatch Mission... | The dispatch form (vessel, title, brief, priority) |
 | Armada: Dispatch Voyage... | The voyage form (one mission per line) |
+| Armada: New Employee... | Open the dashboard's employee list to add one, or the native form with `armada.pages.openRecords` set to `details` |
+| Armada: Open Employee... | Pick an employee and open its page |
+| Armada: Edit Employee... | Pick an employee and edit it |
+| Armada: Employee Actions... | Duties, revisions, roll back, everyone below, priority and prompt previews, retire |
+| Armada: Retire Employee... | Retire an employee after a confirmation, and say who takes over its direct reports |
+| Armada: Refresh Organization | Read the organization again |
 | Armada: Process Merge Queue | Land everything queued |
 | Armada: Refresh | Reload the Armada views |
 | Armada: Refresh Failures | Reload vessels and entries |
@@ -301,10 +321,11 @@ or expired confirm token (409), a missing black box object (410), and an unavail
 
 ## How it is built
 
-- **Thin client.** The extension imports the dashboard's own API client, types and helpers (`@dashboard/api/client`,
-  `@dashboard/types/*`, `@dashboard/lib/*`) through the `@dashboard/*` alias the mobile app uses (`tsconfig.json`
-  paths and the esbuild alias in `esbuild.mjs`), so there is no second copy of any route or DTO.
-  `npm run lint:shared` lints those shared modules against the same sharing contract as the mobile app
+- **Thin client.** The extension depends on `@armada/client` (`sdk/typescript`), the API client, types and socket the
+  dashboard and the mobile app use, and bundles its source (the `armada-source` export condition), so the VSIX carries it
+  and the client needs no build first. The dashboard's helpers (`@dashboard/lib/*`) come through the `@dashboard/*` alias
+  the mobile app uses (`tsconfig.json` paths and the esbuild alias in `esbuild.mjs`). There is no second copy of any
+  route or DTO. `npm run lint:shared` lints those shared modules against the same sharing contract as the mobile app
   (`src/Armada.Mobile/sharing.config.js` and `eslint.shared.js`) plus the Node host's rules, so a dashboard change
   that breaks a non-browser host fails here and in the mobile app.
 - **Shared client gaps.** `src/transport/hostClient.ts` holds the few things the shared client does not: pointing it at
@@ -321,7 +342,8 @@ or expired confirm token (409), a missing black box object (410), and an unavail
   the connected Admiral with the extension's credential and forwards its event stream. The theme variables map to VS
   Code's (`embed.css`).
 - **Layout.** `src/connection/` (discovery, contract check, connection manager, status bar), `src/transport/`
-  (shared client host side, the `/ws` event bus), `src/surfaces/nav/` and `src/surfaces/blackbox/`.
+  (shared client host side, the `/ws` event bus), `src/surfaces/nav/`, `src/surfaces/organization/` and
+  `src/surfaces/blackbox/`.
 - **Parity.** `parity.json` tracks every dashboard route, tab, client call, event and settings field, the TUI-only
   surfaces, Harbor's menu and windows, and the CLI commands in scope, with the status of each; it is generated by
   `scripts/vscode/generate-parity-manifest.py` and checked by the `VsCode.Parity` test suite.

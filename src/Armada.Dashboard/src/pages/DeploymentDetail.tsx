@@ -15,8 +15,8 @@ import {
   syncGitHubActions,
   updateDeployment,
   verifyDeployment,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Deployment,
   DeploymentEnvironment,
@@ -26,7 +26,7 @@ import type {
   RunbookExecution,
   Vessel,
   WorkflowProfile,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -285,7 +285,7 @@ export default function DeploymentDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'deployment', action: () => deleteDeployment(deployment.id), errorMessage: (err) => (err instanceof Error ? err.message : t('Delete failed.')) }))) return;
         pushToast('warning', t('Deployment "{{title}}" deleted.', { title: deployment.title }));
-        navigate('/deployments');
+        navigate('/delivery?tab=deployments');
       },
     });
   }
@@ -359,7 +359,7 @@ export default function DeploymentDetail() {
   }
 
   function openRunCheck(currentDeployment: Deployment) {
-    navigate('/checks', {
+    navigate('/delivery?tab=checks', {
       state: {
         prefill: {
           vesselId: currentDeployment.vesselId || null,
@@ -395,7 +395,7 @@ export default function DeploymentDetail() {
   }
 
   function openRunbooks(currentDeployment: Deployment) {
-    navigate('/runbooks', {
+    navigate('/delivery?tab=runbooks', {
       state: {
         prefillExecution: {
           title: `${currentDeployment.title} Runbook`,
@@ -441,7 +441,7 @@ export default function DeploymentDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Deployments'), to: '/deployments' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Deployments'), to: '/delivery?tab=deployments' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -451,7 +451,7 @@ export default function DeploymentDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Deployments'), to: '/deployments' },
+          { label: t('Deployments'), to: '/delivery?tab=deployments' },
           { label: createMode ? t('New Deployment') : title },
         ]}
         title={createMode ? t('Create Deployment') : title}

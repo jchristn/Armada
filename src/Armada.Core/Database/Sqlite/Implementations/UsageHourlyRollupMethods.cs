@@ -85,9 +85,6 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<UsageHourlyRollup>> EnumerateAsync(UsageRollupQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
 
             List<string> conditions = new List<string>();
             Action<SqliteCommand> bind = cmd => { };
@@ -145,16 +142,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM usage_hourly_rollups" + where + ";", bind, token).ConfigureAwait(false);
                 List<UsageHourlyRollup> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM usage_hourly_rollups" + where + " ORDER BY hour_utc DESC, id DESC" + SqliteCommandHelper.Page(offset, pageSize) + ";",
+                    "SELECT * FROM usage_hourly_rollups" + where + " ORDER BY hour_utc DESC, id DESC" + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<UsageHourlyRollup> result = new EnumerationResult<UsageHourlyRollup>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<UsageHourlyRollup>.Create(query, rows, total);
             }
         }
 

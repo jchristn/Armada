@@ -24,7 +24,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "list_and_cancel", "Jobs lists every column, cancels an unfinished job, and shows JSON", () =>
             {
                 StubHttpHandler stub = TuiFixtures.SignedInServer();
-                stub.Json("GET", "/api/v1/jobs", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":[" +
+                stub.Json("GET", "/api/v1/jobs", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":2,\"Objects\":[" +
                     "{\"Id\":\"job_run\",\"Name\":\"Evaluate vessel health\",\"Kind\":\"VesselDiscovery\",\"Status\":\"Running\",\"Progress\":40,\"CreatedUtc\":\"" + Iso(-5) + "\",\"LastUpdateUtc\":\"" + Iso(-1) + "\"}," +
                     "{\"Id\":\"job_bad\",\"Name\":\"Import repositories\",\"Kind\":\"VesselImport\",\"Status\":\"Failed\",\"Progress\":100,\"ErrorReason\":\"disk full\",\"CreatedUtc\":\"" + Iso(-60) + "\",\"LastUpdateUtc\":\"" + Iso(-30) + "\"}]}");
                 stub.Json("POST", "/api/v1/jobs/job_run/cancel", "{\"Id\":\"job_run\",\"Name\":\"Evaluate vessel health\",\"Status\":\"Cancelled\"}");

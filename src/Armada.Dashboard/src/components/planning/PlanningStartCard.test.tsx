@@ -29,8 +29,8 @@ describe('PlanningStartCard', () => {
               planningSessionSupportReason: null,
               systemInstructions: null,
               model: null,
-              allowedPersonas: null,
-              preferredPersona: null,
+              allowedDuties: [],
+             
               state: 'Idle',
               processId: null,
               lastHeartbeatUtc: '2026-04-29T00:00:00Z',
@@ -124,8 +124,8 @@ describe('PlanningStartCard', () => {
             planningSessionSupportReason: null,
             systemInstructions: null,
             model: null,
-            allowedPersonas: null,
-            preferredPersona: null,
+            allowedDuties: [],
+           
             state: 'Idle',
             processId: null,
             lastHeartbeatUtc: '2026-04-29T00:00:00Z',
@@ -151,7 +151,7 @@ describe('PlanningStartCard', () => {
     expect(screen.getByText('Armada is reserving the captain, provisioning the dock, and preparing the worktree. First-time repository setup can take a few minutes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Starting Planning Session...' })).toBeDisabled();
     expect(screen.getByPlaceholderText('Optional planning session title')).toBeDisabled();
-    expect(screen.getByRole('link', { name: 'Manage pipelines' })).toHaveAttribute('href', '/pipelines');
+    expect(screen.getByRole('link', { name: 'Manage pipelines' })).toHaveAttribute('href', '/configuration?tab=pipelines');
     expect(screen.getByTestId('playbook-selector')).toHaveAttribute('data-disabled', 'true');
   });
 });

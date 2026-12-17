@@ -8,7 +8,7 @@ namespace Armada.Core.Database
 
     /// <summary>
     /// Stage time setting columns shared by every provider (migration 152): first_response_timeout_ms,
-    /// stage_budget_minutes and overrun_action on pipeline stages, personas and captains, and the mission's copied stage
+    /// stage_budget_minutes and overrun_action on pipeline stages, employees and captains, and the mission's copied stage
     /// settings and budget clock. A projection that does not select a column, or an unknown enum name, reads as unset.
     /// Stateless and thread safe.
     /// </summary>
@@ -34,11 +34,14 @@ namespace Armada.Core.Database
             stage.OverrunAction = CaptainTargetColumns.ParseEnum<StageOverrunActionEnum>(CaptainTargetColumns.Text(reader, "overrun_action"));
         }
 
-        internal static void ReadPersona(DbDataReader reader, Persona persona)
+        /// <summary>
+        /// Read the stage time settings of an employee row.
+        /// </summary>
+        internal static void ReadEmployee(DbDataReader reader, Employee employee)
         {
-            persona.FirstResponseTimeoutMs = FirstResponse(reader, "first_response_timeout_ms");
-            persona.StageBudgetMinutes = Budget(reader, "stage_budget_minutes");
-            persona.OverrunAction = CaptainTargetColumns.ParseEnum<StageOverrunActionEnum>(CaptainTargetColumns.Text(reader, "overrun_action"));
+            employee.FirstResponseTimeoutMs = FirstResponse(reader, "first_response_timeout_ms");
+            employee.StageBudgetMinutes = Budget(reader, "stage_budget_minutes");
+            employee.OverrunAction = CaptainTargetColumns.ParseEnum<StageOverrunActionEnum>(CaptainTargetColumns.Text(reader, "overrun_action"));
         }
 
         internal static void ReadCaptain(DbDataReader reader, Captain captain)

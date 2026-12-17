@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Captain } from '../types/models';
+import type { Captain } from '@armada/client/types/models';
 import { buildCaptainCreatePayload, buildCaptainPayload, captainFormFromCaptain, emptyCaptainForm } from './captainForm';
 
 describe('captain runtime login in the captain form (1.6.0)', () => {

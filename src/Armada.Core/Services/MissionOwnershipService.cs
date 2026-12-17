@@ -61,7 +61,7 @@ namespace Armada.Core.Services
                 templateParams["ConcurrentSiblingPaths"] = ConcurrentSiblingPaths(mission, voyage);
                 templateParams["ParentSummary"] = ParentSummary(mission, voyage);
                 // 10.4: the Judge sees whether the stage it reviews stayed inside its owned paths.
-                if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge) && !String.IsNullOrEmpty(mission.DependsOnMissionId))
+                if (DutyResolver.Of(mission) == DutyEnum.Judge && !String.IsNullOrEmpty(mission.DependsOnMissionId))
                 {
                     Mission? reviewed = voyage.FirstOrDefault(m => m.Id == mission.DependsOnMissionId);
                     if (reviewed != null && !String.IsNullOrEmpty(reviewed.DiffSnapshot) && templateParams.TryGetValue("PreviousStageOutput", out string? evidence))

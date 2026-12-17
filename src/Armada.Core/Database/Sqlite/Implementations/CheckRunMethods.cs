@@ -164,21 +164,14 @@ namespace Armada.Core.Database.Sqlite.Implementations
             using (SqliteCommand cmd = conn.CreateCommand())
             {
                 cmd.CommandText = "SELECT * FROM check_runs" + whereClause +
-                    " ORDER BY created_utc DESC LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    " ORDER BY created_utc DESC, id DESC LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                 foreach (SqliteParameter parameter in parameters) cmd.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.Value));
                 using SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await reader.ReadAsync(token).ConfigureAwait(false))
                     results.Add(FromReader(reader));
             }
 
-            return new EnumerationResult<CheckRun>
-            {
-                PageNumber = query.PageNumber,
-                PageSize = query.PageSize,
-                TotalRecords = totalCount,
-                TotalPages = query.PageSize > 0 ? (int)Math.Ceiling((double)totalCount / query.PageSize) : 0,
-                Objects = results
-            };
+            return EnumerationResult<CheckRun>.Create(query, results, totalCount);
         }
 
         private static void ApplyQueryFilters(CheckRunQuery? query, List<string> conditions, List<SqliteParameter> parameters)

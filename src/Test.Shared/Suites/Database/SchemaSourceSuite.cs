@@ -19,10 +19,11 @@ namespace Test.Shared.Suites.Database
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// R17-7.1: SQLite and PostgreSQL schema from one source. Migrations shipped in v1.6.0 stay byte for byte as
-    /// shipped (hash guard); the 1.7.0 migrations are generated from one <see cref="SchemaMigrationDefinition"/> per
-    /// migration for both providers; and upgrading a v1.6.0 schema keeps every table, column and index unchanged while
-    /// adding what the definitions declare (introspection, on the provider under test).
+    /// R17-7.1: SQLite and PostgreSQL schema from one source. Migrations shipped in v1.7.0 stay byte for byte as
+    /// shipped (hash guard); the migrations after it are generated from one <see cref="SchemaMigrationDefinition"/> per
+    /// migration for both providers; and upgrading a v1.7.0 schema keeps every table, column and index unchanged while
+    /// adding what the definitions declare and removing what <see cref="SchemaRemovals"/> lists (introspection, on the
+    /// provider under test).
     /// </summary>
     public sealed class SchemaSourceSuite : IArmadaTestSuite
     {
@@ -30,11 +31,19 @@ namespace Test.Shared.Suites.Database
 
         private static readonly SchemaMigrationDefinition[] _Definitions = new SchemaMigrationDefinition[]
         {
-            RecoveryCauseAttemptsSchema.Definition,
-            StageTimeSettingsSchema.Definition,
-            SliceSizingSchema.Definition,
-            ParallelSlicesSchema.Definition,
-            HostedTenancySchema.Definition
+            HostedTenancySchema.Definition,
+            EmployeesSchema.Definition,
+            EmployeeRevisionsSchema.Definition,
+            EmployeeReferencesSchema.Definition,
+            EmployeeOutcomeStatsSchema.Definition,
+            CaptainAllowedDutiesSchema.Definition,
+            UpgradeReportsSchema.Definition,
+            PersonaMoveSchema.Definition,
+            MuxDirectorySchema.Definition,
+            EmployeeNamesSchema.Definition,
+            EmployeeValuesSchema.Definition,
+            KeysetPagingSchema.Definition,
+            EmployeeTemplatesSchema.Definition
         };
 
         /// <summary>
@@ -45,10 +54,10 @@ namespace Test.Shared.Suites.Database
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
-                new TestCaseDescriptor(SuiteId, "shipped_migrations_unchanged", "Every migration shipped in v1.6.0 emits the SQL it shipped with, on SQLite and PostgreSQL", ShippedUnchangedAsync, tags: new List<string> { TestTags.Positive }),
-                new TestCaseDescriptor(SuiteId, "definitions_generate_both_lists", "Every migration after v1.6.0 comes from one shared definition and is the same version and description on both providers", DefinitionsAsync, tags: new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "shipped_migrations_unchanged", "Every migration shipped in v1.7.0 emits the SQL it shipped with, on SQLite and PostgreSQL", ShippedUnchangedAsync, tags: new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "definitions_generate_both_lists", "Every migration after v1.7.0 comes from one shared definition and is the same version and description on both providers", DefinitionsAsync, tags: new List<string> { TestTags.Positive }),
                 new TestCaseDescriptor(SuiteId, "generator_dialects", "The generator maps types, keys, defaults, indexes and applied checks per provider and refuses unsafe definitions", GeneratorAsync, tags: new List<string> { TestTags.Positive, TestTags.Negative }),
-                new TestCaseDescriptor(SuiteId, "upgrade_keeps_v160_schema", "Upgrading a v1.6.0 schema keeps every table, column and index unchanged and adds exactly what the definitions declare", UpgradeKeepsSchemaAsync, tags: new List<string> { TestTags.Positive })
+                new TestCaseDescriptor(SuiteId, "upgrade_keeps_v170_schema", "Upgrading a v1.7.0 schema keeps every table, column and index unchanged, adds exactly what the definitions declare and removes exactly what SchemaRemovals lists", UpgradeKeepsSchemaAsync, tags: new List<string> { TestTags.Positive })
             };
             return new TestSuiteDescriptor(SuiteId, "Schema from one source (R17-7.1)", cases);
         }
@@ -93,7 +102,7 @@ namespace Test.Shared.Suites.Database
                 if (hash != expected[migration.Version]) changed.Add(migration.Version);
             }
 
-            AssertTrue(changed.Count == 0, provider + ": shipped migrations whose SQL changed since v1.6.0: " + string.Join(", ", changed));
+            AssertTrue(changed.Count == 0, provider + ": shipped migrations whose SQL changed since v1.7.0: " + string.Join(", ", changed));
         }
 
         private static Task DefinitionsAsync(CancellationToken ct)
@@ -102,9 +111,9 @@ namespace Test.Shared.Suites.Database
             List<SchemaMigration> postgres = Armada.Core.Database.Postgresql.Queries.TableQueries.GetMigrations();
             List<int> sqliteNew = sqlite.Where(m => m.Version > ShippedMigrationHashes.LastShippedVersion).Select(m => m.Version).ToList();
             List<int> postgresNew = postgres.Where(m => m.Version > ShippedMigrationHashes.LastShippedVersion).Select(m => m.Version).ToList();
-            AssertTrue(sqliteNew.SequenceEqual(postgresNew), "both providers carry the same migrations after v1.6.0: SQLite " + string.Join(",", sqliteNew) + ", PostgreSQL " + string.Join(",", postgresNew));
+            AssertTrue(sqliteNew.SequenceEqual(postgresNew), "both providers carry the same migrations after v1.7.0: SQLite " + string.Join(",", sqliteNew) + ", PostgreSQL " + string.Join(",", postgresNew));
             List<int> defined = _Definitions.Select(d => d.Version).ToList();
-            AssertTrue(sqliteNew.SequenceEqual(defined), "every migration after v1.6.0 has a shared definition in this suite: lists " + string.Join(",", sqliteNew) + ", definitions " + string.Join(",", defined));
+            AssertTrue(sqliteNew.SequenceEqual(defined), "every migration after v1.7.0 has a shared definition in this suite: lists " + string.Join(",", sqliteNew) + ", definitions " + string.Join(",", defined));
 
             foreach (SchemaMigrationDefinition definition in _Definitions)
             {
@@ -191,10 +200,10 @@ namespace Test.Shared.Suites.Database
                 before = await SnapshotAsync(connection, isolated.Type, ct);
             }
 
-            AssertEqual(ShippedMigrationHashes.LastShippedVersion, await db.GetSchemaVersionAsync(ct), provider + " at the v1.6.0 schema");
-            AssertTrue(before.Count > 500, provider + " v1.6.0 snapshot has the full schema (" + before.Count + " items)");
+            AssertEqual(ShippedMigrationHashes.LastShippedVersion, await db.GetSchemaVersionAsync(ct), provider + " at the v1.7.0 schema");
+            AssertTrue(before.Count > 500, provider + " v1.7.0 snapshot has the full schema (" + before.Count + " items)");
             await db.InitializeAsync(ct);
-            AssertTrue(await db.GetSchemaVersionAsync(ct) >= _Definitions[_Definitions.Length - 1].Version, provider + " reaches the last 1.7.0 migration");
+            AssertTrue(await db.GetSchemaVersionAsync(ct) >= _Definitions[_Definitions.Length - 1].Version, provider + " reaches the last defined migration");
 
             HashSet<string> after;
             using (DbConnection connection = Connection(isolated))
@@ -203,55 +212,25 @@ namespace Test.Shared.Suites.Database
                 after = await SnapshotAsync(connection, isolated.Type, ct);
             }
 
-            List<string> lost = before.Where(item => !after.Contains(item)).OrderBy(item => item, StringComparer.Ordinal).ToList();
-            AssertTrue(lost.Count == 0, provider + ": v1.6.0 schema items changed or removed by the upgrade: " + string.Join("; ", lost.Take(20)));
-
-            HashSet<string> expectedAdded = new HashSet<string>(StringComparer.Ordinal);
-            foreach (SchemaMigrationDefinition definition in _Definitions)
-            {
-                foreach (SchemaOperation operation in definition.Operations)
-                {
-                    if (operation.Kind == SchemaOperationKindEnum.AddColumn)
-                    {
-                        expectedAdded.Add(ColumnItem(isolated.Type, operation.Table, operation.Column!));
-                    }
-                    else if (operation.Kind == SchemaOperationKindEnum.CreateTable)
-                    {
-                        expectedAdded.Add("table|" + operation.Table);
-                        foreach (SchemaColumn column in operation.CreatedTable!.Columns) expectedAdded.Add(ColumnItem(isolated.Type, operation.Table, column));
-                    }
-                    else
-                    {
-                        expectedAdded.Add("index|" + operation.Index!.Name + "|" + operation.Table);
-                    }
-                }
-            }
-
-            List<string> missing = expectedAdded.Where(item => !after.Contains(item)).OrderBy(item => item, StringComparer.Ordinal).ToList();
-            AssertTrue(missing.Count == 0, provider + ": declared by a definition but not in the upgraded schema: " + string.Join("; ", missing));
-            List<string> undeclared = after.Where(item => !before.Contains(item) && !expectedAdded.Contains(item) && !item.StartsWith("index", StringComparison.Ordinal)).OrderBy(item => item, StringComparer.Ordinal).ToList();
-            AssertTrue(undeclared.Count == 0, provider + ": added by the upgrade without a definition: " + string.Join("; ", undeclared));
+            // The v1.7.0 schema with every definition applied, less the declared removals (AG-1.4).
+            HashSet<string> expected = new SchemaExpectation(isolated.Type, before)
+                .Apply(_Definitions.SelectMany(d => d.Operations))
+                .Apply(SchemaRemovals.All.Select(r => r.Operation))
+                .Items;
+            List<string> missing = expected.Where(item => !after.Contains(item)).OrderBy(item => item, StringComparer.Ordinal).ToList();
+            AssertTrue(missing.Count == 0, provider + ": schema items changed or removed by the upgrade and not in SchemaRemovals, or declared by a definition and not there: " + string.Join("; ", missing.Take(20)));
+            List<string> undeclared = after.Where(item => !expected.Contains(item) && !item.StartsWith("index", StringComparison.Ordinal)).OrderBy(item => item, StringComparer.Ordinal).ToList();
+            AssertTrue(undeclared.Count == 0, provider + ": added by the upgrade without a definition, or still there although SchemaRemovals lists it: " + string.Join("; ", undeclared));
         }
 
-        private static string ColumnItem(DatabaseTypeEnum provider, string table, SchemaColumn column)
-        {
-            string type = SchemaSqlGenerator.ColumnType(provider, column.Type);
-            if (provider == DatabaseTypeEnum.Postgresql) type = PostgresTypeName(type);
-            bool nullable = column.Nullable && !column.PrimaryKey;
-            return "column|" + table + "." + column.Name + "|" + type.ToUpperInvariant() + "|" + (nullable ? "NULL" : "NOT NULL") + "|" + (column.DefaultSql ?? "");
-        }
-
-        private static string PostgresTypeName(string sqlType)
-        {
-            switch (sqlType)
-            {
-                case "TIMESTAMP": return "timestamp without time zone";
-                case "DECIMAL(18,6)": return "numeric";
-                default: return sqlType.ToLowerInvariant();
-            }
-        }
-
-        private static async Task<HashSet<string>> SnapshotAsync(DbConnection connection, DatabaseTypeEnum provider, CancellationToken ct)
+        /// <summary>
+        /// Every table, column and index of a schema as comparable lines.
+        /// </summary>
+        /// <param name="connection">Open connection.</param>
+        /// <param name="provider">Database provider.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>The lines.</returns>
+        internal static async Task<HashSet<string>> SnapshotAsync(DbConnection connection, DatabaseTypeEnum provider, CancellationToken ct)
         {
             HashSet<string> items = new HashSet<string>(StringComparer.Ordinal);
             if (provider == DatabaseTypeEnum.Sqlite)
@@ -303,7 +282,7 @@ namespace Test.Shared.Suites.Database
             return rows;
         }
 
-        private static DbConnection Connection(IsolatedTestDatabase db)
+        internal static DbConnection Connection(IsolatedTestDatabase db)
         {
             return db.Type == DatabaseTypeEnum.Sqlite ? new SqliteProviderConnection(db.ConnectionString) : new NpgsqlConnection(db.ConnectionString);
         }

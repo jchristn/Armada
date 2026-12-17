@@ -166,7 +166,7 @@ namespace Armada.Harbor
             HarborAppSettings settings = _Session.Settings;
             _HarborValue.Text = settings.Name;
             _HarborIdValue.Id = settings.HarborId;
-            _LinkValue.Text = DescribeLink(_Session.Window.LinkState);
+            _LinkValue.Text = DescribeLink(_Session.Window.LinkState, _Session.Window.RefusalReason);
             _LinkUrlValue.Text = settings.ServerLinkUrl;
             bool hasMcp = !String.IsNullOrEmpty(_Session.Window.McpUrl);
             _McpValue.Text = _Session.Window.McpUrl;
@@ -188,7 +188,7 @@ namespace Armada.Harbor
             else _UsageNote.Text = _Session.Admiral.DataDirectory;
         }
 
-        private static string DescribeLink(HarborLinkStateEnum state)
+        private static string DescribeLink(HarborLinkStateEnum state, string? refusal)
         {
             switch (state)
             {
@@ -196,6 +196,7 @@ namespace Armada.Harbor
                 case HarborLinkStateEnum.Connecting: return "Connecting";
                 case HarborLinkStateEnum.Error: return "Error (retrying)";
                 case HarborLinkStateEnum.Disconnected: return "Disconnected (retrying)";
+                case HarborLinkStateEnum.Refused: return HarborRefusalText.Status(refusal);
                 default: return "Disconnected";
             }
         }

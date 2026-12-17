@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.E2E
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    using HttpResponseMessage pageResponse = await fx.AuthClient.PostAsync("/api/v1/vessels/enumerate", JsonHelper.ToJsonContent(new { FleetId = fleet.Id, PageNumber = page, PageSize = 2 })).ConfigureAwait(false);
+                    using HttpResponseMessage pageResponse = await fx.AuthClient.PostAsync("/api/v1/vessels/enumerate", JsonHelper.ToJsonContent(new { FleetId = fleet.Id, Skip = (page - 1) * 2, MaxResults = 2 })).ConfigureAwait(false);
                     EnumerationResult<Vessel> result = await JsonHelper.DeserializeAsync<EnumerationResult<Vessel>>(pageResponse).ConfigureAwait(false);
                     AssertEqual(5L, result.TotalRecords, "stable total");
                     AssertEqual(page < 3 ? 2 : 1, result.Objects.Count, "rows on page " + page);
@@ -241,10 +241,9 @@ namespace Test.Shared.Suites.E2E
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    using HttpResponseMessage response = await fx.AuthClient.GetAsync(basePath + "?pageNumber=" + page + "&pageSize=2").ConfigureAwait(false);
+                    using HttpResponseMessage response = await fx.AuthClient.GetAsync(basePath + "?skip=" + (page - 1) * 2 + "&maxResults=2").ConfigureAwait(false);
                     EnumerationResult<WorkspaceActiveMission> result = await JsonHelper.DeserializeAsync<EnumerationResult<WorkspaceActiveMission>>(response).ConfigureAwait(false);
                     AssertEqual(6L, result.TotalRecords, "six active missions (the Complete one is not counted)");
-                    AssertEqual(3, result.TotalPages, "pages of two");
                     AssertEqual(2, result.Objects.Count, "rows on page " + page);
                     AssertTrue(result.Objects.All(m => m.ScopedFiles.Count == 1 && m.ScopedFileCount == 1), "scoped files parsed");
                     seen.AddRange(result.Objects.Select(m => m.MissionId));
@@ -252,7 +251,7 @@ namespace Test.Shared.Suites.E2E
 
                 AssertEqual(String.Join(",", active), String.Join(",", seen), "newest first across statuses without gaps or duplicates");
 
-                using (HttpResponseMessage past = await fx.AuthClient.PostAsync(basePath + "/enumerate", JsonHelper.ToJsonContent(new { pageNumber = 9, pageSize = 2 })).ConfigureAwait(false))
+                using (HttpResponseMessage past = await fx.AuthClient.PostAsync(basePath + "/enumerate", JsonHelper.ToJsonContent(new { skip = 16, maxResults = 2 })).ConfigureAwait(false))
                 {
                     EnumerationResult<WorkspaceActiveMission> empty = await JsonHelper.DeserializeAsync<EnumerationResult<WorkspaceActiveMission>>(past).ConfigureAwait(false);
                     AssertEqual(0, empty.Objects.Count, "past the end is empty");

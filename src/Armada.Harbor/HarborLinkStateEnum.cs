@@ -29,9 +29,14 @@ namespace Armada.Harbor
         Disconnected,
 
         /// <summary>
-        /// The link could not be made (the Admiral is unreachable or refused the handshake); the loop retries on its
-        /// own.
+        /// The link could not be made (the Admiral is unreachable); the loop retries on its own.
         /// </summary>
-        Error
+        Error,
+
+        /// <summary>
+        /// The Admiral refused this Harbor, or this Harbor refused the Admiral. Someone has to change something; the loop
+        /// retries with growing waits.
+        /// </summary>
+        Refused
     }
 }

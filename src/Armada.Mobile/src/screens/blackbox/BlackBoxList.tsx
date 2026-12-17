@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listBlackBox } from '@dashboard/api/client';
-import type { BlackBoxEntrySummary } from '@dashboard/types/blackbox';
+import { listBlackBox } from '@armada/client';
+import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import { PagedList } from '../../components/app/PagedList';
 import { ListRow, SelectField, StatusBadge } from '../../components/ui';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
@@ -24,7 +24,7 @@ export function BlackBoxList({ onSelect, selectedId }: { onSelect: (id: string) 
   const [kind, setKind] = useState('');
 
   const list = usePagedList(
-    (pageNumber, pageSize) => listBlackBox({ pageNumber, pageSize, vesselId: vesselId || undefined, kind: kind || undefined }),
+    (page) => listBlackBox({ ...page, vesselId: vesselId || undefined, kind: kind || undefined }),
     (e: BlackBoxEntrySummary) => e.id,
     [vesselId, kind],
     BLACKBOX_PAGE_SIZE,

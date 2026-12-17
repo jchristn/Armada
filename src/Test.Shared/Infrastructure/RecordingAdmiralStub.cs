@@ -149,7 +149,7 @@ namespace Test.Shared.Infrastructure
                     body = missionCreateReply;
                 }
                 else if (recorded.Path == "/api/v1/missions" || recorded.Path == "/api/v1/fleets")
-                    body = "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}";
+                    body = "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":0,\"Objects\":[]}";
                 else
                 {
                     status = 404;

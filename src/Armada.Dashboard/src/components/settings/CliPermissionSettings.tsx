@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { updateSettings } from '../../api/client';
-import type { CliPermissionPolicy, CliPermissionSettingsData } from '../../types/models';
+import { updateSettings } from '@armada/client';
+import type { CliPermissionPolicy, CliPermissionSettingsData } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import CliPermissionPolicySelect from '../cliPermissions/CliPermissionPolicySelect';
 import { PROMPT_TIMEOUT_RANGE } from '../../lib/cliPermissions';

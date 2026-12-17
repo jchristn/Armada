@@ -7,13 +7,14 @@ import fs from 'fs';
 import path from 'path';
 
 const sharing = require('../../sharing.config') as {
-  sharedRoots: { dashboardSrc: string };
+  sharedRoots: { dashboardSrc: string; clientSrc: string };
   sharedDirs: string[];
   sharedFiles: string[];
   dashboardOnly: string[];
 };
 
 const root = sharing.sharedRoots.dashboardSrc;
+const clientRoot = sharing.sharedRoots.clientSrc;
 
 function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -30,17 +31,27 @@ function sharedModules(): string[] {
   return files.filter((f) => !sharing.dashboardOnly.includes(f)).sort();
 }
 
+/** The TypeScript client's own modules (sdk/typescript/src), relative to the dashboard's src like the others. */
+function clientModules(): string[] {
+  return walk(clientRoot)
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !f.startsWith(path.join(clientRoot, 'test') + path.sep))
+    .map((f) => path.relative(root, f).split(path.sep).join('/'))
+    .sort();
+}
+
 const BROWSER_ONLY = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta|from 'react-dom/;
 
 describe('modules shared with the dashboard', () => {
-  const modules = sharedModules();
+  const modules = sharedModules().concat(clientModules());
 
   it('covers the client, the models, the i18n catalog, and the lib folder', () => {
-    expect(modules).toEqual(expect.arrayContaining(['api/client.ts', 'types/models.ts', 'i18n/catalog.ts', 'lib/armadaSocket.ts', 'lib/navModel.ts']));
+    expect(modules).toEqual(expect.arrayContaining(['i18n/catalog.ts', 'lib/navModel.ts']));
+    expect(modules.filter((f) => f.includes('sdk/typescript/')).map((f) => f.split('sdk/typescript/src/')[1]))
+      .toEqual(expect.arrayContaining(['api/client.ts', 'types/models.ts', 'socket/armadaSocket.ts', 'index.ts']));
     expect(modules.length).toBeGreaterThan(40);
   });
 
-  it.each(sharedModules())('%s loads under React Native', (file) => {
+  it.each(sharedModules().concat(clientModules()))('%s loads under React Native', (file) => {
     let loaded: unknown;
     jest.isolateModules(() => {
       loaded = require(path.join(root, file));
@@ -48,7 +59,7 @@ describe('modules shared with the dashboard', () => {
     expect(loaded).toBeTruthy();
   });
 
-  it.each(sharedModules())('%s uses no browser globals', (file) => {
+  it.each(sharedModules().concat(clientModules()))('%s uses no browser globals', (file) => {
     const code = fs.readFileSync(path.join(root, file), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/(^|[^:])\/\/.*$/gm, '$1');

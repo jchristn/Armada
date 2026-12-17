@@ -22,7 +22,7 @@ namespace Test.Shared.Infrastructure
         public int Count { get; set; } = 0;
 
         /// <summary>
-        /// True when the array is the Objects property of an object that also carries PageNumber, PageSize, and
+        /// True when the array is the Objects property of an object that also carries MaxResults, ContinuationToken, and
         /// TotalRecords (an EnumerationResult page).
         /// </summary>
         public bool IsPageObjects { get; set; } = false;

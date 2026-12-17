@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Reliability from './Reliability';
 import BatteryRuns from './BatteryRuns';
-import { cancelBatteryRun, getGateReport, getReliabilitySummary, listBatteryRuns } from '../api/client';
+import { cancelBatteryRun, getGateReport, getReliabilitySummary, listBatteryRuns } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { BatteryRun, ReliabilitySummary } from '../types/reliability';
+import type { BatteryRun, ReliabilitySummary } from '@armada/client/types/reliability';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getReliabilitySummary: vi.fn(),
   getGateReport: vi.fn(),
   listBatteryRuns: vi.fn(),
@@ -26,9 +26,9 @@ vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 const pushToast = vi.fn();
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }) }));
 
-function row(model: string, persona: string, completionRate: number) {
+function row(model: string, employee: string, completionRate: number) {
   return {
-    model, persona, attempts: 40, completed: Math.round(40 * completionRate), failed: 4, relaunched: 2, repairs: 3, escalations: 2,
+    model, employeeName: employee, attempts: 40, completed: Math.round(40 * completionRate), failed: 4, relaunched: 2, repairs: 3, tierUps: 2,
     unclassified: 1, completionRate, unclassifiedRate: 0.025, failureKinds: { ToolCallMalformed: 3, NoOp: 1 }, runtimeFailureKinds: {}, medianDurationMs: 60000,
   };
 }
@@ -36,9 +36,8 @@ function row(model: string, persona: string, completionRate: number) {
 function summary(): ReliabilitySummary {
   return {
     fromUtc: '2026-11-12T00:00:00Z', toUtc: '2026-11-26T00:00:00Z', outcomesRead: 80, truncated: false,
-    totals: { ...row('', '', 0.8), attempts: 80, repairs: 6, escalations: 4 },
-    pageNumber: 1, pageSize: 50, totalRecords: 2, totalPages: 1,
-    rows: [row('qwen3.8', 'Worker', 0.75), row('opus-5.5', 'Judge', 0.95)],
+    totals: { ...row('', '', 0.8), attempts: 80, repairs: 6, tierUps: 4 },
+    totalRecords: 2, rows: [row('qwen3.8', 'Worker', 0.75), row('opus-5.5', 'Judge', 0.95)],
   };
 }
 
@@ -53,15 +52,15 @@ describe('Reliability', () => {
     });
   });
 
-  it('shows rows per model and persona, totals, and the latest gate report', async () => {
+  it('shows rows per model and employee, totals, and the latest gate report', async () => {
     render(<MemoryRouter><Reliability /></MemoryRouter>);
     expect(await screen.findByText('qwen3.8')).toBeInTheDocument();
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getAllByText('ToolCallMalformed 3, NoOp 1').length).toBe(2);
-    expect(screen.getByTestId('reliability-totals')).toHaveTextContent('80 attempts, 80% completed, 6 repairs, 4 escalations, 3% unclassified');
+    expect(screen.getByTestId('reliability-totals')).toHaveTextContent('80 attempts, 80% completed, 6 repairs, 4 tier-ups, 3% unclassified');
     expect(await screen.findByTestId('gate-report')).toHaveTextContent('Completion rate');
     expect(getGateReport).toHaveBeenCalledWith('latest');
-    expect(getReliabilitySummary).toHaveBeenCalledWith(expect.objectContaining({ sort: 'Attempts', descending: true, includeEvaluation: false, pageNumber: 1 }));
+    expect(getReliabilitySummary).toHaveBeenCalledWith(expect.objectContaining({ sort: 'Attempts', descending: true, includeEvaluation: false }));
   });
 
   it('sorts, filters and widens the window on the server', async () => {
@@ -103,7 +102,7 @@ describe('BatteryRuns', () => {
     auth.isAdmin = true;
     auth.isTenantAdmin = false;
     pushToast.mockReset();
-    vi.mocked(listBatteryRuns).mockReset().mockResolvedValue({ objects: [run('bat_1', 'Running'), run('bat_2', 'Completed')], totalPages: 1, totalRecords: 2, pageNumber: 1, pageSize: 25 } as never);
+    vi.mocked(listBatteryRuns).mockReset().mockResolvedValue({ objects: [run('bat_1', 'Running'), run('bat_2', 'Completed')], totalRecords: 2 } as never);
     vi.mocked(cancelBatteryRun).mockReset().mockResolvedValue(run('bat_1', 'Cancelled'));
   });
 
@@ -123,7 +122,7 @@ describe('BatteryRuns', () => {
     render(<MemoryRouter><BatteryRuns /></MemoryRouter>);
     await screen.findByText('bat_1');
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Running' } });
-    await waitFor(() => expect(listBatteryRuns).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'Running', pageNumber: 1 })));
+    await waitFor(() => expect(listBatteryRuns).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'Running' })));
   });
 
   it('offers no cancel to a user who is not an administrator', async () => {

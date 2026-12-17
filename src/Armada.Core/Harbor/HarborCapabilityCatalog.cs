@@ -14,7 +14,7 @@ namespace Armada.Core.Harbor
         {
             { HarborCapabilityFlags.InferenceStreaming, "streamed model responses" },
             { HarborCapabilityFlags.SubmitTool, "the submit tool for structured stage results" },
-            { HarborCapabilityFlags.ToolScope, "persona-scoped Armada tools" },
+            { HarborCapabilityFlags.ToolScope, "employee-scoped Armada tools" },
             { HarborCapabilityFlags.CompletionLine, "treating a missing completion line as incomplete" },
             { HarborCapabilityFlags.CliFinalMessageHygiene, "clean final messages from CLI agents" },
             { HarborCapabilityFlags.TextToolCallRecovery, "recovering tool calls a model wrote as text" },

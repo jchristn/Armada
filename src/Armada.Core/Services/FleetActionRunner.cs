@@ -377,19 +377,17 @@ namespace Armada.Core.Services
             foreach (TenantMetadata tenant in tenants)
             {
                 List<string> expired = new List<string>();
-                int pageNumber = 1;
+                EnumerationQuery query = new EnumerationQuery { MaxResults = 100, CreatedBefore = cutoff };
                 while (true)
                 {
                     token.ThrowIfCancellationRequested();
-                    EnumerationQuery query = new EnumerationQuery { PageNumber = pageNumber, PageSize = 100, CreatedBefore = cutoff };
                     EnumerationResult<FleetActionRun> page = await _Database.FleetActionRuns.EnumerateAsync(tenant.Id, query, token).ConfigureAwait(false);
                     foreach (FleetActionRun run in page.Objects)
                     {
                         if (IsTerminal(run.Status) && !_Active.ContainsKey(run.Id)) expired.Add(run.Id);
                     }
 
-                    if (page.Objects.Count < query.PageSize || pageNumber >= page.TotalPages) break;
-                    pageNumber++;
+                    if (!query.MoveNext(page)) break;
                 }
 
                 foreach (string runId in expired)
@@ -854,7 +852,7 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrWhiteSpace(vessel.PreferredHarborId))
             {
-                // A hosted Admiral (1.8.0) never runs a fleet action on its own host: the vessel needs a preferred Harbor.
+                // A hosted Admiral (2.0.0) never runs a fleet action on its own host: the vessel needs a preferred Harbor.
                 if (_Settings.HostedMode) return null;
                 return new FleetActionExecutorSelection(_LocalExecutor, false, null);
             }
@@ -969,10 +967,10 @@ namespace Armada.Core.Services
                 ?? await _Database.FleetActions.ReadByBuiltInKeyAsync(tenantId, sourceKey, token).ConfigureAwait(false);
             if (source == null) return String.Empty;
             FleetActionRunTarget? latest = null;
-            int pageNumber = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
             while (true)
             {
-                EnumerationResult<FleetActionRun> page = await _Database.FleetActionRuns.EnumerateAsync(tenantId, new EnumerationQuery { PageNumber = pageNumber, PageSize = 100 }, token).ConfigureAwait(false);
+                EnumerationResult<FleetActionRun> page = await _Database.FleetActionRuns.EnumerateAsync(tenantId, query, token).ConfigureAwait(false);
                 foreach (FleetActionRun previous in page.Objects)
                 {
                     if (previous.ActionId != source.Id || previous.Kind != FleetActionKindEnum.Command || previous.CompletedUtc == null
@@ -983,8 +981,7 @@ namespace Armada.Core.Services
                             && (latest == null || candidate.CompletedUtc > latest.CompletedUtc)) latest = candidate;
                     }
                 }
-                if (pageNumber >= page.TotalPages) break;
-                pageNumber++;
+                if (!query.MoveNext(page)) break;
             }
             return latest?.ScanSummary ?? String.Empty;
         }
@@ -1175,7 +1172,9 @@ namespace Armada.Core.Services
                     Title = title,
                     Prompt = prompt,
                     PipelineId = validation.ResolvedPipelineId ?? pipelineId,
-                    Persona = run.Persona,
+                    EmployeeName = run.EmployeeName,
+                    EmployeeId = run.EmployeeId,
+                    Duty = run.Duty,
                     ApprovalOptions = run.ApprovalOptions,
                     MissionMode = run.MissionMode,
                     // A report-only mission has nothing to land.

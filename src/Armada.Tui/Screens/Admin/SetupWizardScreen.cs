@@ -221,11 +221,6 @@ namespace Armada.Tui.Screens.Admin
         public MultilineField SystemInstructions { get; } = new MultilineField();
 
         /// <summary>
-        /// Mux config directory.
-        /// </summary>
-        public InputField MuxConfigDirectory { get; } = new InputField();
-
-        /// <summary>
         /// Mux endpoint name.
         /// </summary>
         public InputField MuxEndpoint { get; } = new InputField();
@@ -480,7 +475,6 @@ namespace Armada.Tui.Screens.Admin
         /// The Mux runtime options JSON the dashboard builds (<c>lib/mux.ts</c>), or null for other runtimes.
         /// </summary>
         /// <param name="runtime">Runtime.</param>
-        /// <param name="configDirectory">Config directory.</param>
         /// <param name="endpoint">Endpoint.</param>
         /// <param name="baseUrl">Base URL.</param>
         /// <param name="adapterType">Adapter type.</param>
@@ -489,12 +483,11 @@ namespace Armada.Tui.Screens.Admin
         /// <param name="systemPromptPath">System prompt path.</param>
         /// <param name="approvalPolicy">Approval policy.</param>
         /// <returns>JSON or null.</returns>
-        public static string? BuildMuxRuntimeOptionsJson(AgentRuntimeEnum? runtime, string configDirectory, string endpoint, string baseUrl, string adapterType, string temperature, string maxTokens, string systemPromptPath, string approvalPolicy)
+        public static string? BuildMuxRuntimeOptionsJson(AgentRuntimeEnum? runtime, string endpoint, string baseUrl, string adapterType, string temperature, string maxTokens, string systemPromptPath, string approvalPolicy)
         {
             if (runtime != AgentRuntimeEnum.Mux) return null;
             MuxCaptainOptions options = new MuxCaptainOptions();
             options.SchemaVersion = 1;
-            options.ConfigDirectory = Normalize(configDirectory);
             options.Endpoint = Normalize(endpoint);
             options.BaseUrl = Normalize(baseUrl);
             options.AdapterType = Normalize(adapterType);
@@ -750,7 +743,7 @@ namespace Armada.Tui.Screens.Admin
             string tier = Tier.Value ?? "";
             payload.Tier = tier.Length > 0 && Enum.TryParse<CaptainTierEnum>(tier, out CaptainTierEnum tierEnum) ? tierEnum : (CaptainTierEnum?)null;
             payload.SystemInstructions = SystemInstructions.Value.Trim().Length > 0 ? SystemInstructions.Value.Trim() : null;
-            payload.RuntimeOptionsJson = BuildMuxRuntimeOptionsJson(runtime, MuxConfigDirectory.Value, MuxEndpoint.Value, MuxBaseUrl.Value, MuxAdapterType.Value, MuxTemperature.Value, MuxMaxTokens.Value, MuxSystemPromptPath.Value, MuxApprovalPolicy.Value ?? "");
+            payload.RuntimeOptionsJson = BuildMuxRuntimeOptionsJson(runtime, MuxEndpoint.Value, MuxBaseUrl.Value, MuxAdapterType.Value, MuxTemperature.Value, MuxMaxTokens.Value, MuxSystemPromptPath.Value, MuxApprovalPolicy.Value ?? "");
             int count = PlannedCaptainCount(runtimeEnum);
             bool multiSlot = runtimeEnum == AgentRuntimeEnum.ApiEndpoint || runtimeEnum == AgentRuntimeEnum.Mux;
             if (multiSlot) payload.MaxConcurrency = count;
@@ -872,20 +865,19 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// Reload the saved Mux endpoints for the config directory.
+        /// Reload the saved Mux endpoints.
         /// </summary>
         public void LoadMuxEndpoints()
         {
             if (Runtime.Value != AgentRuntimeEnum.Mux) return;
             _MuxLoading = true;
-            string dir = MuxConfigDirectory.Value.Trim();
             Task.Run(async () =>
             {
                 List<MuxEndpointInfo> endpoints = new List<MuxEndpointInfo>();
                 string error = "";
                 try
                 {
-                    MuxEndpointPage? result = await Context.Client.MuxEndpoints.ListAsync(dir.Length > 0 ? dir : null).ConfigureAwait(false);
+                    MuxEndpointPage? result = await Context.Client.MuxEndpoints.ListAsync().ConfigureAwait(false);
                     if (result == null || !result.Success)
                     {
                         error = result != null && !String.IsNullOrEmpty(result.ErrorMessage) ? result.ErrorMessage : result != null && !String.IsNullOrEmpty(result.ErrorCode) ? result.ErrorCode : L("Mux endpoint discovery failed.");
@@ -919,7 +911,7 @@ namespace Armada.Tui.Screens.Admin
             if (Runtime.Value != AgentRuntimeEnum.Mux) return "";
             if (_MuxLoading) return L("Loading saved Mux endpoints...");
             if (_MuxError.Length > 0) return _MuxError;
-            if (MuxEndpoints.Count == 0) return L("No saved Mux endpoints were found for this config directory.");
+            if (MuxEndpoints.Count == 0) return L("No saved Mux endpoints were found for this login.");
             return Context.Loc.T("{{count}} saved Mux endpoint(s) available.", LocalizationArgs.Of("count", MuxEndpoints.Count));
         }
 
@@ -1194,8 +1186,6 @@ namespace Armada.Tui.Screens.Admin
             SystemInstructions.Value = L("For setup missions, prefer read-only repository inspection unless the mission explicitly asks for code changes.");
             SystemInstructions.ExternalEditor = text => Context.External.EditTextAsync(text, ".md");
             SystemInstructions.Dispatcher = Context.Dispatcher;
-            MuxConfigDirectory.Placeholder = "Optional path, e.g. C:\\Users\\you\\.mux";
-            MuxConfigDirectory.Submitted += (s, e) => LoadMuxEndpoints();
             MuxEndpoint.Placeholder = "Required endpoint name";
             MuxAdvanced.ValueChanged += (s, e) => RebuildCaptainBody();
             MuxBaseUrl.Placeholder = "Optional override";
@@ -1454,7 +1444,6 @@ namespace Armada.Tui.Screens.Admin
                 form.AddField("System Instructions", SystemInstructions, null, 4);
                 if (mux)
                 {
-                    form.AddField("Mux Config Directory", MuxConfigDirectory, "Optional mux config directory override. Leave blank to use mux defaults.");
                     form.AddField("Mux Endpoint", MuxEndpoint, MuxEndpointHint());
                     form.AddField("Advanced", MuxAdvanced);
                     if (MuxAdvanced.Value)
@@ -1548,9 +1537,9 @@ namespace Armada.Tui.Screens.Admin
             {
                 try
                 {
-                    EnumerationResult<Fleet>? fleets = await Context.Client.Fleets.ListAsync(new ArmadaPageQuery(1, 9999)).ConfigureAwait(false);
-                    EnumerationResult<Vessel>? vessels = await Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1, 9999)).ConfigureAwait(false);
-                    EnumerationResult<Captain>? captains = await Context.Client.Captains.ListAsync(new ArmadaPageQuery(1, 9999)).ConfigureAwait(false);
+                    EnumerationResult<Fleet>? fleets = await Context.Client.Fleets.ListAsync(new ArmadaPageQuery(1000)).ConfigureAwait(false);
+                    EnumerationResult<Vessel>? vessels = await Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)).ConfigureAwait(false);
+                    EnumerationResult<Captain>? captains = await Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)).ConfigureAwait(false);
                     Context.Dispatcher.Post(() =>
                     {
                         Fleets = fleets?.Objects ?? new List<Fleet>();
@@ -1626,7 +1615,7 @@ namespace Armada.Tui.Screens.Admin
                 {
                     IncidentQuery query = new IncidentQuery();
                     query.MissionId = missionId;
-                    query.PageSize = 50;
+                    query.MaxResults = 50;
                     EnumerationResult<Incident>? incidents = await Context.Client.Incidents.ListAsync(query).ConfigureAwait(false);
                     List<string> ids = (incidents?.Objects ?? new List<Incident>())
                         .SelectMany(i => i.RescueMissionIds ?? new List<string>())
@@ -1684,10 +1673,9 @@ namespace Armada.Tui.Screens.Admin
                 try
                 {
                     readiness = await Context.Client.Vessels.GetReadinessAsync(vesselId).ConfigureAwait(false);
-                    List<WorkflowProfile> allProfiles = await ArmadaPaging.ReadAllAsync<WorkflowProfile>((p, ct) => Context.Client.WorkflowProfiles.ListAsync(new ArmadaPageQuery(p, 1000), ct)).ConfigureAwait(false);
+                    List<WorkflowProfile> allProfiles = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.WorkflowProfiles.ListAsync(q, ct)).ConfigureAwait(false);
                     DeploymentEnvironmentQuery envQuery = new DeploymentEnvironmentQuery();
-                    envQuery.PageNumber = 1;
-                    envQuery.PageSize = 9999;
+                    envQuery.MaxResults = 1000;
                     envQuery.VesselId = vesselId;
                     EnumerationResult<DeploymentEnvironment>? envResult = await Context.Client.Environments.ListAsync(envQuery).ConfigureAwait(false);
                     profiles = allProfiles.Where(p =>

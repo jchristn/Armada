@@ -1,6 +1,6 @@
 // Planning session list, transcript, and dispatch-draft logic shared by the dashboard's Planning page and the
 // mobile app's Planning screens (pure; no React or browser APIs).
-import type { Captain, PlanningSession, PlanningSessionMessage } from '../types/models';
+import type { Captain, PlanningSession, PlanningSessionMessage } from '@armada/client/types/models';
 
 export type DispatchSeedSource = 'auto' | 'summary';
 

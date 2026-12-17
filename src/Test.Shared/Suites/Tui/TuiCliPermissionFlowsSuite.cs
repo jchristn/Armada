@@ -227,8 +227,8 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.WaitForText("Bash: git push origin main"), "listed\n" + host.Screen());
                     CliPermissionRequestEnumerateRequest sent = stub.LastBody<CliPermissionRequestEnumerateRequest>("POST", RequestsListPath);
                     AssertEqual("Pending", sent.Status, "pending by default");
-                    AssertEqual(1, sent.PageNumber, "first page");
-                    AssertEqual(200, sent.PageSize, "bounded page size");
+                    AssertEqual(0, sent.Offset, "first page");
+                    AssertEqual(200, sent.Limit, "bounded page size");
                     AssertFalse(stub.Saw("GET", "/api/v1/cli-permissions/requests"), "the retired whole-collection GET is not called");
                     AssertTrue(host.PumpUntil(() => screen.Grid.Current?.Id == "cpr_1"), "the linked request is selected");
                     string frame = host.Screen();
@@ -950,7 +950,7 @@ namespace Test.Shared.Suites.Tui
         {
             StubHttpHandler stub = TuiFixtures.SignedInServer();
             stub.Json("GET", "/api/v1/status/health", "{\"Status\":\"healthy\",\"Version\":\"0.9.0\",\"Uptime\":\"1.02:03:04\",\"Ports\":{\"Admiral\":7890,\"Mcp\":7891},\"RemoteTunnel\":{\"Enabled\":false,\"State\":\"Disabled\"}}");
-            string settings = "{\"AdmiralPort\":7890,\"McpPort\":7891,\"MaxCaptains\":12,\"HeartbeatIntervalSeconds\":30,\"StallThresholdMinutes\":10,\"IdleCaptainTimeoutSeconds\":0,"
+            string settings = "{\"AdmiralPort\":7890,\"McpPort\":7891,\"MaxCaptains\":12,\"HeartbeatIntervalSeconds\":30,\"StallThresholdMinutes\":10,"
                 + "\"Retention\":{\"AskThreadArchiveAfterDays\":90,\"AskThreadDeleteAfterDays\":0,\"JobRetentionDays\":45,\"ImportBatchRetentionDays\":90,\"CliPermissionRequestRetentionDays\":30},"
                 + "\"Permissions\":{\"AskDefaultPolicy\":\"ApproveInArmada\",\"MissionDefaultPolicy\":\"Bypass\",\"AllowOwnerApproval\":false,\"PromptTimeoutSeconds\":300}}";
             stub.Json("GET", "/api/v1/settings", settings);

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from '../../types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from '@armada/client/types/models';
 import { describeCaptainTarget, STRATEGY_TEXT } from '../../lib/captainTarget';
 import { loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
 import { routingBucketLabel, selectionBandText, targetSourceText } from '../../lib/usageSelection';

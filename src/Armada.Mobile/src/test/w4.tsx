@@ -1,7 +1,7 @@
 /**
  * Test helpers for the W4 screens (Delivery, Configuration, Activity, System).
  *
- *   jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+ *   jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
  *
  * renderW4() mounts a screen (or an expo-router route table) inside the app's providers, signed in with the
  * given role, with a fake WebSocket the test can push events through.
@@ -13,7 +13,7 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { AppState } from 'react-native';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import { AuthProvider, useAuth, type AuthState } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { NotificationProvider, useNotifications, type NotificationState } from '../notifications/NotificationContext';
@@ -91,7 +91,7 @@ function makeHarness(): W4Harness {
 
 /** Renders a component inside the providers, signed in as `role`. */
 export async function renderW4(ui: ReactElement, role: Role = 'admin'): Promise<W4Harness> {
-  const client = jest.requireMock('@dashboard/api/client') as { whoami: jest.Mock };
+  const client = jest.requireMock('@armada/client') as { whoami: jest.Mock };
   harness.auth = null;
   harness.notifications = null;
   // RNTL 14 renders asynchronously.
@@ -106,7 +106,7 @@ export async function renderW4Routes(
   url: string,
   role: Role = 'admin',
 ): Promise<W4Harness & { getPathname: () => string; getSearchParams: () => Record<string, string | string[]> }> {
-  const client = jest.requireMock('@dashboard/api/client') as { whoami: jest.Mock };
+  const client = jest.requireMock('@armada/client') as { whoami: jest.Mock };
   harness.auth = null;
   harness.notifications = null;
   // RNTL 14 renders asynchronously: renderRouter returns the pending render with the router helpers attached.
@@ -129,5 +129,5 @@ export async function emit(h: W4Harness, message: Record<string, unknown>): Prom
 
 /** A paged enumeration result as the server returns it. */
 export function page<T>(objects: T[], extra: Record<string, unknown> = {}) {
-  return { objects, totalRecords: objects.length, totalPages: 1, pageNumber: 1, pageSize: objects.length || 25, success: true, ...extra };
+  return { objects, totalRecords: objects.length, success: true, ...extra };
 }

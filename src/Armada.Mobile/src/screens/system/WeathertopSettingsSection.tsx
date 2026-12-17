@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getUsagePricingStatus, refreshUsagePricing } from '@dashboard/api/client';
+import { getUsagePricingStatus, refreshUsagePricing } from '@armada/client';
 import {
   isValidWeathertopUrl, isWholeInRange, WEATHERTOP_DEFAULT_BASE_URL, WEATHERTOP_REFRESH_RANGE, WEATHERTOP_TIMEOUT_RANGE,
 } from '@dashboard/lib/usageCost';
-import type { UsagePricingStatus, WeathertopSettingsData } from '@dashboard/types/models';
+import type { UsagePricingStatus, WeathertopSettingsData } from '@armada/client/types/models';
 import { Button } from '../../components/ui/Button';
 import { KeyValueRow } from '../../components/ui/KeyValueRow';
 import { SwitchField } from '../../components/ui/SwitchField';

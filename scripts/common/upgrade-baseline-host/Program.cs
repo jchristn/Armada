@@ -12,7 +12,7 @@ namespace UpgradeBaselineHost
     /// <summary>
     /// Runs an older Armada Admiral with explicit settings so the upgrade test never reads or writes ~/.armada.
     /// Usage: UpgradeBaselineHost --data-dir DIR --rest-port N --mcp-port N --api-key KEY
-    ///        [--db-type sqlite|postgresql|mysql|sqlserver --db-host H --db-port N --db-user U --db-pass P --db-name NAME]
+    ///        [--db-type sqlite|postgresql --db-host H --db-port N --db-user U --db-pass P --db-name NAME]
     /// Prints "READY" once started and stops cleanly when a line "stop" (or end of input) arrives on standard input.
     /// Agent commands point at a nonexistent executable so no captain process can ever be launched.
     /// </summary>
@@ -47,8 +47,6 @@ namespace UpgradeBaselineHost
             switch (type)
             {
                 case "postgresql": db.Type = DatabaseTypeEnum.Postgresql; break;
-                case "mysql": db.Type = DatabaseTypeEnum.Mysql; break;
-                case "sqlserver": db.Type = DatabaseTypeEnum.SqlServer; break;
                 default: db.Type = DatabaseTypeEnum.Sqlite; break;
             }
 

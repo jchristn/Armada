@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MissionFailureDetails from './MissionFailureDetails';
-import { getMission, getMissionLog, listIncidents } from '../../api/client';
+import { getMission, getMissionLog, listIncidents } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { Mission } from '../../types/models';
+import type { Mission } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getMission: vi.fn(),
   getMissionLog: vi.fn(),
   listIncidents: vi.fn(),
@@ -19,7 +19,7 @@ function mission(id: string, title: string, status: string, failureReason: strin
 
 describe('MissionFailureDetails (F37 wizard handoff)', () => {
   beforeEach(() => {
-    vi.mocked(listIncidents).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 50, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [
+    vi.mocked(listIncidents).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [
       { id: 'inc_1', missionId: 'msn_1', rescueMissionIds: ['msn_r1'] },
     ] } as never);
     vi.mocked(getMission).mockResolvedValue(mission('msn_r1', '[Rescue] Append Armada line', 'InProgress'));
@@ -45,7 +45,7 @@ describe('MissionFailureDetails (F37 wizard handoff)', () => {
   });
 
   it('shows a loading indicator until the rescue missions are read, then the waiting note', async () => {
-    vi.mocked(listIncidents).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 50, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] } as never);
+    vi.mocked(listIncidents).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] } as never);
     render(<MissionFailureDetails mission={mission('msn_3', 'Broke', 'Failed', null)} onOpenMission={vi.fn()} />);
     expect(screen.getByText('Loading...')).toBeInTheDocument();
     expect(screen.queryByText(/Armada may start a rescue mission/)).not.toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('MissionFailureDetails (F37 wizard handoff)', () => {
   });
 
   it('says so when no reason was recorded', () => {
-    vi.mocked(listIncidents).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 50, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] } as never);
+    vi.mocked(listIncidents).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] } as never);
     render(<MissionFailureDetails mission={mission('msn_2', 'Broke', 'Failed', null)} onOpenMission={vi.fn()} />);
     expect(screen.getByText(/No reason was recorded/)).toBeInTheDocument();
   });

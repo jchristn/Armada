@@ -1,14 +1,21 @@
 # Upgrading, Backups, and Restores
 
-This guide covers how an Armada Admiral moves its database forward between releases, what it does to protect your data on the way, and how to get back to a known-good state when you need to. It also lists the retention settings that keep long-running installs from growing without bound.
+Going back to the version you came from means restoring a backup taken before the upgrade. There is no downgrade, and the
+upgrade to 2.0 drops the old tables once it has moved and checked their rows. This guide covers how an Armada Admiral
+moves its database forward between releases, what it does to protect your data on the way, and how to get back to a
+known-good state when you need to. It also lists the retention settings that keep long-running installs from growing
+without bound.
 
 ## Supported upgrade paths
 
-Upgrade any 0.9.x release directly to 1.0. You do not need to step through intermediate builds: the Admiral applies every pending schema migration, in order, the first time the new version starts.
+Upgrade 1.7.0 or any later 1.x release directly to 2.0.0. The Admiral applies every pending schema migration, in order,
+the first time the new version starts.
 
-The 0.9.x line shipped over several weeks and the schema moved a lot inside it, so the upgrade test runs against two 0.9.0 builds: the `release(v0.9.0)` commit `e456b008` (schema v44 on SQLite) and `574a8a1a`, the commit the published v0.9.0 container images were built from (schema v69). Both upgrade cleanly on SQLite and PostgreSQL. See [Testing an upgrade](#testing-an-upgrade).
-
-Releases before 0.9.0 are not covered by the test. Their schemas are older versions of the same migration history, so a direct upgrade normally works, but if you are on 0.8.x or earlier, upgrade to 0.9.x first, confirm it starts, and then move to 1.0.
+An installation older than 1.7.0 must go through 1.7.0: install it, start it once so it migrates the database and rewrites
+the settings file, and then install 2.0.0. A 2.0.0 Admiral refuses to start on an older database. It checks before the
+backup and the migrations, so nothing is changed, logs a message that says to install 1.7.0 first, and exits with code 3.
+The MCP stdio host refuses the same way, and restoring a backup ZIP taken before 1.7.0 is refused before the live database
+is touched. Releases before 1.7.0 upgrade to 1.7.0 as their own notes below say.
 
 Downgrades are not supported. If you start an older Admiral against a database that a newer one already migrated, it logs a warning naming both schema versions and does not try to migrate. Restore the backup you took before the upgrade instead (the steps are below).
 
@@ -27,12 +34,274 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
 updates the global-tool install and does not touch the `ArmadaAdmiral` startup entry).
 
-### Changes to act on when coming to 1.8.0
+### Changes to act on when coming to 2.0.0
 
-Nothing, for an Admiral that is not hosted. Migration 155 runs on the first start on SQLite and PostgreSQL: it adds
+Update the VS Code extension together with the Admiral: 2.0.0 reports client contract 2.0, and an extension refuses an
+Admiral of another contract major with a message that says which side to update. Migration 155 runs on the first start on SQLite and PostgreSQL: it adds
 four nullable columns to `tenants` (`state`, `state_reason`, `state_changed_utc`, `deletion_scheduled_utc`; a null
 state reads as `Active`) and creates the `tenant_entitlements` and `tenant_create_requests` tables, which stay empty
 until you use them. Every existing tenant keeps working, with no limits.
+
+#### Update Harbors with the Admiral
+
+The Harbor link moves to protocol 2.0, and each side refuses a 1.x partner with a message that says what to install. A
+computer in split mode takes no work until its Harbor and the Admiral are both at 2.0.0 or later, in either order of
+updating:
+
+1. Let running missions finish, or stop them. A captain that runs while its Harbor is replaced does not report to the new
+   Admiral.
+2. Update the Admiral, then install the 2.0.0 Harbor on each computer. Quit and start the Harbor app. **Reconnect** does
+   not load the new version.
+3. Check that each Harbor window says **Connected**. A 2.0.0 Harbor that says **Refused** shows the reason under it. See
+   [Refused links](HARBOR.md#refused-links).
+
+#### The database upgrade to 2.0
+
+This upgrade moves data, checks the moved rows against the old tables, and then drops the old tables and columns in the
+same start. The drops are one transaction at the very end, so an interrupted upgrade has dropped everything or nothing.
+Because only a backup leads back, the backup rules are stricter than for any other upgrade. They apply to a database at
+schema version 155 or lower, and to one whose upgrade has not finished. New databases and later upgrades keep the rules
+under [How an upgrade runs](#how-an-upgrade-runs).
+
+See what it would do first. Run the 2.0 CLI on the Admiral's host while 1.x is still installed there:
+
+```bash
+armada doctor --upgrade-check          # add --json for a machine-readable report
+```
+
+It changes nothing. It lists what would move and what would be dropped, the persona names that match no persona, the
+captain restrictions and settings that cannot be kept, the auto-approve switches that are on, a default administrator
+password or token, the Harbors to update, and whether a backup is confirmed. It exits with code 1 when something would stop the upgrade. The Admiral runs
+the same check before it migrates and logs what it finds.
+
+Before you start the new version:
+
+1. Stop everything that uses the old one: the Admiral, and every `armada mcp stdio` process that an MCP client (Claude
+   Code, Codex, an editor) started. On SQLite the upgrade waits 10 seconds for them and then stops with a message. It
+   changes nothing in that case.
+2. On PostgreSQL, take a `pg_dump` and confirm it for exactly the target schema version, with
+   `database.confirmedBackupForSchemaVersion` or `ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION`. The Admiral refuses to start
+   until then and prints the dump command and the number. It does so also when
+   `database.requireBackupConfirmationForMigrations` is off, and a higher number does not count.
+
+| What happens | What you do |
+|---|---|
+| The start is interrupted (power, a full disk, a killed process) | Start the 2.0 Admiral again. It continues where it stopped, on the backup it already has |
+| It stops because moved rows do not match the old ones | Nothing has been dropped. The message says what differs. Fix the cause and start again, or restore the backup |
+| It stops because another process has the SQLite database open | Stop that process and start again |
+| It stops because the backup failed its integrity check | The database itself is probably damaged. Repair it or restore an earlier backup, then start again |
+
+Each of these stops prints `Startup refused: ...` and exits with code 3.
+
+What moves:
+
+| In 1.x | In 2.0 |
+|---|---|
+| A persona | An employee with the same name, description, scope, prompt template, captain priorities, ladder and limits, and a first revision that holds that definition. Its duty follows from a built-in name (Worker builds, Judge judges) and is `General` for any other. An inactive persona becomes a retired employee |
+| A built-in persona, which 1.x kept in the default tenant only | The same built-in employee in every tenant. Missions, pipelines and captains of the other tenants, the administrator's own system tenant included, named the built-in personas without having them. The added ones start without the captain priorities and limits of the default tenant's, because 1.x did not apply those outside that tenant |
+| A persona without a tenant | An employee of the default tenant. When that tenant has a persona of the same name, this one becomes `Name (2)` |
+| A persona name on missions, pipeline stages, outcomes, submissions, handoffs, fleet actions and runs, battery results, model alerts and voyage assignments | The same name, and the id of the employee. A name that fits no persona of the row's tenant, or more than one, gets no id and is in the report |
+| `AllowedPersonas` on a captain | Allowed duties. Several personas can share a duty, so a captain may be allowed more than before; the report names each such captain. A list that was empty or unreadable allowed nothing and becomes `General` only, because a captain with no allowed duties takes any |
+| `PreferredPersona` on a captain | Nothing. The report lists each one. Put the captain in the captain priorities of that employee to keep the preference |
+| Persona overrides of a project profile | The same overrides, with the employee and its duty added |
+| `configDirectory` in the options of a Mux captain | A runtime login per tenant, host and directory, and the captain bound to it. A directory longer than 1,024 characters stays where it is and is reported; that captain does not launch until you bind it to a login |
+
+What is dropped at the end: `voyages.captain_overrides_json`, `voyages.auto_push`, `voyages.auto_create_pull_requests`, the tables
+`persona_captain_priorities`, `persona_escalation_rungs` and `personas`, and `captains.allowed_personas` and `captains.preferred_persona`.
+
+One report of all this is stored in the table `upgrade_reports`: each persona with its employee, the row counts, what could
+not be kept, what was dropped, what did not match when a start stopped, and the files that hold old tokens. The Admiral logs a
+one-line summary of it. Where `settings.json` is written from a template at every start, as in `k8s/`, the report also names
+the keys to take out of the template.
+
+The backup is in `{DataDirectory}/backups/upgrade-2.0-<UTC timestamp>-v<from>-to-v<to>/`. Armada never deletes it. It holds
+the tokens and keys of the old version in the clear, so delete it yourself once you are sure that you will not go back.
+`armada doctor` warns about it, and about any other copy from 1.x, while it exists.
+
+#### Removed in 2.0.0
+
+These were already deprecated or ignored in 1.x. The upgrade moves the one value that matters, the Mux option. The two
+renames, persona to employee and escalation to tier-up, and the end of page numbers have their own sections below.
+
+| Removed | What to use | What an old caller sees |
+|---|---|---|
+| `configDirectory` in Mux captain runtime options, MCP `muxConfigDirectory` on `create_captain` and `update_captain`, CLI `--mux-config-dir` | A Mux runtime login with that directory (`Captain.LoginId`, `--login`) | REST, WebSocket and MCP answer the removal notice. The CLI prints it |
+| `Voyage.CaptainOverridesJson` | `Voyage.CaptainAssignments` | The field is absent |
+| `Voyage.AutoPush`, `Voyage.AutoCreatePullRequests` | `LandingMode` | The fields are absent. They had no effect since 1.0.1 |
+| Setting `idleCaptainTimeoutSeconds` | Nothing: it had no effect | `armada config set` prints the notice. The key is ignored in `settings.json` |
+| Setting `requireAuthForShutdown` | Nothing: stopping, restarting, rebuilding and rolling back always need a global admin | The same |
+| Prompt template `agent.launch_prompt` | Nothing: no launch used it | An unedited built-in row is deleted at startup. An edited one is kept as a custom template |
+| Prompt templates `persona.*`, their category `persona`, and the placeholders `{MissionPersona}` and `{PersonaPrompt}` | `employee.*`, `employee`, `{MissionEmployee}` and `{EmployeePrompt}` | The upgrade renames the stored ones (below). A request for an old name answers `404`, and an old placeholder reaches the captain as it is written |
+| The 13 whole-list routes removed in 1.3.0 (`GET /api/v1/inbox` and so on) | Their `POST .../enumerate` forms | `404` instead of `410` |
+| `AllowConcurrentMissions` on vessels, `includeMissions` on MCP `voyage_status`, `dependsOn` in an `armada-plan` | The two numeric limits, `enumerate`, `parent` | MCP `add_vessel` and `update_vessel` answer the removal notice for `allowConcurrentMissions`. A REST body member and a plan field with these names are ignored, so change a custom Architect template that still writes `dependsOn` |
+| The legacy dashboard, the pages an Admiral without the React build served at `/dashboard` | The React dashboard. Installers and Docker images include it. From source, run `scripts/common/deploy-dashboard.sh` (`scripts\windows\deploy-dashboard.bat` on Windows) | `/dashboard` answers `503` with a page that says the dashboard is not built and how to build it. `/dashboard/i18n/armada.json` and `/img/` answer as before |
+| The `persona` label on metrics | The `duty` label ([below](#the-persona-metric-label-is-now-duty)) | A query that filters or groups by `persona` finds no new data, and nothing reports an error |
+| Metric `armada_stage_escalations_total` | `armada_stage_tier_ups_total` | A query for the old name finds no new data, and nothing reports an error |
+
+A Mux captain whose options name a config directory gets a runtime login for it during the upgrade. A captain that already
+has a login with a directory keeps that login.
+
+#### Page numbers are gone
+
+Every list pages with `maxResults` (the size, 10 by default and 1,000 at most), then either `skip` or the
+`continuationToken` of the last result. Change each script and program that reads a list:
+
+| Removed | What to use | What an old caller sees |
+|---|---|---|
+| `pageNumber` in a query or a request body | `continuationToken`, or `skip`: page 3 of 25 is `skip=50` | `400` with the removal notice. Nothing is read or changed |
+| `pageSize` in a query or a request body | `maxResults` | The same |
+| `pageNumber` and `pageSize` on every MCP tool, and in the `query` of a WebSocket command | The same two names | An error with the removal notice |
+| `--page` and `--page-size` on every `armada` command | `--skip` or `--continuation-token`, and `--max-results` | The CLI prints the notice |
+| `PageNumber`, `PageSize` and `TotalPages` in a result | `Skip`, `MaxResults` and `ContinuationToken`, which is null on the last page | The fields are absent |
+| `PageNumber`, `PageSize` and `TotalPages` in the .NET SDK | The same ([SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md#paging-in-armadaclient)) | The program does not compile |
+
+`PageNumber` on `POST /api/v1/check-runs/sync/github-actions` stays, because it is GitHub's own page. The settings that
+bound a read inside Armada, such as `blackBox.sweeper.pageSize`, keep their names. See [ENUMERATION.md](ENUMERATION.md).
+
+#### Personas are employees
+
+2.0.0 has no personas. The database upgrade above moves the stored ones. Change the scripts, programs and settings
+templates that use an old name:
+
+| Removed | What to use | What an old caller sees |
+|---|---|---|
+| `GET /api/v1/personas`, `POST /api/v1/personas/enumerate` | `POST /api/v1/employees/enumerate` | `410` with the removal notice |
+| `POST /api/v1/personas` | `POST /api/v1/employees` | The same |
+| `GET`, `PUT` and `DELETE /api/v1/personas/{name}` | `GET /api/v1/employees/by-name/{name}`, `PUT /api/v1/employees/{id}`, and `DELETE /api/v1/employees/{id}`, which retires the employee | The same |
+| `POST /api/v1/captain-selection/persona-priorities/preview` | `POST /api/v1/captain-selection/employee-priorities/preview` | The same |
+| `GET /api/v1/project-profiles/{id}/persona-preview/{persona}` | `GET /api/v1/project-profiles/{id}/employee-preview/{employee}` | The same |
+| `persona` in a query or a request body | `employee` (an id or a name), or `duty`; in a pipeline stage `EmployeeName`. The lists of missions and voyages have no filter by employee, as they had none by persona, and ignore one | `400` with the removal notice, in a query and in the body of a mission, voyage, pipeline, captain or project profile |
+| MCP tools `create_persona`, `get_persona`, `update_persona`, `delete_persona`, `preview_persona_priorities` | `create_employee`, `get_employee`, `update_employee`, `retire_employee`, `preview_employee_priorities` | The client is told that there is no such tool |
+| MCP `enumerate` with `entityType` `personas` | `entityType` `employees` | An error |
+| MCP argument `persona` on `create_mission`, `update_mission`, `create_fleet_action`, `update_fleet_action`, `get_model_scorecard`, `get_reliability_summary`, `list_model_alerts`, `list_stage_outcomes`, `preview_captain_selection` and `reclassify_stage_outcomes`, and `personas` on `evaluate_captain` | `employee`, and `employees` | The removal notice |
+| WebSocket commands `create_persona`, `get_persona`, `update_persona`, `delete_persona` | `create_employee`, `get_employee`, `update_employee`, `retire_employee` | An error with the removal notice |
+| `armada persona list`, `show`, `priorities`, `ladder` and `stage-time` | `armada employee` with the same subcommand | The CLI prints the notice |
+| `--persona` on `armada mission create` and `armada voyage create` | `--employee` | The same |
+| `Mission.Persona`, and `persona` in the events `mission.changed`, `mission.attempt_changed` and `mission.repaired` | `EmployeeId`, `EmployeeName` (the name at the time) and `Duty` | The field is absent |
+| `PipelineStage.PersonaName` | `EmployeeId`, `EmployeeName` and `Duty` | The field is absent, and a pipeline sent with it is refused with `400` |
+| `ProjectProfile.PersonaOverrides` | `ProjectProfile.EmployeeOverrides` | The same |
+| `Captain.AllowedPersonas`, and `allowedPersonas` on `create_captain` and `update_captain` | `AllowedDuties`, a list of duties; an empty list allows every duty | The same over REST. MCP answers the removal notice |
+| `Captain.PreferredPersona`, and `preferredPersona` on `create_captain` and `update_captain` | The captain priorities of the employee | The same |
+| `PersonasClient` in the .NET SDK (`client.Personas`) | `EmployeesClient` (`client.Employees`) | The program does not compile |
+
+A REST script changes like this. An employee is created with its duties, because without any it gets `General`, whose work
+Armada does not check ([DUTIES.md](DUTIES.md#the-duties), and [EMPLOYEES.md](EMPLOYEES.md#built-in-employees) for the duty
+that fits each template):
+
+```text
+1.x  POST /api/v1/personas                 {"Name":"Docs Reviewer","PromptTemplateName":"persona.judge"}
+2.0  POST /api/v1/employees                {"Name":"Docs Reviewer","PromptTemplateName":"employee.judge","Duties":["Judge"]}
+
+1.x  PUT /api/v1/personas/Docs%20Reviewer  the whole persona
+2.0  GET /api/v1/employees/by-name/Docs%20Reviewer, then PUT /api/v1/employees/{Id}  {"StageBudgetMinutes":30}
+
+1.x  POST /api/v1/missions                 {"Title":"Read the docs","Persona":"Docs Reviewer"}
+2.0  POST /api/v1/missions                 {"Title":"Read the docs","Employee":"Docs Reviewer"}
+```
+
+`DELETE` retires the employee for good, and its name stays taken. A script that deletes a persona and creates it again gets
+`409` with the code `DuplicateEntity`. Let it keep the employee and update it. The same conversion for the .NET SDK is in
+[SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md#from-clientpersonas).
+
+A captain that may not do a duty is now reported with the code `DutyNotAllowed` and the text "duty not allowed".
+
+#### Escalation to a better captain is tier-up
+
+A retry on a more capable captain is now called a tier-up. Escalation rules keep their name.
+
+| Removed | What to use |
+|---|---|
+| `escalationLadder` on a persona | `ladder` on an employee |
+| Settings `maxEscalations`, `escalateOnOpenEndpointBreaker` | `maxTierUps`, `tierUpOnOpenEndpointBreaker` |
+| Settings `persona` and `escalationsInARow` below `modelAlerts.thresholds` | `employee` and `tierUpsInARow` |
+| `Mission.EscalationCount`, `EscalatedFromCaptainId`, `EscalatedFromModel`, `EscalatedFromLoginId`, `ReworkEscalated`, and the same members of the mission events | `TierUpCount`, `TieredUpFromCaptainId`, `TieredUpFromModel`, `TieredUpFromLoginId`, `ReworkTieredUp` |
+| Events `mission.escalated` and `mission.stage_escalated_for_time` | `mission.tiered_up` and `mission.stage_tiered_up_for_time`. A filter by a new name also finds the stored events with the old one |
+| `armada model-profile update --escalate-after-resumes`, `EscalateAfterResumes` | `--tier-up-after-resumes`, `TierUpAfterResumes` |
+| The values `RerouteThenEscalate`, `Escalated`, `EscalationsInARow`, `RemoveFromPersona` and the push category `MissionEscalated` | `RerouteThenTierUp`, `TieredUp`, `TierUpsInARow`, `RemoveFromEmployee` and `MissionTieredUp` |
+| Scorecard metrics `escalations.*` | `tierUps.*` |
+| Metric `armada_stage_escalations_total` | `armada_stage_tier_ups_total` |
+
+On its first start the Admiral writes the new names into `settings.json` and keeps the old file beside it as
+`settings.json.before-2.0-<UTC timestamp>`. Where `settings.json` comes from a template at every start, old keys are read in
+the same way on each start; change the template. Migrations 164 and 165 rename the columns and the stored values.
+
+#### Prompt templates are renamed
+
+Migration 168 renames every stored `persona.*` template to `employee.*` in place, so `persona.judge` becomes
+`employee.judge` and keeps your text. It rewrites the two old placeholders in every template, and the template names in
+personas, employees and project-profile overrides. If you already had a template with the new name, yours moves to that
+name with `.custom` at the end, and what used it follows.
+
+Change scripts and files outside Armada that name a `persona.*` template or an old placeholder. `armada doctor` lists
+each stored template that holds a placeholder Armada does not fill.
+
+From 2.0.0 a revision of an employee holds the text of its prompt template. Editing or resetting a template writes one
+revision for each employee that uses it. Rolling an employee back does not change the template, because other employees
+may use it. To get an old text back, edit the template.
+
+#### The `persona` metric label is now `duty`
+
+Six metrics named the persona in a label. From 2.0.0 they name the duty instead, so the number of label values stays fixed
+however many employees you have. One of the six also has a new name:
+
+- `armada_stage_outcomes_total`
+- `armada_stage_attempts_duration_seconds`
+- `armada_stage_repairs_total`
+- `armada_stage_tier_ups_total`, which was `armada_stage_escalations_total` in 1.x
+- `armada_missions_slot_wait_seconds`
+- `armada_missions_queue_seconds`
+
+| `persona` in 1.x | `duty` in 2.0.0 |
+|---|---|
+| `Worker` | `Build` |
+| `Architect` | `Plan` |
+| `Product Manager` | `Specify` |
+| `Test Engineer` | `Test` |
+| `Linter` | `Lint` |
+| `Usability Engineer` | `ReviewUsability` |
+| `Judge` | `Judge` |
+| `Recorder` | `Record` |
+| A persona of your own | `General` |
+| `none` on the two mission metrics | `Build` |
+
+The four stage metrics reported a name with a space in it as `Other`, so Product Manager, Test Engineer and Usability
+Engineer have numbers of their own there for the first time.
+
+Change your own dashboards, alerts and recording rules. For example, `sum by (persona) (...)` becomes `sum by (duty) (...)`,
+`persona="Worker"` becomes `duty="Build"`, and a panel on `armada_stage_escalations_total` reads
+`armada_stage_tier_ups_total`. The Grafana dashboards that come with Armada already read `duty`: take the new
+files from `docker/armada/observability/grafana/dashboards/` if you copied them. Prometheus keeps what it stored before the
+upgrade under `persona`, so a graph by duty begins at the upgrade.
+
+No metric names an employee. See the reliability page of the dashboard for numbers per employee.
+
+2.0.0 also adds metrics for the organization and for WebSocket commands. See [TELEMETRY.md](TELEMETRY.md#organization).
+
+#### The built-in organization
+
+On its first start 2.0.0 gives each tenant an executive named Ask Armada and places the built-in employees under it. A
+tenant created later gets them when it is created. If one of your employees already has such a name, the built-in one is
+named `<name> (built-in)`. Employees that you moved, or that you made a root, stay where they are.
+
+#### What a 1.x client shows
+
+Update every client with the Admiral. A 1.x client still signs in to a 2.0.0 Admiral, because health, sign-in and
+`whoami` keep their paths. It then fails on the first call whose route 2.0.0 removed, and on every list it asks for by
+page number. A list it asks for without a page number returns the first 10 records. The table says what its user sees.
+
+| 1.x client | First calls | What its user sees | What to do |
+|---|---|---|---|
+| VS Code extension | Health | It does not connect: "This extension is too old for the Armada Admiral 2.0.0 ... Update the Armada extension." | Install the 2.0.0 extension |
+| CLI | Health, then the command's route | `armada status`, `armada go` and other commands whose request did not change work. `armada persona`, `armada mission create` and `armada voyage create` (with or without `--persona`), the missions in `armada voyage show`, and `--page` or `--page-size` on any command print the removal notice, which names the replacement and says to update. **A list without those options shows only the first 10 records and says "Page 1 of 1"**; the total beside it is right | Install the 2.0.0 CLI |
+| TUI | Health and `whoami` | It signs in, and Dashboard opens. A screen with a list, or whose route is gone, shows the removal notice, cut to one line in a table. **Settings** says "Failed to load server settings" and gives no reason | Install the 2.0.0 CLI, which holds the TUI |
+| Mobile app | Tenant lookup, sign-in, `whoami`, then Home's reads | The tenant lookup answers the removal notice, so a person who signs in with an email address cannot. One who is already signed in opens Home. A screen with a list, or whose route is gone, shows the notice. A Home card whose read fails is left out, with no message | Update the app from the store |
+| .NET SDK | Whatever the program calls | `ArmadaApiException` with code `Removed` and the removal notice as its message: status 410 for a removed route, 400 for a removed field or a page number. Three things fail without the notice. A list read without a page returns the first 10 records. `Server.GetSettingsAsync` and `StageOutcomes.ListAsync` can throw `JsonException`, because some values have new names. A removed field reads as its default, so every `PipelineStage.PersonaName` reads `Worker` | Move to the 2.0.0 package |
+| .NET SDK socket | The WebSocket handshake | It connects. A removed command answers `command.error` with the notice. An event type that 2.0.0 renamed never arrives, and nothing says so | Move to the 2.0.0 package |
+| Harbor | The link handshake | A 2.0.0 Admiral refuses it. The tray icon says "Disconnected from ... (retrying)". The window says "Disconnected" and "The connection to the Admiral closed. Trying again in 3 seconds." The reason, which says to install Harbor 2.0.0, is in the **Activity** list below that and in its log | Install the 2.0.0 Harbor on each machine |
+
+The dashboard is served by the Admiral, so it always matches. Reload a tab that was open during the upgrade.
+Bookmarks to a persona open the employee it became. The addresses that 1.2.0 had replaced, such as `/fleets` or `/checks`,
+no longer redirect and open Not Found; [DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md) lists where each one went.
 
 Two behaviors are new for everyone:
 
@@ -108,7 +377,7 @@ groups them by tenant, launch host and config directory, creates one `ConfigDire
 the end of the directory and a short suffix, so rename it if you like), and binds the captains to it. The new logins
 start `Unverified` and are checked by the first verification pass. The `configDirectory` option stays in the captain's
 runtime options and is still read for one release when it names the bound login's directory; it is deprecated as
-D-028 in [DEPRECATION.md](../archive/DEPRECATION.md#active-deprecations). Migration 149 copies each voyage's JSON
+D-028 in [DEPRECATION.md](../archive/DEPRECATION.md#removed). Migration 149 copies each voyage's JSON
 assignments into rows. Routing reads the rows and falls back to the JSON for a voyage that has none, and new voyages
 write only the rows. The JSON column is deprecated as D-029 and is removed in 2.0, so scripts that read
 `captain_overrides_json` directly should move to `captainAssignments` on the voyage.
@@ -246,7 +515,7 @@ existing captains are unchanged; code or scripts that switch on the runtime stri
   `mcp.allowUnauthenticatedLoopback` is `true` (the default). `/ws` requires authentication; custom clients pass
   `?token=<token>`.
 - **Server control.** `POST /api/v1/server/stop`, `restart`, `rebuild`, and `rollback` always require an admin;
-  `requireAuthForShutdown` is deprecated and ignored.
+  the old `requireAuthForShutdown` setting has no effect.
 - **Docker.** The images run as non-root (Admiral and proxy UID 1654, dashboard UID 101 on port 8080); make the
   bind-mounted directories writable with `sudo chown -R 1654:1654 docker/armada/db docker/armada/logs`.
 - **Armada.Proxy.** The proxy refuses to start with a blank or default password; set `ARMADA_PROXY_PASSWORD` (or
@@ -261,18 +530,31 @@ The schema version lives in the `schema_migrations` table: one row per applied m
 
 | Provider | What happens before migrating |
 |----------|-------------------------------|
-| SQLite | The database file and its `-wal` and `-shm` files are copied to `{DataDirectory}/backups/pre-migration-<UTC timestamp>-v<from>-to-v<to>/`. The log line names the folder and the rollback steps. |
-| PostgreSQL | Armada cannot copy a server database itself. It logs a prominent `DATABASE UPGRADE` warning with the dump command for your provider and, if you asked it to, refuses to migrate until you confirm a backup exists. |
+| SQLite, upgrade to 2.0 | One backup is taken with SQLite's online backup while no other process can open the database, and `PRAGMA integrity_check` runs on the copy. It goes to `{DataDirectory}/backups/upgrade-2.0-<UTC timestamp>-v<from>-to-v<to>/`. |
+| PostgreSQL, upgrade to 2.0 | The Admiral refuses to start until a backup is confirmed for exactly the target version. |
+| SQLite, any other upgrade | The database file and its `-wal` and `-shm` files are copied to `{DataDirectory}/backups/pre-migration-<UTC timestamp>-v<from>-to-v<to>/`. The log line names the folder and the rollback steps. |
+| PostgreSQL, any other upgrade | Armada cannot copy a server database itself. It logs a prominent `DATABASE UPGRADE` warning with the dump command for your provider and, if you asked it to, refuses to migrate until you confirm a backup exists. |
+
+`armada mcp stdio` opens the same database and follows the same rules when it starts before the Admiral does.
 
 Nothing happens on a brand-new database (there is nothing to protect) or on one that is already current.
 
 Each migration then runs in a transaction and records its version in the same transaction. SQLite and PostgreSQL roll back DDL with the transaction, so a crash in the middle of a migration leaves none of it applied. Every migration is also re-runnable (see [Migration guarantees](#migration-guarantees)): the next start applies it again and finishes it.
+
+After the last migration, one more transaction drops the tables and columns that a release removed. It first compares the
+moved rows with the old ones, and a difference stops the start before anything is dropped. Once there is nothing left to
+drop, this step does nothing.
 
 After migrating, startup seeds anything the new version ships that your database lacks: built-in prompt templates, personas, pipelines, fleet actions. Built-in records you never changed pick up the new defaults (for example the Recorder stage on the built-in `FullPipeline`, and the memory-recall section on working persona templates). Records you edited keep your version. The one exception is the built-in `FullPipeline`: its stage list is reset to the shipped definition whenever it differs, so copy it to a custom pipeline if you want different stages.
 
 ### SQLite pre-migration backups
 
 The SQLite copy is a plain file copy taken while nothing has the database open, so the folder is a complete, consistent database you can put back by copying the files. By default the newest 5 pre-migration backups are kept and older `pre-migration-*` folders are deleted after each new one. Nothing else in `backups/` is touched.
+
+The backup of the upgrade to 2.0 (`upgrade-2.0-*`) is different. It is not counted and never deleted, also not by an older
+Armada. A start that resumes an interrupted upgrade uses it again and takes no second one. If the old version was used in
+between, before the first 2.0 migration was recorded, the next try takes a fresh backup and keeps both. The file
+`upgrade-backup.json` beside the copy says which database it came from and whether the upgrade finished.
 
 | Setting (`settings.json`) | Default | Range | Meaning |
 |---------------------------|---------|-------|---------|
@@ -289,12 +571,12 @@ For PostgreSQL, take a backup with `pg_dump` before you start the new version. T
 pg_dump -h <host> -p <port> -U <user> -Fc -f armada-before-schema-v<N>.dump <database>
 ```
 
-By default the Admiral warns and migrates. Operators who want a hard stop can make startup wait for an explicit confirmation:
+By default the Admiral warns and migrates, except on the upgrade to 2.0, which always needs the confirmation. Operators who want a hard stop can make startup wait for an explicit confirmation:
 
 | Setting (`settings.json`) | Default | Meaning |
 |---------------------------|---------|---------|
 | `database.requireBackupConfirmationForMigrations` | `false` | When `true`, refuse to migrate a server database until a backup is confirmed for the target schema version. |
-| `database.confirmedBackupForSchemaVersion` | `0` | The schema version you confirmed a backup for. Startup proceeds when this is at least the target version. |
+| `database.confirmedBackupForSchemaVersion` | `0` | The schema version you confirmed a backup for. Startup proceeds when this is at least the target version. The upgrade to 2.0 needs exactly the target version. |
 
 With the requirement on and no confirmation, the Admiral logs the dump command, prints `Startup refused: ...` with the same instructions, and exits with code 3. Take the dump, then either set `database.confirmedBackupForSchemaVersion` to the target version shown in the message, or set the `ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION` environment variable to it (handy for Docker and one-off runs), and start again. The confirmation names a version on purpose: confirming the backup for one upgrade never approves the next one.
 
@@ -306,7 +588,7 @@ The built-in backup does not apply to server providers; the endpoint returns 400
 
 ## Restoring
 
-Restore whichever copy matches the version you are going to run. A backup taken before an upgrade has the old schema: either start the old version on it, or start the new version and let it migrate again (it will take a fresh pre-migration copy first).
+Restore whichever copy matches the version you are going to run. A backup taken before an upgrade has the old schema: either start the old version on it, or start the new version and let it migrate again (it will take a fresh copy first).
 
 ### SQLite: from a backup ZIP
 
@@ -317,7 +599,7 @@ The restore is covered by an automated drill (`E2E.BackupRestoreDrill`): back up
 ### SQLite: from a pre-migration backup folder
 
 1. Stop the Admiral.
-2. Copy the files from `{DataDirectory}/backups/pre-migration-.../` over the live database: `armada.db`, plus `armada.db-wal` and `armada.db-shm` if the folder has them. If the folder has no `-wal` file, delete any `armada.db-wal` and `armada.db-shm` next to the live database so a stale write-ahead log is not replayed onto the restored file.
+2. Copy the files from `{DataDirectory}/backups/pre-migration-.../` (or `upgrade-2.0-.../`, which holds the database file alone) over the live database: `armada.db`, plus `armada.db-wal` and `armada.db-shm` if the folder has them. If the folder has no `-wal` file, delete any `armada.db-wal` and `armada.db-shm` next to the live database so a stale write-ahead log is not replayed onto the restored file.
 3. Start the version you want to run.
 
 The same steps work for any copy of the database files you took yourself while the Admiral was stopped.
@@ -337,9 +619,9 @@ Start the Admiral once the restore finishes. If the restored schema is older tha
 ## Password hashes
 
 Starting with the 1.0 security release, user passwords are stored as salted PBKDF2-HMAC-SHA256 instead of unsalted
-SHA-256. No migration or user action is needed: the Admiral rewrites every legacy hash when it starts (it stretches the
-stored SHA-256 value, so every password keeps working), and any hash it could not rewrite is upgraded on that user's
-next successful login. Once upgraded, the database cannot be used for password login by an older Admiral; restore the
+SHA-256. No migration or user action is needed: every release from 1.0 to 1.8 rewrote the legacy hashes when it started (it
+stretched the stored SHA-256 value, so every password kept working), and any hash it could not rewrite is upgraded on that
+user's next successful login. Once upgraded, the database cannot be used for password login by an older Admiral; restore the
 pre-upgrade backup if you need to roll back.
 
 ## Migration guarantees
@@ -347,7 +629,17 @@ pre-upgrade backup if you need to roll back.
 Every migration on every provider is held to two rules, and `Database.MigrationHygiene` checks both on each test run (the database parity script runs it on SQLite and PostgreSQL):
 
 - **Re-runnable.** Applying the full migration list a second time on a migrated, populated database succeeds and changes neither the schema nor the data. Statements use `IF NOT EXISTS`-style guards, and the few that cannot (such as the SQLite v15 table rebuild) declare a check that skips them once the schema already contains their change.
-- **Additive.** Migrations add tables, columns, and indexes and backfill values that are still empty. They do not drop, rename, or delete. The only destructive statements are two reviewed SQLite migrations from before the rule existed (the v8 removal of an unused `captains.max_parallelism` column and the v15 multi-tenant table rebuild, which copies every row); the check fails on anything new until it is reviewed.
+- **Declared removals.** Migrations add tables, columns, and indexes and backfill values that are still empty. From 2.0 on they can also rename a table or a column, which keeps its rows. They never drop or delete: a table or column that goes is on one declared list, with the reason and how its rows were verified, and the last step of the upgrade works that list off. The check fails on any drop that is not declared.
+
+These are all the removals that migrations made before that list existed:
+
+| Migration | Provider | Removed | What happened to the data |
+|---|---|---|---|
+| 8 | SQLite | `captains.max_parallelism` | Nothing read it |
+| 15 | SQLite | The old copies of nine tables rebuilt with tenant keys: `fleets_old`, `vessels_old`, `captains_old`, `voyages_old`, `missions_old`, `docks_old`, `signals_old`, `events_old`, `merge_entries_old` | Every row was copied first, in the same transaction |
+| 113 | SQLite | `captains.usage_capture_enabled_legacy`, the old form of `usage_capture_enabled` | Discarded on purpose: its false values were defaults, not choices |
+| 121 | Both | `vessels.allow_concurrent_missions` | Migration 117 turned it into the numeric limits |
+| 121 | Both | `captains.current_mission_id`, `captains.current_dock_id` | Missions and docks name their captain |
 
 Migration version numbers increase but are not contiguous, and they differ per provider; each provider's `schema_migrations` table is the source of truth for that database.
 
@@ -371,12 +663,12 @@ Other data has its own controls. Fleet action runs (and their captured output) f
 `scripts/common/run-upgrade-test.sh` (or `scripts\windows\run-upgrade-test.bat`, which runs the same script through Git Bash) reproduces a real upgrade. It extracts the baseline source with `git archive`, builds a small host for it, starts the old Admiral against a throwaway database with a private home directory, seeds data through its REST API (fleets, vessels, a captain, a mission in every status, voyages, merge queue entries, edited personas and pipelines, prompt template overrides, signals, a backlog objective, and a second tenant with its own credential), stops it, and hands the database to the current build. The `Upgrade.FromBaseline` suite then checks the pre-migration backup, the migration, every seeded record, the tenant credential, that edits survived, and that built-in upgrades were applied.
 
 ```bash
-scripts/common/run-upgrade-test.sh                          # SQLite, baseline v0.9.0
+scripts/common/run-upgrade-test.sh                          # SQLite, baseline v1.7.0
 scripts/common/run-upgrade-test.sh --providers all          # plus PostgreSQL in Docker
-scripts/common/run-upgrade-test.sh --from-ref 574a8a1a      # any other baseline commit or tag
+scripts/common/run-upgrade-test.sh --from-ref v1.8.0        # any other baseline from 1.7.0 on
 ```
 
-The baseline defaults to the `v0.9.0` tag when the repository has one, and to the `release(v0.9.0)` commit `e456b008` otherwise. Run it before every release candidate.
+The baseline defaults to the `v1.7.0` tag when the repository has one, and to its commit `74dddc30` otherwise. An older baseline is refused, as an Admiral refuses it. Run it before every release candidate.
 
 ## Version-by-version upgrade notes
 
@@ -646,7 +938,7 @@ These are an owner-approved [compatibility exception](COMPATIBILITY.md#v130-conc
 
 | Removed | Replacement |
 |---|---|
-| `Vessel.AllowConcurrentMissions` | `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage` (0 = unlimited). A request that still sends the boolean gets `400` with migration guidance instead of having it ignored. |
+| `Vessel.AllowConcurrentMissions` | `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage` (0 = unlimited). A 1.x Admiral answers a request that still sends the boolean with `400` and migration guidance. |
 | `Captain.CurrentMissionId`, `Captain.CurrentDockId` | `Captain.ActiveMissionIds`; each mission carries its own `DockId` and `ProcessId`. |
 | Helm `--allow-concurrent` | `--max-parallel-voyages` and `--max-parallel-missions-per-voyage`. |
 

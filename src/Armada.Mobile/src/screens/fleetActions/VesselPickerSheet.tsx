@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listFleets, listVessels } from '@dashboard/api/client';
-import type { Fleet, Vessel } from '@dashboard/types/models';
+import { listFleets, listVessels } from '@armada/client';
+import type { Fleet, Vessel } from '@armada/client/types/models';
 import { MAX_RUN_VESSELS } from '@dashboard/lib/fleetActionForm';
 import { useLiveResource } from '../../build/useLiveResource';
 import { AppText, Banner, BottomSheet, Button, ListRow, LoadingState, SearchField } from '../../components/ui';
@@ -31,7 +31,7 @@ export function VesselPickerSheet(props: VesselPickerSheetProps) {
 }
 
 async function loadPickerData(): Promise<{ vessels: Vessel[]; fleets: Fleet[] }> {
-  const [v, f] = await Promise.all([listVessels({ pageSize: 9999 }), listFleets({ pageSize: 9999 })]);
+  const [v, f] = await Promise.all([listVessels({ maxResults: 9999 }), listFleets({ maxResults: 9999 })]);
   return { vessels: v?.objects ?? [], fleets: f?.objects ?? [] };
 }
 

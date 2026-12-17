@@ -1,4 +1,5 @@
-import type { RequestHistoryQuery, RequestHistoryRecord, RequestHistorySummaryBucket, RequestHistorySummaryResult } from '../types/models';
+import { pageAt } from '@armada/client/paging';
+import type { RequestHistoryQuery, RequestHistoryRecord, RequestHistorySummaryBucket, RequestHistorySummaryResult } from '@armada/client/types/models';
 import { parseJsonString } from './format';
 
 export type ActivityRangeId = 'lastHour' | 'lastDay' | 'lastWeek' | 'lastMonth';
@@ -73,8 +74,7 @@ function baseQuery(filters: RequestHistoryFilters): RequestHistoryQuery {
 /** The paged list query for the filters. */
 export function buildRequestHistoryQuery(filters: RequestHistoryFilters, pageNumber: number, pageSize: number): RequestHistoryQuery {
   return {
-    pageNumber,
-    pageSize,
+    ...pageAt(pageNumber, pageSize),
     ...baseQuery(filters),
     fromUtc: buildApiDate(filters.fromUtc),
     toUtc: buildApiDate(filters.toUtc),
@@ -84,8 +84,8 @@ export function buildRequestHistoryQuery(filters: RequestHistoryFilters, pageNum
 /** The same query without paging (Delete Filtered). */
 export function buildRequestHistoryDeleteQuery(filters: RequestHistoryFilters): RequestHistoryQuery {
   const query = buildRequestHistoryQuery(filters, 1, 1);
-  delete query.pageNumber;
-  delete query.pageSize;
+  delete query.maxResults;
+  delete query.skip;
   return query;
 }
 

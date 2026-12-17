@@ -11,7 +11,7 @@ namespace Armada.Server
 
     /// <summary>
     /// Caller-scoped pipeline reliability reads shared by REST and MCP (RELIABILITY_SIMPLICITY_PLAN.md RS-12.1): a
-    /// mission's attempt history, the reliability summary per model and persona, and the uploaded acceptance gate
+    /// mission's attempt history, the reliability summary per model and employee, and the uploaded acceptance gate
     /// reports. Missions follow the mission read rules (a global admin sees every tenant, a tenant admin the tenant, a
     /// user their own missions, a captain session its own voyage); the summary is tenant scoped like stage outcomes;
     /// gate reports are uploaded by a global admin and read by admins. Errors are typed exceptions the route and tool
@@ -48,7 +48,7 @@ namespace Armada.Server
         #region Public-Methods
 
         /// <summary>
-        /// A mission's attempt history: its recovery counters and escalation state, and every recorded attempt (stage
+        /// A mission's attempt history: its recovery counters and tier-up state, and every recorded attempt (stage
         /// outcome), oldest first.
         /// </summary>
         /// <param name="caller">Caller.</param>
@@ -71,27 +71,27 @@ namespace Armada.Server
                 throw new KeyNotFoundException("Mission not found.");
 
             List<StageOutcome> outcomes = new List<StageOutcome>();
+            StageOutcomeQuery query = new StageOutcomeQuery { TenantId = mission.TenantId, MissionId = mission.Id, MaxResults = OutcomePageSize };
             for (int page = 1; page <= MaxAttemptPages; page++)
             {
-                StageOutcomeQuery query = new StageOutcomeQuery { TenantId = mission.TenantId, MissionId = mission.Id, PageNumber = page, PageSize = OutcomePageSize };
                 EnumerationResult<StageOutcome> result = await _Database.StageOutcomes.EnumerateAsync(query, token).ConfigureAwait(false);
                 outcomes.AddRange(result.Objects);
-                if (result.Objects.Count < OutcomePageSize) break;
+                if (!query.MoveNext(result)) break;
             }
 
             MissionAttemptHistory history = new MissionAttemptHistory
             {
                 MissionId = mission.Id,
                 VoyageId = mission.VoyageId,
-                Persona = mission.Persona,
+                EmployeeName = mission.EmployeeName,
                 Mode = mission.Mode,
                 Status = mission.Status,
                 CaptainId = mission.CaptainId,
                 Tier = mission.Tier,
-                EscalationCount = mission.EscalationCount,
-                EscalatedFromCaptainId = mission.EscalatedFromCaptainId,
-                EscalatedFromModel = mission.EscalatedFromModel,
-                ReworkEscalated = mission.ReworkEscalated,
+                TierUpCount = mission.TierUpCount,
+                TieredUpFromCaptainId = mission.TieredUpFromCaptainId,
+                TieredUpFromModel = mission.TieredUpFromModel,
+                ReworkTieredUp = mission.ReworkTieredUp,
                 RedispatchAttempts = mission.RedispatchAttempts,
                 OutputRepairAttempts = mission.OutputRepairAttempts,
                 NoOpRedispatchAttempts = mission.NoOpRedispatchAttempts,
@@ -111,8 +111,8 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Reliability per model and persona over a window (default the last 14 days, at most 90), from stage outcomes:
-        /// completion rate, failure kinds, repairs, escalations and the Unclassified rate. Filtered, sorted and paged on
+        /// Reliability per model and employee over a window (default the last 14 days, at most 90), from stage outcomes:
+        /// completion rate, failure kinds, repairs, tier-ups and the Unclassified rate. Filtered, sorted and paged on
         /// the server. A global admin sees every tenant (query.TenantId filters); everyone else their own tenant.
         /// </summary>
         /// <param name="caller">Caller.</param>
@@ -126,7 +126,7 @@ namespace Armada.Server
         {
             RequirePerson(caller);
             ReliabilitySummaryQuery source = query ?? new ReliabilitySummaryQuery();
-            DateTime toUtc = source.ToUtc?.ToUniversalTime() ?? DateTime.UtcNow;
+            DateTime toUtc = source.ToUtc?.ToUniversalTime() ?? source.ClockUtc;
             DateTime fromUtc = source.FromUtc?.ToUniversalTime() ?? toUtc.AddDays(-14);
             if (fromUtc > toUtc) throw new ArgumentException("fromUtc must not be after toUtc.");
             if ((toUtc - fromUtc).TotalDays > ReliabilitySummaryQuery.MaxWindowDays)
@@ -134,23 +134,23 @@ namespace Armada.Server
 
             List<StageOutcome> outcomes = new List<StageOutcome>();
             bool truncated = false;
-            for (int page = 1; ; page++)
+            StageOutcomeQuery outcomeQuery = new StageOutcomeQuery
             {
-                StageOutcomeQuery outcomeQuery = new StageOutcomeQuery
-                {
-                    TenantId = caller.IsAdmin ? Blank(source.TenantId) : caller.TenantId,
-                    Model = Blank(source.Model),
-                    Persona = Blank(source.Persona),
-                    VesselId = Blank(source.VesselId),
-                    IsEvaluation = source.IncludeEvaluation ? null : false,
-                    FromUtc = fromUtc,
-                    ToUtc = toUtc,
-                    PageNumber = page,
-                    PageSize = OutcomePageSize
-                };
+                TenantId = caller.IsAdmin ? Blank(source.TenantId) : caller.TenantId,
+                Model = Blank(source.Model),
+                Employee = Blank(source.Employee),
+                Duty = source.Duty,
+                VesselId = Blank(source.VesselId),
+                IsEvaluation = source.IncludeEvaluation ? null : false,
+                FromUtc = fromUtc,
+                ToUtc = toUtc,
+                MaxResults = OutcomePageSize
+            };
+            while (true)
+            {
                 EnumerationResult<StageOutcome> result = await _Database.StageOutcomes.EnumerateAsync(outcomeQuery, token).ConfigureAwait(false);
                 outcomes.AddRange(result.Objects);
-                if (result.Objects.Count < OutcomePageSize) break;
+                if (!outcomeQuery.MoveNext(result)) break;
                 if (outcomes.Count >= ReliabilitySummaryQuery.MaxOutcomes)
                 {
                     truncated = result.TotalRecords > outcomes.Count;
@@ -182,15 +182,14 @@ namespace Armada.Server
         /// One page of stored gate reports, newest first. Global and tenant admins.
         /// </summary>
         /// <param name="caller">Caller.</param>
-        /// <param name="pageNumber">Page number (default 1).</param>
-        /// <param name="pageSize">Page size (1 to 100, default 10).</param>
+        /// <param name="query">Paging, or null for the first page (at most 100 to a page, default 10).</param>
         /// <returns>The page.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not an admin, or is a captain session.</exception>
-        public EnumerationResult<GateReport> ListGateReports(AuthContext caller, int? pageNumber, int? pageSize)
+        public EnumerationResult<GateReport> ListGateReports(AuthContext caller, GateReportQuery? query)
         {
             RequireAdminReader(caller);
-            return _GateReports.List(pageNumber ?? 1, pageSize ?? 10);
+            return _GateReports.List(query ?? new GateReportQuery());
         }
 
         /// <summary>

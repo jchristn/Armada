@@ -84,14 +84,14 @@ namespace Test.Shared.Suites.Tui.Build
                     AssertTrue(host.WaitForText("claude-1"), "rows");
                     host.Press("n");
                     AssertTrue(host.WaitForText("Create Captain"), "form");
-                    TuiCase.NotContains(host.Screen(), "Mux Config Directory", "mux fields hidden");
+                    TuiCase.NotContains(host.Screen(), "Mux Endpoint", "mux fields hidden");
                     host.Type("mux-2");
                     host.Press("ctrl+s");
                     AssertTrue(host.WaitForText("A selection is required."), "runtime required\n" + host.Screen());
                     OpsFormDialog dialog = (OpsFormDialog)host.App.Modals.Top!;
                     Armada.Tui.Widgets.SelectField<Armada.Core.Enums.AgentRuntimeEnum?> runtime = (Armada.Tui.Widgets.SelectField<Armada.Core.Enums.AgentRuntimeEnum?>)dialog.Form.Rows.First(r => r.Label == "Runtime").Field!;
                     runtime.Choose(runtime.Options.First(o => o.Value == Armada.Core.Enums.AgentRuntimeEnum.Mux));
-                    AssertTrue(host.WaitForText("Mux Config Directory"), "mux fields shown\n" + host.Screen());
+                    AssertTrue(host.WaitForText("Mux Endpoint"), "mux fields shown\n" + host.Screen());
                     AssertTrue(host.WaitForText("1 saved Mux endpoint(s) available."), "discovery\n" + host.Screen());
                     host.Press("ctrl+s");
                     AssertTrue(host.WaitForText("Mux captains require a named Mux endpoint."), "endpoint required");
@@ -129,7 +129,6 @@ namespace Test.Shared.Suites.Tui.Build
                     AssertTrue(host.WaitForText("Too many failures"), "quarantine\n" + host.Screen());
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "local-llm", "mux endpoint");
-                    TuiCase.Contains(frame, "Mux default", "mux config default");
                     TuiCase.Contains(frame, "Be careful.", "instructions");
                     TuiCase.Contains(frame, "Fix parser", "current mission card");
                     TuiCase.Contains(frame, "Lift Quarantine", "lift button");
@@ -152,13 +151,13 @@ namespace Test.Shared.Suites.Tui.Build
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "evaluate", "Evaluate on the captain page opens a form (Full by default, idle evaluators, packs, allowed personas, run count), submits the options, shows the run and report, and cancels", () =>
+            cases.Add(TuiCase.Sync(Suite, "evaluate", "Evaluate on the captain page opens a form (Full by default, idle evaluators, packs, allowed employees, run count), submits the options, shows the run and report, and cancels", () =>
             {
                 StubHttpHandler stub = Stub();
-                stub.Json("GET", "/api/v1/captains/cpt_q", "{\"Id\":\"cpt_q\",\"Name\":\"qwen-cand\",\"Runtime\":\"Mux\",\"Model\":\"qwen3:32b\",\"State\":\"Idle\",\"AllowedPersonas\":\"[\\\"Worker\\\",\\\"Judge\\\"]\",\"CreatedUtc\":\"2026-10-02T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-02T10:00:00Z\"}");
+                stub.Json("GET", "/api/v1/captains/cpt_q", "{\"Id\":\"cpt_q\",\"Name\":\"qwen-cand\",\"Runtime\":\"Mux\",\"Model\":\"qwen3:32b\",\"State\":\"Idle\",\"AllowedDuties\":[\"Build\",\"Judge\"],\"CreatedUtc\":\"2026-10-02T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-02T10:00:00Z\"}");
                 stub.Json("GET", "/api/v1/missions/summaries", "{\"Success\":true,\"Objects\":[],\"TotalRecords\":0}");
-                stub.Json("GET", "/api/v1/battery/packs", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":[" +
-                    "{\"Id\":\"csharp\",\"Name\":\"CSharp\",\"Version\":1,\"Valid\":true,\"Tasks\":[{\"Id\":\"add\",\"Persona\":\"Worker\"},{\"Id\":\"plan\",\"Persona\":\"Architect\"}]}," +
+                stub.Json("GET", "/api/v1/battery/packs", "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":2,\"Objects\":[" +
+                    "{\"Id\":\"csharp\",\"Name\":\"CSharp\",\"Version\":1,\"Valid\":true,\"Tasks\":[{\"Id\":\"add\",\"EmployeeName\":\"Worker\"},{\"Id\":\"review\",\"EmployeeName\":\"Judge\"},{\"Id\":\"plan\",\"EmployeeName\":\"Architect\"}]}," +
                     "{\"Id\":\"broken\",\"Version\":1,\"Valid\":false,\"Errors\":[\"manifest missing\"]}]}");
                 string running = "{\"Id\":\"mpr_e1\",\"TargetKind\":\"Captain\",\"CaptainId\":\"cpt_q\",\"Depth\":\"Full\",\"Status\":\"Running\",\"PassedCount\":2}";
                 stub.Json("POST", "/api/v1/captains/cpt_q/evaluate", running);
@@ -166,7 +165,7 @@ namespace Test.Shared.Suites.Tui.Build
                 stub.Json("POST", "/api/v1/model-probe-runs/mpr_e1/cancel", "{\"Id\":\"mpr_e1\",\"TargetKind\":\"Captain\",\"CaptainId\":\"cpt_q\",\"Depth\":\"Full\",\"Status\":\"Cancelled\",\"PassedCount\":5,\"FailedCount\":1," +
                     "\"FailureReason\":\"Cancelled by an administrator.\",\"Results\":[{\"Probe\":\"AsciiFormat\",\"Outcome\":\"Failed\",\"Summary\":\"2 em dashes\"}]," +
                     "\"Report\":{\"RunId\":\"mpr_e1\",\"Complete\":false,\"IncompleteReason\":\"Battery did not finish.\",\"EvaluatorCaptainName\":\"claude-1\"," +
-                    "\"PersonaOutcomes\":[{\"Persona\":\"Judge\",\"Totals\":{\"Key\":\"persona:Judge\",\"Passed\":1,\"Failed\":1,\"CouldNotRun\":0,\"PendingEvaluation\":0}}]," +
+                    "\"EmployeeOutcomes\":[{\"EmployeeName\":\"Judge\",\"Totals\":{\"Key\":\"employee:Judge\",\"Passed\":1,\"Failed\":1,\"CouldNotRun\":0,\"PendingEvaluation\":0}}]," +
                     "\"Narrative\":{\"Status\":\"Skipped\",\"Reason\":\"The run was stopped.\"}}}");
                 using (TuiTestHost host = TuiCase.SignedIn(170, 50, "/captains/cpt_q", stub))
                 {
@@ -182,7 +181,7 @@ namespace Test.Shared.Suites.Tui.Build
                     OpsCheckField pack = (OpsCheckField)dialog.Form.Rows.First(r => r.Label == "Battery packs").Field!;
                     AssertEqual("CSharp (csharp)", pack.Label, "valid pack listed");
                     List<string> checks = dialog.Form.Rows.Where(r => r.Field is OpsCheckField).Select(r => ((OpsCheckField)r.Field!).Label).ToList();
-                    AssertEqual("CSharp (csharp),Worker,Judge", String.Join(",", checks), "invalid pack hidden; only the allowed personas");
+                    AssertEqual("CSharp (csharp),Judge,Worker", String.Join(",", checks), "invalid pack hidden; only the allowed employees");
                     Armada.Tui.Widgets.InputField runCount = (Armada.Tui.Widgets.InputField)dialog.Form.Rows.First(r => r.Label == "Run count").Field!;
 
                     runCount.Value = "11";
@@ -200,7 +199,7 @@ namespace Test.Shared.Suites.Tui.Build
                     AssertEqual(ModelProbeDepthEnum.Full, body.Depth, "depth");
                     AssertEqual("cpt_1", body.EvaluatorCaptainId, "evaluator");
                     AssertEqual("csharp", String.Join(",", body.Packs!), "packs");
-                    AssertEqual("Judge", String.Join(",", body.Personas!), "personas");
+                    AssertEqual("Judge", String.Join(",", body.Employees!), "employees");
                     AssertEqual(2, body.RunCount, "run count");
 
                     AssertTrue(host.WaitForText("Live: refreshing every 3 s."), "run viewer\n" + host.Screen());
@@ -211,7 +210,7 @@ namespace Test.Shared.Suites.Tui.Build
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Cancelled by an administrator.", "failure reason");
                     TuiCase.Contains(frame, "Evaluator: claude-1", "evaluator");
-                    TuiCase.Contains(frame, "Judge: 1 of 2 passed, 0 pending, 0 could not run", "persona counts");
+                    TuiCase.Contains(frame, "Judge: 1 of 2 passed, 0 pending, 0 could not run", "employee counts");
                     TuiCase.Contains(frame, "Subjective grading skipped: The run was stopped.", "narrative");
                     TuiCase.Contains(frame, "2 em dashes", "probe result");
                     TuiCase.NotContains(frame, "Cancel run", "no cancel once finished");
@@ -227,7 +226,7 @@ namespace Test.Shared.Suites.Tui.Build
                 AssertEqual(ModelProbeDepthEnum.Full, defaults.Depth, "full");
                 AssertNull(defaults.EvaluatorCaptainId, "no evaluator");
                 AssertNull(defaults.Packs, "empty packs mean the default");
-                AssertNull(defaults.Personas, "empty personas mean all allowed");
+                AssertNull(defaults.Employees, "empty employees mean all allowed");
                 AssertNull(defaults.RunCount, "blank run count means the default");
                 EvaluateCaptainRequest quick = CaptainEvaluate.Build("Quick", "cpt_x", new List<string> { "csharp" }, new List<string> { "Judge" }, "5", out error);
                 AssertEqual(ModelProbeDepthEnum.Quick, quick.Depth, "quick");
@@ -254,14 +253,12 @@ namespace Test.Shared.Suites.Tui.Build
 
                 List<BatteryPackInfo> packs = new List<BatteryPackInfo>
                 {
-                    new BatteryPackInfo { Id = "a", Valid = true, Tasks = new List<BatteryTaskInfo> { new BatteryTaskInfo { Id = "t1", Persona = "Worker" }, new BatteryTaskInfo { Id = "t2", Persona = "Architect" } } },
-                    new BatteryPackInfo { Id = "b", Valid = false, Tasks = new List<BatteryTaskInfo> { new BatteryTaskInfo { Id = "t3", Persona = "Judge" } } }
+                    new BatteryPackInfo { Id = "a", Valid = true, Tasks = new List<BatteryTaskInfo> { new BatteryTaskInfo { Id = "t1", EmployeeName = "Worker" }, new BatteryTaskInfo { Id = "t2", EmployeeName = "Architect" } } },
+                    new BatteryPackInfo { Id = "b", Valid = false, Tasks = new List<BatteryTaskInfo> { new BatteryTaskInfo { Id = "t3", EmployeeName = "Judge" } } }
                 };
-                AssertEqual("Architect,Worker", String.Join(",", CaptainEvaluate.PersonaOptions(candidate, packs)), "all allowed: the valid packs' personas");
-                candidate.AllowedPersonas = "[\"Judge\"]";
-                AssertEqual("Judge", String.Join(",", CaptainEvaluate.PersonaOptions(candidate, packs)), "the allowed personas");
-                candidate.AllowedPersonas = "not json";
-                AssertEqual("Architect,Worker", String.Join(",", CaptainEvaluate.PersonaOptions(candidate, packs)), "unparsable allowed list falls back");
+                AssertEqual("Architect,Worker", String.Join(",", CaptainEvaluate.EmployeeOptions(candidate, packs)), "all allowed: the valid packs' employees");
+                candidate.AllowedDuties = new List<DutyEnum> { DutyEnum.Plan };
+                AssertEqual("Architect", String.Join(",", CaptainEvaluate.EmployeeOptions(candidate, packs)), "the employees of the allowed duties");
                 AssertFalse(CaptainEvaluate.IsFinished(new ModelProbeRun { Status = ModelProbeRunStatusEnum.Queued }), "queued");
                 AssertTrue(CaptainEvaluate.IsFinished(new ModelProbeRun { Status = ModelProbeRunStatusEnum.Failed }), "failed");
             }));
@@ -331,10 +328,10 @@ namespace Test.Shared.Suites.Tui.Build
             StubHttpHandler stub = BuildStubs.Server();
             stub.On("POST", "/api/v1/captains/cpt_2/stop", b => BuildStubs.NoContent());
             stub.On("POST", "/api/v1/captains/stop-all", b => BuildStubs.NoContent());
-            stub.Json("GET", "/api/v1/runtimes/mux/endpoints", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"local-llm\",\"AdapterType\":\"openai\",\"Model\":\"qwen\"}]}");
+            stub.Json("GET", "/api/v1/runtimes/mux/endpoints", "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"local-llm\",\"AdapterType\":\"openai\",\"Model\":\"qwen\"}]}");
             stub.Json("GET", "/api/v1/captains/cpt_2/tools", "{\"CaptainId\":\"cpt_2\",\"CaptainName\":\"mux-1\",\"Runtime\":\"Mux\",\"ToolsAccessible\":true,\"AvailabilityVerified\":true,\"Summary\":\"Armada tools reachable.\",\"ConfiguredServerCount\":1,\"ReachableServerCount\":1," +
                 "\"Servers\":[{\"Name\":\"armada\",\"SourceKind\":\"McpServer\",\"Transport\":\"http\",\"Url\":\"http://127.0.0.1:7891/rpc\",\"Enabled\":true,\"Reachable\":true,\"ToolCount\":1,\"Status\":\"Reachable\"}]," +
-                "\"ToolCount\":1,\"McpToolCount\":1,\"Tools\":{\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"armada_status\",\"Description\":\"Status\",\"RegistrationSource\":\"armada\",\"SourceKind\":\"McpServer\"}]}}");
+                "\"ToolCount\":1,\"McpToolCount\":1,\"Tools\":{\"MaxResults\":1000,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"armada_status\",\"Description\":\"Status\",\"RegistrationSource\":\"armada\",\"SourceKind\":\"McpServer\"}]}}");
             return stub;
         }
     }

@@ -23,9 +23,9 @@ import {
   setAskThreadCliPermissionPolicy,
   summarizeAskThread,
   updateAskThread,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { AskActionProposal, AskMessage, AskQuickAction, AskThread, AskThreadUpdateRequest, AskTrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, Harbor, WebSocketMessage } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { AskActionProposal, AskMessage, AskQuickAction, AskThread, AskThreadUpdateRequest, AskTrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, Harbor, WebSocketMessage } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useAuth } from '../context/AuthContext';
@@ -140,8 +140,7 @@ export default function AskArmada() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
-  const [listPage, setListPage] = useState(1);
-  const [listHasMore, setListHasMore] = useState(false);
+  const [listToken, setListToken] = useState<string | null>(null);
   const [activity, setActivity] = useState<ThreadActivityMap>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
   const filterRef = useRef<ThreadListFilter>({ search: '', includeArchived: false });
@@ -240,16 +239,15 @@ export default function AskArmada() {
     return () => window.clearTimeout(handle);
   }, [search]);
 
-  const loadThreads = useCallback(async (page: number) => {
+  const loadThreads = useCallback(async (continuationToken?: string) => {
     setListLoading(true);
     setListError(null);
     try {
-      const result = await enumerateAskThreads({ pageNumber: page, pageSize: THREAD_PAGE_SIZE, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived });
+      const result = await enumerateAskThreads({ maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived });
       const openId = openThreadId();
       const incoming = (result.objects || []).map((th) => (th.id === openId ? { ...th, unreadCount: 0 } : th));
-      setThreads((prev) => (page === 1 ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
-      setListPage(page);
-      setListHasMore(page < (result.totalPages || 1));
+      setThreads((prev) => (!continuationToken ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
+      setListToken(result.continuationToken ?? null);
     } catch (err: unknown) {
       setListError(errorText(err, t('Failed to load conversations.')));
     } finally {
@@ -257,7 +255,7 @@ export default function AskArmada() {
     }
   }, [openThreadId, t]);
 
-  useEffect(() => { void loadThreads(1); }, [query, includeArchived, reconnectCount, loadThreads]);
+  useEffect(() => { void loadThreads(); }, [query, includeArchived, reconnectCount, loadThreads]);
 
   // The selection is a view of the rows that are still listed: drop ids a search, filter, refresh, or delete removed.
   useEffect(() => {
@@ -296,7 +294,7 @@ export default function AskArmada() {
     try {
       const [detail, page] = await Promise.all([
         loadAskThreadView(id),
-        enumerateAskMessages(id, { pageSize: MESSAGE_PAGE_SIZE }).then(async (p) => (p ? { ...p, messages: await withToolCalls(id, p.messages ?? []) } : p)),
+        enumerateAskMessages(id, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => (p ? { ...p, messages: await withToolCalls(id, p.messages ?? []) } : p)),
       ]);
       if (openThreadId() !== id) return;
       if (restoringThreadIdRef.current === id) restoringThreadIdRef.current = null;
@@ -324,7 +322,7 @@ export default function AskArmada() {
 
   const refreshLatest = useCallback(async (id: string) => {
     try {
-      const page = await enumerateAskMessages(id, { pageSize: MESSAGE_PAGE_SIZE });
+      const page = await enumerateAskMessages(id, { maxResults: MESSAGE_PAGE_SIZE });
       dispatch({ type: 'latest', threadId: id, messages: await withToolCalls(id, page?.messages ?? []) });
     } catch { /* the socket will deliver the messages; this is only reconciliation */ }
   }, []);
@@ -610,7 +608,7 @@ export default function AskArmada() {
   async function markThreadRead(target: AskThread) {
     setThreads((prev) => prev.map((th) => (th.id === target.id ? { ...th, unreadCount: 0 } : th)));
     try { await markAskThreadRead(target.id); }
-    catch (err: unknown) { setError(errorText(err, t('The conversation could not be marked read.'))); void loadThreads(1); }
+    catch (err: unknown) { setError(errorText(err, t('The conversation could not be marked read.'))); void loadThreads(); }
   }
 
   /** Mark a conversation unread. The open one would be marked read again at once, so it is closed first. */
@@ -626,7 +624,7 @@ export default function AskArmada() {
       if (updated?.id) setThreads((prev) => prev.map((th) => (th.id === updated.id ? { ...th, unreadCount: updated.unreadCount } : th)));
     } catch (err: unknown) {
       setError(errorText(err, t('The conversation could not be marked unread.')));
-      void loadThreads(1);
+      void loadThreads();
     }
   }
 
@@ -754,7 +752,7 @@ export default function AskArmada() {
     forgetLastThread(deleted);
     for (const id of deleted) saveDraft(id, '');
     if (convRef.current.threadId && deleted.includes(convRef.current.threadId)) navigate('/ask', { state: NEW_CONVERSATION_STATE });
-    void loadThreads(1);
+    void loadThreads();
   }
 
   function toggleSelected(target: AskThread, selected: boolean) {
@@ -786,7 +784,7 @@ export default function AskArmada() {
     if (!oldest) return;
     setLoadingOlder(true);
     try {
-      const page = await enumerateAskMessages(id, { beforeSequence: oldest.sequence, pageSize: MESSAGE_PAGE_SIZE });
+      const page = await enumerateAskMessages(id, { beforeSequence: oldest.sequence, maxResults: MESSAGE_PAGE_SIZE });
       dispatch({ type: 'older', threadId: id, messages: await withToolCalls(id, page?.messages ?? []), hasMore: !!page?.hasMore });
     } catch (err: unknown) {
       setError(errorText(err, t('Failed to load earlier messages.')));
@@ -843,10 +841,10 @@ export default function AskArmada() {
           onSearchChange={setSearch}
           includeArchived={includeArchived}
           onIncludeArchivedChange={setIncludeArchived}
-          hasMore={listHasMore}
-          onLoadMore={() => void loadThreads(listPage + 1)}
-          onRetry={() => void loadThreads(1)}
-          onRefresh={() => { if (!listLoading) void loadThreads(1); }}
+          hasMore={!!listToken}
+          onLoadMore={() => void loadThreads(listToken ?? undefined)}
+          onRetry={() => void loadThreads()}
+          onRefresh={() => { if (!listLoading) void loadThreads(); }}
           onSelect={(th) => { setDrawerOpen(false); navigate(`/ask/${encodeURIComponent(th.id)}`); }}
           onNew={() => newConversation(false)}
           onRename={(th, title) => void updateThread(th, { title })}

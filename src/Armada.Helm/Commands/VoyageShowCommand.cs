@@ -72,7 +72,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.Write(panel);
 
             // Fetch one page of this voyage's missions (oldest first); the title says when there are more.
-            EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyage.Id}&pageSize={MissionPageSize}&order=CreatedAscending").ConfigureAwait(false);
+            EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyage.Id}&maxResults={MissionPageSize}&order=CreatedAscending").ConfigureAwait(false);
             List<Mission>? missions = missionResult?.Objects;
 
             if (missions != null && missions.Count > 0)
@@ -98,7 +98,7 @@ namespace Armada.Helm.Commands
                 AnsiConsole.Write(table);
 
                 // Suggest retry if there are failed missions (counted over the whole voyage, not just this page)
-                EnumerationResult<Mission>? failedResult = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyage.Id}&status=Failed&pageSize=1").ConfigureAwait(false);
+                EnumerationResult<Mission>? failedResult = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyage.Id}&status=Failed&maxResults=1").ConfigureAwait(false);
                 long failedCount = failedResult?.TotalRecords ?? missions.Count(m => m.Status == MissionStatusEnum.Failed);
                 if (failedCount > 0)
                 {

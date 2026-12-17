@@ -70,13 +70,13 @@ namespace Test.Shared.Suites.Database
                     await ExpectConflictAsync(client, HttpMethod.Post, "/api/v1/captains", new { Name = captainA.Name }, "Captain", "Name", "A captain named '" + captainA.Name + "' already exists.").ConfigureAwait(false);
                     await ExpectConflictAsync(client, HttpMethod.Put, "/api/v1/captains/" + captainB.Id, new { Name = captainA.Name }, "Captain", "Name", "A captain named '" + captainA.Name + "' already exists.").ConfigureAwait(false);
 
-                    // Personas, pipelines, prompt templates
-                    string personaName = "persona-" + s;
-                    await CreateAsync<Persona>(client, "/api/v1/personas", new { Name = personaName, PromptTemplateName = "persona.worker" }).ConfigureAwait(false);
-                    await ExpectConflictAsync(client, HttpMethod.Post, "/api/v1/personas", new { Name = personaName, PromptTemplateName = "persona.worker" }, "Persona", "Name", "A persona named '" + personaName + "' already exists.").ConfigureAwait(false);
+                    // Employees, pipelines, prompt templates
+                    string employeeName = "employee-" + s;
+                    await CreateAsync<Employee>(client, "/api/v1/employees", new { Name = employeeName, PromptTemplateName = "employee.worker" }).ConfigureAwait(false);
+                    await ExpectConflictAsync(client, HttpMethod.Post, "/api/v1/employees", new { Name = employeeName, PromptTemplateName = "employee.worker" }, "Employee", "Name", "An employee named '" + employeeName + "' already exists.").ConfigureAwait(false);
 
                     string pipelineName = "pipeline-" + s;
-                    object pipelineBody = new { Name = pipelineName, Stages = new[] { new { Order = 1, PersonaName = "Worker" } } };
+                    object pipelineBody = new { Name = pipelineName, Stages = new[] { new { Order = 1, EmployeeName = "Worker" } } };
                     await CreateAsync<Pipeline>(client, "/api/v1/pipelines", pipelineBody).ConfigureAwait(false);
                     await ExpectConflictAsync(client, HttpMethod.Post, "/api/v1/pipelines", pipelineBody, "Pipeline", "Name", "A pipeline named '" + pipelineName + "' already exists.").ConfigureAwait(false);
 
@@ -138,12 +138,12 @@ namespace Test.Shared.Suites.Database
                     AssertNull((await CallToolAsync(mcp, "create_captain", new { name = captainName }).ConfigureAwait(false)).ErrorCode, "first captain created");
                     await ExpectToolConflictAsync(mcp, "create_captain", new { name = captainName }, "A captain named '" + captainName + "' already exists.").ConfigureAwait(false);
 
-                    string personaName = "mcp-persona-" + s;
-                    AssertNull((await CallToolAsync(mcp, "create_persona", new { name = personaName, promptTemplateName = "persona.worker" }).ConfigureAwait(false)).ErrorCode, "first persona created");
-                    await ExpectToolConflictAsync(mcp, "create_persona", new { name = personaName, promptTemplateName = "persona.worker" }, "A persona named '" + personaName + "' already exists.").ConfigureAwait(false);
+                    string employeeName = "mcp-employee-" + s;
+                    AssertNull((await CallToolAsync(mcp, "create_employee", new { name = employeeName, promptTemplateName = "employee.worker" }).ConfigureAwait(false)).ErrorCode, "first employee created");
+                    await ExpectToolConflictAsync(mcp, "create_employee", new { name = employeeName, promptTemplateName = "employee.worker" }, "An employee named '" + employeeName + "' already exists.").ConfigureAwait(false);
 
                     string pipelineName = "mcp-pipeline-" + s;
-                    object pipelineArgs = new { name = pipelineName, stages = new[] { new { personaName = "Worker" } } };
+                    object pipelineArgs = new { name = pipelineName, stages = new[] { new { employeeName = "Worker" } } };
                     AssertNull((await CallToolAsync(mcp, "create_pipeline", pipelineArgs).ConfigureAwait(false)).ErrorCode, "first pipeline created");
                     await ExpectToolConflictAsync(mcp, "create_pipeline", pipelineArgs, "A pipeline named '" + pipelineName + "' already exists.").ConfigureAwait(false);
 
@@ -171,7 +171,7 @@ namespace Test.Shared.Suites.Database
                     string restName = "race-rest-" + s;
                     List<Task<HttpResponseMessage>> posts = new List<Task<HttpResponseMessage>>();
                     for (int i = 0; i < contenders; i++)
-                        posts.Add(server.Client.PostAsync("/api/v1/personas", JsonHelper.ToJsonContent(new { Name = restName, PromptTemplateName = "persona.worker" })));
+                        posts.Add(server.Client.PostAsync("/api/v1/employees", JsonHelper.ToJsonContent(new { Name = restName, PromptTemplateName = "employee.worker" })));
                     HttpResponseMessage[] responses = await Task.WhenAll(posts).ConfigureAwait(false);
                     AssertEqual(1, responses.Count(r => r.StatusCode == HttpStatusCode.Created), "exactly one REST create wins");
                     foreach (HttpResponseMessage response in responses.Where(r => r.StatusCode != HttpStatusCode.Created))
@@ -181,13 +181,13 @@ namespace Test.Shared.Suites.Database
                         AssertNoProviderText(text, "losing REST create body");
                         E2eDuplicateErrorBody body = JsonHelper.Deserialize<E2eDuplicateErrorBody>(text);
                         AssertEqual(DuplicateEntityException.ErrorCode, body.Data?.Code, "losing REST create code");
-                        AssertEqual("Persona", body.Data?.EntityType, "losing REST create entity");
+                        AssertEqual("Employee", body.Data?.EntityType, "losing REST create entity");
                     }
 
                     string mcpName = "race-mcp-" + s;
                     List<Task<McpToolResultProbe>> calls = new List<Task<McpToolResultProbe>>();
                     for (int i = 0; i < contenders; i++)
-                        calls.Add(CallToolAsync(mcp, "create_persona", new { name = mcpName, promptTemplateName = "persona.worker" }));
+                        calls.Add(CallToolAsync(mcp, "create_employee", new { name = mcpName, promptTemplateName = "employee.worker" }));
                     McpToolResultProbe[] results = await Task.WhenAll(calls).ConfigureAwait(false);
                     AssertEqual(1, results.Count(r => r.ErrorCode == null), "exactly one MCP create wins");
                     foreach (McpToolResultProbe result in results.Where(r => r.ErrorCode != null))

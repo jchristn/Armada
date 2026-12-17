@@ -1,0 +1,315 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..models.captain_selection_strategy_enum import CaptainSelectionStrategyEnum
+from ..models.duty_enum import DutyEnum
+from ..models.employee_priority_availability_enum import EmployeePriorityAvailabilityEnum
+from ..models.employee_priority_exhaustion_enum import EmployeePriorityExhaustionEnum
+from ..models.stage_overrun_action_enum import StageOverrunActionEnum
+from ..types import UNSET, Unset
+from ..wire import camel_names
+
+if TYPE_CHECKING:
+    from ..models.employee_captain_priority import EmployeeCaptainPriority
+
+
+T = TypeVar("T", bound="EmployeeDefinition")
+
+_WIRE_NAMES = camel_names(
+    "PromptTemplateName",
+    "Duties",
+    "CaptainPriorities",
+    "Ladder",
+    "PriorityAvailability",
+    "PriorityExhaustion",
+    "Description",
+    "PromptTemplateContent",
+    "DefaultCaptainId",
+    "SelectionStrategy",
+    "FirstResponseTimeoutMs",
+    "StageBudgetMinutes",
+    "OverrunAction",
+)
+
+
+@_attrs_define
+class EmployeeDefinition:
+    """
+    Attributes:
+        prompt_template_name (str):
+        duties (list[DutyEnum]):
+        captain_priorities (list[EmployeeCaptainPriority]):
+        ladder (list[EmployeeCaptainPriority]):
+        priority_availability (EmployeePriorityAvailabilityEnum):
+        priority_exhaustion (EmployeePriorityExhaustionEnum):
+        description (None | str | Unset):
+        prompt_template_content (None | str | Unset):
+        default_captain_id (None | str | Unset):
+        selection_strategy (CaptainSelectionStrategyEnum | None | Unset):
+        first_response_timeout_ms (int | None | Unset):
+        stage_budget_minutes (int | None | Unset):
+        overrun_action (None | StageOverrunActionEnum | Unset):
+    """
+
+    prompt_template_name: str
+    duties: list[DutyEnum]
+    captain_priorities: list[EmployeeCaptainPriority]
+    ladder: list[EmployeeCaptainPriority]
+    priority_availability: EmployeePriorityAvailabilityEnum
+    priority_exhaustion: EmployeePriorityExhaustionEnum
+    description: None | str | Unset = UNSET
+    prompt_template_content: None | str | Unset = UNSET
+    default_captain_id: None | str | Unset = UNSET
+    selection_strategy: CaptainSelectionStrategyEnum | None | Unset = UNSET
+    first_response_timeout_ms: int | None | Unset = UNSET
+    stage_budget_minutes: int | None | Unset = UNSET
+    overrun_action: None | StageOverrunActionEnum | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        prompt_template_name = self.prompt_template_name
+
+        duties = []
+        for duties_item_data in self.duties:
+            duties_item = duties_item_data.value
+            duties.append(duties_item)
+
+        captain_priorities = []
+        for captain_priorities_item_data in self.captain_priorities:
+            captain_priorities_item = captain_priorities_item_data.to_dict()
+            captain_priorities.append(captain_priorities_item)
+
+        ladder = []
+        for ladder_item_data in self.ladder:
+            ladder_item = ladder_item_data.to_dict()
+            ladder.append(ladder_item)
+
+        priority_availability = self.priority_availability.value
+
+        priority_exhaustion = self.priority_exhaustion.value
+
+        description: None | str | Unset
+        if isinstance(self.description, Unset):
+            description = UNSET
+        else:
+            description = self.description
+
+        prompt_template_content: None | str | Unset
+        if isinstance(self.prompt_template_content, Unset):
+            prompt_template_content = UNSET
+        else:
+            prompt_template_content = self.prompt_template_content
+
+        default_captain_id: None | str | Unset
+        if isinstance(self.default_captain_id, Unset):
+            default_captain_id = UNSET
+        else:
+            default_captain_id = self.default_captain_id
+
+        selection_strategy: None | str | Unset
+        if isinstance(self.selection_strategy, Unset):
+            selection_strategy = UNSET
+        elif isinstance(self.selection_strategy, CaptainSelectionStrategyEnum):
+            selection_strategy = self.selection_strategy.value
+        else:
+            selection_strategy = self.selection_strategy
+
+        first_response_timeout_ms: int | None | Unset
+        if isinstance(self.first_response_timeout_ms, Unset):
+            first_response_timeout_ms = UNSET
+        else:
+            first_response_timeout_ms = self.first_response_timeout_ms
+
+        stage_budget_minutes: int | None | Unset
+        if isinstance(self.stage_budget_minutes, Unset):
+            stage_budget_minutes = UNSET
+        else:
+            stage_budget_minutes = self.stage_budget_minutes
+
+        overrun_action: None | str | Unset
+        if isinstance(self.overrun_action, Unset):
+            overrun_action = UNSET
+        elif isinstance(self.overrun_action, StageOverrunActionEnum):
+            overrun_action = self.overrun_action.value
+        else:
+            overrun_action = self.overrun_action
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "PromptTemplateName": prompt_template_name,
+                "Duties": duties,
+                "CaptainPriorities": captain_priorities,
+                "Ladder": ladder,
+                "PriorityAvailability": priority_availability,
+                "PriorityExhaustion": priority_exhaustion,
+            }
+        )
+        if description is not UNSET:
+            field_dict["Description"] = description
+        if prompt_template_content is not UNSET:
+            field_dict["PromptTemplateContent"] = prompt_template_content
+        if default_captain_id is not UNSET:
+            field_dict["DefaultCaptainId"] = default_captain_id
+        if selection_strategy is not UNSET:
+            field_dict["SelectionStrategy"] = selection_strategy
+        if first_response_timeout_ms is not UNSET:
+            field_dict["FirstResponseTimeoutMs"] = first_response_timeout_ms
+        if stage_budget_minutes is not UNSET:
+            field_dict["StageBudgetMinutes"] = stage_budget_minutes
+        if overrun_action is not UNSET:
+            field_dict["OverrunAction"] = overrun_action
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.employee_captain_priority import EmployeeCaptainPriority  # noqa: PLC0415
+
+        d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
+        prompt_template_name = d.pop("PromptTemplateName")
+
+        duties = []
+        _duties = d.pop("Duties")
+        for duties_item_data in _duties:
+            duties_item = DutyEnum(duties_item_data)
+
+            duties.append(duties_item)
+
+        captain_priorities = []
+        _captain_priorities = d.pop("CaptainPriorities")
+        for captain_priorities_item_data in _captain_priorities:
+            captain_priorities_item = EmployeeCaptainPriority.from_dict(captain_priorities_item_data)
+
+            captain_priorities.append(captain_priorities_item)
+
+        ladder = []
+        _ladder = d.pop("Ladder")
+        for ladder_item_data in _ladder:
+            ladder_item = EmployeeCaptainPriority.from_dict(ladder_item_data)
+
+            ladder.append(ladder_item)
+
+        priority_availability = EmployeePriorityAvailabilityEnum(d.pop("PriorityAvailability"))
+
+        priority_exhaustion = EmployeePriorityExhaustionEnum(d.pop("PriorityExhaustion"))
+
+        def _parse_description(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        description = _parse_description(d.pop("Description", UNSET))
+
+        def _parse_prompt_template_content(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        prompt_template_content = _parse_prompt_template_content(d.pop("PromptTemplateContent", UNSET))
+
+        def _parse_default_captain_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        default_captain_id = _parse_default_captain_id(d.pop("DefaultCaptainId", UNSET))
+
+        def _parse_selection_strategy(data: object) -> CaptainSelectionStrategyEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                selection_strategy_type_0 = CaptainSelectionStrategyEnum(data)
+
+                return selection_strategy_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CaptainSelectionStrategyEnum | None | Unset, data)
+
+        selection_strategy = _parse_selection_strategy(d.pop("SelectionStrategy", UNSET))
+
+        def _parse_first_response_timeout_ms(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        first_response_timeout_ms = _parse_first_response_timeout_ms(d.pop("FirstResponseTimeoutMs", UNSET))
+
+        def _parse_stage_budget_minutes(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        stage_budget_minutes = _parse_stage_budget_minutes(d.pop("StageBudgetMinutes", UNSET))
+
+        def _parse_overrun_action(data: object) -> None | StageOverrunActionEnum | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                overrun_action_type_0 = StageOverrunActionEnum(data)
+
+                return overrun_action_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | StageOverrunActionEnum | Unset, data)
+
+        overrun_action = _parse_overrun_action(d.pop("OverrunAction", UNSET))
+
+        employee_definition = cls(
+            prompt_template_name=prompt_template_name,
+            duties=duties,
+            captain_priorities=captain_priorities,
+            ladder=ladder,
+            priority_availability=priority_availability,
+            priority_exhaustion=priority_exhaustion,
+            description=description,
+            prompt_template_content=prompt_template_content,
+            default_captain_id=default_captain_id,
+            selection_strategy=selection_strategy,
+            first_response_timeout_ms=first_response_timeout_ms,
+            stage_budget_minutes=stage_budget_minutes,
+            overrun_action=overrun_action,
+        )
+
+        employee_definition.additional_properties = d
+        return employee_definition
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

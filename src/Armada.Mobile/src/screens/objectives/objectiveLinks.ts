@@ -1,11 +1,11 @@
-import type { Objective, Pipeline } from '@dashboard/types/models';
+import type { Objective, Pipeline } from '@armada/client/types/models';
 import {
   buildObjectiveDispatchPrompt,
   buildObjectivePlanningPrompt,
   buildObjectiveReleaseNotes,
 } from '@dashboard/lib/backlogUtils';
 import { dispatchHref as dispatchLink } from '../operations/w24/dispatchLink';
-import { planningHref as planningTabHref } from '../../navigation/legacyRedirects';
+import { planningHref as planningTabHref } from '../../navigation/hubLinks';
 
 /**
  * Where a backlog item leads: its canonical route and the prefilled Planning, Dispatch, and Release drafts the

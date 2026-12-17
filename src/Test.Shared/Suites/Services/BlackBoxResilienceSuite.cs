@@ -319,14 +319,14 @@ namespace Test.Shared.Suites.Services
                 BlackBoxRecord usageRecord = await bb.Service.GetRecordAsync(BlackBoxTestKit.Admin(), usageId).ConfigureAwait(false);
                 AssertNull(usageRecord.Handoff, "no handoff trail outside scope");
 
-                EnumerationResult<BlackBoxResilienceGap> gaps = await bb.Service.EnumerateResilienceGapsAsync(BlackBoxTestKit.Admin(), new BlackBoxResilienceGapRequest { PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxResilienceGap> gaps = await bb.Service.EnumerateResilienceGapsAsync(BlackBoxTestKit.Admin(), new BlackBoxResilienceGapRequest { MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(1, gaps.Objects.Count, "only the in-scope ArmadaDefect failure is a gap");
                 BlackBoxResilienceGap gap = gaps.Objects[0];
                 AssertEqual(landingId, gap.LatestEntryId); AssertEqual(1L, gap.Occurrences);
                 AssertEqual(BlackBoxSelfHealableEnum.Yes, gap.SelfHealable); AssertNotNull(gap.TopProposedChange);
                 AssertEqual(landing.Id, gap.LatestMissionId);
-                EnumerationResult<BlackBoxResilienceGap> big = await bb.Service.EnumerateResilienceGapsAsync(BlackBoxTestKit.Admin(), new BlackBoxResilienceGapRequest { PageSize = 500 }).ConfigureAwait(false);
-                AssertTrue(big.PageSize <= BlackBoxLimits.MaxResilienceGapPageSize, "page size capped at 50");
+                EnumerationResult<BlackBoxResilienceGap> big = await bb.Service.EnumerateResilienceGapsAsync(BlackBoxTestKit.Admin(), new BlackBoxResilienceGapRequest { MaxResults = 500 }).ConfigureAwait(false);
+                AssertTrue(big.MaxResults <= BlackBoxLimits.MaxResilienceGapPageSize, "page size capped at 50");
                 EnumerationResult<BlackBoxResilienceGap> other = await bb.Service.EnumerateResilienceGapsAsync(BlackBoxTestKit.User("ten_other", "usr_other"), null).ConfigureAwait(false);
                 AssertEqual(0, other.Objects.Count, "gaps are scoped to the caller");
                 await AssertThrowsAsync<ArgumentException>(() => bb.Service.EnumerateResilienceGapsAsync(BlackBoxTestKit.Admin(), new BlackBoxResilienceGapRequest { CreatedAfter = DateTime.UtcNow, CreatedBefore = DateTime.UtcNow.AddDays(-1) }), "bad window").ConfigureAwait(false);

@@ -16,8 +16,8 @@ class DeploymentTests(unittest.TestCase):
 
     def setUp(self):
         self.original = {'Content': 'Operator instructions.', 'Description': 'Custom', 'Scope': 'User',
-                         'TenantId': 'test', 'UserId': 'user', 'IsBuiltIn': True, 'Category': 'persona', 'Active': True}
-        self.rows = {'persona.worker': dict(self.original), 'persona.judge': dict(self.original)}
+                         'TenantId': 'test', 'UserId': 'user', 'IsBuiltIn': True, 'Category': 'employee', 'Active': True}
+        self.rows = {'employee.worker': dict(self.original), 'employee.judge': dict(self.original)}
         self.writes = []
         self.fail_name = None
         self.addition = '\n\n' + MODULE.MARKER + '\nTool honesty.\n'
@@ -55,17 +55,17 @@ class DeploymentTests(unittest.TestCase):
             self.assertEqual([], self.writes)
 
     def test_conflicting_guidance_preflight_aborts_before_writes(self):
-        self.rows['persona.judge']['Content'] += '\n' + MODULE.MARKER + '\nDifferent.'
+        self.rows['employee.judge']['Content'] += '\n' + MODULE.MARKER + '\nDifferent.'
         with self.assertRaises(ValueError):
             MODULE.deploy('http://test', 'secret', self.additions, None, api=self.api)
         self.assertEqual([], self.writes)
 
     def test_failure_restores_previously_written_content(self):
-        self.fail_name = 'persona.judge'
+        self.fail_name = 'employee.judge'
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(RuntimeError):
                 MODULE.deploy('http://test', 'secret', self.additions, Path(folder) / 'backup.json', True, self.api)
-        self.assertEqual(self.original, self.rows['persona.worker'])
+        self.assertEqual(self.original, self.rows['employee.worker'])
 
     def test_backup_cannot_be_in_repository(self):
         with self.assertRaises(ValueError):
@@ -80,20 +80,20 @@ class DeploymentTests(unittest.TestCase):
             self.assertTrue(json.loads(p.read_text())['old'])
 
     def test_rollback_refuses_concurrent_operator_edit(self):
-        entry = {'name': 'persona.worker', 'template': self.original,
+        entry = {'name': 'employee.worker', 'template': self.original,
                  'beforeSha256': MODULE.digest(self.original['Content']),
                  'afterSha256': MODULE.digest(self.original['Content'] + self.addition)}
-        self.rows['persona.worker']['Content'] = 'Concurrent edit'
+        self.rows['employee.worker']['Content'] = 'Concurrent edit'
         with self.assertRaises(RuntimeError):
             MODULE.rollback_entry('http://test', 'secret', entry, self.api)
         self.assertEqual([], self.writes)
 
     def test_rollback_refuses_concurrent_metadata_edit(self):
         content = self.original['Content'] + self.addition
-        entry = {'name': 'persona.worker', 'template': self.original,
+        entry = {'name': 'employee.worker', 'template': self.original,
                  'beforeSha256': MODULE.digest(self.original['Content']), 'afterSha256': MODULE.digest(content)}
-        self.rows['persona.worker']['Content'] = content
-        self.rows['persona.worker']['Scope'] = 'Tenant'
+        self.rows['employee.worker']['Content'] = content
+        self.rows['employee.worker']['Scope'] = 'Tenant'
         with self.assertRaises(RuntimeError):
             MODULE.rollback_entry('http://test', 'secret', entry, self.api)
         self.assertEqual([], self.writes)

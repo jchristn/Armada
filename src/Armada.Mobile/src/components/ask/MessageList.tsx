@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { FlatList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import type { AskActionProposal, AskMessage, AskTrackedWork, AskWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from '@dashboard/types/models';
+import type { AskActionProposal, AskMessage, AskTrackedWork, AskWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from '@armada/client/types/models';
 import { cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
 import { permissionDeniedExplanation } from '@dashboard/lib/cliPermissions';
 import { useLocale } from '../../i18n/LocaleContext';

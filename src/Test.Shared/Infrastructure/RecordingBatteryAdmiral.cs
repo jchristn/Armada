@@ -26,7 +26,7 @@ namespace Test.Shared.Infrastructure
 
         /// <summary>
         /// Every CreateVoyageAsync request as { Title, Description, VesselId, Missions, PipelineId, SelectedPlaybooks,
-        /// CaptainOverridesJson, LandingMode, null, ApprovalOptions, IsEvaluation }.
+        /// CaptainOverrides, LandingMode, null, ApprovalOptions, IsEvaluation }.
         /// </summary>
         public List<object?[]> Dispatches { get; } = new List<object?[]>();
 
@@ -68,7 +68,7 @@ namespace Test.Shared.Infrastructure
                 return DispatchAsync(new object?[]
                 {
                     request.Title, request.Description, request.VesselId, request.Missions, request.PipelineId, request.SelectedPlaybooks,
-                    Armada.Core.Services.MissionService.SerializeCaptainOverrides(request.CaptainOverrides), request.LandingMode, null,
+                    request.CaptainOverrides, request.LandingMode, null,
                     request.ApprovalOptions, request.IsEvaluation
                 });
             if (targetMethod.Name == "CancelMissionAsync" && args != null) return CancelAsync((Mission)args[0]!);
@@ -92,7 +92,7 @@ namespace Test.Shared.Infrastructure
                 {
                     VoyageId = voyage.Id,
                     VesselId = (string)args[2]!,
-                    Persona = description.Persona,
+                    EmployeeName = description.Employee,
                     IsEvaluation = voyage.IsEvaluation,
                     Status = MissionStatusEnum.InProgress
                 };

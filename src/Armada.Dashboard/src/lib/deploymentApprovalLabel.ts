@@ -1,4 +1,4 @@
-import type { InboxItem } from '../types/models';
+import type { InboxItem } from '@armada/client/types/models';
 
 /** Translator signature shared with `useLocale().t`. */
 export type Translate = (text: string, params?: Record<string, string | number | null | undefined>) => string;

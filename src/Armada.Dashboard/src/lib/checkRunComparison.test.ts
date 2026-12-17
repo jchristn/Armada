@@ -1,4 +1,4 @@
-import type { CheckRun } from '../types/models';
+import type { CheckRun } from '@armada/client/types/models';
 import {
   buildCheckRunComparison,
   buildCheckRunComparisonMap,

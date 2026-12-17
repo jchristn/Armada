@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { evaluateCaptain, listCaptains, listModelProbeRuns } from '../api/client';
-import type { Captain, ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from '../types/models';
+import { evaluateCaptain, listCaptains, listModelProbeRuns } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { Captain, ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from '@armada/client/types/models';
 import ModelEvaluateDialog from '../components/ModelEvaluateDialog';
 import { useAuth } from '../context/AuthContext';
 import { useOptionalNotifications } from '../context/NotificationContext';
@@ -46,7 +47,7 @@ export default function Evaluations() {
 
   useEffect(() => {
     let disposed = false;
-    listCaptains({ pageSize: 1000 })
+    listCaptains({ maxResults: 1000 })
       .then((page) => { if (!disposed) setCaptains(page.objects ?? []); })
       // The filter still works by id when the captain list cannot be read.
       .catch(() => undefined);
@@ -57,11 +58,11 @@ export default function Evaluations() {
     let disposed = false;
     setLoading(true);
     setError('');
-    listModelProbeRuns({ captainId: captainId || null, pageNumber, pageSize: EVALUATIONS_PAGE_SIZE })
+    listModelProbeRuns({ captainId: captainId || null, ...pageAt(pageNumber, EVALUATIONS_PAGE_SIZE) })
       .then((page) => {
         if (disposed) return;
         setRuns(page.objects ?? []);
-        setTotalPages(Math.max(1, page.totalPages ?? 1));
+        setTotalPages(pageCount(page.totalRecords, EVALUATIONS_PAGE_SIZE));
       })
       .catch((err: unknown) => {
         if (disposed) return;

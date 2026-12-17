@@ -1,0 +1,3268 @@
+"""The types that requests take and answers return. Each is loaded when it is first used."""
+
+from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .admiral_runtime_inventory import AdmiralRuntimeInventory
+    from .agent_runtime_enum import AgentRuntimeEnum
+    from .api_error_category import ApiErrorCategory
+    from .api_error_data import ApiErrorData
+    from .api_error_response import ApiErrorResponse
+    from .approval_timeout_decision_enum import ApprovalTimeoutDecisionEnum
+    from .architect_acceptance_criterion import ArchitectAcceptanceCriterion
+    from .architect_plan import ArchitectPlan
+    from .architect_plan_mission import ArchitectPlanMission
+    from .armada_event import ArmadaEvent
+    from .armada_status import ArmadaStatus
+    from .armada_status_missions_by_status import ArmadaStatusMissionsByStatus
+    from .ask_action_proposal import AskActionProposal
+    from .ask_action_request import AskActionRequest
+    from .ask_action_request_arguments_type_0 import AskActionRequestArgumentsType0
+    from .ask_black_box_card import AskBlackBoxCard
+    from .ask_black_box_follow_up import AskBlackBoxFollowUp
+    from .ask_black_box_recommendation import AskBlackBoxRecommendation
+    from .ask_message import AskMessage
+    from .ask_message_enumerate_request import AskMessageEnumerateRequest
+    from .ask_message_kind_enum import AskMessageKindEnum
+    from .ask_message_page import AskMessagePage
+    from .ask_message_role_enum import AskMessageRoleEnum
+    from .ask_message_send_request import AskMessageSendRequest
+    from .ask_message_send_response import AskMessageSendResponse
+    from .ask_message_tool_call import AskMessageToolCall
+    from .ask_proposal_source_enum import AskProposalSourceEnum
+    from .ask_proposal_status_enum import AskProposalStatusEnum
+    from .ask_quick_action import AskQuickAction
+    from .ask_quick_action_argument import AskQuickActionArgument
+    from .ask_quick_action_arguments_schema_type_0 import AskQuickActionArgumentsSchemaType0
+    from .ask_settings import AskSettings
+    from .ask_settings_input import AskSettingsInput
+    from .ask_thread import AskThread
+    from .ask_thread_create_request import AskThreadCreateRequest
+    from .ask_thread_delete_multiple_result import AskThreadDeleteMultipleResult
+    from .ask_thread_detail import AskThreadDetail
+    from .ask_thread_enumerate_request import AskThreadEnumerateRequest
+    from .ask_thread_update_request import AskThreadUpdateRequest
+    from .ask_tracked_entity_type_enum import AskTrackedEntityTypeEnum
+    from .ask_tracked_work import AskTrackedWork
+    from .ask_tracked_work_state_enum import AskTrackedWorkStateEnum
+    from .ask_turn_cancel_result import AskTurnCancelResult
+    from .ask_turn_progress import AskTurnProgress
+    from .ask_work_mission_snapshot import AskWorkMissionSnapshot
+    from .ask_work_snapshot import AskWorkSnapshot
+    from .ask_work_snapshot_counts import AskWorkSnapshotCounts
+    from .ask_work_target_snapshot import AskWorkTargetSnapshot
+    from .assignment_blocker_action_enum import AssignmentBlockerActionEnum
+    from .assignment_blocker_advice import AssignmentBlockerAdvice
+    from .assignment_blocker_advice_input import AssignmentBlockerAdviceInput
+    from .authenticate_request import AuthenticateRequest
+    from .authenticate_result import AuthenticateResult
+    from .auto_land_decision import AutoLandDecision
+    from .backup_restore_black_box import BackupRestoreBlackBox
+    from .backup_restore_result import BackupRestoreResult
+    from .battery_command_outcome import BatteryCommandOutcome
+    from .battery_file_comparison import BatteryFileComparison
+    from .battery_grade_details import BatteryGradeDetails
+    from .battery_grader_type_enum import BatteryGraderTypeEnum
+    from .battery_mutant_outcome import BatteryMutantOutcome
+    from .battery_pack_delete_result import BatteryPackDeleteResult
+    from .battery_pack_detail import BatteryPackDetail
+    from .battery_pack_edit_request import BatteryPackEditRequest
+    from .battery_pack_file import BatteryPackFile
+    from .battery_pack_info import BatteryPackInfo
+    from .battery_pack_text_file import BatteryPackTextFile
+    from .battery_pack_text_file_input import BatteryPackTextFileInput
+    from .battery_run import BatteryRun
+    from .battery_run_cancel_request import BatteryRunCancelRequest
+    from .battery_run_query import BatteryRunQuery
+    from .battery_run_request import BatteryRunRequest
+    from .battery_run_status_enum import BatteryRunStatusEnum
+    from .battery_seeded_match import BatterySeededMatch
+    from .battery_task_info import BatteryTaskInfo
+    from .battery_task_outcome_enum import BatteryTaskOutcomeEnum
+    from .battery_task_result import BatteryTaskResult
+    from .black_box_action import BlackBoxAction
+    from .black_box_action_arguments import BlackBoxActionArguments
+    from .black_box_analysis import BlackBoxAnalysis
+    from .black_box_attempt import BlackBoxAttempt
+    from .black_box_attempt_diff import BlackBoxAttemptDiff
+    from .black_box_auto_recovery import BlackBoxAutoRecovery
+    from .black_box_auto_recovery_kind_enum import BlackBoxAutoRecoveryKindEnum
+    from .black_box_azure_blob_settings import BlackBoxAzureBlobSettings
+    from .black_box_azure_blob_settings_input import BlackBoxAzureBlobSettingsInput
+    from .black_box_backfill_request import BlackBoxBackfillRequest
+    from .black_box_backfill_result import BlackBoxBackfillResult
+    from .black_box_bundle_format_enum import BlackBoxBundleFormatEnum
+    from .black_box_bundle_request import BlackBoxBundleRequest
+    from .black_box_bundle_result import BlackBoxBundleResult
+    from .black_box_capture_mode_enum import BlackBoxCaptureModeEnum
+    from .black_box_cascade_edge import BlackBoxCascadeEdge
+    from .black_box_cascade_edge_kind_enum import BlackBoxCascadeEdgeKindEnum
+    from .black_box_cascade_graph import BlackBoxCascadeGraph
+    from .black_box_cascade_node import BlackBoxCascadeNode
+    from .black_box_cifs_settings import BlackBoxCifsSettings
+    from .black_box_cifs_settings_input import BlackBoxCifsSettingsInput
+    from .black_box_classification import BlackBoxClassification
+    from .black_box_commit_ref import BlackBoxCommitRef
+    from .black_box_confidence_enum import BlackBoxConfidenceEnum
+    from .black_box_config_recommendation import BlackBoxConfigRecommendation
+    from .black_box_config_source_enum import BlackBoxConfigSourceEnum
+    from .black_box_config_value import BlackBoxConfigValue
+    from .black_box_configuration import BlackBoxConfiguration
+    from .black_box_conflict import BlackBoxConflict
+    from .black_box_conflicting_mission import BlackBoxConflictingMission
+    from .black_box_delete_many_request import BlackBoxDeleteManyRequest
+    from .black_box_delete_result import BlackBoxDeleteResult
+    from .black_box_detection_gap_enum import BlackBoxDetectionGapEnum
+    from .black_box_diff_field import BlackBoxDiffField
+    from .black_box_diff_stat import BlackBoxDiffStat
+    from .black_box_digest import BlackBoxDigest
+    from .black_box_directory_count import BlackBoxDirectoryCount
+    from .black_box_disk_settings import BlackBoxDiskSettings
+    from .black_box_disk_settings_input import BlackBoxDiskSettingsInput
+    from .black_box_doctor_finding import BlackBoxDoctorFinding
+    from .black_box_doctor_page import BlackBoxDoctorPage
+    from .black_box_doctor_request import BlackBoxDoctorRequest
+    from .black_box_entry import BlackBoxEntry
+    from .black_box_entry_summary import BlackBoxEntrySummary
+    from .black_box_enumerate_request import BlackBoxEnumerateRequest
+    from .black_box_event_ref import BlackBoxEventRef
+    from .black_box_evidence_index import BlackBoxEvidenceIndex
+    from .black_box_evidence_item import BlackBoxEvidenceItem
+    from .black_box_file_role_enum import BlackBoxFileRoleEnum
+    from .black_box_finding import BlackBoxFinding
+    from .black_box_fingerprint_enumerate_request import BlackBoxFingerprintEnumerateRequest
+    from .black_box_fingerprint_summary import BlackBoxFingerprintSummary
+    from .black_box_fingerprint_trend import BlackBoxFingerprintTrend
+    from .black_box_fixture import BlackBoxFixture
+    from .black_box_fixture_export_request import BlackBoxFixtureExportRequest
+    from .black_box_fixture_resilience import BlackBoxFixtureResilience
+    from .black_box_gc_report import BlackBoxGcReport
+    from .black_box_gc_run_request import BlackBoxGcRunRequest
+    from .black_box_google_cloud_settings import BlackBoxGoogleCloudSettings
+    from .black_box_google_cloud_settings_input import BlackBoxGoogleCloudSettingsInput
+    from .black_box_handoff_step import BlackBoxHandoffStep
+    from .black_box_handoff_trail import BlackBoxHandoffTrail
+    from .black_box_host_kind_enum import BlackBoxHostKindEnum
+    from .black_box_hotspot import BlackBoxHotspot
+    from .black_box_hotspot_enumerate_request import BlackBoxHotspotEnumerateRequest
+    from .black_box_improvement import BlackBoxImprovement
+    from .black_box_job_state_enum import BlackBoxJobStateEnum
+    from .black_box_mechanism import BlackBoxMechanism
+    from .black_box_nearby_success import BlackBoxNearbySuccess
+    from .black_box_nfs_settings import BlackBoxNfsSettings
+    from .black_box_nfs_settings_input import BlackBoxNfsSettingsInput
+    from .black_box_note import BlackBoxNote
+    from .black_box_note_add_request import BlackBoxNoteAddRequest
+    from .black_box_note_author_kind_enum import BlackBoxNoteAuthorKindEnum
+    from .black_box_object_summary import BlackBoxObjectSummary
+    from .black_box_phase_enum import BlackBoxPhaseEnum
+    from .black_box_proposed_change import BlackBoxProposedChange
+    from .black_box_purge_request import BlackBoxPurgeRequest
+    from .black_box_purge_result import BlackBoxPurgeResult
+    from .black_box_recommendation_apply_request import BlackBoxRecommendationApplyRequest
+    from .black_box_recommendation_apply_result import BlackBoxRecommendationApplyResult
+    from .black_box_record import BlackBoxRecord
+    from .black_box_recovery_outcome_enum import BlackBoxRecoveryOutcomeEnum
+    from .black_box_recovery_path import BlackBoxRecoveryPath
+    from .black_box_recovery_run_request import BlackBoxRecoveryRunRequest
+    from .black_box_recovery_run_result import BlackBoxRecoveryRunResult
+    from .black_box_recovery_stat import BlackBoxRecoveryStat
+    from .black_box_recovery_stats_request import BlackBoxRecoveryStatsRequest
+    from .black_box_recovery_step import BlackBoxRecoveryStep
+    from .black_box_recovery_step_result import BlackBoxRecoveryStepResult
+    from .black_box_redaction import BlackBoxRedaction
+    from .black_box_redaction_rule_count import BlackBoxRedactionRuleCount
+    from .black_box_regression_test import BlackBoxRegressionTest
+    from .black_box_related import BlackBoxRelated
+    from .black_box_resilience import BlackBoxResilience
+    from .black_box_resilience_gap import BlackBoxResilienceGap
+    from .black_box_resilience_gap_request import BlackBoxResilienceGapRequest
+    from .black_box_resolution_enum import BlackBoxResolutionEnum
+    from .black_box_resolve_request import BlackBoxResolveRequest
+    from .black_box_retention_settings import BlackBoxRetentionSettings
+    from .black_box_retention_settings_input import BlackBoxRetentionSettingsInput
+    from .black_box_retention_status import BlackBoxRetentionStatus
+    from .black_box_s3_settings import BlackBoxS3Settings
+    from .black_box_s3_settings_input import BlackBoxS3SettingsInput
+    from .black_box_scope import BlackBoxScope
+    from .black_box_search_request import BlackBoxSearchRequest
+    from .black_box_section_enum import BlackBoxSectionEnum
+    from .black_box_section_result import BlackBoxSectionResult
+    from .black_box_self_healable_enum import BlackBoxSelfHealableEnum
+    from .black_box_settings import BlackBoxSettings
+    from .black_box_settings_input import BlackBoxSettingsInput
+    from .black_box_severity_enum import BlackBoxSeverityEnum
+    from .black_box_similar_entry import BlackBoxSimilarEntry
+    from .black_box_site import BlackBoxSite
+    from .black_box_state_enum import BlackBoxStateEnum
+    from .black_box_status_change import BlackBoxStatusChange
+    from .black_box_status_count import BlackBoxStatusCount
+    from .black_box_status_timeline_entry import BlackBoxStatusTimelineEntry
+    from .black_box_step_enum import BlackBoxStepEnum
+    from .black_box_storage_migration_job import BlackBoxStorageMigrationJob
+    from .black_box_storage_migration_request import BlackBoxStorageMigrationRequest
+    from .black_box_storage_settings import BlackBoxStorageSettings
+    from .black_box_storage_settings_input import BlackBoxStorageSettingsInput
+    from .black_box_storage_status import BlackBoxStorageStatus
+    from .black_box_storage_target_enum import BlackBoxStorageTargetEnum
+    from .black_box_storage_target_usage import BlackBoxStorageTargetUsage
+    from .black_box_store_health import BlackBoxStoreHealth
+    from .black_box_subject import BlackBoxSubject
+    from .black_box_subject_type_enum import BlackBoxSubjectTypeEnum
+    from .black_box_sweeper_settings import BlackBoxSweeperSettings
+    from .black_box_sweeper_settings_input import BlackBoxSweeperSettingsInput
+    from .black_box_timeline_item import BlackBoxTimelineItem
+    from .black_box_timeline_page import BlackBoxTimelinePage
+    from .black_box_timeline_source_count import BlackBoxTimelineSourceCount
+    from .black_box_timeline_source_enum import BlackBoxTimelineSourceEnum
+    from .black_box_triage_enum import BlackBoxTriageEnum
+    from .black_box_triage_verdict import BlackBoxTriageVerdict
+    from .black_box_triage_vote import BlackBoxTriageVote
+    from .black_box_truncated_field import BlackBoxTruncatedField
+    from .black_box_truncation import BlackBoxTruncation
+    from .black_box_version_count import BlackBoxVersionCount
+    from .black_box_voyage_rollup import BlackBoxVoyageRollup
+    from .black_box_workspace import BlackBoxWorkspace
+    from .branch_action_request import BranchActionRequest
+    from .branch_cleanup_policy_enum import BranchCleanupPolicyEnum
+    from .branch_enumeration_result import BranchEnumerationResult
+    from .branch_info import BranchInfo
+    from .branch_merge_request import BranchMergeRequest
+    from .branch_merge_response import BranchMergeResponse
+    from .branch_push_response import BranchPushResponse
+    from .brief_lint_finding import BriefLintFinding
+    from .brief_lint_finding_input import BriefLintFindingInput
+    from .brief_lint_request import BriefLintRequest
+    from .brief_lint_result import BriefLintResult
+    from .brief_lint_severity_enum import BriefLintSeverityEnum
+    from .captain import Captain
+    from .captain_assignment_override import CaptainAssignmentOverride
+    from .captain_assignment_override_input import CaptainAssignmentOverrideInput
+    from .captain_chat_error_code_enum import CaptainChatErrorCodeEnum
+    from .captain_chat_message import CaptainChatMessage
+    from .captain_chat_metrics import CaptainChatMetrics
+    from .captain_chat_request import CaptainChatRequest
+    from .captain_chat_response import CaptainChatResponse
+    from .captain_input import CaptainInput
+    from .captain_log_entry import CaptainLogEntry
+    from .captain_log_page import CaptainLogPage
+    from .captain_not_quarantined import CaptainNotQuarantined
+    from .captain_selection_candidate_view import CaptainSelectionCandidateView
+    from .captain_selection_decision_detail import CaptainSelectionDecisionDetail
+    from .captain_selection_decision_view import CaptainSelectionDecisionView
+    from .captain_selection_execution_event import CaptainSelectionExecutionEvent
+    from .captain_selection_history_query import CaptainSelectionHistoryQuery
+    from .captain_selection_omitted_reason import CaptainSelectionOmittedReason
+    from .captain_selection_preview import CaptainSelectionPreview
+    from .captain_selection_strategy_enum import CaptainSelectionStrategyEnum
+    from .captain_selection_summary import CaptainSelectionSummary
+    from .captain_stage_speed import CaptainStageSpeed
+    from .captain_state_enum import CaptainStateEnum
+    from .captain_stop_result import CaptainStopResult
+    from .captain_target import CaptainTarget
+    from .captain_target_input import CaptainTargetInput
+    from .captain_target_kind_enum import CaptainTargetKindEnum
+    from .captain_target_preview_request import CaptainTargetPreviewRequest
+    from .captain_target_source_enum import CaptainTargetSourceEnum
+    from .captain_tier_enum import CaptainTierEnum
+    from .captain_tool_access_result import CaptainToolAccessResult
+    from .captain_tool_server_summary import CaptainToolServerSummary
+    from .captain_tool_source_kind_enum import CaptainToolSourceKindEnum
+    from .captain_tool_summary import CaptainToolSummary
+    from .captain_tools_query import CaptainToolsQuery
+    from .check_run import CheckRun
+    from .check_run_artifact import CheckRunArtifact
+    from .check_run_artifact_input import CheckRunArtifactInput
+    from .check_run_coverage_metric import CheckRunCoverageMetric
+    from .check_run_coverage_metric_input import CheckRunCoverageMetricInput
+    from .check_run_coverage_summary import CheckRunCoverageSummary
+    from .check_run_coverage_summary_input import CheckRunCoverageSummaryInput
+    from .check_run_import_request import CheckRunImportRequest
+    from .check_run_query import CheckRunQuery
+    from .check_run_request import CheckRunRequest
+    from .check_run_source_enum import CheckRunSourceEnum
+    from .check_run_status_enum import CheckRunStatusEnum
+    from .check_run_test_summary import CheckRunTestSummary
+    from .check_run_test_summary_input import CheckRunTestSummaryInput
+    from .check_run_type_enum import CheckRunTypeEnum
+    from .cli_permission_decision_enum import CliPermissionDecisionEnum
+    from .cli_permission_decision_request import CliPermissionDecisionRequest
+    from .cli_permission_decision_source_enum import CliPermissionDecisionSourceEnum
+    from .cli_permission_fallback_reason_enum import CliPermissionFallbackReasonEnum
+    from .cli_permission_policy_enum import CliPermissionPolicyEnum
+    from .cli_permission_policy_source_enum import CliPermissionPolicySourceEnum
+    from .cli_permission_policy_update_request import CliPermissionPolicyUpdateRequest
+    from .cli_permission_request import CliPermissionRequest
+    from .cli_permission_request_enumerate_request import CliPermissionRequestEnumerateRequest
+    from .cli_permission_request_status_enum import CliPermissionRequestStatusEnum
+    from .cli_permission_resolution import CliPermissionResolution
+    from .cli_permission_rule import CliPermissionRule
+    from .cli_permission_rule_action_enum import CliPermissionRuleActionEnum
+    from .cli_permission_rule_input import CliPermissionRuleInput
+    from .cli_permission_rule_scope_enum import CliPermissionRuleScopeEnum
+    from .cli_permission_settings import CliPermissionSettings
+    from .cli_permission_settings_input import CliPermissionSettingsInput
+    from .concurrency_bucket import ConcurrencyBucket
+    from .concurrency_metrics import ConcurrencyMetrics
+    from .concurrency_metrics_bucket import ConcurrencyMetricsBucket
+    from .concurrency_patch import ConcurrencyPatch
+    from .concurrency_settings import ConcurrencySettings
+    from .context_length_source_enum import ContextLengthSourceEnum
+    from .contract_repair_kind_enum import ContractRepairKindEnum
+    from .credential import Credential
+    from .credential_input import CredentialInput
+    from .delete_multiple_request import DeleteMultipleRequest
+    from .delete_multiple_result import DeleteMultipleResult
+    from .delete_multiple_skipped import DeleteMultipleSkipped
+    from .delete_multiple_status_enum import DeleteMultipleStatusEnum
+    from .dependency_drift_enum import DependencyDriftEnum
+    from .deployment import Deployment
+    from .deployment_approval_body import DeploymentApprovalBody
+    from .deployment_environment import DeploymentEnvironment
+    from .deployment_environment_query import DeploymentEnvironmentQuery
+    from .deployment_environment_upsert_request import DeploymentEnvironmentUpsertRequest
+    from .deployment_query import DeploymentQuery
+    from .deployment_status_enum import DeploymentStatusEnum
+    from .deployment_upsert_request import DeploymentUpsertRequest
+    from .deployment_verification_definition import DeploymentVerificationDefinition
+    from .deployment_verification_definition_headers import DeploymentVerificationDefinitionHeaders
+    from .deployment_verification_definition_input import DeploymentVerificationDefinitionInput
+    from .deployment_verification_definition_input_headers import DeploymentVerificationDefinitionInputHeaders
+    from .deployment_verification_status_enum import DeploymentVerificationStatusEnum
+    from .dock import Dock
+    from .dock_operation_result import DockOperationResult
+    from .dock_state_enum import DockStateEnum
+    from .doctor_check_result import DoctorCheckResult
+    from .doctor_check_status_enum import DoctorCheckStatusEnum
+    from .duty_enum import DutyEnum
+    from .duty_run_kind_enum import DutyRunKindEnum
+    from .employee import Employee
+    from .employee_captain_priority import EmployeeCaptainPriority
+    from .employee_captain_priority_input import EmployeeCaptainPriorityInput
+    from .employee_change_note import EmployeeChangeNote
+    from .employee_create_request import EmployeeCreateRequest
+    from .employee_definition import EmployeeDefinition
+    from .employee_duties import EmployeeDuties
+    from .employee_duty import EmployeeDuty
+    from .employee_enumerate_request import EmployeeEnumerateRequest
+    from .employee_exposure_enum import EmployeeExposureEnum
+    from .employee_override import EmployeeOverride
+    from .employee_override_input import EmployeeOverrideInput
+    from .employee_priority_availability_enum import EmployeePriorityAvailabilityEnum
+    from .employee_priority_exhaustion_enum import EmployeePriorityExhaustionEnum
+    from .employee_priority_match import EmployeePriorityMatch
+    from .employee_priority_preview import EmployeePriorityPreview
+    from .employee_priority_preview_request import EmployeePriorityPreviewRequest
+    from .employee_prompt_preview import EmployeePromptPreview
+    from .employee_revision import EmployeeRevision
+    from .employee_revision_origin_enum import EmployeeRevisionOriginEnum
+    from .employee_revision_state_enum import EmployeeRevisionStateEnum
+    from .employee_runtime_kind_enum import EmployeeRuntimeKindEnum
+    from .employee_status_enum import EmployeeStatusEnum
+    from .employee_update_request import EmployeeUpdateRequest
+    from .endpoint_health_status_enum import EndpointHealthStatusEnum
+    from .enumeration_order_enum import EnumerationOrderEnum
+    from .enumeration_query import EnumerationQuery
+    from .enumeration_result_of_armada_event import EnumerationResultOfArmadaEvent
+    from .enumeration_result_of_ask_action_proposal import EnumerationResultOfAskActionProposal
+    from .enumeration_result_of_ask_message_tool_call import EnumerationResultOfAskMessageToolCall
+    from .enumeration_result_of_ask_thread import EnumerationResultOfAskThread
+    from .enumeration_result_of_ask_tracked_work import EnumerationResultOfAskTrackedWork
+    from .enumeration_result_of_ask_work_mission_snapshot import EnumerationResultOfAskWorkMissionSnapshot
+    from .enumeration_result_of_ask_work_target_snapshot import EnumerationResultOfAskWorkTargetSnapshot
+    from .enumeration_result_of_battery_pack_info import EnumerationResultOfBatteryPackInfo
+    from .enumeration_result_of_battery_run import EnumerationResultOfBatteryRun
+    from .enumeration_result_of_battery_task_result import EnumerationResultOfBatteryTaskResult
+    from .enumeration_result_of_black_box_entry_summary import EnumerationResultOfBlackBoxEntrySummary
+    from .enumeration_result_of_black_box_fingerprint_summary import EnumerationResultOfBlackBoxFingerprintSummary
+    from .enumeration_result_of_black_box_hotspot import EnumerationResultOfBlackBoxHotspot
+    from .enumeration_result_of_black_box_nearby_success import EnumerationResultOfBlackBoxNearbySuccess
+    from .enumeration_result_of_black_box_note import EnumerationResultOfBlackBoxNote
+    from .enumeration_result_of_black_box_object_summary import EnumerationResultOfBlackBoxObjectSummary
+    from .enumeration_result_of_black_box_recovery_stat import EnumerationResultOfBlackBoxRecoveryStat
+    from .enumeration_result_of_black_box_resilience_gap import EnumerationResultOfBlackBoxResilienceGap
+    from .enumeration_result_of_captain import EnumerationResultOfCaptain
+    from .enumeration_result_of_captain_selection_candidate_view import EnumerationResultOfCaptainSelectionCandidateView
+    from .enumeration_result_of_captain_selection_decision_view import EnumerationResultOfCaptainSelectionDecisionView
+    from .enumeration_result_of_captain_selection_execution_event import (
+        EnumerationResultOfCaptainSelectionExecutionEvent,
+    )
+    from .enumeration_result_of_captain_tool_summary import EnumerationResultOfCaptainToolSummary
+    from .enumeration_result_of_check_run import EnumerationResultOfCheckRun
+    from .enumeration_result_of_cli_permission_request import EnumerationResultOfCliPermissionRequest
+    from .enumeration_result_of_cli_permission_rule import EnumerationResultOfCliPermissionRule
+    from .enumeration_result_of_credential import EnumerationResultOfCredential
+    from .enumeration_result_of_deployment import EnumerationResultOfDeployment
+    from .enumeration_result_of_deployment_environment import EnumerationResultOfDeploymentEnvironment
+    from .enumeration_result_of_dock import EnumerationResultOfDock
+    from .enumeration_result_of_employee import EnumerationResultOfEmployee
+    from .enumeration_result_of_employee_revision import EnumerationResultOfEmployeeRevision
+    from .enumeration_result_of_failure_cause_rule import EnumerationResultOfFailureCauseRule
+    from .enumeration_result_of_fleet import EnumerationResultOfFleet
+    from .enumeration_result_of_fleet_action import EnumerationResultOfFleetAction
+    from .enumeration_result_of_fleet_action_run import EnumerationResultOfFleetActionRun
+    from .enumeration_result_of_fleet_action_run_target_summary import EnumerationResultOfFleetActionRunTargetSummary
+    from .enumeration_result_of_gate_report import EnumerationResultOfGateReport
+    from .enumeration_result_of_git_hub_pull_request_check import EnumerationResultOfGitHubPullRequestCheck
+    from .enumeration_result_of_git_hub_pull_request_comment import EnumerationResultOfGitHubPullRequestComment
+    from .enumeration_result_of_git_hub_pull_request_detail import EnumerationResultOfGitHubPullRequestDetail
+    from .enumeration_result_of_git_hub_pull_request_review import EnumerationResultOfGitHubPullRequestReview
+    from .enumeration_result_of_handoff_artifact import EnumerationResultOfHandoffArtifact
+    from .enumeration_result_of_harbor import EnumerationResultOfHarbor
+    from .enumeration_result_of_harbor_job_record import EnumerationResultOfHarborJobRecord
+    from .enumeration_result_of_historical_timeline_entry import EnumerationResultOfHistoricalTimelineEntry
+    from .enumeration_result_of_inbox_item import EnumerationResultOfInboxItem
+    from .enumeration_result_of_incident import EnumerationResultOfIncident
+    from .enumeration_result_of_job import EnumerationResultOfJob
+    from .enumeration_result_of_memory import EnumerationResultOfMemory
+    from .enumeration_result_of_merge_entry import EnumerationResultOfMergeEntry
+    from .enumeration_result_of_mission import EnumerationResultOfMission
+    from .enumeration_result_of_mission_summary import EnumerationResultOfMissionSummary
+    from .enumeration_result_of_mission_wait_interval import EnumerationResultOfMissionWaitInterval
+    from .enumeration_result_of_model_alert import EnumerationResultOfModelAlert
+    from .enumeration_result_of_model_endpoint import EnumerationResultOfModelEndpoint
+    from .enumeration_result_of_model_probe_run import EnumerationResultOfModelProbeRun
+    from .enumeration_result_of_model_profile import EnumerationResultOfModelProfile
+    from .enumeration_result_of_objective import EnumerationResultOfObjective
+    from .enumeration_result_of_objective_refinement_message import EnumerationResultOfObjectiveRefinementMessage
+    from .enumeration_result_of_objective_refinement_session import EnumerationResultOfObjectiveRefinementSession
+    from .enumeration_result_of_organization_tree_node import EnumerationResultOfOrganizationTreeNode
+    from .enumeration_result_of_pipeline import EnumerationResultOfPipeline
+    from .enumeration_result_of_planning_session import EnumerationResultOfPlanningSession
+    from .enumeration_result_of_planning_session_message import EnumerationResultOfPlanningSessionMessage
+    from .enumeration_result_of_playbook import EnumerationResultOfPlaybook
+    from .enumeration_result_of_project_profile import EnumerationResultOfProjectProfile
+    from .enumeration_result_of_prompt_template import EnumerationResultOfPromptTemplate
+    from .enumeration_result_of_push_device import EnumerationResultOfPushDevice
+    from .enumeration_result_of_release import EnumerationResultOfRelease
+    from .enumeration_result_of_request_history_entry import EnumerationResultOfRequestHistoryEntry
+    from .enumeration_result_of_runbook import EnumerationResultOfRunbook
+    from .enumeration_result_of_runbook_execution import EnumerationResultOfRunbookExecution
+    from .enumeration_result_of_runtime_login import EnumerationResultOfRuntimeLogin
+    from .enumeration_result_of_signal import EnumerationResultOfSignal
+    from .enumeration_result_of_skill import EnumerationResultOfSkill
+    from .enumeration_result_of_stage_outcome import EnumerationResultOfStageOutcome
+    from .enumeration_result_of_storage_host_report import EnumerationResultOfStorageHostReport
+    from .enumeration_result_of_tenant_export import EnumerationResultOfTenantExport
+    from .enumeration_result_of_tenant_metadata import EnumerationResultOfTenantMetadata
+    from .enumeration_result_of_token_usage_record import EnumerationResultOfTokenUsageRecord
+    from .enumeration_result_of_usage_snapshot_view import EnumerationResultOfUsageSnapshotView
+    from .enumeration_result_of_user_master import EnumerationResultOfUserMaster
+    from .enumeration_result_of_vessel import EnumerationResultOfVessel
+    from .enumeration_result_of_vessel_cleanup_resource import EnumerationResultOfVesselCleanupResource
+    from .enumeration_result_of_vessel_dependency import EnumerationResultOfVesselDependency
+    from .enumeration_result_of_vessel_health import EnumerationResultOfVesselHealth
+    from .enumeration_result_of_vessel_import_batch import EnumerationResultOfVesselImportBatch
+    from .enumeration_result_of_voyage import EnumerationResultOfVoyage
+    from .enumeration_result_of_voyage_progress import EnumerationResultOfVoyageProgress
+    from .enumeration_result_of_workflow_profile import EnumerationResultOfWorkflowProfile
+    from .enumeration_result_of_workspace_active_mission import EnumerationResultOfWorkspaceActiveMission
+    from .environment_kind_enum import EnvironmentKindEnum
+    from .error_code import ErrorCode
+    from .evaluate_captain_request import EvaluateCaptainRequest
+    from .failure_cause_enum import FailureCauseEnum
+    from .failure_cause_rule import FailureCauseRule
+    from .failure_cause_rule_input import FailureCauseRuleInput
+    from .failure_cause_rule_match import FailureCauseRuleMatch
+    from .failure_cause_rule_match_input import FailureCauseRuleMatchInput
+    from .failure_cause_source_enum import FailureCauseSourceEnum
+    from .first_response_observation import FirstResponseObservation
+    from .fleet import Fleet
+    from .fleet_action import FleetAction
+    from .fleet_action_enumerate_request import FleetActionEnumerateRequest
+    from .fleet_action_input import FleetActionInput
+    from .fleet_action_input_input import FleetActionInputInput
+    from .fleet_action_kind_enum import FleetActionKindEnum
+    from .fleet_action_run import FleetActionRun
+    from .fleet_action_run_detail import FleetActionRunDetail
+    from .fleet_action_run_input_values import FleetActionRunInputValues
+    from .fleet_action_run_overrides import FleetActionRunOverrides
+    from .fleet_action_run_request import FleetActionRunRequest
+    from .fleet_action_run_request_input_values import FleetActionRunRequestInputValues
+    from .fleet_action_run_start_result import FleetActionRunStartResult
+    from .fleet_action_run_status_enum import FleetActionRunStatusEnum
+    from .fleet_action_run_target import FleetActionRunTarget
+    from .fleet_action_run_target_summary import FleetActionRunTargetSummary
+    from .fleet_action_settings import FleetActionSettings
+    from .fleet_action_settings_input import FleetActionSettingsInput
+    from .fleet_action_target_enumerate_request import FleetActionTargetEnumerateRequest
+    from .fleet_action_target_status_enum import FleetActionTargetStatusEnum
+    from .fleet_action_upsert_request import FleetActionUpsertRequest
+    from .fleet_categorization_default_prompt import FleetCategorizationDefaultPrompt
+    from .fleet_detail_response import FleetDetailResponse
+    from .fleet_input import FleetInput
+    from .fleet_recommendation_apply_fleet import FleetRecommendationApplyFleet
+    from .fleet_recommendation_apply_request import FleetRecommendationApplyRequest
+    from .fleet_recommendation_apply_result import FleetRecommendationApplyResult
+    from .fleet_recommendation_assignment import FleetRecommendationAssignment
+    from .gate_measure import GateMeasure
+    from .gate_measure_input import GateMeasureInput
+    from .gate_measure_status_enum import GateMeasureStatusEnum
+    from .gate_pipeline_result import GatePipelineResult
+    from .gate_pipeline_result_input import GatePipelineResultInput
+    from .gate_report import GateReport
+    from .gate_report_input import GateReportInput
+    from .gate_report_query import GateReportQuery
+    from .gate_wait_total import GateWaitTotal
+    from .git_change_kind_enum import GitChangeKindEnum
+    from .git_changed_file import GitChangedFile
+    from .git_hub_actions_sync_request import GitHubActionsSyncRequest
+    from .git_hub_actions_sync_result import GitHubActionsSyncResult
+    from .git_hub_objective_import_request import GitHubObjectiveImportRequest
+    from .git_hub_objective_source_type_enum import GitHubObjectiveSourceTypeEnum
+    from .git_hub_pull_request_check import GitHubPullRequestCheck
+    from .git_hub_pull_request_comment import GitHubPullRequestComment
+    from .git_hub_pull_request_detail import GitHubPullRequestDetail
+    from .git_hub_pull_request_review import GitHubPullRequestReview
+    from .handoff_artifact import HandoffArtifact
+    from .handoff_finding import HandoffFinding
+    from .handoff_finding_severity_enum import HandoffFindingSeverityEnum
+    from .harbor import Harbor
+    from .harbor_capability import HarborCapability
+    from .harbor_capability_input import HarborCapabilityInput
+    from .harbor_connection_status_enum import HarborConnectionStatusEnum
+    from .harbor_input import HarborInput
+    from .harbor_job_bucket import HarborJobBucket
+    from .harbor_job_kind_enum import HarborJobKindEnum
+    from .harbor_job_metrics import HarborJobMetrics
+    from .harbor_job_outcome_enum import HarborJobOutcomeEnum
+    from .harbor_job_record import HarborJobRecord
+    from .harbor_job_stop_result import HarborJobStopResult
+    from .harbor_job_stop_status_enum import HarborJobStopStatusEnum
+    from .harbor_launch_speed import HarborLaunchSpeed
+    from .harbor_link_metrics import HarborLinkMetrics
+    from .harbor_link_segment import HarborLinkSegment
+    from .harbor_link_segment_state_enum import HarborLinkSegmentStateEnum
+    from .harbor_metrics import HarborMetrics
+    from .harbor_probe_request import HarborProbeRequest
+    from .harbor_round_trip_bucket import HarborRoundTripBucket
+    from .harbor_slot_metrics import HarborSlotMetrics
+    from .harbor_token_bucket import HarborTokenBucket
+    from .harbor_token_metrics import HarborTokenMetrics
+    from .harbor_token_series import HarborTokenSeries
+    from .health_ports import HealthPorts
+    from .historical_timeline_entry import HistoricalTimelineEntry
+    from .historical_timeline_query import HistoricalTimelineQuery
+    from .host_command_result import HostCommandResult
+    from .host_platform_enum import HostPlatformEnum
+    from .host_shell_enum import HostShellEnum
+    from .inbox_item import InboxItem
+    from .inbox_severity_enum import InboxSeverityEnum
+    from .incident import Incident
+    from .incident_query import IncidentQuery
+    from .incident_severity_enum import IncidentSeverityEnum
+    from .incident_status_enum import IncidentStatusEnum
+    from .incident_upsert_request import IncidentUpsertRequest
+    from .inference_options import InferenceOptions
+    from .inference_options_input import InferenceOptionsInput
+    from .inference_streaming_mode_enum import InferenceStreamingModeEnum
+    from .job import Job
+    from .job_kind_enum import JobKindEnum
+    from .job_query import JobQuery
+    from .job_status_enum import JobStatusEnum
+    from .judge_strength_policy_enum import JudgeStrengthPolicyEnum
+    from .landing_mode_enum import LandingModeEnum
+    from .landing_preview_issue import LandingPreviewIssue
+    from .landing_preview_result import LandingPreviewResult
+    from .memory import Memory
+    from .memory_enumerate_request import MemoryEnumerateRequest
+    from .memory_input import MemoryInput
+    from .memory_sort_enum import MemorySortEnum
+    from .memory_source_kind_enum import MemorySourceKindEnum
+    from .memory_type_enum import MemoryTypeEnum
+    from .merge_entry import MergeEntry
+    from .merge_entry_input import MergeEntryInput
+    from .merge_entry_purge_result import MergeEntryPurgeResult
+    from .merge_queue_purge_result import MergeQueuePurgeResult
+    from .merge_queue_purge_skipped import MergeQueuePurgeSkipped
+    from .merge_status_enum import MergeStatusEnum
+    from .mission import Mission
+    from .mission_assignment_blocker import MissionAssignmentBlocker
+    from .mission_assignment_blocker_input import MissionAssignmentBlockerInput
+    from .mission_assignment_blocker_reason_enum import MissionAssignmentBlockerReasonEnum
+    from .mission_assignment_captain_status import MissionAssignmentCaptainStatus
+    from .mission_assignment_captain_status_input import MissionAssignmentCaptainStatusInput
+    from .mission_attempt import MissionAttempt
+    from .mission_attempt_history import MissionAttemptHistory
+    from .mission_branch_strategy_enum import MissionBranchStrategyEnum
+    from .mission_delete_result import MissionDeleteResult
+    from .mission_diff import MissionDiff
+    from .mission_failure_kind_enum import MissionFailureKindEnum
+    from .mission_history_bucket import MissionHistoryBucket
+    from .mission_history_summary_result import MissionHistorySummaryResult
+    from .mission_input import MissionInput
+    from .mission_instructions import MissionInstructions
+    from .mission_landing_result import MissionLandingResult
+    from .mission_log_page import MissionLogPage
+    from .mission_mode_enum import MissionModeEnum
+    from .mission_note import MissionNote
+    from .mission_note_input import MissionNoteInput
+    from .mission_note_kind_enum import MissionNoteKindEnum
+    from .mission_overlap_kind_enum import MissionOverlapKindEnum
+    from .mission_overlap_preview import MissionOverlapPreview
+    from .mission_overlap_preview_request import MissionOverlapPreviewRequest
+    from .mission_overlap_warning import MissionOverlapWarning
+    from .mission_overlap_warning_input import MissionOverlapWarningInput
+    from .mission_playbook_snapshot import MissionPlaybookSnapshot
+    from .mission_playbook_snapshot_input import MissionPlaybookSnapshotInput
+    from .mission_request import MissionRequest
+    from .mission_restart_request import MissionRestartRequest
+    from .mission_review_decision_request import MissionReviewDecisionRequest
+    from .mission_status_enum import MissionStatusEnum
+    from .mission_summary import MissionSummary
+    from .mission_tree_node import MissionTreeNode
+    from .mission_wait_gate_enum import MissionWaitGateEnum
+    from .mission_wait_interval import MissionWaitInterval
+    from .mission_wait_interval_input import MissionWaitIntervalInput
+    from .model_alert import ModelAlert
+    from .model_alert_action_enum import ModelAlertActionEnum
+    from .model_alert_action_record import ModelAlertActionRecord
+    from .model_alert_apply_request import ModelAlertApplyRequest
+    from .model_alert_apply_result import ModelAlertApplyResult
+    from .model_alert_evaluation import ModelAlertEvaluation
+    from .model_alert_ignore_request import ModelAlertIgnoreRequest
+    from .model_alert_query import ModelAlertQuery
+    from .model_alert_rule_enum import ModelAlertRuleEnum
+    from .model_alert_rule_result import ModelAlertRuleResult
+    from .model_alert_rule_state_enum import ModelAlertRuleStateEnum
+    from .model_alert_status_enum import ModelAlertStatusEnum
+    from .model_alert_suggested_action import ModelAlertSuggestedAction
+    from .model_alert_target import ModelAlertTarget
+    from .model_alert_threshold import ModelAlertThreshold
+    from .model_alert_threshold_input import ModelAlertThresholdInput
+    from .model_alert_thresholds import ModelAlertThresholds
+    from .model_alert_thresholds_input import ModelAlertThresholdsInput
+    from .model_endpoint import ModelEndpoint
+    from .model_endpoint_auth_type_enum import ModelEndpointAuthTypeEnum
+    from .model_endpoint_header import ModelEndpointHeader
+    from .model_endpoint_header_input import ModelEndpointHeaderInput
+    from .model_endpoint_health_record import ModelEndpointHealthRecord
+    from .model_endpoint_health_record_input import ModelEndpointHealthRecordInput
+    from .model_endpoint_health_sweep_response import ModelEndpointHealthSweepResponse
+    from .model_endpoint_input import ModelEndpointInput
+    from .model_endpoint_kind_enum import ModelEndpointKindEnum
+    from .model_endpoint_probe_result import ModelEndpointProbeResult
+    from .model_evaluation_count import ModelEvaluationCount
+    from .model_evaluation_employee_outcome import ModelEvaluationEmployeeOutcome
+    from .model_evaluation_finding import ModelEvaluationFinding
+    from .model_evaluation_narrative import ModelEvaluationNarrative
+    from .model_evaluation_narrative_status_enum import ModelEvaluationNarrativeStatusEnum
+    from .model_evaluation_report import ModelEvaluationReport
+    from .model_evaluation_subjective_grade import ModelEvaluationSubjectiveGrade
+    from .model_probe_depth_enum import ModelProbeDepthEnum
+    from .model_probe_kind_enum import ModelProbeKindEnum
+    from .model_probe_metrics import ModelProbeMetrics
+    from .model_probe_outcome_enum import ModelProbeOutcomeEnum
+    from .model_probe_result import ModelProbeResult
+    from .model_probe_run import ModelProbeRun
+    from .model_probe_run_query import ModelProbeRunQuery
+    from .model_probe_run_status_enum import ModelProbeRunStatusEnum
+    from .model_probe_target_enum import ModelProbeTargetEnum
+    from .model_profile import ModelProfile
+    from .model_profile_capabilities import ModelProfileCapabilities
+    from .model_profile_capabilities_input import ModelProfileCapabilitiesInput
+    from .model_profile_compatibility_request import ModelProfileCompatibilityRequest
+    from .model_profile_identity import ModelProfileIdentity
+    from .model_profile_measured import ModelProfileMeasured
+    from .model_profile_measured_count import ModelProfileMeasuredCount
+    from .model_profile_measured_employee import ModelProfileMeasuredEmployee
+    from .model_profile_query import ModelProfileQuery
+    from .model_profile_recovery import ModelProfileRecovery
+    from .model_profile_recovery_input import ModelProfileRecoveryInput
+    from .model_profile_rendering import ModelProfileRendering
+    from .model_profile_rendering_input import ModelProfileRenderingInput
+    from .model_profile_revision import ModelProfileRevision
+    from .model_profile_sampling import ModelProfileSampling
+    from .model_profile_speed import ModelProfileSpeed
+    from .model_profile_tiering import ModelProfileTiering
+    from .model_profile_tiering_input import ModelProfileTieringInput
+    from .model_profile_timeouts import ModelProfileTimeouts
+    from .model_profile_timeouts_input import ModelProfileTimeoutsInput
+    from .model_profile_tool_configuration import ModelProfileToolConfiguration
+    from .model_profile_update_request import ModelProfileUpdateRequest
+    from .model_provider_enum import ModelProviderEnum
+    from .model_scorecard import ModelScorecard
+    from .model_scorecard_exclusion import ModelScorecardExclusion
+    from .model_scorecard_group import ModelScorecardGroup
+    from .model_scorecard_metric import ModelScorecardMetric
+    from .mux_endpoint_info import MuxEndpointInfo
+    from .mux_endpoint_info_headers import MuxEndpointInfoHeaders
+    from .mux_endpoint_page import MuxEndpointPage
+    from .mux_endpoint_show_result import MuxEndpointShowResult
+    from .objective import Objective
+    from .objective_backlog_state_enum import ObjectiveBacklogStateEnum
+    from .objective_effort_enum import ObjectiveEffortEnum
+    from .objective_kind_enum import ObjectiveKindEnum
+    from .objective_priority_enum import ObjectivePriorityEnum
+    from .objective_query import ObjectiveQuery
+    from .objective_refinement_apply_request import ObjectiveRefinementApplyRequest
+    from .objective_refinement_apply_response import ObjectiveRefinementApplyResponse
+    from .objective_refinement_message import ObjectiveRefinementMessage
+    from .objective_refinement_message_request import ObjectiveRefinementMessageRequest
+    from .objective_refinement_session import ObjectiveRefinementSession
+    from .objective_refinement_session_create_request import ObjectiveRefinementSessionCreateRequest
+    from .objective_refinement_session_detail import ObjectiveRefinementSessionDetail
+    from .objective_refinement_session_status_enum import ObjectiveRefinementSessionStatusEnum
+    from .objective_refinement_summary_request import ObjectiveRefinementSummaryRequest
+    from .objective_refinement_summary_response import ObjectiveRefinementSummaryResponse
+    from .objective_reorder_item import ObjectiveReorderItem
+    from .objective_reorder_item_input import ObjectiveReorderItemInput
+    from .objective_reorder_request import ObjectiveReorderRequest
+    from .objective_reorder_result import ObjectiveReorderResult
+    from .objective_status_enum import ObjectiveStatusEnum
+    from .objective_suggested_slice import ObjectiveSuggestedSlice
+    from .objective_upsert_request import ObjectiveUpsertRequest
+    from .onboarding_request import OnboardingRequest
+    from .onboarding_result import OnboardingResult
+    from .operation_status import OperationStatus
+    from .organization_tree_node import OrganizationTreeNode
+    from .password_change_request import PasswordChangeRequest
+    from .password_verify_request import PasswordVerifyRequest
+    from .password_verify_result import PasswordVerifyResult
+    from .pipeline import Pipeline
+    from .pipeline_input import PipelineInput
+    from .pipeline_stage import PipelineStage
+    from .pipeline_stage_input import PipelineStageInput
+    from .planning_draft_mission import PlanningDraftMission
+    from .planning_draft_mission_input import PlanningDraftMissionInput
+    from .planning_session import PlanningSession
+    from .planning_session_create_request import PlanningSessionCreateRequest
+    from .planning_session_detail import PlanningSessionDetail
+    from .planning_session_dispatch_request import PlanningSessionDispatchRequest
+    from .planning_session_message import PlanningSessionMessage
+    from .planning_session_message_request import PlanningSessionMessageRequest
+    from .planning_session_status_enum import PlanningSessionStatusEnum
+    from .planning_session_summary_request import PlanningSessionSummaryRequest
+    from .planning_session_summary_response import PlanningSessionSummaryResponse
+    from .playbook import Playbook
+    from .playbook_delete_result import PlaybookDeleteResult
+    from .playbook_delivery_mode_enum import PlaybookDeliveryModeEnum
+    from .playbook_input import PlaybookInput
+    from .project_profile import ProjectProfile
+    from .project_profile_input import ProjectProfileInput
+    from .project_profile_query import ProjectProfileQuery
+    from .project_profile_resolution_mode_enum import ProjectProfileResolutionModeEnum
+    from .project_profile_resolution_result import ProjectProfileResolutionResult
+    from .project_profile_scope_enum import ProjectProfileScopeEnum
+    from .project_profile_validation_result import ProjectProfileValidationResult
+    from .prompt_template import PromptTemplate
+    from .prompt_template_input import PromptTemplateInput
+    from .prompt_variant_enum import PromptVariantEnum
+    from .purge_merge_entries_request import PurgeMergeEntriesRequest
+    from .push_category_enum import PushCategoryEnum
+    from .push_device import PushDevice
+    from .push_device_register_request import PushDeviceRegisterRequest
+    from .push_device_update_request import PushDeviceUpdateRequest
+    from .push_error_code_enum import PushErrorCodeEnum
+    from .push_platform_enum import PushPlatformEnum
+    from .push_settings import PushSettings
+    from .push_settings_input import PushSettingsInput
+    from .push_test_result import PushTestResult
+    from .push_test_status_enum import PushTestStatusEnum
+    from .readiness_severity_enum import ReadinessSeverityEnum
+    from .reasoning_effort_enum import ReasoningEffortEnum
+    from .recovery_policy import RecoveryPolicy
+    from .release import Release
+    from .release_artifact import ReleaseArtifact
+    from .release_query import ReleaseQuery
+    from .release_status_enum import ReleaseStatusEnum
+    from .release_upsert_request import ReleaseUpsertRequest
+    from .reliability_summary import ReliabilitySummary
+    from .reliability_summary_row import ReliabilitySummaryRow
+    from .reliability_summary_row_failure_kinds import ReliabilitySummaryRowFailureKinds
+    from .reliability_summary_row_runtime_failure_kinds import ReliabilitySummaryRowRuntimeFailureKinds
+    from .remote_control_settings import RemoteControlSettings
+    from .remote_control_settings_input import RemoteControlSettingsInput
+    from .remote_tunnel_capability_manifest import RemoteTunnelCapabilityManifest
+    from .remote_tunnel_state_enum import RemoteTunnelStateEnum
+    from .remote_tunnel_status import RemoteTunnelStatus
+    from .repository_health_settings import RepositoryHealthSettings
+    from .repository_health_settings_input import RepositoryHealthSettingsInput
+    from .repository_health_thresholds import RepositoryHealthThresholds
+    from .repository_health_thresholds_input import RepositoryHealthThresholdsInput
+    from .request_history_detail import RequestHistoryDetail
+    from .request_history_entry import RequestHistoryEntry
+    from .request_history_query import RequestHistoryQuery
+    from .request_history_record import RequestHistoryRecord
+    from .request_history_summary_bucket import RequestHistorySummaryBucket
+    from .request_history_summary_result import RequestHistorySummaryResult
+    from .retention_settings import RetentionSettings
+    from .retention_settings_input import RetentionSettingsInput
+    from .review_deny_action_enum import ReviewDenyActionEnum
+    from .routing_data_settings import RoutingDataSettings
+    from .routing_data_settings_input import RoutingDataSettingsInput
+    from .run_approval_options import RunApprovalOptions
+    from .run_approval_options_input import RunApprovalOptionsInput
+    from .runbook import Runbook
+    from .runbook_execution import RunbookExecution
+    from .runbook_execution_parameter_values import RunbookExecutionParameterValues
+    from .runbook_execution_query import RunbookExecutionQuery
+    from .runbook_execution_start_request import RunbookExecutionStartRequest
+    from .runbook_execution_start_request_parameter_values_type_0 import (
+        RunbookExecutionStartRequestParameterValuesType0,
+    )
+    from .runbook_execution_status_enum import RunbookExecutionStatusEnum
+    from .runbook_execution_step_notes import RunbookExecutionStepNotes
+    from .runbook_execution_update_request import RunbookExecutionUpdateRequest
+    from .runbook_execution_update_request_step_notes_type_0 import RunbookExecutionUpdateRequestStepNotesType0
+    from .runbook_parameter import RunbookParameter
+    from .runbook_parameter_input import RunbookParameterInput
+    from .runbook_query import RunbookQuery
+    from .runbook_step import RunbookStep
+    from .runbook_step_input import RunbookStepInput
+    from .runbook_upsert_request import RunbookUpsertRequest
+    from .runtime_activity import RuntimeActivity
+    from .runtime_activity_input import RuntimeActivityInput
+    from .runtime_activity_kind_enum import RuntimeActivityKindEnum
+    from .runtime_failure_kind_enum import RuntimeFailureKindEnum
+    from .runtime_login import RuntimeLogin
+    from .runtime_login_adopt_request import RuntimeLoginAdoptRequest
+    from .runtime_login_api_key_request import RuntimeLoginApiKeyRequest
+    from .runtime_login_api_key_result import RuntimeLoginApiKeyResult
+    from .runtime_login_attention_enum import RuntimeLoginAttentionEnum
+    from .runtime_login_attention_item import RuntimeLoginAttentionItem
+    from .runtime_login_candidate import RuntimeLoginCandidate
+    from .runtime_login_closest_to_limit import RuntimeLoginClosestToLimit
+    from .runtime_login_delete_options import RuntimeLoginDeleteOptions
+    from .runtime_login_delete_result import RuntimeLoginDeleteResult
+    from .runtime_login_discovery_result import RuntimeLoginDiscoveryResult
+    from .runtime_login_drain_result import RuntimeLoginDrainResult
+    from .runtime_login_enumerate_request import RuntimeLoginEnumerateRequest
+    from .runtime_login_health import RuntimeLoginHealth
+    from .runtime_login_host_count import RuntimeLoginHostCount
+    from .runtime_login_identity_display_enum import RuntimeLoginIdentityDisplayEnum
+    from .runtime_login_import_request import RuntimeLoginImportRequest
+    from .runtime_login_import_source_enum import RuntimeLoginImportSourceEnum
+    from .runtime_login_launch_settings import RuntimeLoginLaunchSettings
+    from .runtime_login_launch_settings_api_key_variables import RuntimeLoginLaunchSettingsApiKeyVariables
+    from .runtime_login_launch_settings_input import RuntimeLoginLaunchSettingsInput
+    from .runtime_login_launch_settings_input_api_key_variables import RuntimeLoginLaunchSettingsInputApiKeyVariables
+    from .runtime_login_mode_enum import RuntimeLoginModeEnum
+    from .runtime_login_overview import RuntimeLoginOverview
+    from .runtime_login_renewal_outcome_enum import RuntimeLoginRenewalOutcomeEnum
+    from .runtime_login_request import RuntimeLoginRequest
+    from .runtime_login_runtime_count import RuntimeLoginRuntimeCount
+    from .runtime_login_settings import RuntimeLoginSettings
+    from .runtime_login_settings_input import RuntimeLoginSettingsInput
+    from .runtime_login_shell_command import RuntimeLoginShellCommand
+    from .runtime_login_sign_in import RuntimeLoginSignIn
+    from .runtime_login_sign_in_note import RuntimeLoginSignInNote
+    from .runtime_login_sign_in_note_parameters import RuntimeLoginSignInNoteParameters
+    from .runtime_login_sort_enum import RuntimeLoginSortEnum
+    from .runtime_login_status_count import RuntimeLoginStatusCount
+    from .runtime_login_status_enum import RuntimeLoginStatusEnum
+    from .runtime_login_summary import RuntimeLoginSummary
+    from .runtime_login_summary_input import RuntimeLoginSummaryInput
+    from .runtime_login_terminal_result import RuntimeLoginTerminalResult
+    from .runtime_login_usage import RuntimeLoginUsage
+    from .runtime_login_usage_summary import RuntimeLoginUsageSummary
+    from .scope_enum import ScopeEnum
+    from .selected_playbook import SelectedPlaybook
+    from .selected_playbook_input import SelectedPlaybookInput
+    from .server_health import ServerHealth
+    from .server_rebuild_none import ServerRebuildNone
+    from .server_rebuild_request import ServerRebuildRequest
+    from .server_rebuild_status import ServerRebuildStatus
+    from .server_rebuild_status_enum import ServerRebuildStatusEnum
+    from .server_reset_result import ServerResetResult
+    from .server_settings import ServerSettings
+    from .settings_update_request import SettingsUpdateRequest
+    from .signal import Signal
+    from .signal_input import SignalInput
+    from .signal_type_enum import SignalTypeEnum
+    from .skill import Skill
+    from .skill_input import SkillInput
+    from .skill_query import SkillQuery
+    from .slot_wait_statistics import SlotWaitStatistics
+    from .stage_check_reason_enum import StageCheckReasonEnum
+    from .stage_check_result import StageCheckResult
+    from .stage_check_status_enum import StageCheckStatusEnum
+    from .stage_disposition_enum import StageDispositionEnum
+    from .stage_duration_observation import StageDurationObservation
+    from .stage_evidence import StageEvidence
+    from .stage_finding import StageFinding
+    from .stage_outcome import StageOutcome
+    from .stage_outcome_classify_request import StageOutcomeClassifyRequest
+    from .stage_outcome_query import StageOutcomeQuery
+    from .stage_outcome_reclassify_result import StageOutcomeReclassifyResult
+    from .stage_overrun_action_enum import StageOverrunActionEnum
+    from .stage_report_section import StageReportSection
+    from .stage_result_submission import StageResultSubmission
+    from .stage_speed_report import StageSpeedReport
+    from .stage_submission import StageSubmission
+    from .stage_submission_envelope import StageSubmissionEnvelope
+    from .stage_submission_kind_enum import StageSubmissionKindEnum
+    from .stage_submission_source_enum import StageSubmissionSourceEnum
+    from .stage_verdict_submission import StageVerdictSubmission
+    from .status_transition_request import StatusTransitionRequest
+    from .storage_database import StorageDatabase
+    from .storage_file import StorageFile
+    from .storage_history_point import StorageHistoryPoint
+    from .storage_history_point_categories import StorageHistoryPointCategories
+    from .storage_history_point_hosts import StorageHistoryPointHosts
+    from .storage_history_point_tables import StorageHistoryPointTables
+    from .storage_host_report import StorageHostReport
+    from .storage_location import StorageLocation
+    from .storage_refresh_request import StorageRefreshRequest
+    from .storage_settings import StorageSettings
+    from .storage_settings_input import StorageSettingsInput
+    from .storage_snapshot import StorageSnapshot
+    from .storage_snapshot_retention import StorageSnapshotRetention
+    from .storage_table import StorageTable
+    from .storage_volume import StorageVolume
+    from .success_result import SuccessResult
+    from .synthetic_activity_request import SyntheticActivityRequest
+    from .synthetic_activity_result import SyntheticActivityResult
+    from .synthetic_activity_result_created import SyntheticActivityResultCreated
+    from .tenant_create_credential import TenantCreateCredential
+    from .tenant_create_request import TenantCreateRequest
+    from .tenant_create_result import TenantCreateResult
+    from .tenant_entitlements import TenantEntitlements
+    from .tenant_entitlements_input import TenantEntitlementsInput
+    from .tenant_export import TenantExport
+    from .tenant_export_status_enum import TenantExportStatusEnum
+    from .tenant_list_entry import TenantListEntry
+    from .tenant_lookup_request import TenantLookupRequest
+    from .tenant_lookup_result import TenantLookupResult
+    from .tenant_metadata import TenantMetadata
+    from .tenant_metadata_input import TenantMetadataInput
+    from .tenant_owner_request import TenantOwnerRequest
+    from .tenant_purge_receipt import TenantPurgeReceipt
+    from .tenant_purge_table_count import TenantPurgeTableCount
+    from .tenant_state_enum import TenantStateEnum
+    from .tenant_state_request import TenantStateRequest
+    from .tenant_usage_summary import TenantUsageSummary
+    from .timeout_policy import TimeoutPolicy
+    from .timeout_source_enum import TimeoutSourceEnum
+    from .token_usage_bucket import TokenUsageBucket
+    from .token_usage_model_breakdown import TokenUsageModelBreakdown
+    from .token_usage_query import TokenUsageQuery
+    from .token_usage_record import TokenUsageRecord
+    from .token_usage_summary_result import TokenUsageSummaryResult
+    from .token_usage_synthetic_record import TokenUsageSyntheticRecord
+    from .token_usage_synthetic_request import TokenUsageSyntheticRequest
+    from .token_usage_synthetic_result import TokenUsageSyntheticResult
+    from .unit_test_scope_enum import UnitTestScopeEnum
+    from .usage_capture_args import UsageCaptureArgs
+    from .usage_capture_mode_enum import UsageCaptureModeEnum
+    from .usage_capture_receipt import UsageCaptureReceipt
+    from .usage_capture_settings import UsageCaptureSettings
+    from .usage_capture_settings_input import UsageCaptureSettingsInput
+    from .usage_cost import UsageCost
+    from .usage_coverage import UsageCoverage
+    from .usage_mission_result import UsageMissionResult
+    from .usage_mission_row import UsageMissionRow
+    from .usage_pricing_attribution import UsagePricingAttribution
+    from .usage_pricing_status import UsagePricingStatus
+    from .usage_provider_cost import UsageProviderCost
+    from .usage_query import UsageQuery
+    from .usage_query_input import UsageQueryInput
+    from .usage_reservation_estimate import UsageReservationEstimate
+    from .usage_selection_band_enum import UsageSelectionBandEnum
+    from .usage_selection_capabilities import UsageSelectionCapabilities
+    from .usage_selection_mode_enum import UsageSelectionModeEnum
+    from .usage_selection_recovery import UsageSelectionRecovery
+    from .usage_selection_recovery_request import UsageSelectionRecoveryRequest
+    from .usage_selection_settings import UsageSelectionSettings
+    from .usage_selection_settings_input import UsageSelectionSettingsInput
+    from .usage_series import UsageSeries
+    from .usage_series_point import UsageSeriesPoint
+    from .usage_series_result import UsageSeriesResult
+    from .usage_snapshot_status_enum import UsageSnapshotStatusEnum
+    from .usage_snapshot_view import UsageSnapshotView
+    from .usage_unknown_behavior_enum import UsageUnknownBehaviorEnum
+    from .usage_window import UsageWindow
+    from .usage_window_reset_kind_enum import UsageWindowResetKindEnum
+    from .user_master import UserMaster
+    from .user_upsert_request import UserUpsertRequest
+    from .vessel import Vessel
+    from .vessel_browse_entry import VesselBrowseEntry
+    from .vessel_browse_result import VesselBrowseResult
+    from .vessel_build_context_request import VesselBuildContextRequest
+    from .vessel_checkout_error_code_enum import VesselCheckoutErrorCodeEnum
+    from .vessel_cleanup_disposition_enum import VesselCleanupDispositionEnum
+    from .vessel_cleanup_inventory import VesselCleanupInventory
+    from .vessel_cleanup_item_result import VesselCleanupItemResult
+    from .vessel_cleanup_item_status_enum import VesselCleanupItemStatusEnum
+    from .vessel_cleanup_request import VesselCleanupRequest
+    from .vessel_cleanup_resource import VesselCleanupResource
+    from .vessel_cleanup_resource_type_enum import VesselCleanupResourceTypeEnum
+    from .vessel_cleanup_result import VesselCleanupResult
+    from .vessel_commit import VesselCommit
+    from .vessel_commit_activity import VesselCommitActivity
+    from .vessel_commit_activity_day import VesselCommitActivityDay
+    from .vessel_commit_page import VesselCommitPage
+    from .vessel_concurrency import VesselConcurrency
+    from .vessel_dependency import VesselDependency
+    from .vessel_deployment_metadata import VesselDeploymentMetadata
+    from .vessel_discovery_request import VesselDiscoveryRequest
+    from .vessel_divergence_filter_enum import VesselDivergenceFilterEnum
+    from .vessel_git_status_response import VesselGitStatusResponse
+    from .vessel_health import VesselHealth
+    from .vessel_health_criterion_enum import VesselHealthCriterionEnum
+    from .vessel_health_detail import VesselHealthDetail
+    from .vessel_health_enumerate_request import VesselHealthEnumerateRequest
+    from .vessel_health_evaluate_request import VesselHealthEvaluateRequest
+    from .vessel_health_evaluation_start import VesselHealthEvaluationStart
+    from .vessel_health_finding import VesselHealthFinding
+    from .vessel_health_override import VesselHealthOverride
+    from .vessel_health_override_request import VesselHealthOverrideRequest
+    from .vessel_health_sort_enum import VesselHealthSortEnum
+    from .vessel_health_status_enum import VesselHealthStatusEnum
+    from .vessel_health_summary import VesselHealthSummary
+    from .vessel_import_batch import VesselImportBatch
+    from .vessel_import_batch_detail import VesselImportBatchDetail
+    from .vessel_import_batch_status_enum import VesselImportBatchStatusEnum
+    from .vessel_import_candidate_status_enum import VesselImportCandidateStatusEnum
+    from .vessel_import_categorization_request import VesselImportCategorizationRequest
+    from .vessel_import_categorization_status_enum import VesselImportCategorizationStatusEnum
+    from .vessel_import_defaults import VesselImportDefaults
+    from .vessel_import_discover_response import VesselImportDiscoverResponse
+    from .vessel_import_fleet_recommendation import VesselImportFleetRecommendation
+    from .vessel_import_hint import VesselImportHint
+    from .vessel_import_item import VesselImportItem
+    from .vessel_import_outcome_enum import VesselImportOutcomeEnum
+    from .vessel_import_request import VesselImportRequest
+    from .vessel_import_response import VesselImportResponse
+    from .vessel_import_settings import VesselImportSettings
+    from .vessel_import_settings_input import VesselImportSettingsInput
+    from .vessel_input import VesselInput
+    from .vessel_readiness_issue import VesselReadinessIssue
+    from .vessel_readiness_result import VesselReadinessResult
+    from .vessel_reservation import VesselReservation
+    from .vessel_reservation_page import VesselReservationPage
+    from .vessel_setup_checklist_item import VesselSetupChecklistItem
+    from .vessel_toolchain_probe import VesselToolchainProbe
+    from .vessel_voyage_slot_usage import VesselVoyageSlotUsage
+    from .voyage import Voyage
+    from .voyage_blocker import VoyageBlocker
+    from .voyage_blocker_action import VoyageBlockerAction
+    from .voyage_blocker_action_enum import VoyageBlockerActionEnum
+    from .voyage_blocker_reason_enum import VoyageBlockerReasonEnum
+    from .voyage_blocker_report import VoyageBlockerReport
+    from .voyage_cancel_result import VoyageCancelResult
+    from .voyage_delete_result import VoyageDeleteResult
+    from .voyage_progress import VoyageProgress
+    from .voyage_progress_mission_counts_by_status import VoyageProgressMissionCountsByStatus
+    from .voyage_request import VoyageRequest
+    from .voyage_status_enum import VoyageStatusEnum
+    from .voyage_tree import VoyageTree
+    from .vulnerability_severity_enum import VulnerabilitySeverityEnum
+    from .waiting_mission_info import WaitingMissionInfo
+    from .weathertop_settings import WeathertopSettings
+    from .weathertop_settings_input import WeathertopSettingsInput
+    from .who_am_i_result import WhoAmIResult
+    from .worker_envelope import WorkerEnvelope
+    from .worker_envelope_input import WorkerEnvelopeInput
+    from .workflow_environment_profile import WorkflowEnvironmentProfile
+    from .workflow_environment_profile_input import WorkflowEnvironmentProfileInput
+    from .workflow_input_reference import WorkflowInputReference
+    from .workflow_input_reference_input import WorkflowInputReferenceInput
+    from .workflow_input_reference_provider_enum import WorkflowInputReferenceProviderEnum
+    from .workflow_profile import WorkflowProfile
+    from .workflow_profile_command_preview import WorkflowProfileCommandPreview
+    from .workflow_profile_input import WorkflowProfileInput
+    from .workflow_profile_query import WorkflowProfileQuery
+    from .workflow_profile_resolution_mode_enum import WorkflowProfileResolutionModeEnum
+    from .workflow_profile_resolution_preview_result import WorkflowProfileResolutionPreviewResult
+    from .workflow_profile_scope_enum import WorkflowProfileScopeEnum
+    from .workflow_profile_validation_result import WorkflowProfileValidationResult
+    from .workspace_active_mission import WorkspaceActiveMission
+    from .workspace_change_entry import WorkspaceChangeEntry
+    from .workspace_changes_result import WorkspaceChangesResult
+    from .workspace_create_directory_request import WorkspaceCreateDirectoryRequest
+    from .workspace_diff_result import WorkspaceDiffResult
+    from .workspace_exec_request import WorkspaceExecRequest
+    from .workspace_exec_result import WorkspaceExecResult
+    from .workspace_file_response import WorkspaceFileResponse
+    from .workspace_open_terminal_result import WorkspaceOpenTerminalResult
+    from .workspace_operation_result import WorkspaceOperationResult
+    from .workspace_rename_request import WorkspaceRenameRequest
+    from .workspace_save_request import WorkspaceSaveRequest
+    from .workspace_save_result import WorkspaceSaveResult
+    from .workspace_search_match import WorkspaceSearchMatch
+    from .workspace_search_result import WorkspaceSearchResult
+    from .workspace_status_result import WorkspaceStatusResult
+    from .workspace_terminal_location_enum import WorkspaceTerminalLocationEnum
+    from .workspace_tree_entry import WorkspaceTreeEntry
+    from .workspace_tree_result import WorkspaceTreeResult
+
+_MODULES = {
+    "AdmiralRuntimeInventory": ".admiral_runtime_inventory",
+    "AgentRuntimeEnum": ".agent_runtime_enum",
+    "ApiErrorCategory": ".api_error_category",
+    "ApiErrorData": ".api_error_data",
+    "ApiErrorResponse": ".api_error_response",
+    "ApprovalTimeoutDecisionEnum": ".approval_timeout_decision_enum",
+    "ArchitectAcceptanceCriterion": ".architect_acceptance_criterion",
+    "ArchitectPlan": ".architect_plan",
+    "ArchitectPlanMission": ".architect_plan_mission",
+    "ArmadaEvent": ".armada_event",
+    "ArmadaStatus": ".armada_status",
+    "ArmadaStatusMissionsByStatus": ".armada_status_missions_by_status",
+    "AskActionProposal": ".ask_action_proposal",
+    "AskActionRequest": ".ask_action_request",
+    "AskActionRequestArgumentsType0": ".ask_action_request_arguments_type_0",
+    "AskBlackBoxCard": ".ask_black_box_card",
+    "AskBlackBoxFollowUp": ".ask_black_box_follow_up",
+    "AskBlackBoxRecommendation": ".ask_black_box_recommendation",
+    "AskMessage": ".ask_message",
+    "AskMessageEnumerateRequest": ".ask_message_enumerate_request",
+    "AskMessageKindEnum": ".ask_message_kind_enum",
+    "AskMessagePage": ".ask_message_page",
+    "AskMessageRoleEnum": ".ask_message_role_enum",
+    "AskMessageSendRequest": ".ask_message_send_request",
+    "AskMessageSendResponse": ".ask_message_send_response",
+    "AskMessageToolCall": ".ask_message_tool_call",
+    "AskProposalSourceEnum": ".ask_proposal_source_enum",
+    "AskProposalStatusEnum": ".ask_proposal_status_enum",
+    "AskQuickAction": ".ask_quick_action",
+    "AskQuickActionArgument": ".ask_quick_action_argument",
+    "AskQuickActionArgumentsSchemaType0": ".ask_quick_action_arguments_schema_type_0",
+    "AskSettings": ".ask_settings",
+    "AskSettingsInput": ".ask_settings_input",
+    "AskThread": ".ask_thread",
+    "AskThreadCreateRequest": ".ask_thread_create_request",
+    "AskThreadDeleteMultipleResult": ".ask_thread_delete_multiple_result",
+    "AskThreadDetail": ".ask_thread_detail",
+    "AskThreadEnumerateRequest": ".ask_thread_enumerate_request",
+    "AskThreadUpdateRequest": ".ask_thread_update_request",
+    "AskTrackedEntityTypeEnum": ".ask_tracked_entity_type_enum",
+    "AskTrackedWork": ".ask_tracked_work",
+    "AskTrackedWorkStateEnum": ".ask_tracked_work_state_enum",
+    "AskTurnCancelResult": ".ask_turn_cancel_result",
+    "AskTurnProgress": ".ask_turn_progress",
+    "AskWorkMissionSnapshot": ".ask_work_mission_snapshot",
+    "AskWorkSnapshot": ".ask_work_snapshot",
+    "AskWorkSnapshotCounts": ".ask_work_snapshot_counts",
+    "AskWorkTargetSnapshot": ".ask_work_target_snapshot",
+    "AssignmentBlockerActionEnum": ".assignment_blocker_action_enum",
+    "AssignmentBlockerAdvice": ".assignment_blocker_advice",
+    "AssignmentBlockerAdviceInput": ".assignment_blocker_advice_input",
+    "AuthenticateRequest": ".authenticate_request",
+    "AuthenticateResult": ".authenticate_result",
+    "AutoLandDecision": ".auto_land_decision",
+    "BackupRestoreBlackBox": ".backup_restore_black_box",
+    "BackupRestoreResult": ".backup_restore_result",
+    "BatteryCommandOutcome": ".battery_command_outcome",
+    "BatteryFileComparison": ".battery_file_comparison",
+    "BatteryGradeDetails": ".battery_grade_details",
+    "BatteryGraderTypeEnum": ".battery_grader_type_enum",
+    "BatteryMutantOutcome": ".battery_mutant_outcome",
+    "BatteryPackDeleteResult": ".battery_pack_delete_result",
+    "BatteryPackDetail": ".battery_pack_detail",
+    "BatteryPackEditRequest": ".battery_pack_edit_request",
+    "BatteryPackFile": ".battery_pack_file",
+    "BatteryPackInfo": ".battery_pack_info",
+    "BatteryPackTextFile": ".battery_pack_text_file",
+    "BatteryPackTextFileInput": ".battery_pack_text_file_input",
+    "BatteryRun": ".battery_run",
+    "BatteryRunCancelRequest": ".battery_run_cancel_request",
+    "BatteryRunQuery": ".battery_run_query",
+    "BatteryRunRequest": ".battery_run_request",
+    "BatteryRunStatusEnum": ".battery_run_status_enum",
+    "BatterySeededMatch": ".battery_seeded_match",
+    "BatteryTaskInfo": ".battery_task_info",
+    "BatteryTaskOutcomeEnum": ".battery_task_outcome_enum",
+    "BatteryTaskResult": ".battery_task_result",
+    "BlackBoxAction": ".black_box_action",
+    "BlackBoxActionArguments": ".black_box_action_arguments",
+    "BlackBoxAnalysis": ".black_box_analysis",
+    "BlackBoxAttempt": ".black_box_attempt",
+    "BlackBoxAttemptDiff": ".black_box_attempt_diff",
+    "BlackBoxAutoRecovery": ".black_box_auto_recovery",
+    "BlackBoxAutoRecoveryKindEnum": ".black_box_auto_recovery_kind_enum",
+    "BlackBoxAzureBlobSettings": ".black_box_azure_blob_settings",
+    "BlackBoxAzureBlobSettingsInput": ".black_box_azure_blob_settings_input",
+    "BlackBoxBackfillRequest": ".black_box_backfill_request",
+    "BlackBoxBackfillResult": ".black_box_backfill_result",
+    "BlackBoxBundleFormatEnum": ".black_box_bundle_format_enum",
+    "BlackBoxBundleRequest": ".black_box_bundle_request",
+    "BlackBoxBundleResult": ".black_box_bundle_result",
+    "BlackBoxCaptureModeEnum": ".black_box_capture_mode_enum",
+    "BlackBoxCascadeEdge": ".black_box_cascade_edge",
+    "BlackBoxCascadeEdgeKindEnum": ".black_box_cascade_edge_kind_enum",
+    "BlackBoxCascadeGraph": ".black_box_cascade_graph",
+    "BlackBoxCascadeNode": ".black_box_cascade_node",
+    "BlackBoxCifsSettings": ".black_box_cifs_settings",
+    "BlackBoxCifsSettingsInput": ".black_box_cifs_settings_input",
+    "BlackBoxClassification": ".black_box_classification",
+    "BlackBoxCommitRef": ".black_box_commit_ref",
+    "BlackBoxConfidenceEnum": ".black_box_confidence_enum",
+    "BlackBoxConfigRecommendation": ".black_box_config_recommendation",
+    "BlackBoxConfigSourceEnum": ".black_box_config_source_enum",
+    "BlackBoxConfigValue": ".black_box_config_value",
+    "BlackBoxConfiguration": ".black_box_configuration",
+    "BlackBoxConflict": ".black_box_conflict",
+    "BlackBoxConflictingMission": ".black_box_conflicting_mission",
+    "BlackBoxDeleteManyRequest": ".black_box_delete_many_request",
+    "BlackBoxDeleteResult": ".black_box_delete_result",
+    "BlackBoxDetectionGapEnum": ".black_box_detection_gap_enum",
+    "BlackBoxDiffField": ".black_box_diff_field",
+    "BlackBoxDiffStat": ".black_box_diff_stat",
+    "BlackBoxDigest": ".black_box_digest",
+    "BlackBoxDirectoryCount": ".black_box_directory_count",
+    "BlackBoxDiskSettings": ".black_box_disk_settings",
+    "BlackBoxDiskSettingsInput": ".black_box_disk_settings_input",
+    "BlackBoxDoctorFinding": ".black_box_doctor_finding",
+    "BlackBoxDoctorPage": ".black_box_doctor_page",
+    "BlackBoxDoctorRequest": ".black_box_doctor_request",
+    "BlackBoxEntry": ".black_box_entry",
+    "BlackBoxEntrySummary": ".black_box_entry_summary",
+    "BlackBoxEnumerateRequest": ".black_box_enumerate_request",
+    "BlackBoxEventRef": ".black_box_event_ref",
+    "BlackBoxEvidenceIndex": ".black_box_evidence_index",
+    "BlackBoxEvidenceItem": ".black_box_evidence_item",
+    "BlackBoxFileRoleEnum": ".black_box_file_role_enum",
+    "BlackBoxFinding": ".black_box_finding",
+    "BlackBoxFingerprintEnumerateRequest": ".black_box_fingerprint_enumerate_request",
+    "BlackBoxFingerprintSummary": ".black_box_fingerprint_summary",
+    "BlackBoxFingerprintTrend": ".black_box_fingerprint_trend",
+    "BlackBoxFixture": ".black_box_fixture",
+    "BlackBoxFixtureExportRequest": ".black_box_fixture_export_request",
+    "BlackBoxFixtureResilience": ".black_box_fixture_resilience",
+    "BlackBoxGcReport": ".black_box_gc_report",
+    "BlackBoxGcRunRequest": ".black_box_gc_run_request",
+    "BlackBoxGoogleCloudSettings": ".black_box_google_cloud_settings",
+    "BlackBoxGoogleCloudSettingsInput": ".black_box_google_cloud_settings_input",
+    "BlackBoxHandoffStep": ".black_box_handoff_step",
+    "BlackBoxHandoffTrail": ".black_box_handoff_trail",
+    "BlackBoxHostKindEnum": ".black_box_host_kind_enum",
+    "BlackBoxHotspot": ".black_box_hotspot",
+    "BlackBoxHotspotEnumerateRequest": ".black_box_hotspot_enumerate_request",
+    "BlackBoxImprovement": ".black_box_improvement",
+    "BlackBoxJobStateEnum": ".black_box_job_state_enum",
+    "BlackBoxMechanism": ".black_box_mechanism",
+    "BlackBoxNearbySuccess": ".black_box_nearby_success",
+    "BlackBoxNfsSettings": ".black_box_nfs_settings",
+    "BlackBoxNfsSettingsInput": ".black_box_nfs_settings_input",
+    "BlackBoxNote": ".black_box_note",
+    "BlackBoxNoteAddRequest": ".black_box_note_add_request",
+    "BlackBoxNoteAuthorKindEnum": ".black_box_note_author_kind_enum",
+    "BlackBoxObjectSummary": ".black_box_object_summary",
+    "BlackBoxPhaseEnum": ".black_box_phase_enum",
+    "BlackBoxProposedChange": ".black_box_proposed_change",
+    "BlackBoxPurgeRequest": ".black_box_purge_request",
+    "BlackBoxPurgeResult": ".black_box_purge_result",
+    "BlackBoxRecommendationApplyRequest": ".black_box_recommendation_apply_request",
+    "BlackBoxRecommendationApplyResult": ".black_box_recommendation_apply_result",
+    "BlackBoxRecord": ".black_box_record",
+    "BlackBoxRecoveryOutcomeEnum": ".black_box_recovery_outcome_enum",
+    "BlackBoxRecoveryPath": ".black_box_recovery_path",
+    "BlackBoxRecoveryRunRequest": ".black_box_recovery_run_request",
+    "BlackBoxRecoveryRunResult": ".black_box_recovery_run_result",
+    "BlackBoxRecoveryStat": ".black_box_recovery_stat",
+    "BlackBoxRecoveryStatsRequest": ".black_box_recovery_stats_request",
+    "BlackBoxRecoveryStep": ".black_box_recovery_step",
+    "BlackBoxRecoveryStepResult": ".black_box_recovery_step_result",
+    "BlackBoxRedaction": ".black_box_redaction",
+    "BlackBoxRedactionRuleCount": ".black_box_redaction_rule_count",
+    "BlackBoxRegressionTest": ".black_box_regression_test",
+    "BlackBoxRelated": ".black_box_related",
+    "BlackBoxResilience": ".black_box_resilience",
+    "BlackBoxResilienceGap": ".black_box_resilience_gap",
+    "BlackBoxResilienceGapRequest": ".black_box_resilience_gap_request",
+    "BlackBoxResolutionEnum": ".black_box_resolution_enum",
+    "BlackBoxResolveRequest": ".black_box_resolve_request",
+    "BlackBoxRetentionSettings": ".black_box_retention_settings",
+    "BlackBoxRetentionSettingsInput": ".black_box_retention_settings_input",
+    "BlackBoxRetentionStatus": ".black_box_retention_status",
+    "BlackBoxS3Settings": ".black_box_s3_settings",
+    "BlackBoxS3SettingsInput": ".black_box_s3_settings_input",
+    "BlackBoxScope": ".black_box_scope",
+    "BlackBoxSearchRequest": ".black_box_search_request",
+    "BlackBoxSectionEnum": ".black_box_section_enum",
+    "BlackBoxSectionResult": ".black_box_section_result",
+    "BlackBoxSelfHealableEnum": ".black_box_self_healable_enum",
+    "BlackBoxSettings": ".black_box_settings",
+    "BlackBoxSettingsInput": ".black_box_settings_input",
+    "BlackBoxSeverityEnum": ".black_box_severity_enum",
+    "BlackBoxSimilarEntry": ".black_box_similar_entry",
+    "BlackBoxSite": ".black_box_site",
+    "BlackBoxStateEnum": ".black_box_state_enum",
+    "BlackBoxStatusChange": ".black_box_status_change",
+    "BlackBoxStatusCount": ".black_box_status_count",
+    "BlackBoxStatusTimelineEntry": ".black_box_status_timeline_entry",
+    "BlackBoxStepEnum": ".black_box_step_enum",
+    "BlackBoxStorageMigrationJob": ".black_box_storage_migration_job",
+    "BlackBoxStorageMigrationRequest": ".black_box_storage_migration_request",
+    "BlackBoxStorageSettings": ".black_box_storage_settings",
+    "BlackBoxStorageSettingsInput": ".black_box_storage_settings_input",
+    "BlackBoxStorageStatus": ".black_box_storage_status",
+    "BlackBoxStorageTargetEnum": ".black_box_storage_target_enum",
+    "BlackBoxStorageTargetUsage": ".black_box_storage_target_usage",
+    "BlackBoxStoreHealth": ".black_box_store_health",
+    "BlackBoxSubject": ".black_box_subject",
+    "BlackBoxSubjectTypeEnum": ".black_box_subject_type_enum",
+    "BlackBoxSweeperSettings": ".black_box_sweeper_settings",
+    "BlackBoxSweeperSettingsInput": ".black_box_sweeper_settings_input",
+    "BlackBoxTimelineItem": ".black_box_timeline_item",
+    "BlackBoxTimelinePage": ".black_box_timeline_page",
+    "BlackBoxTimelineSourceCount": ".black_box_timeline_source_count",
+    "BlackBoxTimelineSourceEnum": ".black_box_timeline_source_enum",
+    "BlackBoxTriageEnum": ".black_box_triage_enum",
+    "BlackBoxTriageVerdict": ".black_box_triage_verdict",
+    "BlackBoxTriageVote": ".black_box_triage_vote",
+    "BlackBoxTruncatedField": ".black_box_truncated_field",
+    "BlackBoxTruncation": ".black_box_truncation",
+    "BlackBoxVersionCount": ".black_box_version_count",
+    "BlackBoxVoyageRollup": ".black_box_voyage_rollup",
+    "BlackBoxWorkspace": ".black_box_workspace",
+    "BranchActionRequest": ".branch_action_request",
+    "BranchCleanupPolicyEnum": ".branch_cleanup_policy_enum",
+    "BranchEnumerationResult": ".branch_enumeration_result",
+    "BranchInfo": ".branch_info",
+    "BranchMergeRequest": ".branch_merge_request",
+    "BranchMergeResponse": ".branch_merge_response",
+    "BranchPushResponse": ".branch_push_response",
+    "BriefLintFinding": ".brief_lint_finding",
+    "BriefLintFindingInput": ".brief_lint_finding_input",
+    "BriefLintRequest": ".brief_lint_request",
+    "BriefLintResult": ".brief_lint_result",
+    "BriefLintSeverityEnum": ".brief_lint_severity_enum",
+    "Captain": ".captain",
+    "CaptainAssignmentOverride": ".captain_assignment_override",
+    "CaptainAssignmentOverrideInput": ".captain_assignment_override_input",
+    "CaptainChatErrorCodeEnum": ".captain_chat_error_code_enum",
+    "CaptainChatMessage": ".captain_chat_message",
+    "CaptainChatMetrics": ".captain_chat_metrics",
+    "CaptainChatRequest": ".captain_chat_request",
+    "CaptainChatResponse": ".captain_chat_response",
+    "CaptainInput": ".captain_input",
+    "CaptainLogEntry": ".captain_log_entry",
+    "CaptainLogPage": ".captain_log_page",
+    "CaptainNotQuarantined": ".captain_not_quarantined",
+    "CaptainSelectionCandidateView": ".captain_selection_candidate_view",
+    "CaptainSelectionDecisionDetail": ".captain_selection_decision_detail",
+    "CaptainSelectionDecisionView": ".captain_selection_decision_view",
+    "CaptainSelectionExecutionEvent": ".captain_selection_execution_event",
+    "CaptainSelectionHistoryQuery": ".captain_selection_history_query",
+    "CaptainSelectionOmittedReason": ".captain_selection_omitted_reason",
+    "CaptainSelectionPreview": ".captain_selection_preview",
+    "CaptainSelectionStrategyEnum": ".captain_selection_strategy_enum",
+    "CaptainSelectionSummary": ".captain_selection_summary",
+    "CaptainStageSpeed": ".captain_stage_speed",
+    "CaptainStateEnum": ".captain_state_enum",
+    "CaptainStopResult": ".captain_stop_result",
+    "CaptainTarget": ".captain_target",
+    "CaptainTargetInput": ".captain_target_input",
+    "CaptainTargetKindEnum": ".captain_target_kind_enum",
+    "CaptainTargetPreviewRequest": ".captain_target_preview_request",
+    "CaptainTargetSourceEnum": ".captain_target_source_enum",
+    "CaptainTierEnum": ".captain_tier_enum",
+    "CaptainToolAccessResult": ".captain_tool_access_result",
+    "CaptainToolServerSummary": ".captain_tool_server_summary",
+    "CaptainToolSourceKindEnum": ".captain_tool_source_kind_enum",
+    "CaptainToolSummary": ".captain_tool_summary",
+    "CaptainToolsQuery": ".captain_tools_query",
+    "CheckRun": ".check_run",
+    "CheckRunArtifact": ".check_run_artifact",
+    "CheckRunArtifactInput": ".check_run_artifact_input",
+    "CheckRunCoverageMetric": ".check_run_coverage_metric",
+    "CheckRunCoverageMetricInput": ".check_run_coverage_metric_input",
+    "CheckRunCoverageSummary": ".check_run_coverage_summary",
+    "CheckRunCoverageSummaryInput": ".check_run_coverage_summary_input",
+    "CheckRunImportRequest": ".check_run_import_request",
+    "CheckRunQuery": ".check_run_query",
+    "CheckRunRequest": ".check_run_request",
+    "CheckRunSourceEnum": ".check_run_source_enum",
+    "CheckRunStatusEnum": ".check_run_status_enum",
+    "CheckRunTestSummary": ".check_run_test_summary",
+    "CheckRunTestSummaryInput": ".check_run_test_summary_input",
+    "CheckRunTypeEnum": ".check_run_type_enum",
+    "CliPermissionDecisionEnum": ".cli_permission_decision_enum",
+    "CliPermissionDecisionRequest": ".cli_permission_decision_request",
+    "CliPermissionDecisionSourceEnum": ".cli_permission_decision_source_enum",
+    "CliPermissionFallbackReasonEnum": ".cli_permission_fallback_reason_enum",
+    "CliPermissionPolicyEnum": ".cli_permission_policy_enum",
+    "CliPermissionPolicySourceEnum": ".cli_permission_policy_source_enum",
+    "CliPermissionPolicyUpdateRequest": ".cli_permission_policy_update_request",
+    "CliPermissionRequest": ".cli_permission_request",
+    "CliPermissionRequestEnumerateRequest": ".cli_permission_request_enumerate_request",
+    "CliPermissionRequestStatusEnum": ".cli_permission_request_status_enum",
+    "CliPermissionResolution": ".cli_permission_resolution",
+    "CliPermissionRule": ".cli_permission_rule",
+    "CliPermissionRuleActionEnum": ".cli_permission_rule_action_enum",
+    "CliPermissionRuleInput": ".cli_permission_rule_input",
+    "CliPermissionRuleScopeEnum": ".cli_permission_rule_scope_enum",
+    "CliPermissionSettings": ".cli_permission_settings",
+    "CliPermissionSettingsInput": ".cli_permission_settings_input",
+    "ConcurrencyBucket": ".concurrency_bucket",
+    "ConcurrencyMetrics": ".concurrency_metrics",
+    "ConcurrencyMetricsBucket": ".concurrency_metrics_bucket",
+    "ConcurrencyPatch": ".concurrency_patch",
+    "ConcurrencySettings": ".concurrency_settings",
+    "ContextLengthSourceEnum": ".context_length_source_enum",
+    "ContractRepairKindEnum": ".contract_repair_kind_enum",
+    "Credential": ".credential",
+    "CredentialInput": ".credential_input",
+    "DeleteMultipleRequest": ".delete_multiple_request",
+    "DeleteMultipleResult": ".delete_multiple_result",
+    "DeleteMultipleSkipped": ".delete_multiple_skipped",
+    "DeleteMultipleStatusEnum": ".delete_multiple_status_enum",
+    "DependencyDriftEnum": ".dependency_drift_enum",
+    "Deployment": ".deployment",
+    "DeploymentApprovalBody": ".deployment_approval_body",
+    "DeploymentEnvironment": ".deployment_environment",
+    "DeploymentEnvironmentQuery": ".deployment_environment_query",
+    "DeploymentEnvironmentUpsertRequest": ".deployment_environment_upsert_request",
+    "DeploymentQuery": ".deployment_query",
+    "DeploymentStatusEnum": ".deployment_status_enum",
+    "DeploymentUpsertRequest": ".deployment_upsert_request",
+    "DeploymentVerificationDefinition": ".deployment_verification_definition",
+    "DeploymentVerificationDefinitionHeaders": ".deployment_verification_definition_headers",
+    "DeploymentVerificationDefinitionInput": ".deployment_verification_definition_input",
+    "DeploymentVerificationDefinitionInputHeaders": ".deployment_verification_definition_input_headers",
+    "DeploymentVerificationStatusEnum": ".deployment_verification_status_enum",
+    "Dock": ".dock",
+    "DockOperationResult": ".dock_operation_result",
+    "DockStateEnum": ".dock_state_enum",
+    "DoctorCheckResult": ".doctor_check_result",
+    "DoctorCheckStatusEnum": ".doctor_check_status_enum",
+    "DutyEnum": ".duty_enum",
+    "DutyRunKindEnum": ".duty_run_kind_enum",
+    "Employee": ".employee",
+    "EmployeeCaptainPriority": ".employee_captain_priority",
+    "EmployeeCaptainPriorityInput": ".employee_captain_priority_input",
+    "EmployeeChangeNote": ".employee_change_note",
+    "EmployeeCreateRequest": ".employee_create_request",
+    "EmployeeDefinition": ".employee_definition",
+    "EmployeeDuties": ".employee_duties",
+    "EmployeeDuty": ".employee_duty",
+    "EmployeeEnumerateRequest": ".employee_enumerate_request",
+    "EmployeeExposureEnum": ".employee_exposure_enum",
+    "EmployeeOverride": ".employee_override",
+    "EmployeeOverrideInput": ".employee_override_input",
+    "EmployeePriorityAvailabilityEnum": ".employee_priority_availability_enum",
+    "EmployeePriorityExhaustionEnum": ".employee_priority_exhaustion_enum",
+    "EmployeePriorityMatch": ".employee_priority_match",
+    "EmployeePriorityPreview": ".employee_priority_preview",
+    "EmployeePriorityPreviewRequest": ".employee_priority_preview_request",
+    "EmployeePromptPreview": ".employee_prompt_preview",
+    "EmployeeRevision": ".employee_revision",
+    "EmployeeRevisionOriginEnum": ".employee_revision_origin_enum",
+    "EmployeeRevisionStateEnum": ".employee_revision_state_enum",
+    "EmployeeRuntimeKindEnum": ".employee_runtime_kind_enum",
+    "EmployeeStatusEnum": ".employee_status_enum",
+    "EmployeeUpdateRequest": ".employee_update_request",
+    "EndpointHealthStatusEnum": ".endpoint_health_status_enum",
+    "EnumerationOrderEnum": ".enumeration_order_enum",
+    "EnumerationQuery": ".enumeration_query",
+    "EnumerationResultOfArmadaEvent": ".enumeration_result_of_armada_event",
+    "EnumerationResultOfAskActionProposal": ".enumeration_result_of_ask_action_proposal",
+    "EnumerationResultOfAskMessageToolCall": ".enumeration_result_of_ask_message_tool_call",
+    "EnumerationResultOfAskThread": ".enumeration_result_of_ask_thread",
+    "EnumerationResultOfAskTrackedWork": ".enumeration_result_of_ask_tracked_work",
+    "EnumerationResultOfAskWorkMissionSnapshot": ".enumeration_result_of_ask_work_mission_snapshot",
+    "EnumerationResultOfAskWorkTargetSnapshot": ".enumeration_result_of_ask_work_target_snapshot",
+    "EnumerationResultOfBatteryPackInfo": ".enumeration_result_of_battery_pack_info",
+    "EnumerationResultOfBatteryRun": ".enumeration_result_of_battery_run",
+    "EnumerationResultOfBatteryTaskResult": ".enumeration_result_of_battery_task_result",
+    "EnumerationResultOfBlackBoxEntrySummary": ".enumeration_result_of_black_box_entry_summary",
+    "EnumerationResultOfBlackBoxFingerprintSummary": ".enumeration_result_of_black_box_fingerprint_summary",
+    "EnumerationResultOfBlackBoxHotspot": ".enumeration_result_of_black_box_hotspot",
+    "EnumerationResultOfBlackBoxNearbySuccess": ".enumeration_result_of_black_box_nearby_success",
+    "EnumerationResultOfBlackBoxNote": ".enumeration_result_of_black_box_note",
+    "EnumerationResultOfBlackBoxObjectSummary": ".enumeration_result_of_black_box_object_summary",
+    "EnumerationResultOfBlackBoxRecoveryStat": ".enumeration_result_of_black_box_recovery_stat",
+    "EnumerationResultOfBlackBoxResilienceGap": ".enumeration_result_of_black_box_resilience_gap",
+    "EnumerationResultOfCaptain": ".enumeration_result_of_captain",
+    "EnumerationResultOfCaptainSelectionCandidateView": ".enumeration_result_of_captain_selection_candidate_view",
+    "EnumerationResultOfCaptainSelectionDecisionView": ".enumeration_result_of_captain_selection_decision_view",
+    "EnumerationResultOfCaptainSelectionExecutionEvent": ".enumeration_result_of_captain_selection_execution_event",
+    "EnumerationResultOfCaptainToolSummary": ".enumeration_result_of_captain_tool_summary",
+    "EnumerationResultOfCheckRun": ".enumeration_result_of_check_run",
+    "EnumerationResultOfCliPermissionRequest": ".enumeration_result_of_cli_permission_request",
+    "EnumerationResultOfCliPermissionRule": ".enumeration_result_of_cli_permission_rule",
+    "EnumerationResultOfCredential": ".enumeration_result_of_credential",
+    "EnumerationResultOfDeployment": ".enumeration_result_of_deployment",
+    "EnumerationResultOfDeploymentEnvironment": ".enumeration_result_of_deployment_environment",
+    "EnumerationResultOfDock": ".enumeration_result_of_dock",
+    "EnumerationResultOfEmployee": ".enumeration_result_of_employee",
+    "EnumerationResultOfEmployeeRevision": ".enumeration_result_of_employee_revision",
+    "EnumerationResultOfFailureCauseRule": ".enumeration_result_of_failure_cause_rule",
+    "EnumerationResultOfFleet": ".enumeration_result_of_fleet",
+    "EnumerationResultOfFleetAction": ".enumeration_result_of_fleet_action",
+    "EnumerationResultOfFleetActionRun": ".enumeration_result_of_fleet_action_run",
+    "EnumerationResultOfFleetActionRunTargetSummary": ".enumeration_result_of_fleet_action_run_target_summary",
+    "EnumerationResultOfGateReport": ".enumeration_result_of_gate_report",
+    "EnumerationResultOfGitHubPullRequestCheck": ".enumeration_result_of_git_hub_pull_request_check",
+    "EnumerationResultOfGitHubPullRequestComment": ".enumeration_result_of_git_hub_pull_request_comment",
+    "EnumerationResultOfGitHubPullRequestDetail": ".enumeration_result_of_git_hub_pull_request_detail",
+    "EnumerationResultOfGitHubPullRequestReview": ".enumeration_result_of_git_hub_pull_request_review",
+    "EnumerationResultOfHandoffArtifact": ".enumeration_result_of_handoff_artifact",
+    "EnumerationResultOfHarbor": ".enumeration_result_of_harbor",
+    "EnumerationResultOfHarborJobRecord": ".enumeration_result_of_harbor_job_record",
+    "EnumerationResultOfHistoricalTimelineEntry": ".enumeration_result_of_historical_timeline_entry",
+    "EnumerationResultOfInboxItem": ".enumeration_result_of_inbox_item",
+    "EnumerationResultOfIncident": ".enumeration_result_of_incident",
+    "EnumerationResultOfJob": ".enumeration_result_of_job",
+    "EnumerationResultOfMemory": ".enumeration_result_of_memory",
+    "EnumerationResultOfMergeEntry": ".enumeration_result_of_merge_entry",
+    "EnumerationResultOfMission": ".enumeration_result_of_mission",
+    "EnumerationResultOfMissionSummary": ".enumeration_result_of_mission_summary",
+    "EnumerationResultOfMissionWaitInterval": ".enumeration_result_of_mission_wait_interval",
+    "EnumerationResultOfModelAlert": ".enumeration_result_of_model_alert",
+    "EnumerationResultOfModelEndpoint": ".enumeration_result_of_model_endpoint",
+    "EnumerationResultOfModelProbeRun": ".enumeration_result_of_model_probe_run",
+    "EnumerationResultOfModelProfile": ".enumeration_result_of_model_profile",
+    "EnumerationResultOfObjective": ".enumeration_result_of_objective",
+    "EnumerationResultOfObjectiveRefinementMessage": ".enumeration_result_of_objective_refinement_message",
+    "EnumerationResultOfObjectiveRefinementSession": ".enumeration_result_of_objective_refinement_session",
+    "EnumerationResultOfOrganizationTreeNode": ".enumeration_result_of_organization_tree_node",
+    "EnumerationResultOfPipeline": ".enumeration_result_of_pipeline",
+    "EnumerationResultOfPlanningSession": ".enumeration_result_of_planning_session",
+    "EnumerationResultOfPlanningSessionMessage": ".enumeration_result_of_planning_session_message",
+    "EnumerationResultOfPlaybook": ".enumeration_result_of_playbook",
+    "EnumerationResultOfProjectProfile": ".enumeration_result_of_project_profile",
+    "EnumerationResultOfPromptTemplate": ".enumeration_result_of_prompt_template",
+    "EnumerationResultOfPushDevice": ".enumeration_result_of_push_device",
+    "EnumerationResultOfRelease": ".enumeration_result_of_release",
+    "EnumerationResultOfRequestHistoryEntry": ".enumeration_result_of_request_history_entry",
+    "EnumerationResultOfRunbook": ".enumeration_result_of_runbook",
+    "EnumerationResultOfRunbookExecution": ".enumeration_result_of_runbook_execution",
+    "EnumerationResultOfRuntimeLogin": ".enumeration_result_of_runtime_login",
+    "EnumerationResultOfSignal": ".enumeration_result_of_signal",
+    "EnumerationResultOfSkill": ".enumeration_result_of_skill",
+    "EnumerationResultOfStageOutcome": ".enumeration_result_of_stage_outcome",
+    "EnumerationResultOfStorageHostReport": ".enumeration_result_of_storage_host_report",
+    "EnumerationResultOfTenantExport": ".enumeration_result_of_tenant_export",
+    "EnumerationResultOfTenantMetadata": ".enumeration_result_of_tenant_metadata",
+    "EnumerationResultOfTokenUsageRecord": ".enumeration_result_of_token_usage_record",
+    "EnumerationResultOfUsageSnapshotView": ".enumeration_result_of_usage_snapshot_view",
+    "EnumerationResultOfUserMaster": ".enumeration_result_of_user_master",
+    "EnumerationResultOfVessel": ".enumeration_result_of_vessel",
+    "EnumerationResultOfVesselCleanupResource": ".enumeration_result_of_vessel_cleanup_resource",
+    "EnumerationResultOfVesselDependency": ".enumeration_result_of_vessel_dependency",
+    "EnumerationResultOfVesselHealth": ".enumeration_result_of_vessel_health",
+    "EnumerationResultOfVesselImportBatch": ".enumeration_result_of_vessel_import_batch",
+    "EnumerationResultOfVoyage": ".enumeration_result_of_voyage",
+    "EnumerationResultOfVoyageProgress": ".enumeration_result_of_voyage_progress",
+    "EnumerationResultOfWorkflowProfile": ".enumeration_result_of_workflow_profile",
+    "EnumerationResultOfWorkspaceActiveMission": ".enumeration_result_of_workspace_active_mission",
+    "EnvironmentKindEnum": ".environment_kind_enum",
+    "ErrorCode": ".error_code",
+    "EvaluateCaptainRequest": ".evaluate_captain_request",
+    "FailureCauseEnum": ".failure_cause_enum",
+    "FailureCauseRule": ".failure_cause_rule",
+    "FailureCauseRuleInput": ".failure_cause_rule_input",
+    "FailureCauseRuleMatch": ".failure_cause_rule_match",
+    "FailureCauseRuleMatchInput": ".failure_cause_rule_match_input",
+    "FailureCauseSourceEnum": ".failure_cause_source_enum",
+    "FirstResponseObservation": ".first_response_observation",
+    "Fleet": ".fleet",
+    "FleetAction": ".fleet_action",
+    "FleetActionEnumerateRequest": ".fleet_action_enumerate_request",
+    "FleetActionInput": ".fleet_action_input",
+    "FleetActionInputInput": ".fleet_action_input_input",
+    "FleetActionKindEnum": ".fleet_action_kind_enum",
+    "FleetActionRun": ".fleet_action_run",
+    "FleetActionRunDetail": ".fleet_action_run_detail",
+    "FleetActionRunInputValues": ".fleet_action_run_input_values",
+    "FleetActionRunOverrides": ".fleet_action_run_overrides",
+    "FleetActionRunRequest": ".fleet_action_run_request",
+    "FleetActionRunRequestInputValues": ".fleet_action_run_request_input_values",
+    "FleetActionRunStartResult": ".fleet_action_run_start_result",
+    "FleetActionRunStatusEnum": ".fleet_action_run_status_enum",
+    "FleetActionRunTarget": ".fleet_action_run_target",
+    "FleetActionRunTargetSummary": ".fleet_action_run_target_summary",
+    "FleetActionSettings": ".fleet_action_settings",
+    "FleetActionSettingsInput": ".fleet_action_settings_input",
+    "FleetActionTargetEnumerateRequest": ".fleet_action_target_enumerate_request",
+    "FleetActionTargetStatusEnum": ".fleet_action_target_status_enum",
+    "FleetActionUpsertRequest": ".fleet_action_upsert_request",
+    "FleetCategorizationDefaultPrompt": ".fleet_categorization_default_prompt",
+    "FleetDetailResponse": ".fleet_detail_response",
+    "FleetInput": ".fleet_input",
+    "FleetRecommendationApplyFleet": ".fleet_recommendation_apply_fleet",
+    "FleetRecommendationApplyRequest": ".fleet_recommendation_apply_request",
+    "FleetRecommendationApplyResult": ".fleet_recommendation_apply_result",
+    "FleetRecommendationAssignment": ".fleet_recommendation_assignment",
+    "GateMeasure": ".gate_measure",
+    "GateMeasureInput": ".gate_measure_input",
+    "GateMeasureStatusEnum": ".gate_measure_status_enum",
+    "GatePipelineResult": ".gate_pipeline_result",
+    "GatePipelineResultInput": ".gate_pipeline_result_input",
+    "GateReport": ".gate_report",
+    "GateReportInput": ".gate_report_input",
+    "GateReportQuery": ".gate_report_query",
+    "GateWaitTotal": ".gate_wait_total",
+    "GitChangeKindEnum": ".git_change_kind_enum",
+    "GitChangedFile": ".git_changed_file",
+    "GitHubActionsSyncRequest": ".git_hub_actions_sync_request",
+    "GitHubActionsSyncResult": ".git_hub_actions_sync_result",
+    "GitHubObjectiveImportRequest": ".git_hub_objective_import_request",
+    "GitHubObjectiveSourceTypeEnum": ".git_hub_objective_source_type_enum",
+    "GitHubPullRequestCheck": ".git_hub_pull_request_check",
+    "GitHubPullRequestComment": ".git_hub_pull_request_comment",
+    "GitHubPullRequestDetail": ".git_hub_pull_request_detail",
+    "GitHubPullRequestReview": ".git_hub_pull_request_review",
+    "HandoffArtifact": ".handoff_artifact",
+    "HandoffFinding": ".handoff_finding",
+    "HandoffFindingSeverityEnum": ".handoff_finding_severity_enum",
+    "Harbor": ".harbor",
+    "HarborCapability": ".harbor_capability",
+    "HarborCapabilityInput": ".harbor_capability_input",
+    "HarborConnectionStatusEnum": ".harbor_connection_status_enum",
+    "HarborInput": ".harbor_input",
+    "HarborJobBucket": ".harbor_job_bucket",
+    "HarborJobKindEnum": ".harbor_job_kind_enum",
+    "HarborJobMetrics": ".harbor_job_metrics",
+    "HarborJobOutcomeEnum": ".harbor_job_outcome_enum",
+    "HarborJobRecord": ".harbor_job_record",
+    "HarborJobStopResult": ".harbor_job_stop_result",
+    "HarborJobStopStatusEnum": ".harbor_job_stop_status_enum",
+    "HarborLaunchSpeed": ".harbor_launch_speed",
+    "HarborLinkMetrics": ".harbor_link_metrics",
+    "HarborLinkSegment": ".harbor_link_segment",
+    "HarborLinkSegmentStateEnum": ".harbor_link_segment_state_enum",
+    "HarborMetrics": ".harbor_metrics",
+    "HarborProbeRequest": ".harbor_probe_request",
+    "HarborRoundTripBucket": ".harbor_round_trip_bucket",
+    "HarborSlotMetrics": ".harbor_slot_metrics",
+    "HarborTokenBucket": ".harbor_token_bucket",
+    "HarborTokenMetrics": ".harbor_token_metrics",
+    "HarborTokenSeries": ".harbor_token_series",
+    "HealthPorts": ".health_ports",
+    "HistoricalTimelineEntry": ".historical_timeline_entry",
+    "HistoricalTimelineQuery": ".historical_timeline_query",
+    "HostCommandResult": ".host_command_result",
+    "HostPlatformEnum": ".host_platform_enum",
+    "HostShellEnum": ".host_shell_enum",
+    "InboxItem": ".inbox_item",
+    "InboxSeverityEnum": ".inbox_severity_enum",
+    "Incident": ".incident",
+    "IncidentQuery": ".incident_query",
+    "IncidentSeverityEnum": ".incident_severity_enum",
+    "IncidentStatusEnum": ".incident_status_enum",
+    "IncidentUpsertRequest": ".incident_upsert_request",
+    "InferenceOptions": ".inference_options",
+    "InferenceOptionsInput": ".inference_options_input",
+    "InferenceStreamingModeEnum": ".inference_streaming_mode_enum",
+    "Job": ".job",
+    "JobKindEnum": ".job_kind_enum",
+    "JobQuery": ".job_query",
+    "JobStatusEnum": ".job_status_enum",
+    "JudgeStrengthPolicyEnum": ".judge_strength_policy_enum",
+    "LandingModeEnum": ".landing_mode_enum",
+    "LandingPreviewIssue": ".landing_preview_issue",
+    "LandingPreviewResult": ".landing_preview_result",
+    "Memory": ".memory",
+    "MemoryEnumerateRequest": ".memory_enumerate_request",
+    "MemoryInput": ".memory_input",
+    "MemorySortEnum": ".memory_sort_enum",
+    "MemorySourceKindEnum": ".memory_source_kind_enum",
+    "MemoryTypeEnum": ".memory_type_enum",
+    "MergeEntry": ".merge_entry",
+    "MergeEntryInput": ".merge_entry_input",
+    "MergeEntryPurgeResult": ".merge_entry_purge_result",
+    "MergeQueuePurgeResult": ".merge_queue_purge_result",
+    "MergeQueuePurgeSkipped": ".merge_queue_purge_skipped",
+    "MergeStatusEnum": ".merge_status_enum",
+    "Mission": ".mission",
+    "MissionAssignmentBlocker": ".mission_assignment_blocker",
+    "MissionAssignmentBlockerInput": ".mission_assignment_blocker_input",
+    "MissionAssignmentBlockerReasonEnum": ".mission_assignment_blocker_reason_enum",
+    "MissionAssignmentCaptainStatus": ".mission_assignment_captain_status",
+    "MissionAssignmentCaptainStatusInput": ".mission_assignment_captain_status_input",
+    "MissionAttempt": ".mission_attempt",
+    "MissionAttemptHistory": ".mission_attempt_history",
+    "MissionBranchStrategyEnum": ".mission_branch_strategy_enum",
+    "MissionDeleteResult": ".mission_delete_result",
+    "MissionDiff": ".mission_diff",
+    "MissionFailureKindEnum": ".mission_failure_kind_enum",
+    "MissionHistoryBucket": ".mission_history_bucket",
+    "MissionHistorySummaryResult": ".mission_history_summary_result",
+    "MissionInput": ".mission_input",
+    "MissionInstructions": ".mission_instructions",
+    "MissionLandingResult": ".mission_landing_result",
+    "MissionLogPage": ".mission_log_page",
+    "MissionModeEnum": ".mission_mode_enum",
+    "MissionNote": ".mission_note",
+    "MissionNoteInput": ".mission_note_input",
+    "MissionNoteKindEnum": ".mission_note_kind_enum",
+    "MissionOverlapKindEnum": ".mission_overlap_kind_enum",
+    "MissionOverlapPreview": ".mission_overlap_preview",
+    "MissionOverlapPreviewRequest": ".mission_overlap_preview_request",
+    "MissionOverlapWarning": ".mission_overlap_warning",
+    "MissionOverlapWarningInput": ".mission_overlap_warning_input",
+    "MissionPlaybookSnapshot": ".mission_playbook_snapshot",
+    "MissionPlaybookSnapshotInput": ".mission_playbook_snapshot_input",
+    "MissionRequest": ".mission_request",
+    "MissionRestartRequest": ".mission_restart_request",
+    "MissionReviewDecisionRequest": ".mission_review_decision_request",
+    "MissionStatusEnum": ".mission_status_enum",
+    "MissionSummary": ".mission_summary",
+    "MissionTreeNode": ".mission_tree_node",
+    "MissionWaitGateEnum": ".mission_wait_gate_enum",
+    "MissionWaitInterval": ".mission_wait_interval",
+    "MissionWaitIntervalInput": ".mission_wait_interval_input",
+    "ModelAlert": ".model_alert",
+    "ModelAlertActionEnum": ".model_alert_action_enum",
+    "ModelAlertActionRecord": ".model_alert_action_record",
+    "ModelAlertApplyRequest": ".model_alert_apply_request",
+    "ModelAlertApplyResult": ".model_alert_apply_result",
+    "ModelAlertEvaluation": ".model_alert_evaluation",
+    "ModelAlertIgnoreRequest": ".model_alert_ignore_request",
+    "ModelAlertQuery": ".model_alert_query",
+    "ModelAlertRuleEnum": ".model_alert_rule_enum",
+    "ModelAlertRuleResult": ".model_alert_rule_result",
+    "ModelAlertRuleStateEnum": ".model_alert_rule_state_enum",
+    "ModelAlertStatusEnum": ".model_alert_status_enum",
+    "ModelAlertSuggestedAction": ".model_alert_suggested_action",
+    "ModelAlertTarget": ".model_alert_target",
+    "ModelAlertThreshold": ".model_alert_threshold",
+    "ModelAlertThresholdInput": ".model_alert_threshold_input",
+    "ModelAlertThresholds": ".model_alert_thresholds",
+    "ModelAlertThresholdsInput": ".model_alert_thresholds_input",
+    "ModelEndpoint": ".model_endpoint",
+    "ModelEndpointAuthTypeEnum": ".model_endpoint_auth_type_enum",
+    "ModelEndpointHeader": ".model_endpoint_header",
+    "ModelEndpointHeaderInput": ".model_endpoint_header_input",
+    "ModelEndpointHealthRecord": ".model_endpoint_health_record",
+    "ModelEndpointHealthRecordInput": ".model_endpoint_health_record_input",
+    "ModelEndpointHealthSweepResponse": ".model_endpoint_health_sweep_response",
+    "ModelEndpointInput": ".model_endpoint_input",
+    "ModelEndpointKindEnum": ".model_endpoint_kind_enum",
+    "ModelEndpointProbeResult": ".model_endpoint_probe_result",
+    "ModelEvaluationCount": ".model_evaluation_count",
+    "ModelEvaluationEmployeeOutcome": ".model_evaluation_employee_outcome",
+    "ModelEvaluationFinding": ".model_evaluation_finding",
+    "ModelEvaluationNarrative": ".model_evaluation_narrative",
+    "ModelEvaluationNarrativeStatusEnum": ".model_evaluation_narrative_status_enum",
+    "ModelEvaluationReport": ".model_evaluation_report",
+    "ModelEvaluationSubjectiveGrade": ".model_evaluation_subjective_grade",
+    "ModelProbeDepthEnum": ".model_probe_depth_enum",
+    "ModelProbeKindEnum": ".model_probe_kind_enum",
+    "ModelProbeMetrics": ".model_probe_metrics",
+    "ModelProbeOutcomeEnum": ".model_probe_outcome_enum",
+    "ModelProbeResult": ".model_probe_result",
+    "ModelProbeRun": ".model_probe_run",
+    "ModelProbeRunQuery": ".model_probe_run_query",
+    "ModelProbeRunStatusEnum": ".model_probe_run_status_enum",
+    "ModelProbeTargetEnum": ".model_probe_target_enum",
+    "ModelProfile": ".model_profile",
+    "ModelProfileCapabilities": ".model_profile_capabilities",
+    "ModelProfileCapabilitiesInput": ".model_profile_capabilities_input",
+    "ModelProfileCompatibilityRequest": ".model_profile_compatibility_request",
+    "ModelProfileIdentity": ".model_profile_identity",
+    "ModelProfileMeasured": ".model_profile_measured",
+    "ModelProfileMeasuredCount": ".model_profile_measured_count",
+    "ModelProfileMeasuredEmployee": ".model_profile_measured_employee",
+    "ModelProfileQuery": ".model_profile_query",
+    "ModelProfileRecovery": ".model_profile_recovery",
+    "ModelProfileRecoveryInput": ".model_profile_recovery_input",
+    "ModelProfileRendering": ".model_profile_rendering",
+    "ModelProfileRenderingInput": ".model_profile_rendering_input",
+    "ModelProfileRevision": ".model_profile_revision",
+    "ModelProfileSampling": ".model_profile_sampling",
+    "ModelProfileSpeed": ".model_profile_speed",
+    "ModelProfileTiering": ".model_profile_tiering",
+    "ModelProfileTieringInput": ".model_profile_tiering_input",
+    "ModelProfileTimeouts": ".model_profile_timeouts",
+    "ModelProfileTimeoutsInput": ".model_profile_timeouts_input",
+    "ModelProfileToolConfiguration": ".model_profile_tool_configuration",
+    "ModelProfileUpdateRequest": ".model_profile_update_request",
+    "ModelProviderEnum": ".model_provider_enum",
+    "ModelScorecard": ".model_scorecard",
+    "ModelScorecardExclusion": ".model_scorecard_exclusion",
+    "ModelScorecardGroup": ".model_scorecard_group",
+    "ModelScorecardMetric": ".model_scorecard_metric",
+    "MuxEndpointInfo": ".mux_endpoint_info",
+    "MuxEndpointInfoHeaders": ".mux_endpoint_info_headers",
+    "MuxEndpointPage": ".mux_endpoint_page",
+    "MuxEndpointShowResult": ".mux_endpoint_show_result",
+    "Objective": ".objective",
+    "ObjectiveBacklogStateEnum": ".objective_backlog_state_enum",
+    "ObjectiveEffortEnum": ".objective_effort_enum",
+    "ObjectiveKindEnum": ".objective_kind_enum",
+    "ObjectivePriorityEnum": ".objective_priority_enum",
+    "ObjectiveQuery": ".objective_query",
+    "ObjectiveRefinementApplyRequest": ".objective_refinement_apply_request",
+    "ObjectiveRefinementApplyResponse": ".objective_refinement_apply_response",
+    "ObjectiveRefinementMessage": ".objective_refinement_message",
+    "ObjectiveRefinementMessageRequest": ".objective_refinement_message_request",
+    "ObjectiveRefinementSession": ".objective_refinement_session",
+    "ObjectiveRefinementSessionCreateRequest": ".objective_refinement_session_create_request",
+    "ObjectiveRefinementSessionDetail": ".objective_refinement_session_detail",
+    "ObjectiveRefinementSessionStatusEnum": ".objective_refinement_session_status_enum",
+    "ObjectiveRefinementSummaryRequest": ".objective_refinement_summary_request",
+    "ObjectiveRefinementSummaryResponse": ".objective_refinement_summary_response",
+    "ObjectiveReorderItem": ".objective_reorder_item",
+    "ObjectiveReorderItemInput": ".objective_reorder_item_input",
+    "ObjectiveReorderRequest": ".objective_reorder_request",
+    "ObjectiveReorderResult": ".objective_reorder_result",
+    "ObjectiveStatusEnum": ".objective_status_enum",
+    "ObjectiveSuggestedSlice": ".objective_suggested_slice",
+    "ObjectiveUpsertRequest": ".objective_upsert_request",
+    "OnboardingRequest": ".onboarding_request",
+    "OnboardingResult": ".onboarding_result",
+    "OperationStatus": ".operation_status",
+    "OrganizationTreeNode": ".organization_tree_node",
+    "PasswordChangeRequest": ".password_change_request",
+    "PasswordVerifyRequest": ".password_verify_request",
+    "PasswordVerifyResult": ".password_verify_result",
+    "Pipeline": ".pipeline",
+    "PipelineInput": ".pipeline_input",
+    "PipelineStage": ".pipeline_stage",
+    "PipelineStageInput": ".pipeline_stage_input",
+    "PlanningDraftMission": ".planning_draft_mission",
+    "PlanningDraftMissionInput": ".planning_draft_mission_input",
+    "PlanningSession": ".planning_session",
+    "PlanningSessionCreateRequest": ".planning_session_create_request",
+    "PlanningSessionDetail": ".planning_session_detail",
+    "PlanningSessionDispatchRequest": ".planning_session_dispatch_request",
+    "PlanningSessionMessage": ".planning_session_message",
+    "PlanningSessionMessageRequest": ".planning_session_message_request",
+    "PlanningSessionStatusEnum": ".planning_session_status_enum",
+    "PlanningSessionSummaryRequest": ".planning_session_summary_request",
+    "PlanningSessionSummaryResponse": ".planning_session_summary_response",
+    "Playbook": ".playbook",
+    "PlaybookDeleteResult": ".playbook_delete_result",
+    "PlaybookDeliveryModeEnum": ".playbook_delivery_mode_enum",
+    "PlaybookInput": ".playbook_input",
+    "ProjectProfile": ".project_profile",
+    "ProjectProfileInput": ".project_profile_input",
+    "ProjectProfileQuery": ".project_profile_query",
+    "ProjectProfileResolutionModeEnum": ".project_profile_resolution_mode_enum",
+    "ProjectProfileResolutionResult": ".project_profile_resolution_result",
+    "ProjectProfileScopeEnum": ".project_profile_scope_enum",
+    "ProjectProfileValidationResult": ".project_profile_validation_result",
+    "PromptTemplate": ".prompt_template",
+    "PromptTemplateInput": ".prompt_template_input",
+    "PromptVariantEnum": ".prompt_variant_enum",
+    "PurgeMergeEntriesRequest": ".purge_merge_entries_request",
+    "PushCategoryEnum": ".push_category_enum",
+    "PushDevice": ".push_device",
+    "PushDeviceRegisterRequest": ".push_device_register_request",
+    "PushDeviceUpdateRequest": ".push_device_update_request",
+    "PushErrorCodeEnum": ".push_error_code_enum",
+    "PushPlatformEnum": ".push_platform_enum",
+    "PushSettings": ".push_settings",
+    "PushSettingsInput": ".push_settings_input",
+    "PushTestResult": ".push_test_result",
+    "PushTestStatusEnum": ".push_test_status_enum",
+    "ReadinessSeverityEnum": ".readiness_severity_enum",
+    "ReasoningEffortEnum": ".reasoning_effort_enum",
+    "RecoveryPolicy": ".recovery_policy",
+    "Release": ".release",
+    "ReleaseArtifact": ".release_artifact",
+    "ReleaseQuery": ".release_query",
+    "ReleaseStatusEnum": ".release_status_enum",
+    "ReleaseUpsertRequest": ".release_upsert_request",
+    "ReliabilitySummary": ".reliability_summary",
+    "ReliabilitySummaryRow": ".reliability_summary_row",
+    "ReliabilitySummaryRowFailureKinds": ".reliability_summary_row_failure_kinds",
+    "ReliabilitySummaryRowRuntimeFailureKinds": ".reliability_summary_row_runtime_failure_kinds",
+    "RemoteControlSettings": ".remote_control_settings",
+    "RemoteControlSettingsInput": ".remote_control_settings_input",
+    "RemoteTunnelCapabilityManifest": ".remote_tunnel_capability_manifest",
+    "RemoteTunnelStateEnum": ".remote_tunnel_state_enum",
+    "RemoteTunnelStatus": ".remote_tunnel_status",
+    "RepositoryHealthSettings": ".repository_health_settings",
+    "RepositoryHealthSettingsInput": ".repository_health_settings_input",
+    "RepositoryHealthThresholds": ".repository_health_thresholds",
+    "RepositoryHealthThresholdsInput": ".repository_health_thresholds_input",
+    "RequestHistoryDetail": ".request_history_detail",
+    "RequestHistoryEntry": ".request_history_entry",
+    "RequestHistoryQuery": ".request_history_query",
+    "RequestHistoryRecord": ".request_history_record",
+    "RequestHistorySummaryBucket": ".request_history_summary_bucket",
+    "RequestHistorySummaryResult": ".request_history_summary_result",
+    "RetentionSettings": ".retention_settings",
+    "RetentionSettingsInput": ".retention_settings_input",
+    "ReviewDenyActionEnum": ".review_deny_action_enum",
+    "RoutingDataSettings": ".routing_data_settings",
+    "RoutingDataSettingsInput": ".routing_data_settings_input",
+    "RunApprovalOptions": ".run_approval_options",
+    "RunApprovalOptionsInput": ".run_approval_options_input",
+    "Runbook": ".runbook",
+    "RunbookExecution": ".runbook_execution",
+    "RunbookExecutionParameterValues": ".runbook_execution_parameter_values",
+    "RunbookExecutionQuery": ".runbook_execution_query",
+    "RunbookExecutionStartRequest": ".runbook_execution_start_request",
+    "RunbookExecutionStartRequestParameterValuesType0": ".runbook_execution_start_request_parameter_values_type_0",
+    "RunbookExecutionStatusEnum": ".runbook_execution_status_enum",
+    "RunbookExecutionStepNotes": ".runbook_execution_step_notes",
+    "RunbookExecutionUpdateRequest": ".runbook_execution_update_request",
+    "RunbookExecutionUpdateRequestStepNotesType0": ".runbook_execution_update_request_step_notes_type_0",
+    "RunbookParameter": ".runbook_parameter",
+    "RunbookParameterInput": ".runbook_parameter_input",
+    "RunbookQuery": ".runbook_query",
+    "RunbookStep": ".runbook_step",
+    "RunbookStepInput": ".runbook_step_input",
+    "RunbookUpsertRequest": ".runbook_upsert_request",
+    "RuntimeActivity": ".runtime_activity",
+    "RuntimeActivityInput": ".runtime_activity_input",
+    "RuntimeActivityKindEnum": ".runtime_activity_kind_enum",
+    "RuntimeFailureKindEnum": ".runtime_failure_kind_enum",
+    "RuntimeLogin": ".runtime_login",
+    "RuntimeLoginAdoptRequest": ".runtime_login_adopt_request",
+    "RuntimeLoginApiKeyRequest": ".runtime_login_api_key_request",
+    "RuntimeLoginApiKeyResult": ".runtime_login_api_key_result",
+    "RuntimeLoginAttentionEnum": ".runtime_login_attention_enum",
+    "RuntimeLoginAttentionItem": ".runtime_login_attention_item",
+    "RuntimeLoginCandidate": ".runtime_login_candidate",
+    "RuntimeLoginClosestToLimit": ".runtime_login_closest_to_limit",
+    "RuntimeLoginDeleteOptions": ".runtime_login_delete_options",
+    "RuntimeLoginDeleteResult": ".runtime_login_delete_result",
+    "RuntimeLoginDiscoveryResult": ".runtime_login_discovery_result",
+    "RuntimeLoginDrainResult": ".runtime_login_drain_result",
+    "RuntimeLoginEnumerateRequest": ".runtime_login_enumerate_request",
+    "RuntimeLoginHealth": ".runtime_login_health",
+    "RuntimeLoginHostCount": ".runtime_login_host_count",
+    "RuntimeLoginIdentityDisplayEnum": ".runtime_login_identity_display_enum",
+    "RuntimeLoginImportRequest": ".runtime_login_import_request",
+    "RuntimeLoginImportSourceEnum": ".runtime_login_import_source_enum",
+    "RuntimeLoginLaunchSettings": ".runtime_login_launch_settings",
+    "RuntimeLoginLaunchSettingsApiKeyVariables": ".runtime_login_launch_settings_api_key_variables",
+    "RuntimeLoginLaunchSettingsInput": ".runtime_login_launch_settings_input",
+    "RuntimeLoginLaunchSettingsInputApiKeyVariables": ".runtime_login_launch_settings_input_api_key_variables",
+    "RuntimeLoginModeEnum": ".runtime_login_mode_enum",
+    "RuntimeLoginOverview": ".runtime_login_overview",
+    "RuntimeLoginRenewalOutcomeEnum": ".runtime_login_renewal_outcome_enum",
+    "RuntimeLoginRequest": ".runtime_login_request",
+    "RuntimeLoginRuntimeCount": ".runtime_login_runtime_count",
+    "RuntimeLoginSettings": ".runtime_login_settings",
+    "RuntimeLoginSettingsInput": ".runtime_login_settings_input",
+    "RuntimeLoginShellCommand": ".runtime_login_shell_command",
+    "RuntimeLoginSignIn": ".runtime_login_sign_in",
+    "RuntimeLoginSignInNote": ".runtime_login_sign_in_note",
+    "RuntimeLoginSignInNoteParameters": ".runtime_login_sign_in_note_parameters",
+    "RuntimeLoginSortEnum": ".runtime_login_sort_enum",
+    "RuntimeLoginStatusCount": ".runtime_login_status_count",
+    "RuntimeLoginStatusEnum": ".runtime_login_status_enum",
+    "RuntimeLoginSummary": ".runtime_login_summary",
+    "RuntimeLoginSummaryInput": ".runtime_login_summary_input",
+    "RuntimeLoginTerminalResult": ".runtime_login_terminal_result",
+    "RuntimeLoginUsage": ".runtime_login_usage",
+    "RuntimeLoginUsageSummary": ".runtime_login_usage_summary",
+    "ScopeEnum": ".scope_enum",
+    "SelectedPlaybook": ".selected_playbook",
+    "SelectedPlaybookInput": ".selected_playbook_input",
+    "ServerHealth": ".server_health",
+    "ServerRebuildNone": ".server_rebuild_none",
+    "ServerRebuildRequest": ".server_rebuild_request",
+    "ServerRebuildStatus": ".server_rebuild_status",
+    "ServerRebuildStatusEnum": ".server_rebuild_status_enum",
+    "ServerResetResult": ".server_reset_result",
+    "ServerSettings": ".server_settings",
+    "SettingsUpdateRequest": ".settings_update_request",
+    "Signal": ".signal",
+    "SignalInput": ".signal_input",
+    "SignalTypeEnum": ".signal_type_enum",
+    "Skill": ".skill",
+    "SkillInput": ".skill_input",
+    "SkillQuery": ".skill_query",
+    "SlotWaitStatistics": ".slot_wait_statistics",
+    "StageCheckReasonEnum": ".stage_check_reason_enum",
+    "StageCheckResult": ".stage_check_result",
+    "StageCheckStatusEnum": ".stage_check_status_enum",
+    "StageDispositionEnum": ".stage_disposition_enum",
+    "StageDurationObservation": ".stage_duration_observation",
+    "StageEvidence": ".stage_evidence",
+    "StageFinding": ".stage_finding",
+    "StageOutcome": ".stage_outcome",
+    "StageOutcomeClassifyRequest": ".stage_outcome_classify_request",
+    "StageOutcomeQuery": ".stage_outcome_query",
+    "StageOutcomeReclassifyResult": ".stage_outcome_reclassify_result",
+    "StageOverrunActionEnum": ".stage_overrun_action_enum",
+    "StageReportSection": ".stage_report_section",
+    "StageResultSubmission": ".stage_result_submission",
+    "StageSpeedReport": ".stage_speed_report",
+    "StageSubmission": ".stage_submission",
+    "StageSubmissionEnvelope": ".stage_submission_envelope",
+    "StageSubmissionKindEnum": ".stage_submission_kind_enum",
+    "StageSubmissionSourceEnum": ".stage_submission_source_enum",
+    "StageVerdictSubmission": ".stage_verdict_submission",
+    "StatusTransitionRequest": ".status_transition_request",
+    "StorageDatabase": ".storage_database",
+    "StorageFile": ".storage_file",
+    "StorageHistoryPoint": ".storage_history_point",
+    "StorageHistoryPointCategories": ".storage_history_point_categories",
+    "StorageHistoryPointHosts": ".storage_history_point_hosts",
+    "StorageHistoryPointTables": ".storage_history_point_tables",
+    "StorageHostReport": ".storage_host_report",
+    "StorageLocation": ".storage_location",
+    "StorageRefreshRequest": ".storage_refresh_request",
+    "StorageSettings": ".storage_settings",
+    "StorageSettingsInput": ".storage_settings_input",
+    "StorageSnapshot": ".storage_snapshot",
+    "StorageSnapshotRetention": ".storage_snapshot_retention",
+    "StorageTable": ".storage_table",
+    "StorageVolume": ".storage_volume",
+    "SuccessResult": ".success_result",
+    "SyntheticActivityRequest": ".synthetic_activity_request",
+    "SyntheticActivityResult": ".synthetic_activity_result",
+    "SyntheticActivityResultCreated": ".synthetic_activity_result_created",
+    "TenantCreateCredential": ".tenant_create_credential",
+    "TenantCreateRequest": ".tenant_create_request",
+    "TenantCreateResult": ".tenant_create_result",
+    "TenantEntitlements": ".tenant_entitlements",
+    "TenantEntitlementsInput": ".tenant_entitlements_input",
+    "TenantExport": ".tenant_export",
+    "TenantExportStatusEnum": ".tenant_export_status_enum",
+    "TenantListEntry": ".tenant_list_entry",
+    "TenantLookupRequest": ".tenant_lookup_request",
+    "TenantLookupResult": ".tenant_lookup_result",
+    "TenantMetadata": ".tenant_metadata",
+    "TenantMetadataInput": ".tenant_metadata_input",
+    "TenantOwnerRequest": ".tenant_owner_request",
+    "TenantPurgeReceipt": ".tenant_purge_receipt",
+    "TenantPurgeTableCount": ".tenant_purge_table_count",
+    "TenantStateEnum": ".tenant_state_enum",
+    "TenantStateRequest": ".tenant_state_request",
+    "TenantUsageSummary": ".tenant_usage_summary",
+    "TimeoutPolicy": ".timeout_policy",
+    "TimeoutSourceEnum": ".timeout_source_enum",
+    "TokenUsageBucket": ".token_usage_bucket",
+    "TokenUsageModelBreakdown": ".token_usage_model_breakdown",
+    "TokenUsageQuery": ".token_usage_query",
+    "TokenUsageRecord": ".token_usage_record",
+    "TokenUsageSummaryResult": ".token_usage_summary_result",
+    "TokenUsageSyntheticRecord": ".token_usage_synthetic_record",
+    "TokenUsageSyntheticRequest": ".token_usage_synthetic_request",
+    "TokenUsageSyntheticResult": ".token_usage_synthetic_result",
+    "UnitTestScopeEnum": ".unit_test_scope_enum",
+    "UsageCaptureArgs": ".usage_capture_args",
+    "UsageCaptureModeEnum": ".usage_capture_mode_enum",
+    "UsageCaptureReceipt": ".usage_capture_receipt",
+    "UsageCaptureSettings": ".usage_capture_settings",
+    "UsageCaptureSettingsInput": ".usage_capture_settings_input",
+    "UsageCost": ".usage_cost",
+    "UsageCoverage": ".usage_coverage",
+    "UsageMissionResult": ".usage_mission_result",
+    "UsageMissionRow": ".usage_mission_row",
+    "UsagePricingAttribution": ".usage_pricing_attribution",
+    "UsagePricingStatus": ".usage_pricing_status",
+    "UsageProviderCost": ".usage_provider_cost",
+    "UsageQuery": ".usage_query",
+    "UsageQueryInput": ".usage_query_input",
+    "UsageReservationEstimate": ".usage_reservation_estimate",
+    "UsageSelectionBandEnum": ".usage_selection_band_enum",
+    "UsageSelectionCapabilities": ".usage_selection_capabilities",
+    "UsageSelectionModeEnum": ".usage_selection_mode_enum",
+    "UsageSelectionRecovery": ".usage_selection_recovery",
+    "UsageSelectionRecoveryRequest": ".usage_selection_recovery_request",
+    "UsageSelectionSettings": ".usage_selection_settings",
+    "UsageSelectionSettingsInput": ".usage_selection_settings_input",
+    "UsageSeries": ".usage_series",
+    "UsageSeriesPoint": ".usage_series_point",
+    "UsageSeriesResult": ".usage_series_result",
+    "UsageSnapshotStatusEnum": ".usage_snapshot_status_enum",
+    "UsageSnapshotView": ".usage_snapshot_view",
+    "UsageUnknownBehaviorEnum": ".usage_unknown_behavior_enum",
+    "UsageWindow": ".usage_window",
+    "UsageWindowResetKindEnum": ".usage_window_reset_kind_enum",
+    "UserMaster": ".user_master",
+    "UserUpsertRequest": ".user_upsert_request",
+    "Vessel": ".vessel",
+    "VesselBrowseEntry": ".vessel_browse_entry",
+    "VesselBrowseResult": ".vessel_browse_result",
+    "VesselBuildContextRequest": ".vessel_build_context_request",
+    "VesselCheckoutErrorCodeEnum": ".vessel_checkout_error_code_enum",
+    "VesselCleanupDispositionEnum": ".vessel_cleanup_disposition_enum",
+    "VesselCleanupInventory": ".vessel_cleanup_inventory",
+    "VesselCleanupItemResult": ".vessel_cleanup_item_result",
+    "VesselCleanupItemStatusEnum": ".vessel_cleanup_item_status_enum",
+    "VesselCleanupRequest": ".vessel_cleanup_request",
+    "VesselCleanupResource": ".vessel_cleanup_resource",
+    "VesselCleanupResourceTypeEnum": ".vessel_cleanup_resource_type_enum",
+    "VesselCleanupResult": ".vessel_cleanup_result",
+    "VesselCommit": ".vessel_commit",
+    "VesselCommitActivity": ".vessel_commit_activity",
+    "VesselCommitActivityDay": ".vessel_commit_activity_day",
+    "VesselCommitPage": ".vessel_commit_page",
+    "VesselConcurrency": ".vessel_concurrency",
+    "VesselDependency": ".vessel_dependency",
+    "VesselDeploymentMetadata": ".vessel_deployment_metadata",
+    "VesselDiscoveryRequest": ".vessel_discovery_request",
+    "VesselDivergenceFilterEnum": ".vessel_divergence_filter_enum",
+    "VesselGitStatusResponse": ".vessel_git_status_response",
+    "VesselHealth": ".vessel_health",
+    "VesselHealthCriterionEnum": ".vessel_health_criterion_enum",
+    "VesselHealthDetail": ".vessel_health_detail",
+    "VesselHealthEnumerateRequest": ".vessel_health_enumerate_request",
+    "VesselHealthEvaluateRequest": ".vessel_health_evaluate_request",
+    "VesselHealthEvaluationStart": ".vessel_health_evaluation_start",
+    "VesselHealthFinding": ".vessel_health_finding",
+    "VesselHealthOverride": ".vessel_health_override",
+    "VesselHealthOverrideRequest": ".vessel_health_override_request",
+    "VesselHealthSortEnum": ".vessel_health_sort_enum",
+    "VesselHealthStatusEnum": ".vessel_health_status_enum",
+    "VesselHealthSummary": ".vessel_health_summary",
+    "VesselImportBatch": ".vessel_import_batch",
+    "VesselImportBatchDetail": ".vessel_import_batch_detail",
+    "VesselImportBatchStatusEnum": ".vessel_import_batch_status_enum",
+    "VesselImportCandidateStatusEnum": ".vessel_import_candidate_status_enum",
+    "VesselImportCategorizationRequest": ".vessel_import_categorization_request",
+    "VesselImportCategorizationStatusEnum": ".vessel_import_categorization_status_enum",
+    "VesselImportDefaults": ".vessel_import_defaults",
+    "VesselImportDiscoverResponse": ".vessel_import_discover_response",
+    "VesselImportFleetRecommendation": ".vessel_import_fleet_recommendation",
+    "VesselImportHint": ".vessel_import_hint",
+    "VesselImportItem": ".vessel_import_item",
+    "VesselImportOutcomeEnum": ".vessel_import_outcome_enum",
+    "VesselImportRequest": ".vessel_import_request",
+    "VesselImportResponse": ".vessel_import_response",
+    "VesselImportSettings": ".vessel_import_settings",
+    "VesselImportSettingsInput": ".vessel_import_settings_input",
+    "VesselInput": ".vessel_input",
+    "VesselReadinessIssue": ".vessel_readiness_issue",
+    "VesselReadinessResult": ".vessel_readiness_result",
+    "VesselReservation": ".vessel_reservation",
+    "VesselReservationPage": ".vessel_reservation_page",
+    "VesselSetupChecklistItem": ".vessel_setup_checklist_item",
+    "VesselToolchainProbe": ".vessel_toolchain_probe",
+    "VesselVoyageSlotUsage": ".vessel_voyage_slot_usage",
+    "Voyage": ".voyage",
+    "VoyageBlocker": ".voyage_blocker",
+    "VoyageBlockerAction": ".voyage_blocker_action",
+    "VoyageBlockerActionEnum": ".voyage_blocker_action_enum",
+    "VoyageBlockerReasonEnum": ".voyage_blocker_reason_enum",
+    "VoyageBlockerReport": ".voyage_blocker_report",
+    "VoyageCancelResult": ".voyage_cancel_result",
+    "VoyageDeleteResult": ".voyage_delete_result",
+    "VoyageProgress": ".voyage_progress",
+    "VoyageProgressMissionCountsByStatus": ".voyage_progress_mission_counts_by_status",
+    "VoyageRequest": ".voyage_request",
+    "VoyageStatusEnum": ".voyage_status_enum",
+    "VoyageTree": ".voyage_tree",
+    "VulnerabilitySeverityEnum": ".vulnerability_severity_enum",
+    "WaitingMissionInfo": ".waiting_mission_info",
+    "WeathertopSettings": ".weathertop_settings",
+    "WeathertopSettingsInput": ".weathertop_settings_input",
+    "WhoAmIResult": ".who_am_i_result",
+    "WorkerEnvelope": ".worker_envelope",
+    "WorkerEnvelopeInput": ".worker_envelope_input",
+    "WorkflowEnvironmentProfile": ".workflow_environment_profile",
+    "WorkflowEnvironmentProfileInput": ".workflow_environment_profile_input",
+    "WorkflowInputReference": ".workflow_input_reference",
+    "WorkflowInputReferenceInput": ".workflow_input_reference_input",
+    "WorkflowInputReferenceProviderEnum": ".workflow_input_reference_provider_enum",
+    "WorkflowProfile": ".workflow_profile",
+    "WorkflowProfileCommandPreview": ".workflow_profile_command_preview",
+    "WorkflowProfileInput": ".workflow_profile_input",
+    "WorkflowProfileQuery": ".workflow_profile_query",
+    "WorkflowProfileResolutionModeEnum": ".workflow_profile_resolution_mode_enum",
+    "WorkflowProfileResolutionPreviewResult": ".workflow_profile_resolution_preview_result",
+    "WorkflowProfileScopeEnum": ".workflow_profile_scope_enum",
+    "WorkflowProfileValidationResult": ".workflow_profile_validation_result",
+    "WorkspaceActiveMission": ".workspace_active_mission",
+    "WorkspaceChangeEntry": ".workspace_change_entry",
+    "WorkspaceChangesResult": ".workspace_changes_result",
+    "WorkspaceCreateDirectoryRequest": ".workspace_create_directory_request",
+    "WorkspaceDiffResult": ".workspace_diff_result",
+    "WorkspaceExecRequest": ".workspace_exec_request",
+    "WorkspaceExecResult": ".workspace_exec_result",
+    "WorkspaceFileResponse": ".workspace_file_response",
+    "WorkspaceOpenTerminalResult": ".workspace_open_terminal_result",
+    "WorkspaceOperationResult": ".workspace_operation_result",
+    "WorkspaceRenameRequest": ".workspace_rename_request",
+    "WorkspaceSaveRequest": ".workspace_save_request",
+    "WorkspaceSaveResult": ".workspace_save_result",
+    "WorkspaceSearchMatch": ".workspace_search_match",
+    "WorkspaceSearchResult": ".workspace_search_result",
+    "WorkspaceStatusResult": ".workspace_status_result",
+    "WorkspaceTerminalLocationEnum": ".workspace_terminal_location_enum",
+    "WorkspaceTreeEntry": ".workspace_tree_entry",
+    "WorkspaceTreeResult": ".workspace_tree_result",
+}
+
+__all__ = (
+    "AdmiralRuntimeInventory",
+    "AgentRuntimeEnum",
+    "ApiErrorCategory",
+    "ApiErrorData",
+    "ApiErrorResponse",
+    "ApprovalTimeoutDecisionEnum",
+    "ArchitectAcceptanceCriterion",
+    "ArchitectPlan",
+    "ArchitectPlanMission",
+    "ArmadaEvent",
+    "ArmadaStatus",
+    "ArmadaStatusMissionsByStatus",
+    "AskActionProposal",
+    "AskActionRequest",
+    "AskActionRequestArgumentsType0",
+    "AskBlackBoxCard",
+    "AskBlackBoxFollowUp",
+    "AskBlackBoxRecommendation",
+    "AskMessage",
+    "AskMessageEnumerateRequest",
+    "AskMessageKindEnum",
+    "AskMessagePage",
+    "AskMessageRoleEnum",
+    "AskMessageSendRequest",
+    "AskMessageSendResponse",
+    "AskMessageToolCall",
+    "AskProposalSourceEnum",
+    "AskProposalStatusEnum",
+    "AskQuickAction",
+    "AskQuickActionArgument",
+    "AskQuickActionArgumentsSchemaType0",
+    "AskSettings",
+    "AskSettingsInput",
+    "AskThread",
+    "AskThreadCreateRequest",
+    "AskThreadDeleteMultipleResult",
+    "AskThreadDetail",
+    "AskThreadEnumerateRequest",
+    "AskThreadUpdateRequest",
+    "AskTrackedEntityTypeEnum",
+    "AskTrackedWork",
+    "AskTrackedWorkStateEnum",
+    "AskTurnCancelResult",
+    "AskTurnProgress",
+    "AskWorkMissionSnapshot",
+    "AskWorkSnapshot",
+    "AskWorkSnapshotCounts",
+    "AskWorkTargetSnapshot",
+    "AssignmentBlockerActionEnum",
+    "AssignmentBlockerAdvice",
+    "AssignmentBlockerAdviceInput",
+    "AuthenticateRequest",
+    "AuthenticateResult",
+    "AutoLandDecision",
+    "BackupRestoreBlackBox",
+    "BackupRestoreResult",
+    "BatteryCommandOutcome",
+    "BatteryFileComparison",
+    "BatteryGradeDetails",
+    "BatteryGraderTypeEnum",
+    "BatteryMutantOutcome",
+    "BatteryPackDeleteResult",
+    "BatteryPackDetail",
+    "BatteryPackEditRequest",
+    "BatteryPackFile",
+    "BatteryPackInfo",
+    "BatteryPackTextFile",
+    "BatteryPackTextFileInput",
+    "BatteryRun",
+    "BatteryRunCancelRequest",
+    "BatteryRunQuery",
+    "BatteryRunRequest",
+    "BatteryRunStatusEnum",
+    "BatterySeededMatch",
+    "BatteryTaskInfo",
+    "BatteryTaskOutcomeEnum",
+    "BatteryTaskResult",
+    "BlackBoxAction",
+    "BlackBoxActionArguments",
+    "BlackBoxAnalysis",
+    "BlackBoxAttempt",
+    "BlackBoxAttemptDiff",
+    "BlackBoxAutoRecovery",
+    "BlackBoxAutoRecoveryKindEnum",
+    "BlackBoxAzureBlobSettings",
+    "BlackBoxAzureBlobSettingsInput",
+    "BlackBoxBackfillRequest",
+    "BlackBoxBackfillResult",
+    "BlackBoxBundleFormatEnum",
+    "BlackBoxBundleRequest",
+    "BlackBoxBundleResult",
+    "BlackBoxCaptureModeEnum",
+    "BlackBoxCascadeEdge",
+    "BlackBoxCascadeEdgeKindEnum",
+    "BlackBoxCascadeGraph",
+    "BlackBoxCascadeNode",
+    "BlackBoxCifsSettings",
+    "BlackBoxCifsSettingsInput",
+    "BlackBoxClassification",
+    "BlackBoxCommitRef",
+    "BlackBoxConfidenceEnum",
+    "BlackBoxConfigRecommendation",
+    "BlackBoxConfigSourceEnum",
+    "BlackBoxConfiguration",
+    "BlackBoxConfigValue",
+    "BlackBoxConflict",
+    "BlackBoxConflictingMission",
+    "BlackBoxDeleteManyRequest",
+    "BlackBoxDeleteResult",
+    "BlackBoxDetectionGapEnum",
+    "BlackBoxDiffField",
+    "BlackBoxDiffStat",
+    "BlackBoxDigest",
+    "BlackBoxDirectoryCount",
+    "BlackBoxDiskSettings",
+    "BlackBoxDiskSettingsInput",
+    "BlackBoxDoctorFinding",
+    "BlackBoxDoctorPage",
+    "BlackBoxDoctorRequest",
+    "BlackBoxEntry",
+    "BlackBoxEntrySummary",
+    "BlackBoxEnumerateRequest",
+    "BlackBoxEventRef",
+    "BlackBoxEvidenceIndex",
+    "BlackBoxEvidenceItem",
+    "BlackBoxFileRoleEnum",
+    "BlackBoxFinding",
+    "BlackBoxFingerprintEnumerateRequest",
+    "BlackBoxFingerprintSummary",
+    "BlackBoxFingerprintTrend",
+    "BlackBoxFixture",
+    "BlackBoxFixtureExportRequest",
+    "BlackBoxFixtureResilience",
+    "BlackBoxGcReport",
+    "BlackBoxGcRunRequest",
+    "BlackBoxGoogleCloudSettings",
+    "BlackBoxGoogleCloudSettingsInput",
+    "BlackBoxHandoffStep",
+    "BlackBoxHandoffTrail",
+    "BlackBoxHostKindEnum",
+    "BlackBoxHotspot",
+    "BlackBoxHotspotEnumerateRequest",
+    "BlackBoxImprovement",
+    "BlackBoxJobStateEnum",
+    "BlackBoxMechanism",
+    "BlackBoxNearbySuccess",
+    "BlackBoxNfsSettings",
+    "BlackBoxNfsSettingsInput",
+    "BlackBoxNote",
+    "BlackBoxNoteAddRequest",
+    "BlackBoxNoteAuthorKindEnum",
+    "BlackBoxObjectSummary",
+    "BlackBoxPhaseEnum",
+    "BlackBoxProposedChange",
+    "BlackBoxPurgeRequest",
+    "BlackBoxPurgeResult",
+    "BlackBoxRecommendationApplyRequest",
+    "BlackBoxRecommendationApplyResult",
+    "BlackBoxRecord",
+    "BlackBoxRecoveryOutcomeEnum",
+    "BlackBoxRecoveryPath",
+    "BlackBoxRecoveryRunRequest",
+    "BlackBoxRecoveryRunResult",
+    "BlackBoxRecoveryStat",
+    "BlackBoxRecoveryStatsRequest",
+    "BlackBoxRecoveryStep",
+    "BlackBoxRecoveryStepResult",
+    "BlackBoxRedaction",
+    "BlackBoxRedactionRuleCount",
+    "BlackBoxRegressionTest",
+    "BlackBoxRelated",
+    "BlackBoxResilience",
+    "BlackBoxResilienceGap",
+    "BlackBoxResilienceGapRequest",
+    "BlackBoxResolutionEnum",
+    "BlackBoxResolveRequest",
+    "BlackBoxRetentionSettings",
+    "BlackBoxRetentionSettingsInput",
+    "BlackBoxRetentionStatus",
+    "BlackBoxS3Settings",
+    "BlackBoxS3SettingsInput",
+    "BlackBoxScope",
+    "BlackBoxSearchRequest",
+    "BlackBoxSectionEnum",
+    "BlackBoxSectionResult",
+    "BlackBoxSelfHealableEnum",
+    "BlackBoxSettings",
+    "BlackBoxSettingsInput",
+    "BlackBoxSeverityEnum",
+    "BlackBoxSimilarEntry",
+    "BlackBoxSite",
+    "BlackBoxStateEnum",
+    "BlackBoxStatusChange",
+    "BlackBoxStatusCount",
+    "BlackBoxStatusTimelineEntry",
+    "BlackBoxStepEnum",
+    "BlackBoxStorageMigrationJob",
+    "BlackBoxStorageMigrationRequest",
+    "BlackBoxStorageSettings",
+    "BlackBoxStorageSettingsInput",
+    "BlackBoxStorageStatus",
+    "BlackBoxStorageTargetEnum",
+    "BlackBoxStorageTargetUsage",
+    "BlackBoxStoreHealth",
+    "BlackBoxSubject",
+    "BlackBoxSubjectTypeEnum",
+    "BlackBoxSweeperSettings",
+    "BlackBoxSweeperSettingsInput",
+    "BlackBoxTimelineItem",
+    "BlackBoxTimelinePage",
+    "BlackBoxTimelineSourceCount",
+    "BlackBoxTimelineSourceEnum",
+    "BlackBoxTriageEnum",
+    "BlackBoxTriageVerdict",
+    "BlackBoxTriageVote",
+    "BlackBoxTruncatedField",
+    "BlackBoxTruncation",
+    "BlackBoxVersionCount",
+    "BlackBoxVoyageRollup",
+    "BlackBoxWorkspace",
+    "BranchActionRequest",
+    "BranchCleanupPolicyEnum",
+    "BranchEnumerationResult",
+    "BranchInfo",
+    "BranchMergeRequest",
+    "BranchMergeResponse",
+    "BranchPushResponse",
+    "BriefLintFinding",
+    "BriefLintFindingInput",
+    "BriefLintRequest",
+    "BriefLintResult",
+    "BriefLintSeverityEnum",
+    "Captain",
+    "CaptainAssignmentOverride",
+    "CaptainAssignmentOverrideInput",
+    "CaptainChatErrorCodeEnum",
+    "CaptainChatMessage",
+    "CaptainChatMetrics",
+    "CaptainChatRequest",
+    "CaptainChatResponse",
+    "CaptainInput",
+    "CaptainLogEntry",
+    "CaptainLogPage",
+    "CaptainNotQuarantined",
+    "CaptainSelectionCandidateView",
+    "CaptainSelectionDecisionDetail",
+    "CaptainSelectionDecisionView",
+    "CaptainSelectionExecutionEvent",
+    "CaptainSelectionHistoryQuery",
+    "CaptainSelectionOmittedReason",
+    "CaptainSelectionPreview",
+    "CaptainSelectionStrategyEnum",
+    "CaptainSelectionSummary",
+    "CaptainStageSpeed",
+    "CaptainStateEnum",
+    "CaptainStopResult",
+    "CaptainTarget",
+    "CaptainTargetInput",
+    "CaptainTargetKindEnum",
+    "CaptainTargetPreviewRequest",
+    "CaptainTargetSourceEnum",
+    "CaptainTierEnum",
+    "CaptainToolAccessResult",
+    "CaptainToolServerSummary",
+    "CaptainToolSourceKindEnum",
+    "CaptainToolsQuery",
+    "CaptainToolSummary",
+    "CheckRun",
+    "CheckRunArtifact",
+    "CheckRunArtifactInput",
+    "CheckRunCoverageMetric",
+    "CheckRunCoverageMetricInput",
+    "CheckRunCoverageSummary",
+    "CheckRunCoverageSummaryInput",
+    "CheckRunImportRequest",
+    "CheckRunQuery",
+    "CheckRunRequest",
+    "CheckRunSourceEnum",
+    "CheckRunStatusEnum",
+    "CheckRunTestSummary",
+    "CheckRunTestSummaryInput",
+    "CheckRunTypeEnum",
+    "CliPermissionDecisionEnum",
+    "CliPermissionDecisionRequest",
+    "CliPermissionDecisionSourceEnum",
+    "CliPermissionFallbackReasonEnum",
+    "CliPermissionPolicyEnum",
+    "CliPermissionPolicySourceEnum",
+    "CliPermissionPolicyUpdateRequest",
+    "CliPermissionRequest",
+    "CliPermissionRequestEnumerateRequest",
+    "CliPermissionRequestStatusEnum",
+    "CliPermissionResolution",
+    "CliPermissionRule",
+    "CliPermissionRuleActionEnum",
+    "CliPermissionRuleInput",
+    "CliPermissionRuleScopeEnum",
+    "CliPermissionSettings",
+    "CliPermissionSettingsInput",
+    "ConcurrencyBucket",
+    "ConcurrencyMetrics",
+    "ConcurrencyMetricsBucket",
+    "ConcurrencyPatch",
+    "ConcurrencySettings",
+    "ContextLengthSourceEnum",
+    "ContractRepairKindEnum",
+    "Credential",
+    "CredentialInput",
+    "DeleteMultipleRequest",
+    "DeleteMultipleResult",
+    "DeleteMultipleSkipped",
+    "DeleteMultipleStatusEnum",
+    "DependencyDriftEnum",
+    "Deployment",
+    "DeploymentApprovalBody",
+    "DeploymentEnvironment",
+    "DeploymentEnvironmentQuery",
+    "DeploymentEnvironmentUpsertRequest",
+    "DeploymentQuery",
+    "DeploymentStatusEnum",
+    "DeploymentUpsertRequest",
+    "DeploymentVerificationDefinition",
+    "DeploymentVerificationDefinitionHeaders",
+    "DeploymentVerificationDefinitionInput",
+    "DeploymentVerificationDefinitionInputHeaders",
+    "DeploymentVerificationStatusEnum",
+    "Dock",
+    "DockOperationResult",
+    "DockStateEnum",
+    "DoctorCheckResult",
+    "DoctorCheckStatusEnum",
+    "DutyEnum",
+    "DutyRunKindEnum",
+    "Employee",
+    "EmployeeCaptainPriority",
+    "EmployeeCaptainPriorityInput",
+    "EmployeeChangeNote",
+    "EmployeeCreateRequest",
+    "EmployeeDefinition",
+    "EmployeeDuties",
+    "EmployeeDuty",
+    "EmployeeEnumerateRequest",
+    "EmployeeExposureEnum",
+    "EmployeeOverride",
+    "EmployeeOverrideInput",
+    "EmployeePriorityAvailabilityEnum",
+    "EmployeePriorityExhaustionEnum",
+    "EmployeePriorityMatch",
+    "EmployeePriorityPreview",
+    "EmployeePriorityPreviewRequest",
+    "EmployeePromptPreview",
+    "EmployeeRevision",
+    "EmployeeRevisionOriginEnum",
+    "EmployeeRevisionStateEnum",
+    "EmployeeRuntimeKindEnum",
+    "EmployeeStatusEnum",
+    "EmployeeUpdateRequest",
+    "EndpointHealthStatusEnum",
+    "EnumerationOrderEnum",
+    "EnumerationQuery",
+    "EnumerationResultOfArmadaEvent",
+    "EnumerationResultOfAskActionProposal",
+    "EnumerationResultOfAskMessageToolCall",
+    "EnumerationResultOfAskThread",
+    "EnumerationResultOfAskTrackedWork",
+    "EnumerationResultOfAskWorkMissionSnapshot",
+    "EnumerationResultOfAskWorkTargetSnapshot",
+    "EnumerationResultOfBatteryPackInfo",
+    "EnumerationResultOfBatteryRun",
+    "EnumerationResultOfBatteryTaskResult",
+    "EnumerationResultOfBlackBoxEntrySummary",
+    "EnumerationResultOfBlackBoxFingerprintSummary",
+    "EnumerationResultOfBlackBoxHotspot",
+    "EnumerationResultOfBlackBoxNearbySuccess",
+    "EnumerationResultOfBlackBoxNote",
+    "EnumerationResultOfBlackBoxObjectSummary",
+    "EnumerationResultOfBlackBoxRecoveryStat",
+    "EnumerationResultOfBlackBoxResilienceGap",
+    "EnumerationResultOfCaptain",
+    "EnumerationResultOfCaptainSelectionCandidateView",
+    "EnumerationResultOfCaptainSelectionDecisionView",
+    "EnumerationResultOfCaptainSelectionExecutionEvent",
+    "EnumerationResultOfCaptainToolSummary",
+    "EnumerationResultOfCheckRun",
+    "EnumerationResultOfCliPermissionRequest",
+    "EnumerationResultOfCliPermissionRule",
+    "EnumerationResultOfCredential",
+    "EnumerationResultOfDeployment",
+    "EnumerationResultOfDeploymentEnvironment",
+    "EnumerationResultOfDock",
+    "EnumerationResultOfEmployee",
+    "EnumerationResultOfEmployeeRevision",
+    "EnumerationResultOfFailureCauseRule",
+    "EnumerationResultOfFleet",
+    "EnumerationResultOfFleetAction",
+    "EnumerationResultOfFleetActionRun",
+    "EnumerationResultOfFleetActionRunTargetSummary",
+    "EnumerationResultOfGateReport",
+    "EnumerationResultOfGitHubPullRequestCheck",
+    "EnumerationResultOfGitHubPullRequestComment",
+    "EnumerationResultOfGitHubPullRequestDetail",
+    "EnumerationResultOfGitHubPullRequestReview",
+    "EnumerationResultOfHandoffArtifact",
+    "EnumerationResultOfHarbor",
+    "EnumerationResultOfHarborJobRecord",
+    "EnumerationResultOfHistoricalTimelineEntry",
+    "EnumerationResultOfInboxItem",
+    "EnumerationResultOfIncident",
+    "EnumerationResultOfJob",
+    "EnumerationResultOfMemory",
+    "EnumerationResultOfMergeEntry",
+    "EnumerationResultOfMission",
+    "EnumerationResultOfMissionSummary",
+    "EnumerationResultOfMissionWaitInterval",
+    "EnumerationResultOfModelAlert",
+    "EnumerationResultOfModelEndpoint",
+    "EnumerationResultOfModelProbeRun",
+    "EnumerationResultOfModelProfile",
+    "EnumerationResultOfObjective",
+    "EnumerationResultOfObjectiveRefinementMessage",
+    "EnumerationResultOfObjectiveRefinementSession",
+    "EnumerationResultOfOrganizationTreeNode",
+    "EnumerationResultOfPipeline",
+    "EnumerationResultOfPlanningSession",
+    "EnumerationResultOfPlanningSessionMessage",
+    "EnumerationResultOfPlaybook",
+    "EnumerationResultOfProjectProfile",
+    "EnumerationResultOfPromptTemplate",
+    "EnumerationResultOfPushDevice",
+    "EnumerationResultOfRelease",
+    "EnumerationResultOfRequestHistoryEntry",
+    "EnumerationResultOfRunbook",
+    "EnumerationResultOfRunbookExecution",
+    "EnumerationResultOfRuntimeLogin",
+    "EnumerationResultOfSignal",
+    "EnumerationResultOfSkill",
+    "EnumerationResultOfStageOutcome",
+    "EnumerationResultOfStorageHostReport",
+    "EnumerationResultOfTenantExport",
+    "EnumerationResultOfTenantMetadata",
+    "EnumerationResultOfTokenUsageRecord",
+    "EnumerationResultOfUsageSnapshotView",
+    "EnumerationResultOfUserMaster",
+    "EnumerationResultOfVessel",
+    "EnumerationResultOfVesselCleanupResource",
+    "EnumerationResultOfVesselDependency",
+    "EnumerationResultOfVesselHealth",
+    "EnumerationResultOfVesselImportBatch",
+    "EnumerationResultOfVoyage",
+    "EnumerationResultOfVoyageProgress",
+    "EnumerationResultOfWorkflowProfile",
+    "EnumerationResultOfWorkspaceActiveMission",
+    "EnvironmentKindEnum",
+    "ErrorCode",
+    "EvaluateCaptainRequest",
+    "FailureCauseEnum",
+    "FailureCauseRule",
+    "FailureCauseRuleInput",
+    "FailureCauseRuleMatch",
+    "FailureCauseRuleMatchInput",
+    "FailureCauseSourceEnum",
+    "FirstResponseObservation",
+    "Fleet",
+    "FleetAction",
+    "FleetActionEnumerateRequest",
+    "FleetActionInput",
+    "FleetActionInputInput",
+    "FleetActionKindEnum",
+    "FleetActionRun",
+    "FleetActionRunDetail",
+    "FleetActionRunInputValues",
+    "FleetActionRunOverrides",
+    "FleetActionRunRequest",
+    "FleetActionRunRequestInputValues",
+    "FleetActionRunStartResult",
+    "FleetActionRunStatusEnum",
+    "FleetActionRunTarget",
+    "FleetActionRunTargetSummary",
+    "FleetActionSettings",
+    "FleetActionSettingsInput",
+    "FleetActionTargetEnumerateRequest",
+    "FleetActionTargetStatusEnum",
+    "FleetActionUpsertRequest",
+    "FleetCategorizationDefaultPrompt",
+    "FleetDetailResponse",
+    "FleetInput",
+    "FleetRecommendationApplyFleet",
+    "FleetRecommendationApplyRequest",
+    "FleetRecommendationApplyResult",
+    "FleetRecommendationAssignment",
+    "GateMeasure",
+    "GateMeasureInput",
+    "GateMeasureStatusEnum",
+    "GatePipelineResult",
+    "GatePipelineResultInput",
+    "GateReport",
+    "GateReportInput",
+    "GateReportQuery",
+    "GateWaitTotal",
+    "GitChangedFile",
+    "GitChangeKindEnum",
+    "GitHubActionsSyncRequest",
+    "GitHubActionsSyncResult",
+    "GitHubObjectiveImportRequest",
+    "GitHubObjectiveSourceTypeEnum",
+    "GitHubPullRequestCheck",
+    "GitHubPullRequestComment",
+    "GitHubPullRequestDetail",
+    "GitHubPullRequestReview",
+    "HandoffArtifact",
+    "HandoffFinding",
+    "HandoffFindingSeverityEnum",
+    "Harbor",
+    "HarborCapability",
+    "HarborCapabilityInput",
+    "HarborConnectionStatusEnum",
+    "HarborInput",
+    "HarborJobBucket",
+    "HarborJobKindEnum",
+    "HarborJobMetrics",
+    "HarborJobOutcomeEnum",
+    "HarborJobRecord",
+    "HarborJobStopResult",
+    "HarborJobStopStatusEnum",
+    "HarborLaunchSpeed",
+    "HarborLinkMetrics",
+    "HarborLinkSegment",
+    "HarborLinkSegmentStateEnum",
+    "HarborMetrics",
+    "HarborProbeRequest",
+    "HarborRoundTripBucket",
+    "HarborSlotMetrics",
+    "HarborTokenBucket",
+    "HarborTokenMetrics",
+    "HarborTokenSeries",
+    "HealthPorts",
+    "HistoricalTimelineEntry",
+    "HistoricalTimelineQuery",
+    "HostCommandResult",
+    "HostPlatformEnum",
+    "HostShellEnum",
+    "InboxItem",
+    "InboxSeverityEnum",
+    "Incident",
+    "IncidentQuery",
+    "IncidentSeverityEnum",
+    "IncidentStatusEnum",
+    "IncidentUpsertRequest",
+    "InferenceOptions",
+    "InferenceOptionsInput",
+    "InferenceStreamingModeEnum",
+    "Job",
+    "JobKindEnum",
+    "JobQuery",
+    "JobStatusEnum",
+    "JudgeStrengthPolicyEnum",
+    "LandingModeEnum",
+    "LandingPreviewIssue",
+    "LandingPreviewResult",
+    "Memory",
+    "MemoryEnumerateRequest",
+    "MemoryInput",
+    "MemorySortEnum",
+    "MemorySourceKindEnum",
+    "MemoryTypeEnum",
+    "MergeEntry",
+    "MergeEntryInput",
+    "MergeEntryPurgeResult",
+    "MergeQueuePurgeResult",
+    "MergeQueuePurgeSkipped",
+    "MergeStatusEnum",
+    "Mission",
+    "MissionAssignmentBlocker",
+    "MissionAssignmentBlockerInput",
+    "MissionAssignmentBlockerReasonEnum",
+    "MissionAssignmentCaptainStatus",
+    "MissionAssignmentCaptainStatusInput",
+    "MissionAttempt",
+    "MissionAttemptHistory",
+    "MissionBranchStrategyEnum",
+    "MissionDeleteResult",
+    "MissionDiff",
+    "MissionFailureKindEnum",
+    "MissionHistoryBucket",
+    "MissionHistorySummaryResult",
+    "MissionInput",
+    "MissionInstructions",
+    "MissionLandingResult",
+    "MissionLogPage",
+    "MissionModeEnum",
+    "MissionNote",
+    "MissionNoteInput",
+    "MissionNoteKindEnum",
+    "MissionOverlapKindEnum",
+    "MissionOverlapPreview",
+    "MissionOverlapPreviewRequest",
+    "MissionOverlapWarning",
+    "MissionOverlapWarningInput",
+    "MissionPlaybookSnapshot",
+    "MissionPlaybookSnapshotInput",
+    "MissionRequest",
+    "MissionRestartRequest",
+    "MissionReviewDecisionRequest",
+    "MissionStatusEnum",
+    "MissionSummary",
+    "MissionTreeNode",
+    "MissionWaitGateEnum",
+    "MissionWaitInterval",
+    "MissionWaitIntervalInput",
+    "ModelAlert",
+    "ModelAlertActionEnum",
+    "ModelAlertActionRecord",
+    "ModelAlertApplyRequest",
+    "ModelAlertApplyResult",
+    "ModelAlertEvaluation",
+    "ModelAlertIgnoreRequest",
+    "ModelAlertQuery",
+    "ModelAlertRuleEnum",
+    "ModelAlertRuleResult",
+    "ModelAlertRuleStateEnum",
+    "ModelAlertStatusEnum",
+    "ModelAlertSuggestedAction",
+    "ModelAlertTarget",
+    "ModelAlertThreshold",
+    "ModelAlertThresholdInput",
+    "ModelAlertThresholds",
+    "ModelAlertThresholdsInput",
+    "ModelEndpoint",
+    "ModelEndpointAuthTypeEnum",
+    "ModelEndpointHeader",
+    "ModelEndpointHeaderInput",
+    "ModelEndpointHealthRecord",
+    "ModelEndpointHealthRecordInput",
+    "ModelEndpointHealthSweepResponse",
+    "ModelEndpointInput",
+    "ModelEndpointKindEnum",
+    "ModelEndpointProbeResult",
+    "ModelEvaluationCount",
+    "ModelEvaluationEmployeeOutcome",
+    "ModelEvaluationFinding",
+    "ModelEvaluationNarrative",
+    "ModelEvaluationNarrativeStatusEnum",
+    "ModelEvaluationReport",
+    "ModelEvaluationSubjectiveGrade",
+    "ModelProbeDepthEnum",
+    "ModelProbeKindEnum",
+    "ModelProbeMetrics",
+    "ModelProbeOutcomeEnum",
+    "ModelProbeResult",
+    "ModelProbeRun",
+    "ModelProbeRunQuery",
+    "ModelProbeRunStatusEnum",
+    "ModelProbeTargetEnum",
+    "ModelProfile",
+    "ModelProfileCapabilities",
+    "ModelProfileCapabilitiesInput",
+    "ModelProfileCompatibilityRequest",
+    "ModelProfileIdentity",
+    "ModelProfileMeasured",
+    "ModelProfileMeasuredCount",
+    "ModelProfileMeasuredEmployee",
+    "ModelProfileQuery",
+    "ModelProfileRecovery",
+    "ModelProfileRecoveryInput",
+    "ModelProfileRendering",
+    "ModelProfileRenderingInput",
+    "ModelProfileRevision",
+    "ModelProfileSampling",
+    "ModelProfileSpeed",
+    "ModelProfileTiering",
+    "ModelProfileTieringInput",
+    "ModelProfileTimeouts",
+    "ModelProfileTimeoutsInput",
+    "ModelProfileToolConfiguration",
+    "ModelProfileUpdateRequest",
+    "ModelProviderEnum",
+    "ModelScorecard",
+    "ModelScorecardExclusion",
+    "ModelScorecardGroup",
+    "ModelScorecardMetric",
+    "MuxEndpointInfo",
+    "MuxEndpointInfoHeaders",
+    "MuxEndpointPage",
+    "MuxEndpointShowResult",
+    "Objective",
+    "ObjectiveBacklogStateEnum",
+    "ObjectiveEffortEnum",
+    "ObjectiveKindEnum",
+    "ObjectivePriorityEnum",
+    "ObjectiveQuery",
+    "ObjectiveRefinementApplyRequest",
+    "ObjectiveRefinementApplyResponse",
+    "ObjectiveRefinementMessage",
+    "ObjectiveRefinementMessageRequest",
+    "ObjectiveRefinementSession",
+    "ObjectiveRefinementSessionCreateRequest",
+    "ObjectiveRefinementSessionDetail",
+    "ObjectiveRefinementSessionStatusEnum",
+    "ObjectiveRefinementSummaryRequest",
+    "ObjectiveRefinementSummaryResponse",
+    "ObjectiveReorderItem",
+    "ObjectiveReorderItemInput",
+    "ObjectiveReorderRequest",
+    "ObjectiveReorderResult",
+    "ObjectiveStatusEnum",
+    "ObjectiveSuggestedSlice",
+    "ObjectiveUpsertRequest",
+    "OnboardingRequest",
+    "OnboardingResult",
+    "OperationStatus",
+    "OrganizationTreeNode",
+    "PasswordChangeRequest",
+    "PasswordVerifyRequest",
+    "PasswordVerifyResult",
+    "Pipeline",
+    "PipelineInput",
+    "PipelineStage",
+    "PipelineStageInput",
+    "PlanningDraftMission",
+    "PlanningDraftMissionInput",
+    "PlanningSession",
+    "PlanningSessionCreateRequest",
+    "PlanningSessionDetail",
+    "PlanningSessionDispatchRequest",
+    "PlanningSessionMessage",
+    "PlanningSessionMessageRequest",
+    "PlanningSessionStatusEnum",
+    "PlanningSessionSummaryRequest",
+    "PlanningSessionSummaryResponse",
+    "Playbook",
+    "PlaybookDeleteResult",
+    "PlaybookDeliveryModeEnum",
+    "PlaybookInput",
+    "ProjectProfile",
+    "ProjectProfileInput",
+    "ProjectProfileQuery",
+    "ProjectProfileResolutionModeEnum",
+    "ProjectProfileResolutionResult",
+    "ProjectProfileScopeEnum",
+    "ProjectProfileValidationResult",
+    "PromptTemplate",
+    "PromptTemplateInput",
+    "PromptVariantEnum",
+    "PurgeMergeEntriesRequest",
+    "PushCategoryEnum",
+    "PushDevice",
+    "PushDeviceRegisterRequest",
+    "PushDeviceUpdateRequest",
+    "PushErrorCodeEnum",
+    "PushPlatformEnum",
+    "PushSettings",
+    "PushSettingsInput",
+    "PushTestResult",
+    "PushTestStatusEnum",
+    "ReadinessSeverityEnum",
+    "ReasoningEffortEnum",
+    "RecoveryPolicy",
+    "Release",
+    "ReleaseArtifact",
+    "ReleaseQuery",
+    "ReleaseStatusEnum",
+    "ReleaseUpsertRequest",
+    "ReliabilitySummary",
+    "ReliabilitySummaryRow",
+    "ReliabilitySummaryRowFailureKinds",
+    "ReliabilitySummaryRowRuntimeFailureKinds",
+    "RemoteControlSettings",
+    "RemoteControlSettingsInput",
+    "RemoteTunnelCapabilityManifest",
+    "RemoteTunnelStateEnum",
+    "RemoteTunnelStatus",
+    "RepositoryHealthSettings",
+    "RepositoryHealthSettingsInput",
+    "RepositoryHealthThresholds",
+    "RepositoryHealthThresholdsInput",
+    "RequestHistoryDetail",
+    "RequestHistoryEntry",
+    "RequestHistoryQuery",
+    "RequestHistoryRecord",
+    "RequestHistorySummaryBucket",
+    "RequestHistorySummaryResult",
+    "RetentionSettings",
+    "RetentionSettingsInput",
+    "ReviewDenyActionEnum",
+    "RoutingDataSettings",
+    "RoutingDataSettingsInput",
+    "RunApprovalOptions",
+    "RunApprovalOptionsInput",
+    "Runbook",
+    "RunbookExecution",
+    "RunbookExecutionParameterValues",
+    "RunbookExecutionQuery",
+    "RunbookExecutionStartRequest",
+    "RunbookExecutionStartRequestParameterValuesType0",
+    "RunbookExecutionStatusEnum",
+    "RunbookExecutionStepNotes",
+    "RunbookExecutionUpdateRequest",
+    "RunbookExecutionUpdateRequestStepNotesType0",
+    "RunbookParameter",
+    "RunbookParameterInput",
+    "RunbookQuery",
+    "RunbookStep",
+    "RunbookStepInput",
+    "RunbookUpsertRequest",
+    "RuntimeActivity",
+    "RuntimeActivityInput",
+    "RuntimeActivityKindEnum",
+    "RuntimeFailureKindEnum",
+    "RuntimeLogin",
+    "RuntimeLoginAdoptRequest",
+    "RuntimeLoginApiKeyRequest",
+    "RuntimeLoginApiKeyResult",
+    "RuntimeLoginAttentionEnum",
+    "RuntimeLoginAttentionItem",
+    "RuntimeLoginCandidate",
+    "RuntimeLoginClosestToLimit",
+    "RuntimeLoginDeleteOptions",
+    "RuntimeLoginDeleteResult",
+    "RuntimeLoginDiscoveryResult",
+    "RuntimeLoginDrainResult",
+    "RuntimeLoginEnumerateRequest",
+    "RuntimeLoginHealth",
+    "RuntimeLoginHostCount",
+    "RuntimeLoginIdentityDisplayEnum",
+    "RuntimeLoginImportRequest",
+    "RuntimeLoginImportSourceEnum",
+    "RuntimeLoginLaunchSettings",
+    "RuntimeLoginLaunchSettingsApiKeyVariables",
+    "RuntimeLoginLaunchSettingsInput",
+    "RuntimeLoginLaunchSettingsInputApiKeyVariables",
+    "RuntimeLoginModeEnum",
+    "RuntimeLoginOverview",
+    "RuntimeLoginRenewalOutcomeEnum",
+    "RuntimeLoginRequest",
+    "RuntimeLoginRuntimeCount",
+    "RuntimeLoginSettings",
+    "RuntimeLoginSettingsInput",
+    "RuntimeLoginShellCommand",
+    "RuntimeLoginSignIn",
+    "RuntimeLoginSignInNote",
+    "RuntimeLoginSignInNoteParameters",
+    "RuntimeLoginSortEnum",
+    "RuntimeLoginStatusCount",
+    "RuntimeLoginStatusEnum",
+    "RuntimeLoginSummary",
+    "RuntimeLoginSummaryInput",
+    "RuntimeLoginTerminalResult",
+    "RuntimeLoginUsage",
+    "RuntimeLoginUsageSummary",
+    "ScopeEnum",
+    "SelectedPlaybook",
+    "SelectedPlaybookInput",
+    "ServerHealth",
+    "ServerRebuildNone",
+    "ServerRebuildRequest",
+    "ServerRebuildStatus",
+    "ServerRebuildStatusEnum",
+    "ServerResetResult",
+    "ServerSettings",
+    "SettingsUpdateRequest",
+    "Signal",
+    "SignalInput",
+    "SignalTypeEnum",
+    "Skill",
+    "SkillInput",
+    "SkillQuery",
+    "SlotWaitStatistics",
+    "StageCheckReasonEnum",
+    "StageCheckResult",
+    "StageCheckStatusEnum",
+    "StageDispositionEnum",
+    "StageDurationObservation",
+    "StageEvidence",
+    "StageFinding",
+    "StageOutcome",
+    "StageOutcomeClassifyRequest",
+    "StageOutcomeQuery",
+    "StageOutcomeReclassifyResult",
+    "StageOverrunActionEnum",
+    "StageReportSection",
+    "StageResultSubmission",
+    "StageSpeedReport",
+    "StageSubmission",
+    "StageSubmissionEnvelope",
+    "StageSubmissionKindEnum",
+    "StageSubmissionSourceEnum",
+    "StageVerdictSubmission",
+    "StatusTransitionRequest",
+    "StorageDatabase",
+    "StorageFile",
+    "StorageHistoryPoint",
+    "StorageHistoryPointCategories",
+    "StorageHistoryPointHosts",
+    "StorageHistoryPointTables",
+    "StorageHostReport",
+    "StorageLocation",
+    "StorageRefreshRequest",
+    "StorageSettings",
+    "StorageSettingsInput",
+    "StorageSnapshot",
+    "StorageSnapshotRetention",
+    "StorageTable",
+    "StorageVolume",
+    "SuccessResult",
+    "SyntheticActivityRequest",
+    "SyntheticActivityResult",
+    "SyntheticActivityResultCreated",
+    "TenantCreateCredential",
+    "TenantCreateRequest",
+    "TenantCreateResult",
+    "TenantEntitlements",
+    "TenantEntitlementsInput",
+    "TenantExport",
+    "TenantExportStatusEnum",
+    "TenantListEntry",
+    "TenantLookupRequest",
+    "TenantLookupResult",
+    "TenantMetadata",
+    "TenantMetadataInput",
+    "TenantOwnerRequest",
+    "TenantPurgeReceipt",
+    "TenantPurgeTableCount",
+    "TenantStateEnum",
+    "TenantStateRequest",
+    "TenantUsageSummary",
+    "TimeoutPolicy",
+    "TimeoutSourceEnum",
+    "TokenUsageBucket",
+    "TokenUsageModelBreakdown",
+    "TokenUsageQuery",
+    "TokenUsageRecord",
+    "TokenUsageSummaryResult",
+    "TokenUsageSyntheticRecord",
+    "TokenUsageSyntheticRequest",
+    "TokenUsageSyntheticResult",
+    "UnitTestScopeEnum",
+    "UsageCaptureArgs",
+    "UsageCaptureModeEnum",
+    "UsageCaptureReceipt",
+    "UsageCaptureSettings",
+    "UsageCaptureSettingsInput",
+    "UsageCost",
+    "UsageCoverage",
+    "UsageMissionResult",
+    "UsageMissionRow",
+    "UsagePricingAttribution",
+    "UsagePricingStatus",
+    "UsageProviderCost",
+    "UsageQuery",
+    "UsageQueryInput",
+    "UsageReservationEstimate",
+    "UsageSelectionBandEnum",
+    "UsageSelectionCapabilities",
+    "UsageSelectionModeEnum",
+    "UsageSelectionRecovery",
+    "UsageSelectionRecoveryRequest",
+    "UsageSelectionSettings",
+    "UsageSelectionSettingsInput",
+    "UsageSeries",
+    "UsageSeriesPoint",
+    "UsageSeriesResult",
+    "UsageSnapshotStatusEnum",
+    "UsageSnapshotView",
+    "UsageUnknownBehaviorEnum",
+    "UsageWindow",
+    "UsageWindowResetKindEnum",
+    "UserMaster",
+    "UserUpsertRequest",
+    "Vessel",
+    "VesselBrowseEntry",
+    "VesselBrowseResult",
+    "VesselBuildContextRequest",
+    "VesselCheckoutErrorCodeEnum",
+    "VesselCleanupDispositionEnum",
+    "VesselCleanupInventory",
+    "VesselCleanupItemResult",
+    "VesselCleanupItemStatusEnum",
+    "VesselCleanupRequest",
+    "VesselCleanupResource",
+    "VesselCleanupResourceTypeEnum",
+    "VesselCleanupResult",
+    "VesselCommit",
+    "VesselCommitActivity",
+    "VesselCommitActivityDay",
+    "VesselCommitPage",
+    "VesselConcurrency",
+    "VesselDependency",
+    "VesselDeploymentMetadata",
+    "VesselDiscoveryRequest",
+    "VesselDivergenceFilterEnum",
+    "VesselGitStatusResponse",
+    "VesselHealth",
+    "VesselHealthCriterionEnum",
+    "VesselHealthDetail",
+    "VesselHealthEnumerateRequest",
+    "VesselHealthEvaluateRequest",
+    "VesselHealthEvaluationStart",
+    "VesselHealthFinding",
+    "VesselHealthOverride",
+    "VesselHealthOverrideRequest",
+    "VesselHealthSortEnum",
+    "VesselHealthStatusEnum",
+    "VesselHealthSummary",
+    "VesselImportBatch",
+    "VesselImportBatchDetail",
+    "VesselImportBatchStatusEnum",
+    "VesselImportCandidateStatusEnum",
+    "VesselImportCategorizationRequest",
+    "VesselImportCategorizationStatusEnum",
+    "VesselImportDefaults",
+    "VesselImportDiscoverResponse",
+    "VesselImportFleetRecommendation",
+    "VesselImportHint",
+    "VesselImportItem",
+    "VesselImportOutcomeEnum",
+    "VesselImportRequest",
+    "VesselImportResponse",
+    "VesselImportSettings",
+    "VesselImportSettingsInput",
+    "VesselInput",
+    "VesselReadinessIssue",
+    "VesselReadinessResult",
+    "VesselReservation",
+    "VesselReservationPage",
+    "VesselSetupChecklistItem",
+    "VesselToolchainProbe",
+    "VesselVoyageSlotUsage",
+    "Voyage",
+    "VoyageBlocker",
+    "VoyageBlockerAction",
+    "VoyageBlockerActionEnum",
+    "VoyageBlockerReasonEnum",
+    "VoyageBlockerReport",
+    "VoyageCancelResult",
+    "VoyageDeleteResult",
+    "VoyageProgress",
+    "VoyageProgressMissionCountsByStatus",
+    "VoyageRequest",
+    "VoyageStatusEnum",
+    "VoyageTree",
+    "VulnerabilitySeverityEnum",
+    "WaitingMissionInfo",
+    "WeathertopSettings",
+    "WeathertopSettingsInput",
+    "WhoAmIResult",
+    "WorkerEnvelope",
+    "WorkerEnvelopeInput",
+    "WorkflowEnvironmentProfile",
+    "WorkflowEnvironmentProfileInput",
+    "WorkflowInputReference",
+    "WorkflowInputReferenceInput",
+    "WorkflowInputReferenceProviderEnum",
+    "WorkflowProfile",
+    "WorkflowProfileCommandPreview",
+    "WorkflowProfileInput",
+    "WorkflowProfileQuery",
+    "WorkflowProfileResolutionModeEnum",
+    "WorkflowProfileResolutionPreviewResult",
+    "WorkflowProfileScopeEnum",
+    "WorkflowProfileValidationResult",
+    "WorkspaceActiveMission",
+    "WorkspaceChangeEntry",
+    "WorkspaceChangesResult",
+    "WorkspaceCreateDirectoryRequest",
+    "WorkspaceDiffResult",
+    "WorkspaceExecRequest",
+    "WorkspaceExecResult",
+    "WorkspaceFileResponse",
+    "WorkspaceOpenTerminalResult",
+    "WorkspaceOperationResult",
+    "WorkspaceRenameRequest",
+    "WorkspaceSaveRequest",
+    "WorkspaceSaveResult",
+    "WorkspaceSearchMatch",
+    "WorkspaceSearchResult",
+    "WorkspaceStatusResult",
+    "WorkspaceTerminalLocationEnum",
+    "WorkspaceTreeEntry",
+    "WorkspaceTreeResult",
+)
+
+if not TYPE_CHECKING:
+    # Hidden from type checkers, which would take every name for a type that exists.
+
+    def __getattr__(name):
+        module = _MODULES.get(name)
+        if module is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        value = getattr(import_module(module, __name__), name)
+        globals()[name] = value
+        return value
+
+
+def __dir__() -> list[str]:
+    return sorted(__all__)

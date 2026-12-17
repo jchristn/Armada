@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for release management.
@@ -57,8 +58,7 @@ namespace Armada.Server.Routes
                 .WithTag("Releases")
                 .WithSummary("List releases")
                 .WithDescription("Returns paginated first-class release records.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(25)
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("workflowProfileId", "Optional workflow-profile filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("voyageId", "Optional linked voyage filter", false))
@@ -164,7 +164,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Releases")
                 .WithSummary("Enumerate a release's GitHub pull requests")
-                .WithDescription("One page of the GitHub pull requests linked to a release's missions, ordered by pull request number (newest first) then repository. Only the requested page is read from GitHub; TotalRecords counts the distinct pull requests across the release's linked missions (at most 1000). Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the GitHub pull requests linked to a release's missions, ordered by pull request number (newest first) then repository. Only the requested page is read from GitHub; TotalRecords counts the distinct pull requests across the release's linked missions (at most 1000). Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Release ID (rel_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
@@ -260,10 +260,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, ReleaseQuery query)
         {
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = Math.Clamp(pageSize, 1, 500);
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (DateTime.TryParse(QueryValueReader.Read(req.Query, "fromUtc"), out DateTime fromUtc))
                 query.FromUtc = fromUtc.ToUniversalTime();
             if (DateTime.TryParse(QueryValueReader.Read(req.Query, "toUtc"), out DateTime toUtc))

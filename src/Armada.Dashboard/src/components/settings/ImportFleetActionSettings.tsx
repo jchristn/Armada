@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { updateSettings } from '../../api/client';
-import type { FleetActionSettingsData, VesselImportSettingsData } from '../../types/models';
+import { updateSettings } from '@armada/client';
+import type { FleetActionSettingsData, VesselImportSettingsData } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import ListEditor from './ListEditor';
 import { FLEET_ACTION_RANGES, FLEET_DEFAULTS, IMPORT_DEFAULTS, IMPORT_RANGES, rangeError, type NumberField } from '../../lib/settingsRanges';

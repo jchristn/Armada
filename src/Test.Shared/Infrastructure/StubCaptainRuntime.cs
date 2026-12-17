@@ -102,7 +102,11 @@ namespace Test.Shared.Infrastructure
                 {
                     // A mission launch (it has a log file) may also carry a mission-scoped token; only a token launch
                     // without a mission log is an Ask turn.
-                    if (!String.IsNullOrEmpty(sessionToken) && mcpPort > 0 && String.IsNullOrEmpty(logFilePath))
+                    if (_Behavior.OnLaunch != null && mcpPort > 0 && (!String.IsNullOrEmpty(sessionToken) || !String.IsNullOrEmpty(logFilePath)))
+                    {
+                        code = await PlayAsync(processId, workingDirectory, prompt, captain, mcpPort, sessionToken, logFilePath, finalMessageFilePath, cts.Token).ConfigureAwait(false);
+                    }
+                    else if (!String.IsNullOrEmpty(sessionToken) && mcpPort > 0 && String.IsNullOrEmpty(logFilePath))
                     {
                         _Behavior.TurnPrompts.Enqueue(prompt);
                         StubCaptainTurn turn = new StubCaptainTurn(prompt, workingDirectory, "http://127.0.0.1:" + mcpPort + "/mcp", sessionToken!);
@@ -188,6 +192,43 @@ namespace Test.Shared.Infrastructure
         protected override List<string> BuildArguments(string workingDirectory, string prompt, string? model, string? finalMessageFilePath, Captain? captain)
         {
             return new List<string>();
+        }
+
+        private async Task<int> PlayAsync(
+            int processId,
+            string workingDirectory,
+            string prompt,
+            Captain? captain,
+            int mcpPort,
+            string? sessionToken,
+            string? logFilePath,
+            string? finalMessageFilePath,
+            CancellationToken token)
+        {
+            bool isMission = !String.IsNullOrEmpty(logFilePath);
+            string name = captain?.Name ?? "";
+            Stopwatch lifetime = Stopwatch.StartNew();
+            ScriptedCaptainRun run = new ScriptedCaptainRun(name, isMission, prompt, workingDirectory, _Behavior.NextCaptainLaunch(name),
+                "http://127.0.0.1:" + mcpPort + "/mcp", sessionToken, line => RaiseStdout(processId, line), token);
+            try
+            {
+                await _Behavior.OnLaunch!(run).PlayAsync(run).ConfigureAwait(false);
+            }
+            finally
+            {
+                WriteLog(logFilePath, run.Lines);
+            }
+
+            if (!String.IsNullOrEmpty(finalMessageFilePath))
+            {
+                string? directory = Path.GetDirectoryName(finalMessageFilePath);
+                if (!String.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+                File.WriteAllText(finalMessageFilePath, String.Join("\n", run.Lines));
+            }
+
+            int remaining = MinimumMissionLifetimeMs - (int)lifetime.ElapsedMilliseconds;
+            if (isMission && remaining > 0) await Task.Delay(remaining, token).ConfigureAwait(false);
+            return run.ExitCode;
         }
 
         private int RunScriptedMission(int processId, string workingDirectory, string? logFilePath, string? finalMessageFilePath, StubMissionScript script)

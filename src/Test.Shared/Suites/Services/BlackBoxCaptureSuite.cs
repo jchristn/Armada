@@ -212,7 +212,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(BlackBoxLimits.MaxConflictedFiles, record.Conflict!.ConflictedFiles.Count, "500 kept");
                 AssertEqual(10000, record.Conflict.ConflictedFileTotal, "total kept"); AssertTrue(record.Conflict.ConflictedFilesTruncated, "flagged");
                 AssertTrue(record.Redaction.RulesApplied.Any(r => r.Rule == "UrlCredentials") && record.Redaction.RulesApplied.Any(r => r.Rule == "PrivateKeyBlock"), "rules reported");
-                EnumerationResult<BlackBoxObject> objects = await t.Driver.BlackBoxObjects.EnumerateAsync(id, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObject> objects = await t.Driver.BlackBoxObjects.EnumerateAsync(id, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
                 foreach (BlackBoxObject obj in objects.Objects)
                 {
                     string text = Encoding.UTF8.GetString((await bb.Objects.ReadAsync(entry, obj.Name).ConfigureAwait(false)).Data);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import panel from '../components/blackbox/BlackBoxPanel.tsx?raw';
 import actionDialog from '../components/blackbox/BlackBoxActionDialog.tsx?raw';
 import evidence from '../components/blackbox/BlackBoxEvidence.tsx?raw';

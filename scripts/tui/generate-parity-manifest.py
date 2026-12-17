@@ -2,7 +2,7 @@
 """Generate src/Armada.Tui/parity.json from the dashboard source.
 
 The manifest maps every dashboard surface to its TUI implementation: routes (AppRoutes.tsx), hub tabs (pages with Tabs),
-server-calling API functions (api/client.ts), WebSocket event types, and Server-page settings fields. Existing entries
+server-calling API functions (the TypeScript client's api/client.ts), WebSocket event types, and Server-page settings fields. Existing entries
 keep their status and notes; new surfaces are added as "planned". Run after dashboard changes:
 
   python3 scripts/tui/generate-parity-manifest.py

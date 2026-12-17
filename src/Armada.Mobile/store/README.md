@@ -40,8 +40,8 @@ runtime logins and captain targets) 08 and 09 were added and every shot whose sc
 | `01-home.png` | Dashboard: system status, captains, missions by status |
 | `02-voyages.png` | Voyages list |
 | `03-voyage-pipeline.png` | One mixed open and frontier voyage and its mission tree |
-| `04-mission-attempts.png` | Mission detail, Attempts panel: an open model escalated to a frontier model |
-| `05-reliability.png` | Captains hub, Reliability tab: completion, repairs and escalations per model and persona |
+| `04-mission-attempts.png` | Mission detail, Attempts panel: work of an open model tiered up to a frontier model |
+| `05-reliability.png` | Captains hub, Reliability tab: completion, repairs and tier-ups per model and employee |
 | `06-model-profile.png` | The open model's profile and tier |
 | `07-approvals.png` | Approvals inbox: reviews waiting and items that need intervention |
 | `08-logins.png` | Captains hub, Logins tab: the Claude Code, Codex, Antigravity and Gemini accounts captains run as, signed in or signed out, with the 5-hour and weekly usage left (on the iPad, the foundation login open beside the list) |

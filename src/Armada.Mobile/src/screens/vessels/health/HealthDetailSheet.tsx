@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from '@dashboard/api/client';
-import type { VesselDependency, VesselHealthCriterion, VesselHealthDetail, VesselHealthOverride, VesselHealthStatus } from '@dashboard/types/models';
+import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from '@armada/client';
+import type { VesselDependency, VesselHealthCriterion, VesselHealthDetail, VesselHealthOverride, VesselHealthStatus } from '@armada/client/types/models';
 import {
   HEALTH_CRITERIA,
   HEALTH_STATUSES,
@@ -74,18 +74,16 @@ export function HealthDetailSheet(props: HealthDetailSheetProps) {
   const [saving, setSaving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<VesselHealthOverride | null>(null);
   const [deps, setDeps] = useState<VesselDependency[]>([]);
-  const [depsPage, setDepsPage] = useState(0);
-  const [depsPages, setDepsPages] = useState(0);
+  const [depsToken, setDepsToken] = useState<string | null>(null);
   const [depsTotal, setDepsTotal] = useState(0);
   const [depsLoading, setDepsLoading] = useState(false);
 
-  const loadDependencies = useCallback(async (pageNumber: number) => {
+  const loadDependencies = useCallback(async (continuationToken: string | null) => {
     setDepsLoading(true);
     try {
-      const page = await listVesselDependencies(vesselId, { pageNumber, pageSize: DEPENDENCY_PAGE_SIZE });
-      setDeps((prev) => (pageNumber <= 1 ? page.objects ?? [] : [...prev, ...(page.objects ?? [])]));
-      setDepsPage(page.pageNumber ?? pageNumber);
-      setDepsPages(page.totalPages ?? 0);
+      const page = await listVesselDependencies(vesselId, { maxResults: DEPENDENCY_PAGE_SIZE, continuationToken });
+      setDeps((prev) => (!continuationToken ? page.objects ?? [] : [...prev, ...(page.objects ?? [])]));
+      setDepsToken(page.continuationToken ?? null);
       setDepsTotal(page.totalRecords ?? 0);
     } catch (e) {
       setError(errorMessage(e));
@@ -100,8 +98,8 @@ export function HealthDetailSheet(props: HealthDetailSheetProps) {
     try {
       const next = normalize(await getVesselHealth(vesselId));
       setDetail(next);
-      if (next.dependencyCount > 0) void loadDependencies(1);
-      else { setDeps([]); setDepsPage(0); setDepsPages(0); setDepsTotal(0); }
+      if (next.dependencyCount > 0) void loadDependencies(null);
+      else { setDeps([]); setDepsToken(null); setDepsTotal(0); }
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -302,10 +300,10 @@ export function HealthDetailSheet(props: HealthDetailSheetProps) {
                 </View>
               </View>
             ))}
-            {depsPage < depsPages ? (
+            {depsToken ? (
               <View style={styles.itemHead}>
                 <AppText variant="caption" muted>{`${formatCount(locale, deps.length)} / ${formatCount(locale, depsTotal)}`}</AppText>
-                <Button label={t('Load more')} variant="ghost" disabled={depsLoading} onPress={() => { void loadDependencies(depsPage + 1); }} testID="health-dependencies-more" />
+                <Button label={t('Load more')} variant="ghost" disabled={depsLoading} onPress={() => { void loadDependencies(depsToken); }} testID="health-dependencies-more" />
               </View>
             ) : null}
           </View>

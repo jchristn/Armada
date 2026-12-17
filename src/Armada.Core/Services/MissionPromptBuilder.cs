@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System.Text.RegularExpressions;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
@@ -26,7 +27,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Every placeholder (without braces) that mission prompt rendering supplies: the keys of
-        /// <see cref="BuildTemplateParams(Mission, Vessel, Captain?, Dock?)"/> plus <c>PersonaPrompt</c> and
+        /// <see cref="BuildTemplateParams(Mission, Vessel, Captain?, Dock?)"/> plus <c>EmployeePrompt</c> and
         /// <c>ExistingClaudeMd</c>, which mission instruction generation adds while it renders. The dashboard and TUI
         /// placeholder panels list exactly these.
         /// </summary>
@@ -37,7 +38,8 @@ namespace Armada.Core.Services
             "MissionDescription",
             "MissionCommitInstruction",
             "MissionPushInstruction",
-            "MissionPersona",
+            "MissionEmployee",
+            "Duty",
             "VoyageId",
             "BranchName",
             "VesselId",
@@ -50,7 +52,7 @@ namespace Armada.Core.Services
             "CaptainId",
             "CaptainName",
             "CaptainInstructions",
-            "PersonaPrompt",
+            "EmployeePrompt",
             "Diff",
             "PreviousStageOutput",
             "SelectedPlaybooksMarkdown",
@@ -142,7 +144,8 @@ namespace Armada.Core.Services
                 ["MissionDescription"] = String.IsNullOrWhiteSpace(MissionNotes.EffectiveDescription(mission)) ? "No additional description provided." : MissionNotes.EffectiveDescription(mission),
                 ["MissionCommitInstruction"] = "",
                 ["MissionPushInstruction"] = "",
-                ["MissionPersona"] = PersonaCatalog.NormalizeName(mission.Persona ?? PersonaCatalog.Worker),
+                ["MissionEmployee"] = LegacyPersonaDuties.NormalizeName(mission.EmployeeName ?? LegacyPersonaDuties.Worker),
+                ["Duty"] = DutyResolver.OfOrBuild(mission).ToString(),
                 ["VoyageId"] = mission.VoyageId ?? "",
                 ["VesselId"] = vessel.Id,
                 ["VesselName"] = vessel.Name,
@@ -157,10 +160,10 @@ namespace Armada.Core.Services
                 ["OwnedPaths"] = DescribeOwnedPaths(mission.OwnedPathsJson),
                 ["ConcurrentSiblingPaths"] = MergeConflictPrompt.NoConcurrentPaths,
                 ["ParentSummary"] = "",
-                ["WorkerEnvelope"] = WorkerEnvelopeRules.PromptSection(WorkerEnvelopeRules.Effective(vessel.WorkerEnvelope, mission.WorkerEnvelope, previousStage?.WorkerEnvelope), mission.Persona),
+                ["WorkerEnvelope"] = WorkerEnvelopeRules.PromptSection(WorkerEnvelopeRules.Effective(vessel.WorkerEnvelope, mission.WorkerEnvelope, previousStage?.WorkerEnvelope), DutyResolver.Of(mission)),
                 ["CaptainId"] = captain?.Id ?? "",
                 ["CaptainName"] = captain?.Name ?? "",
-                ["CaptainInstructions"] = BuildCaptainInstructions(captain?.SystemInstructions, mission.Persona),
+                ["CaptainInstructions"] = BuildCaptainInstructions(captain?.SystemInstructions, mission.EmployeeName),
                 ["Diff"] = previousStage == null || handoff == null ? NoPreviousStageDiffText : handoff.Diff,
                 ["PreviousStageOutput"] = previousStage == null || handoff == null ? NoPreviousStageOutputText : handoff.Evidence,
                 ["Timestamp"] = DateTime.UtcNow.ToString("o")
@@ -184,48 +187,62 @@ namespace Armada.Core.Services
         public static List<string> OwnedPathList(string? pathsJson) => MissionOwnership.Paths(pathsJson);
 
         /// <summary>
-        /// Normalize a persona name into the template naming convention.
-        /// e.g. Test Engineer -> persona.test_engineer
+        /// Normalize an employee name into the template naming convention.
+        /// e.g. Test Engineer -> employee.test_engineer
         /// </summary>
-        public static string GetPersonaTemplateName(string? persona)
+        public static string GetEmployeeTemplateName(string? employee)
         {
-            if (String.IsNullOrEmpty(persona)) return "persona.worker";
-            string normalizedPersona = PersonaCatalog.NormalizeName(persona);
-            if (String.IsNullOrEmpty(normalizedPersona)) normalizedPersona = persona.Trim();
-            string normalized = Regex.Replace(normalizedPersona, "([a-z0-9])([A-Z])", "$1_$2");
+            if (String.IsNullOrEmpty(employee)) return "employee.worker";
+            string normalizedEmployee = LegacyPersonaDuties.NormalizeName(employee);
+            if (String.IsNullOrEmpty(normalizedEmployee)) normalizedEmployee = employee.Trim();
+            string normalized = Regex.Replace(normalizedEmployee, "([a-z0-9])([A-Z])", "$1_$2");
             normalized = Regex.Replace(normalized, "[\\s\\-]+", "_");
             normalized = Regex.Replace(normalized, "_+", "_").ToLowerInvariant();
-            return "persona." + normalized;
+            return "employee." + normalized;
         }
 
         /// <summary>
-        /// Resolve the persona prompt for the mission. When a <paramref name="personaOverride"/> from a
-        /// project profile is supplied and enabled, it swaps the persona's prompt template and/or appends
+        /// The conventional template of a stage: its duty's, or for a duty without one (General) the template named after
+        /// the employee.
+        /// </summary>
+        /// <param name="duty">Duty of the stage.</param>
+        /// <param name="employee">Employee name, or null.</param>
+        /// <returns>Template name.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static string GetEmployeeTemplateName(DutyEnum duty, string? employee)
+        {
+            return DutyCatalog.For(duty).PromptTemplateName ?? GetEmployeeTemplateName(employee);
+        }
+
+        /// <summary>
+        /// Resolve the employee prompt for the mission. When a <paramref name="employeeOverride"/> from a
+        /// project profile is supplied and enabled, it swaps the employee's prompt template and/or appends
         /// per-project additional instructions to the rendered prompt.
         /// </summary>
-        public static Task<string> ResolvePersonaPromptAsync(
-            string? persona,
+        public static Task<string> ResolveEmployeePromptAsync(
+            DutyEnum duty,
+            string? employee,
             Dictionary<string, string> templateParams,
             IPromptTemplateService? promptTemplates,
-            PersonaOverride? personaOverride = null,
+            EmployeeOverride? employeeOverride = null,
             CancellationToken token = default)
         {
-            return ResolvePersonaPromptAsync(persona, null, templateParams, promptTemplates, personaOverride, token);
+            return ResolveEmployeePromptAsync(duty, employee, null, templateParams, promptTemplates, employeeOverride, token);
         }
 
         /// <summary>
-        /// The template name of a persona prompt variant: the conventional <c>persona.&lt;name&gt;</c> template for
+        /// The template name of an employee prompt variant: the conventional <c>employee.&lt;name&gt;</c> template for
         /// <see cref="PromptVariantEnum.Current"/>, else that name with a <c>.lean</c> or <c>.compact</c> suffix. A
-        /// name that already starts with <c>persona.</c> is taken as the persona template name.
+        /// name that already starts with <c>employee.</c> is taken as the employee template name.
         /// </summary>
-        /// <param name="persona">Persona name (for example "Test Engineer") or persona template name.</param>
+        /// <param name="employee">Employee name (for example "Test Engineer") or employee template name.</param>
         /// <param name="variant">Variant.</param>
         /// <returns>Template name.</returns>
-        public static string GetPersonaVariantTemplateName(string? persona, PromptVariantEnum variant)
+        public static string GetEmployeeVariantTemplateName(string? employee, PromptVariantEnum variant)
         {
-            string baseName = !String.IsNullOrWhiteSpace(persona) && persona.Trim().StartsWith("persona.", StringComparison.Ordinal)
-                ? persona.Trim()
-                : GetPersonaTemplateName(persona);
+            string baseName = !String.IsNullOrWhiteSpace(employee) && employee.Trim().StartsWith("employee.", StringComparison.Ordinal)
+                ? employee.Trim()
+                : GetEmployeeTemplateName(employee);
             return variant switch
             {
                 PromptVariantEnum.Lean => baseName + ".lean",
@@ -235,93 +252,99 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Resolve the persona prompt for the mission using the persona's own prompt template
-        /// (<see cref="Persona.PromptTemplateName"/>) with the <see cref="PromptVariantEnum.Current"/> variant. See
-        /// <see cref="ResolvePersonaPromptAsync(string?, string?, PromptVariantEnum, Dictionary{string, string}, IPromptTemplateService?, PersonaOverride?, CancellationToken)"/>.
+        /// Resolve the employee prompt for the mission using the employee's own prompt template
+        /// (<see cref="Employee.PromptTemplateName"/>) with the <see cref="PromptVariantEnum.Current"/> variant. See
+        /// <see cref="ResolveEmployeePromptAsync(DutyEnum, string?, string?, PromptVariantEnum, Dictionary{string, string}, IPromptTemplateService?, EmployeeOverride?, CancellationToken)"/>.
         /// </summary>
-        /// <param name="persona">Mission persona name.</param>
-        /// <param name="personaTemplateName">The persona's configured prompt template name, or null for the convention.</param>
+        /// <param name="duty">Duty of the stage.</param>
+        /// <param name="employee">Mission employee name, which names the template of a duty without one.</param>
+        /// <param name="employeeTemplateName">The employee's configured prompt template name, or null for the convention.</param>
         /// <param name="templateParams">Template parameters.</param>
         /// <param name="promptTemplates">Template service, or null.</param>
-        /// <param name="personaOverride">Project-profile persona override, or null.</param>
+        /// <param name="employeeOverride">Project-profile employee override, or null.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The resolved persona prompt.</returns>
-        public static Task<string> ResolvePersonaPromptAsync(
-            string? persona,
-            string? personaTemplateName,
+        /// <returns>The resolved employee prompt.</returns>
+        public static Task<string> ResolveEmployeePromptAsync(
+            DutyEnum duty,
+            string? employee,
+            string? employeeTemplateName,
             Dictionary<string, string> templateParams,
             IPromptTemplateService? promptTemplates,
-            PersonaOverride? personaOverride = null,
+            EmployeeOverride? employeeOverride = null,
             CancellationToken token = default)
         {
-            return ResolvePersonaPromptAsync(persona, personaTemplateName, PromptVariantEnum.Current, templateParams, promptTemplates, personaOverride, token);
+            return ResolveEmployeePromptAsync(duty, employee, employeeTemplateName, PromptVariantEnum.Current, templateParams, promptTemplates, employeeOverride, token);
         }
 
         /// <summary>
-        /// Resolve the persona prompt for the mission using the persona's own prompt template
-        /// (<see cref="Persona.PromptTemplateName"/>) when one is supplied. Precedence: an enabled project-profile
-        /// override's template, then <paramref name="personaTemplateName"/> when it names a template other than the
+        /// Resolve the employee prompt for the mission using the employee's own prompt template
+        /// (<see cref="Employee.PromptTemplateName"/>) when one is supplied. Precedence: an enabled project-profile
+        /// override's template, then <paramref name="employeeTemplateName"/> when it names a template other than the
         /// conventional one, then the <paramref name="variant"/> of the conventional template
-        /// (<see cref="GetPersonaVariantTemplateName"/>; Current is the conventional <c>persona.&lt;name&gt;</c>
+        /// (<see cref="GetEmployeeVariantTemplateName"/>; Current is the conventional <c>employee.&lt;name&gt;</c>
         /// template itself); a template that renders empty (missing) falls back to the conventional template and then
         /// to the built-in role summary.
         /// </summary>
-        /// <param name="persona">Mission persona name.</param>
-        /// <param name="personaTemplateName">The persona's configured prompt template name, or null for the convention.</param>
+        /// <param name="duty">Duty of the stage.</param>
+        /// <param name="employee">Mission employee name, which names the template of a duty without one.</param>
+        /// <param name="employeeTemplateName">The employee's configured prompt template name, or null for the convention.</param>
         /// <param name="variant">Prompt variant (<see cref="PromptVariantResolver"/>); Current renders exactly as before.</param>
         /// <param name="templateParams">Template parameters.</param>
         /// <param name="promptTemplates">Template service, or null.</param>
-        /// <param name="personaOverride">Project-profile persona override, or null.</param>
+        /// <param name="employeeOverride">Project-profile employee override, or null.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The resolved persona prompt.</returns>
-        public static async Task<string> ResolvePersonaPromptAsync(
-            string? persona,
-            string? personaTemplateName,
+        /// <returns>The resolved employee prompt.</returns>
+        public static async Task<string> ResolveEmployeePromptAsync(
+            DutyEnum duty,
+            string? employee,
+            string? employeeTemplateName,
             PromptVariantEnum variant,
             Dictionary<string, string> templateParams,
             IPromptTemplateService? promptTemplates,
-            PersonaOverride? personaOverride = null,
+            EmployeeOverride? employeeOverride = null,
             CancellationToken token = default)
         {
             if (templateParams == null) throw new ArgumentNullException(nameof(templateParams));
 
-            PromptTemplate? chosen = await ChoosePersonaTemplateAsync(persona, personaTemplateName, variant, promptTemplates, personaOverride, token).ConfigureAwait(false);
-            string body = await RenderPersonaPromptBodyAsync(persona, chosen, templateParams, promptTemplates, personaOverride, token).ConfigureAwait(false);
+            PromptTemplate? chosen = await ChooseEmployeeTemplateAsync(duty, employee, employeeTemplateName, variant, promptTemplates, employeeOverride, token).ConfigureAwait(false);
+            string body = await RenderEmployeePromptBodyAsync(duty, chosen, templateParams, promptTemplates, employeeOverride, token).ConfigureAwait(false);
 
             // The one output contract, generated from the models the parsers read (StageOutputContract).
-            return StageOutputContract.AppendTo(persona, body);
+            return StageOutputContract.AppendTo(duty, body);
         }
 
         /// <summary>
-        /// The persona prompt template a launch renders, chosen with the precedence of
-        /// <see cref="ResolvePersonaPromptAsync(string?, string?, PromptVariantEnum, Dictionary{string, string}, IPromptTemplateService?, PersonaOverride?, CancellationToken)"/>:
-        /// an enabled project-profile override's template, then the persona's configured template, then the variant of the
+        /// The employee prompt template a launch renders, chosen with the precedence of
+        /// <see cref="ResolveEmployeePromptAsync(DutyEnum, string?, string?, PromptVariantEnum, Dictionary{string, string}, IPromptTemplateService?, EmployeeOverride?, CancellationToken)"/>:
+        /// an enabled project-profile override's template, then the employee's configured template, then the variant of the
         /// conventional template; a missing or empty template falls back to the conventional one. The instructions composer
         /// reads the chosen template's declared slots (for example <c>{PreviousStageOutput}</c>) before rendering it once.
         /// </summary>
-        /// <param name="persona">Mission persona name.</param>
-        /// <param name="personaTemplateName">The persona's configured prompt template name, or null for the convention.</param>
+        /// <param name="duty">Duty of the stage.</param>
+        /// <param name="employee">Mission employee name, which names the template of a duty without one.</param>
+        /// <param name="employeeTemplateName">The employee's configured prompt template name, or null for the convention.</param>
         /// <param name="variant">Prompt variant.</param>
         /// <param name="promptTemplates">Template service, or null.</param>
-        /// <param name="personaOverride">Project-profile persona override, or null.</param>
+        /// <param name="employeeOverride">Project-profile employee override, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The chosen template, or null when none resolves (the built-in role summary is used).</returns>
-        public static async Task<PromptTemplate?> ChoosePersonaTemplateAsync(
-            string? persona,
-            string? personaTemplateName,
+        public static async Task<PromptTemplate?> ChooseEmployeeTemplateAsync(
+            DutyEnum duty,
+            string? employee,
+            string? employeeTemplateName,
             PromptVariantEnum variant,
             IPromptTemplateService? promptTemplates,
-            PersonaOverride? personaOverride = null,
+            EmployeeOverride? employeeOverride = null,
             CancellationToken token = default)
         {
             if (promptTemplates == null) return null;
 
-            string conventionalName = GetPersonaTemplateName(persona);
-            string templateName = String.IsNullOrWhiteSpace(personaTemplateName) ? conventionalName : personaTemplateName!.Trim();
+            string conventionalName = GetEmployeeTemplateName(duty, employee);
+            string templateName = String.IsNullOrWhiteSpace(employeeTemplateName) ? conventionalName : employeeTemplateName!.Trim();
             if (variant != PromptVariantEnum.Current && String.Equals(templateName, conventionalName, StringComparison.Ordinal))
-                templateName = GetPersonaVariantTemplateName(persona, variant);
-            if (personaOverride != null && personaOverride.Enabled && !String.IsNullOrWhiteSpace(personaOverride.PromptTemplateName))
-                templateName = personaOverride.PromptTemplateName!.Trim();
+                templateName = GetEmployeeVariantTemplateName(conventionalName, variant);
+            if (employeeOverride != null && employeeOverride.Enabled && !String.IsNullOrWhiteSpace(employeeOverride.PromptTemplateName))
+                templateName = employeeOverride.PromptTemplateName!.Trim();
 
             PromptTemplate? chosen = await promptTemplates.ResolveAsync(templateName, token).ConfigureAwait(false);
             if ((chosen == null || String.IsNullOrEmpty(chosen.Content)) && !String.Equals(templateName, conventionalName, StringComparison.Ordinal))
@@ -330,37 +353,37 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Render a chosen persona template (or the built-in role summary when none was chosen) with the override's
+        /// Render a chosen employee template (or the built-in role summary when none was chosen) with the override's
         /// additional instructions, without the output contract. The instructions composer places the contract itself, at
         /// the end of the file.
         /// </summary>
-        /// <param name="persona">Mission persona name.</param>
-        /// <param name="chosen">Template from <see cref="ChoosePersonaTemplateAsync"/>, or null.</param>
+        /// <param name="duty">Duty of the stage.</param>
+        /// <param name="chosen">Template from <see cref="ChooseEmployeeTemplateAsync"/>, or null.</param>
         /// <param name="templateParams">Template parameters.</param>
         /// <param name="promptTemplates">Template service, or null.</param>
-        /// <param name="personaOverride">Project-profile persona override, or null.</param>
+        /// <param name="employeeOverride">Project-profile employee override, or null.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The persona prompt without its contract.</returns>
+        /// <returns>The employee prompt without its contract.</returns>
         /// <exception cref="ArgumentNullException">Thrown when templateParams is null.</exception>
-        public static async Task<string> RenderPersonaPromptBodyAsync(
-            string? persona,
+        public static async Task<string> RenderEmployeePromptBodyAsync(
+            DutyEnum duty,
             PromptTemplate? chosen,
             Dictionary<string, string> templateParams,
             IPromptTemplateService? promptTemplates,
-            PersonaOverride? personaOverride = null,
+            EmployeeOverride? employeeOverride = null,
             CancellationToken token = default)
         {
             if (templateParams == null) throw new ArgumentNullException(nameof(templateParams));
 
-            string result = GetPersonaPromptFallback(persona);
+            string result = DutyCatalog.For(duty).FallbackPrompt;
             if (promptTemplates != null && chosen != null)
             {
                 string rendered = await promptTemplates.RenderAsync(chosen.Name, templateParams, token).ConfigureAwait(false);
                 if (!String.IsNullOrEmpty(rendered)) result = rendered;
             }
 
-            if (personaOverride != null && personaOverride.Enabled && !String.IsNullOrWhiteSpace(personaOverride.AdditionalInstructions))
-                result = result + "\n\n" + personaOverride.AdditionalInstructions!.Trim();
+            if (employeeOverride != null && employeeOverride.Enabled && !String.IsNullOrWhiteSpace(employeeOverride.AdditionalInstructions))
+                result = result + "\n\n" + employeeOverride.AdditionalInstructions!.Trim();
             return result;
         }
 
@@ -383,11 +406,11 @@ namespace Armada.Core.Services
             string instructionsFileName = GetInstructionsFileName(captain.Runtime.ToString());
 
             List<string> sections = new List<string>();
-            sections.Add("Role: " + BuildBootstrapRoleSummary(mission.Persona));
+            sections.Add("Role: " + StageOutputContract.RoleSummary(DutyResolver.Of(mission)));
             sections.Add("Mission: " + mission.Title);
             sections.Add("Branch: " + (dock.BranchName ?? mission.BranchName ?? vessel.DefaultBranch ?? "main"));
 
-            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect))
+            if (DutyResolver.Of(mission) == DutyEnum.Plan)
             {
                 sections.Add(
                     "Read " + instructionsFileName + " in the working directory. " +
@@ -413,45 +436,25 @@ namespace Armada.Core.Services
         /// <summary>
         /// Repeat the output contract at the end of a launch prompt when the captain's model profile asks for it
         /// (<see cref="ModelProfileRendering.RepeatContractAtEnd"/>, RS-8.2). The launch prompt opens with the role summary;
-        /// the repetition is the last thing the model reads before it starts. A persona without a contract, and a
+        /// the repetition is the last thing the model reads before it starts. An employee without a contract, and a
         /// rendering that does not set the flag to true, leave the prompt unchanged.
         /// </summary>
         /// <param name="prompt">The launch prompt, including anything appended after it (commit guidance).</param>
-        /// <param name="persona">Mission persona.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <param name="rendering">The captain's model profile rendering overrides, or null.</param>
         /// <returns>The prompt, with the contract summary appended when asked for.</returns>
-        public static string AppendContractReminder(string? prompt, string? persona, ModelProfileRendering? rendering)
+        public static string AppendContractReminder(string? prompt, DutyEnum duty, ModelProfileRendering? rendering)
         {
             string text = prompt ?? String.Empty;
             if (rendering?.RepeatContractAtEnd != true) return text;
-            if (String.IsNullOrEmpty(StageOutputContract.For(persona))) return text;
-            return text.TrimEnd() + "\n\nOutput contract, repeated: " + StageOutputContract.RoleSummary(persona);
+            if (String.IsNullOrEmpty(StageOutputContract.For(duty))) return text;
+            return text.TrimEnd() + "\n\nOutput contract, repeated: " + StageOutputContract.RoleSummary(duty);
         }
 
-        private static string BuildBootstrapRoleSummary(string? persona)
+        private static string BuildCaptainInstructions(string? existingInstructions, string? employee)
         {
-            return StageOutputContract.RoleSummary(persona);
-        }
-
-        private static string BuildCaptainInstructions(string? existingInstructions, string? persona)
-        {
-            // The output contract is appended to the persona prompt once (StageOutputContract), not repeated here.
+            // The output contract is appended to the employee prompt once (StageOutputContract), not repeated here.
             return existingInstructions?.Trim() ?? String.Empty;
-        }
-
-        private static string GetPersonaPromptFallback(string? persona)
-        {
-            return PersonaCatalog.NormalizeName(persona) switch
-            {
-                PersonaCatalog.Architect => "You are an Armada architect agent. Analyze the codebase and decompose the objective into bounded, independently verifiable slices. Use parent only where a slice needs another's code, and give slices that can run at the same time disjoint ownedPaths.",
-                PersonaCatalog.ProductManager => "You are an Armada product manager agent. Clarify the whole product picture and define user value and experience requirements.",
-                PersonaCatalog.UsabilityEngineer => "You are an Armada usability engineer agent. Improve the work through the lens of usability, consistency, and edge-case handling.",
-                PersonaCatalog.Worker => "You are an Armada worker agent. Implement the requested code changes carefully and stay within scope.",
-                PersonaCatalog.TestEngineer => "You are an Armada test engineer agent. Write tests for the current mission scope, covering negative and edge paths for validation, timeout, cancellation, retry, cleanup, and error-handling changes when applicable.",
-                PersonaCatalog.Linter => "You are an Armada linter agent. Evaluate the changed code and documentation for style and correctness, fix clear in-scope violations and flag judgment calls.",
-                PersonaCatalog.Judge => "You are an Armada judge agent. Review the completed work through three lenses (correctness, blast radius, and source fidelity) and assume there may be a hidden defect.",
-                _ => "You are an Armada captain executing a mission. Follow these instructions carefully."
-            };
         }
     }
 }

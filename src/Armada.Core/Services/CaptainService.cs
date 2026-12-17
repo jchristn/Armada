@@ -686,7 +686,7 @@ namespace Armada.Core.Services
         private async Task PreserveWorkInProgressAsync(Captain captain, Mission mission, Dock dock, OperatorStopEventPayload payload, CancellationToken token)
         {
             // A judge reports through its verdict and an architect through its plan: neither should change the branch.
-            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge) || PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect)) return;
+            if (DutyCatalog.For(DutyResolver.Of(mission)).ProducesPlanOrVerdict) return;
             if (String.IsNullOrEmpty(dock.WorktreePath)) return;
 
             bool harborDock = DockHostResolver.IsHarborDock(dock);

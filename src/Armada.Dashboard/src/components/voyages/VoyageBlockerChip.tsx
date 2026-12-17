@@ -1,6 +1,6 @@
 import { useLocale } from '../../context/LocaleContext';
 import { BLOCKER_REASON_LABEL, blockerTagClass } from '../../lib/voyageBlockers';
-import type { VoyageBlocker } from '../../types/models';
+import type { VoyageBlocker } from '@armada/client/types/models';
 
 interface VoyageBlockerChipProps {
   blocker: VoyageBlocker | undefined;

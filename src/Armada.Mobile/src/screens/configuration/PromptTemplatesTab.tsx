@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from '@dashboard/api/client';
-import type { PromptTemplate } from '@dashboard/types/models';
+import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from '@armada/client';
+import type { PromptTemplate } from '@armada/client/types/models';
 import { PROMPT_TEMPLATE_CATEGORIES } from '@dashboard/lib/configuration';
 import { buildPromptTemplateDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';

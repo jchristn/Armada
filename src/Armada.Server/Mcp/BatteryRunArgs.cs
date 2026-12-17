@@ -33,7 +33,7 @@ namespace Armada.Server.Mcp
         public bool? CreateFixtureVessel { get; set; } = null;
 
         /// <summary>
-        /// Persona prompt variant for every task (Current, Lean or Compact), or null for the captain's own setting.
+        /// Employee prompt variant for every task (Current, Lean or Compact), or null for the captain's own setting.
         /// </summary>
         public string? PromptVariant { get; set; } = null;
 
@@ -43,7 +43,7 @@ namespace Armada.Server.Mcp
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
-        /// Captain per persona for the pipeline.
+        /// Captain per employee for the pipeline.
         /// </summary>
         public List<Armada.Core.Models.CaptainAssignmentOverride>? CaptainOverrides { get; set; } = null;
     }

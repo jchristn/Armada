@@ -82,9 +82,10 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(entryId)) throw new ArgumentNullException(nameof(entryId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(entryId);
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_recovery_outcomes WHERE entry_id = @entry_id",
                 "SELECT * FROM blackbox_recovery_outcomes WHERE entry_id = @entry_id ORDER BY created_utc DESC, id DESC",
-                cmd => _Sql.Add(cmd, "@entry_id", entryId), query.PageNumber, query.PageSize, FromReader, token);
+                cmd => _Sql.Add(cmd, "@entry_id", entryId), query, FromReader, token);
         }
 
         /// <inheritdoc />
@@ -94,7 +95,7 @@ namespace Armada.Core.Database.BlackBox
             Action<DbCommand> bind = cmd => _Sql.Add(cmd, "@outcome", BlackBoxRecoveryOutcomeEnum.Pending.ToString());
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_recovery_outcomes WHERE outcome = @outcome",
                 "SELECT * FROM blackbox_recovery_outcomes WHERE outcome = @outcome ORDER BY created_utc ASC, id ASC",
-                bind, query.PageNumber, query.PageSize, FromReader, token);
+                bind, query, FromReader, token);
         }
 
         /// <inheritdoc />
@@ -122,6 +123,7 @@ namespace Armada.Core.Database.BlackBox
         public Task<EnumerationResult<BlackBoxRecoveryStat>> EnumerateStatsAsync(string? tenantId, string? userId, string? ruleId, string? vesselId, EnumerationQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, userId, ruleId, vesselId);
             List<string> conditions = new List<string>();
             if (tenantId != null) conditions.Add("tenant_id = @tenant_id");
             if (userId != null) conditions.Add("user_id = @user_id");
@@ -144,7 +146,7 @@ namespace Armada.Core.Database.BlackBox
                 + "MAX(created_utc) AS last_run FROM blackbox_recovery_outcomes" + where + group
                 + " ORDER BY COUNT(*) DESC, path_id ASC, COALESCE(rule_id, '') ASC";
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM (SELECT path_id FROM blackbox_recovery_outcomes" + where + group + ") t",
-                select, bind, query.PageNumber, query.PageSize, r =>
+                select, bind, query, r =>
                 {
                     BlackBoxRecoveryStat stat = new BlackBoxRecoveryStat();
                     stat.RuleId = BlackBoxSqlDialect.ReadString(r["rule_key"]);

@@ -91,6 +91,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate fleets")
                 .WithDescription("Paginated enumeration of fleets with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Fleet>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Post<Fleet>("/api/v1/fleets", async (ApiRequest req) =>
@@ -135,7 +136,7 @@ namespace Armada.Server.Routes
                         : await _database.Fleets.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (fleet == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Fleet not found" }; }
                 // Vessels are not embedded: count them in the caller's scope; read them with vessels enumerate + fleetId.
-                EnumerationQuery countQuery = new EnumerationQuery { FleetId = id, PageSize = 1 };
+                EnumerationQuery countQuery = new EnumerationQuery { FleetId = id, MaxResults = 1 };
                 EnumerationResult<Vessel> vesselPage = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(ctx, countQuery, q => _database.Vessels.EnumerateAsync(q), (t, q) => _database.Vessels.EnumerateAsync(t, q), (t, u, q) => _database.Vessels.EnumerateAsync(t, u, q)).ConfigureAwait(false);
                 return (object)new FleetDetailResponse { Fleet = fleet, VesselCount = vesselPage.TotalRecords };
             },

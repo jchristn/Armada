@@ -104,16 +104,16 @@ namespace Armada.Tui.Screens.Operations
         #region Public-Methods
 
         /// <summary>
-        /// The server query for the current filters and one server page.
+        /// The server query for the current filters and some of the rows.
         /// </summary>
-        /// <param name="pageNumber">Server page number.</param>
-        /// <param name="pageSize">Server page size (clamped to 1..50).</param>
+        /// <param name="skip">Rows to skip.</param>
+        /// <param name="maxResults">Rows to read (clamped to 1..50).</param>
         /// <returns>Request.</returns>
-        public BlackBoxResilienceGapRequest BuildRequest(int pageNumber, int pageSize)
+        public BlackBoxResilienceGapRequest BuildRequest(int skip, int maxResults)
         {
             BlackBoxResilienceGapRequest q = new BlackBoxResilienceGapRequest();
-            q.PageNumber = Math.Max(1, pageNumber);
-            q.PageSize = Math.Clamp(pageSize, 1, ServerPageSize);
+            q.Skip = skip;
+            q.MaxResults = Math.Clamp(maxResults, 1, ServerPageSize);
             if (!String.IsNullOrEmpty(VesselFilter.Value)) q.VesselId = VesselFilter.Value;
             if (Enum.TryParse(ResolutionFilter.Value, out BlackBoxResolutionEnum resolution)) q.Resolution = resolution;
             if (Enum.TryParse(PhaseFilter.Value, out BlackBoxPhaseEnum phase)) q.Phase = phase;
@@ -156,30 +156,27 @@ namespace Armada.Tui.Screens.Operations
         protected override async Task<GridPage<BlackBoxResilienceGap>> FetchAsync(GridQuery query, CancellationToken token)
         {
             int size = Math.Max(1, query.PageSize);
-            int number = Math.Max(1, query.PageNumber);
+            BlackBoxResilienceGapRequest request = BuildRequest(query.Paging.Offset, size);
             if (size <= ServerPageSize)
             {
-                EnumerationResult<BlackBoxResilienceGap>? one = await Context.Client.BlackBox.EnumerateResilienceGapsAsync(BuildRequest(number, size), token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxResilienceGap>? one = await Context.Client.BlackBox.EnumerateResilienceGapsAsync(request, token).ConfigureAwait(false);
                 List<BlackBoxResilienceGap> rows = one?.Objects ?? new List<BlackBoxResilienceGap>();
                 return new GridPage<BlackBoxResilienceGap>(rows, one?.TotalRecords ?? rows.Count);
             }
 
-            // A grid page larger than the server cap: read the server pages of 50 that cover it.
-            long start = (long)(number - 1) * size;
-            int firstServerPage = (int)(start / ServerPageSize) + 1;
-            int skip = (int)(start % ServerPageSize);
+            // A grid page larger than the server maximum: follow the continuation token until the grid page is full.
             List<BlackBoxResilienceGap> collected = new List<BlackBoxResilienceGap>();
             long total = 0;
-            for (int p = firstServerPage; collected.Count < size + skip; p++)
+            while (collected.Count < size)
             {
-                EnumerationResult<BlackBoxResilienceGap>? page = await Context.Client.BlackBox.EnumerateResilienceGapsAsync(BuildRequest(p, ServerPageSize), token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxResilienceGap>? page = await Context.Client.BlackBox.EnumerateResilienceGapsAsync(request, token).ConfigureAwait(false);
                 if (page == null) break;
                 total = page.TotalRecords;
                 collected.AddRange(page.Objects);
-                if (page.Objects.Count < ServerPageSize || p >= page.TotalPages) break;
+                if (!request.MoveNext(page)) break;
             }
 
-            return new GridPage<BlackBoxResilienceGap>(collected.Skip(skip).Take(size).ToList(), total);
+            return new GridPage<BlackBoxResilienceGap>(collected.Take(size).ToList(), total);
         }
 
         /// <inheritdoc />

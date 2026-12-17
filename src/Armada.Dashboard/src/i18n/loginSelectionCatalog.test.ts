@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import type { I18nCatalog } from './runtime';
 import { LOGIN_SELECTION_KEYS } from '../lib/usageSelection';
 import { LOGIN_BLOCKER_KEYS } from '../lib/assignmentAdvice';

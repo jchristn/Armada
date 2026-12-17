@@ -1,4 +1,4 @@
-import type { CaptainSelectionStrategy, UsageSelectionCapabilities, UsageSelectionSettings } from '../types/models';
+import type { CaptainSelectionStrategy, UsageSelectionCapabilities, UsageSelectionSettings } from '@armada/client/types/models';
 
 // Shared form rules for the server-wide captain-selection policy (UsageSelectionSettings.cs). Used by the dashboard
 // Server settings panel and the mobile Server settings section so both validate identically.

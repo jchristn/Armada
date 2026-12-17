@@ -51,15 +51,16 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_vessel_dependencies",
-                "List one page of a vessel's outdated or vulnerable dependency rows from its last health evaluation (ecosystem, packageName, projectPath, currentVersion, latestVersion, drift, isVulnerable, severity, advisoryUrl), ordered by ecosystem, package name, then project path. Returns the standard page shape (objects, pageNumber, pageSize, totalPages, totalRecords).",
+                "List one page of a vessel's outdated or vulnerable dependency rows from its last health evaluation (ecosystem, packageName, projectPath, currentVersion, latestVersion, drift, isVulnerable, severity, advisoryUrl), ordered by ecosystem, package name, then project path. Returns the standard page shape (objects, continuationToken, totalRecords).",
                 new
                 {
                     type = "object",
                     properties = new
                     {
                         vesselId = new { type = "string", description = "Vessel ID (vsl_ prefix)" },
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size, 1 to 1000 (default 10)" }
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "vesselId" }
                 },
@@ -69,8 +70,7 @@ namespace Armada.Server.Mcp.Tools
                         ?? throw new InvalidOperationException("Could not deserialize VesselDependencyListArgs.");
                     AuthContext auth = McpToolHelpers.ResolveCallerContext();
                     EnumerationQuery query = new EnumerationQuery();
-                    if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-                    if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+                    request.ApplyTo(query);
                     EnumerationResult<VesselDependency>? page = await health.EnumerateDependenciesAsync(auth.TenantId!, request.VesselId, query).ConfigureAwait(false);
                     if (page == null) return (object)McpToolError.NotFound("Vessel not found");
                     return (object)page;

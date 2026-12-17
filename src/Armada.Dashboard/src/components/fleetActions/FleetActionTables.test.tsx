@@ -3,10 +3,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FleetActionsTable from './FleetActionsTable';
 import FleetActionRunsTable from './FleetActionRunsTable';
-import { enumerateFleetActionRuns, enumerateFleetActions } from '../../api/client';
+import { enumerateFleetActionRuns, enumerateFleetActions } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   enumerateFleetActions: vi.fn(),
   enumerateFleetActionRuns: vi.fn(),
   cancelFleetActionRun: vi.fn(),
@@ -28,18 +28,18 @@ vi.mock('./VesselPickerModal', () => ({ default: () => null }));
 vi.mock('./RunActionModal', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 3, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 3, objects };
 }
 
 const action = {
   id: 'fla_1', tenantId: null, userId: null, name: 'Build', description: 'Builds the solution in each vessel', kind: 'Command',
-  commandText: 'dotnet build', promptTemplate: null, pipelineId: null, persona: null, timeoutSeconds: 300, defaultConcurrency: 4,
+  commandText: 'dotnet build', promptTemplate: null, pipelineId: null, employee: null, timeoutSeconds: 300, defaultConcurrency: 4,
   requiresCleanWorkingTree: false, isBuiltIn: true, builtInKey: 'build', active: true, createdUtc: '2026-10-01', lastUpdateUtc: '2026-10-02',
 };
 
 const run = {
   id: 'far_1', tenantId: null, userId: null, actionId: null, actionName: 'Ad hoc build', kind: 'Command', commandText: 'make',
-  promptTemplate: null, pipelineId: null, persona: null, timeoutSeconds: 60, requiresCleanWorkingTree: false, concurrency: 2,
+  promptTemplate: null, pipelineId: null, employee: null, timeoutSeconds: 60, requiresCleanWorkingTree: false, concurrency: 2,
   status: 'Completed', targetCount: 2, succeededCount: 2, failedCount: 0, skippedCount: 0, cancelledCount: 0,
   startedUtc: '2026-10-01', completedUtc: '2026-10-01', createdUtc: '2026-10-01', lastUpdateUtc: '2026-10-01',
 };

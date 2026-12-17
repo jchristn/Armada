@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Live REST and MCP behavior of the bounded captain, Harbor, runtime, model endpoint, and persona surfaces
+    /// Live REST and MCP behavior of the bounded captain, Harbor, runtime, model endpoint, and employee surfaces
     /// (docs/ENUMERATION.md): over-limit writes answer 400 (MCP InvalidArgument) with Code CollectionLimitExceeded and
     /// store nothing, server-owned health history cannot be set by a caller, Harbors page in the database across pages,
     /// and the captain tools and Mux endpoint reads return pages instead of whole lists.
@@ -65,18 +65,18 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(HttpStatusCode.Created, created.StatusCode, "create harbor");
                 }
 
-                EnumerationResult<Harbor> first = await PostPageAsync<Harbor>(fx, "/api/v1/harbors/enumerate", new { PageNumber = 1, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<Harbor> first = await PostPageAsync<Harbor>(fx, "/api/v1/harbors/enumerate", new { MaxResults = 2 }).ConfigureAwait(false);
                 AssertTrue(first.TotalRecords >= 3, "total counts every Harbor");
                 AssertEqual(2, first.Objects.Count, "page size honored");
                 HashSet<string> seen = new HashSet<string>();
-                for (int page = 1; page <= first.TotalPages; page++)
+                for (int page = 1; page <= PageCount.Of(first); page++)
                 {
-                    EnumerationResult<Harbor> result = await PostPageAsync<Harbor>(fx, "/api/v1/harbors/enumerate", new { PageNumber = page, PageSize = 2 }).ConfigureAwait(false);
+                    EnumerationResult<Harbor> result = await PostPageAsync<Harbor>(fx, "/api/v1/harbors/enumerate", new { Skip = (page - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
                     foreach (Harbor h in result.Objects) AssertTrue(seen.Add(h.Id), "no Harbor on two pages");
                 }
 
                 AssertEqual(first.TotalRecords, (long)seen.Count, "every Harbor read once");
-                EnumerationResult<Harbor> past = await PostPageAsync<Harbor>(fx, "/api/v1/harbors/enumerate", new { PageNumber = first.TotalPages + 5, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<Harbor> past = await PostPageAsync<Harbor>(fx, "/api/v1/harbors/enumerate", new { Skip = (int)first.TotalRecords + 8, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
             }));
 
@@ -97,41 +97,41 @@ namespace Test.Shared.Suites.E2E
                 await ExpectLimitAsync(fx, "/api/v1/model-endpoints", new { Name = "headers", Kind = "Inference", Provider = "Ollama", BaseUrl = "http://localhost:11434", Model = "qwen3", Headers = headers }, "Headers", CollectionLimits.MaxConfigItems).ConfigureAwait(false);
             }));
 
-            cases.Add(Case("persona_priorities_rejected_over_limit", "A persona create with 257 captain priorities is a 400 CollectionLimitExceeded and no persona is stored", async () =>
+            cases.Add(Case("employee_priorities_rejected_over_limit", "An employee create with 257 captain priorities is a 400 CollectionLimitExceeded and no employee is stored", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                string name = "bounds-persona-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+                string name = "bounds-employee-" + Guid.NewGuid().ToString("N").Substring(0, 6);
                 List<object> priorities = Enumerable.Range(0, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { Runtime = "Codex", Model = "m-" + i }).ToList();
-                await ExpectLimitAsync(fx, "/api/v1/personas", new { Name = name, PromptTemplateName = "persona.worker", CaptainPriorities = priorities }, "CaptainPriorities", CollectionLimits.MaxConfigItems).ConfigureAwait(false);
-                using HttpResponseMessage missing = await fx.AuthClient.GetAsync("/api/v1/personas/" + name).ConfigureAwait(false);
+                await ExpectLimitAsync(fx, "/api/v1/employees", new { Name = name, PromptTemplateName = "employee.worker", CaptainPriorities = priorities }, "CaptainPriorities", CollectionLimits.MaxConfigItems).ConfigureAwait(false);
+                using HttpResponseMessage missing = await fx.AuthClient.GetAsync("/api/v1/employees/" + name).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NotFound, missing.StatusCode, "nothing stored");
             }));
 
-            cases.Add(Case("captain_tools_return_a_page", "Captain tools answer with Tools as a page that honors pageSize and rejects an unknown sourceKind; the POST twin rejects a malformed body", async () =>
+            cases.Add(Case("captain_tools_return_a_page", "Captain tools answer with Tools as a page that honors maxResults and rejects an unknown sourceKind; the POST twin rejects a malformed body", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 Captain captain = await CreateCaptainAsync(fx, "bounds-tools-" + Guid.NewGuid().ToString("N").Substring(0, 6)).ConfigureAwait(false);
-                using (HttpResponseMessage response = await fx.AuthClient.GetAsync("/api/v1/captains/" + captain.Id + "/tools?pageSize=1&pageNumber=3").ConfigureAwait(false))
+                using (HttpResponseMessage response = await fx.AuthClient.GetAsync("/api/v1/captains/" + captain.Id + "/tools?maxResults=1&skip=2").ConfigureAwait(false))
                 {
                     string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, response.StatusCode, text);
                     CaptainToolAccessResult result = JsonHelper.Deserialize<CaptainToolAccessResult>(text);
-                    AssertEqual(1, result.Tools.PageSize, "page size");
-                    AssertEqual(3, result.Tools.PageNumber, "page number");
+                    AssertEqual(1, result.Tools.MaxResults, "page size");
+                    AssertEqual(2, result.Tools.Skip, "page number");
                     AssertTrue(result.Tools.Objects.Count <= 1, "one page");
                     AssertEqual((long)result.ToolCount, result.Tools.TotalRecords, "unfiltered total matches the count");
                 }
 
                 using (HttpResponseMessage bad = await fx.AuthClient.GetAsync("/api/v1/captains/" + captain.Id + "/tools?sourceKind=Nope").ConfigureAwait(false))
                     AssertEqual(HttpStatusCode.BadRequest, bad.StatusCode, "unknown sourceKind");
-                using (HttpResponseMessage malformed = await fx.AuthClient.PostAsync("/api/v1/captains/" + captain.Id + "/tools/enumerate", new StringContent("{\"PageSize\":", Encoding.UTF8, "application/json")).ConfigureAwait(false))
+                using (HttpResponseMessage malformed = await fx.AuthClient.PostAsync("/api/v1/captains/" + captain.Id + "/tools/enumerate", new StringContent("{\"MaxResults\":", Encoding.UTF8, "application/json")).ConfigureAwait(false))
                     AssertEqual(HttpStatusCode.BadRequest, malformed.StatusCode, "malformed body");
-                using (HttpResponseMessage viaPost = await fx.AuthClient.PostAsync("/api/v1/captains/" + captain.Id + "/tools/enumerate", JsonHelper.ToJsonContent(new { PageSize = 2, SourceKind = "McpServer" })).ConfigureAwait(false))
+                using (HttpResponseMessage viaPost = await fx.AuthClient.PostAsync("/api/v1/captains/" + captain.Id + "/tools/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 2, SourceKind = "McpServer" })).ConfigureAwait(false))
                 {
                     string text = await viaPost.Content.ReadAsStringAsync().ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, viaPost.StatusCode, text);
                     CaptainToolAccessResult result = JsonHelper.Deserialize<CaptainToolAccessResult>(text);
-                    AssertEqual(2, result.Tools.PageSize, "POST page size");
+                    AssertEqual(2, result.Tools.MaxResults, "POST page size");
                     AssertEqual((long)result.McpToolCount, result.Tools.TotalRecords, "filtered total");
                 }
             }));
@@ -140,14 +140,14 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 string directory = TestTemp.NewDirectory("mux-bounds");
-                using HttpResponseMessage response = await fx.AuthClient.GetAsync("/api/v1/runtimes/mux/endpoints?pageSize=3&configDirectory=" + Uri.EscapeDataString(directory)).ConfigureAwait(false);
+                using HttpResponseMessage response = await fx.AuthClient.GetAsync("/api/v1/runtimes/mux/endpoints?maxResults=3&configDirectory=" + Uri.EscapeDataString(directory)).ConfigureAwait(false);
                 string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertFalse(text.Contains("\"Endpoints\"", StringComparison.Ordinal), "no whole Endpoints list: " + text);
                 if (response.StatusCode == HttpStatusCode.OK || response.StatusCode == HttpStatusCode.ServiceUnavailable)
                 {
                     MuxEndpointPage page = JsonHelper.Deserialize<MuxEndpointPage>(text);
                     AssertTrue(page.Objects.Count <= 3, "bounded page");
-                    if (response.StatusCode == HttpStatusCode.OK) AssertEqual(3, page.PageSize, "page size echoed");
+                    if (response.StatusCode == HttpStatusCode.OK) AssertEqual(3, page.MaxResults, "page size echoed");
                 }
                 else
                 {
@@ -155,7 +155,7 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            return new TestSuiteDescriptor(SuiteId, "Bounded captain, Harbor, runtime, endpoint, and persona APIs", cases);
+            return new TestSuiteDescriptor(SuiteId, "Bounded captain, Harbor, runtime, endpoint, and employee APIs", cases);
         }
 
         #endregion

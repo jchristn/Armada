@@ -295,9 +295,9 @@ namespace Armada.Core.BlackBox
             if (String.IsNullOrEmpty(entry.Fingerprint)) return;
             BlackBoxRelated related = record.Related ?? new BlackBoxRelated();
             related.Fingerprint = entry.Fingerprint;
-            BlackBoxEnumerateRequest recent = new BlackBoxEnumerateRequest { Fingerprint = entry.Fingerprint, TenantId = entry.TenantId, CreatedAfter = DateTime.UtcNow.AddDays(-30), PageSize = 1 };
+            BlackBoxEnumerateRequest recent = new BlackBoxEnumerateRequest { Fingerprint = entry.Fingerprint, TenantId = entry.TenantId, CreatedAfter = DateTime.UtcNow.AddDays(-30), MaxResults = 1 };
             related.OccurrencesLast30Days = (int)await _Database.BlackBoxEntries.CountAsync(recent, token).ConfigureAwait(false);
-            EnumerationResult<BlackBoxEntry> similar = await _Database.BlackBoxEntries.EnumerateByFingerprintAsync(entry.Fingerprint!, entry.TenantId, new EnumerationQuery { PageSize = 100 }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> similar = await _Database.BlackBoxEntries.EnumerateByFingerprintAsync(entry.Fingerprint!, entry.TenantId, new EnumerationQuery { MaxResults = 100 }, token).ConfigureAwait(false);
             // Armada versions this failure mode was seen in (this entry's included): the resilience severity escalates when
             // it survives an upgrade.
             related.ArmadaVersions = similar.Objects.Concat(new[] { entry })

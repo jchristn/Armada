@@ -262,8 +262,7 @@ namespace Armada.Tui.Screens.Build
         public VesselHealthEnumerateRequest BuildRequest(GridQuery query)
         {
             VesselHealthEnumerateRequest req = new VesselHealthEnumerateRequest();
-            req.PageNumber = Math.Max(1, query.PageNumber);
-            req.PageSize = Math.Min(500, Math.Max(1, query.PageSize));
+            req.CopyPagingFrom(query.Paging);
             req.SortBy = Enum.TryParse<VesselHealthSortEnum>(query.SortKey ?? "OverallStatus", out VesselHealthSortEnum sort) ? sort : VesselHealthSortEnum.OverallStatus;
             req.SortDescending = query.SortKey != null && query.SortDescending;
             string name = NameFilter.Value.Trim();
@@ -599,7 +598,7 @@ namespace Armada.Tui.Screens.Build
 
         private void LoadDefaultBranches()
         {
-            Call((c, t) => c.Vessels.ListAsync(new ArmadaPageQuery(1, 9999), t), result =>
+            Call((c, t) => c.Vessels.ListAsync(new ArmadaPageQuery(1000), t), result =>
             {
                 Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (Vessel v in result?.Objects ?? new List<Vessel>())

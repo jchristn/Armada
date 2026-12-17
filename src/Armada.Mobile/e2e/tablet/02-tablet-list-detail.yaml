@@ -1,5 +1,5 @@
 # List and detail: a mission opens beside the Missions list; rotating keeps the selection and the detail; a deep link
-# to a persona opens the Configuration hub's Personas list with the persona in the detail pane.
+# to an employee opens the Organization hub's Employees list with the employee in the detail pane.
 appId: ${APP_ID}
 name: 02-tablet-list-detail
 ---
@@ -50,10 +50,10 @@ name: 02-tablet-list-detail
       LINK: "armada://personas/Architect"
 - extendedWaitUntil:
     visible:
-      id: "persona-title"
+      id: "employee-title"
     timeout: 15000
 - assertVisible:
     id: "split-view"
 - assertVisible:
-    id: "persona-row-Architect"
+    id: "employee-row-Architect"
 - takeScreenshot: tablet-portrait-deep-link

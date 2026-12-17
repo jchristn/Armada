@@ -1,4 +1,5 @@
-import { camelizeKeys, type ProxySessionContext } from '@dashboard/api/client';
+import { camelizeKeys, resetContractCheck, type ProxySessionContext } from '@armada/client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
 import { sha256Hex } from './sha256';
 
 /**
@@ -96,7 +97,7 @@ export function createProxyClient(baseUrl: string, options: ProxyClientOptions =
   const timeoutMs = options.timeoutMs ?? 20000;
 
   async function call<T>(method: string, path: string, token: string | null, body?: unknown): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { Accept: 'application/json', [CONTRACT_HEADER]: CONTRACT_VERSION };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
     const controller = new AbortController();
@@ -161,8 +162,10 @@ export function createProxyClient(baseUrl: string, options: ProxyClientOptions =
       return Array.isArray(result?.instances) ? result.instances : [];
     },
 
-    selectInstance(token: string, instanceId: string): Promise<ProxySessionContext> {
-      return call<ProxySessionContext>('POST', '/proxy-api/v1/session/instance', token, { instanceId });
+    async selectInstance(token: string, instanceId: string): Promise<ProxySessionContext> {
+      const context = await call<ProxySessionContext>('POST', '/proxy-api/v1/session/instance', token, { instanceId });
+      resetContractCheck(); // another Admiral may answer at this URL now
+      return context;
     },
 
     sessionContext(token: string): Promise<ProxySessionContext> {

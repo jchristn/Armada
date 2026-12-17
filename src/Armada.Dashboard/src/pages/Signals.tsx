@@ -7,10 +7,10 @@ import {
   deleteSignalsBatch,
   listCaptains,
   apiErrorMessage,
-} from '../api/client';
+} from '@armada/client';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
-import { listAll } from '../api/paging';
-import type { Signal, Captain, SendSignalRequest } from '../types/models';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
+import type { Signal, Captain, SendSignalRequest } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -84,9 +84,9 @@ export default function Signals() {
     setLoading(true);
     try {
       const filters = signalListFilters({ type: filterType, toCaptainId: filterToCaptain, unreadOnly: filterUnreadOnly, userId: userScope });
-      const result = await listSignals({ pageNumber: page, pageSize, filters });
+      const result = await listSignals({ ...pageAt(page, pageSize), filters });
       if (!request.isCurrent()) return;
-      const decision = reconcileServerPage(page, result.totalPages);
+      const decision = reconcileServerPage(page, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
         setPage(decision.pageNumber);
         return;

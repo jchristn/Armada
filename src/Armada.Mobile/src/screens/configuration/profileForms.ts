@@ -1,6 +1,6 @@
 import type {
-  Fleet, Pipeline, ProjectProfile, PersonaOverride, ScopeEnum, Vessel, WorkflowEnvironmentProfile, WorkflowInputReference, WorkflowProfile,
-} from '@dashboard/types/models';
+  Fleet, Pipeline, ProjectProfile, EmployeeOverride, ScopeEnum, Vessel, WorkflowEnvironmentProfile, WorkflowInputReference, WorkflowProfile,
+} from '@armada/client/types/models';
 import { inputReferencePlaceholder, joinList, splitList, WORKFLOW_INPUT_PROVIDERS } from '@dashboard/lib/configuration';
 import { resolveCreateScope, type ScopeViewer } from '@dashboard/lib/scoping';
 import { bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';
@@ -20,7 +20,7 @@ export const WORKFLOW_COMMANDS: { key: keyof WorkflowProfile; label: string; hin
   { key: 'lintCommand', label: 'Lint Command', hint: 'Runs for a Lint check in the vessel\'s working directory. Blank: no lint step.' },
   { key: 'buildCommand', label: 'Build Command', hint: 'Runs for a Build check and first in every stage check. Blank: no build step.' },
   { key: 'unitTestCommand', label: 'Unit Test Command (Full)', hint: 'Complete unit-test suite. Runs for a UnitTest check, and in stage checks unless the abbreviated suite is requested.' },
-  { key: 'abbreviatedUnitTestCommand', label: 'Unit Test Command (Abbreviated)', hint: 'Fast subset of the unit tests. Runs for an AbbreviatedUnitTest check, and in stage checks when the mission description or the stage persona\'s prompt has [ARMADA:UNIT-TESTS] abbreviated. Blank: the full command runs.' },
+  { key: 'abbreviatedUnitTestCommand', label: 'Unit Test Command (Abbreviated)', hint: 'Fast subset of the unit tests. Runs for an AbbreviatedUnitTest check, and in stage checks when the mission description or the stage employee\'s prompt has [ARMADA:UNIT-TESTS] abbreviated. Blank: the full command runs.' },
   { key: 'integrationTestCommand', label: 'Integration Test Command', hint: 'Runs for an IntegrationTest check. Blank: no integration test step.' },
   { key: 'e2eTestCommand', label: 'E2E Test Command', hint: 'Runs for an E2ETest check. Blank: no end-to-end test step.' },
   { key: 'migrationCommand', label: 'Migration Command', hint: 'Runs for a Migration check, for example a schema update. Blank: no migration step.' },
@@ -177,7 +177,7 @@ export function inputFields(t: Translate, values: FormValues, environmentNames: 
 export function blankProjectProfile(viewer: ScopeViewer): ProjectProfile {
   return {
     id: '', tenantId: null, userId: null, ownershipScope: resolveCreateScope(viewer), name: 'Default Project Profile', description: null, scope: 'Global',
-    fleetId: null, vesselId: null, isDefault: false, active: true, defaultPipelineId: null, workflowProfileId: null, personaOverrides: [], skills: [],
+    fleetId: null, vesselId: null, isDefault: false, active: true, defaultPipelineId: null, workflowProfileId: null, employeeOverrides: [], skills: [],
     createdUtc: '', lastUpdateUtc: '',
   };
 }
@@ -189,8 +189,8 @@ export function projectValues(p: ProjectProfile): FormValues {
   };
 }
 
-/** The project profile payload (the dashboard's buildPayload / list form), keeping the persona overrides given. */
-export function projectPayload(viewer: ScopeViewer, v: FormValues, overrides: PersonaOverride[], existingScope: ScopeEnum | null): Partial<ProjectProfile> {
+/** The project profile payload (the dashboard's buildPayload / list form), keeping the employee overrides given. */
+export function projectPayload(viewer: ScopeViewer, v: FormValues, overrides: EmployeeOverride[], existingScope: ScopeEnum | null): Partial<ProjectProfile> {
   const scope = profileScope(str(v, 'scope'));
   return {
     name: str(v, 'name'),
@@ -203,7 +203,7 @@ export function projectPayload(viewer: ScopeViewer, v: FormValues, overrides: Pe
     active: bool(v, 'active'),
     defaultPipelineId: str(v, 'defaultPipelineId') || null,
     workflowProfileId: str(v, 'workflowProfileId') || null,
-    personaOverrides: overrides.map((o) => ({ personaName: o.personaName.trim(), promptTemplateName: o.promptTemplateName || null, additionalInstructions: o.additionalInstructions || null, enabled: o.enabled })),
+    employeeOverrides: overrides.map((o) => ({ employeeName: o.employeeName.trim(), promptTemplateName: o.promptTemplateName || null, additionalInstructions: o.additionalInstructions || null, enabled: o.enabled })),
     skills: splitList(str(v, 'skills')),
   };
 }
@@ -224,17 +224,17 @@ export function projectFields(
   ];
 }
 
-export function overrideValues(o: PersonaOverride): FormValues {
-  return { personaName: o.personaName, promptTemplateName: o.promptTemplateName || '', additionalInstructions: o.additionalInstructions || '', enabled: o.enabled };
+export function overrideValues(o: EmployeeOverride): FormValues {
+  return { employeeName: o.employeeName, promptTemplateName: o.promptTemplateName || '', additionalInstructions: o.additionalInstructions || '', enabled: o.enabled };
 }
 
-export function overrideFromValues(v: FormValues): PersonaOverride {
-  return { personaName: str(v, 'personaName'), promptTemplateName: str(v, 'promptTemplateName') || null, additionalInstructions: str(v, 'additionalInstructions') || null, enabled: bool(v, 'enabled') };
+export function overrideFromValues(v: FormValues): EmployeeOverride {
+  return { employeeName: str(v, 'employeeName'), promptTemplateName: str(v, 'promptTemplateName') || null, additionalInstructions: str(v, 'additionalInstructions') || null, enabled: bool(v, 'enabled') };
 }
 
-export function overrideFields(t: Translate, personaNames: string[], templateNames: string[]): FormField[] {
+export function overrideFields(t: Translate, employeeNames: string[], templateNames: string[]): FormField[] {
   return [
-    { kind: 'select', key: 'personaName', label: t('Persona'), required: true, options: personaNames.map((n) => ({ value: n, label: n })) },
+    { kind: 'select', key: 'employeeName', label: t('Employee'), required: true, options: employeeNames.map((n) => ({ value: n, label: n })) },
     { kind: 'select', key: 'promptTemplateName', label: t('Prompt Template Name'), options: [{ value: '', label: '-' }, ...templateNames.map((n) => ({ value: n, label: n }))] },
     { kind: 'multiline', key: 'additionalInstructions', label: t('Additional Instructions') },
     { kind: 'switch', key: 'enabled', label: t('Enabled') },

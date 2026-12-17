@@ -32,9 +32,9 @@ namespace Armada.Core.Services
         public const string ReworkTitlePrefix = "[Worker] Rework ";
 
         /// <summary>
-        /// Title marker of the escalated rework attempt.
+        /// Title marker of the tiered-up rework attempt.
         /// </summary>
-        public const string EscalatedMarker = " (escalated)";
+        public const string TieredUpMarker = " (tiered up)";
 
         #endregion
 
@@ -52,7 +52,7 @@ namespace Armada.Core.Services
         {
             if (voyageMissions == null) throw new ArgumentNullException(nameof(voyageMissions));
             if (mission == null || String.IsNullOrEmpty(mission.VoyageId)) return false;
-            if (!PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Worker)) return false;
+            if (DutyResolver.Of(mission) != DutyEnum.Build) return false;
             if (mission.WaitForVoyageWorkers) return true;
             if (!IsRework(mission)) return false;
 
@@ -101,7 +101,7 @@ namespace Armada.Core.Services
             {
                 if (own.Contains(candidate.Id)) continue;
                 // Planning stages are not slices; their commit is the base every slice already starts from.
-                if (PersonaCatalog.Matches(candidate.Persona, PersonaCatalog.Architect) || PersonaCatalog.Matches(candidate.Persona, PersonaCatalog.ProductManager)) continue;
+                if (DutyResolver.Of(candidate) == DutyEnum.Plan || DutyResolver.Of(candidate) == DutyEnum.Specify) continue;
                 Mission? root = SliceRoot(candidate, byId);
                 if (root != null && root.Id == ownRoot) continue;
                 others.Add(candidate);
@@ -193,14 +193,14 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Whether a rework Worker is the escalated attempt (sent to a different captain).
+        /// Whether a rework Worker is the tiered-up attempt (sent to a different captain).
         /// </summary>
         /// <param name="mission">The mission.</param>
-        /// <returns>True for the escalated rework.</returns>
-        public static bool IsEscalatedRework(Mission mission)
+        /// <returns>True for the tiered-up rework.</returns>
+        public static bool IsTieredUpRework(Mission mission)
         {
             if (mission == null) return false;
-            return mission.ReworkEscalated || (!String.IsNullOrEmpty(mission.Title) && mission.Title.Contains(EscalatedMarker, StringComparison.Ordinal));
+            return mission.ReworkTieredUp || (!String.IsNullOrEmpty(mission.Title) && mission.Title.Contains(TieredUpMarker, StringComparison.Ordinal));
         }
 
         #endregion
@@ -213,7 +213,7 @@ namespace Armada.Core.Services
             Mission? cursor = mission;
             while (cursor != null && seen.Add(cursor.Id))
             {
-                if (PersonaCatalog.Matches(cursor.Persona, PersonaCatalog.Worker) && !IsRework(cursor)) return cursor;
+                if (DutyResolver.Of(cursor) == DutyEnum.Build && !IsRework(cursor)) return cursor;
                 cursor = !String.IsNullOrEmpty(cursor.DependsOnMissionId) && byId.TryGetValue(cursor.DependsOnMissionId!, out Mission? parent) ? parent : null;
             }
             return null;

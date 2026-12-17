@@ -234,11 +234,11 @@ namespace Test.Shared.Suites.Services
 
                     List<Mission> missions = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                     AssertEqual(3, missions.Count);
-                    AssertTrue(missions.Exists(m => m.Persona == "Architect"), "Pipeline dispatch should include the Architect stage");
-                    AssertTrue(missions.Exists(m => m.Persona == "Worker"), "Pipeline dispatch should include the Worker stage");
-                    AssertTrue(missions.Exists(m => m.Persona == "Judge"), "Pipeline dispatch should include the Judge stage");
+                    AssertTrue(missions.Exists(m => m.EmployeeName == "Architect"), "Pipeline dispatch should include the Architect stage");
+                    AssertTrue(missions.Exists(m => m.EmployeeName == "Worker"), "Pipeline dispatch should include the Worker stage");
+                    AssertTrue(missions.Exists(m => m.EmployeeName == "Judge"), "Pipeline dispatch should include the Judge stage");
 
-                    Mission architectMission = missions.Find(m => m.Persona == "Architect")
+                    Mission architectMission = missions.Find(m => m.EmployeeName == "Architect")
                         ?? throw new Exception("Expected architect mission to exist");
                     AssertContains("Implement the API hardening changes and add regression tests.", architectMission.Description ?? String.Empty);
 

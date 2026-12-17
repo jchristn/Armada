@@ -73,7 +73,7 @@ namespace Armada.Core.BlackBox
         public async Task RefreshAsync(CancellationToken token = default)
         {
             EnumerationResult<BlackBoxRecoveryStat> page = await _Database.BlackBoxRecoveryOutcomes.EnumerateStatsAsync(null, null, null, null,
-                new EnumerationQuery { PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxCachedPathStats }, token).ConfigureAwait(false);
+                new EnumerationQuery { MaxResults = BlackBoxInsightLimits.MaxCachedPathStats }, token).ConfigureAwait(false);
             Dictionary<string, BlackBoxRecoveryStat> next = new Dictionary<string, BlackBoxRecoveryStat>(StringComparer.Ordinal);
             foreach (IGrouping<string, BlackBoxRecoveryStat> g in page.Objects.GroupBy(s => s.PathId, StringComparer.Ordinal))
             {

@@ -22,6 +22,7 @@ namespace Armada.Server.Routes
         private readonly DatabaseDriver _database;
         private readonly IPromptTemplateService _promptTemplateService;
         private readonly JsonSerializerOptions _jsonOptions;
+        private readonly EmployeeService _employees;
 
         /// <summary>
         /// Instantiate.
@@ -29,14 +30,17 @@ namespace Armada.Server.Routes
         /// <param name="database">Database driver.</param>
         /// <param name="promptTemplateService">Prompt template service.</param>
         /// <param name="jsonOptions">JSON serializer options.</param>
+        /// <param name="employees">Employee service, which writes a revision for each employee whose template changed.</param>
         public PromptTemplateRoutes(
             DatabaseDriver database,
             IPromptTemplateService promptTemplateService,
-            JsonSerializerOptions jsonOptions)
+            JsonSerializerOptions jsonOptions,
+            EmployeeService employees)
         {
             _database = database ?? throw new ArgumentNullException(nameof(database));
             _promptTemplateService = promptTemplateService ?? throw new ArgumentNullException(nameof(promptTemplateService));
             _jsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
+            _employees = employees ?? throw new ArgumentNullException(nameof(employees));
         }
 
         /// <summary>
@@ -150,6 +154,7 @@ namespace Armada.Server.Routes
                 }
 
                 PromptTemplate created = await _database.PromptTemplates.CreateAsync(template).ConfigureAwait(false);
+                await _employees.RecordTemplateTextAsync(ctx, created.Name).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
                 return created;
             },
@@ -206,12 +211,13 @@ namespace Armada.Server.Routes
                 if (ctx.IsAdmin || ctx.IsTenantAdmin) existing.Scope = body.Scope;
                 existing.LastUpdateUtc = DateTime.UtcNow;
                 PromptTemplate updated = await _database.PromptTemplates.UpdateAsync(existing).ConfigureAwait(false);
+                await _employees.RecordTemplateTextAsync(ctx, updated.Name).ConfigureAwait(false);
                 return (object)updated;
             },
             api => api
                 .WithTag("Prompt Templates")
                 .WithSummary("Update a prompt template")
-                .WithDescription("Updates the content and/or description of an existing prompt template by name.")
+                .WithDescription("Updates the content and/or description of an existing prompt template by name. A new text writes a revision for each employee that names the template.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Template name (e.g. mission.rules)"))
                 .WithRequestBody(OpenApiJson.BodyFor<PromptTemplate>("Updated template data (Content and Description fields)", true))
                 .WithResponse(200, OpenApiJson.For<PromptTemplate>("Updated prompt template"))
@@ -233,6 +239,7 @@ namespace Armada.Server.Routes
                 if (current != null && !ScopedVisibility.CanEdit(ctx, current.Scope, current.TenantId, current.UserId)) { req.Http.Response.StatusCode = 403; return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "You may only reset your own prompt templates; a tenant-wide template requires a tenant admin." }; }
                 PromptTemplate? result = await _promptTemplateService.ResetToDefaultAsync(name).ConfigureAwait(false);
                 if (result == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "No embedded default exists for template '" + name + "'" }; }
+                await _employees.RecordTemplateTextAsync(ctx, result.Name).ConfigureAwait(false);
                 return (object)result;
             },
             api => api

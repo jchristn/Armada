@@ -2,7 +2,7 @@
  * Client mock for the Operations screens (W2): the foundation mock plus every call those screens make as a
  * jest.fn() (each test sets the results it needs).
  *
- *   jest.mock('@dashboard/api/client', () => require('../test/operationsClient').operationsClientMockFactory());
+ *   jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
  */
 const OPERATIONS_CALLS = [
   'authorizeCaptainSelectionRecovery', 'getCaptainSelection', 'getCaptainSelectionHistory', 'getCaptainSelectionDecision', 'getCaptainSelectionCandidates', 'previewCaptainSelection',
@@ -20,7 +20,7 @@ const OPERATIONS_CALLS = [
   'listEvents', 'getEvent', 'deleteEventsBatch',
   'listVessels', 'getVessel', 'listCaptains', 'getCaptain', 'listFleets', 'getFleet',
   'enumerateFleetActionRuns', 'getVesselHealthSummary', 'enumerateVesselHealth',
-  'listPipelines', 'listPlaybooks', 'listPersonas', 'listUsers',
+  'listPipelines', 'listPlaybooks', 'enumerateEmployees', 'listUsers',
 ];
 
 /**
@@ -34,7 +34,7 @@ const BLACKBOX_CALLS = [
 
 export function operationsClientMockFactory(): Record<string, unknown> {
   const base = (jest.requireActual('./mockClient') as { clientMockFactory: () => Record<string, unknown> }).clientMockFactory();
-  const actual = jest.requireActual('@dashboard/api/client') as Record<string, unknown>;
+  const actual = jest.requireActual('@armada/client') as Record<string, unknown>;
   const calls: Record<string, unknown> = {};
   for (const name of OPERATIONS_CALLS) {
     if (typeof actual[name] !== 'function') throw new Error(`operationsClient: ${name} is not a client export`);
@@ -49,7 +49,7 @@ export function operationsClientMockFactory(): Record<string, unknown> {
   return { ...base, ...calls };
 }
 
-/** An enumeration result for list mocks. */
+/** The first page of an enumeration for list mocks: it carries a token when more rows exist than one page holds. */
 export function page<T>(objects: T[], totalRecords = objects.length, pageSize = 25) {
-  return { success: true, pageNumber: 1, pageSize, totalPages: Math.max(1, Math.ceil(totalRecords / pageSize)), totalRecords, objects, totalMs: 1 };
+  return { success: true, totalRecords, objects, totalMs: 1, continuationToken: totalRecords > pageSize ? 'page_2' : null };
 }

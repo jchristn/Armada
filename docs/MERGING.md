@@ -160,7 +160,7 @@ Content that landed as a different commit without the trailer is not matched. Gi
 | Vessel | Vessels > Edit > **Landing Mode** | Vessels > edit vessel > Landing Mode | n/a | `PUT /api/v1/vessels/{id}` with `LandingMode` |
 | Voyage | Voyages > New voyage > **Landing Mode** | New voyage > Landing Mode | `armada go --landing-mode MergeAndPush ...` | `POST /api/v1/voyages` with `LandingMode` |
 
-The global default lives in `settings.json` as `landingMode`. The legacy `autoPush` and `autoCreatePullRequests` settings and the per-voyage `AutoPush` and `AutoCreatePullRequests` fields no longer affect landing (see the upgrade notes below). `AutoMergePullRequests` still applies to the `PullRequest` mode.
+The global default lives in `settings.json` as `landingMode`. `AutoMergePullRequests` still applies to the `PullRequest` mode.
 
 ### Upgrading from 1.0.0 (landing modes, fixed in 1.0.1)
 
@@ -169,14 +169,14 @@ Version 1.0.0 shipped with a `LocalMerge` mode that also pushed to the remote, w
 - `LocalMerge` merges into the working directory **without pushing**.
 - The new `MergeAndPush` mode does exactly what `LocalMerge` did in 1.0.0 (merge, then push).
 - The global default is `MergeAndPush`, used whenever no voyage, vessel, or global landing mode is set (in 1.0.0 an unset mode fell back to the legacy flags, whose defaults also merged and pushed).
-- The legacy flags are gone: the `autoPush` and `autoCreatePullRequests` settings, the settings API's `AutoCreatePr`, the dashboard and TUI "Auto-Create Pull Requests" toggle, the voyage create "Auto-Push" / "Auto-Create PRs" / "Auto-Merge PRs" checkboxes, and `armada go --push/--no-push/--pr/--no-pr/--merge/--no-merge` (use `--landing-mode`). A `settings.json` from 1.0.0 that has no `landingMode` keeps its behavior: `autoCreatePullRequests: true` loads as `PullRequest`, `autoPush: false` loads as `LocalMerge`, anything else as `MergeAndPush`.
+- The legacy flags are gone: the `autoPush` and `autoCreatePullRequests` settings, the settings API's `AutoCreatePr`, the dashboard and TUI "Auto-Create Pull Requests" toggle, the voyage create "Auto-Push" / "Auto-Create PRs" / "Auto-Merge PRs" checkboxes, and `armada go --push/--no-push/--pr/--no-pr/--merge/--no-merge` (use `--landing-mode`). A `settings.json` from 1.0.0 that has no `landingMode` keeps its behavior: `autoCreatePullRequests: true` loads as `PullRequest`, `autoPush: false` loads as `LocalMerge`, anything else as `MergeAndPush`. 1.7.0 writes the resulting `landingMode` into the file; 2.0.0 reads only `landingMode`.
 
 Nothing is migrated for you: every `LocalMerge` you set in 1.0.0 now merges without pushing. If you want finished work to keep reaching GitHub (or your other remote), change those settings to `MergeAndPush`:
 
 1. **Find the vessels that use `LocalMerge`.** In the dashboard, open Vessels and filter Landing Mode by **Local Merge**; in the TUI, use the Vessels landing mode filter. Over REST:
 
    ```bash
-   curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:7890/api/v1/vessels?pageSize=1000" \
+   curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:7890/api/v1/vessels?maxResults=1000" \
      | jq -r '.Objects[] | select(.LandingMode == "LocalMerge") | "\(.Id) \(.Name)"'
    ```
 

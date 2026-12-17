@@ -157,7 +157,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// <see cref="DiscoverAsync(ModelEndpoint, string?, CancellationToken)"/> through an outbound URL guard: on a hosted
-        /// Admiral (1.8.0) a base URL the guard refuses is not called (the result carries the reason), and requests go
+        /// Admiral (2.0.0) a base URL the guard refuses is not called (the result carries the reason), and requests go
         /// through the guard's transport.
         /// </summary>
         /// <param name="endpoint">Endpoint.</param>

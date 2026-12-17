@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, getRuntimeLoginsSummary, listCaptains, listHarbors, listRuntimeLogins } from '../api/client';
-import type { Harbor, RuntimeLogin, RuntimeLoginOverview } from '../types/models';
+import { apiErrorMessage, getRuntimeLoginsSummary, listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
+import { pageCount, readPages } from '@armada/client/paging';
+import type { Harbor, RuntimeLogin, RuntimeLoginOverview } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu, { type ActionMenuItem } from '../components/shared/ActionMenu';
 import CopyButton from '../components/shared/CopyButton';
@@ -82,13 +83,8 @@ export default function RuntimeLogins() {
   // One captain list counts every login's captains (no request per row). undefined while loading, null when it failed.
   const loadCaptainCounts = useCallback(async (run: number) => {
     try {
-      const captains: { loginId?: string | null }[] = [];
-      for (let page = 1; page <= ALL_LOGINS_MAX_PAGES; page++) {
-        const result = await listCaptains({ pageNumber: page, pageSize: CAPTAIN_COUNT_PAGE_SIZE });
-        captains.push(...(result.objects ?? []));
-        if (page >= (result.totalPages || 1)) break;
-      }
-      if (run === loadRun.current) setCaptainCounts(countCaptainsByLogin(captains));
+      const pages = await readPages((page) => listCaptains(page), { maxResults: CAPTAIN_COUNT_PAGE_SIZE, maxPages: ALL_LOGINS_MAX_PAGES });
+      if (run === loadRun.current) setCaptainCounts(countCaptainsByLogin(pages.flatMap((page) => page.objects ?? [])));
     } catch {
       if (run === loadRun.current) setCaptainCounts(null);
     }
@@ -114,7 +110,7 @@ export default function RuntimeLogins() {
       const result = await listRuntimeLogins(loginListQuery(applied, pageNumber, pageSize, sortField, sortDir));
       if (run !== loadRun.current) return;
       setRows(result.objects ?? []);
-      setTotalPages(result.totalPages || 1);
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords || 0);
       setLoadError('');
       void loadCaptainCounts(run);

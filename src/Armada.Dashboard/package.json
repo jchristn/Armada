@@ -1,7 +1,7 @@
 {
   "name": "armada-dashboard",
   "private": true,
-  "version": "1.8.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "test:run": "vitest run"
   },
   "dependencies": {
+    "@armada/client": "file:../../sdk/typescript",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",

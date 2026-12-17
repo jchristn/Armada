@@ -1,11 +1,11 @@
-import { apiErrorCode, isApiStatus } from '@dashboard/api/client';
+import { apiErrorCode, isApiStatus } from '@armada/client';
 import type {
   BlackBoxEntry,
   BlackBoxEntrySummary,
   BlackBoxRecoveryPath,
   BlackBoxResolution,
   BlackBoxTriage,
-} from '@dashboard/types/blackbox';
+} from '@armada/client/types/blackbox';
 import type { StatusTone } from '../../components/ui/StatusBadge';
 
 // Pure helpers for the black box surfaces (MISSION_BLACKBOX_PLAN.md 11.5): which subjects can have an entry, the

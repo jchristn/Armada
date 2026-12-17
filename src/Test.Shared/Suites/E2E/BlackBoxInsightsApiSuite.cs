@@ -84,8 +84,8 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(fx).ConfigureAwait(false);
                 string v = "/api/v1/vessels/" + vessel.Id;
-                AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.GetAsync(v + "/reservations?pageSize=3").ConfigureAwait(false)).StatusCode, "step 1");
-                AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.PostAsync(v + "/reservations/enumerate", JsonHelper.ToJsonContent(new { PageSize = 2 })).ConfigureAwait(false)).StatusCode, "step 2");
+                AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.GetAsync(v + "/reservations?maxResults=3").ConfigureAwait(false)).StatusCode, "step 1");
+                AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.PostAsync(v + "/reservations/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 2 })).ConfigureAwait(false)).StatusCode, "step 2");
                 AssertEqual(HttpStatusCode.NotFound, (await fx.AuthClient.GetAsync("/api/v1/vessels/vsl_missing/reservations").ConfigureAwait(false)).StatusCode, "step 3");
                 HttpResponseMessage doctor = await fx.AuthClient.GetAsync(v + "/blackbox-doctor?windowDays=10").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, doctor.StatusCode);
@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.E2E
                 string entryId = await SeedEntryAsync(fx, vessel).ConfigureAwait(false);
                 string e = "/api/v1/blackbox/" + entryId;
                 AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.GetAsync(e + "/timeline").ConfigureAwait(false)).StatusCode, "step 10");
-                AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.PostAsync(e + "/timeline/enumerate", JsonHelper.ToJsonContent(new { PageSize = 2 })).ConfigureAwait(false)).StatusCode, "step 11");
+                AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.PostAsync(e + "/timeline/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 2 })).ConfigureAwait(false)).StatusCode, "step 11");
                 AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.GetAsync(e + "/nearby-successes").ConfigureAwait(false)).StatusCode, "step 12");
                 AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.PostAsync(e + "/nearby-successes/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).StatusCode, "step 13");
                 AssertEqual(HttpStatusCode.BadRequest, (await fx.AuthClient.GetAsync(e + "/diff/" + entryId).ConfigureAwait(false)).StatusCode, "step 14");

@@ -1,4 +1,4 @@
-import type { DeploymentVerificationDefinition, EnvironmentKind } from '../types/models';
+import type { DeploymentVerificationDefinition, EnvironmentKind } from '@armada/client/types/models';
 
 /** Environment kinds in the order the Environments pages offer them. */
 export const ENVIRONMENT_KINDS: EnvironmentKind[] = ['Development', 'Test', 'Staging', 'Production', 'CustomerHosted', 'Custom'];

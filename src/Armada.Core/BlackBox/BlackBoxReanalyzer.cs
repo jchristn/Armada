@@ -53,7 +53,7 @@ namespace Armada.Core.BlackBox
         private int _PageSize = 100;
         private int _MaxPagesPerRun = 5;
         private int _MaxPerRun = 100;
-        private int _NextPage = 1;
+        private string? _NextToken = null;
 
         #endregion
 
@@ -93,11 +93,11 @@ namespace Armada.Core.BlackBox
                 for (int pages = 0; pages < _MaxPagesPerRun && done < _MaxPerRun; pages++)
                 {
                     token.ThrowIfCancellationRequested();
-                    BlackBoxEnumerateRequest query = new BlackBoxEnumerateRequest { State = BlackBoxStateEnum.Analyzed, PageNumber = _NextPage, PageSize = _PageSize, Order = EnumerationOrderEnum.CreatedDescending };
+                    BlackBoxEnumerateRequest query = new BlackBoxEnumerateRequest { State = BlackBoxStateEnum.Analyzed, ContinuationToken = _NextToken, MaxResults = _PageSize, Order = EnumerationOrderEnum.CreatedDescending };
                     EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.EnumerateAsync(query, token).ConfigureAwait(false);
                     if (page.Objects.Count == 0)
                     {
-                        _NextPage = 1;
+                        _NextToken = null;
                         break;
                     }
                     int before = done;
@@ -117,7 +117,7 @@ namespace Armada.Core.BlackBox
                     // A page whose stale entries were all re-analyzed keeps its place (they leave the stale set but stay in
                     // the Analyzed listing), so move on; a page left with stale entries is read again next run.
                     if (done - before < page.Objects.Count(e => e.RulesVersion < current)) break;
-                    _NextPage = page.PageNumber >= page.TotalPages ? 1 : _NextPage + 1;
+                    _NextToken = page.ContinuationToken;
                 }
                 if (done > 0) _Logging.Info(_Header + "re-analyzed " + done + " entries with rules older than version " + current);
                 return done;

@@ -16,9 +16,9 @@ This guide is for operators running an Admiral with usage-based captain selectio
 | `MostRemainingAllowance` | Prefers comfortable accounts and more headroom within comparable groups. |
 | `MostUsedAllowance` | Consolidates work on the most utilized eligible account without crossing the reserve. |
 
-The strategy never changes persona, capability tier, strict assignments, review exclusions, worker envelopes or capacity limits. It chooses only among captains that already qualify.
+The strategy never changes the employee, capability tier, strict assignments, review exclusions, worker envelopes or capacity limits. It chooses only among captains that already qualify.
 
-Since 1.6.0 the server `Strategy` is the last word, not the only one. A mission target, a voyage assignment, a pipeline stage target or a persona's `SelectionStrategy` can name a strategy for its own work, and that explicit strategy ranks by the freshest observation in every mode except `Disabled`; the reserve and cooldown gates still apply only in `Enforce`. The order and the per-login ranking rules are in [CAPTAIN_ROUTING.md](../CAPTAIN_ROUTING.md#lowest-usage-per-login).
+Since 1.6.0 the server `Strategy` is the last word, not the only one. A mission target, a voyage assignment, a pipeline stage target or an employee's `SelectionStrategy` can name a strategy for its own work, and that explicit strategy ranks by the freshest observation in every mode except `Disabled`; the reserve and cooldown gates still apply only in `Enforce`. The order and the per-login ranking rules are in [CAPTAIN_ROUTING.md](../CAPTAIN_ROUTING.md#lowest-usage-per-login).
 
 ## Where to configure and inspect
 
@@ -105,7 +105,7 @@ Use **Preview** to re-evaluate a Pending mission against current evidence. Previ
 
 A tenant or system administrator can grant two permissions on a Pending mission, each with a required audit reason (1 to 512 characters). Both start off.
 
-- **Allow eligible fallback:** lets an explicitly preferred assignment move to another captain that still passes persona, tier, ownership, worker-envelope and capacity rules. Strict voyage assignments stay strict.
+- **Allow eligible fallback:** lets an explicitly preferred assignment move to another captain that still passes duty, tier, ownership, worker-envelope and capacity rules. Strict voyage assignments stay strict.
 - **Allow soft-reserve exception:** lets admission use the protected reserve. It does not bypass an exhausted account, a quota hold, a provider cooldown or unknown evidence.
 
 A mission pinned to one captain that cannot run says which permission would help: its waiting advice suggests fallback when other captains were excluded only for lacking that permission, and a soft-reserve exception when the pinned captain is below the reserve. Compare captains shows those captains' real headroom.

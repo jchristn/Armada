@@ -11,8 +11,8 @@ import type {
   BriefLintFinding,
   MissionOverlapPreview,
   MissionOverlapWarning,
-} from '@dashboard/types/blackbox';
-import type { EnumerationResult } from '@dashboard/types/models';
+} from '@armada/client/types/blackbox';
+import type { EnumerationResult } from '@armada/client/types/models';
 import { entryLabel, formatDate } from '../../util/format';
 
 /** Escapes a value for a Markdown table cell (pipes, newlines, HTML brackets and backticks). */
@@ -38,9 +38,9 @@ export function inline(value: unknown): string {
 }
 
 /** The combined timeline page as a Markdown table, with the page position and source counts. */
-export function renderTimelineMarkdown(entry: BlackBoxEntrySummary, page: BlackBoxTimelinePage): string {
+export function renderTimelineMarkdown(entry: BlackBoxEntrySummary, page: BlackBoxTimelinePage, pageNumber: number, pages: number): string {
   const lines: string[] = [`# Black box timeline: ${inline(entryLabel(entry))}`, ''];
-  lines.push(`Entry ${code(entry.id)}. Page ${page.pageNumber} of ${Math.max(1, page.totalPages)}, ${page.totalRecords} events in all.`);
+  lines.push(`Entry ${code(entry.id)}. Page ${pageNumber} of ${pages}, ${page.totalRecords} events in all.`);
   if (page.windowStartUtc || page.windowEndUtc) lines.push(`Window: ${inline(formatDate(page.windowStartUtc))} to ${inline(formatDate(page.windowEndUtc))}.`);
   if (page.truncated) lines.push('', '> Some sources were capped (200 items each, 1000 in all); older or newer events may be missing.');
   lines.push('');
@@ -61,10 +61,10 @@ export function renderTimelineMarkdown(entry: BlackBoxEntrySummary, page: BlackB
 }
 
 /** One page of Armada resilience gaps as a Markdown table, most severe first, with the top proposed change of each. */
-export function renderGapsMarkdown(page: EnumerationResult<BlackBoxResilienceGap>): string {
+export function renderGapsMarkdown(page: EnumerationResult<BlackBoxResilienceGap>, pageNumber: number, pages: number): string {
   const lines: string[] = ['# Armada resilience gaps', ''];
   lines.push('Failure modes in Armada\'s own handoff and landing that the black box triaged as Armada defects, grouped by fingerprint.');
-  lines.push(`Page ${page.pageNumber} of ${Math.max(1, page.totalPages)}, ${page.totalRecords} failure modes in all.`, '');
+  lines.push(`Page ${pageNumber} of ${pages}, ${page.totalRecords} failure modes in all.`, '');
   if (!page.objects.length) {
     lines.push('_No Armada resilience gaps were recorded._');
     return lines.join('\n') + '\n';

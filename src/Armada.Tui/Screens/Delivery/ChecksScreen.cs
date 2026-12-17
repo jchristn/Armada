@@ -177,7 +177,7 @@ namespace Armada.Tui.Screens.Delivery
         /// <inheritdoc />
         protected override async Task<GridPage<CheckRun>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("vesselId", EntityUi.Blank(Filter("vesselId")));
             q.With("status", EntityUi.Blank(Filter("status")));
             q.With("source", EntityUi.Blank(Filter("source")));
@@ -246,7 +246,7 @@ namespace Armada.Tui.Screens.Delivery
         {
             try
             {
-                return await ArmadaPaging.ReadAllAsync<CheckRun>((p, ct) => Context.Client.CheckRuns.ListAsync(new ArmadaPageQuery(p, EntityLookups.PageSize), ct), 20, token).ConfigureAwait(false);
+                return await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.CheckRuns.ListAsync(q, ct), 20, token).ConfigureAwait(false);
             }
             catch (ArmadaApiException)
             {

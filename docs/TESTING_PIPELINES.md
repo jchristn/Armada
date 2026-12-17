@@ -6,9 +6,9 @@ This document walks through concrete examples for testing Armada pipelines end-t
 
 ## Ordered captain priorities
 
-Personas can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
+Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
 
-A nonempty hierarchy replaces the persona default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding a persona role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
+A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
 
 ## Prerequisites
@@ -16,7 +16,7 @@ A nonempty hierarchy replaces the persona default captain; explicit dispatch/voy
 - Armada server running (v1.0.0)
 - At least one vessel registered with a valid git repository
 - At least one captain running (idle state)
-- Built-in personas and pipelines are seeded automatically on startup
+- Built-in employees and pipelines are seeded automatically on startup
 - Someone available to resolve review gates: the built-in Reviewed, Tested, FullPipeline, and Recorded pipelines stop
   each gated stage in `Review` until it is approved (dashboard or TUI mission page **Resolve Review**, or
   `POST /api/v1/missions/{id}/review/approve`). See [PIPELINES.md](PIPELINES.md#review-gates).
@@ -24,8 +24,8 @@ A nonempty hierarchy replaces the persona default captain; explicit dispatch/voy
 Verify setup:
 
 ```
-// MCP: check built-in personas exist
-enumerate({ entityType: "personas" })
+// MCP: check built-in employees exist
+enumerate({ entityType: "employees" })
 
 // Expected: Worker, Architect, Product Manager, Usability Engineer, Judge, Test Engineer, Linter, Recorder
 
@@ -54,14 +54,14 @@ dispatch({
 
 **What to verify:**
 1. One voyage is created
-2. One mission is created with `persona: null` (defaults to Worker behavior), assuming the vessel and its fleet have no
+2. One mission is created with `employee: null` (defaults to Worker behavior), assuming the vessel and its fleet have no
    default pipeline
 3. Mission is assigned to any idle captain
 4. No `dependsOnMissionId` is set
 
 ```
 // Check the voyage
-enumerate({ entityType: "missions", voyageId: "<voyage_id>", pageSize: 25 })
+enumerate({ entityType: "missions", voyageId: "<voyage_id>", maxResults: 25 })
 ```
 
 ---
@@ -88,8 +88,8 @@ dispatch({
 **What to verify:**
 1. One voyage is created
 2. **Two missions** are created:
-   - `"[Worker] Add input validation"` with `persona: "Worker"`, `dependsOnMissionId: null`
-   - `"[Judge] Add input validation"` with `persona: "Judge"`, `dependsOnMissionId: <worker_mission_id>`
+   - `"[Worker] Add input validation"` with `employee: "Worker"`, `dependsOnMissionId: null`
+   - `"[Judge] Add input validation"` with `employee: "Judge"`, `dependsOnMissionId: <worker_mission_id>`
 3. Only the Worker mission is assigned immediately
 4. The Judge mission stays in Pending status
 
@@ -146,8 +146,7 @@ dispatch({
 **After the Architect completes (with mission definitions):**
 
 The Architect must submit its plan or output an `armada-plan` block (see
-[PIPELINES.md](PIPELINES.md#9-architect-special-handling)); the legacy `[ARMADA:MISSION]` markers were removed and are
-not read.
+[PIPELINES.md](PIPELINES.md#9-architect-special-handling)).
 
 The current plan contract is v4. To test the hierarchy, have the Architect make the middleware a child of the
 service, with disjoint owned paths:
@@ -194,25 +193,25 @@ enumerate({
 
 ## Example 4: Custom Pipeline with a Security Auditor
 
-This tests creating a custom persona and pipeline from scratch.
+This tests creating a custom employee and pipeline from scratch.
 
 **Step 1: Create the prompt template**
 
 ```
 update_prompt_template({
-  name: "persona.security_auditor",
+  name: "employee.security_auditor",
   content: "You are a security auditor reviewing code changes for vulnerabilities.\n\nReview the diff from the previous pipeline stage and check for:\n1. SQL injection vulnerabilities\n2. Cross-site scripting (XSS)\n3. Authentication/authorization bypass\n4. Hardcoded secrets or credentials\n5. Insecure deserialization\n6. Path traversal vulnerabilities\n\nFor each finding, report:\n- Severity (Critical, High, Medium, Low)\n- File and line number\n- Description of the vulnerability\n- Recommended fix\n\nIf no vulnerabilities are found, output: SECURITY REVIEW: PASS\nIf vulnerabilities are found, output: SECURITY REVIEW: FAIL followed by your findings.",
-  description: "Security auditor persona for reviewing code changes"
+  description: "Security auditor employee for reviewing code changes"
 })
 ```
 
-**Step 2: Create the persona**
+**Step 2: Create the employee**
 
 ```
-create_persona({
+create_employee({
   name: "SecurityAuditor",
   description: "Reviews code changes for OWASP-style security vulnerabilities",
-  promptTemplateName: "persona.security_auditor"
+  promptTemplateName: "employee.security_auditor"
 })
 ```
 
@@ -223,9 +222,9 @@ create_pipeline({
   name: "SecureReview",
   description: "Worker then SecurityAuditor then Judge",
   stages: [
-    { personaName: "Worker" },
-    { personaName: "SecurityAuditor" },
-    { personaName: "Judge" }
+    { employeeName: "Worker" },
+    { employeeName: "SecurityAuditor" },
+    { employeeName: "Judge" }
   ]
 })
 ```
@@ -251,14 +250,14 @@ dispatch({
    no review gates, so the stages run back to back
 2. Worker executes first, implements the login endpoint
 3. SecurityAuditor receives the diff and reviews for vulnerabilities (its mission prompt uses
-   `persona.security_auditor`, the persona's `promptTemplateName`)
+   `employee.security_auditor`, the employee's `promptTemplateName`)
 4. Judge reviews the final result
 
 ---
 
-## Example 5: Captain Persona Routing
+## Example 5: Captain Employee Routing
 
-This tests that the Admiral routes missions to the right captains based on persona preferences.
+This tests that the Admiral routes missions to the right captains based on employee preferences.
 
 **Setup: Configure captain preferences**
 
@@ -266,17 +265,16 @@ This tests that the Admiral routes missions to the right captains based on perso
 // Dedicate a captain to Architect work
 update_captain({
   captainId: "<captain_1_id>",
-  preferredPersona: "Architect"
 })
 
 // Restrict a captain to Worker only
 update_captain({
   captainId: "<captain_2_id>",
-  allowedPersonas: "[\"Worker\", \"Test Engineer\"]"
+  allowedDuties: ["Build", "Test"]
 })
 
 // Leave a third captain unrestricted (can fill any role)
-// No changes needed -- null AllowedPersonas means any role
+// No changes needed -- empty AllowedDuties means every duty
 ```
 
 **Dispatch with FullPipeline:**
@@ -293,11 +291,11 @@ dispatch({
 ```
 
 **What to verify:**
-1. The Architect mission is preferably assigned to captain_1 (PreferredPersona match)
+1. The Architect mission is assigned to captain_1 or captain_3 (captain_2 may only build and test)
 2. The Worker mission is assigned to any idle captain (all three are eligible)
-3. The Judge mission is NOT assigned to captain_2 (AllowedPersonas excludes Judge)
+3. The Judge mission is NOT assigned to captain_2 (its AllowedDuties leave out Judge)
 4. If only captain_2 is idle when the Judge stage is ready, the Judge mission stays `Pending` until captain_1 or
-   captain_3 is idle (`AllowedPersonas` is a hard filter; the mission page's Why This Mission Is Waiting shows
+   captain_3 is idle (`AllowedDuties` is a hard filter; the mission page's Why This Mission Is Waiting shows
    `NoEligibleCaptain`)
 
 ```
@@ -390,7 +388,7 @@ enumerate({
   `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage` are not full (`vessel_concurrency` or
   `GET /api/v1/vessels/{id}/concurrency`); see [SCHEDULING.md](SCHEDULING.md#capacity)
 - A child mission (`parentMissionId` set) waits with `ParentNotFinished` until its parent finishes
-- If `AllowedPersonas` is set on all captains, verify at least one can fill the required persona
+- If `AllowedDuties` is set on all captains, verify at least one may carry the required duty
 
 **Architect didn't produce multiple missions:**
 - The Architect must submit its plan or output an `armada-plan` block in its response
@@ -404,8 +402,8 @@ enumerate({
 
 ### Dashboard monitoring
 
-The dashboard shows persona and dependency information on:
-- **Mission detail page** -- `Persona` field, `Depends On` link, and **Resolve Review** for a gated stage
+The dashboard shows employee and dependency information on:
+- **Mission detail page** -- `Employee` field, `Depends On` link, and **Resolve Review** for a gated stage
 - **Voyage detail page** -- all missions listed with their status
-- **Captain detail page** -- `Preferred Persona` and `Allowed Personas` fields
+- **Captain detail page** -- the allowed duties
 - **Vessel detail page** -- `Default Pipeline` field

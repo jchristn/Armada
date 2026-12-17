@@ -65,9 +65,9 @@ namespace Armada.Server.Mcp
     public class PipelineStageArgs
     {
         /// <summary>
-        /// Persona name for this stage.
+        /// Employee name for this stage.
         /// </summary>
-        public string PersonaName { get; set; } = "";
+        public string EmployeeName { get; set; } = "";
 
         /// <summary>
         /// Whether this stage is optional.
@@ -105,7 +105,7 @@ namespace Armada.Server.Mcp
         public int? StageBudgetMinutes { get; set; }
 
         /// <summary>
-        /// Overrun action for this stage (RerouteThenEscalate, WarnOnly, Fail), or null to inherit.
+        /// Overrun action for this stage (RerouteThenTierUp, WarnOnly, Fail), or null to inherit.
         /// </summary>
         public string? OverrunAction { get; set; }
     }

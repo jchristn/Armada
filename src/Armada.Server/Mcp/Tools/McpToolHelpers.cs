@@ -16,12 +16,29 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Settings;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// Shared helper methods used by MCP tool registration classes.
     /// </summary>
     public static class McpToolHelpers
     {
+
+        /// <summary>
+        /// Page a query the way another one pages.
+        /// </summary>
+        /// <typeparam name="T">Query type.</typeparam>
+        /// <param name="query">Query to page.</param>
+        /// <param name="paging">Query that holds the caller's paging.</param>
+        /// <returns>The query to page.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static T Paged<T>(T query, PagedQuery paging) where T : PagedQuery
+        {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.CopyPagingFrom(paging);
+            return query;
+        }
+
         private static readonly AsyncLocal<CancellationToken> _CallToken = new AsyncLocal<CancellationToken>();
 
         /// <summary>
@@ -327,7 +344,7 @@ namespace Armada.Server.Mcp.Tools
         /// <exception cref="FileNotFoundException">When the ZIP does not exist.</exception>
         /// <exception cref="BackupValidationException">When the file is not a ZIP, has no armada.db, or is not an Armada database.</exception>
         /// <exception cref="NotSupportedException">When the database provider is not SQLite.</exception>
-        public static async Task<object> PerformRestoreAsync(DatabaseDriver database, ArmadaSettings settings, string filePath, string? originalFilename = null)
+        public static async Task<BackupRestoreResult> PerformRestoreAsync(DatabaseDriver database, ArmadaSettings settings, string filePath, string? originalFilename = null)
         {
             EnsureSqliteForBackup(settings);
             if (!File.Exists(filePath))
@@ -362,6 +379,7 @@ namespace Armada.Server.Mcp.Tools
                 // Validate extracted database
                 string validateConnStr = "Data Source=" + extractedDbPath + ";Pooling=False";
                 object? migrationsTable;
+                int backupSchemaVersion = 0;
                 try
                 {
                     using (SqliteConnection validateConn = new SqliteConnection(validateConnStr))
@@ -372,6 +390,14 @@ namespace Armada.Server.Mcp.Tools
                             cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations';";
                             migrationsTable = await cmd.ExecuteScalarAsync().ConfigureAwait(false);
                         }
+                        if (migrationsTable != null && migrationsTable != DBNull.Value)
+                        {
+                            using (SqliteCommand cmd = validateConn.CreateCommand())
+                            {
+                                cmd.CommandText = "SELECT COALESCE(MAX(version), 0) FROM schema_migrations;";
+                                backupSchemaVersion = Convert.ToInt32(await cmd.ExecuteScalarAsync().ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+                            }
+                        }
                     }
                 }
                 catch (SqliteException ex)
@@ -380,6 +406,10 @@ namespace Armada.Server.Mcp.Tools
                 }
                 if (migrationsTable == null || migrationsTable == DBNull.Value)
                     throw new BackupValidationException(BackupValidationFailureEnum.NotAnArmadaDatabase, "Extracted database does not contain schema_migrations table; not a valid Armada backup");
+                if (MinimumUpgradeSource.IsTooOld(backupSchemaVersion))
+                    throw new BackupValidationException(BackupValidationFailureEnum.ReleaseTooOld, "The backup is at schema version " + backupSchemaVersion
+                        + ", from a release older than " + MinimumUpgradeSource.Release + ", which this release cannot upgrade. Restore it on Armada " + MinimumUpgradeSource.Release
+                        + ", start that release once so it upgrades the database, and back it up again. Nothing was changed.");
 
                 // Create safety backup of current state
                 string timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd-HHmmss");
@@ -428,20 +458,20 @@ namespace Armada.Server.Mcp.Tools
                 if (blackBox.ExternalEntries > 0) message += blackBox.Message + " ";
                 message += "Restart the server to reload the restored data.";
 
-                return new
+                return new BackupRestoreResult
                 {
                     Status = "restored",
                     BackupPath = safetyBackupPath,
                     SchemaVersion = schemaVersion,
                     Message = message,
-                    BlackBox = new
+                    BlackBox = new BackupRestoreBlackBox
                     {
-                        blackBox.DatabaseEntries,
-                        blackBox.ExternalEntries,
-                        blackBox.ExternalTargets,
+                        DatabaseEntries = blackBox.DatabaseEntries,
+                        ExternalEntries = blackBox.ExternalEntries,
+                        ExternalTargets = blackBox.ExternalTargets,
                         ExternalEntryIds = blackBox.ExternalEntryRefs.Select(r => r.EntryId).ToList(),
                         ExternalEntryIdsTruncated = blackBox.ExternalEntryRefsTruncated,
-                        blackBox.Message
+                        Message = blackBox.Message
                     }
                 };
             }

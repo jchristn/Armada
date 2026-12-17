@@ -9,7 +9,7 @@
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
 import { ConnectionManager } from '../../connection/connectionManager';
-import { credentialHeaders, dashboardPageUrl, normalizeBaseUrl } from '../../transport/hostClient';
+import { CONTRACT_HEADERS, credentialHeaders, dashboardPageUrl, normalizeBaseUrl } from '../../transport/hostClient';
 import { ArmadaEventBus } from '../../transport/eventBus';
 import { BRIDGE_TOKEN, DashboardInit, HeaderPair, HostMessage, WebviewMessage, isWebviewMessage } from './protocol';
 import { routeArea } from './routes';
@@ -48,7 +48,7 @@ function fallbackTitle(path: string): string {
   const names: Record<string, string> = {
     overview: 'Overview', inbox: 'Needs You', dispatch: 'Dispatch', 'fleet-actions': 'Fleet Actions', missions: 'Missions',
     voyages: 'Voyage', activity: 'Activity', vessels: 'Vessels', fleets: 'Fleet', captains: 'Captains', delivery: 'Delivery',
-    configuration: 'Configuration', 'api-explorer': 'API Explorer', server: 'Settings', evaluations: 'Evaluations',
+    organization: 'Organization', employees: 'Employee', configuration: 'Configuration', 'api-explorer': 'API Explorer', server: 'Settings', evaluations: 'Evaluations',
   };
   return names[area] ?? area.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
@@ -308,7 +308,7 @@ export class DashboardPages implements vscode.Disposable {
       }
       headers.set(name, value);
     }
-    for (const [name, value] of Object.entries(credentialHeaders(active.credential))) headers.set(name, value);
+    for (const [name, value] of Object.entries({ ...CONTRACT_HEADERS, ...credentialHeaders(active.credential) })) headers.set(name, value);
     const controller = new AbortController();
     page.inflight.set(message.id, controller);
     try {

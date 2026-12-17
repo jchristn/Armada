@@ -4,7 +4,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// A countable tenant entitlement checked when something is created (1.8.0).
+    /// A countable tenant entitlement checked when something is created (2.0.0).
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum TenantLimitKindEnum

@@ -294,7 +294,7 @@ namespace Test.Shared.Suites.Services
 
             Captain workerCaptain = new Captain("review-worker");
             workerCaptain.State = CaptainStateEnum.Idle;
-            workerCaptain.AllowedPersonas = "[\"Worker\"]";
+            workerCaptain.AllowedDuties = new List<DutyEnum> { DutyEnum.Build };
             workerCaptain = await db.Captains.CreateAsync(workerCaptain).ConfigureAwait(false);
 
             Captain? judgeCaptain = null;
@@ -302,7 +302,7 @@ namespace Test.Shared.Suites.Services
             {
                 judgeCaptain = new Captain("review-judge");
                 judgeCaptain.State = CaptainStateEnum.Idle;
-                judgeCaptain.AllowedPersonas = "[\"Judge\"]";
+                judgeCaptain.AllowedDuties = new List<DutyEnum> { DutyEnum.Judge };
                 judgeCaptain = await db.Captains.CreateAsync(judgeCaptain).ConfigureAwait(false);
             }
 
@@ -333,8 +333,8 @@ namespace Test.Shared.Suites.Services
                 pipeline.Id, approvalOptions: approvalOptions).ConfigureAwait(false);
 
             List<Mission> voyageMissions = await db.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-            Mission workerMission = voyageMissions.First(m => String.Equals(m.Persona ?? "Worker", "Worker", StringComparison.OrdinalIgnoreCase));
-            Mission? downstreamMission = voyageMissions.FirstOrDefault(m => String.Equals(m.Persona, "Judge", StringComparison.OrdinalIgnoreCase));
+            Mission workerMission = voyageMissions.First(m => String.Equals(m.EmployeeName ?? "Worker", "Worker", StringComparison.OrdinalIgnoreCase));
+            Mission? downstreamMission = voyageMissions.FirstOrDefault(m => String.Equals(m.EmployeeName, "Judge", StringComparison.OrdinalIgnoreCase));
 
             Captain? assignedWorker = await db.Captains.ReadAsync(workerCaptain.Id).ConfigureAwait(false);
             AssertNotNull(assignedWorker, "Worker captain should be readable after dispatch");

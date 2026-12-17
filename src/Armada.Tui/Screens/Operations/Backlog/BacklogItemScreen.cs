@@ -891,8 +891,7 @@ namespace Armada.Tui.Screens.Operations
         private void LoadAvailable()
         {
             ObjectiveQuery q = new ObjectiveQuery();
-            q.PageNumber = 1;
-            q.PageSize = 9999;
+            q.MaxResults = 1000;
             Call((c, t) => c.Objectives.ListBacklogAsync(q, t), result =>
             {
                 bool dirty = Form.IsDirty;
@@ -1018,8 +1017,7 @@ namespace Armada.Tui.Screens.Operations
             Objective? o = Item;
             if (o == null) return new GridPage<ObjectiveRefinementSession>(new List<ObjectiveRefinementSession>(), 0);
             EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = grid.PageNumber;
-            query.PageSize = grid.PageSize;
+            query.CopyPagingFrom(grid.Paging);
             EnumerationResult<ObjectiveRefinementSession>? page = await Context.Client.Objectives.ListBacklogRefinementSessionsAsync(o.Id, query, token).ConfigureAwait(false);
             List<ObjectiveRefinementSession> rows = page?.Objects ?? new List<ObjectiveRefinementSession>();
             long total = page?.TotalRecords ?? rows.Count;
@@ -1055,8 +1053,7 @@ namespace Armada.Tui.Screens.Operations
         private void LoadNewestMessages(string sessionId)
         {
             EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = 1;
-            query.PageSize = MessagePageSize;
+            query.MaxResults = MessagePageSize;
             query.Order = EnumerationOrderEnum.CreatedDescending;
             Call((c, t) => c.Objectives.ListRefinementMessagesAsync(sessionId, query, t), page =>
             {
@@ -1073,8 +1070,8 @@ namespace Armada.Tui.Screens.Operations
             if (d == null || _Messages.Count >= MessageTotal || _LoadingOlder) return;
             string sessionId = d.Session.Id;
             EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = _NextOlderPage;
-            query.PageSize = MessagePageSize;
+            query.Skip = (_NextOlderPage - 1) * MessagePageSize;
+            query.MaxResults = MessagePageSize;
             query.Order = EnumerationOrderEnum.CreatedDescending;
             _LoadingOlder = true;
             Call((c, t) => c.Objectives.ListRefinementMessagesAsync(sessionId, query, t), page =>

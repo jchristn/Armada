@@ -193,6 +193,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<Harbor>> EnumeratePageAsync(EnumerationQuery query, ScopedEnumerationFilter filter, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(filter);
             if (filter == null) throw new ArgumentNullException(nameof(filter));
             ScopedEnumerationSqlQuery sql = ScopedEnumerationQueryBuilder.Build(query, filter, false);
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
@@ -200,7 +201,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM harbors" + sql.Where + ";", cmd => SqliteCommandHelper.Bind(cmd, sql.Parameters), token).ConfigureAwait(false);
                 List<Harbor> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM harbors" + sql.Where + sql.OrderBy + SqliteCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM harbors" + sql.Where + sql.OrderBy + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     cmd => SqliteCommandHelper.Bind(cmd, sql.Parameters), HarborFromReader, token).ConfigureAwait(false);
                 foreach (Harbor row in rows) row.Capabilities = await LoadCapabilitiesAsync(conn, row.Id, token).ConfigureAwait(false);
                 return EnumerationResult<Harbor>.Create(query, rows, total);

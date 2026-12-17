@@ -56,11 +56,16 @@ namespace Armada.Server
         public CaptainTarget? CaptainTarget { get; set; } = null;
 
         /// <summary>
-        /// Optional persona (for example Worker, Judge, Test Engineer). When every mission names one and no pipeline is
-        /// given, each runs as a single stage with its persona; a single-stage pipeline takes this persona; a multi-stage
-        /// pipeline decides its own personas and this is ignored.
+        /// Optional employee (for example Worker, Judge, Test Engineer). When every mission names one and no pipeline is
+        /// given, each runs as a single stage with its employee; a single-stage pipeline takes this employee; a multi-stage
+        /// pipeline decides its own employees and this is ignored.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty the work has. Null is the first duty of the employee named. With no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Optional mode: Implementation (default), or the read-only report modes Audit and Research, whose empty diff

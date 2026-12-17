@@ -3,7 +3,7 @@ namespace Test.Shared.Suites.Database
     using System.Collections.Generic;
 
     /// <summary>
-    /// SHA-256 of every migration shipped in v1.6.0, per provider, taken from a build of tag v1.6.0 (R17-7.1). The
+    /// SHA-256 of every migration shipped in v1.7.0, per provider, taken from a build of tag v1.7.0 (R17-7.1, AG-0.21). The
     /// hashed text is <see cref="SchemaSourceSuite.Canonical"/>: version, description, each statement and the
     /// already-applied check, with CRLF read as LF. A shipped migration must never change; when a release ships, add its
     /// migrations here from a build of its tag.
@@ -11,12 +11,12 @@ namespace Test.Shared.Suites.Database
     public static class ShippedMigrationHashes
     {
         /// <summary>
-        /// Last migration version shipped in v1.6.0.
+        /// Last migration version shipped in v1.7.0.
         /// </summary>
-        public const int LastShippedVersion = 150;
+        public const int LastShippedVersion = 154;
 
         /// <summary>
-        /// Sqlite migrations shipped in v1.6.0, by version.
+        /// Sqlite migrations shipped in v1.7.0, by version.
         /// </summary>
         public static readonly IReadOnlyDictionary<int, string> Sqlite = new Dictionary<int, string>
         {
@@ -168,11 +168,15 @@ namespace Test.Shared.Suites.Database
             { 147, "378770e8dfd5af883e79145794ed6bac37a24ce31174b4b9b667e71f829599c9" },
             { 148, "4b9aeec0915bd630677152ac427db16510519b7cb4e8f5f7795d9c885bb9fa58" },
             { 149, "00f4824a38004ee09cae13ba3a19ddb487ac0b58d7979db0bf953a89ab4e7bea" },
-            { 150, "478f72f9fcc60ed3006b0d4d3dd43f9c96ae84c81daca1d4a5dd4fe8b2b94e62" }
+            { 150, "478f72f9fcc60ed3006b0d4d3dd43f9c96ae84c81daca1d4a5dd4fe8b2b94e62" },
+            { 151, "a04b777d44ffca66e1dc37e38fec53fd17358504d6cc88ca8bd07bf98203aff8" },
+            { 152, "faaf9ae2a50ca3aea69e9d2973f5b5e5f38160b62de67e45798e473dbbf37ce5" },
+            { 153, "9c45a7eba7d6ead7f11e668dcb5d741afab841e06fa929f58b5af00a5c7bc9f2" },
+            { 154, "f9842a22886c1656d642b714ce21d46cf5c3676621a395b13da0ffa0d6d1f5c2" }
         };
 
         /// <summary>
-        /// Postgresql migrations shipped in v1.6.0, by version.
+        /// Postgresql migrations shipped in v1.7.0, by version.
         /// </summary>
         public static readonly IReadOnlyDictionary<int, string> Postgresql = new Dictionary<int, string>
         {
@@ -308,7 +312,11 @@ namespace Test.Shared.Suites.Database
             { 147, "6618606f796f8062ac80c5f75d01ce813be0d20775ce849f43db47ae447584e3" },
             { 148, "d2d1fcc8bdb1d30b62e88c85ee0dd76ad1391d170d68bc5c3f2e06753679366f" },
             { 149, "d9b1b52f4b05e3622f14d764ccf3910625889a31438f56c48ebe664e1ff410ef" },
-            { 150, "d38bc847dfe18b625e88efd2de8ce1e9f549d4679085cc23cdb69dcdd13cc30a" }
+            { 150, "d38bc847dfe18b625e88efd2de8ce1e9f549d4679085cc23cdb69dcdd13cc30a" },
+            { 151, "90d50743afeebfab12261eea75f5ba27e19fb127b4eed1f16abd9bcbc85b59df" },
+            { 152, "0beea9aa05154c199536287bbd6f1ce325f44dd45e88a7e09f7f504d79d94550" },
+            { 153, "e0cbb1f81dde2c7588bcedb63f10cc9e568e40ae698a1efdaf7399f3a112da20" },
+            { 154, "fbe1a51d58a45cf102f6be4d09d1ffbebb6442c2b75f9a61f1278c5c07c5b08b" }
         };
     }
 }

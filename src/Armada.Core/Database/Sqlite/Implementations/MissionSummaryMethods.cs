@@ -28,7 +28,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         internal const string MissionSummarySelectColumns = @"
 id, tenant_id, user_id, voyage_id, vessel_id, captain_id, title, status, priority,
 parent_mission_id, branch_strategy, depth, ready_utc, assigned_utc, wait_for_voyage_workers, branch_name, dock_id, process_id, pr_url, commit_hash,
-persona, depends_on_mission_id, failure_reason, failure_kind, is_evaluation, requires_review, review_deny_action,
+employee_name, employee_id, duty, depends_on_mission_id, failure_reason, failure_kind, is_evaluation, requires_review, review_deny_action,
 review_comment, reviewed_by_user_id, review_requested_utc, review_deadline_utc, reviewed_utc,
 created_utc, started_utc, completed_utc, total_runtime_ms, last_update_utc,
 COALESCE(octet_length(description), 0) AS description_length,
@@ -146,6 +146,8 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
         /// <inheritdoc />
         public async Task<EnumerationResult<MissionSummary>> EnumerateSummariesAsync(string tenantId, EnumerationQuery query, CancellationToken token = default)
         {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId);
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             return await EnumerateSummariesCoreAsync(
                 query,
@@ -240,6 +242,8 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
         /// <inheritdoc />
         public async Task<EnumerationResult<MissionSummary>> EnumerateSummariesAsync(string tenantId, string userId, EnumerationQuery query, CancellationToken token = default)
         {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, userId);
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
             return await EnumerateSummariesCoreAsync(
@@ -335,7 +339,7 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
                             "SELECT " + MissionSummarySelectColumns +
                             " FROM missions WHERE id IN (SELECT id FROM missions" + selectWhereClause +
                             " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                            " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ")" +
+                            " LIMIT " + query.Limit + " OFFSET " + query.Offset + ")" +
                             " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + ";";
                         List<MissionSummary> results = new List<MissionSummary>();
                         using (SqliteDataReader reader = await selectCmd.ExecuteReaderAsync(token).ConfigureAwait(false))
@@ -363,7 +367,7 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
                     cmd.CommandText =
-                        "SELECT id, persona, started_utc, completed_utc FROM missions " +
+                        "SELECT id, employee_name, started_utc, completed_utc FROM missions " +
                         "WHERE captain_id = @captain_id AND status = @status AND started_utc IS NOT NULL AND completed_utc IS NOT NULL " +
                         "ORDER BY completed_utc DESC LIMIT @limit;";
                     cmd.Parameters.AddWithValue("@captain_id", captainId);
@@ -379,7 +383,7 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
                             results.Add(new MissionDurationSample
                             {
                                 MissionId = reader["id"]?.ToString() ?? String.Empty,
-                                Persona = reader["persona"] is DBNull ? null : reader["persona"]?.ToString(),
+                                EmployeeName = reader["employee_name"] is DBNull ? null : reader["employee_name"]?.ToString(),
                                 StartedUtc = started.Value,
                                 CompletedUtc = completed.Value
                             });
@@ -680,7 +684,9 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
                 ProcessId = reader["process_id"] == DBNull.Value ? null : Convert.ToInt32(reader["process_id"]),
                 PrUrl = SqliteDatabaseDriver.NullableString(reader["pr_url"]),
                 CommitHash = SqliteDatabaseDriver.NullableString(reader["commit_hash"]),
-                Persona = SqliteDatabaseDriver.NullableString(reader["persona"]),
+                EmployeeName = SqliteDatabaseDriver.NullableString(reader["employee_name"]),
+                EmployeeId = EmployeeColumns.ReadId(reader),
+                Duty = EmployeeColumns.ReadDuty(reader),
                 DependsOnMissionId = SqliteDatabaseDriver.NullableString(reader["depends_on_mission_id"]),
                 FailureReason = SqliteDatabaseDriver.NullableString(reader["failure_reason"]),
                 FailureKind = MissionFailureKindColumn.FromDbValue(reader["failure_kind"]),

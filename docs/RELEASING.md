@@ -6,10 +6,10 @@ something that was green last time.
 
 One rule sits above everything else: **version numbers change only on the maintainer's explicit instruction.** An
 agent preparing a release does not bump `Version` in `src/Directory.Build.props`, `src/Armada.Helm/Armada.Helm.csproj`,
-`ProductVersion` in `src/Armada.Core/Constants.cs`, the dashboard's `package.json` and `package-lock.json`, the build
+`ProductVersion` in `src/Armada.Core/Constants.cs`, the dashboard's and `sdk/typescript`'s `package.json` and `package-lock.json`, `sdk/python/pyproject.toml`, the build
 scripts, the image tags in the `docker/` compose files and in the Kubernetes folders (`k8s/`, `minikube/`, `k3s/`), the Postman collection, or the CHANGELOG heading on its own. It may propose a bump and explain why, then wait
-for approval. The rules are in `VERSIONING.md` in the shared requirements. The development tree is at `1.8.0`; release
-candidates (`1.8.0-rc.N`) and any other pre-release label are applied only on the maintainer's instruction.
+for approval. The rules are in `VERSIONING.md` in the shared requirements. The development tree is at `2.0.0`; a
+pre-release label is applied only on the maintainer's instruction.
 
 ## 1. Decide what is in the release
 
@@ -35,6 +35,10 @@ Nothing in the repository runs on a schedule. The full verification is manual: r
 - The dashboard: `npm ci`, `npm run build`, and `npm run test:run` in `src/Armada.Dashboard`.
   The dashboard's `dist/` is build output and is not committed (it is in `.gitignore`); the Docker images, the
   release workflow and the deploy scripts build it from source, so there is no committed copy to drift.
+- The TypeScript client: `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in `sdk/typescript`. The package is
+  marked private, so nothing can publish it until the maintainer approves its name.
+- The Python client: `scripts/common/generate-python-sdk.sh --check`, then `mypy`, `ruff check .` and `pytest` in
+  `sdk/python`. Its classifier `Private :: Do Not Upload` keeps it off PyPI until the maintainer approves its name.
 - The mobile app: typecheck, lint, Jest, route screens, and the parity manifest.
 - The TUI parity gate: `python3 scripts/tui/generate-parity-manifest.py --check` (the manifest matches the dashboard
   source and has no planned entries).
@@ -91,7 +95,7 @@ The report's *Release gate* section must show:
 
 - **G2:** every cell of H-Claude, H-DeepSeek, X-Cloud and X-ClaudeWorker is Pass (20 of 20), and X-ClaudeJudge, the
   staffing with a local Qwen stage, finishes all five cells inside the 180-minute cap with at least one recorded reroute
-  or escalation.
+  or tier-up.
 - **G5:** H-Claude and H-DeepSeek finish the discount-codes task in 10 minutes or less, and the median Test Engineer
   prompt is at most half the 2026-12-02 baseline (20,000 estimated tokens).
 
@@ -101,8 +105,8 @@ accounts stays in the git-ignored `benchmarks/results/<version>/*.local.md`.
 ## 4. The upgrade test passes
 
 `scripts/common/run-upgrade-test.sh --providers all` (Windows: `scripts\windows\run-upgrade-test.bat`, through Git
-Bash) builds the previous release (default the `v0.9.0` tag), seeds it with representative data (fleets, vessels, a
-captain, missions in every status, voyages, merge queue entries, edited personas, pipelines, and prompt templates,
+Bash) builds the previous release (default the `v1.7.0` tag, the oldest release 2.0.0 upgrades from), seeds it with representative data (fleets, vessels, a
+captain, missions in every status, voyages, merge queue entries, edited employees, pipelines, and prompt templates,
 signals, a backlog objective, and a second tenant), upgrades the database with the candidate, and runs the
 `Upgrade.FromBaseline` suite on SQLite and PostgreSQL. It must pass on every provider. Use
 `--from-ref <ref>` for another baseline. Details are in [UPGRADING.md](UPGRADING.md#testing-an-upgrade) (W3.1).

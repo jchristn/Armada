@@ -6,12 +6,12 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import * as api from '@dashboard/api/client';
+import * as api from '@armada/client';
 import { buildExplorerOperations, ExplorerOperation, OpenApiSpec, schemaExample } from '@dashboard/lib/apiExplorer';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { describeError } from '../../transport/errors';
 import { openAsPage } from '../dashboard/pageRouting';
-import { credentialHeaders } from '../../transport/hostClient';
+import { CONTRACT_HEADERS, credentialHeaders } from '../../transport/hostClient';
 import { formatAge } from '../../util/format';
 import { DetailField, DetailListItem, DetailPage, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { statusTone } from './detailPages';
@@ -225,7 +225,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
   register('armada.api.call', async () => {
     if (!(await requireConnected())) return;
     const active = connection.requireActive();
-    const headers = { ...credentialHeaders(active.credential) };
+    const headers = { ...CONTRACT_HEADERS, ...credentialHeaders(active.credential) };
     if (!operations) {
       const response = await fetch(`${active.baseUrl}/openapi.json`, { headers });
       if (!response.ok) throw new Error(`The Admiral's OpenAPI document returned ${response.status}.`);

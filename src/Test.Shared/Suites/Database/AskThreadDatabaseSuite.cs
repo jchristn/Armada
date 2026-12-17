@@ -154,11 +154,11 @@ namespace Test.Shared.Suites.Database
                 AssertFalse(searched.Objects.Any(t => t.Id == foreign.Id), "other users never match");
 
                 AskThreadEnumerateRequest paged = new AskThreadEnumerateRequest();
-                paged.PageSize = 2;
-                paged.PageNumber = 2;
+                paged.MaxResults = 2;
+                paged.Skip = 2;
                 EnumerationResult<AskThread> page2 = await db.AskThreads.EnumerateAsync(Constants.DefaultTenantId, user, paged).ConfigureAwait(false);
                 AssertEqual(1, page2.Objects.Count, "second page");
-                AssertEqual(2, page2.TotalPages, "total pages");
+                AssertEqual(2, PageCount.Of(page2), "total pages");
                 AssertEqual(recent.Id, page2.Objects[0].Id, "second page content");
             }));
 

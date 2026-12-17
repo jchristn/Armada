@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Filters and paging for listing model alerts, newest raised first.
     /// </summary>
-    public class ModelAlertQuery
+    public class ModelAlertQuery : PagedQuery
     {
         /// <summary>
         /// Tenant, or null for every tenant (global admin).
@@ -24,9 +24,14 @@ namespace Armada.Core.Models
         public string? ProfileId { get; set; } = null;
 
         /// <summary>
-        /// Persona name (case-insensitive), or null.
+        /// Employee name (case-insensitive), or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Whether ignored alerts are listed. Default true. The access service turns false into
@@ -40,13 +45,10 @@ namespace Armada.Core.Models
         public DateTime? NotIgnoredAtUtc { get; set; } = null;
 
         /// <summary>
-        /// Page number, 1 or more.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size, 1 to 1000.
-        /// </summary>
-        public int PageSize { get; set; } = 100;
+        public ModelAlertQuery() : base(100)
+        {
+        }
     }
 }

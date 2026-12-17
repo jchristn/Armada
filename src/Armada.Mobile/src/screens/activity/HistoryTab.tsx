@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteRequestHistoryEntry, enumerateHistoryTimeline, listObjectives } from '@dashboard/api/client';
-import type { HistoricalTimelineEntry, Objective } from '@dashboard/types/models';
+import { deleteRequestHistoryEntry, enumerateHistoryTimeline, listObjectives } from '@armada/client';
+import type { HistoricalTimelineEntry, Objective } from '@armada/client/types/models';
 import { canDeleteHistoryEntry } from '@dashboard/lib/history';
 import {
   buildHistoryCsv, buildHistoryJson, buildHistoryMarkdown, buildHistoryTimelineQuery, countBySourceType, type HistoryFilterState,
@@ -83,7 +83,7 @@ export function HistoryTab({ initial }: { initial?: Partial<HistoryFilterState> 
   }, []);
 
   const paged = usePagedLoad(
-    (pageNumber) => enumerateHistoryTimeline(buildHistoryTimelineQuery(effective, PAGE_SIZE, pageNumber)),
+    (page) => enumerateHistoryTimeline({ ...buildHistoryTimelineQuery(effective, PAGE_SIZE), ...page }),
     [key],
     { live: HISTORY_LIVE_PREFIXES, fallbackError: t('Failed to load history.') },
   );
@@ -124,7 +124,7 @@ export function HistoryTab({ initial }: { initial?: Partial<HistoryFilterState> 
   async function exportView(format: 'json' | 'csv' | 'md') {
     setExporting(format);
     try {
-      const query = buildHistoryTimelineQuery(filters, 5000);
+      const query = buildHistoryTimelineQuery(filters, 1000);
       const all = (await enumerateHistoryTimeline(query)).objects || [];
       const stamp = exportTimestamp();
       if (format === 'json') await shareTextFile(`armada-history-${stamp}.json`, buildHistoryJson(query, all), 'application/json');

@@ -65,20 +65,20 @@ namespace Test.Shared.Suites.Services
                 ModelAlertRuleResult unavailable = Rule(Group(off), defaults, ModelAlertRuleEnum.FirstPassSuccess);
                 AssertEqual(ModelAlertRuleStateEnum.Unavailable, unavailable.State, "unavailable metric");
                 AssertEqual("not recorded", unavailable.Reason, "the scorecard's reason");
-                AssertEqual(ModelAlertRuleStateEnum.Unavailable, Rule(Group(), defaults, ModelAlertRuleEnum.EscalationsInARow).State, "missing metric");
+                AssertEqual(ModelAlertRuleStateEnum.Unavailable, Rule(Group(), defaults, ModelAlertRuleEnum.TierUpsInARow).State, "missing metric");
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("escalation_and_repair_rules", "Escalations in a row cross at the threshold; protocol repairs above 30% over at least 8 attempts cross and recommend the compact template", () =>
+            cases.Add(Case("tier_up_and_repair_rules", "Tier-ups in a row cross at the threshold; protocol repairs above 30% over at least 8 attempts cross and recommend the compact template", () =>
             {
                 ModelAlertThreshold defaults = new ModelAlertThresholds().EffectiveFor("Worker");
-                AssertEqual(ModelAlertRuleStateEnum.Clear, Rule(Group(Rate("escalations.inARow", 2, 9)), defaults, ModelAlertRuleEnum.EscalationsInARow).State, "2 in a row");
-                AssertEqual(ModelAlertRuleStateEnum.Crossed, Rule(Group(Rate("escalations.inARow", 3, 9)), defaults, ModelAlertRuleEnum.EscalationsInARow).State, "3 in a row");
-                AssertEqual(ModelAlertRuleStateEnum.Crossed, Rule(Group(Rate("escalations.inARow", 4, 4)), defaults, ModelAlertRuleEnum.EscalationsInARow).State, "4 in a row");
+                AssertEqual(ModelAlertRuleStateEnum.Clear, Rule(Group(Rate("tierUps.inARow", 2, 9)), defaults, ModelAlertRuleEnum.TierUpsInARow).State, "2 in a row");
+                AssertEqual(ModelAlertRuleStateEnum.Crossed, Rule(Group(Rate("tierUps.inARow", 3, 9)), defaults, ModelAlertRuleEnum.TierUpsInARow).State, "3 in a row");
+                AssertEqual(ModelAlertRuleStateEnum.Crossed, Rule(Group(Rate("tierUps.inARow", 4, 4)), defaults, ModelAlertRuleEnum.TierUpsInARow).State, "4 in a row");
                 AssertEqual(ModelAlertRuleStateEnum.Clear, Rule(Group(Rate("repairs.protocol", 3, 10)), defaults, ModelAlertRuleEnum.ProtocolRepairRate).State, "30% is at the threshold");
                 AssertEqual(ModelAlertRuleStateEnum.Crossed, Rule(Group(Rate("repairs.protocol", 4, 10)), defaults, ModelAlertRuleEnum.ProtocolRepairRate).State, "40% is above");
                 AssertEqual(ModelAlertRuleStateEnum.MinimumNotMet, Rule(Group(Rate("repairs.protocol", 7, 7)), defaults, ModelAlertRuleEnum.ProtocolRepairRate).State, "7 attempts");
-                ModelAlertTarget target = new ModelAlertTarget { ProfileId = "mdl_x", Model = ModelName, Persona = "Worker", RevisionGroup = "mdv_a", VesselName = "Armada", VesselId = "vsl_a", Missions = 11, Attempts = 11 };
+                ModelAlertTarget target = new ModelAlertTarget { ProfileId = "mdl_x", Model = ModelName, EmployeeName = "Worker", RevisionGroup = "mdv_a", VesselName = "Armada", VesselId = "vsl_a", Missions = 11, Attempts = 11 };
                 ModelAlertRuleResult repairs = Rule(Group(Rate("repairs.protocol", 4, 10)), defaults, ModelAlertRuleEnum.ProtocolRepairRate);
                 AssertEqual(ModelName + " as Worker on Armada: protocol repairs 4 of 10 attempts (40%, 95% CI 17-69%)", ModelAlertRules.Title(target, repairs), "title with counts and interval");
                 AssertContains("compact template", ModelAlertRules.Detail(target, repairs), "detail suggests the compact template");
@@ -107,13 +107,13 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("thresholds_overrides_and_validation", "A persona override beats the configured default, which beats the built-in default; a minimally deserialized body gives the built-ins; invalid values are rejected", () =>
+            cases.Add(Case("thresholds_overrides_and_validation", "An employee override beats the configured default, which beats the built-in default; a minimally deserialized body gives the built-ins; invalid values are rejected", () =>
             {
                 ModelAlertThresholds empty = JsonSerializer.Deserialize<ModelAlertThresholds>("{}")!;
                 ModelAlertThreshold builtIn = empty.EffectiveFor("Worker");
                 AssertEqual((double?)0.5, builtIn.FirstPassMinRate, "built-in rate");
                 AssertEqual((int?)8, builtIn.FirstPassMinMissions, "built-in minimum");
-                AssertEqual((int?)3, builtIn.EscalationsInARow, "built-in streak");
+                AssertEqual((int?)3, builtIn.TierUpsInARow, "built-in streak");
                 AssertEqual((double?)0.3, builtIn.ProtocolRepairMaxRate, "built-in repair rate");
                 AssertEqual((int?)8, builtIn.ProtocolRepairMinAttempts, "built-in repair minimum");
                 AssertEqual((double?)2.0, builtIn.CostMedianMultiplier, "built-in multiplier");
@@ -123,20 +123,20 @@ namespace Test.Shared.Suites.Services
                 ModelAlertThresholds configured = new ModelAlertThresholds
                 {
                     Defaults = new ModelAlertThreshold { FirstPassMinRate = 0.6 },
-                    Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold { Persona = "Worker", FirstPassMinRate = 0.3, FirstPassMinMissions = 4 } }
+                    Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold { Employee = "Worker", FirstPassMinRate = 0.3, FirstPassMinMissions = 4 } }
                 };
-                AssertEqual((double?)0.3, configured.EffectiveFor("worker").FirstPassMinRate, "override beats default (case-insensitive persona)");
+                AssertEqual((double?)0.3, configured.EffectiveFor("worker").FirstPassMinRate, "override beats default (case-insensitive employee)");
                 AssertEqual((int?)4, configured.EffectiveFor("Worker").FirstPassMinMissions, "override minimum");
-                AssertEqual((double?)0.6, configured.EffectiveFor("Judge").FirstPassMinRate, "configured default for another persona");
-                AssertEqual((int?)3, configured.EffectiveFor("Worker").EscalationsInARow, "unset override value keeps the built-in");
+                AssertEqual((double?)0.6, configured.EffectiveFor("Judge").FirstPassMinRate, "configured default for another employee");
+                AssertEqual((int?)3, configured.EffectiveFor("Worker").TierUpsInARow, "unset override value keeps the built-in");
                 ModelScorecardGroup group = Group(Rate("firstPassSuccess", 5, 10));
                 AssertEqual(ModelAlertRuleStateEnum.Crossed, Rule(group, configured.EffectiveFor("Judge"), ModelAlertRuleEnum.FirstPassSuccess).State, "50% below the configured 60%");
                 AssertEqual(ModelAlertRuleStateEnum.Clear, Rule(group, configured.EffectiveFor("Worker"), ModelAlertRuleEnum.FirstPassSuccess).State, "50% above the override's 30%");
 
                 AssertNotNull(new ModelAlertThresholds { Defaults = new ModelAlertThreshold { FirstPassMinRate = 1.5 } }.Validate(), "rate above 1");
                 AssertNotNull(new ModelAlertThresholds { Defaults = new ModelAlertThreshold { CostMinAccepted = 0 } }.Validate(), "minimum 0");
-                AssertNotNull(new ModelAlertThresholds { Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold() } }.Validate(), "override without persona");
-                AssertNotNull(new ModelAlertThresholds { Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold { Persona = "Worker" }, new ModelAlertThreshold { Persona = "worker" } } }.Validate(), "duplicate persona");
+                AssertNotNull(new ModelAlertThresholds { Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold() } }.Validate(), "override without employee");
+                AssertNotNull(new ModelAlertThresholds { Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold { Employee = "Worker" }, new ModelAlertThreshold { Employee = "worker" } } }.Validate(), "duplicate employee");
                 return Task.CompletedTask;
             }));
 
@@ -196,7 +196,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
                 ModelProfile profile = await CreateProfileAsync(db, Tenant).ConfigureAwait(false);
-                Persona persona = await db.Personas.ReadByNameAsync("Worker").ConfigureAwait(false) ?? await CreatePersonaAsync(db, "Worker", null).ConfigureAwait(false);
+                Employee employee = await db.Employees.ReadByNameAsync(Tenant, "Worker").ConfigureAwait(false) ?? await CreateEmployeeAsync(db, "Worker", null).ConfigureAwait(false);
                 for (int i = 0; i < 8; i++)
                     await db.StageOutcomes.CreateAsync(Outcome("msn_a" + i, i < 3, 2 + i * 0.1)).ConfigureAwait(false);
 
@@ -205,12 +205,12 @@ namespace Test.Shared.Suites.Services
                 ModelAlertService service = new ModelAlertService(db, Quiet(), () => settings) { AlertRaised = a => pushed.Add(a) };
 
                 ModelAlertEvaluation first = await service.EvaluateAsync(null, _Now).ConfigureAwait(false);
-                AssertEqual(1, first.Pairs, "one (profile, persona) pair");
+                AssertEqual(1, first.Pairs, "one (profile, employee) pair");
                 AssertEqual(1, first.Raised.Count, "one alert raised");
                 ModelAlert raised = first.Raised[0];
                 AssertEqual(ModelAlertRuleEnum.FirstPassSuccess, raised.Rule, "rule");
                 AssertEqual(Tenant, raised.TenantId, "tenant of the profile");
-                AssertEqual("Worker", raised.Persona, "persona");
+                AssertEqual("Worker", raised.EmployeeName, "employee");
                 AssertNull(raised.VesselId, "all vessels");
                 AssertStartsWith(ModelName + " as Worker on all vessels: first pass 3 of 8 (38%, 95% CI ", raised.Title, "title with counts");
                 AssertEqual(1, pushed.Count, "one notification");
@@ -243,8 +243,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, pushed.Count, "reopen notifies again");
                 AssertEqual(1L, (await db.ModelAlerts.EnumerateAsync(new ModelAlertQuery()).ConfigureAwait(false)).TotalRecords, "still one row");
 
-                Persona after = (await db.Personas.ReadByNameAsync("Worker").ConfigureAwait(false))!;
-                AssertEqual(Priorities(persona), Priorities(after), "evaluation never changes persona priorities");
+                Employee after = (await db.Employees.ReadByNameAsync(Tenant, "Worker").ConfigureAwait(false))!;
+                AssertEqual(Priorities(employee), Priorities(after), "evaluation never changes employee priorities");
 
                 ModelAlertEvaluation otherTenant = await service.EvaluateAsync(OtherTenant, _Now.AddMinutes(240)).ConfigureAwait(false);
                 AssertEqual(0, otherTenant.Pairs, "another tenant has no pairs");
@@ -256,7 +256,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
                 await CreateProfileAsync(db, Tenant).ConfigureAwait(false);
-                if (await db.Personas.ReadByNameAsync("Worker").ConfigureAwait(false) == null) await CreatePersonaAsync(db, "Worker", null).ConfigureAwait(false);
+                if (await db.Employees.ReadByNameAsync(Tenant, "Worker").ConfigureAwait(false) == null) await CreateEmployeeAsync(db, "Worker", null).ConfigureAwait(false);
                 for (int i = 0; i < 10; i++)
                     await db.StageOutcomes.CreateAsync(Outcome("msn_eval" + i, false, 2 + i * 0.1, o => o.IsEvaluation = true)).ConfigureAwait(false);
 
@@ -273,27 +273,27 @@ namespace Test.Shared.Suites.Services
                 AssertStartsWith(ModelName + " as Worker on all vessels: first pass 3 of 8 ", production.Raised[0].Title, "only the production outcomes are counted");
             }));
 
-            cases.Add(DbCase("streak_metric_and_per_vessel", "The scorecard reports escalations in a row; three escalations in a row raise their own alert, and IncludeVessels adds a per-vessel alert", async () =>
+            cases.Add(DbCase("streak_metric_and_per_vessel", "The scorecard reports tier-ups in a row; three tier-ups in a row raise their own alert, and IncludeVessels adds a per-vessel alert", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
                 ModelProfile profile = await CreateProfileAsync(db, Tenant).ConfigureAwait(false);
                 await db.StageOutcomes.CreateAsync(Outcome("msn_s0", true, 3)).ConfigureAwait(false);
                 for (int i = 0; i < 3; i++)
-                    await db.StageOutcomes.CreateAsync(Outcome("msn_s" + (i + 1), false, 2 - i * 0.5, o => o.Disposition = StageDispositionEnum.Escalated)).ConfigureAwait(false);
+                    await db.StageOutcomes.CreateAsync(Outcome("msn_s" + (i + 1), false, 2 - i * 0.5, o => o.Disposition = StageDispositionEnum.TieredUp)).ConfigureAwait(false);
 
-                ModelScorecard card = await new ModelScorecardService(db, Quiet()).ComputeAsync(profile, new ModelScorecardRequest { Persona = "Worker" }, _Now).ConfigureAwait(false);
-                ModelScorecardMetric streak = card.Groups.Single().Metrics.Single(m => m.Key == "escalations.inARow");
-                AssertEqual((int?)3, streak.Count, "three newest attempts escalated");
+                ModelScorecard card = await new ModelScorecardService(db, Quiet()).ComputeAsync(profile, new ModelScorecardRequest { Employee = "Worker" }, _Now).ConfigureAwait(false);
+                ModelScorecardMetric streak = card.Groups.Single().Metrics.Single(m => m.Key == "tierUps.inARow");
+                AssertEqual((int?)3, streak.Count, "three newest attempts tiered up");
                 AssertEqual((int?)4, streak.Of, "of four attempts");
 
                 ModelAlertSettings settings = new ModelAlertSettings { IncludeVessels = true };
                 ModelAlertEvaluation evaluation = await new ModelAlertService(db, Quiet(), () => settings).EvaluateAsync(Tenant, _Now).ConfigureAwait(false);
-                List<ModelAlert> streaks = evaluation.Raised.Where(a => a.Rule == ModelAlertRuleEnum.EscalationsInARow).ToList();
+                List<ModelAlert> streaks = evaluation.Raised.Where(a => a.Rule == ModelAlertRuleEnum.TierUpsInARow).ToList();
                 AssertEqual(2, streaks.Count, "all vessels and the one vessel");
                 AssertEqual(1, streaks.Count(a => a.VesselId == "vsl_ma"), "per-vessel alert");
                 AssertEqual(1, streaks.Count(a => a.VesselId == null), "all-vessels alert");
-                AssertContains("3 escalations away in a row", streaks[0].Title, "title");
+                AssertContains("3 tier-ups away in a row", streaks[0].Title, "title");
                 AssertEqual(0, evaluation.Raised.Count(a => a.Rule == ModelAlertRuleEnum.FirstPassSuccess), "4 missions is below the first-pass minimum");
             }));
 
@@ -313,7 +313,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1L, await inbox.CountAsync(admin, kinds).ConfigureAwait(false), "tenant admin sees the alert");
                 AssertEqual(0L, await inbox.CountAsync(member, kinds).ConfigureAwait(false), "a member cannot apply actions, so the item is not shown");
                 AssertEqual(0L, await inbox.CountAsync(otherAdmin, kinds).ConfigureAwait(false), "another tenant's admin");
-                EnumerationResult<InboxItem> page = await inbox.EnumerateAsync(admin, new EnumerationQuery { PageSize = 50 }).ConfigureAwait(false);
+                EnumerationResult<InboxItem> page = await inbox.EnumerateAsync(admin, new EnumerationQuery { MaxResults = 50 }).ConfigureAwait(false);
                 InboxItem item = page.Objects.Single(i => i.Kind == InboxItemKinds.ModelAlert);
                 AssertEqual(alert.Id, item.EntityId, "entity");
                 AssertNotNull(item.ModelAlert, "alert attached");
@@ -362,7 +362,7 @@ namespace Test.Shared.Suites.Services
                 CollectionBounds.Validate(applied.Alert);
             }));
 
-            cases.Add(DbCase("suggested_actions_apply", "Suggested actions change nothing until applied; MoveDown, RemoveFromPersona and Reevaluate go through the persona and Evaluate services and are recorded; CompactTemplate is unavailable with the reason", async () =>
+            cases.Add(DbCase("suggested_actions_apply", "Suggested actions change nothing until applied; MoveDown, RemoveFromEmployee and Reevaluate go through the employee and Evaluate services and are recorded; CompactTemplate is unavailable with the reason", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
@@ -370,7 +370,7 @@ namespace Test.Shared.Suites.Services
                 Captain small = await db.Captains.CreateAsync(new Captain { Name = "small", Runtime = AgentRuntimeEnum.Mux, Model = ModelName, TenantId = Tenant }).ConfigureAwait(false);
                 await db.ModelProfiles.LinkCaptainAsync(small.Id, profile.Id).ConfigureAwait(false);
                 await db.Captains.CreateAsync(new Captain { Name = "big", Runtime = AgentRuntimeEnum.ClaudeCode, Model = "claude-opus", TenantId = Tenant }).ConfigureAwait(false);
-                Persona persona = await CreatePersonaAsync(db, "AlertWorker", small.Id).ConfigureAwait(false);
+                Employee employee = await CreateEmployeeAsync(db, "AlertWorker", small.Id).ConfigureAwait(false);
                 ModelAlert alert = await CreateAlertAsync(db, profile, "AlertWorker", ModelAlertRuleEnum.ProtocolRepairRate).ConfigureAwait(false);
                 AuthContext admin = AuthContext.Authenticated(Tenant, "usr_admin", false, true, "Test");
                 AuthContext member = AuthContext.Authenticated(Tenant, "usr_member", false, false, "Test");
@@ -382,16 +382,16 @@ namespace Test.Shared.Suites.Services
 
                 ModelAlert read = await access.GetAsync(member, alert.Id).ConfigureAwait(false);
                 AssertTrue(Suggested(read, ModelAlertActionEnum.MoveDown).Available, "move down available");
-                AssertTrue(Suggested(read, ModelAlertActionEnum.RemoveFromPersona).Available, "remove available");
+                AssertTrue(Suggested(read, ModelAlertActionEnum.RemoveFromEmployee).Available, "remove available");
                 AssertTrue(Suggested(read, ModelAlertActionEnum.Reevaluate).Available, "re-evaluate available");
                 AssertTrue(Suggested(read, ModelAlertActionEnum.Ignore).Available, "ignore available");
                 ModelAlertSuggestedAction compact = Suggested(read, ModelAlertActionEnum.CompactTemplate);
                 AssertFalse(compact.Available, "compact template unavailable");
                 AssertTrue(compact.Recommended, "recommended for protocol repairs");
-                AssertContains("no prompt variant per model profile and persona", compact.UnavailableReason ?? "", "reason");
+                AssertContains("no prompt variant per model profile and employee", compact.UnavailableReason ?? "", "reason");
                 await access.ListAsync(admin, null).ConfigureAwait(false);
-                Persona untouched = (await db.Personas.ReadByNameAsync("AlertWorker").ConfigureAwait(false))!;
-                AssertEqual(Priorities(persona), Priorities(untouched), "reading alerts changes nothing");
+                Employee untouched = (await db.Employees.ReadByNameAsync(Tenant, "AlertWorker").ConfigureAwait(false))!;
+                AssertEqual(Priorities(employee), Priorities(untouched), "reading alerts changes nothing");
                 AssertEqual(small.Id, untouched.DefaultCaptainId, "default captain unchanged");
                 AssertEqual(0, (await db.ModelAlerts.ReadAsync(alert.Id).ConfigureAwait(false))!.Actions.Count, "nothing recorded");
                 AssertEqual(0L, (await db.ModelProbeRuns.EnumerateAsync(new ModelProbeRunQuery()).ConfigureAwait(false)).TotalRecords, "no Evaluate started");
@@ -399,22 +399,22 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => access.ApplyAsync(member, alert.Id, new ModelAlertApplyRequest { Action = ModelAlertActionEnum.MoveDown }), "members cannot apply").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => access.ApplyAsync(admin, alert.Id, new ModelAlertApplyRequest()), "action required").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => access.ApplyAsync(admin, alert.Id, new ModelAlertApplyRequest { Action = ModelAlertActionEnum.CompactTemplate }), "compact unavailable").ConfigureAwait(false);
-                AssertEqual(Priorities(persona), Priorities((await db.Personas.ReadByNameAsync("AlertWorker").ConfigureAwait(false))!), "rejected applies change nothing");
+                AssertEqual(Priorities(employee), Priorities((await db.Employees.ReadByNameAsync(Tenant, "AlertWorker").ConfigureAwait(false))!), "rejected applies change nothing");
 
                 ModelAlertApplyResult moved = await access.ApplyAsync(admin, alert.Id, new ModelAlertApplyRequest { Action = ModelAlertActionEnum.MoveDown }).ConfigureAwait(false);
-                Persona afterMove = (await db.Personas.ReadByNameAsync("AlertWorker").ConfigureAwait(false))!;
+                Employee afterMove = (await db.Employees.ReadByNameAsync(Tenant, "AlertWorker").ConfigureAwait(false))!;
                 AssertEqual("claude-opus|*ClaudeCode|" + ModelName, Priorities(afterMove), "the profile's entry moved to the bottom");
                 AssertTrue(moved.Record.Changed, "changed");
-                AssertEqual("AlertWorker", moved.Record.TargetId, "target persona");
+                AssertEqual("AlertWorker", moved.Record.TargetId, "target employee");
                 AssertEqual("usr_admin", moved.Record.UserId, "who");
                 AssertFalse(Suggested(moved.Alert, ModelAlertActionEnum.MoveDown).Available, "already at the bottom");
 
-                ModelAlertApplyResult removed = await access.ApplyAsync(admin, alert.Id, new ModelAlertApplyRequest { Action = ModelAlertActionEnum.RemoveFromPersona }).ConfigureAwait(false);
-                Persona afterRemove = (await db.Personas.ReadByNameAsync("AlertWorker").ConfigureAwait(false))!;
+                ModelAlertApplyResult removed = await access.ApplyAsync(admin, alert.Id, new ModelAlertApplyRequest { Action = ModelAlertActionEnum.RemoveFromEmployee }).ConfigureAwait(false);
+                Employee afterRemove = (await db.Employees.ReadByNameAsync(Tenant, "AlertWorker").ConfigureAwait(false))!;
                 AssertEqual("claude-opus|*ClaudeCode", Priorities(afterRemove), "the profile's entry removed, others kept");
                 AssertNull(afterRemove.DefaultCaptainId, "default captain on the profile cleared");
                 AssertContains("cleared the default captain", removed.Record.Result, "result");
-                AssertFalse(Suggested(removed.Alert, ModelAlertActionEnum.RemoveFromPersona).Available, "nothing left to remove");
+                AssertFalse(Suggested(removed.Alert, ModelAlertActionEnum.RemoveFromEmployee).Available, "nothing left to remove");
 
                 ModelAlertApplyResult evaluated = await access.ApplyAsync(admin, alert.Id, new ModelAlertApplyRequest { Action = ModelAlertActionEnum.Reevaluate }).ConfigureAwait(false);
                 AssertStartsWith(Constants.ModelProbeRunIdPrefix, evaluated.Record.TargetId ?? "", "Evaluate run started");
@@ -424,7 +424,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(ModelProbeDepthEnum.Quick, run.Depth, "Quick");
 
                 ModelAlert final = (await db.ModelAlerts.ReadAsync(alert.Id).ConfigureAwait(false))!;
-                AssertEqual("MoveDown,RemoveFromPersona,Reevaluate", String.Join(",", final.Actions.Select(a => a.Action.ToString())), "every applied action recorded in order");
+                AssertEqual("MoveDown,RemoveFromEmployee,Reevaluate", String.Join(",", final.Actions.Select(a => a.Action.ToString())), "every applied action recorded in order");
             }));
 
             cases.Add(DbCase("tenant_scoping", "Alerts of another tenant are not found (before the request is validated); thresholds are read by anyone and changed only by a global admin", async () =>
@@ -447,13 +447,13 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1L, (await access.ListAsync(global, null).ConfigureAwait(false)).TotalRecords, "a global admin sees every tenant");
 
                 AssertEqual((double?)0.5, access.GetThresholds(admin).Defaults.FirstPassMinRate, "defaults filled in");
-                ModelAlertThresholds update = new ModelAlertThresholds { Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold { Persona = " Judge ", FirstPassMinRate = 0.7 } } };
+                ModelAlertThresholds update = new ModelAlertThresholds { Overrides = new List<ModelAlertThreshold> { new ModelAlertThreshold { Employee = " Judge ", FirstPassMinRate = 0.7 } } };
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => access.UpdateThresholdsAsync(admin, update), "tenant admins cannot change server settings").ConfigureAwait(false);
-                await AssertThrowsAsync<ArgumentException>(() => access.UpdateThresholdsAsync(global, new ModelAlertThresholds { Defaults = new ModelAlertThreshold { EscalationsInARow = 0 } }), "invalid").ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentException>(() => access.UpdateThresholdsAsync(global, new ModelAlertThresholds { Defaults = new ModelAlertThreshold { TierUpsInARow = 0 } }), "invalid").ConfigureAwait(false);
                 AssertEqual(0, saves, "nothing saved yet");
                 ModelAlertThresholds stored = await access.UpdateThresholdsAsync(global, update).ConfigureAwait(false);
                 AssertEqual(1, saves, "settings saved");
-                AssertEqual("Judge", stored.Overrides.Single().Persona, "persona trimmed");
+                AssertEqual("Judge", stored.Overrides.Single().Employee, "employee trimmed");
                 AssertEqual((double?)0.7, settings.Thresholds.EffectiveFor("judge").FirstPassMinRate, "applied to the live settings");
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => access.EvaluateAsync(AuthContext.Authenticated(Tenant, "usr_member", false, false, "Test")), "members cannot evaluate").ConfigureAwait(false);
             }));
@@ -515,9 +515,9 @@ namespace Test.Shared.Suites.Services
             return alert.SuggestedActions.Single(a => a.Action == action);
         }
 
-        private static string Priorities(Persona persona)
+        private static string Priorities(Employee employee)
         {
-            return String.Join("|", persona.CaptainPriorities.Select(p => p.Model ?? ("*" + p.Runtime)));
+            return String.Join("|", employee.CaptainPriorities.Select(p => p.Model ?? ("*" + p.Runtime)));
         }
 
         private static ModelAlertAccessService Access(DatabaseDriver db, ModelAlertSettings settings, ModelProbeAccessService? probes)
@@ -549,23 +549,23 @@ namespace Test.Shared.Suites.Services
             return profile;
         }
 
-        private static async Task<Persona> CreatePersonaAsync(DatabaseDriver db, string name, string? defaultCaptainId)
+        private static async Task<Employee> CreateEmployeeAsync(DatabaseDriver db, string name, string? defaultCaptainId)
         {
-            Persona persona = new Persona(name, "persona.worker")
+            Employee employee = new Employee(name, "employee.worker")
             {
                 TenantId = Tenant,
                 DefaultCaptainId = defaultCaptainId,
-                CaptainPriorities = new List<PersonaCaptainPriority>
+                CaptainPriorities = new List<EmployeeCaptainPriority>
                 {
-                    new PersonaCaptainPriority { Model = "claude-opus" },
-                    new PersonaCaptainPriority { Model = ModelName },
-                    new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode }
+                    new EmployeeCaptainPriority { Model = "claude-opus" },
+                    new EmployeeCaptainPriority { Model = ModelName },
+                    new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode }
                 }
             };
-            return await db.Personas.CreateAsync(persona).ConfigureAwait(false);
+            return await db.Employees.CreateAsync(employee).ConfigureAwait(false);
         }
 
-        private static async Task<ModelAlert> CreateAlertAsync(DatabaseDriver db, ModelProfile profile, string persona, ModelAlertRuleEnum rule)
+        private static async Task<ModelAlert> CreateAlertAsync(DatabaseDriver db, ModelProfile profile, string employee, ModelAlertRuleEnum rule)
         {
             ModelAlert alert = new ModelAlert
             {
@@ -573,15 +573,15 @@ namespace Test.Shared.Suites.Services
                 ProfileId = profile.Id,
                 Model = ModelName,
                 RevisionGroup = "mdv_a",
-                Persona = persona,
+                EmployeeName = employee,
                 Rule = rule,
-                Title = ModelName + " as " + persona + " on all vessels: test",
+                Title = ModelName + " as " + employee + " on all vessels: test",
                 Detail = "test",
                 CreatedUtc = _Now,
                 LastRaisedUtc = _Now,
                 LastEvaluatedUtc = _Now
             };
-            return await db.ModelAlerts.CreateAsync(alert, ModelAlertRules.Key(alert.TenantId, alert.ProfileId, alert.RevisionGroup, persona, null, rule)).ConfigureAwait(false);
+            return await db.ModelAlerts.CreateAsync(alert, ModelAlertRules.Key(alert.TenantId, alert.ProfileId, alert.RevisionGroup, employee, null, rule)).ConfigureAwait(false);
         }
 
         private static StageOutcome Outcome(string missionId, bool passed, double daysAgo, Action<StageOutcome>? change = null)
@@ -593,7 +593,7 @@ namespace Test.Shared.Suites.Services
                 MissionId = missionId,
                 VesselId = "vsl_ma",
                 CaptainId = "cpt_small",
-                Persona = PersonaCatalog.Worker,
+                EmployeeName = LegacyPersonaDuties.Worker,
                 Attempt = 1,
                 Runtime = AgentRuntimeEnum.Mux,
                 ModelProvider = "Ollama",

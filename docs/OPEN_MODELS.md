@@ -8,7 +8,7 @@ most of the hours in a voyage go to Worker and Test Engineer stages, and an open
 do a lot of that work. Until 1.5.0 the trouble was that an open model failed in ways a frontier harness never does: a
 tool call written as text, a verdict in the wrong format, a 32K window that could not hold the prompt, a cold load that
 tripped the stall timer. Each of those turned into a failed voyage and a human picking it up. Armada 1.5.0 absorbs the
-mechanical failures, routes around the ones it cannot absorb, and escalates to a stronger model with the evidence when
+mechanical failures, routes around the ones it cannot absorb, and tiers up to a stronger model with the evidence when
 an open model really cannot do the work.
 
 ## Contents
@@ -20,7 +20,7 @@ an open model really cannot do the work.
 - [Concurrency on one server](#concurrency-on-one-server)
 - [Time budgets for slow local models (1.7.0)](#time-budgets-for-slow-local-models-170)
 - [Frontier logins next to open endpoints](#frontier-logins-next-to-open-endpoints)
-- [Escalation ladder](#escalation-ladder)
+- [Ladder](#ladder)
 - [Judge strength](#judge-strength)
 - [Tiers, suggestions and ranking](#tiers-suggestions-and-ranking)
 - [The reference pipelines](#the-reference-pipelines)
@@ -35,7 +35,7 @@ the Worker and Test Engineer stages, and GPT-6.1 judges. The planning and the fi
 weaker model does the most damage, and they are short; the implementation stages are long and forgiving, because the
 build, the tests and the Judge all check them.
 
-Gate-D is the stress case: every persona runs on Qwen3.8, and the escalation ladder moves a stage to GPT-6.1 and then
+Gate-D is the stress case: every employee runs on Qwen3.8, and the ladder moves a stage to GPT-6.1 and then
 Opus only when Qwen cannot finish it. It tells you how far the open model gets on its own, which is the number that
 decides how much frontier spend a mixed pipeline saves. The same pipeline runs with inkling-2-mini, DeepSeek 4.1, GLM
 and Kimi in place of Qwen to check that the results are not specific to one model family.
@@ -144,14 +144,14 @@ stage has two limits, and an overrun moves the stage instead of waiting
   captain on the same pipeline keeps a short one. For a 27B model reading 20,000 to 30,000 token prompts on one GB10,
   start at 300 seconds. Two misses on one captain (`FirstResponseTimeoutsPerOverrun`) count as an overrun.
 - **Stage budget** (`StageBudgetMinutes`, 1 to 1,440): the minutes a stage may run, across relaunches, not counting
-  time it waits for a captain. Set it on the pipeline stage or the persona at a few times what your fastest captains
+  time it waits for a captain. Set it on the pipeline stage or the employee at a few times what your fastest captains
   need for that stage, so only a stalled or overloaded model trips it; the release matrix uses 20 minutes on every
   stage.
-- **Overrun action:** keep `RerouteThenEscalate`. Give the local model its stages as a preference (a captain target or
+- **Overrun action:** keep `RerouteThenTierUp`. Give the local model its stages as a preference (a captain target or
   assignment with strict off), never a strict pin: a strict pin that overruns is held for a person instead of
   rerouted.
 - **Choose from data.** The dashboard's captain form shows the observed p50 and p95 time to first response beside the timeout field
-  (`GET /api/v1/captains/{id}/first-response`), and the captain page the observed stage time per persona with a *slow*
+  (`GET /api/v1/captains/{id}/first-response`), and the captain page the observed stage time per employee with a *slow*
   chip when it is more than five times the fleet median. Nothing changes a setting automatically.
 - **Concurrency.** The GB10 held about one call per minute per running stage from 4 up to 8 concurrent stages, but time
   to first answer grew with load. For a Qwen captain on that box: 6 to 8 concurrent stages, with the 300-second first
@@ -167,18 +167,18 @@ only one: every Claude Code captain on a host ran as whoever the host user was s
 captain can be bound to a [runtime login](RUNTIME_LOGINS.md), so three Claude subscriptions on one Mac are three
 accounts with three quotas, and a five-hour limit on one cools down only the captains on that login.
 
-That changes how the expensive stages are routed. Keep the Worker persona's priorities on the open model, and point
+That changes how the expensive stages are routed. Keep the Worker employee's priorities on the open model, and point
 the stages that need a frontier model at a target rather than a captain: a Judge stage with
 `{ "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" }` reviews on whichever Codex login has
-the most headroom, and the escalation ladder's frontier rungs can name a `loginId` when one account is reserved for
-escalations. The open endpoint's `maxConcurrentMissions` and a login's `maxConcurrentMissions` are separate budgets,
+the most headroom, and the ladder's frontier rungs can name a `loginId` when one account is reserved for
+tier-ups. The open endpoint's `maxConcurrentMissions` and a login's `maxConcurrentMissions` are separate budgets,
 and neither borrows from the other. An ApiEndpoint captain never has a runtime login, so lowest-usage ranking never
 groups it with a frontier account, and a `Runtime` target for Claude Code or Codex cannot match it. Details of the order and the strategies are in
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160).
 
-## Escalation ladder
+## Ladder
 
-A persona's escalation ladder is what makes Gate-D possible. It lists captain classes from the lowest rung up, for
+An employee's ladder is what makes Gate-D possible. It lists captain classes from the lowest rung up, for
 example Qwen3.8 on an API endpoint, then GPT-6.1 on Codex, then Opus on Claude Code. When a work stage's captain cannot
 finish, the mission moves on the same branch to the next rung with an eligible captain, and the new captain is told
 how the last attempt failed: the failure kind, the black box rule hint, the files it changed, and the end of its
@@ -186,11 +186,11 @@ output.
 
 The triggers are designed to catch an open model that is stuck rather than one that is slow: resumes spent, an exit
 Armada cannot explain past its one resume, two unparsable tool calls in a row, two iteration-limit stops in a row,
-repeated no-op completions, and Judge rejections past the rework budget. A model profile's `EscalateAfterResumes` can
-escalate sooner for a model you know gives up early. `MaxEscalations` (default 2) caps the hops, and a persona without a
-ladder escalates only to a strictly higher tier, never sideways.
+repeated no-op completions, and Judge rejections past the rework budget. A model profile's `TierUpAfterResumes` can
+tier up sooner for a model you know gives up early. `MaxTierUps` (default 2) caps the hops, and an employee without a
+ladder tiers up only to a strictly higher tier, never sideways.
 
-Escalation is the expensive path, so most of 1.5.0 is about not needing it. The ApiEndpoint runtime runs tool calls an
+Tier-up is the expensive path, so most of 1.5.0 is about not needing it. The ApiEndpoint runtime runs tool calls an
 open model writes as text, corrects a malformed call or a repeat loop with a targeted turn instead of resending the same
 request, answers a call to a tool that does not exist with the list of tools that do, and strips reasoning that leaks
 into the reply. A Judge or Architect whose report breaks the output contract gets one tool-less call to restate its own
@@ -221,10 +221,10 @@ Apply tier.
 Within a tier, outcome ranking (`RoutingData.RankByOutcomes`) is off by default because it slows dispatch: in the
 100-captain admission benchmark it took p50 from 1.47 s to 1.90 s and p95 from 1.76 s to 3.07 s. Turn it on under
 Server > Settings > Reliability when routing quality matters more than dispatch speed. With it on, captains whose
-model has at least 20 results for the persona (`MinimumSamples`, weighted with a 14-day half-life) are tried in
+model has at least 20 results for the employee (`MinimumSamples`, weighted with a 14-day half-life) are tried in
 order of their record before captains without enough history. A new model is not penalized for being new: below the sample size it keeps the 1.4.0
-order. The Reliability tab under Captains in the dashboard shows completion, failures, repairs, escalations and the
-`Unclassified` rate per model and persona, which is where you see whether a model has earned its place.
+order. The Reliability tab under Captains in the dashboard shows completion, failures, repairs, tier-ups and the
+`Unclassified` rate per model and employee, which is where you see whether a model has earned its place.
 
 ## The reference pipelines
 
@@ -233,7 +233,7 @@ order. The Reliability tab under Captains in the dashboard shows completion, fai
 | Gate-A | Opus | Qwen3.8 | Qwen3.8 | GPT-6.1 | The everyday mixed pipeline |
 | Gate-B | GPT-6.1 | Qwen3.8 (fanned out) | | Opus | An Architect fanning out to open-model Workers |
 | Gate-C | Qwen3.8 | Opus | | Qwen3.8 | A weaker Judge of stronger work, under the Judge strength rule |
-| Gate-D | Qwen3.8 | Qwen3.8 | Qwen3.8 | Qwen3.8 | Open model alone, escalating Qwen3.8 to GPT-6.1 to Opus |
+| Gate-D | Qwen3.8 | Qwen3.8 | Qwen3.8 | Qwen3.8 | Open model alone, tiering up Qwen3.8 to GPT-6.1 to Opus |
 | Gate-D variants | | | | | Gate-D with inkling-2-mini, DeepSeek 4.1, GLM and Kimi |
 
 The gate runner is `src/Armada.Gate`; [benchmarks/README.md](../benchmarks/README.md) explains how to start an isolated
@@ -247,7 +247,7 @@ The 1.5.0 numbers are recorded here after the release gate run, measure by measu
 them. The measures are the twelve gate measures in `archive/RELIABILITY_SIMPLICITY_PLAN.md`: voyages finishing with no human
 intervention (target 99 percent), no stuck missions, no duplicate work, format failures repaired without a rerun, the
 `Unclassified` share of runtime failures (under 2 percent), no Judge PASS on a seeded defect, no open-model Judge of its
-own tier's work without an exception, crash consistency, dispatch latency, queries per dispatch pass, and escalations
+own tier's work without an exception, crash consistency, dispatch latency, queries per dispatch pass, and tier-ups
 that went strictly up.
 
 <!-- RS-10.6 gate numbers -->
@@ -277,12 +277,12 @@ What it showed for open models:
 
 1.7.0 is released only after `benchmarks/e2e/matrix.release.json` passes (see [RELEASING.md](RELEASING.md)), including a
 staffing with a local Qwen Worker that has to finish every cell inside the cap through at least one reroute or
-escalation.
+tier-up.
 
 ## Known limits
 
 Armada can make an open model's mistakes cheaper; it cannot make the model smarter. A model that picks the wrong file,
-misreads a tool result or stops before the work is done fails the stage, and escalation is the remedy, not repair. The
+misreads a tool result or stops before the work is done fails the stage, and tier-up is the remedy, not repair. The
 corrections the runtime adds are bounded on purpose (two correcting turns in a row, one format restatement), so a model
 that needs one on every turn finishes slowly or not at all.
 
@@ -295,7 +295,7 @@ Some limits are in the plumbing:
 - A Harbor older than 1.5.0 keeps its 1.4.0 behavior for streaming, context discovery and the tool-output limits, and
   is marked "Harbor update recommended". Update Harbors with the Admiral.
 - Outcome ranking and tier suggestions are off by default and need history once on. A fresh install routes as 1.4.0
-  did until each model has 20 results for a persona. Ranking slows dispatch (see above).
-- Escalation spends frontier tokens. A pipeline where the open model escalates on most stages costs more than running
-  the frontier model from the start, because the failed attempt is paid for too. Watch the escalation count on the
-  Reliability tab before committing a persona to an open model.
+  did until each model has 20 results for an employee. Ranking slows dispatch (see above).
+- Tier-up spends frontier tokens. A pipeline where the open model tiers up on most stages costs more than running
+  the frontier model from the start, because the failed attempt is paid for too. Watch the tier-up count on the
+  Reliability tab before committing an employee to an open model.

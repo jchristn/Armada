@@ -1,13 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Credential, TenantMetadata, UserMaster } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Credential, TenantMetadata, UserMaster } from '@armada/client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ServerRoute from '../app/(app)/(more)/server';
 import { userFormError, userFormValues, userPayload } from '../screens/system/UsersTab';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 const t = (text: string, params?: Record<string, string | number | null | undefined>) =>

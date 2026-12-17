@@ -1,4 +1,4 @@
-import { NetworkError, TimeoutError, isApiStatus } from '@dashboard/api/client';
+import { NetworkError, TimeoutError, isApiStatus } from '@armada/client';
 
 /** The message to show for a failed call: the server's error text when there is one, else the fallback. */
 export function errorMessage(error: unknown, fallback: string): string {

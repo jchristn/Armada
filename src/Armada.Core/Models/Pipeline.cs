@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// An ordered sequence of persona stages that a dispatch goes through.
+    /// An ordered sequence of employee stages that a dispatch goes through.
     /// Pipelines define the workflow for processing missions (e.g. Architect then Worker then Judge).
     /// </summary>
     public class Pipeline

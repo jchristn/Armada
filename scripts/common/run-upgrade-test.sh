@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =====================================================================
 # run-upgrade-test.sh -- upgrade test (V1 readiness W3.1): seed data on an
-# older Armada (default: v0.9.0), then start the current build on the same
+# older Armada (default: v1.7.0), then start the current build on the same
 # database and verify everything survived the migration.
 #
 # Steps:
@@ -19,8 +19,8 @@
 #   run-upgrade-test.sh [--from-ref <git ref>] [--providers sqlite,postgresql|all]
 #                       [--framework net10.0] [--keep]
 #
-# Defaults: --from-ref is the v0.9.0 tag when it exists, otherwise the
-# "release(v0.9.0)" commit e456b0080e5a834d5469cd615d73b3d542b00431;
+# Defaults: --from-ref is the v1.7.0 tag when it exists, otherwise the
+# v1.7.0 release commit 74dddc30f4b7647c778fe05b50df414380b99ca4;
 # --providers sqlite. Set ARMADA_UPGRADE_DB_PORT_BASE to pin the container
 # host port (base+0) instead of a random one.
 #
@@ -32,7 +32,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-RELEASE_COMMIT="e456b0080e5a834d5469cd615d73b3d542b00431"
+RELEASE_COMMIT="74dddc30f4b7647c778fe05b50df414380b99ca4"
 FROM_REF=""
 PROVIDERS="sqlite"
 FRAMEWORK="net10.0"
@@ -71,8 +71,8 @@ if [ "$(echo "$PROVIDERS" | tr '[:upper:]' '[:lower:]' | tr -d ' ')" != "sqlite"
 fi
 
 if [ -z "$FROM_REF" ]; then
-  if git -C "$REPO_ROOT" rev-parse -q --verify "refs/tags/v0.9.0" >/dev/null 2>&1; then
-    FROM_REF="v0.9.0"
+  if git -C "$REPO_ROOT" rev-parse -q --verify "refs/tags/v1.7.0" >/dev/null 2>&1; then
+    FROM_REF="v1.7.0"
   else
     FROM_REF="$RELEASE_COMMIT"
   fi

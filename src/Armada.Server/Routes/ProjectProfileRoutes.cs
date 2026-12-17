@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for project-profile management and resolution.
@@ -72,8 +73,7 @@ namespace Armada.Server.Routes
                 .WithTag("ProjectProfiles")
                 .WithSummary("List project profiles")
                 .WithDescription("Returns paginated project profiles scoped to the authenticated tenant.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("scope", "Optional scope filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("fleetId", "Optional fleet filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
@@ -110,6 +110,7 @@ namespace Armada.Server.Routes
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
 
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 ProjectProfile profile = JsonSerializer.Deserialize<ProjectProfile>(req.Http.Request.DataAsString, _bodyJsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as ProjectProfile.");
 
@@ -121,7 +122,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("ProjectProfiles")
                 .WithSummary("Validate a project profile")
-                .WithDescription("Validates a project-profile definition (scope consistency, referenced entities, persona overrides).")
+                .WithDescription("Validates a project-profile definition (scope consistency, referenced entities, employee overrides).")
                 .WithRequestBody(OpenApiJson.BodyFor<ProjectProfile>("Project profile", true))
                 .WithResponse(200, OpenApiJson.For<ProjectProfileValidationResult>("Validation result"))
                 .WithSecurity("ApiKey"));
@@ -159,7 +160,7 @@ namespace Armada.Server.Routes
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 
-            app.Get("/api/v1/project-profiles/{id}/persona-preview/{persona}", async (ApiRequest req) =>
+            app.Get("/api/v1/project-profiles/{id}/employee-preview/{employee}", async (ApiRequest req) =>
             {
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
@@ -173,17 +174,17 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Project profile not found" };
                 }
 
-                string persona = RouteParameters.Get(req, "persona");
-                PersonaPromptPreview preview = await ProjectProfileService.BuildPersonaPreviewAsync(profile, persona, _promptTemplates).ConfigureAwait(false);
+                string employee = RouteParameters.Get(req, "employee");
+                EmployeePromptPreview preview = await ProjectProfileService.BuildEmployeePreviewAsync(profile, employee, _promptTemplates).ConfigureAwait(false);
                 return preview;
             },
             api => api
                 .WithTag("ProjectProfiles")
-                .WithSummary("Preview a persona prompt for a project profile")
-                .WithDescription("Returns the base and effective (override-applied) persona prompt so the dashboard can render a live diff.")
+                .WithSummary("Preview an employee prompt for a project profile")
+                .WithDescription("Returns the base and effective (override-applied) employee prompt so the dashboard can render a live diff.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Project profile ID (ppf_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Path("persona", "Persona name (e.g. Architect, Worker, Test Engineer)"))
-                .WithResponse(200, OpenApiJson.For<PersonaPromptPreview>("Persona prompt preview"))
+                .WithParameter(OpenApiParameterMetadata.Path("employee", "Employee name (e.g. Architect, Worker, Test Engineer)"))
+                .WithResponse(200, OpenApiJson.For<EmployeePromptPreview>("Employee prompt preview"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 
@@ -192,6 +193,7 @@ namespace Armada.Server.Routes
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
 
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 ProjectProfile profile = JsonSerializer.Deserialize<ProjectProfile>(req.Http.Request.DataAsString, _bodyJsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as ProjectProfile.");
 
@@ -214,7 +216,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("ProjectProfiles")
                 .WithSummary("Create a project profile")
-                .WithDescription("Creates a tenant-scoped project profile bundling a project's pipeline, workflow profile, persona overrides, and skills.")
+                .WithDescription("Creates a tenant-scoped project profile bundling a project's pipeline, workflow profile, employee overrides, and skills.")
                 .WithRequestBody(OpenApiJson.BodyFor<ProjectProfile>("Project profile", true))
                 .WithResponse(201, OpenApiJson.For<ProjectProfile>("Created project profile"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -264,6 +266,7 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "You may only modify your own project profiles; a tenant-wide profile requires a tenant admin." };
                 }
 
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 ProjectProfile incoming = JsonSerializer.Deserialize<ProjectProfile>(req.Http.Request.DataAsString, _bodyJsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as ProjectProfile.");
 
@@ -277,7 +280,7 @@ namespace Armada.Server.Routes
                 existing.Active = incoming.Active;
                 existing.DefaultPipelineId = NormalizeEmpty(incoming.DefaultPipelineId);
                 existing.WorkflowProfileId = NormalizeEmpty(incoming.WorkflowProfileId);
-                existing.PersonaOverrides = incoming.PersonaOverrides ?? new List<PersonaOverride>();
+                existing.EmployeeOverrides = incoming.EmployeeOverrides ?? new List<EmployeeOverride>();
                 existing.Skills = incoming.Skills ?? new List<string>();
                 existing.LastUpdateUtc = DateTime.UtcNow;
 
@@ -364,10 +367,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, ProjectProfileQuery query)
         {
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = pageSize;
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "scope"), true, out ProjectProfileScopeEnum scope))
                 query.Scope = scope;
             if (DateTime.TryParse(QueryValueReader.Read(req.Query, "fromUtc"), out DateTime fromUtc))
@@ -408,8 +408,7 @@ namespace Armada.Server.Routes
             {
                 TenantId = profile.TenantId,
                 Scope = profile.Scope,
-                PageNumber = 1,
-                PageSize = 1000
+                MaxResults = 1000
             };
 
             if (profile.Scope == ProjectProfileScopeEnum.Fleet)

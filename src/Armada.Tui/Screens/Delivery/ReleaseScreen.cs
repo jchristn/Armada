@@ -163,10 +163,10 @@ namespace Armada.Tui.Screens.Delivery
         {
             Task<List<Vessel>> vessels = EntityLookups.VesselsAsync(Context.Client, token);
             Task<List<WorkflowProfile>> profiles = EntityLookups.WorkflowProfilesAsync(Context.Client, token);
-            Task<List<Voyage>> voyages = SafeAll<Voyage>((p, ct) => Context.Client.Voyages.ListAsync(new ArmadaPageQuery(p, EntityLookups.PageSize), ct), token);
-            Task<List<CheckRun>> checks = SafeAll<CheckRun>((p, ct) => Context.Client.CheckRuns.ListAsync(new ArmadaPageQuery(p, EntityLookups.PageSize), ct), token);
-            Task<List<Deployment>> deployments = SafeAll<Deployment>((p, ct) => Context.Client.Deployments.ListAsync(new DeploymentQuery { ReleaseId = entity.Id, PageNumber = p, PageSize = EntityLookups.PageSize }, ct), token);
-            Task<List<Objective>> objectives = SafeAll<Objective>((p, ct) => Context.Client.Objectives.ListAsync(new ObjectiveQuery { ReleaseId = entity.Id, PageNumber = p, PageSize = EntityLookups.PageSize }, ct), token);
+            Task<List<Voyage>> voyages = SafeAll(new ArmadaPageQuery(), (q, ct) => Context.Client.Voyages.ListAsync(q, ct), token);
+            Task<List<CheckRun>> checks = SafeAll(new ArmadaPageQuery(), (q, ct) => Context.Client.CheckRuns.ListAsync(q, ct), token);
+            Task<List<Deployment>> deployments = SafeAll(new DeploymentQuery { ReleaseId = entity.Id }, (q, ct) => Context.Client.Deployments.ListAsync(q, ct), token);
+            Task<List<Objective>> objectives = SafeAll(new ObjectiveQuery { ReleaseId = entity.Id }, (q, ct) => Context.Client.Objectives.ListAsync(q, ct), token);
             await Task.WhenAll(vessels, profiles, voyages, checks, deployments, objectives).ConfigureAwait(false);
             _Vessels = vessels.Result;
             _Profiles = profiles.Result;
@@ -368,11 +368,11 @@ namespace Armada.Tui.Screens.Delivery
             grid.EmptyText = empty;
         }
 
-        private static async Task<List<TRow>> SafeAll<TRow>(Func<int, CancellationToken, Task<EnumerationResult<TRow>?>> page, CancellationToken token)
+        private static async Task<List<TRow>> SafeAll<TRow, TQuery>(TQuery query, Func<TQuery, CancellationToken, Task<EnumerationResult<TRow>?>> page, CancellationToken token) where TQuery : PagedQuery
         {
             try
             {
-                return await ArmadaPaging.ReadAllAsync(page, 20, token).ConfigureAwait(false);
+                return await ArmadaPaging.ReadAllAsync(query, page, 20, token).ConfigureAwait(false);
             }
             catch (ArmadaApiException)
             {
@@ -387,9 +387,11 @@ namespace Armada.Tui.Screens.Delivery
             if (String.IsNullOrEmpty(releaseId)) return new GridPage<GitHubPullRequestDetail>();
             try
             {
+                EnumerationQuery paging = new EnumerationQuery();
+                paging.CopyPagingFrom(query.Paging);
                 EnumerationResult<GitHubPullRequestDetail>? page = await Context.Client.Releases.GetGitHubPullRequestsAsync(
                     releaseId,
-                    new EnumerationQuery { PageNumber = query.PageNumber, PageSize = query.PageSize },
+                    paging,
                     token).ConfigureAwait(false);
                 List<GitHubPullRequestDetail> rows = page?.Objects ?? new List<GitHubPullRequestDetail>();
                 return new GridPage<GitHubPullRequestDetail>(rows, page?.TotalRecords ?? rows.Count);

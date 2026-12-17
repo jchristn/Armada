@@ -34,7 +34,7 @@ namespace Test.Shared.Suites.Client
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(Case("attempts_and_summary", "Mission attempts oldest first with escalation and repair flags; summary per model and persona", async (c, fx) =>
+            cases.Add(Case("attempts_and_summary", "Mission attempts oldest first with tier-up and repair flags; summary per model and employee", async (c, fx) =>
             {
                 string suffix = ClientContract.Suffix();
                 string open = "qwen-contract-" + suffix;
@@ -43,8 +43,8 @@ namespace Test.Shared.Suites.Client
 
                 MissionAttemptHistory history = (await c.Reliability.GetMissionAttemptsAsync(mission.Id))!;
                 AssertEqual(mission.Id, history.MissionId, "mission");
-                AssertEqual(1, history.EscalationCount, "escalation count");
-                AssertEqual(open, history.EscalatedFromModel, "escalated from");
+                AssertEqual(1, history.TierUpCount, "tier-up count");
+                AssertEqual(open, history.TieredUpFromModel, "tiered up from");
                 AssertEqual(1, history.OutputRepairAttempts, "repair counter");
                 AssertEqual(2, history.ModelTimeoutRecoveries, "R17-2.9: model timeouts per cause");
                 AssertEqual(1, history.AdmiralRestartRecoveries, "R17-2.9: Admiral restarts per cause");
@@ -52,8 +52,8 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(3, history.Attempts.Count, "three attempts");
                 AssertEqual(open, history.Attempts[0].Model, "oldest first");
                 AssertTrue(history.Attempts[0].IsRepair, "output repair attempt");
-                AssertTrue(history.Attempts[1].Escalated, "escalated attempt");
-                AssertEqual("cpt_next_" + suffix, history.Attempts[1].NextCaptainId, "escalation target");
+                AssertTrue(history.Attempts[1].TieredUp, "tiered-up attempt");
+                AssertEqual("cpt_next_" + suffix, history.Attempts[1].NextCaptainId, "tier-up target");
                 AssertEqual(RuntimeFailureKindEnum.Unclassified, history.Attempts[1].RuntimeFailureKind, "runtime failure kind");
                 AssertEqual(StageDispositionEnum.Completed, history.Attempts[2].Disposition, "final attempt");
                 await ClientContract.ExpectErrorAsync(() => c.Reliability.GetMissionAttemptsAsync("msn_missing"), "unknown mission", 404, 404);
@@ -62,18 +62,18 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(0, submissions.Count, "no submissions for a seeded mission");
                 await ClientContract.ExpectErrorAsync(() => c.StageSubmissions.ListForMissionAsync("msn_missing"), "unknown mission submissions", 404, 404);
 
-                ReliabilitySummary summary = (await c.Reliability.GetSummaryAsync(new ReliabilitySummaryQuery { Model = open, Sort = ReliabilitySortEnum.Escalations }))!;
+                ReliabilitySummary summary = (await c.Reliability.GetSummaryAsync(new ReliabilitySummaryQuery { Model = open, Sort = ReliabilitySortEnum.TierUps }))!;
                 ReliabilitySummaryRow row = summary.Rows.Single();
-                AssertEqual("Worker", row.Persona, "persona");
+                AssertEqual("Worker", row.EmployeeName, "employee");
                 AssertEqual(2, row.Attempts, "attempts of the open model");
                 AssertEqual(1, row.Repairs, "repairs");
-                AssertEqual(1, row.Escalations, "escalations");
+                AssertEqual(1, row.TierUps, "tier-ups");
                 AssertEqual(1, row.Unclassified, "unclassified");
                 AssertEqual(0.5, row.UnclassifiedRate, "unclassified rate");
                 AssertEqual(0.0, row.CompletionRate, "the open model finished nothing");
                 AssertEqual(2, summary.Totals.Attempts, "totals follow the filter");
 
-                ReliabilitySummary both = (await c.Reliability.GetSummaryAsync(new ReliabilitySummaryQuery { Persona = "Worker", Sort = ReliabilitySortEnum.CompletionRate, PageSize = 1000 }))!;
+                ReliabilitySummary both = (await c.Reliability.GetSummaryAsync(new ReliabilitySummaryQuery { Employee = "Worker", Sort = ReliabilitySortEnum.CompletionRate, MaxResults = 1000 }))!;
                 ReliabilitySummaryRow best = both.Rows.First(r => r.Model == frontier);
                 AssertEqual(1.0, best.CompletionRate, "frontier completed");
                 int frontierIndex = both.Rows.FindIndex(r => r.Model == frontier);
@@ -99,11 +99,11 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(stored.Id, latest.Id, "latest");
                 AssertEqual(GateMeasureStatusEnum.Fail, latest.Measures.Single().Status, "measure round trip");
                 AssertEqual(stored.Id, (await c.Reliability.GetGateReportAsync(stored.Id!))?.Id, "by id");
-                EnumerationResult<GateReport> page = (await c.Reliability.ListGateReportsAsync(1, 5))!;
+                EnumerationResult<GateReport> page = (await c.Reliability.ListGateReportsAsync(new PagedQuery { MaxResults = 5 }))!;
                 AssertEqual(stored.Id, page.Objects.First().Id, "newest first");
-                EnumerationResult<GateReport> posted = (await c.Reliability.EnumerateGateReportsAsync(new GateReportQuery { PageNumber = 1, PageSize = 5 }))!;
+                EnumerationResult<GateReport> posted = (await c.Reliability.EnumerateGateReportsAsync(new GateReportQuery { MaxResults = 5 }))!;
                 AssertEqual(stored.Id, posted.Objects.First().Id, "POST twin, newest first");
-                AssertEqual(5, posted.PageSize, "POST twin page size sent");
+                AssertEqual(5, posted.MaxResults, "POST twin page size sent");
                 AssertNotNull(await c.Reliability.EnumerateGateReportsAsync(), "POST twin, no query");
                 await ClientContract.ExpectErrorAsync(() => c.Reliability.GetGateReportAsync("gate-00000000-000000000"), "unknown report", 404, 404);
                 await ClientContract.ExpectErrorAsync(() => c.Reliability.UploadGateReportAsync(new GateReport()), "empty report", 400, 400);
@@ -129,10 +129,10 @@ namespace Test.Shared.Suites.Client
                 {
                     TenantId = Armada.Core.Constants.DefaultTenantId,
                     Title = "Reliability contract " + suffix,
-                    Persona = "Worker",
+                    EmployeeName = "Worker",
                     Status = MissionStatusEnum.Complete,
-                    EscalationCount = 1,
-                    EscalatedFromModel = openModel,
+                    TierUpCount = 1,
+                    TieredUpFromModel = openModel,
                     OutputRepairAttempts = 1,
                     ModelTimeoutRecoveries = 2,
                     AdmiralRestartRecoveries = 1
@@ -140,7 +140,7 @@ namespace Test.Shared.Suites.Client
 
                 DateTime start = DateTime.UtcNow.AddMinutes(-30);
                 await db.StageOutcomes.CreateAsync(Outcome(mission, openModel, 1, StageDispositionEnum.OutputRepair, null, start, null)).ConfigureAwait(false);
-                await db.StageOutcomes.CreateAsync(Outcome(mission, openModel, 2, StageDispositionEnum.Escalated, RuntimeFailureKindEnum.Unclassified, start.AddMinutes(5), "cpt_next_" + suffix)).ConfigureAwait(false);
+                await db.StageOutcomes.CreateAsync(Outcome(mission, openModel, 2, StageDispositionEnum.TieredUp, RuntimeFailureKindEnum.Unclassified, start.AddMinutes(5), "cpt_next_" + suffix)).ConfigureAwait(false);
                 await db.StageOutcomes.CreateAsync(Outcome(mission, frontierModel, 3, StageDispositionEnum.Completed, RuntimeFailureKindEnum.Clean, start.AddMinutes(10), null)).ConfigureAwait(false);
                 return mission;
             }
@@ -152,7 +152,7 @@ namespace Test.Shared.Suites.Client
             {
                 TenantId = mission.TenantId,
                 MissionId = mission.Id,
-                Persona = "Worker",
+                EmployeeName = "Worker",
                 Model = model,
                 Attempt = attempt,
                 Disposition = disposition,

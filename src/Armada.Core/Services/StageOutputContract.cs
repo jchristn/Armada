@@ -17,7 +17,7 @@ namespace Armada.Core.Services
     /// The one source of every stage's output contract: the Worker result, the Test Engineer, Linter, Usability
     /// Engineer and Product Manager reports, the Judge verdict, and the Architect plan. Prompt text, the plan's JSON
     /// example and field table, and the accepted verdict lines are generated here from the C# models and
-    /// <see cref="JudgeVerdictEnum"/>, so the prompts and the parsers cannot drift apart. Persona templates carry no
+    /// <see cref="JudgeVerdictEnum"/>, so the prompts and the parsers cannot drift apart. Employee templates carry no
     /// contract; the instructions append <see cref="For"/> once.
     /// </summary>
     public static class StageOutputContract
@@ -25,7 +25,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Heading that opens every generated contract. A rendered persona prompt holds exactly one.
+        /// Heading that opens every generated contract. A rendered employee prompt holds exactly one.
         /// </summary>
         public const string Heading = "## Output Contract";
 
@@ -63,10 +63,10 @@ namespace Armada.Core.Services
             .ToList();
 
         /// <summary>
-        /// Plan fields the Architect does not write, left out of the example and the field table: <c>dependsOn</c> (removed
-        /// in favor of <c>parent</c>, D-026; still in the model only so a plan that sets it is rejected) and <c>workerEnvelope</c> (set by operators).
+        /// Plan fields the Architect does not write, left out of the example and the field table: <c>workerEnvelope</c>
+        /// (set by operators).
         /// </summary>
-        public static IReadOnlyList<string> PlanFieldsNotPrompted { get; } = new List<string> { "missions[].dependsOn", "missions[].workerEnvelope" };
+        public static IReadOnlyList<string> PlanFieldsNotPrompted { get; } = new List<string> { "missions[].workerEnvelope" };
 
         #endregion
 
@@ -157,69 +157,51 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The report sections a persona's output must contain before its final line, in order. Empty for the Worker,
-        /// the Architect and personas without a contract.
+        /// The report sections a duty's output must contain before its final line, in order
+        /// (<see cref="DutyDefinition.RequiredSections"/>).
         /// </summary>
-        /// <param name="persona">Persona name.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>Section names without the leading hashes.</returns>
-        public static IReadOnlyList<string> RequiredSections(string? persona)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static IReadOnlyList<string> RequiredSections(DutyEnum duty)
         {
-            switch (PersonaCatalog.NormalizeName(persona))
-            {
-                case PersonaCatalog.Judge:
-                    List<string> judge = new List<string>(JudgeContract.RequiredLenses);
-                    judge.Add("Verdict");
-                    return judge;
-                case PersonaCatalog.TestEngineer:
-                    return new List<string> { "Coverage Added", "Negative Paths", "Residual Risks" };
-                case PersonaCatalog.Linter:
-                    return new List<string> { "Code Style", "Code Correctness", "Documentation", "Fixes Applied", "Residual Issues" };
-                case PersonaCatalog.UsabilityEngineer:
-                    return new List<string> { "Usability", "Consistency", "Edge Cases", "Residual Risks" };
-                case PersonaCatalog.ProductManager:
-                    return new List<string> { "Product Vision", "Use Cases", "Experience Requirements", "Validation", "Future Readiness" };
-                default:
-                    return new List<string>();
-            }
+            return DutyCatalog.For(duty).RequiredSections;
         }
 
         /// <summary>
-        /// The full output contract for a persona, opening with <see cref="Heading"/>, or an empty string for a persona
-        /// without one (the Recorder and unknown personas).
+        /// The full output contract for a duty, opening with <see cref="Heading"/>, or an empty string for a duty without
+        /// one (Record and General).
         /// </summary>
-        /// <param name="persona">Persona name.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>Contract text.</returns>
-        public static string For(string? persona)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static string For(DutyEnum duty)
         {
-            string name = PersonaCatalog.NormalizeName(persona);
-            switch (name)
+            DutyDefinition definition = DutyCatalog.For(duty);
+            switch (definition.OutputContract)
             {
-                case PersonaCatalog.Architect:
+                case StageSubmissionKindEnum.Plan:
                     return ArchitectContract();
-                case PersonaCatalog.Judge:
-                    return JudgeVerdictContract();
-                case PersonaCatalog.Worker:
-                case PersonaCatalog.ProductManager:
-                    return ResultContract(name, false);
-                case PersonaCatalog.TestEngineer:
-                case PersonaCatalog.Linter:
-                case PersonaCatalog.UsabilityEngineer:
-                    return ResultContract(name, true);
+                case StageSubmissionKindEnum.Verdict:
+                    return JudgeVerdictContract(definition);
+                case StageSubmissionKindEnum.Result:
+                    return ResultContract(definition);
                 default:
                     return String.Empty;
             }
         }
 
         /// <summary>
-        /// Append a persona's contract to a rendered persona prompt.
+        /// Append a duty's contract to a rendered employee prompt.
         /// </summary>
-        /// <param name="persona">Persona name.</param>
-        /// <param name="personaPrompt">Rendered persona prompt.</param>
-        /// <returns>The prompt followed by the contract, or the prompt unchanged when the persona has no contract.</returns>
-        public static string AppendTo(string? persona, string? personaPrompt)
+        /// <param name="duty">Duty of the stage.</param>
+        /// <param name="employeePrompt">Rendered employee prompt.</param>
+        /// <returns>The prompt followed by the contract, or the prompt unchanged when the duty has no contract.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static string AppendTo(DutyEnum duty, string? employeePrompt)
         {
-            string prompt = personaPrompt ?? String.Empty;
-            string contract = For(persona);
+            string prompt = employeePrompt ?? String.Empty;
+            string contract = For(duty);
             if (String.IsNullOrEmpty(contract)) return prompt;
             if (prompt.Trim().Length == 0) return contract;
             return prompt.TrimEnd('\n', '\r', ' ') + "\n\n" + contract;
@@ -228,27 +210,24 @@ namespace Armada.Core.Services
         /// <summary>
         /// The one-line role summary for the launch prompt: who the captain is and how its output must end.
         /// </summary>
-        /// <param name="persona">Persona name.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>Summary text.</returns>
-        public static string RoleSummary(string? persona)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static string RoleSummary(DutyEnum duty)
         {
-            string name = PersonaCatalog.NormalizeName(persona);
-            switch (name)
+            DutyDefinition definition = DutyCatalog.For(duty);
+            string opening = "You are an Armada " + definition.BuiltInEmployeeName?.ToLowerInvariant() + " agent. ";
+            IReadOnlyList<string> sections = definition.RequiredSections;
+            switch (definition.OutputContract)
             {
-                case PersonaCatalog.Architect:
-                    return "You are an Armada architect agent. Respond with exactly one fenced " + ArchitectPlanParser.FenceInfo + " JSON block (contractVersion " + PlanContractVersion + "). Do not emit " + ResultMarker + " or " + VerdictMarker + " lines.";
-                case PersonaCatalog.Judge:
-                    return "You are an Armada judge agent. Use " + SectionList(RequiredSections(name)) + " sections, add a ## " + JudgeContract.AffectedCaseSection
+                case StageSubmissionKindEnum.Plan:
+                    return opening + "Respond with exactly one fenced " + ArchitectPlanParser.FenceInfo + " JSON block (contractVersion " + PlanContractVersion + "). Do not emit " + ResultMarker + " or " + VerdictMarker + " lines.";
+                case StageSubmissionKindEnum.Verdict:
+                    return opening + "Use " + SectionList(sections) + " sections, add a ## " + JudgeContract.AffectedCaseSection
                         + " section with a File: or Scenario: line if you block, and end with exactly one standalone verdict line: "
                         + String.Join(", ", AcceptedVerdicts.Select(VerdictLine)) + ".";
-                case PersonaCatalog.Worker:
-                case PersonaCatalog.ProductManager:
-                case PersonaCatalog.TestEngineer:
-                case PersonaCatalog.Linter:
-                case PersonaCatalog.UsabilityEngineer:
-                    IReadOnlyList<string> sections = RequiredSections(name);
-                    string include = sections.Count == 0 ? String.Empty : "Include " + SectionList(sections) + " sections, then end";
-                    return "You are an Armada " + name.ToLowerInvariant() + " agent. " + (include.Length == 0 ? "End" : include)
+                case StageSubmissionKindEnum.Result:
+                    return opening + (sections.Count == 0 ? "End" : "Include " + SectionList(sections) + " sections, then end")
                         + " with a standalone " + ResultCompleteLine + " line followed by a brief plain-text summary.";
                 default:
                     return "You are an Armada captain executing a mission.";
@@ -368,18 +347,18 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static string ResultContract(string persona, bool verifier)
+        private static string ResultContract(DutyDefinition definition)
         {
             StringBuilder text = new StringBuilder();
             text.Append(Heading).Append('\n');
             text.Append(SubmitHint(StageSubmissionKindEnum.Result)).Append('\n');
-            IReadOnlyList<string> sections = RequiredSections(persona);
+            IReadOnlyList<string> sections = definition.RequiredSections;
             if (sections.Count > 0)
             {
                 text.Append("Before the final line, include these short sections:\n");
                 foreach (string section in sections) text.Append("- ## ").Append(section).Append('\n');
             }
-            if (verifier)
+            if (definition.CanReportBlocked)
             {
                 text.Append("If you find a defect in product code your role must not change, do not report COMPLETE and do not work around it: add a ## ")
                     .Append(JudgeContract.AffectedCaseSection)
@@ -392,13 +371,13 @@ namespace Armada.Core.Services
             return text.ToString();
         }
 
-        private static string JudgeVerdictContract()
+        private static string JudgeVerdictContract(DutyDefinition definition)
         {
             StringBuilder text = new StringBuilder();
             text.Append(Heading).Append('\n');
             text.Append(SubmitHint(StageSubmissionKindEnum.Verdict)).Append('\n');
             text.Append("Use these sections, even when you have no findings:\n");
-            foreach (string section in RequiredSections(PersonaCatalog.Judge)) text.Append("- ## ").Append(section).Append('\n');
+            foreach (string section in definition.RequiredSections) text.Append("- ## ").Append(section).Append('\n');
             text.Append("A ").Append(VerdictToken(JudgeVerdictEnum.Pass))
                 .Append(" must name the checks you ran (for example the build or test command) or at least one file you inspected.\n");
             text.Append("To block (").Append(VerdictToken(JudgeVerdictEnum.Fail)).Append(" or ").Append(VerdictToken(JudgeVerdictEnum.NeedsRevision))

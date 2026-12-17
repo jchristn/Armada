@@ -2,10 +2,10 @@ namespace Armada.Client
 {
     using System;
     using System.Collections.Generic;
-    using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -77,17 +77,15 @@ namespace Armada.Client
         /// <summary>
         /// GET /api/v1/battery/packs: one page of battery packs, with validation errors for malformed ones.
         /// </summary>
-        /// <param name="pageNumber">Page number, or null for 1.</param>
-        /// <param name="pageSize">Page size, or null for 100.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of packs.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("listBatteryPacks")]
-        public Task<EnumerationResult<BatteryPackInfo>?> ListPacksAsync(int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public Task<EnumerationResult<BatteryPackInfo>?> ListPacksAsync(PagedQuery? page = null, CancellationToken token = default)
         {
             List<string> parts = new List<string>();
-            if (pageNumber.HasValue) parts.Add("pageNumber=" + pageNumber.Value.ToString(CultureInfo.InvariantCulture));
-            if (pageSize.HasValue) parts.Add("pageSize=" + pageSize.Value.ToString(CultureInfo.InvariantCulture));
+            parts.AddRange(PagingArguments.Parts(page));
             string query = parts.Count == 0 ? String.Empty : "?" + String.Join("&", parts);
             return _Transport.GetAsync<EnumerationResult<BatteryPackInfo>>($"/api/v1/battery/packs{query}", null, token);
         }
@@ -137,17 +135,15 @@ namespace Armada.Client
         /// GET /api/v1/battery/runs/{id}/results: one page of a run's per-task results, with the total.
         /// </summary>
         /// <param name="id">Run id (bat_ prefix).</param>
-        /// <param name="pageNumber">Page number, or null for 1.</param>
-        /// <param name="pageSize">Page size (1 to 1000), or null for 10.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="status">Outcome filter (Passed, Failed, CouldNotRun, PendingEvaluation), or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of results, newest first.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        public Task<EnumerationResult<BatteryTaskResult>?> ListRunResultsAsync(string id, int? pageNumber = null, int? pageSize = null, string? status = null, CancellationToken token = default)
+        public Task<EnumerationResult<BatteryTaskResult>?> ListRunResultsAsync(string id, PagedQuery? page = null, string? status = null, CancellationToken token = default)
         {
             List<string> parts = new List<string>();
-            if (pageNumber.HasValue) parts.Add("pageNumber=" + pageNumber.Value.ToString(CultureInfo.InvariantCulture));
-            if (pageSize.HasValue) parts.Add("pageSize=" + pageSize.Value.ToString(CultureInfo.InvariantCulture));
+            parts.AddRange(PagingArguments.Parts(page));
             if (!String.IsNullOrWhiteSpace(status)) parts.Add("status=" + Uri.EscapeDataString(status));
             string query = parts.Count == 0 ? String.Empty : "?" + String.Join("&", parts);
             return _Transport.GetAsync<EnumerationResult<BatteryTaskResult>>($"/api/v1/battery/runs/{ArmadaQueryString.Escape(id)}/results{query}", null, token);
@@ -183,8 +179,7 @@ namespace Armada.Client
             if (!String.IsNullOrWhiteSpace(source.TenantId)) parts.Add("tenantId=" + Uri.EscapeDataString(source.TenantId));
             if (!String.IsNullOrWhiteSpace(source.CaptainId)) parts.Add("captainId=" + Uri.EscapeDataString(source.CaptainId));
             if (source.Status.HasValue) parts.Add("status=" + source.Status.Value.ToString());
-            parts.Add("pageNumber=" + source.PageNumber.ToString(CultureInfo.InvariantCulture));
-            parts.Add("pageSize=" + source.PageSize.ToString(CultureInfo.InvariantCulture));
+            parts.AddRange(PagingArguments.Parts(source));
             return _Transport.GetAsync<EnumerationResult<BatteryRun>>("/api/v1/battery/runs?" + String.Join("&", parts), null, token);
         }
 

@@ -42,7 +42,7 @@ namespace Armada.Core.Models
         public bool CreateFixtureVessel { get; set; } = false;
 
         /// <summary>
-        /// Persona prompt variant every task of the run renders with, or null to use the captain's own setting
+        /// Employee prompt variant every task of the run renders with, or null to use the captain's own setting
         /// (default Current). Runs that differ only in this setting compare the variants.
         /// </summary>
         public PromptVariantEnum? PromptVariant { get; set; } = null;
@@ -50,12 +50,12 @@ namespace Armada.Core.Models
         /// <summary>
         /// Pipeline to run each Worker task under, or null for the built-in ModelEvaluation pipeline with
         /// <see cref="CaptainId"/>. With a pipeline, each Worker task becomes a voyage through every stage, staffed by
-        /// <see cref="CaptainOverrides"/>, and is graded on the final branch; tasks of other personas are skipped.
+        /// <see cref="CaptainOverrides"/>, and is graded on the final branch; tasks of other employees are skipped.
         /// </summary>
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
-        /// Captain per persona for <see cref="Pipeline"/>, for example Architect, Worker, TestEngineer and Judge. Required
+        /// Captain per employee for <see cref="Pipeline"/>, for example Architect, Worker, TestEngineer and Judge. Required
         /// with a pipeline; every captain must be visible to the caller. Each entry is applied strictly.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]

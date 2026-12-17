@@ -9,8 +9,8 @@ import {
   getVoyageBlackBox,
   resolveBlackBox,
   runBlackBoxRecovery,
-} from '@dashboard/api/client';
-import type { BlackBoxEntry, BlackBoxRecoveryPath, BlackBoxResolveRequest } from '@dashboard/types/blackbox';
+} from '@armada/client';
+import type { BlackBoxEntry, BlackBoxRecoveryPath, BlackBoxResolveRequest } from '@armada/client/types/blackbox';
 import { Markdown } from '../../components/ask/Markdown';
 import { AppText, BottomSheet, Button, CodeBlock, ErrorState, KeyValueRow, ListRow, LoadingState, Section, StatusBadge } from '../../components/ui';
 import { errorMessage } from '../../data/errors';

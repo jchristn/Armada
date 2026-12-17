@@ -78,7 +78,6 @@ namespace Armada.Server.Mcp.Tools
                         gitHubTokenOverride = new { type = "string", description = "Optional per-vessel GitHub token override. Leave unset to use the global configured token." },
                         maxParallelVoyages = new { type = "integer", description = "Maximum admitted voyage groups, 0..1000; zero is unlimited. Defaults to the configured vessel default (1). Negative values become 1." },
                         maxParallelMissionsPerVoyage = new { type = "integer", description = "Maximum running missions per voyage, 0..1000; zero is unlimited. Defaults to the configured vessel default (4). Negative values become 1." },
-                        allowConcurrentMissions = new { type = "boolean", description = "Legacy stored flag; set maxParallelVoyages and maxParallelMissionsPerVoyage to control admission" },
                         serializeOverlappingMissions = new { type = "boolean", description = "Chain a dispatched mission after an active mission whose files it overlaps (or whose reserved hotspot directory it touches) with dependsOnMissionId instead of running both in parallel (default true; false reports overlaps only as dispatch warnings)" },
                         autoApprove = new { type = "boolean", description = "Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting; omit to use the captain's setting" },
                         enableModelContext = new { type = "boolean", description = "Enable model context accumulation -- agents will update context with key information discovered during missions (default true)" },
@@ -92,7 +91,6 @@ namespace Armada.Server.Mcp.Tools
                 },
                 async (args) =>
                 {
-                    if (RemovedConcurrencyFields.Contains(args!.Value)) return (object)McpToolError.InvalidArgument(RemovedConcurrencyFields.Message);
                     VesselAddArgs request = JsonSerializer.Deserialize<VesselAddArgs>(args!.Value, _JsonOptions)!;
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     if (!String.IsNullOrEmpty(request.FleetId) && await McpCallerScope.ReadFleetAsync(database, caller, request.FleetId).ConfigureAwait(false) == null)
@@ -157,7 +155,6 @@ namespace Armada.Server.Mcp.Tools
                         gitHubTokenOverride = new { type = "string", description = "Optional per-vessel GitHub token override. Empty string clears the existing override." },
                         maxParallelVoyages = new { type = "integer", description = "Maximum admitted voyage groups, 0..1000; zero is unlimited. Negative values become 1." },
                         maxParallelMissionsPerVoyage = new { type = "integer", description = "Maximum running missions per voyage, 0..1000; zero is unlimited. Negative values become 1." },
-                        allowConcurrentMissions = new { type = "boolean", description = "Legacy stored flag; set the numeric admission limits instead" },
                         serializeOverlappingMissions = new { type = "boolean", description = "Chain a dispatched mission after an active mission whose files it overlaps (or whose reserved hotspot directory it touches) with dependsOnMissionId instead of running both in parallel; false only reports overlaps as dispatch warnings" },
                         autoApprove = new { type = "boolean", description = "Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting" },
                         clearAutoApprove = new { type = "boolean", description = "Remove the per-vessel auto-approve override so the captain's own setting applies" },
@@ -184,7 +181,6 @@ namespace Armada.Server.Mcp.Tools
                 async (args) =>
                 {
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
-                    if (RemovedConcurrencyFields.Contains(args!.Value)) return (object)McpToolError.InvalidArgument(RemovedConcurrencyFields.Message);
                     VesselUpdateArgs request = JsonSerializer.Deserialize<VesselUpdateArgs>(args!.Value, _JsonOptions)!;
                     string vesselId = request.VesselId;
                     Vessel? vessel = await McpCallerScope.ReadVesselAsync(database, caller, vesselId).ConfigureAwait(false);
@@ -465,7 +461,7 @@ namespace Armada.Server.Mcp.Tools
                 catch (Exception ex) { errors.Add("Failed to purge dock " + dock.Id + ": " + ex.Message); }
             }
 
-            // A hosted Admiral (1.8.0) has no docks or clones of its own, and vessel names are unique only per tenant, so
+            // A hosted Admiral (2.0.0) has no docks or clones of its own, and vessel names are unique only per tenant, so
             // it never removes anything from its own disk for a vessel.
             if (settings != null && settings.HostedMode) return errors;
 

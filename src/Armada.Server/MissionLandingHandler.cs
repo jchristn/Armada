@@ -328,7 +328,7 @@ namespace Armada.Server
                         // A review stage (a Judge trying the code by hand) can leave scratch files in its dock. The commit is
                         // what lands, so untracked files it left are removed; a changed tracked file still refuses landing.
                         // Found in 1.7.0: a Judge's scratch store file failed a correct landing on the GitHub matrix.
-                        if (PersonaCatalog.IsReviewPersona(mission.Persona))
+                        if (DutyCatalog.For(DutyResolver.Of(mission)).ReviewsOrPlans)
                         {
                             GitWorkingTreeStatus reviewTree = await git.GetWorkingTreeStatusAsync(dock.WorktreePath!).ConfigureAwait(false);
                             if (reviewTree.ModifiedCount == 0 && reviewTree.UntrackedCount > 0)
@@ -337,7 +337,7 @@ namespace Armada.Server
                                 if (scratch.Count > 0)
                                 {
                                     await _Database.Events.CreateAsync(new ArmadaEvent("mission.review_scratch_removed",
-                                        "Removed " + scratch.Count + " untracked file(s) the " + mission.Persona + " stage left in its dock before landing: " + String.Join(", ", scratch.Take(10)))
+                                        "Removed " + scratch.Count + " untracked file(s) the " + mission.EmployeeName + " stage left in its dock before landing: " + String.Join(", ", scratch.Take(10)))
                                     {
                                         TenantId = mission.TenantId, UserId = mission.UserId, EntityType = "mission", EntityId = mission.Id,
                                         MissionId = mission.Id, VesselId = mission.VesselId, VoyageId = mission.VoyageId
@@ -822,7 +822,7 @@ namespace Armada.Server
             }
             else if (_Settings.HostedMode)
             {
-                // A hosted Admiral (1.8.0) never runs gh or git on its own host; only a Harbor dock's PR is checked.
+                // A hosted Admiral (2.0.0) never runs gh or git on its own host; only a Harbor dock's PR is checked.
                 return false;
             }
 
@@ -1099,7 +1099,7 @@ namespace Armada.Server
                 {
                     MissionId = mission.Id,
                     EventType = LandingIntegrityService.DeferredEventType,
-                    PageSize = 1,
+                    MaxResults = 1,
                     Order = EnumerationOrderEnum.CreatedDescending
                 }).ConfigureAwait(false);
                 LandingDeferral? prior = LandingIntegrityService.ReadDeferral(previous.Objects.FirstOrDefault());

@@ -161,22 +161,20 @@ namespace Test.Shared.Suites.Database
                     await db.Fleets.CreateAsync(new Fleet("Page3"));
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 1;
-                    query.PageNumber = 1;
+                    query.MaxResults = 1;
                     query.Order = EnumerationOrderEnum.CreatedAscending;
 
                     EnumerationResult<Fleet> page1 = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(1, page1.Objects.Count, "Page 1 count");
                     AssertEqual(3, (int)page1.TotalRecords, "Total records");
-                    AssertEqual(3, page1.TotalPages, "Total pages");
-                    AssertEqual(1, page1.PageNumber, "Page number");
+                    AssertEqual(0, page1.Skip, "Page number");
 
-                    query.PageNumber = 2;
+                    query.Skip = 1;
                     EnumerationResult<Fleet> page2 = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(1, page2.Objects.Count, "Page 2 count");
                     AssertNotEqual(page1.Objects[0].Id, page2.Objects[0].Id, "Different fleet on page 2");
 
-                    query.PageNumber = 3;
+                    query.Skip = 2;
                     EnumerationResult<Fleet> page3 = await db.Fleets.EnumerateAsync(query);
                     AssertEqual(1, page3.Objects.Count, "Page 3 count");
                     AssertNotEqual(page1.Objects[0].Id, page3.Objects[0].Id, "Different fleet on page 3");

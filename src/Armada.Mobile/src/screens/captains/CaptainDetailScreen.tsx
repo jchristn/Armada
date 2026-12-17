@@ -1,12 +1,12 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { getCaptain, getMission, listMissionSummaries, setCaptainCliPermissionPolicy } from '@dashboard/api/client';
+import { getCaptain, getMission, listMissionSummaries, setCaptainCliPermissionPolicy } from '@armada/client';
 import { captainDetailActions } from '@dashboard/lib/captainForm';
 import { canCaptainStartPlanning } from '@dashboard/lib/captains';
 import { isMuxRuntime, parseMuxCaptainOptions } from '@dashboard/lib/mux';
 import { captainLoginText, isHarnessRuntime, loginBlocksCaptains } from '@dashboard/lib/runtimeLogins';
-import type { Captain, CliPermissionPolicy, Mission, MissionSummary } from '@dashboard/types/models';
+import type { Captain, CliPermissionPolicy, Mission, MissionSummary } from '@armada/client/types/models';
 import { ActionRow, InfoRow, useActionRunner } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';
 import { useAuth } from '../../auth/AuthContext';
@@ -16,7 +16,8 @@ import { CliPermissionPolicyField } from '../../components/cliPermissions/CliPer
 import { AppText, Banner, Button, ErrorState, KeyValueRow, ListRow, LoadingState, Section, StatusBadge } from '../../components/ui';
 import { Disclosure } from '../../components/ui/Disclosure';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/legacyRedirects';
+import { dutyNames } from '../../lib/duties';
+import { planningHref } from '../../navigation/hubLinks';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing, typography } from '../../theme/typography';
 import { UsageView } from '../usage/UsageView';
@@ -43,7 +44,7 @@ async function loadDetail(id: string): Promise<CaptainDetailData> {
   }
   let missions: MissionSummary[] = [];
   try {
-    const result = await listMissionSummaries({ pageSize: 100, filters: { captainId: id } });
+    const result = await listMissionSummaries({ maxResults: 100, filters: { captainId: id } });
     missions = result.objects || [];
   } catch { missions = []; }
   return { captain, currentMission, missions };
@@ -172,8 +173,7 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
             <InfoRow label={t('Model')} value={captain.model || t('Runtime default')} />
             <InfoRow label={t('Reasoning effort')} value={captain.reasoningEffort ? t(captain.reasoningEffort) : t('Runtime default')} />
             <InfoRow label={t('Capability tier')} value={captain.tier ? t(captain.tier) : t('Auto (classify from model)')} />
-            <InfoRow label={t('Allowed Personas')} value={captain.allowedPersonas || t('Any (no restriction)')} />
-            <InfoRow label={t('Preferred Persona')} value={captain.preferredPersona || t('None')} />
+            <InfoRow label={t('Allowed duties')} value={dutyNames(captain.allowedDuties, t) || t('Any (no restriction)')} testID="captain-duties" />
           </Section>
 
           <CaptainStageSpeedSection captainId={captain.id} />
@@ -195,7 +195,6 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
           {isMuxRuntime(captain.runtime) ? (
             <Section title={t('Mux')}>
               <InfoRow label={t('Mux Endpoint')} value={mux?.endpoint || t('Not configured')} />
-              <InfoRow label={t('Mux Config Directory')} value={mux?.configDirectory || t('Mux default')} mono />
               <InfoRow label={t('Mux Adapter')} value={mux?.adapterType || t('Endpoint default')} />
               <InfoRow label={t('Mux Base URL')} value={mux?.baseUrl || t('Endpoint default')} mono />
             </Section>

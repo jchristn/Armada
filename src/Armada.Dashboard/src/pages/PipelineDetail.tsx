@@ -4,14 +4,18 @@ import StageTimeFields from '../components/shared/StageTimeFields';
 import { emptyStageTimeForm, STAGE_OVERRUN_ACTION_TEXT } from '../lib/stageTime';
 import { dispatchWarningsFrom } from '../lib/dispatchPreview';
 import DispatchPreview from '../components/blackbox/DispatchWarnings';
-import { createPipeline, getPipeline, updatePipeline, deletePipeline, listPersonas, listVessels, createVoyage, apiErrorMessage, listCaptains, listRuntimeLogins } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Captain, CaptainTarget, JudgeStrengthPolicy, Pipeline, PipelineStage, RuntimeLogin, Vessel } from '../types/models';
+import { createPipeline, getPipeline, updatePipeline, deletePipeline, listVessels, createVoyage, apiErrorMessage, listCaptains, listRuntimeLogins } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import DutyBadges from '../components/employees/DutyBadges';
+import EmployeeRef from '../components/employees/EmployeeRef';
+import { DutySelect, EmployeeSelect } from '../components/employees/EmployeeSelect';
+import { listWorkingEmployees } from '../lib/employees';
+import type { Captain, CaptainTarget, Employee, JudgeStrengthPolicy, Pipeline, PipelineStage, RuntimeLogin, Vessel } from '@armada/client/types/models';
 import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
 import StageTargetDialog from '../components/targets/StageTargetDialog';
 import { buildCaptainTarget, describeCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
 import { loginIdentity } from '../lib/runtimeLogins';
-import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget, type StageForm, pipelineStagesError } from '../lib/pipelineStageTargets';
+import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget, type StageForm, pipelineStagesError, withStageEmployee } from '../lib/pipelineStageTargets';
 import JudgeStrengthField, { JUDGE_STRENGTH_TIP, judgeStrengthLabel } from '../components/pipelines/JudgeStrengthField';
 import MaxArchitectSlicesField from '../components/pipelines/MaxArchitectSlicesField';
 import MaxParallelSlicesField from '../components/pipelines/MaxParallelSlicesField';
@@ -45,7 +49,8 @@ function PipelineFlow({ stages, label }: { stages: PipelineStage[]; label: (key:
             title={stage.description || ''}
           >
             <div className="text-dim" style={{ fontSize: '0.7rem' }}>{label('Stage')} {i + 1}</div>
-            <strong>{stage.personaName || label('(unset)')}</strong>
+            <strong>{stage.employeeName || label('(unset)')}</strong>
+            {stage.duty && <div><DutyBadges duties={[stage.duty]} /></div>}
             <div style={{ marginTop: '0.3rem', display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
               {stage.isOptional && <span className="tag info" title={label('Marked optional. This is reserved and has no effect today: the stage still runs.')}>{label('Optional')}</span>}
               {stage.requiresReview && <span className="tag warning" title={label('Review gate: the pipeline pauses after this stage until a person approves its work.')}>{label('Review')}</span>}
@@ -59,7 +64,7 @@ function PipelineFlow({ stages, label }: { stages: PipelineStage[]; label: (key:
 }
 
 const PIPELINE_DESCRIPTION_TIP = 'Optional note on what this pipeline is for, shown in lists and pickers.';
-const STAGE_PERSONA_TIP = 'The persona (role) for this stage, such as Architect, Worker or Judge. The stage becomes a mission routed to a captain for that persona. Required.';
+const STAGE_EMPLOYEE_TIP = 'The employee (role) for this stage, such as Architect, Worker or Judge. The stage becomes a mission routed to a captain for that employee. Required.';
 const STAGE_OPTIONAL_TIP = 'Reserved: the setting is saved but has no effect today. Every stage runs whether or not it is marked optional.';
 const STAGE_REVIEW_TIP = 'Review gate: when this stage finishes, the pipeline pauses until a person approves its work in Review. Off lets the next stage start right away.';
 const STAGE_DENY_TIP = 'What happens when a reviewer denies this stage: Retry stage sends it back to rework the same mission; Fail pipeline fails it and cancels the stages after it. Needs Review gate on.';
@@ -99,7 +104,7 @@ export default function PipelineDetail() {
   // Edit modal
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<{ description: string; stages: StageForm[]; judgeStrength: JudgeStrengthPolicy; maxArchitectSlices: string; maxParallelSlices: string }>({ description: '', stages: [], judgeStrength: 'Off', maxArchitectSlices: '', maxParallelSlices: '' });
-  const [personaNames, setPersonaNames] = useState<string[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
   // JSON viewer
   const [jsonData, setJsonData] = useState<{ open: boolean; title: string; data: unknown }>({ open: false, title: '', data: null });
@@ -114,8 +119,7 @@ export default function PipelineDetail() {
       const isInitialLoad = !pipeline;
       const found = await getPipeline(name);
       setPipeline(found);
-      const personaResult = await listAll(listPersonas);
-      setPersonaNames(personaResult.objects.map(p => p.name));
+      setEmployees(await listWorkingEmployees());
       try {
         const vesselResult = await listAll(listVessels);
         setVessels(vesselResult.objects || []);
@@ -196,7 +200,7 @@ export default function PipelineDetail() {
     setForm(f => ({ ...f, stages: f.stages.filter((_, i) => i !== index) }));
   }
 
-  function updateStage(index: number, field: Exclude<keyof StageForm, 'captainTarget'>, value: string | boolean) {
+  function updateStage(index: number, field: Exclude<keyof StageForm, 'captainTarget' | 'employeeName' | 'employeeId' | 'duty'>, value: string | boolean) {
     setForm(f => ({
       ...f,
       stages: f.stages.map((s, i) => i === index ? { ...s, [field]: value } : s),
@@ -236,7 +240,7 @@ export default function PipelineDetail() {
         setConfirm(c => ({ ...c, open: false }));
         if (!(await deletion.run({ kind: 'pipeline', action: () => deletePipeline(pipeline.name) }))) return;
         pushToast('warning', t('Pipeline "{{name}}" deleted.', { name: pipeline.name }));
-        navigate('/pipelines');
+        navigate('/configuration?tab=pipelines');
       },
     });
   }
@@ -294,7 +298,7 @@ export default function PipelineDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Pipelines'), to: '/pipelines' },
+          { label: t('Pipelines'), to: '/configuration?tab=pipelines' },
           { label: pipeline.name },
         ]}
         title={pipeline.name}
@@ -328,24 +332,17 @@ export default function PipelineDetail() {
             <MaxParallelSlicesField value={form.maxParallelSlices} onChange={(maxParallelSlices) => setForm({ ...form, maxParallelSlices })} />
             <div style={{ marginTop: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <strong title={t('Stages run top to bottom. Each stage creates a mission for its persona that starts when the stage before it finishes.')}>{t('Stages')}</strong>
+                <strong title={t('Stages run top to bottom. Each stage creates a mission for its employee that starts when the stage before it finishes.')}>{t('Stages')}</strong>
                 <button type="button" className="btn" onClick={addStage} title={t('Add a stage at the end of the pipeline, so it runs last.')}>+ {t('Add Stage')}</button>
               </div>
               {form.stages.map((stage, i) => (
                 <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
                   <span className="text-dim" style={{ minWidth: '1.5rem' }}>{i + 1}.</span>
-                  <select aria-label={t('Select persona...')}
-                    title={t(STAGE_PERSONA_TIP)}
-                    value={stage.personaName}
-                    onChange={e => updateStage(i, 'personaName', e.target.value)}
-                    required
-                    style={{ flex: '0 1 200px', minWidth: '120px' }}
-                  >
-                    <option value="">{t('Select persona...')}</option>
-                    {personaNames.map((personaName) => (
-                      <option key={personaName} value={personaName}>{personaName}</option>
-                    ))}
-                  </select>
+                  <EmployeeSelect aria-label={t('Select employee...')} title={t(STAGE_EMPLOYEE_TIP)} employees={employees} value={stage.employeeName} emptyLabel={t('Select employee...')}
+                    onChange={(name, employee) => setForm(f => ({ ...f, stages: f.stages.map((s, idx) => idx === i ? withStageEmployee(s, name, employee) : s) }))}
+                    required style={{ flex: '0 1 200px', minWidth: '120px' }} />
+                  <DutySelect employee={employees.find(e => e.name === stage.employeeName)} value={stage.duty} aria-label={t('Duty of stage {{index}}', { index: i + 1 })}
+                    onChange={duty => setForm(f => ({ ...f, stages: f.stages.map((s, idx) => idx === i ? { ...s, duty } : s) }))} style={{ flex: '0 1 170px', minWidth: '120px' }} />
                   <label title={t(STAGE_OPTIONAL_TIP)} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', margin: 0, whiteSpace: 'nowrap', lineHeight: 1, cursor: 'pointer' }}>
                     <input type="checkbox" title={t(STAGE_OPTIONAL_TIP)} checked={stage.isOptional} onChange={e => updateStage(i, 'isOptional', e.target.checked)} style={{ width: 'auto', margin: 0, verticalAlign: 'middle' }} />
                     <span style={{ verticalAlign: 'middle' }}>{t('Optional')}</span>
@@ -365,7 +362,7 @@ export default function PipelineDetail() {
                     <option value="FailPipeline">{t('Fail pipeline')}</option>
                   </select>
                   <button type="button" className="btn btn-sm stage-target-button" onClick={() => setStageTargetEdit({ source: 'form', index: i })}
-                    title={t('Choose who runs this stage: a captain, a login, or a runtime. Automatic keeps the persona\'s routing.')}
+                    title={t('Choose who runs this stage: a captain, a login, or a runtime. Automatic keeps the employee\'s routing.')}
                     aria-label={t('Stage {{index}} target: {{target}}', { index: i + 1, target: describeTarget(stage.captainTarget) })}>
                     {t('Target')}: {describeTarget(stage.captainTarget)}
                   </button>
@@ -407,7 +404,7 @@ export default function PipelineDetail() {
             <div style={{ marginBottom: '0.75rem' }}>
               <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }} title={t('Who runs the first stage. Later stages use their stage target or the usual routing.')}>{t('Who runs it')}</div>
               <CaptainTargetPicker idPrefix="pipeline-run" compact value={runTarget} onChange={setRunTarget} captains={captains} logins={logins}
-                persona={pipeline.stages.slice().sort((a, b) => a.order - b.order)[0]?.personaName} vesselId={runVesselId || undefined} disabled={running} showValidation={runTargetTried} />
+                employee={pipeline.stages.slice().sort((a, b) => a.order - b.order)[0]?.employeeName} vesselId={runVesselId || undefined} disabled={running} showValidation={runTargetTried} />
             </div>
             <DispatchPreview compact vesselId={runVesselId} title={runTitle} description={runDescription} enabled={!running} />
             <div className="modal-actions">
@@ -424,8 +421,8 @@ export default function PipelineDetail() {
           if (!stage) return null;
           return (
             <StageTargetDialog
-              stageLabel={t('Stage {{index}}: {{persona}}', { index: stageTargetEdit.index + 1, persona: stage.personaName || t('(unset)') })}
-              persona={stage.personaName}
+              stageLabel={t('Stage {{index}}: {{employee}}', { index: stageTargetEdit.index + 1, employee: stage.employeeName || t('(unset)') })}
+              employee={stage.employeeName}
               initial={stage.captainTarget}
               captains={captains}
               logins={logins}
@@ -438,8 +435,8 @@ export default function PipelineDetail() {
         if (!stage) return null;
         return (
           <StageTargetDialog
-            stageLabel={t('Stage {{index}}: {{persona}}', { index: stage.order, persona: stage.personaName })}
-            persona={stage.personaName}
+            stageLabel={t('Stage {{index}}: {{employee}}', { index: stage.order, employee: stage.employeeName })}
+            employee={stage.employeeName}
             initial={stage.captainTarget}
             captains={captains}
             logins={logins}
@@ -501,9 +498,9 @@ export default function PipelineDetail() {
                 { label: 'Duplicate', title: 'Copy this stage into the pipeline editor. Review and save to apply it.', onClick: () => { openEdit(); duplicateStage(pipeline.stages.findIndex(item => item.id === stage.id)); } },
               ]} /> : null },
               { key: 'order', label: t('Order'), required: true, headerTitle: t('Run order. Stage 1 runs first; each later stage waits for the one before it.'), cellClassName: 'cell-nowrap', render: (stage) => stage.order },
-              { key: 'persona', label: t('Persona Name'), required: true, headerTitle: t('The persona (role) this stage\'s mission is given, which decides its instructions and which captains can take it.'), cellClassName: 'cell-ident', render: (stage) => <strong>{stage.personaName}</strong> },
+              { key: 'employee', label: t('Employee Name'), required: true, headerTitle: t('The employee (role) this stage\'s mission is given, which decides its instructions and which captains can take it.'), cellClassName: 'cell-ident', render: (stage) => <EmployeeRef name={stage.employeeName} id={stage.employeeId} duty={stage.duty} /> },
               {
-                key: 'target', label: t('Target'), headerTitle: t('Who runs this stage. Automatic uses the persona\'s priorities and the usual routing. A mission target or a voyage assignment for the persona wins over it.'), cellClassName: 'cell-nowrap',
+                key: 'target', label: t('Target'), headerTitle: t('Who runs this stage. Automatic uses the employee\'s priorities and the usual routing. A mission target or a voyage assignment for the employee wins over it.'), cellClassName: 'cell-nowrap',
                 render: (stage) => stage.captainTarget ? <span className="stage-target-cell">{describeTarget(stage.captainTarget)}</span> : <span className="text-dim">{t('Automatic')}</span>,
               },
               {
@@ -519,7 +516,7 @@ export default function PipelineDetail() {
                 render: (stage) => stage.requiresReview ? <span>{stage.reviewDenyAction === 'FailPipeline' ? t('Fail pipeline') : t('Retry stage')}</span> : <span className="text-dim">-</span>,
               },
               {
-                key: 'stageTime', label: t('Stage time'), headerTitle: t('First-response timeout, run-time budget and overrun action of this stage. Inherit uses the persona, captain, endpoint or server setting.'), cellClassName: 'cell-nowrap',
+                key: 'stageTime', label: t('Stage time'), headerTitle: t('First-response timeout, run-time budget and overrun action of this stage. Inherit uses the employee, captain, endpoint or server setting.'), cellClassName: 'cell-nowrap',
                 render: (stage) => stage.firstResponseTimeoutMs == null && stage.stageBudgetMinutes == null && !stage.overrunAction
                   ? <span className="text-dim">{t('Inherit')}</span>
                   : <span>{[

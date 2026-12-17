@@ -23,19 +23,19 @@ namespace Armada.Core.Database.Sqlite.Implementations
         private static readonly string _InsertProfile = @"INSERT INTO model_profiles
             (id, tenant_id, identity_key, runtime, provider, model, served_context_tokens, served_context_source, tools_available, mcp_available,
              rendering_template, rendering_repeat_contract_at_end, rendering_max_files_per_mission,
-             recovery_max_resumes, recovery_unclassified_resumes, recovery_transient_grace_minutes, recovery_judge_rework_rounds, recovery_output_repair_attempts, recovery_escalate_after_resumes,
+             recovery_max_resumes, recovery_unclassified_resumes, recovery_transient_grace_minutes, recovery_judge_rework_rounds, recovery_output_repair_attempts, recovery_tier_up_after_resumes,
              timeout_stall_minutes, timeout_tool_wait_minutes, timeout_max_runtime_minutes, timeout_first_output_minutes, speed_tokens_per_second, speed_first_output_ms, speed_measured_utc, tier, suggested_tier, suggested_tier_reason, suggested_tier_samples, suggested_tier_utc, notes, created_utc, last_update_utc)
             VALUES
             (@id, @tenant_id, @identity_key, @runtime, @provider, @model, @served_context_tokens, @served_context_source, @tools_available, @mcp_available,
              @rendering_template, @rendering_repeat_contract_at_end, @rendering_max_files_per_mission,
-             @recovery_max_resumes, @recovery_unclassified_resumes, @recovery_transient_grace_minutes, @recovery_judge_rework_rounds, @recovery_output_repair_attempts, @recovery_escalate_after_resumes,
+             @recovery_max_resumes, @recovery_unclassified_resumes, @recovery_transient_grace_minutes, @recovery_judge_rework_rounds, @recovery_output_repair_attempts, @recovery_tier_up_after_resumes,
              @timeout_stall_minutes, @timeout_tool_wait_minutes, @timeout_max_runtime_minutes, @timeout_first_output_minutes, @speed_tokens_per_second, @speed_first_output_ms, @speed_measured_utc, @tier, @suggested_tier, @suggested_tier_reason, @suggested_tier_samples, @suggested_tier_utc, @notes, @created_utc, @last_update_utc);";
 
         private static readonly string _UpdateProfile = @"UPDATE model_profiles SET
             tools_available = @tools_available, mcp_available = @mcp_available, rendering_template = @rendering_template,
             rendering_repeat_contract_at_end = @rendering_repeat_contract_at_end,
             rendering_max_files_per_mission = @rendering_max_files_per_mission,
-            recovery_max_resumes = @recovery_max_resumes, recovery_unclassified_resumes = @recovery_unclassified_resumes, recovery_transient_grace_minutes = @recovery_transient_grace_minutes, recovery_judge_rework_rounds = @recovery_judge_rework_rounds, recovery_output_repair_attempts = @recovery_output_repair_attempts, recovery_escalate_after_resumes = @recovery_escalate_after_resumes,
+            recovery_max_resumes = @recovery_max_resumes, recovery_unclassified_resumes = @recovery_unclassified_resumes, recovery_transient_grace_minutes = @recovery_transient_grace_minutes, recovery_judge_rework_rounds = @recovery_judge_rework_rounds, recovery_output_repair_attempts = @recovery_output_repair_attempts, recovery_tier_up_after_resumes = @recovery_tier_up_after_resumes,
             timeout_stall_minutes = @timeout_stall_minutes, timeout_tool_wait_minutes = @timeout_tool_wait_minutes, timeout_max_runtime_minutes = @timeout_max_runtime_minutes, timeout_first_output_minutes = @timeout_first_output_minutes, speed_tokens_per_second = @speed_tokens_per_second, speed_first_output_ms = @speed_first_output_ms, speed_measured_utc = @speed_measured_utc, tier = @tier, suggested_tier = @suggested_tier, suggested_tier_reason = @suggested_tier_reason, suggested_tier_samples = @suggested_tier_samples, suggested_tier_utc = @suggested_tier_utc, notes = @notes, last_update_utc = @last_update_utc
             WHERE id = @id;";
 
@@ -172,9 +172,6 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<ModelProfile>> EnumerateAsync(ModelProfileQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
 
             List<string> conditions = new List<string>();
             if (query.TenantId != null) conditions.Add("tenant_id = @tenant_id");
@@ -197,16 +194,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM model_profiles" + where + ";", bind, token).ConfigureAwait(false);
                 List<ModelProfile> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM model_profiles" + where + " ORDER BY created_utc DESC, id DESC" + SqliteCommandHelper.Page(offset, pageSize) + ";",
+                    "SELECT * FROM model_profiles" + where + " ORDER BY created_utc DESC, id DESC" + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<ModelProfile> result = new EnumerationResult<ModelProfile>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<ModelProfile>.Create(query, rows, total);
             }
         }
 
@@ -346,7 +337,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@recovery_transient_grace_minutes", profile.Recovery.TransientGraceMinutes);
             SqliteCommandHelper.Add(cmd, "@recovery_judge_rework_rounds", profile.Recovery.JudgeReworkRounds);
             SqliteCommandHelper.Add(cmd, "@recovery_output_repair_attempts", profile.Recovery.OutputRepairAttempts);
-            SqliteCommandHelper.Add(cmd, "@recovery_escalate_after_resumes", profile.Recovery.EscalateAfterResumes);
+            SqliteCommandHelper.Add(cmd, "@recovery_tier_up_after_resumes", profile.Recovery.TierUpAfterResumes);
             SqliteCommandHelper.Add(cmd, "@timeout_stall_minutes", profile.Timeouts.StallThresholdMinutes);
             SqliteCommandHelper.Add(cmd, "@timeout_tool_wait_minutes", profile.Timeouts.ToolWaitHardLimitMinutes);
             SqliteCommandHelper.Add(cmd, "@timeout_max_runtime_minutes", profile.Timeouts.MaxRuntimeMinutes);
@@ -397,7 +388,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             profile.Recovery.TransientGraceMinutes = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["recovery_transient_grace_minutes"]), 0, 120);
             profile.Recovery.JudgeReworkRounds = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["recovery_judge_rework_rounds"]), 1, 5);
             profile.Recovery.OutputRepairAttempts = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["recovery_output_repair_attempts"]), 0, 3);
-            profile.Recovery.EscalateAfterResumes = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["recovery_escalate_after_resumes"]), 0, 10);
+            profile.Recovery.TierUpAfterResumes = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["recovery_tier_up_after_resumes"]), 0, 10);
             profile.Timeouts.StallThresholdMinutes = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["timeout_stall_minutes"]), 1, 240);
             profile.Timeouts.ToolWaitHardLimitMinutes = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["timeout_tool_wait_minutes"]), 1, 1440);
             profile.Timeouts.MaxRuntimeMinutes = ReadRecovery(SqliteCommandHelper.ReadNullableInt(reader["timeout_max_runtime_minutes"]), 1, 2880);

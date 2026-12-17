@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// A battery pack manifest (battery-pack.json): the fixture, the tasks, the persona each task tests, how each
+    /// A battery pack manifest (battery-pack.json): the fixture, the tasks, the employee each task tests, how each
     /// task is graded and the toolchain the Harbor needs. Packs are data; see battery/README.md for the schema.
     /// </summary>
     public class BatteryPackManifest

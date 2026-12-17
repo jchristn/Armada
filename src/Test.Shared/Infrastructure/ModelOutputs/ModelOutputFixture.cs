@@ -11,8 +11,8 @@ namespace Test.Shared.Infrastructure.ModelOutputs
         /// <summary>Stable id, used as the test case id.</summary>
         public string Id { get; set; } = String.Empty;
 
-        /// <summary>Persona whose contract the output is read against: Architect, Judge, or Worker.</summary>
-        public string Persona { get; set; } = String.Empty;
+        /// <summary>Employee whose contract the output is read against: Architect, Judge, or Worker.</summary>
+        public string EmployeeName { get; set; } = String.Empty;
 
         /// <summary>What the output gets wrong (or right), in a few words.</summary>
         public string Description { get; set; } = String.Empty;

@@ -228,13 +228,27 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// Persona operations.
+        /// Employee operations.
         /// </summary>
-        public IPersonaMethods Personas
+        public IEmployeeMethods Employees
         {
-            get => _Personas;
-            protected set => _Personas = DuplicateEntityTranslationProxy.Wrap(value);
+            get => _Employees;
+            protected set => _Employees = DuplicateEntityTranslationProxy.Wrap(value);
         }
+
+        /// <summary>
+        /// Employee revision reads.
+        /// </summary>
+        public IEmployeeRevisionMethods EmployeeRevisions
+        {
+            get => _EmployeeRevisions;
+            protected set => _EmployeeRevisions = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Upgrade reports: what each upgrade of the database moved, dropped and could not keep.
+        /// </summary>
+        public IUpgradeReportMethods UpgradeReports { get; protected set; } = null!;
 
         /// <summary>
         /// Pipeline operations.
@@ -324,6 +338,15 @@ namespace Armada.Core.Database
         {
             get => _RecoveryState;
             protected set => _RecoveryState = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Track records of employees per duty, captain, model and revision.
+        /// </summary>
+        public IEmployeeTrackRecordMethods EmployeeTrackRecords
+        {
+            get => _EmployeeTrackRecords;
+            protected set => _EmployeeTrackRecords = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -802,7 +825,8 @@ namespace Armada.Core.Database
         private IUserMethods _Users = null!;
         private ICredentialMethods _Credentials = null!;
         private IPromptTemplateMethods _PromptTemplates = null!;
-        private IPersonaMethods _Personas = null!;
+        private IEmployeeMethods _Employees = null!;
+        private IEmployeeRevisionMethods _EmployeeRevisions = null!;
         private IPipelineMethods _Pipelines = null!;
         private IPlaybookMethods _Playbooks = null!;
         private IWorkflowProfileMethods _WorkflowProfiles = null!;
@@ -814,6 +838,7 @@ namespace Armada.Core.Database
         private IDeploymentMethods _Deployments = null!;
         private ICoordinationLeaseMethods _CoordinationLeases = null!;
         private IRecoveryStateMethods _RecoveryState = null!;
+        private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;
         private IStageSubmissionMethods _StageSubmissions = null!;
         private IModelEndpointMethods _ModelEndpoints = null!;
         private IHarborMethods _Harbors = null!;
@@ -955,6 +980,22 @@ namespace Armada.Core.Database
         #endregion
 
         #region Internal-Methods
+
+        /// <summary>
+        /// Further migrations and the closing phase's removals (AG-1.4). Only tests replace it.
+        /// </summary>
+        internal SchemaPlan SchemaPlan { get; set; } = SchemaPlan.Shipped;
+
+        /// <summary>
+        /// Declared removals (<see cref="SchemaRemovals"/>) that the closing phase of <see cref="InitializeAsync"/> would
+        /// drop from this database. Empty for a database that is new, or newer than this build.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The removals still to make, in order.</returns>
+        internal virtual Task<List<SchemaRemoval>> GetPendingRemovalsAsync(CancellationToken token = default)
+        {
+            return Task.FromResult(new List<SchemaRemoval>());
+        }
 
         /// <summary>
         /// The ordered migrations this driver applies, exposed so tests can verify them.

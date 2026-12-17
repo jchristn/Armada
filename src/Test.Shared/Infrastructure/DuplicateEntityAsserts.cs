@@ -29,7 +29,7 @@ namespace Test.Shared.Infrastructure
             "captains.",
             "fleets.",
             "vessels.",
-            "personas.",
+            "employees.",
             "for key"
         };
 

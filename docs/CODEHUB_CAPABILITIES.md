@@ -228,7 +228,7 @@ directories are never offered.
 - `Name` and `Description`
 - `Kind`: `Command` or `Mission`
 - `CommandText` (Command kind), or `PromptTemplate` plus an optional `PipelineId`
-  and `Persona` (Mission kind)
+  and `EmployeeName` (Mission kind)
 - `TimeoutSeconds`: Command kind only; default 300, clamped 5 to 7200
 - `DefaultConcurrency`: default 4, clamped 1 to 32
 - `RequiresCleanWorkingTree`: default true for Command kind

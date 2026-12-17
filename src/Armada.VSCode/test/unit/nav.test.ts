@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { beforeEach, describe, it } from 'node:test';
 import { navModelSections } from '@dashboard/lib/navModel';
-import type { AskThread } from '@dashboard/types/models';
+import type { AskThread } from '@armada/client/types/models';
 import { conversationItem } from '../../src/surfaces/ask/conversationsTree';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from '../../src/surfaces/nav/navLayout';
 import { NavNode, navPages, NavTreeProvider } from '../../src/surfaces/nav/navTree';
@@ -57,8 +57,8 @@ describe('the Manage tree', () => {
   it('opens a hub\'s page on click and lists its tabs, which open theirs; nothing expands into records', () => {
     const nav = new NavTreeProvider(dashboardHubs(), () => true, { counts: { needsYou: () => 3 } });
     const roots = items(nav);
-    assert.deepStrictEqual(roots.map((r) => r.item.label), ['Armada Overview', 'Needs You', 'Dispatch', 'Fleet Actions', 'Missions', 'Activity', 'Vessels', 'Captains', 'Delivery', 'Configuration', 'API Explorer', 'Settings']);
-    assert.deepStrictEqual(roots.map((r) => r.item.command?.arguments?.[0]), ['/', '/inbox', '/dispatch', '/fleet-actions', '/missions', '/activity', '/vessels', '/captains', '/delivery', '/configuration', '/api-explorer', '/server']);
+    assert.deepStrictEqual(roots.map((r) => r.item.label), ['Armada Overview', 'Needs You', 'Dispatch', 'Fleet Actions', 'Missions', 'Activity', 'Organization', 'Vessels', 'Captains', 'Delivery', 'Configuration', 'API Explorer', 'Settings']);
+    assert.deepStrictEqual(roots.map((r) => r.item.command?.arguments?.[0]), ['/', '/inbox', '/dispatch', '/fleet-actions', '/missions', '/activity', '/organization', '/vessels', '/captains', '/delivery', '/configuration', '/api-explorer', '/server']);
     assert.ok(roots.every((r) => r.item.command?.command === 'armada.page.open'));
     const needsYou = roots[1].item;
     assert.strictEqual(needsYou.collapsibleState, TreeItemCollapsibleState.None, 'Needs You opens its page; it does not expand');
@@ -72,8 +72,11 @@ describe('the Manage tree', () => {
       assert.ok(row.item.iconPath instanceof ThemeIcon);
       assert.deepStrictEqual(items(nav, row.el), []);
     }
-    const configuration = items(nav, roots[9].el);
+    const organization = items(nav, roots[6].el);
+    assert.deepStrictEqual(organization.map((r) => [r.item.label, r.item.command?.arguments?.[0]]), [['Org Chart', '/organization?tab=chart'], ['Employees', '/organization?tab=employees']]);
+    const configuration = items(nav, roots[10].el);
     assert.strictEqual(configuration[0].item.label, 'Workflow Profiles');
+    assert.ok(!configuration.some((r) => r.item.label === 'Personas'), 'employees live under Organization');
     assert.ok(configuration.every((r) => r.item.iconPath instanceof ThemeIcon), 'every Configuration entry has an icon');
     assert.strictEqual(nav.getParent(activity[0].el), roots[5].el, 'tabs reveal under their hub');
   });
@@ -148,13 +151,16 @@ describe('dashboard page routes', () => {
     assert.strictEqual(recordRoute('modelEndpoint', '/model-endpoints/mep_1'), '/configuration?tab=endpoints', 'no detail page: the list');
     assert.strictEqual(recordRoute('pipeline', '/pipelines/ppl_1'), '/pipelines/ppl_1');
     assert.strictEqual(createRoute('backlog'), '/backlog/new');
-    assert.strictEqual(createRoute('persona'), '/configuration?tab=personas');
+    assert.strictEqual(createRoute('employee'), '/organization?tab=employees');
+    assert.strictEqual(recordRoute('employee', '/employees/emp_1'), '/employees/emp_1');
+    assert.ok(!isDashboardRoute('/personas/Worker'), 'the dashboard redirects the retired address; nothing here opens it');
   });
 
   it('maps entity ids and routes to pages, areas and host-handled views', () => {
     assert.strictEqual(entityRoute('mission', 'msn_1'), '/missions/msn_1');
     assert.strictEqual(entityRoute('merge', 'mrg_1'), '/merge-queue/mrg_1');
     assert.strictEqual(routeForId('vyg_9'), '/voyages/vyg_9');
+    assert.strictEqual(routeForId('emp_4'), '/employees/emp_4');
     assert.strictEqual(routeForId('xyz'), undefined);
     assert.strictEqual(routeArea('/activity?source=tokens'), 'activity');
     assert.strictEqual(routeArea('/'), 'overview');

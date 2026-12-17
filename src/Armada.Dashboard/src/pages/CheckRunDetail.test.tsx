@@ -1,13 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
-import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from '../api/client';
+import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from '@armada/client';
 import { translateTemplate } from '../i18n/catalog';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
-import type { CheckRun, EnumerationResult, WebSocketMessage } from '../types/models';
+import type { CheckRun, EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
 import CheckRunDetail from './CheckRunDetail';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   deleteCheckRun: vi.fn(),
   getCheckRun: vi.fn(),
   getVessel: vi.fn(),
@@ -238,9 +238,6 @@ function liveRun(overrides: Partial<CheckRun> = {}): CheckRun {
 function page(objects: CheckRun[], totalRecords: number): EnumerationResult<CheckRun> {
   return {
     success: true,
-    pageNumber: 1,
-    pageSize: objects.length,
-    totalPages: 1,
     totalRecords,
     totalMs: 1,
     objects,

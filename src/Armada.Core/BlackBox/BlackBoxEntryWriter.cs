@@ -216,17 +216,16 @@ namespace Armada.Core.BlackBox
         {
             long bytes = 0;
             int count = 0;
-            int page = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
             while (true)
             {
-                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, new EnumerationQuery { PageNumber = page, PageSize = 100 }, token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, query, token).ConfigureAwait(false);
                 foreach (BlackBoxObject obj in objects.Objects)
                 {
                     count++;
                     if (!obj.IsMissing) bytes += obj.SizeBytes;
                 }
-                if (page >= objects.TotalPages) break;
-                page++;
+                if (!query.MoveNext(objects)) break;
             }
             entry.TotalBytes = bytes;
             entry.ObjectCount = count;

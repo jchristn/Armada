@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ReleaseDetail from './ReleaseDetail';
-import { getRelease, getReleaseGitHubPullRequests, listCheckRuns, listDeployments, listObjectives, listVessels, listVoyages, listWorkflowProfiles } from '../api/client';
+import { getRelease, getReleaseGitHubPullRequests, listCheckRuns, listDeployments, listObjectives, listVessels, listVoyages, listWorkflowProfiles } from '@armada/client';
 
-const page = { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] };
+const page = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   createRelease: vi.fn(),
   deleteRelease: vi.fn(),
   getRelease: vi.fn(),
@@ -58,7 +58,7 @@ describe('ReleaseDetail artifacts table', () => {
     for (const fn of [listCheckRuns, listDeployments, listObjectives, listVessels, listVoyages, listWorkflowProfiles]) {
       vi.mocked(fn).mockResolvedValue(page as never);
     }
-    vi.mocked(getReleaseGitHubPullRequests).mockResolvedValue({ objects: [], pageNumber: 1, pageSize: 25, totalPages: 0, totalRecords: 0 } as never);
+    vi.mocked(getReleaseGitHubPullRequests).mockResolvedValue({ objects: [], totalRecords: 0 } as never);
     vi.mocked(getRelease).mockResolvedValue({
       id: 'rel_1', tenantId: 'default', userId: null, vesselId: null, workflowProfileId: null, title: 'v1.2.0',
       version: '1.2.0', tagName: null, summary: null, notes: null, status: 'Draft', voyageIds: [], missionIds: [], checkRunIds: [],
@@ -102,11 +102,11 @@ describe('ReleaseDetail GitHub pull requests', () => {
     } as never);
   });
 
-  it('reads one page at a time and loads the next page on demand until the total is reached', async () => {
+  it('reads one page at a time and loads the next page on demand until no page is left', async () => {
     vi.mocked(getReleaseGitHubPullRequests).mockReset();
     vi.mocked(getReleaseGitHubPullRequests)
-      .mockResolvedValueOnce({ objects: [pr(3), pr(2)], pageNumber: 1, pageSize: 25, totalPages: 2, totalRecords: 3 } as never)
-      .mockResolvedValueOnce({ objects: [pr(1)], pageNumber: 2, pageSize: 25, totalPages: 2, totalRecords: 3 } as never);
+      .mockResolvedValueOnce({ objects: [pr(3), pr(2)], continuationToken: 'page_2', totalRecords: 3 } as never)
+      .mockResolvedValueOnce({ objects: [pr(1)], totalRecords: 3 } as never);
     render(
       <MemoryRouter initialEntries={['/releases/rel_2']}>
         <Routes><Route path="/releases/:id" element={<ReleaseDetail />} /></Routes>
@@ -114,10 +114,10 @@ describe('ReleaseDetail GitHub pull requests', () => {
     );
     expect(await screen.findByText('PR 3')).toBeTruthy();
     expect(screen.queryByText('PR 1')).toBeNull();
-    expect(vi.mocked(getReleaseGitHubPullRequests)).toHaveBeenCalledWith('rel_2', { pageNumber: 1, pageSize: 25 });
+    expect(vi.mocked(getReleaseGitHubPullRequests)).toHaveBeenCalledWith('rel_2', { maxResults: 25 });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Load more' })); });
     expect(await screen.findByText('PR 1')).toBeTruthy();
-    expect(vi.mocked(getReleaseGitHubPullRequests)).toHaveBeenLastCalledWith('rel_2', { pageNumber: 2, pageSize: 25 });
+    expect(vi.mocked(getReleaseGitHubPullRequests)).toHaveBeenLastCalledWith('rel_2', { maxResults: 25, continuationToken: 'page_2' });
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 });

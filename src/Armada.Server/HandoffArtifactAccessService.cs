@@ -65,14 +65,13 @@ namespace Armada.Server
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="missionId">Mission identifier (msn_ prefix).</param>
-        /// <param name="pageNumber">Page number (default 1).</param>
-        /// <param name="pageSize">Page size (1-1000, default 25).</param>
+        /// <param name="paging">Paging, or null for the first page.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when the mission is missing or outside the caller's scope.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown for an Ask session or a caller without a tenant.</exception>
-        public async Task<EnumerationResult<HandoffArtifact>> ListByMissionAsync(AuthContext caller, string? missionId, int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public async Task<EnumerationResult<HandoffArtifact>> ListByMissionAsync(AuthContext caller, string? missionId, PagedQuery? paging = null, CancellationToken token = default)
         {
             RequireCaller(caller);
             if (String.IsNullOrWhiteSpace(missionId)) throw new KeyNotFoundException("Mission not found.");
@@ -80,12 +79,8 @@ namespace Armada.Server
             if (mission == null || !await CanSeeAsync(caller, mission.TenantId, mission.Id, mission.VoyageId, token).ConfigureAwait(false))
                 throw new KeyNotFoundException("Mission not found.");
 
-            HandoffArtifactQuery query = new HandoffArtifactQuery
-            {
-                MissionId = mission.Id,
-                PageNumber = pageNumber.HasValue && pageNumber.Value > 0 ? pageNumber.Value : 1,
-                PageSize = pageSize.HasValue ? (pageSize.Value < 1 ? 1 : (pageSize.Value > 1000 ? 1000 : pageSize.Value)) : 25
-            };
+            HandoffArtifactQuery query = new HandoffArtifactQuery { MissionId = mission.Id };
+            query.CopyPagingFrom(paging ?? new PagedQuery(25));
             EnumerationResult<HandoffArtifact> page = await _Database.HandoffArtifacts.EnumerateAsync(query, token).ConfigureAwait(false);
             foreach (HandoffArtifact artifact in page.Objects)
             {

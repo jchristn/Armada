@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for durable agent memory: list/search, enumerate, create (upsert), read, update, and delete.
@@ -59,9 +60,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Memories")
                 .WithSummary("List/search memories")
-                .WithDescription("Returns durable memories visible to the caller. Accepts the standard enumeration query parameters (pageNumber, pageSize, order, createdAfter, createdBefore, vesselId, voyageId, missionId, tenantId, userId) plus search, type, topic, topicContains, vesselName, summaryContains, scope, minSalience, and sortBy. Without sortBy or order, results are ordered by salience, then newest first.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (1-based)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000)", false))
+                .WithDescription("Returns durable memories visible to the caller. Accepts the standard enumeration query parameters (maxResults, skip, continuationToken, order, createdAfter, createdBefore, vesselId, voyageId, missionId, tenantId, userId) plus search, type, topic, topicContains, vesselName, summaryContains, scope, minSalience, and sortBy. Without sortBy or order, results are ordered by salience, then newest first.")
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedAscending or CreatedDescending; the direction of sortBy", false))
                 .WithParameter(OpenApiParameterMetadata.Query("sortBy", "Created, Updated, Salience, Vessel, Type, Topic, Summary, or Visibility", false))
                 .WithParameter(OpenApiParameterMetadata.Query("createdAfter", "Only memories created after this timestamp", false))

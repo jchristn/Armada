@@ -48,6 +48,10 @@ The Harbor's credential is checked when its handshake arrives; a refused Harbor 
 accepted link. If the link drops, the Harbor app retries every few seconds and the captain processes keep
 running on the host. See [Harbor disconnects](#harbor-disconnects) for what happens to their missions.
 
+Both ends also compare the version of the link's protocol. An Admiral and a Harbor of 2.0.0 or later speak version 2.0
+and link only with each other. A 2.0.0 Admiral refuses a 1.x Harbor, and a 2.0.0 Harbor refuses a 1.x Admiral. See
+[Refused links](#refused-links).
+
 The full contract -- message types, framing, authentication, and the connect/run/delegate sequences -- is
 specified in [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md). Read that document if you are implementing either
 side of the link or debugging a connection.
@@ -126,7 +130,7 @@ that is already registered to a different tenant or user is refused.
 The app has three windows, and every entry point opens the same ones:
 
 - **Armada Harbor** (the main window): the connection state as the header (**Connected**, **Connecting**,
-  **Disconnected**, or **Error**, with the Admiral's address and a plain-language detail), one **Connect** /
+  **Disconnected**, **Refused**, or **Error**, with the Admiral's address and a plain-language detail), one **Connect** /
   **Disconnect** button, **Running now** (each job on this machine, with how many of `MaxConcurrentJobs` slots are in
   use; see **Running now** below), and **Activity** (the link's recent work, with
   Show details, Copy, Clear, and All Logs; see **The Activity log** below). **Dashboard**, **Status**, and
@@ -153,7 +157,8 @@ Overview:
   vessel and the voyage with the mission's position in it, the elapsed time, the captain with its model and the
   pipeline stage (or, for an Ask turn, the conversation), the branch and the mission ID, and the captain's latest
   activity. These come from the launch's display fields (see [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)); with an older
-  Admiral that sends none, the row shows the kind of job and the captain's ID instead.
+  Admiral that sends none, the row shows the kind of job and the captain's ID instead. When the launch names an
+  employee, the captain's line starts with the employee's name and duty ("Ada  -  Judge duty") in place of the stage.
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
   read from the runtime's structured output (Claude Code stream-json, Codex exec --json) and refreshed every second.
   Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); Ask and chat turns,
@@ -177,7 +182,7 @@ connection too, with the Harbor's version and the link status at the top, so not
 | **View** | Status (Cmd/Ctrl+I), Activity, Logs (Cmd/Ctrl+L), Logins, Appearance (System, Light, or Dark; saved like the Settings color scheme), and on macOS Enter Full Screen |
 | **Window** (macOS) | Minimize (Cmd+M), Zoom, Armada Harbor, Bring All to Front |
 | **Help** | Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
-| Tray | Armada Harbor and its version (for example Armada Harbor 1.8.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Connect, Disconnect, Reconnect, Open Dashboard, Copy MCP URL, Settings..., a **Help** submenu (Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics), About Armada Harbor, Quit Armada Harbor |
+| Tray | Armada Harbor and its version (for example Armada Harbor 2.0.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Connect, Disconnect, Reconnect, Open Dashboard, Copy MCP URL, Settings..., a **Help** submenu (Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics), About Armada Harbor, Quit Armada Harbor |
 
 The **About Armada Harbor** window shows the version, links to GitHub, the changelog, a new issue and the Discord
 server, then two sections: **This Harbor** (name, Harbor ID, Admiral address) and **Environment** (settings file and
@@ -625,6 +630,25 @@ Refuse.
 Set `ARMADA_HARBOR_HOME` to a folder to give a Harbor its own settings, docks, repositories, and logs instead of
 `~/.armada-harbor`, for example to link a test Harbor to a second Admiral while your main Harbor stays connected. The
 CLIs it runs (claude, codex, mux) still use your normal home directory and logins.
+
+## Refused links
+
+A handshake can be refused instead of dropped. The window then says **Refused** with the reason under it, the tray menu
+starts its status line with "Refused by" and the Admiral's address, and **Status** > **Overview** and **Copy
+Diagnostics** hold the whole reason.
+
+| Reason | What to do |
+|---|---|
+| The Harbor speaks protocol 1.x | Install Armada Harbor 2.0.0 or later on this computer. A 1.x Harbor shows "Disconnected", and gives the reason only in the **Activity** list of its window and in its log |
+| The Admiral is a 1.x release, or speaks an older protocol | Install Armada 2.0.0 or later on the Admiral's computer, or use the Harbor release that matches the Admiral |
+| The access key is missing or not valid | Set the access key in **Settings** > **General** |
+| The Harbor ID is registered to a different tenant or user | Use that tenant's credential, or give this Harbor its own ID |
+| The tenant is at its limit of Harbors | Remove a Harbor, or ask for a higher limit |
+
+A refusal does not heal by itself, so Harbor waits longer after each one: 10 seconds, then 20, 40, 80 and 160, then 5
+minutes. It never stops trying, so it links within 5 minutes of the cause going away. If the Admiral stops in between, as
+it does while it is updated, Harbor goes back to trying every 3 seconds. To try at once, choose **Reconnect** in
+the Harbor or tray menu.
 
 ## Harbor disconnects
 

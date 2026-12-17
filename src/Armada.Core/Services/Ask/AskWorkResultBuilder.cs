@@ -129,8 +129,7 @@ namespace Armada.Core.Services.Ask
                     CheckRunQuery query = new CheckRunQuery();
                     query.TenantId = tenantId;
                     query.MissionId = row.Id;
-                    query.PageNumber = 1;
-                    query.PageSize = _MaxChecksPerMission;
+                    query.MaxResults = _MaxChecksPerMission;
                     EnumerationResult<CheckRun> checks = await _Database.CheckRuns.EnumerateAsync(query, token).ConfigureAwait(false);
                     foreach (CheckRun check in checks.Objects.Take(_MaxChecksPerMission)) item.Checks.Add(ToCheckResult(check));
                 }

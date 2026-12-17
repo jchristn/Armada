@@ -86,9 +86,19 @@ namespace Armada.Core.Models
         public bool WaitForVoyageWorkers { get; set; } = false;
 
         /// <summary>
-        /// Persona assigned to this mission.
+        /// Employee assigned to this mission.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for the duty the employee name stands for.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Mission dependency identifier.

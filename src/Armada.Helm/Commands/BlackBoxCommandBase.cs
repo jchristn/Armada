@@ -155,7 +155,7 @@ namespace Armada.Helm.Commands
             }
 
             if (wanted.StartsWith("vsl_", StringComparison.Ordinal)) return await client.Vessels.GetAsync(wanted, token).ConfigureAwait(false);
-            EnumerationResult<Vessel>? list = await client.Vessels.ListAsync(new ArmadaPageQuery(1, 9999), token).ConfigureAwait(false);
+            EnumerationResult<Vessel>? list = await client.Vessels.ListAsync(new ArmadaPageQuery(1000), token).ConfigureAwait(false);
             Vessel? match = EntityResolver.ResolveVessel(list?.Objects ?? new List<Vessel>(), wanted);
             if (match == null) Status("Error: no vessel named or with id '" + wanted + "'. List vessels with: armada vessel list");
             return match;
@@ -200,6 +200,7 @@ namespace Armada.Helm.Commands
 
         private int Fail(ArmadaApiException ex)
         {
+            if (ex is ArmadaContractMismatchException) return HelmErrorHandler.Handle(ex, Console.Error);
             string code = String.IsNullOrEmpty(ex.Code) ? "" : " " + ex.Code;
             string status = ex.StatusCode > 0 ? "HTTP " + ex.StatusCode + code : "Request failed" + code;
             Console.Error.WriteLine("Error: " + status + ": " + ex.Message);

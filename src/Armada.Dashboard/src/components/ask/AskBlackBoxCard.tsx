@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { AskBlackBoxCard as AskBlackBoxCardModel, AskBlackBoxFollowUp } from '../../types/models';
+import type { AskBlackBoxCard as AskBlackBoxCardModel, AskBlackBoxFollowUp } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { getBlackBoxBrief } from '../../api/client';
+import { getBlackBoxBrief } from '@armada/client';
 import { copyToClipboard } from '../shared/CopyButton';
 import { blackBoxChips, cardFollowUps, followUpArguments, shortCommit } from '../../lib/askBlackBox';
 import { useAskBlackBoxActions } from './AskBlackBoxActions';

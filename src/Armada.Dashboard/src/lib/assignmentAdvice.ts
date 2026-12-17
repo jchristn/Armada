@@ -1,4 +1,4 @@
-import type { AssignmentBlockerAdvice, MissionAssignmentBlocker } from '../types/models';
+import type { AssignmentBlockerAdvice, MissionAssignmentBlocker } from '@armada/client/types/models';
 
 /** The Logins tab of the Captains hub. */
 export const LOGINS_TAB_PATH = '/captains?tab=logins';

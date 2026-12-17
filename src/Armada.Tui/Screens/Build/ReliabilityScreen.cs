@@ -14,8 +14,8 @@ namespace Armada.Tui.Screens.Build
     using TUIKit;
 
     /// <summary>
-    /// Reliability (the Reliability tab of <c>/captains</c>), the dashboard's Reliability tab: per model and persona
-    /// completion, failure kinds, repairs, escalations and the Unclassified rate over the last 14 days, with server
+    /// Reliability (the Reliability tab of <c>/captains</c>), the dashboard's Reliability tab: per model and employee
+    /// completion, failure kinds, repairs, tier-ups and the Unclassified rate over the last 14 days, with server
     /// filtering, sorting and paging, and the latest acceptance gate report above the table. Not thread-safe.
     /// </summary>
     public class ReliabilityScreen : OpsListScreen<ReliabilitySummaryRow>
@@ -25,7 +25,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         public override string? Subtitle
         {
-            get { return "How each model does per persona over the last 14 days, and the latest acceptance gate report."; }
+            get { return "How each model does per employee over the last 14 days, and the latest acceptance gate report."; }
         }
 
         /// <summary>
@@ -34,9 +34,9 @@ namespace Armada.Tui.Screens.Build
         public TextInput ModelFilter { get; }
 
         /// <summary>
-        /// Persona filter (server side).
+        /// Employee filter (server side).
         /// </summary>
-        public TextInput PersonaFilter { get; }
+        public TextInput EmployeeFilter { get; }
 
         /// <summary>
         /// The latest gate report, or null when none was uploaded.
@@ -53,23 +53,23 @@ namespace Armada.Tui.Screens.Build
         /// <param name="route">Route.</param>
         /// <param name="context">Services.</param>
         public ReliabilityScreen(RouteMatch route, TuiContext context)
-            : base(route, context, r => r.Model + "|" + r.Persona, "ReliabilityScreen", "Reliability")
+            : base(route, context, r => r.Model + "|" + r.EmployeeName, "ReliabilityScreen", "Reliability")
         {
             Grid.EmptyText = "No stage attempts recorded in this window.";
             ModelFilter = TextFilter("Model", 18, "Filter...", true);
-            PersonaFilter = TextFilter("Persona", 14, "Filter...", true);
+            EmployeeFilter = TextFilter("Employee", 14, "Filter...", true);
 
             Column("model", "Model", r => r.Model, 3, null, r => r.Model);
-            Column("persona", "Persona", r => r.Persona, 2, null, r => r.Persona);
+            Column("employee", "Employee", r => r.EmployeeName, 2, null, r => r.EmployeeName);
             Column("attempts", "Attempts", r => r.Attempts.ToString(CultureInfo.InvariantCulture), 0, 9, r => r.Attempts);
             Column("completionRate", "Completion", r => Percent(r.CompletionRate), 0, 11, r => r.CompletionRate);
             Column("failures", "Failed", r => r.Failed.ToString(CultureInfo.InvariantCulture), 0, 7, r => r.Failed);
             Column("repairs", "Repairs", r => r.Repairs.ToString(CultureInfo.InvariantCulture), 0, 8, r => r.Repairs);
-            Column("escalations", "Escalations", r => r.Escalations.ToString(CultureInfo.InvariantCulture), 0, 12, r => r.Escalations);
+            Column("tier-ups", "Tier-ups", r => r.TierUps.ToString(CultureInfo.InvariantCulture), 0, 12, r => r.TierUps);
             Column("unclassifiedRate", "Unclassified", r => Percent(r.UnclassifiedRate), 0, 13, r => r.UnclassifiedRate);
             Column("failureKinds", "Failure kinds", r => FailureKinds(r), 3);
 
-            RowActions.Add(new OpsAction<ReliabilitySummaryRow>("json", "View JSON", r => ShowJson(Tr("Reliability") + ": " + r.Model + " / " + r.Persona, r), "j"));
+            RowActions.Add(new OpsAction<ReliabilitySummaryRow>("json", "View JSON", r => ShowJson(Tr("Reliability") + ": " + r.Model + " / " + r.EmployeeName, r), "j"));
             ScreenActions.Add(new OpsScreenAction("gate", "View Gate Report", () => ShowJson(Tr("Gate Report"), LatestGate), "g", () => LatestGate != null));
 
             LoadGate();
@@ -90,11 +90,11 @@ namespace Armada.Tui.Screens.Build
             switch (key)
             {
                 case "model": return ReliabilitySortEnum.Model;
-                case "persona": return ReliabilitySortEnum.Persona;
+                case "employee": return ReliabilitySortEnum.Employee;
                 case "completionRate": return ReliabilitySortEnum.CompletionRate;
                 case "unclassifiedRate": return ReliabilitySortEnum.UnclassifiedRate;
                 case "repairs": return ReliabilitySortEnum.Repairs;
-                case "escalations": return ReliabilitySortEnum.Escalations;
+                case "tier-ups": return ReliabilitySortEnum.TierUps;
                 case "failures": return ReliabilitySortEnum.Failures;
                 default: return ReliabilitySortEnum.Attempts;
             }
@@ -125,14 +125,13 @@ namespace Armada.Tui.Screens.Build
         protected override async Task<GridPage<ReliabilitySummaryRow>> FetchAsync(GridQuery query, CancellationToken token)
         {
             ReliabilitySummaryQuery q = new ReliabilitySummaryQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             q.Sort = SortFor(query.SortKey);
             q.Descending = query.SortDescending;
             string model = ModelFilter.Value.Trim();
-            string persona = PersonaFilter.Value.Trim();
+            string employee = EmployeeFilter.Value.Trim();
             if (model.Length > 0) q.Model = model;
-            if (persona.Length > 0) q.Persona = persona;
+            if (employee.Length > 0) q.Employee = employee;
             ReliabilitySummary? summary = await Context.Client.Reliability.GetSummaryAsync(q, token).ConfigureAwait(false);
             List<ReliabilitySummaryRow> rows = summary?.Rows ?? new List<ReliabilitySummaryRow>();
             return new GridPage<ReliabilitySummaryRow>(rows, summary?.TotalRecords ?? rows.Count);
@@ -153,7 +152,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override string RowTitle(ReliabilitySummaryRow row)
         {
-            return row.Model + " / " + row.Persona;
+            return row.Model + " / " + row.EmployeeName;
         }
 
         #endregion

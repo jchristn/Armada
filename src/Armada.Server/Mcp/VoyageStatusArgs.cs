@@ -17,12 +17,6 @@ namespace Armada.Server.Mcp
         public bool? Summary { get; set; }
 
         /// <summary>
-        /// Removed. Missions are never embedded; true is rejected with InvalidArgument naming the replacement (enumerate
-        /// with entityType missions and voyageId).
-        /// </summary>
-        public bool? IncludeMissions { get; set; }
-
-        /// <summary>
         /// True to add Blockers (VoyageBlockerReport, R17-6.3): why the voyage is not finished.
         /// </summary>
         public bool? IncludeBlockers { get; set; }

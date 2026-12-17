@@ -16,10 +16,10 @@ namespace Armada.Core.Enums
         Stage,
 
         /// <summary>
-        /// The persona.
+        /// The employee.
         /// </summary>
-        [EnumMember(Value = "Persona")]
-        Persona,
+        [EnumMember(Value = "Employee")]
+        Employee,
 
         /// <summary>
         /// The captain.

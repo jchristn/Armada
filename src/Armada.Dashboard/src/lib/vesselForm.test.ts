@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildVesselPayload, buildWorkerEnvelope, emptyVesselForm, findLandingMode, getLandingModes, vesselToForm } from './vesselForm';
-import type { Vessel } from '../types/models';
+import type { Vessel } from '@armada/client/types/models';
 
 const identity = (text: string) => text;
 

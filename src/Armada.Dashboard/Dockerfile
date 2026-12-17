@@ -2,8 +2,12 @@
 # --- Build stage ---
 FROM node:22.23.3-alpine3.23 AS build
 WORKDIR /src/Armada.Dashboard
+# The dashboard links the TypeScript client (file:../../sdk/typescript) and compiles its source. npm ci needs only the
+# client's package.json; the source comes after it, so a change to the client does not install everything again.
+COPY sdk/typescript/package.json /sdk/typescript/
 COPY src/Armada.Dashboard/package.json src/Armada.Dashboard/package-lock.json* ./
 RUN npm ci
+COPY sdk/typescript/ /sdk/typescript/
 COPY src/Armada.Dashboard/ .
 COPY src/Armada.Core/Resources/ ../Armada.Core/Resources/
 RUN npm run build

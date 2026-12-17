@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.Responses;
     using Armada.Server.WebSocket;
     using SyslogLogging;
 
@@ -133,10 +134,10 @@ namespace Armada.Server.Routes
                 }
                 EnumerationQuery query = EnumerationRequestReader.Read(req, _jsonOptions);
                 bool includeBlockers = IncludeBlockers(req);
-                if (includeBlockers && query.PageSize > MaxBlockerPageSize)
+                if (includeBlockers && query.Limit > MaxBlockerPageSize)
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "includeBlockers explains at most " + MaxBlockerPageSize + " voyages per page; lower pageSize." };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "includeBlockers explains at most " + MaxBlockerPageSize + " voyages per page; lower maxResults." };
                 }
                 try
                 {
@@ -145,7 +146,7 @@ namespace Armada.Server.Routes
                         foreach (VoyageProgress progress in page.Objects) progress.Blockers = await _blockers.ExplainAsync(progress.Voyage).ConfigureAwait(false);
                     return page;
                 }
-                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                 {
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(ex) };
@@ -154,8 +155,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Voyages")
                 .WithSummary("Enumerate voyage progress")
-                .WithDescription("One page of voyages with mission counts (VoyageProgress), paged in the database. With no status filter the view is the active voyages: InProgress first, then Open, newest first within each (the voyages the status snapshot counts in ActiveVoyages). A status filter selects one voyage status. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, status, order). The missions of a voyage are read with POST /api/v1/missions/enumerate and voyageId. With the querystring includeBlockers=true each voyage carries Blockers (VoyageBlockerReport); the page size is then at most 100 (400 above).")
-                .WithParameter(OpenApiParameterMetadata.Query("includeBlockers", "true to add each voyage's Blockers (VoyageBlockerReport); pageSize at most 100", false))
+                .WithDescription("One page of voyages with mission counts (VoyageProgress), paged in the database. With no status filter the view is the active voyages: InProgress first, then Open, newest first within each (the voyages the status snapshot counts in ActiveVoyages). A status filter selects one voyage status. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, status, order). The missions of a voyage are read with POST /api/v1/missions/enumerate and voyageId. With the querystring includeBlockers=true each voyage carries Blockers (VoyageBlockerReport); the page size is then at most 100 (400 above).")
+                .WithParameter(OpenApiParameterMetadata.Query("includeBlockers", "true to add each voyage's Blockers (VoyageBlockerReport); maxResults at most 100", false))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VoyageProgress>>("One page of voyage progress"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -169,6 +170,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 VoyageRequest voyageReq = JsonSerializer.Deserialize<VoyageRequest>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as VoyageRequest.");
                 List<MissionDescription> missions = new List<MissionDescription>();
@@ -176,7 +178,7 @@ namespace Armada.Server.Routes
                 {
                     foreach (MissionRequest m in voyageReq.Missions)
                     {
-                        missions.Add(new MissionDescription(m.Title, m.Description) { Tier = m.Tier, RequestedCaptainId = m.RequestedCaptainId, CaptainTarget = m.CaptainTarget, Key = m.Key, ParentKey = m.ParentKey, BranchStrategy = m.BranchStrategy, OwnedPaths = m.OwnedPaths, Persona = String.IsNullOrWhiteSpace(m.Persona) ? null : m.Persona.Trim(), Mode = m.Mode ?? MissionModeEnum.Implementation });
+                        missions.Add(new MissionDescription(m.Title, m.Description) { Tier = m.Tier, RequestedCaptainId = m.RequestedCaptainId, CaptainTarget = m.CaptainTarget, Key = m.Key, ParentKey = m.ParentKey, BranchStrategy = m.BranchStrategy, OwnedPaths = m.OwnedPaths, Employee = String.IsNullOrWhiteSpace(m.Employee) ? null : m.Employee.Trim(), Duty = m.Duty, Mode = m.Mode ?? MissionModeEnum.Implementation });
                     }
                 }
 
@@ -363,16 +365,16 @@ namespace Armada.Server.Routes
                 await _emitEvent("voyage.deleted", "Voyage " + id + " permanently deleted with " + missions.Count + " missions",
                     "voyage", id, null, null, null, null).ConfigureAwait(false);
 
-                return (object)new { Status = "deleted", VoyageId = id, MissionsDeleted = missions.Count };
+                return (object)new VoyageDeleteResult { Status = "deleted", VoyageId = id, MissionsDeleted = missions.Count };
             },
             api => api
                 .WithTag("Voyages")
                 .WithSummary("Permanently delete a voyage")
                 .WithDescription("Permanently deletes a voyage and all its associated missions from the database. This cannot be undone. Blocked if voyage is Open/InProgress or has active missions.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<object>("Deleted voyage and missions"))
+                .WithResponse(200, OpenApiJson.For<VoyageDeleteResult>("Deleted voyage and missions"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<object>("Voyage cannot be deleted while active"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Voyage cannot be deleted while active"))
                 .WithSecurity("ApiKey"));
 
             app.Post<DeleteMultipleRequest>("/api/v1/voyages/delete/multiple", async (ApiRequest req) =>

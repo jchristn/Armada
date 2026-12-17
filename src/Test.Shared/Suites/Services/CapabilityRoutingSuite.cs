@@ -19,7 +19,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Capability-aware routing (RELIABILITY_SIMPLICITY_PLAN.md RS-8.4 to RS-8.7): served context as a hard filter with
-    /// the context_too_small blocker, model profile tiers and tier suggestions, per-persona outcome ranking behind its
+    /// the context_too_small blocker, model profile tiers and tier suggestions, per-employee outcome ranking behind its
     /// setting, and the Judge strength rule with model-identity author exclusion.
     /// </summary>
     public sealed class CapabilityRoutingSuite : IArmadaTestSuite
@@ -43,16 +43,16 @@ namespace Test.Shared.Suites.Services
             // RS-8.4
             cases.Add(Case("prompt_fit_rule", "A served context must hold the untrimmed prompt plus the handoff within 75 percent; unknown context fits", TestTags.Positive, () =>
             {
-                Mission small = new Mission("t", "short description") { Persona = "Worker" };
+                Mission small = new Mission("t", "short description") { EmployeeName = "Worker" };
                 AssertNull(MissionPromptFit.IneligibilityReason(small, null), "Unknown context always fits");
                 AssertNull(MissionPromptFit.IneligibilityReason(small, 32768), "A short Worker prompt fits 32K");
                 AssertNotNull(MissionPromptFit.IneligibilityReason(small, 2048), "2K cannot hold the fixed allowance");
-                Mission big = new Mission("t", new string('x', 100000)) { Persona = "Worker" };
+                Mission big = new Mission("t", new string('x', 100000)) { EmployeeName = "Worker" };
                 string? reason = MissionPromptFit.IneligibilityReason(big, 32768);
                 AssertNotNull(reason, "A 100,000-character description does not fit 32K");
                 AssertContains("cannot hold the prompt", reason!);
                 AssertNull(MissionPromptFit.IneligibilityReason(big, 131072), "It fits 128K");
-                Mission dependent = new Mission("t", "short") { Persona = "Judge", DependsOnMissionId = "msn_x" };
+                Mission dependent = new Mission("t", "short") { EmployeeName = "Judge", DependsOnMissionId = "msn_x" };
                 AssertTrue(MissionPromptFit.EstimateTokens(dependent, 64000) - MissionPromptFit.FixedTokens(dependent) == 64000 / HandoffRenderer.ContextDivisor,
                     "A dependent stage adds the handoff's share of the context");
                 ModelEndpoint endpoint = new ModelEndpoint();
@@ -140,23 +140,23 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("tier_suggester_thresholds", "Tier suggestions need the minimum samples, pool by samples, and stay quiet when they agree", TestTags.Positive, () =>
             {
-                List<PersonaOutcomeScore> few = new List<PersonaOutcomeScore> { new PersonaOutcomeScore { Persona = "Worker", Samples = 19, Score = 0.95 } };
+                List<EmployeeOutcomeScore> few = new List<EmployeeOutcomeScore> { new EmployeeOutcomeScore { EmployeeName = "Worker", Samples = 19, Score = 0.95 } };
                 AssertNull(ModelTierSuggester.Suggest(few, 20, 14, CaptainTierEnum.Standard), "19 samples are not enough");
-                List<PersonaOutcomeScore> strong = new List<PersonaOutcomeScore>
+                List<EmployeeOutcomeScore> strong = new List<EmployeeOutcomeScore>
                 {
-                    new PersonaOutcomeScore { Persona = "Worker", Samples = 30, Score = 0.95 },
-                    new PersonaOutcomeScore { Persona = "Judge", Samples = 10, Score = 0.5 },
-                    new PersonaOutcomeScore { Persona = "Architect", Samples = 5, Score = 0.0 }
+                    new EmployeeOutcomeScore { EmployeeName = "Worker", Samples = 30, Score = 0.95 },
+                    new EmployeeOutcomeScore { EmployeeName = "Judge", Samples = 10, Score = 0.5 },
+                    new EmployeeOutcomeScore { EmployeeName = "Architect", Samples = 5, Score = 0.0 }
                 };
                 // Pooled (30 x 0.95 + 10 x 0.5) / 40 = 0.84; the Architect's 5 samples are below the minimum and do not count.
                 ModelProfileTiering? up = ModelTierSuggester.Suggest(strong, 10, 14, CaptainTierEnum.Economy);
                 AssertEqual(CaptainTierEnum.Standard, up!.SuggestedTier, "0.84 suggests Standard");
-                AssertEqual(40, up.SuggestedSamples, "Only the counted personas' samples");
+                AssertEqual(40, up.SuggestedSamples, "Only the counted employees' samples");
                 AssertNull(ModelTierSuggester.Suggest(strong, 10, 14, CaptainTierEnum.Standard), "Standard agrees, so no suggestion");
                 AssertEqual(CaptainTierEnum.Standard, ModelTierSuggester.TierFor(0.84));
                 AssertEqual(CaptainTierEnum.Premium, ModelTierSuggester.TierFor(0.85));
                 AssertEqual(CaptainTierEnum.Economy, ModelTierSuggester.TierFor(0.64));
-                List<PersonaOutcomeScore> premium = new List<PersonaOutcomeScore> { new PersonaOutcomeScore { Persona = "Worker", Samples = 25, Score = 0.9 } };
+                List<EmployeeOutcomeScore> premium = new List<EmployeeOutcomeScore> { new EmployeeOutcomeScore { EmployeeName = "Worker", Samples = 25, Score = 0.9 } };
                 ModelProfileTiering? suggestion = ModelTierSuggester.Suggest(premium, 20, 14, CaptainTierEnum.Standard);
                 AssertEqual(CaptainTierEnum.Premium, suggestion!.SuggestedTier);
                 AssertEqual(25, suggestion.SuggestedSamples);
@@ -201,8 +201,8 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("outcome_stats_decay", "Outcome scores weight attempts by a half-life and charge Judge verdicts to the reviewed attempt", TestTags.Positive, () =>
             {
                 DateTime now = new DateTime(2026, 11, 26, 0, 0, 0, DateTimeKind.Utc);
-                AssertTrue(Math.Abs(PersonaOutcomeStats.Weight(now.AddDays(-14), now, 14) - 0.5) < 1e-9, "One half-life weighs one half");
-                AssertTrue(Math.Abs(PersonaOutcomeStats.Weight(now.AddDays(1), now, 14) - 1.0) < 1e-9, "A future end time weighs 1");
+                AssertTrue(Math.Abs(EmployeeOutcomeStats.Weight(now.AddDays(-14), now, 14) - 0.5) < 1e-9, "One half-life weighs one half");
+                AssertTrue(Math.Abs(EmployeeOutcomeStats.Weight(now.AddDays(1), now, 14) - 1.0) < 1e-9, "A future end time weighs 1");
                 List<StageOutcome> outcomes = new List<StageOutcome>
                 {
                     Outcome("msn_a", "Worker", "qwen", StageDispositionEnum.Completed, now),
@@ -217,15 +217,15 @@ namespace Test.Shared.Suites.Services
                 StageOutcome infra = Outcome("msn_d", "Worker", "qwen", StageDispositionEnum.Failed, now);
                 infra.FailureKind = MissionFailureKindEnum.Infra;
                 outcomes.Add(infra);
-                Dictionary<string, PersonaOutcomeScore> scores = PersonaOutcomeStats.Compute(outcomes, now, 14);
-                PersonaOutcomeScore worker = scores.Values.Single(s => s.Persona == "Worker");
+                Dictionary<string, EmployeeOutcomeScore> scores = EmployeeOutcomeStats.Compute(outcomes, now, 14);
+                EmployeeOutcomeScore worker = scores.Values.Single(s => s.EmployeeName == "Worker");
                 AssertEqual(3, worker.Samples, "The infrastructure failure is not counted");
                 AssertTrue(Math.Abs(worker.SuccessRate!.Value - 2.0 / 2.5) < 1e-9, "The 14-day-old failure weighs one half");
                 AssertTrue(Math.Abs(worker.JudgePassRate!.Value - 0.0) < 1e-9, "The NEEDS_REVISION verdict is charged to the reviewed Worker");
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("outcome_ranking_behind_setting", "RankByOutcomes orders a tier by persona results once a model has the minimum samples; off, the 1.4.0 order stays", TestTags.Positive, async () =>
+            cases.Add(Case("outcome_ranking_behind_setting", "RankByOutcomes orders a tier by employee results once a model has the minimum samples; off, the 1.4.0 order stays", TestTags.Positive, async () =>
             {
                 foreach (bool rank in new[] { false, true })
                 {
@@ -414,11 +414,11 @@ namespace Test.Shared.Suites.Services
             await db.ModelProfiles.LinkCaptainAsync(captain.Id, profile.Id).ConfigureAwait(false);
         }
 
-        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string persona, string description, CaptainTierEnum? tier, string? voyageId = null)
+        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string employee, string description, CaptainTierEnum? tier, string? voyageId = null)
         {
-            Mission mission = new Mission("route " + persona, description);
+            Mission mission = new Mission("route " + employee, description);
             mission.VesselId = vessel.Id;
-            mission.Persona = persona;
+            mission.EmployeeName = employee;
             mission.Tier = tier;
             mission.VoyageId = voyageId;
             mission.Status = MissionStatusEnum.Pending;
@@ -440,12 +440,12 @@ namespace Test.Shared.Suites.Services
             return await db.Missions.UpdateAsync(judge).ConfigureAwait(false);
         }
 
-        private static StageOutcome Outcome(string missionId, string persona, string model, StageDispositionEnum disposition, DateTime endedUtc)
+        private static StageOutcome Outcome(string missionId, string employee, string model, StageDispositionEnum disposition, DateTime endedUtc)
         {
             return new StageOutcome
             {
                 MissionId = missionId,
-                Persona = persona,
+                EmployeeName = employee,
                 Runtime = AgentRuntimeEnum.ApiEndpoint,
                 Model = model,
                 Disposition = disposition,

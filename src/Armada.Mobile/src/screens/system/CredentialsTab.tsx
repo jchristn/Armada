@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createCredential, deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage } from '@dashboard/api/client';
-import type { Credential, TenantMetadata } from '@dashboard/types/models';
+import { createCredential, deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage } from '@armada/client';
+import type { Credential, TenantMetadata } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';

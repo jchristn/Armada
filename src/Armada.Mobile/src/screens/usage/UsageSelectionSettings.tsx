@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { apiErrorMessage, getSettings, isApiStatus, updateSettings } from '@dashboard/api/client';
+import { apiErrorMessage, getSettings, isApiStatus, updateSettings } from '@armada/client';
 import { USAGE_SELECTION_NUMERIC_FIELDS, USAGE_SELECTION_STRATEGY_KEYS, usageSelectionFieldValid, usageSelectionModeDescriptionKey, usageSelectionReadOnly, usageSelectionValid,
   type UsageSelectionNumericField } from '@dashboard/lib/usageSelectionForm';
-import type { CaptainSelectionStrategy, SettingsData, UsageSelectionSettings as Policy } from '@dashboard/types/models';
+import type { CaptainSelectionStrategy, SettingsData, UsageSelectionSettings as Policy } from '@armada/client/types/models';
 import { useLiveResource } from '../../build/useLiveResource';
 import { AppText, Button, TextField } from '../../components/ui';
 import { Disclosure } from '../../components/ui/Disclosure';

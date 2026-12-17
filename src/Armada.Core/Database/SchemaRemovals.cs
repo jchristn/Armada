@@ -1,0 +1,59 @@
+namespace Armada.Core.Database
+{
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
+
+    /// <summary>
+    /// The declared removals from the schema (AG-1.4, AG-1.6). <see cref="All"/> is the one list the closing phase
+    /// (<see cref="SchemaClosingPhase"/>) drops at the end of an upgrade, after every migration and every verification.
+    /// To remove a table or a column, add a line here: never drop it in a numbered migration, because a database that
+    /// already recorded the migration would skip it. <c>Database.MigrationHygiene</c> reads its exceptions from this class
+    /// and <c>Database.SchemaSource</c> compares with the shipped schema less <see cref="All"/>.
+    /// </summary>
+    internal static class SchemaRemovals
+    {
+        private const string _Rebuilt = "Every row was copied to the rebuilt table in the same transaction.";
+
+        /// <summary>
+        /// What the closing phase drops, in order. A table comes after the tables that refer to it. Names are the names
+        /// after every rename.
+        /// </summary>
+        internal static readonly IReadOnlyList<SchemaRemoval> All = new List<SchemaRemoval>
+        {
+            SchemaRemoval.OfColumn("voyages", "captain_overrides_json", "AG-1.6", "The rows of voyage_captain_assignments replaced it.", "Migration 149, which every release the upgrade starts from has run, copied each entry to its own row."),
+            SchemaRemoval.OfColumn("voyages", "auto_push", "AG-1.6", "The landing mode of the voyage or its vessel decides.", "Nothing read the column."),
+            SchemaRemoval.OfColumn("voyages", "auto_create_pull_requests", "AG-1.6", "The landing mode of the voyage or its vessel decides.", "Nothing read the column."),
+            SchemaRemoval.OfTable("persona_captain_priorities", "AG-1.6", "An employee holds its captain priorities.", "Every list equals the one of the persona's employee.", PersonaMoveVerification.Instance),
+            SchemaRemoval.OfTable("persona_escalation_rungs", "AG-1.6", "An employee holds its ladder.", "Every ladder equals the one of the persona's employee.", PersonaMoveVerification.Instance),
+            SchemaRemoval.OfTable("personas", "AG-1.6", "Employees replaced personas.", "Every persona has an employee with the same definition, and every row that names one has its id.", PersonaMoveVerification.Instance),
+            SchemaRemoval.OfColumn("captains", "allowed_personas", "AG-1.6", "A captain is restricted to duties.", "Every restricted captain has the duties its list stands for, and at least one.", CaptainDutiesVerification.Instance),
+            SchemaRemoval.OfColumn("captains", "preferred_persona", "AG-1.6", "An employee names the captains it prefers.", "The upgrade report lists every value.")
+        };
+
+        /// <summary>
+        /// Removals made by migrations up to 155. Those migrations never change, so this list is closed.
+        /// </summary>
+        internal static readonly IReadOnlyList<ShippedSchemaRemoval> Shipped = new List<ShippedSchemaRemoval>
+        {
+            new ShippedSchemaRemoval(8, DatabaseTypeEnum.Sqlite, SchemaRemoval.OfColumn("captains", "max_parallelism", "Migration 8", "Captains ran one mission each.", "Nothing read the column.")),
+            Copy("fleets_old"),
+            Copy("vessels_old"),
+            Copy("captains_old"),
+            Copy("voyages_old"),
+            Copy("missions_old"),
+            Copy("docks_old"),
+            Copy("signals_old"),
+            Copy("events_old"),
+            Copy("merge_entries_old"),
+            new ShippedSchemaRemoval(113, DatabaseTypeEnum.Sqlite, SchemaRemoval.OfColumn("captains", "usage_capture_enabled_legacy", "Migration 113", "SQLite cannot make a column nullable in place.", "The old flag was discarded on purpose: its false values were defaults, not choices.")),
+            new ShippedSchemaRemoval(121, null, SchemaRemoval.OfColumn("vessels", "allow_concurrent_missions", "Migration 121", "Numeric limits replaced the flag.", "Migration 117 moved the flag into max_parallel_voyages and max_parallel_missions_per_voyage.")),
+            new ShippedSchemaRemoval(121, null, SchemaRemoval.OfColumn("captains", "current_mission_id", "Migration 121", "A captain can run more than one mission.", "Missions name their captain.")),
+            new ShippedSchemaRemoval(121, null, SchemaRemoval.OfColumn("captains", "current_dock_id", "Migration 121", "A captain can hold more than one dock.", "Docks name their captain."))
+        };
+
+        private static ShippedSchemaRemoval Copy(string table)
+        {
+            return new ShippedSchemaRemoval(15, DatabaseTypeEnum.Sqlite, SchemaRemoval.OfTable(table, "Migration 15", "The old copy of a table rebuilt with tenant keys.", _Rebuilt));
+        }
+    }
+}

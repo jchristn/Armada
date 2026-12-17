@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createVessel, updateVessel, apiErrorMessage } from '@dashboard/api/client';
-import type { Fleet, Pipeline, Vessel } from '@dashboard/types/models';
+import { createVessel, updateVessel, apiErrorMessage } from '@armada/client';
+import type { Fleet, Pipeline, Vessel } from '@armada/client/types/models';
 import {
   buildVesselPayload,
   emptyVesselForm,
@@ -85,7 +85,7 @@ export const VesselForm = forwardRef<VesselFormHandle, VesselFormProps>(function
   ];
   const pipelineOptions: SelectOption<string>[] = [
     { value: '', label: t('None (WorkerOnly)') },
-    ...pipelines.map((p) => ({ value: p.id, label: `${p.name} (${(p.stages || []).map((s) => s.personaName).join(' -> ')})` })),
+    ...pipelines.map((p) => ({ value: p.id, label: `${p.name} (${(p.stages || []).map((s) => s.employeeName).join(' -> ')})` })),
   ];
 
   const tokenHint = vessel

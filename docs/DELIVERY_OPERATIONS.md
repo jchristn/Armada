@@ -182,8 +182,8 @@ action. On each health cycle the recovery coordinator:
    re-dispatches until the cap, after which the incident is left **Open** with a note for a
    human. The brief also has a "Last Failed Attempt" section with the latest failed attempt's
    failure kind, black box rule hint and redacted output tail. From the second rescue on, the
-   rescue is pinned to the captain the escalation selector picks with the failed rescue's
-   captain excluded (the Worker escalation ladder, or a strictly higher tier); when no captain
+   rescue is pinned to the captain the tier-up selector picks with the failed rescue's
+   captain excluded (the Worker ladder, or a strictly higher tier); when no captain
    qualifies it is dispatched unpinned (RS-5.8).
 4. **Advances the incident from evidence alone**: `Open -> Mitigated` when a rescue mission
    lands (Complete). The next pass verifies the fix held: if a rescue is still Complete the

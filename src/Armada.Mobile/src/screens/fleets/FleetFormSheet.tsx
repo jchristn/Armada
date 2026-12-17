@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { createFleet, updateFleet } from '@dashboard/api/client';
-import type { Fleet, Pipeline } from '@dashboard/types/models';
+import { createFleet, updateFleet } from '@armada/client';
+import type { Fleet, Pipeline } from '@armada/client/types/models';
 import { AppText, BottomSheet, Button, TextField } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
 import { errorMessage } from '../../build/useLiveResource';
 import { useLocale } from '../../i18n/LocaleContext';
 
-/** A pipeline as the dashboard lists it in pickers: name and its persona chain. */
+/** A pipeline as the dashboard lists it in pickers: name and its employee chain. */
 export function pipelineLabel(p: Pipeline): string {
-  const chain = (p.stages ?? []).map((s) => s.personaName).join(' -> ');
+  const chain = (p.stages ?? []).map((s) => s.employeeName).join(' -> ');
   return chain ? `${p.name} (${chain})` : p.name;
 }
 

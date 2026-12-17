@@ -16,20 +16,20 @@ not exist), the open model endpoint is `https://models.example.test/v1`, and the
 - Five voyages: one running the mixed pipeline, one in flight, one complete, one failed, one cancelled. Missions are
   Pending, Testing, WorkProduced, PullRequestOpen, Review (two approvals waiting), Complete, Failed, LandingFailed,
   Cancelled and Blocked.
-- One mission with three attempts: Qwen3.8 needed an output repair, then failed its tests and was escalated to GPT-6.1,
+- One mission with three attempts: Qwen3.8 needed an output repair, then failed its tests and was tiered up to GPT-6.1,
   which finished it. Its id is `MISSION_ID` for the Attempts screenshot.
-- Two weeks of stage outcomes per captain, so the Reliability summary has numbers per model and persona.
+- Two weeks of stage outcomes per captain, so the Reliability summary has numbers per model and employee.
 - Runtime logins on the Admiral host (a Harbor record called **Demo workstation** is seeded too): three Claude Code logins (`personal@example.com`,
   `foundation@example.org`, `work@example.net`) whose binding windows leave 69, 38 and 12 percent, two Codex logins
   (`codex-a@example.com` signed in with a subscription, and an API-key login that shows only its preview), two
   Antigravity Google accounts, and a Gemini login that is signed out, so its captain is quarantined. Nine captains are
   bound across them, two of them sharing the `work@example.net` login, which is capped at two concurrent missions.
-- The persona **Subscription Worker**, whose captain priorities prefer the foundation login, then the personal login,
+- The employee **Subscription Worker**, whose captain priorities prefer the foundation login, then the personal login,
   then any Claude Code captain, ranked by lowest usage; and the pipeline **Spread across logins**, whose Judge stage
   targets the Codex login with the most allowance left.
 - The voyage **Spread work across Claude Code logins**, six finished missions whose selection history shows each way of
   choosing a captain: lowest usage of a runtime, first available, drain (most used first), a strict login target, the
-  persona's login priorities, and the pipeline's lowest-usage Judge stage. Each decision names the target, where the
+  employee's login priorities, and the pipeline's lowest-usage Judge stage. Each decision names the target, where the
   strategy came from, the chosen login with its band and percent left, and why every other login lost. The
   foundation login's id is `LOGIN_ID` for the Logins screenshot.
 - The admin password, and a non-admin reviewer user that owns the seeded rows (so it sees them all).

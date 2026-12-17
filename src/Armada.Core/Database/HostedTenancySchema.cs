@@ -3,7 +3,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 155 (1.8.0, hosted platform): the tenant lifecycle state (<c>tenants.state</c>, <c>state_reason</c>,
+    /// Migration 155 (2.0.0, hosted platform): the tenant lifecycle state (<c>tenants.state</c>, <c>state_reason</c>,
     /// <c>state_changed_utc</c>, <c>deletion_scheduled_utc</c>), the per-tenant limits (<c>tenant_entitlements</c>, one
     /// row per tenant, absent means unlimited), and the idempotency record of tenant creation
     /// (<c>tenant_create_requests</c>, kept 24 hours). Every new tenants column is nullable and a null state reads as

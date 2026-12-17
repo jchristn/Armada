@@ -110,7 +110,7 @@ namespace Armada.Core.BlackBox.Enrichment
 
         private async Task AddChecksAsync(BlackBoxEnrichmentContext context, Mission mission, CancellationToken token)
         {
-            EnumerationResult<CheckRun> runs = await _Database.CheckRuns.EnumerateAsync(new CheckRunQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, PageSize = BlackBoxLimits.MaxCheckResults }, token).ConfigureAwait(false);
+            EnumerationResult<CheckRun> runs = await _Database.CheckRuns.EnumerateAsync(new CheckRunQuery { MissionId = mission.Id, TenantId = context.Entry.TenantId, MaxResults = BlackBoxLimits.MaxCheckResults }, token).ConfigureAwait(false);
             int n = 0;
             foreach (CheckRun run in runs.Objects.OrderBy(r => r.CreatedUtc).Take(BlackBoxLimits.MaxCheckResults))
             {
@@ -197,7 +197,7 @@ namespace Armada.Core.BlackBox.Enrichment
             if (!String.IsNullOrEmpty(context.Entry.MergeEntryId)) entry = await _Database.MergeEntries.ReadAsync(context.Entry.MergeEntryId!, token).ConfigureAwait(false);
             if (entry == null)
             {
-                EnumerationResult<MergeEntry> page = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, PageSize = 1, Order = EnumerationOrderEnum.CreatedDescending }, token).ConfigureAwait(false);
+                EnumerationResult<MergeEntry> page = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, MaxResults = 1, Order = EnumerationOrderEnum.CreatedDescending }, token).ConfigureAwait(false);
                 entry = page.Objects.FirstOrDefault();
             }
             if (entry == null || (context.Entry.TenantId != null && entry.TenantId != null && entry.TenantId != context.Entry.TenantId)) return;

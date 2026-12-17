@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getVesselBranches, pushVesselBranch, mergeVesselBranch, type BranchInfo } from '../../api/client';
+import { getVesselBranches, pushVesselBranch, mergeVesselBranch, type BranchInfo } from '@armada/client';
 import { useNotifications } from '../../context/NotificationContext';
 import { useLocale } from '../../context/LocaleContext';
 import CopyButton from '../shared/CopyButton';

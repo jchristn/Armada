@@ -360,12 +360,12 @@ namespace Test.Shared.Infrastructure
             BaseUrl = "http://127.0.0.1:" + RestPort;
             TimeSpan clientTimeout = TimeSpan.FromSeconds(30);
 
-            AuthClient = new HttpClient();
+            AuthClient = new HttpClient(new OpenApi.OpenApiAnswerHandler(() => _Server));
             AuthClient.BaseAddress = new Uri(BaseUrl);
             AuthClient.DefaultRequestHeaders.Add("X-Api-Key", ApiKey);
             AuthClient.Timeout = clientTimeout;
 
-            UnauthClient = new HttpClient();
+            UnauthClient = new HttpClient(new OpenApi.OpenApiAnswerHandler(() => _Server));
             UnauthClient.BaseAddress = new Uri(BaseUrl);
             UnauthClient.Timeout = clientTimeout;
 

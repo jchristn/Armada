@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AskWorkCard from './AskWorkCard';
 import { AskBlackBoxActionsContext, type AskBlackBoxActionsValue } from './AskBlackBoxActions';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskTrackedWork, AskWorkSnapshot } from '../../types/models';
+import type { AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
 
 vi.mock('../../context/LocaleContext', () => ({
   useLocale: () => ({
@@ -12,8 +12,8 @@ vi.mock('../../context/LocaleContext', () => ({
     formatRelativeTime: () => 'recently',
   }),
 }));
-vi.mock('../../api/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../api/client')>();
+vi.mock('@armada/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@armada/client')>();
   return { ...actual, getBlackBoxBrief: vi.fn().mockResolvedValue('# What went wrong') };
 });
 

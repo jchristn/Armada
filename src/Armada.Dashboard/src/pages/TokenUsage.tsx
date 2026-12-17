@@ -2,9 +2,9 @@ import TokenActivityHeatmap, { type TokenActivityHeatmapHandle } from '../compon
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { getTokenUsage, listCaptains } from '../api/client';
+import { getTokenUsage, listCaptains } from '@armada/client';
 import { ErrorState } from '../components/shared/StateBlocks';
-import type { Captain, TokenUsageSummaryResult } from '../types/models';
+import type { Captain, TokenUsageSummaryResult } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { copyOrDownloadSvgImage } from '../lib/chartImage';
 import RefreshButton from '../components/shared/RefreshButton';
@@ -88,7 +88,7 @@ export default function TokenUsage() {
 
   const loadCaptains = useCallback(async () => {
     const version = ++captainRequestVersion.current;
-    const result = await listCaptains({ pageSize: 1000 });
+    const result = await listCaptains({ maxResults: 1000 });
     if (version !== captainRequestVersion.current) return;
     setCaptains([...(result?.objects ?? [])].sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id)));
   }, []);

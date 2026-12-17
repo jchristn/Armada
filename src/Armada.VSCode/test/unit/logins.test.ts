@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
-import { ApiError } from '@dashboard/api/client';
+import { ApiError } from '@armada/client';
 import { isDashboardRoute, KIND_ROUTES, routeForId } from '../../src/surfaces/dashboard/routes';
 import { dashboardHubs } from '../../src/surfaces/nav/navLayout';
 import {
@@ -58,7 +58,7 @@ beforeEach(() => fake.reset());
 describe('runtime logins host client', () => {
   it('lists logins with filters in the querystring and camelizes the page', async () => {
     const mock = useMock(new MockFetch().on('GET', '/api/v1/runtime-logins', { json: page([LOGIN]) }));
-    const result = await listRuntimeLogins({ runtime: 'ClaudeCode', status: 'SignedIn', pageSize: 25, active: true });
+    const result = await listRuntimeLogins({ runtime: 'ClaudeCode', status: 'SignedIn', maxResults: 25, active: true });
     assert.strictEqual(result.objects[0].accountEmail, 'personal@example.com');
     assert.strictEqual(result.totalRecords, 1);
     const query = mock.requests[0].query;
@@ -116,8 +116,8 @@ describe('runtime logins host client', () => {
     const mock = useMock(new MockFetch().on('POST', '/api/v1/captain-selection/preview', {
       json: { MissionId: '', ActualCaptainId: 'cpt_1', RunnerUpCaptainId: 'cpt_2', ReasonCode: 'Selected', SelectedLoginId: 'rlg_1', SelectedAvailablePercent: 62.4, Candidates: page([{ CaptainId: 'cpt_1', LoginId: 'rlg_1' }]) },
     }));
-    const preview = await previewCaptainTarget({ target: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, persona: 'Worker' });
-    assert.deepStrictEqual(mock.requests[0].body, { Target: { Kind: 'Runtime', Runtime: 'ClaudeCode', Strategy: 'MostRemainingAllowance', Strict: true }, Persona: 'Worker' });
+    const preview = await previewCaptainTarget({ target: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, employee: 'Worker', duty: 'Build' });
+    assert.deepStrictEqual(mock.requests[0].body, { Target: { Kind: 'Runtime', Runtime: 'ClaudeCode', Strategy: 'MostRemainingAllowance', Strict: true }, Employee: 'Worker', Duty: 'Build' });
     assert.strictEqual(preview.selectedLoginId, 'rlg_1');
     assert.strictEqual(preview.candidates.objects[0].loginId, 'rlg_1');
     const names: Record<string, string> = { cpt_1: 'claude-1', cpt_2: 'claude-2', rlg_1: 'foundation@example.org' };
@@ -263,8 +263,8 @@ describe('logins surfaces', () => {
     for (const label of ['Edit', 'Verify', 'Open Sign-in Terminal on Host', 'Copy Sign-in Command', 'Drain', 'Delete']) assert.ok(admin.includes(label), label);
     const verify = spec.actions?.find((a) => a.label === 'Verify');
     assert.ok(verify && !actionOffered(verify, record, false) && actionOffered(verify, record, true));
-    const persona = resourceCatalog({} as never).find((s) => s.key === 'persona');
-    assert.ok(persona && resourcePage(persona, { name: 'Worker' }, false).actions.some((a) => a.label === 'Edit'), 'kinds without writeAdminOnly keep their actions');
+    const employee = resourceCatalog({} as never).find((s) => s.key === 'employee');
+    assert.ok(employee && resourcePage(employee, { name: 'Worker' }, false).actions.some((a) => a.label === 'Edit'), 'kinds without writeAdminOnly keep their actions');
   });
 
   it('discovers logins on the Admiral host or a Harbor and names an adopted login after its account', () => {

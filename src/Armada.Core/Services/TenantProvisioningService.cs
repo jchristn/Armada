@@ -12,7 +12,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// The hosted-platform side of tenant management (1.8.0): creating a tenant with a real owner, changing its
+    /// The hosted-platform side of tenant management (2.0.0): creating a tenant with a real owner, changing its
     /// lifecycle state, reporting its usage, and checking a password whatever the tenant's state. Armada.Onboarding
     /// calls these through the REST API with a sysadmin credential.
     /// </summary>
@@ -33,10 +33,15 @@ namespace Armada.Core.Services
         #endregion
 
         /// <summary>
-        /// Live Harbor links, closed for a tenant that leaves Active (1.8.0). Null when this Admiral has no Harbor
+        /// Live Harbor links, closed for a tenant that leaves Active (2.0.0). Null when this Admiral has no Harbor
         /// link endpoint.
         /// </summary>
         public HarborConnectionManager? HarborLinks { get; set; } = null;
+
+        /// <summary>
+        /// Seeds the built-in organization of a new tenant, or null to leave that to the next start.
+        /// </summary>
+        public EmployeeSeedService? EmployeeSeeds { get; set; } = null;
 
         #region Private-Members
 
@@ -134,11 +139,32 @@ namespace Armada.Core.Services
             }
 
             _Logging.Info(_Header + "created tenant " + tenant.Id + " with owner " + user.Id);
+            await SeedEmployeesAsync(tenant.Id, token).ConfigureAwait(false);
             TenantCreateResult result = TenantCreateResult.From(tenant);
             result.OwnerUserId = user.Id;
             result.OwnerEmail = user.Email;
             if (credential != null) result.Credential = new TenantCreateCredential { Id = credential.Id, Name = credential.Name, BearerToken = credential.BearerToken };
             return result;
+        }
+
+        /// <summary>
+        /// Give a new tenant its built-in organization. The tenant stands whatever happens here: a failure is logged, and
+        /// the next start of the Admiral adds what is missing.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        public async Task SeedEmployeesAsync(string tenantId, CancellationToken token = default)
+        {
+            if (EmployeeSeeds == null) return;
+            try
+            {
+                await EmployeeSeeds.SeedTenantAsync(tenantId, token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "the built-in employees of tenant " + tenantId + " could not all be created; the next start adds them: " + ex.Message);
+            }
         }
 
         /// <summary>

@@ -12,7 +12,7 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Persona prompt variant this captain's missions render with, or null (the default) for
+        /// Employee prompt variant this captain's missions render with, or null (the default) for
         /// <see cref="PromptVariantEnum.Current"/>. A voyage's captain override can choose another variant for one
         /// voyage (fixture battery runs do).
         /// </summary>

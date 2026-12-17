@@ -1,6 +1,6 @@
 # Hosted Mode
 
-Hosted mode (1.8.0) prepares an Admiral to be shared by unrelated tenants who do not trust each other: the accounts
+Hosted mode (2.0.0) prepares an Admiral to be shared by unrelated tenants who do not trust each other: the accounts
 created through the onboarding service ([ONBOARDING.md](ONBOARDING.md)), where any person who signs up becomes the
 tenant admin of their own tenant. An Admiral used by one organization does not need it.
 

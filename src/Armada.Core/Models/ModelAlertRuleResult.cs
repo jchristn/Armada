@@ -3,7 +3,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// The result of one alert rule for one profile, revision group, persona and vessel scope.
+    /// The result of one alert rule for one profile, revision group, employee and vessel scope.
     /// </summary>
     public class ModelAlertRuleResult
     {
@@ -53,7 +53,7 @@ namespace Armada.Core.Models
         public int Minimum { get; set; } = 0;
 
         /// <summary>
-        /// For the cost rule: the persona median of tokens per accepted result across the other profiles, or null.
+        /// For the cost rule: the employee median of tokens per accepted result across the other profiles, or null.
         /// </summary>
         public double? Median { get; set; } = null;
 

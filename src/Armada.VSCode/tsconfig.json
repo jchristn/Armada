@@ -1,6 +1,9 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "customConditions": ["armada-source"],
+    "allowImportingTsExtensions": true,
     "target": "ES2022",
     "lib": ["ES2022"],
     "types": ["node", "vscode"],

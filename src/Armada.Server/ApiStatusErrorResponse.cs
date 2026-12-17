@@ -4,7 +4,7 @@ namespace Armada.Server
     using Armada.Core.Enums;
 
     /// <summary>
-    /// REST error body for the statuses that have no code in the framework's error set (422, 501, 503, 504). It has the
+    /// REST error body for the statuses that have no code in the framework's error set (410 for a removed route, 422, 501, 503, 504). It has the
     /// same fields as the standard error body (Error, StatusCode, Description, Message, Data), and Error always names the
     /// HTTP status, so clients that branch on Error never see a code that disagrees with the status.
     /// </summary>
@@ -18,11 +18,13 @@ namespace Armada.Server
         public ApiStatusErrorCodeEnum Error { get; set; } = ApiStatusErrorCodeEnum.NotImplemented;
 
         /// <summary>
-        /// HTTP status code of <see cref="Error"/>.
+        /// HTTP status code of the response: the one of <see cref="Error"/> unless set. A removed field or query parameter
+        /// answers 400, because its route still exists.
         /// </summary>
         public int StatusCode
         {
-            get => StatusCodeFor(Error);
+            get => _StatusCode ?? StatusCodeFor(Error);
+            set => _StatusCode = value;
         }
 
         /// <summary>
@@ -42,6 +44,12 @@ namespace Armada.Server
         /// Optional structured detail.
         /// </summary>
         public object? Data { get; set; } = null;
+
+        #endregion
+
+        #region Private-Members
+
+        private int? _StatusCode = null;
 
         #endregion
 
@@ -78,6 +86,7 @@ namespace Armada.Server
         {
             switch (error)
             {
+                case ApiStatusErrorCodeEnum.Removed: return 410;
                 case ApiStatusErrorCodeEnum.UnprocessableEntity: return 422;
                 case ApiStatusErrorCodeEnum.NotImplemented: return 501;
                 case ApiStatusErrorCodeEnum.ServiceUnavailable: return 503;
@@ -95,6 +104,7 @@ namespace Armada.Server
         {
             switch (error)
             {
+                case ApiStatusErrorCodeEnum.Removed: return "The requested operation was removed.";
                 case ApiStatusErrorCodeEnum.UnprocessableEntity: return "The request was understood but the operation was rejected.";
                 case ApiStatusErrorCodeEnum.NotImplemented: return "The operation is not supported.";
                 case ApiStatusErrorCodeEnum.ServiceUnavailable: return "A required service is not available.";

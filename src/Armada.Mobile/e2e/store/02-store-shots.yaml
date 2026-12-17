@@ -80,7 +80,7 @@ name: 02-store-shots
       platform: iOS
     commands:
       - scrollUntilVisible:
-          element: "Escalated from .*"
+          element: "Tiered up from .*"
           direction: DOWN
           speed: 10
           visibilityPercentage: 100

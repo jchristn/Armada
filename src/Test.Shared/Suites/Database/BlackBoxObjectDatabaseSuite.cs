@@ -73,7 +73,7 @@ namespace Test.Shared.Suites.Database
                 BlackBoxObject replaced = await db.BlackBoxObjects.UpsertAsync(new BlackBoxObject { EntryId = "bbx_up", Name = "brief.md", ContentType = "text/markdown", ContentEncoding = "gzip", Data = new byte[] { 2, 2 }, StorageKey = "k/brief.md" }).ConfigureAwait(false);
                 for (int i = 0; i < 4; i++) await db.BlackBoxObjects.UpsertAsync(new BlackBoxObject { EntryId = "bbx_up", Name = "evidence/check-" + i + ".txt" }).ConfigureAwait(false);
                 await db.BlackBoxObjects.UpsertAsync(new BlackBoxObject { EntryId = "bbx_other", Name = "brief.md" }).ConfigureAwait(false);
-                EnumerationResult<BlackBoxObject> page = await db.BlackBoxObjects.EnumerateAsync("bbx_up", new EnumerationQuery { PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObject> page = await db.BlackBoxObjects.EnumerateAsync("bbx_up", new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(5L, page.TotalRecords, "replace kept one row per name");
                 AssertEqual("brief.md,evidence/check-0.txt", String.Join(",", page.Objects.Select(o => o.Name)), "ordered by name");
                 AssertNull(page.Objects[0].Data, "lists never carry data");

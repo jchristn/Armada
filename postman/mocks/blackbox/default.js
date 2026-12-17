@@ -79,10 +79,12 @@ function list(res, query) {
     const value = query.get(param);
     if (value) rows = rows.filter(row => String(row[field]).toLowerCase() === value.toLowerCase());
   }
-  const pageSize = Math.max(1, Math.min(1000, Number(query.get('pageSize')) || 10));
-  const pageNumber = Math.max(1, Number(query.get('pageNumber')) || 1);
-  return send(res, 200, { Success: true, PageNumber: pageNumber, PageSize: pageSize, TotalPages: Math.ceil(rows.length / pageSize), TotalRecords: rows.length,
-    Objects: rows.slice((pageNumber - 1) * pageSize, pageNumber * pageSize), TotalMs: 0 });
+  const maxResults = Math.max(1, Math.min(1000, Number(query.get('maxResults')) || 10));
+  const token = query.get('continuationToken');
+  const start = Math.max(0, Number(token || query.get('skip')) || 0);
+  const end = start + maxResults;
+  return send(res, 200, { Success: true, MaxResults: maxResults, Skip: token ? null : start, ContinuationToken: end < rows.length ? String(end) : null,
+    TotalRecords: rows.length, Objects: rows.slice(start, end), TotalMs: 0 });
 }
 
 function recovery(res, body) {

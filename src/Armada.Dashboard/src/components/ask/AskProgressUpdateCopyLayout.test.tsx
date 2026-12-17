@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AskMessageView from './AskMessageView';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskMessage } from '../../types/models';
+import type { AskMessage } from '@armada/client/types/models';
 
 // Guards the copy control on Ask Armada Progress Update cards. It used to share the header row's free space with
 // the "Show live card" link (both carried margin-left: auto), so it floated near the middle of the card. It is now

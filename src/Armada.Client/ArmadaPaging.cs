@@ -6,6 +6,7 @@ namespace Armada.Client
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Helpers for walking paged <see cref="EnumerationResult{T}"/> endpoints. Thread-safe (stateless).
@@ -15,7 +16,7 @@ namespace Armada.Client
         #region Public-Members
 
         /// <summary>
-        /// Default cap on pages read by <see cref="ReadAllAsync{T}"/> (100), so a runaway server cannot loop forever.
+        /// Default cap on pages read by <see cref="ReadAllAsync{T, TQuery}"/> (100), so a runaway server cannot loop forever.
         /// </summary>
         public const int DefaultMaxPages = 100;
 
@@ -24,52 +25,58 @@ namespace Armada.Client
         #region Public-Methods
 
         /// <summary>
-        /// Stream every object across pages, fetching page N+1 only after page N is consumed.
+        /// Stream every object of a list by following continuation tokens, reading the next page only after the last one is
+        /// consumed. Rows added while the list is read are not repeated.
         /// </summary>
         /// <typeparam name="T">Object type.</typeparam>
-        /// <param name="fetchPage">Fetches a 1-based page.</param>
+        /// <typeparam name="TQuery">Query type.</typeparam>
+        /// <param name="query">Filters, order and the first position. Moved along the list while it is read. Without
+        /// MaxResults, pages of 1000 are read.</param>
+        /// <param name="fetchPage">Fetches the page the query names.</param>
         /// <param name="maxPages">Maximum pages to read (1..10000). Default 100.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The objects.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="fetchPage"/> is null.</exception>
-        public static async IAsyncEnumerable<T> StreamAsync<T>(
-            Func<int, CancellationToken, Task<EnumerationResult<T>?>> fetchPage,
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="query"/> or <paramref name="fetchPage"/> is null.</exception>
+        public static async IAsyncEnumerable<T> StreamAsync<T, TQuery>(
+            TQuery query,
+            Func<TQuery, CancellationToken, Task<EnumerationResult<T>?>> fetchPage,
             int maxPages = DefaultMaxPages,
-            [EnumeratorCancellation] CancellationToken token = default)
+            [EnumeratorCancellation] CancellationToken token = default) where TQuery : PagedQuery
         {
+            if (query == null) throw new ArgumentNullException(nameof(query));
             if (fetchPage == null) throw new ArgumentNullException(nameof(fetchPage));
             int cap = Math.Clamp(maxPages, 1, 10000);
+            query.MaxResults ??= CollectionLimits.MaxPageSize;
             for (int page = 1; page <= cap; page++)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<T>? result = await fetchPage(page, token).ConfigureAwait(false);
-                if (result == null || result.Objects == null || result.Objects.Count == 0) yield break;
+                EnumerationResult<T>? result = await fetchPage(query, token).ConfigureAwait(false);
+                if (result == null || result.Objects == null) yield break;
                 foreach (T item in result.Objects) yield return item;
-                if (result.TotalPages > 0 && page >= result.TotalPages) yield break;
-                if (result.TotalPages <= 0 && result.Objects.Count < Math.Max(1, result.PageSize)) yield break;
+                if (!query.MoveNext(result)) yield break;
             }
         }
 
         /// <summary>
-        /// Read every object across pages into a list.
+        /// Read every object of a list into memory by following continuation tokens.
         /// </summary>
         /// <typeparam name="T">Object type.</typeparam>
-        /// <param name="fetchPage">Fetches a 1-based page.</param>
+        /// <typeparam name="TQuery">Query type.</typeparam>
+        /// <param name="query">Filters, order and the first position. Moved along the list while it is read. Without
+        /// MaxResults, pages of 1000 are read.</param>
+        /// <param name="fetchPage">Fetches the page the query names.</param>
         /// <param name="maxPages">Maximum pages to read (1..10000). Default 100.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>All objects. Never null.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="fetchPage"/> is null.</exception>
-        public static async Task<List<T>> ReadAllAsync<T>(
-            Func<int, CancellationToken, Task<EnumerationResult<T>?>> fetchPage,
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="query"/> or <paramref name="fetchPage"/> is null.</exception>
+        public static async Task<List<T>> ReadAllAsync<T, TQuery>(
+            TQuery query,
+            Func<TQuery, CancellationToken, Task<EnumerationResult<T>?>> fetchPage,
             int maxPages = DefaultMaxPages,
-            CancellationToken token = default)
+            CancellationToken token = default) where TQuery : PagedQuery
         {
             List<T> all = new List<T>();
-            await foreach (T item in StreamAsync(fetchPage, maxPages, token).ConfigureAwait(false))
-            {
-                all.Add(item);
-            }
-
+            await foreach (T item in StreamAsync(query, fetchPage, maxPages, token).ConfigureAwait(false)) all.Add(item);
             return all;
         }
 

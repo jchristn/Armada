@@ -62,6 +62,7 @@ namespace Armada.Harbor
         private readonly TextBlock _Runtime = new TextBlock { FontSize = 12 };
         private readonly TextBlock _Context = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _Elapsed;
+        private readonly TextBlock _Employee = new TextBlock { FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _Captain = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _ConversationLabel = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly CopyableIdText _Conversation = new CopyableIdText(null, "Conversation ID");
@@ -133,6 +134,7 @@ namespace Armada.Harbor
             HarborUi.Secondary(_Recent);
             _Activity.Bind(TextBlock.ForegroundProperty, _Activity.GetResourceObservable("HarborTextBrush"));
 
+            _CaptainLine.Children.Add(_Employee);
             _CaptainLine.Children.Add(_Captain);
             _CaptainLine.Children.Add(_ConversationLabel);
             _CaptainLine.Children.Add(_Conversation);
@@ -208,14 +210,16 @@ namespace Armada.Harbor
             _Context.Text = view.Context ?? String.Empty;
             _Context.IsVisible = view.Context != null;
 
+            _Employee.Text = view.Employee ?? String.Empty;
+            _Employee.IsVisible = view.Employee != null;
             _Captain.Text = view.Captain ?? String.Empty;
             _Captain.IsVisible = view.Captain != null;
             bool hasConversation = view.ConversationId != null;
-            _ConversationLabel.Text = (view.Captain != null ? "-  " : String.Empty) + (view.ConversationLabel ?? "conversation");
+            _ConversationLabel.Text = (view.Captain != null || view.Employee != null ? "-  " : String.Empty) + (view.ConversationLabel ?? "conversation");
             _ConversationLabel.IsVisible = hasConversation;
             _Conversation.Id = view.ConversationId;
             _Conversation.IsVisible = hasConversation;
-            _CaptainLine.IsVisible = view.Captain != null || hasConversation;
+            _CaptainLine.IsVisible = view.Employee != null || view.Captain != null || hasConversation;
 
             // The second line sits beside the elapsed time: the vessel and voyage of a mission, else who runs the job.
             bool captainOnSecondLine = view.Context == null;

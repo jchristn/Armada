@@ -11,7 +11,7 @@ namespace Armada.Tui.Screens.Operations
 
     /// <summary>
     /// Lookups a screen loads once and shares between its pickers and its name columns, like the dashboard pages'
-    /// <c>listVessels({ pageSize: 1000 })</c> calls: vessels, captains, fleets, pipelines, personas, voyages, users, and
+    /// <c>listVessels({ pageSize: 1000 })</c> calls: vessels, captains, fleets, pipelines, employees, voyages, users, and
     /// playbooks. Each list loads on first request; <see cref="Changed"/> fires on the UI loop when one arrives.
     /// Failures leave a list empty (non-fatal, as on the dashboard). Not thread-safe; use on the UI loop.
     /// </summary>
@@ -40,9 +40,9 @@ namespace Armada.Tui.Screens.Operations
         public List<Pipeline> Pipelines { get; private set; } = new List<Pipeline>();
 
         /// <summary>
-        /// Personas.
+        /// Employees.
         /// </summary>
-        public List<Persona> Personas { get; private set; } = new List<Persona>();
+        public List<Employee> Employees { get; private set; } = new List<Employee>();
 
         /// <summary>
         /// Voyages.
@@ -60,7 +60,7 @@ namespace Armada.Tui.Screens.Operations
         public List<Playbook> Playbooks { get; private set; } = new List<Playbook>();
 
         /// <summary>
-        /// Lists that finished loading (by name: vessels, captains, fleets, pipelines, personas, voyages, users, playbooks).
+        /// Lists that finished loading (by name: vessels, captains, fleets, pipelines, employees, voyages, users, playbooks).
         /// </summary>
         public HashSet<string> Loaded { get; } = new HashSet<string>(StringComparer.Ordinal);
 
@@ -233,15 +233,15 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <summary>
-        /// Persona picker options (value: name).
+        /// Employee picker options (value: name).
         /// </summary>
         /// <param name="emptyLabel">English label of a leading empty option, or null.</param>
         /// <returns>Options.</returns>
-        public List<SelectOption<string>> PersonaOptions(string? emptyLabel = null)
+        public List<SelectOption<string>> EmployeeOptions(string? emptyLabel = null)
         {
             List<SelectOption<string>> options = new List<SelectOption<string>>();
             if (emptyLabel != null) options.Add(new SelectOption<string>("", _Context.Loc.T(emptyLabel)));
-            options.AddRange(Personas.Select(p => new SelectOption<string>(p.Name, p.Name, p.Description ?? "")));
+            options.AddRange(Employees.Select(p => new SelectOption<string>(p.Name, p.Name, p.Description ?? "")));
             return options;
         }
 
@@ -279,7 +279,7 @@ namespace Armada.Tui.Screens.Operations
                 try
                 {
                     ArmadaPageQuery q = new ArmadaPageQuery();
-                    q.PageSize = 1000;
+                    q.MaxResults = 1000;
                     switch (name)
                     {
                         case "vessels":
@@ -295,12 +295,12 @@ namespace Armada.Tui.Screens.Operations
                             Apply(name, () => Fleets = fleets);
                             break;
                         case "pipelines":
-                            List<Pipeline> pipelines = await ArmadaPaging.ReadAllAsync<Pipeline>((p, ct) => client.Pipelines.ListAsync(new ArmadaPageQuery(p, 1000), ct)).ConfigureAwait(false);
+                            List<Pipeline> pipelines = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.Pipelines.ListAsync(q, ct)).ConfigureAwait(false);
                             Apply(name, () => Pipelines = pipelines);
                             break;
-                        case "personas":
-                            List<Persona> personas = (await client.Personas.ListAsync(q).ConfigureAwait(false))?.Objects ?? new List<Persona>();
-                            Apply(name, () => Personas = personas);
+                        case "employees":
+                            List<Employee> employees = (await client.Employees.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 1000, ExcludeRetired = true }).ConfigureAwait(false))?.Objects ?? new List<Employee>();
+                            Apply(name, () => Employees = employees);
                             break;
                         case "voyages":
                             List<Voyage> voyages = (await client.Voyages.ListAsync(q).ConfigureAwait(false))?.Objects ?? new List<Voyage>();
@@ -317,7 +317,7 @@ namespace Armada.Tui.Screens.Operations
                             Apply(name, () => Users = users);
                             break;
                         case "playbooks":
-                            List<Playbook> playbooks = await ArmadaPaging.ReadAllAsync<Playbook>((p, ct) => client.Playbooks.ListAsync(new ArmadaPageQuery(p, 1000), ct)).ConfigureAwait(false);
+                            List<Playbook> playbooks = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => client.Playbooks.ListAsync(q, ct)).ConfigureAwait(false);
                             Apply(name, () => Playbooks = playbooks);
                             break;
                     }

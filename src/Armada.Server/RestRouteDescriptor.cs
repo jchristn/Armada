@@ -56,7 +56,7 @@ namespace Armada.Server
         public bool Deprecated { get; set; } = false;
 
         /// <summary>
-        /// Declared OpenAPI parameters as "in:name" (for example "path:id", "query:pageSize"), in declaration order.
+        /// Declared OpenAPI parameters as "in:name" (for example "path:id", "query:maxResults"), in declaration order.
         /// Used by the API contract test to find duplicate or missing parameter metadata; not part of the surface file.
         /// </summary>
         public List<string> Parameters { get; set; } = new List<string>();

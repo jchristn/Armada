@@ -1,0 +1,224 @@
+namespace Armada.Tui.Screens.Organization
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Client;
+    using Armada.Client.Socket;
+    using Armada.Core.Models;
+    using Armada.Tui.Input;
+    using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Operations;
+    using Armada.Tui.Text;
+    using Armada.Tui.Widgets;
+    using TUIKit;
+    using TUIKit.Input;
+
+    /// <summary>
+    /// Organization, Org Chart tab (<c>/organization?tab=chart</c>): who reports to whom, read-only. Enter opens an employee,
+    /// Left and Right close and open its reports, <c>+</c> and <c>-</c> do it for everyone, and <c>x</c> shows retired
+    /// employees. The tree is read again when an employee changes. Not thread-safe.
+    /// </summary>
+    public class OrgTreeScreen : OpsScreen
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// The tree.
+        /// </summary>
+        public OrgTreeView Tree { get; } = new OrgTreeView();
+
+        /// <summary>
+        /// Whether retired employees are shown.
+        /// </summary>
+        public bool IncludeRetired { get; private set; } = false;
+
+        /// <summary>
+        /// Why the tree could not be read, or null.
+        /// </summary>
+        public string? LoadError { get; private set; } = null;
+
+        /// <summary>
+        /// Screen actions in menu order.
+        /// </summary>
+        public List<OpsScreenAction> Actions { get; } = new List<OpsScreenAction>();
+
+        /// <inheritdoc />
+        public override bool CanFocus { get; set; } = true;
+
+        /// <inheritdoc />
+        public override IReadOnlyList<KeyValuePair<string, string>> Hints
+        {
+            get
+            {
+                List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
+                if (Tree.Current != null)
+                {
+                    hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                    hints.Add(new KeyValuePair<string, string>("Left/Right", "Collapse or expand"));
+                    hints.Add(new KeyValuePair<string, string>("+ -", "Expand or collapse all"));
+                }
+
+                hints.Add(new KeyValuePair<string, string>(".", "Actions"));
+                hints.Add(new KeyValuePair<string, string>("x", IncludeRetired ? "Hide retired" : "Show retired"));
+                return hints;
+            }
+        }
+
+        #endregion
+
+        #region Private-Members
+
+        // The words about duties need three lines at 80 columns; a shorter screen keeps them for the tree.
+        private const int _ExplanationHeight = 14;
+        private int _Generation = 0;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="route">Route.</param>
+        /// <param name="context">Services.</param>
+        public OrgTreeScreen(RouteMatch route, TuiContext context)
+            : base(route, context, "OrgTreeScreen", "Org Chart")
+        {
+            Func<bool> any = () => Tree.Current != null;
+            Actions.Add(new OpsScreenAction("open", "Open", () => { if (Tree.Current != null) Open(Tree.Current.Employee); }, "enter", any));
+            Actions.Add(new OpsScreenAction("expand-all", "Expand all", Tree.ExpandAll, "+", any));
+            Actions.Add(new OpsScreenAction("collapse-all", "Collapse all", Tree.CollapseAll, "-", any));
+            Actions.Add(new OpsScreenAction("show-retired", "Show retired", ToggleRetired, "x", () => !IncludeRetired));
+            Actions.Add(new OpsScreenAction("hide-retired", "Hide retired", ToggleRetired, "x", () => IncludeRetired));
+            Actions.Add(new OpsScreenAction("json", "View JSON", () => { if (Tree.Current != null) ShowJson(Tree.Current.Employee.Name, Tree.Current); }, "j", any));
+            Actions.Add(new OpsScreenAction("copy-id", "Copy ID", () => Copy(Tree.Current?.Employee.Id, "ID"), "y", any));
+            Tree.Activated += (s, employee) => Open(employee);
+            AddChild(Tree);
+            Scope.Focus(Tree);
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Read the tree.
+        /// </summary>
+        public void Load()
+        {
+            int generation = ++_Generation;
+            bool retired = IncludeRetired;
+            Call((client, token) => ArmadaPaging.ReadAllAsync(new PagedQuery { MaxResults = 100 }, (page, ct) => client.Organization.GetTreeAsync(page, retired, ct), token: token), roots =>
+            {
+                if (generation != _Generation) return;
+                LoadError = null;
+                Tree.EmptyText = "No employees found.";
+                Tree.SetRoots(roots);
+            }, null, ex =>
+            {
+                if (generation != _Generation) return;
+                LoadError = ex.Message;
+                Tree.EmptyText = "";
+            });
+        }
+
+        /// <summary>
+        /// Run an action by id when it is available.
+        /// </summary>
+        /// <param name="id">Action id.</param>
+        /// <returns>True when it ran.</returns>
+        public bool RunAction(string id)
+        {
+            OpsScreenAction? action = Actions.FirstOrDefault(a => a.Id == id);
+            if (action == null || !action.Available) return false;
+            action.Run();
+            return true;
+        }
+
+        /// <inheritdoc />
+        public override IEnumerable<ArmadaCommand> Commands()
+        {
+            List<ArmadaCommand> list = new List<ArmadaCommand>();
+            foreach (OpsScreenAction action in Actions)
+            {
+                ArmadaCommand command = new ArmadaCommand(ScreenKey + "." + action.Id, action.Label, CommandMenuEnum.Actions, () => { if (action.Available) action.Run(); }, action.Key!);
+                command.Group = Title;
+                command.Dispatch = false;
+                command.IsVisible = () => action.Available;
+                list.Add(command);
+            }
+
+            return list;
+        }
+
+        /// <inheritdoc />
+        public override Action? RefreshAction()
+        {
+            return Load;
+        }
+
+        /// <inheritdoc />
+        public override void OnActivated()
+        {
+            base.OnActivated();
+            SubscribeCoalesced(ArmadaEventTypes.EmployeeChanged, Load);
+            Load();
+        }
+
+        /// <inheritdoc />
+        public override bool HandleKey(KeyEvent key)
+        {
+            if (Scope.HandleKey(key)) return true;
+            if (KeyStroke.Parse(".").Matches(key))
+            {
+                ShowMenu(Tree.Current?.Employee.Name ?? Tr(Title), Actions.Where(a => a.Available).Select(a => new ActionMenuItem(a.Label, a.Run, KeyStroke.Parse(a.Key!).ToLabel())));
+                return true;
+            }
+
+            OpsScreenAction? action = Actions.FirstOrDefault(a => a.Available && KeyStroke.Parse(a.Key!).Matches(key));
+            if (action == null) return false;
+            action.Run();
+            return true;
+        }
+
+        /// <inheritdoc />
+        public override void Render(ISurface surface)
+        {
+            int width = surface.Size.Width;
+            int height = surface.Size.Height;
+            SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
+            if (width < 10 || height < 4) return;
+            RegionStack stack = new RegionStack(width, height);
+            int y = stack.Content(1);
+            if (LoadError != null) SurfaceText.Draw(surface, 0, y, "! " + LoadError + "  (F5 " + Tr("Retry") + ")", Theme.Error, width);
+            else SurfaceText.Draw(surface, 0, y, Tr(IncludeRetired ? "Who reports to whom, with retired employees" : "Who reports to whom"), Theme.Muted, width);
+            if (height >= _ExplanationHeight)
+            {
+                List<string> lines = TextCells.Wrap(Tr(DutyText.Explanation), width);
+                y = stack.Content(lines.Count);
+                for (int i = 0; i < lines.Count; i++) SurfaceText.Draw(surface, 0, y + i, lines[i], Theme.Muted, width);
+            }
+
+            Rect area = stack.Fill(Tree);
+            if (!area.IsEmpty) Scope.RenderChild(surface, Tree, area);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private void Open(Employee employee)
+        {
+            Context.Navigate("/employees/" + Uri.EscapeDataString(employee.Id));
+        }
+
+        private void ToggleRetired()
+        {
+            IncludeRetired = !IncludeRetired;
+            Load();
+        }
+
+        #endregion
+    }
+}

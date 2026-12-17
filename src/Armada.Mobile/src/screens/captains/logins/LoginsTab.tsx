@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { listCaptains, listHarbors } from '@dashboard/api/client';
-import { listAll } from '@dashboard/api/paging';
+import { listCaptains, listHarbors } from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import {
   HARNESS_RUNTIMES, LOGIN_ATTENTION_TEXT, LOGIN_STATUSES, loginAttention, loginHostLabel, loginIdentity, loginSecondary,
   runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, type LoginUsageHeadline,
 } from '@dashboard/lib/runtimeLogins';
 import { emptyLoginFilters, loginListQuery, type LoginFilters } from '@dashboard/lib/loginsTab';
-import type { Harbor, RuntimeLogin } from '@dashboard/types/models';
+import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
 import { useSplitSelection } from '../../../components/app/useSplitSelection';
 import { PagedList } from '../../../components/app/PagedList';
 import { AppText, BottomSheet, Button, EmptyState, IconButton, SearchField, SelectField, SplitView } from '../../../components/ui';
@@ -23,6 +23,8 @@ import { LoginsSummary } from './LoginsSummary';
 import { RuntimeLoginDetailScreen } from './RuntimeLoginDetailScreen';
 import { captainCountText, loginRoute, loginStatusText } from './loginsModel';
 import { listRuntimeLoginsWithUsage, usageSummaryHeadline, type RuntimeLoginWithUsage } from './loginsMobile';
+
+const LOGIN_PAGE_SIZE = 25;
 
 /** Server-side sorts of the tab: name A to Z, newest first, most recently verified first. */
 export type LoginTabSort = 'name' | 'createdUtc' | 'lastVerifiedUtc' | 'usage' | 'expiry';
@@ -123,9 +125,9 @@ export function LoginsTab() {
   }, []);
 
   const list = usePagedList(
-    async (pageNumber, pageSize) => {
+    async (page) => {
       try {
-        return await listRuntimeLoginsWithUsage(loginListQuery(filters, pageNumber, pageSize, sort, sort === 'name' || sort === 'usage' || sort === 'expiry' ? 'asc' : 'desc'));
+        return await listRuntimeLoginsWithUsage({ ...loginListQuery(filters, 1, LOGIN_PAGE_SIZE, sort, sort === 'name' || sort === 'usage' || sort === 'expiry' ? 'asc' : 'desc'), ...page });
       } catch (err: unknown) {
         const detail = runtimeLoginErrorDetail(err);
         const known = detail ? runtimeLoginErrorText(detail.code) : null;
@@ -134,7 +136,7 @@ export function LoginsTab() {
     },
     (l: RuntimeLoginWithUsage) => l.id,
     [filters.runtime, filters.host, filters.status, filters.name, sort],
-    25,
+    LOGIN_PAGE_SIZE,
     t('Failed to load logins.'),
   );
 

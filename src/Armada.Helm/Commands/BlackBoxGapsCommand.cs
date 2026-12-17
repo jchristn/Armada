@@ -20,11 +20,6 @@ namespace Armada.Helm.Commands
     [Description("List Armada resilience gaps (handoff and landing failures triaged ArmadaDefect, by fingerprint)")]
     public class BlackBoxGapsCommand : BlackBoxCommandBase<BlackBoxGapsSettings>
     {
-        /// <summary>
-        /// Most gaps per page (the server cap).
-        /// </summary>
-        public const int MaxPageSize = 50;
-
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxGapsSettings settings, CancellationToken cancellationToken)
         {
@@ -32,8 +27,7 @@ namespace Armada.Helm.Commands
             return await RunBlackBoxAsync(settings.Json, async client =>
             {
                 BlackBoxResilienceGapRequest request = new BlackBoxResilienceGapRequest();
-                request.PageNumber = Math.Max(1, settings.Page ?? 1);
-                request.PageSize = Math.Clamp(settings.PageSize ?? 25, 1, MaxPageSize);
+                settings.ApplyPaging(request, 25);
                 if (!String.IsNullOrWhiteSpace(settings.Vessel)) request.VesselId = settings.Vessel.Trim();
                 request.Resolution = BlackBoxCli.ParseEnum<BlackBoxResolutionEnum>("--resolution", settings.Resolution);
                 request.Phase = BlackBoxCli.ParseEnum<BlackBoxPhaseEnum>("--phase", settings.Phase);
@@ -51,7 +45,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
+                TableRenderer.RenderPaginationHeader(page);
                 Table table = TableRenderer.CreateTable("Armada resilience gaps", null);
                 table.AddColumn("Severity");
                 table.AddColumn("Seen");

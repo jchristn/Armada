@@ -34,6 +34,16 @@ namespace Armada.Client.Socket
         public JsonNode? Data { get; set; } = null;
 
         /// <summary>
+        /// Request id of the command a reply answers, or null.
+        /// </summary>
+        public string? RequestId { get; set; } = null;
+
+        /// <summary>
+        /// HTTP status of the route a command called, or null.
+        /// </summary>
+        public int? StatusCode { get; set; } = null;
+
+        /// <summary>
         /// Raw JSON text of the whole message.
         /// </summary>
         public string RawJson { get; set; } = "";

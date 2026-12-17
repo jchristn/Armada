@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getCaptain, listBatteryPacks, listCaptains } from '../api/client';
-import type { BatteryPackInfo, Captain, ModelEvaluationOptions, ModelProbeDepth } from '../types/models';
+import { getCaptain, listBatteryPacks, listCaptains } from '@armada/client';
+import type { BatteryPackInfo, Captain, ModelEvaluationOptions, ModelProbeDepth } from '@armada/client/types/models';
+import { employeeAllowed } from '../lib/duties';
 import { useLocale } from '../context/LocaleContext';
 import { captainModelFamily } from '../lib/modelFamily';
 import DialogShell from './shared/DialogShell';
@@ -22,16 +23,6 @@ interface ModelEvaluateDialogProps {
   onClose: () => void;
   /** Start the Evaluate with the chosen depth and options (options are empty for Quick). */
   onSubmit: (depth: ModelProbeDepth, options: ModelEvaluationOptions) => void;
-}
-
-function parseAllowedPersonas(value: string | null | undefined): string[] {
-  if (!value) return [];
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((p): p is string => typeof p === 'string' && p.trim() !== '') : [];
-  } catch {
-    return [];
-  }
 }
 
 function SelectionRows({ label, values, options, placeholder, onChange }: {
@@ -65,14 +56,14 @@ function SelectionRows({ label, values, options, placeholder, onChange }: {
 /**
  * The captain Evaluate dialog: depth (Quick or Full, Full by default), and for Full the evaluator captain (optional,
  * idle captains only, with a note when one shares the evaluated captain's model family), the battery packs (empty means
- * the server default), the personas (empty means all the captain is allowed) and the run count.
+ * the server default), the employees (empty means all the captain is allowed) and the run count.
  */
 export default function ModelEvaluateDialog({ open, captainId, submitting = false, error = '', onClose, onSubmit }: ModelEvaluateDialogProps) {
   const { t } = useLocale();
   const [depth, setDepth] = useState<ModelProbeDepth>('Full');
   const [evaluatorId, setEvaluatorId] = useState('');
   const [packs, setPacks] = useState<string[]>([]);
-  const [personas, setPersonas] = useState<string[]>([]);
+  const [employees, setEmployees] = useState<string[]>([]);
   const [runCount, setRunCount] = useState('');
   const [candidate, setCandidate] = useState<Captain | null>(null);
   const [idleCaptains, setIdleCaptains] = useState<Captain[]>([]);
@@ -86,11 +77,11 @@ export default function ModelEvaluateDialog({ open, captainId, submitting = fals
     setDepth('Full');
     setEvaluatorId('');
     setPacks([]);
-    setPersonas([]);
+    setEmployees([]);
     setRunCount('');
     setLoadError('');
     setLoading(true);
-    Promise.all([getCaptain(captainId), listCaptains({ pageSize: 1000 }), listBatteryPacks()])
+    Promise.all([getCaptain(captainId), listCaptains({ maxResults: 1000 }), listBatteryPacks()])
       .then(([captain, captains, packPage]) => {
         if (cancelled) return;
         setCandidate(captain);
@@ -109,12 +100,11 @@ export default function ModelEvaluateDialog({ open, captainId, submitting = fals
   }, [open, captainId]);
 
   const candidateFamily = candidate ? captainModelFamily(candidate) : null;
-  const allowed = parseAllowedPersonas(candidate?.allowedPersonas);
   const validPacks = installedPacks.filter((p) => p.valid);
   const packsInScope = packs.some(Boolean) ? validPacks.filter((p) => packs.includes(p.id)) : validPacks;
-  const personaOptions = allowed.length > 0
-    ? allowed
-    : Array.from(new Set(packsInScope.flatMap((p) => (p.tasks ?? []).map((task) => task.persona ?? '').filter((x) => x !== '')))).sort();
+  // A captain limited to some duties is tested only as the employees that have one of them.
+  const employeeOptions = Array.from(new Set(packsInScope.flatMap((p) => (p.tasks ?? []).map((task) => task.employeeName ?? '').filter((x) => x !== ''))))
+    .filter((name) => employeeAllowed(name, candidate?.allowedDuties)).sort();
   const evaluator = idleCaptains.find((c) => c.id === evaluatorId) ?? null;
   const sameFamily = !!evaluator && !!candidateFamily && captainModelFamily(evaluator) === candidateFamily;
   const runCountValue = runCount.trim() === '' ? null : Number(runCount);
@@ -128,7 +118,7 @@ export default function ModelEvaluateDialog({ open, captainId, submitting = fals
       ? {
         evaluatorCaptainId: evaluatorId || null,
         packs: packs.filter(Boolean),
-        personas: personas.filter((p) => personaOptions.includes(p)),
+        employees: employees.filter((p) => employeeOptions.includes(p)),
         runCount: runCountValue,
       }
       : {};
@@ -143,7 +133,7 @@ export default function ModelEvaluateDialog({ open, captainId, submitting = fals
         className="btn btn-primary"
         onClick={handleSubmit}
         disabled={submitting || loading || (full && runCountInvalid)}
-        title={t('Queue the evaluation. Advisory only: nothing changes routing, persona captain lists or prompts.')}
+        title={t('Queue the evaluation. Advisory only: nothing changes routing, employee captain lists or prompts.')}
       >
         {submitting ? t('Starting...') : t('Start evaluation')}
       </button>
@@ -209,13 +199,13 @@ export default function ModelEvaluateDialog({ open, captainId, submitting = fals
         </div>
         <div className="form-field">
           <div className="model-evaluate-section-heading">
-            <span className="form-label">{t('Personas')}</span>
-            <button type="button" className="btn btn-sm" title={t('All allowed personas')}
-              disabled={personaOptions.length === 0} onClick={() => setPersonas([...personaOptions])}>{t('All')}</button>
+            <span className="form-label">{t('Employees')}</span>
+            <button type="button" className="btn btn-sm" title={t('All allowed employees')}
+              disabled={employeeOptions.length === 0} onClick={() => setEmployees([...employeeOptions])}>{t('All')}</button>
           </div>
-          <SelectionRows label={t('Persona')} values={personas.filter(p => !p || personaOptions.includes(p))} onChange={setPersonas}
-            placeholder={t('All allowed personas')} options={personaOptions.map(persona => ({ value: persona, label: persona }))} />
-          <p className="form-help text-dim">{t('None selected: every persona the captain is allowed.')}</p>
+          <SelectionRows label={t('Employee')} values={employees.filter(p => !p || employeeOptions.includes(p))} onChange={setEmployees}
+            placeholder={t('All allowed employees')} options={employeeOptions.map(employee => ({ value: employee, label: employee }))} />
+          <p className="form-help text-dim">{t('None selected: every employee the captain is allowed.')}</p>
         </div>
         <div className="form-field">
           <label className="form-label" htmlFor="model-evaluate-run-count">{t('Run count')}</label>

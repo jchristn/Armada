@@ -71,8 +71,7 @@ namespace Test.Shared.Suites.Database
                     EnumerationResult<RequestHistoryEntry> routeFiltered = await db.RequestHistory.EnumerateAsync(new RequestHistoryQuery
                     {
                         Route = "/api/v1/missions",
-                        PageNumber = 1,
-                        PageSize = 25
+                        MaxResults = 25
                     }).ConfigureAwait(false);
                     AssertEqual(1, routeFiltered.Objects.Count);
                     AssertEqual(failureEntry.Id, routeFiltered.Objects[0].Id);
@@ -80,8 +79,7 @@ namespace Test.Shared.Suites.Database
                     EnumerationResult<RequestHistoryEntry> successFiltered = await db.RequestHistory.EnumerateAsync(new RequestHistoryQuery
                     {
                         IsSuccess = true,
-                        PageNumber = 1,
-                        PageSize = 25
+                        MaxResults = 25
                     }).ConfigureAwait(false);
                     AssertEqual(1, successFiltered.Objects.Count);
                     AssertEqual(successEntry.Id, successFiltered.Objects[0].Id);

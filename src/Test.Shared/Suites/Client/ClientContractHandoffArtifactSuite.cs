@@ -41,9 +41,9 @@ namespace Test.Shared.Suites.Client
                 EnumerationResult<HandoffArtifact> page = (await c.HandoffArtifacts.ListForMissionAsync(mission.Id))!;
                 AssertEqual(2, (int)page.TotalRecords, "both artifacts");
                 AssertTrue(page.Objects.All(a => a.Output == null), "list leaves out output");
-                EnumerationResult<HandoffArtifact> second = (await c.HandoffArtifacts.ListForMissionAsync(mission.Id, 2, 1))!;
-                AssertEqual(1, second.PageSize, "page size sent");
-                AssertEqual(2, second.PageNumber, "page number sent");
+                EnumerationResult<HandoffArtifact> second = (await c.HandoffArtifacts.ListForMissionAsync(mission.Id, new PagedQuery { MaxResults = 1, Skip = 1 }))!;
+                AssertEqual(1, second.MaxResults, "page size sent");
+                AssertEqual(1, second.Skip, "page number sent");
                 string id = second.Objects.Single().Id;
 
                 HandoffArtifact read = (await c.HandoffArtifacts.GetAsync(id))!;
@@ -70,11 +70,11 @@ namespace Test.Shared.Suites.Client
             {
                 await db.InitializeAsync().ConfigureAwait(false);
                 Mission mission = new Mission("[Judge] Contract " + ClientContract.Suffix(), "Contract review");
-                mission.Persona = "Judge";
+                mission.EmployeeName = "Judge";
                 mission = await db.Missions.CreateAsync(mission).ConfigureAwait(false);
                 for (int i = 0; i < 2; i++)
                 {
-                    HandoffArtifact artifact = new HandoffArtifact { TenantId = mission.TenantId, MissionId = mission.Id, Persona = "Judge", Output = "contract output", OutputLength = 15, CreatedUtc = DateTime.UtcNow.AddMinutes(-i) };
+                    HandoffArtifact artifact = new HandoffArtifact { TenantId = mission.TenantId, MissionId = mission.Id, EmployeeName = "Judge", Output = "contract output", OutputLength = 15, CreatedUtc = DateTime.UtcNow.AddMinutes(-i) };
                     artifact.Findings.Add(new HandoffFinding { Number = 1, File = "src/Contract.cs", Severity = HandoffFindingSeverityEnum.Blocking, Summary = "File: src/Contract.cs" });
                     await db.HandoffArtifacts.CreateAsync(artifact).ConfigureAwait(false);
                 }

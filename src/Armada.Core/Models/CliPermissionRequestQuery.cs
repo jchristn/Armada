@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Filters for listing CLI permission requests (newest first). Every filter is optional.
     /// </summary>
-    public class CliPermissionRequestQuery
+    public class CliPermissionRequestQuery : PagedQuery
     {
         #region Public-Members
 
@@ -44,21 +44,6 @@ namespace Armada.Core.Models
         /// Vessel, or null.
         /// </summary>
         public string? VesselId { get; set; } = null;
-
-        /// <summary>
-        /// Maximum rows. Default 100, minimum 1, maximum 1000.
-        /// </summary>
-        public int Limit
-        {
-            get => _Limit;
-            set => _Limit = value < 1 ? 1 : (value > 1000 ? 1000 : value);
-        }
-
-        #endregion
-
-        #region Private-Members
-
-        private int _Limit = 100;
 
         #endregion
 

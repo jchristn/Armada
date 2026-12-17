@@ -19,8 +19,8 @@ import {
   stopObjectiveRefinementSession,
   summarizeObjectiveRefinementSession,
   updateBacklogItem,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Captain,
   Fleet,
@@ -38,7 +38,7 @@ import type {
   SelectedPlaybook,
   Vessel,
   WebSocketMessage,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -198,7 +198,7 @@ export default function ObjectiveDetail() {
 
   const createMode = id === 'new';
   const canManage = isAdmin || isTenantAdmin;
-  const canonicalListPath = '/backlog';
+  const canonicalListPath = '/dispatch?tab=backlog';
   const canonicalItemPath = (objectiveId: string) => `/backlog/${objectiveId}`;
   const isBacklogPath = location.pathname.startsWith('/backlog');
 
@@ -503,8 +503,7 @@ export default function ObjectiveDetail() {
 
   async function loadMoreRefinementSessions(objectiveId: string) {
     const page = await listBacklogRefinementSessions(objectiveId, {
-      pageNumber: Math.floor(refinementSessions.length / REFINEMENT_SESSION_PAGE_SIZE) + 1,
-      pageSize: REFINEMENT_SESSION_PAGE_SIZE,
+      maxResults: REFINEMENT_SESSION_PAGE_SIZE, skip: refinementSessions.length,
     });
     setRefinementSessions((current) => {
       let next = current;
@@ -515,7 +514,7 @@ export default function ObjectiveDetail() {
   }
 
   async function loadRefinementSessions(objectiveId: string, preferredSessionId?: string) {
-    const page = await listBacklogRefinementSessions(objectiveId, { pageNumber: 1, pageSize: REFINEMENT_SESSION_PAGE_SIZE });
+    const page = await listBacklogRefinementSessions(objectiveId, { maxResults: REFINEMENT_SESSION_PAGE_SIZE });
     const sessions = page?.objects ?? [];
     setRefinementSessions(sessions);
     setRefinementSessionsTotal(page?.totalRecords ?? sessions.length);
@@ -1026,7 +1025,7 @@ export default function ObjectiveDetail() {
             </button>
           )}
           {!createMode && objective && (
-            <button className="btn btn-sm" onClick={() => navigate(`/history?objectiveId=${encodeURIComponent(objective.id)}`)} title={t('Open History filtered to this item: every planning session, mission, release and other event linked to it.')}>
+            <button className="btn btn-sm" onClick={() => navigate(`/activity?source=history&objectiveId=${encodeURIComponent(objective.id)}`)} title={t('Open History filtered to this item: every planning session, mission, release and other event linked to it.')}>
               {t('History')}
             </button>
           )}

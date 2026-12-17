@@ -1,30 +1,29 @@
 # Model Guidance
 
-How to choose and evaluate models to run as Armada captains, persona by persona.
+How to choose and evaluate models to run as Armada captains, employee by employee.
 
 Models differ in five ways that matter to Armada: how well they reason, how well they code, whether they can call
 tools reliably, how fast they are, and which tasks they happen to be good at. No model is best at all five, and the
-eight built-in personas need very different mixes of them. A model that is a poor Worker can be a fine Recorder; a
+eight built-in employees need very different mixes of them. A model that is a poor Worker can be a fine Recorder; a
 model that writes excellent code can still be a poor Judge.
 
-So start from the persona, not the model. Decide what the role needs, check the hard requirements, run a small
-evaluation inside Armada, and then encode what you learned in the persona's captain priorities
+So start from the employee, not the model. Decide what the role needs, check the hard requirements, run a small
+evaluation inside Armada, and then encode what you learned in the employee's captain priorities
 ([CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md)).
 
 This guide does not rank specific models. Rankings go stale in weeks. It tells you what to look for, where to look,
-and how to measure it yourself; [Observations](#observations) records dated results from real Armada runs.
+and how to measure it yourself; [HYBRID_DEVELOPMENT_RESULTS.md](HYBRID_DEVELOPMENT_RESULTS.md) records dated results from real Armada runs.
 
 ## Contents
 
 - [The traits that matter](#the-traits-that-matter)
 - [Hard requirements](#hard-requirements)
-- [Persona by persona](#persona-by-persona)
+- [Employee by employee](#employee-by-employee)
 - [Summary matrix](#summary-matrix)
 - [Evaluating a candidate model](#evaluating-a-candidate-model)
 - [Slow models and Armada's timers](#slow-models-and-armadas-timers)
 - [Turning results into routing](#turning-results-into-routing)
 - [Public sources](#public-sources)
-- [Observations](#observations)
 - [Maintaining this guide](#maintaining-this-guide)
 
 ## The traits that matter
@@ -53,14 +52,14 @@ Two more properties are not traits of intelligence but decide whether a model ca
 
 ## Hard requirements
 
-Check these before judging quality. A model that fails one should not run a persona that needs it.
+Check these before judging quality. A model that fails one should not run an employee that needs it.
 
 | Requirement | Needed by | How to check |
 |---|---|---|
-| Reliable tool calling through the captain's runtime | Every persona that edits files or runs commands (Worker, Usability Engineer, Test Engineer, Linter), and any persona on the ApiEndpoint, Mux, OpenCode, or pi runtimes | The captain's Available Tools view in the dashboard shows what the runtime exposes. Then run one small mission and look for malformed tool calls and repetition loops in the mission log |
-| Context window that fits the vessel | Every persona; most of all the Architect and Judge, which read the most | Compare the endpoint's served context size with the vessel's project context length plus a typical diff |
-| Follows Armada's output contracts | Architect, Judge (strict); Worker (commit and completion line) | Run the persona once and check that Armada parsed the result: missions created, a verdict recorded, work produced |
-| Stops cleanly | Every persona | No iteration-limit hits and no runaway output on a small task |
+| Reliable tool calling through the captain's runtime | Every employee that edits files or runs commands (Worker, Usability Engineer, Test Engineer, Linter), and any employee on the ApiEndpoint, Mux, OpenCode, or pi runtimes | The captain's Available Tools view in the dashboard shows what the runtime exposes. Then run one small mission and look for malformed tool calls and repetition loops in the mission log |
+| Context window that fits the vessel | Every employee; most of all the Architect and Judge, which read the most | Compare the endpoint's served context size with the vessel's project context length plus a typical diff |
+| Follows Armada's output contracts | Architect, Judge (strict); Worker (commit and completion line) | Run the employee once and check that Armada parsed the result: missions created, a verdict recorded, work produced |
+| Stops cleanly | Every employee | No iteration-limit hits and no runaway output on a small task |
 
 Armada's runtimes differ here. Claude Code, Codex, Gemini, and Cursor are vendor harnesses with their own tool loop
 tuned to their own models. ApiEndpoint, Mux, OpenCode, and pi drive a model you choose through a generic tool loop.
@@ -81,15 +80,15 @@ work but sloppy at the format still finishes:
 What still belongs to the model is everything Armada cannot decide without guessing: picking the right tool, reading
 its result correctly, making the right edit, and stopping when the work is done. A model that keeps making the same
 malformed call after two corrections, or loops on the same read, fails the mission, and that failure now counts
-toward escalation (two unparsable tool calls in a row move the stage up the persona's escalation ladder) instead of
+toward tier-up (two unparsable tool calls in a row move the stage up the employee's ladder) instead of
 burning resumes. The hard requirement above still holds: run one small mission first and read the log. The
 corrections show up there as `[recovery]` lines, and a model that needs one on every turn will be slow and expensive
 even when it finishes.
 
-## Persona by persona
+## Employee by employee
 
-Each section lists what the persona does, what matters most (in order), what failure looks like in Armada, and which
-public signals are worth reading. Persona definitions are in [PERSONAS_GUIDE.md](PERSONAS_GUIDE.md).
+Each section lists what the employee does, what matters most (in order), what failure looks like in Armada, and which
+public signals are worth reading. The built-in employees are described in [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md#2-the-built-in-employees).
 
 ### Product Manager
 
@@ -108,7 +107,7 @@ inside the dispatched scope. First stage of `FullPipeline`.
 ### Architect
 
 Reads the codebase and decomposes the goal into right-sized missions, emitted as an `armada-plan` block
-(`contractVersion` 4; the legacy `[ARMADA:MISSION]` blocks are no longer read). In v4 each mission names a
+(`contractVersion` 4). In v4 each mission names a
 `parent` only when it needs another mission's code, and lists its `ownedPaths`; two missions that can run in
 parallel must not own the same file, or Armada rejects the plan and asks for a repair.
 
@@ -126,7 +125,7 @@ parallel must not own the same file, or Armada rejects the plan and asks for a r
 
 ### Worker
 
-Makes the code change, builds, tests, and commits. The default persona; any mission without a persona runs as a
+Makes the code change, builds, tests, and commits. The default employee; any mission without an employee runs as a
 Worker. Usually the most frequent and most expensive stage.
 
 - **Matters most:** tool-calling reliability and coding accuracy equally, then staying on task over a long
@@ -137,7 +136,7 @@ Worker. Usually the most frequent and most expensive stage.
   method written but never registered in the suite list), encoding and line-ending damage, stray backup files picked
   up by the leftover-work commit, never committing.
 - **Good choice:** this is where a capable local model can pay off most, because it does the most token-heavy work.
-  The hybrid trial ([Observations](#observations)) found that model family and tuning mattered more than size: two
+  The hybrid trial ([HYBRID_DEVELOPMENT_RESULTS.md](HYBRID_DEVELOPMENT_RESULTS.md)) found that model family and tuning mattered more than size: two
   27 to 30 billion parameter coding-tuned models beat a 120 billion parameter general model on correctness, tool calls,
   and speed. Work stages are built and tested before they hand off when the vessel's workflow profile defines build
   or test commands, so a weaker Worker is usually caught early, but each catch costs a rework round. A vendor-runtime
@@ -217,9 +216,9 @@ memory facilities. Last stage of `FullPipeline` and `Recorded`.
 
 ## Summary matrix
 
-How much each trait matters to each persona.
+How much each trait matters to each employee.
 
-| Persona | Reasoning | Coding | Tool use | Speed | Contract fidelity | Context window |
+| Employee | Reasoning | Coding | Tool use | Speed | Contract fidelity | Context window |
 |---|---|---|---|---|---|---|
 | Product Manager | High | Low | Light | Low | Medium | Medium |
 | Architect | Critical | Medium (reads code) | Medium (reads) | Low | Critical | High |
@@ -244,8 +243,8 @@ as a captain. Make the evaluation repeatable so results compare.
    new code in an existing file, tests in the existing suite, and a documentation update. Write the prompt once and
    reuse it verbatim for every model.
 2. Record the starting commit and reset the vessel to it before every run.
-3. Create one captain for the candidate model and route only the persona under test to it with captain priorities.
-   Keep every other persona on a known model so differences come from the candidate.
+3. Create one captain for the candidate model and route only the employee under test to it with captain priorities.
+   Keep every other employee on a known model so differences come from the candidate.
 4. Write down the conditions: Armada server build, Harbor, runtime and its version (for example the Mux version),
    endpoint settings (temperature, context size, request timeout, iteration limit), and the pipeline.
 
@@ -263,7 +262,7 @@ usage records, the mission log, and Judge verdicts.
 | Resumes in place | Every resume is a failure Armada recovered from |
 | Committed its own work | A Worker that never commits leans on the leftover-work commit |
 | Judge verdicts and what was rejected | Separates behavior problems from encoding, scope, and style problems |
-| Rework rounds, and whether work escalated to another captain | The real cost of a weaker model |
+| Rework rounds, and whether work tiered up to another captain | The real cost of a weaker model |
 | Tokens in and out, active minutes, wall time | Cost and throughput |
 | Encoding and line endings kept, no stray files | Repository hygiene; these cause rework churn for every model |
 
@@ -315,7 +314,7 @@ Outside Armada, check the timeouts in front of the model:
 
 ## Turning results into routing
 
-Encode what you learned in each persona's captain priorities ([CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md)):
+Encode what you learned in each employee's captain priorities ([CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md)):
 
 - **Put the proven model first** and a known fallback second. With `priorityAvailability: FallThrough`, a busy first
   choice falls through to the next entry; with `WaitForFirstPriority`, missions wait for it.
@@ -328,13 +327,13 @@ Encode what you learned in each persona's captain priorities ([CAPTAIN_ROUTING.m
   outcome data as a TierSuggestion alert in Needs You; it never applies one on its own.
 - **Let outcome data order equal captains.** With `RoutingData.RankByOutcomes` (off by default, because it slows
   dispatch: about 29% at p50 and 74% at p95 in the 100-captain admission benchmark), captains of one tier
-  whose model has at least `MinimumSamples` results for the persona (default 20, weighted with a 14-day half-life) go
+  whose model has at least `MinimumSamples` results for the employee (default 20, weighted with a 14-day half-life) go
   first by their record. Below that sample size nothing changes, so a new model is not punished for having no
   history.
 - **Pin by model or endpoint when it matters.** A priority entry can match an exact model or a specific managed
-  inference endpoint, so a persona can prefer one evaluated model rather than any captain on a runtime.
+  inference endpoint, so an employee can prefer one evaluated model rather than any captain on a runtime.
 - **Revisit after upgrades.** A new model version, a new runtime version, or a change to the vessel's build can change
-  results. Re-run the evaluation and add a dated row to [Observations](#observations).
+  results. Re-run the evaluation and add a dated row to [HYBRID_DEVELOPMENT_RESULTS.md](HYBRID_DEVELOPMENT_RESULTS.md).
 
 ## Public sources
 
@@ -356,20 +355,20 @@ These help build a shortlist and explain behavior. Read them with care:
 | [Terminal-Bench](https://www.tbench.ai/leaderboard) | Completing tasks in a real terminal environment | Worker, Test Engineer, Linter | Closest to a captain working in a dock; scores are per agent and model pair |
 | [Aider leaderboards](https://aider.chat/docs/leaderboards/) | Editing existing code across several languages in a fixed edit loop (Polyglot) | Worker, Usability Engineer | Good signal for precise edits to existing files; languages do not include C# |
 | [LiveCodeBench](https://livecodebench.github.io/) | Code generation, self-repair, and execution on contest problems released after a date | Worker (rough signal) | Contamination-aware by release date; algorithmic problems, not repository work |
-| [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) | Tool and function calling, including multi-turn and agentic cases | Every tool-using persona; the hard requirement | The best public signal for whether a model can drive ApiEndpoint, Mux, OpenCode, or pi |
+| [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) | Tool and function calling, including multi-turn and agentic cases | Every tool-using employee; the hard requirement | The best public signal for whether a model can drive ApiEndpoint, Mux, OpenCode, or pi |
 | [tau-bench](https://taubench.com/) ([repository](https://github.com/sierra-research/tau2-bench)) | Multi-turn tool use while following a policy, with a simulated user | Linter, Worker, contract fidelity | Tests following rules over a long interaction, close to following Armada's contracts |
 | [METR time horizons](https://arxiv.org/abs/2503.14499) | The length of task (in human expert time) a model completes at a given success rate | Architect (mission sizing), Worker | Explains why big missions fail on weaker models; updated by METR over time |
-| [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) | A composite intelligence index, output speed, latency, and price, per model and per API provider | Every persona; the speed trait | Independent speed and latency measurements; shows that the same model differs across providers |
+| [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) | A composite intelligence index, output speed, latency, and price, per model and per API provider | Every employee; the speed trait | Independent speed and latency measurements; shows that the same model differs across providers |
 | [LMArena](https://lmarena.ai/leaderboard) | Blind human preference, including a coding arena (Code Arena, formerly WebDev Arena) | Product Manager, Usability Engineer, Recorder | Preference, not correctness; good for writing and UI sense |
 | [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks) | Many hard benchmarks run with consistent, documented settings | Architect, Judge | Reasoning and science benchmarks; consistent methodology across models |
 | [OpenRouter rankings](https://openrouter.ai/rankings) | Real usage by token volume, with category views such as programming and tool calls | Shortlisting | Popularity, not quality; useful for seeing what other coding agents use |
 | [Ollama model library](https://ollama.com/search) | Local models, sizes, context lengths, and a tools capability badge | Local captains on Mux or ApiEndpoint | Check for the tools badge before trying a local model as a Worker |
-| Model cards and provider docs | Context window, tool-calling format, recommended sampling settings | Every persona | The served context and sampling settings often differ from the defaults; set them on the endpoint |
+| Model cards and provider docs | Context window, tool-calling format, recommended sampling settings | Every employee | The served context and sampling settings often differ from the defaults; set them on the endpoint |
 
 ## Maintaining this guide
 
-- Keep the persona sections about what each role needs. Put model-specific findings in Observations, not in the
-  persona sections, so the guidance stays true as models change.
+- Keep the employee sections about what each role needs. Put model-specific findings in HYBRID_DEVELOPMENT_RESULTS.md, not in the
+  employee sections, so the guidance stays true as models change.
 - When a public source changes its address or stops updating, fix or remove its row.
-- When a persona's contract changes (a new marker, a new verdict rule), update its section and the
+- When an employee's contract changes (a new marker, a new verdict rule), update its section and the
   [Summary matrix](#summary-matrix).

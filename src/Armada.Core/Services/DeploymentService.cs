@@ -21,7 +21,7 @@ namespace Armada.Core.Services
         public Action<Deployment>? OnDeploymentChanged { get; set; }
 
         /// <summary>
-        /// The outbound URL guard, or null. On a hosted Admiral (1.8.0) health checks and verification requests are sent
+        /// The outbound URL guard, or null. On a hosted Admiral (2.0.0) health checks and verification requests are sent
         /// only to addresses the guard allows (never loopback, private, link-local or other internal addresses), through
         /// its transport; a refused URL is recorded as a failed check run.
         /// </summary>
@@ -702,8 +702,7 @@ namespace Armada.Core.Services
             DateTime utcNow = DateTime.UtcNow;
             List<Deployment> deployments = await _Database.Deployments.EnumerateAllAsync(new DeploymentQuery
             {
-                PageNumber = 1,
-                PageSize = 1000
+                MaxResults = 1000
             }, token).ConfigureAwait(false);
 
             int monitoredCount = 0;
@@ -1150,8 +1149,7 @@ namespace Armada.Core.Services
 
             DeploymentEnvironmentQuery query = BuildEnvironmentScopeQuery(auth);
             query.VesselId = vessel.Id;
-            query.PageNumber = 1;
-            query.PageSize = 500;
+            query.MaxResults = 500;
             List<DeploymentEnvironment> matches = await _Database.Environments.EnumerateAllAsync(query, token).ConfigureAwait(false);
 
             if (!String.IsNullOrWhiteSpace(environmentName))

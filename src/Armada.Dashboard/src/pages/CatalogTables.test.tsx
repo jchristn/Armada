@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import * as client from '../api/client';
+import * as client from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import Playbooks from './Playbooks';
 import Skills from './Skills';
@@ -17,7 +17,7 @@ import { asPage } from '../test/asPage';
 // the backlog: the column chooser is present with the identity columns locked, refresh lives in the table toolbar,
 // and values that used to stack under the name are one-line columns of their own.
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listPlaybooks: vi.fn(), createPlaybook: vi.fn(), updatePlaybook: vi.fn(), deletePlaybook: vi.fn(),
   listSkills: vi.fn(), createSkill: vi.fn(), updateSkill: vi.fn(), deleteSkill: vi.fn(),
   listRunbooks: vi.fn(), listRunbookExecutions: vi.fn(), listEnvironments: vi.fn(), createRunbook: vi.fn(), deleteRunbook: vi.fn(),
@@ -42,7 +42,7 @@ vi.mock('../context/AuthContext', () => ({
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const NOW = '2026-10-01T00:00:00Z';
@@ -56,7 +56,7 @@ const runbook = {
 };
 const projectProfile = {
   id: 'ppf_1', name: 'web-app', description: LONG, scope: 'Global', isDefault: true, ownershipScope: 'Tenant', tenantId: 'ten_1',
-  personaOverrides: [], skills: [], active: true, lastUpdateUtc: NOW,
+  employeeOverrides: [], skills: [], active: true, lastUpdateUtc: NOW,
 };
 const workflowProfile = {
   id: 'wfp_1', name: 'dotnet', description: LONG, scope: 'Global', isDefault: true, ownershipScope: 'Tenant', tenantId: 'ten_1',
@@ -222,8 +222,8 @@ describe('Editable duplication drafts', () => {
     expect(client.updateSkill).not.toHaveBeenCalled();
   });
 
-  it('Project profiles preserve persona overrides, reset default status and create an independent copy', async () => {
-    const source = { ...projectProfile, isDefault: true, personaOverrides: [{ personaName: 'Worker', promptTemplateName: 'worker.custom', additionalInstructions: 'test first' }] };
+  it('Project profiles preserve employee overrides, reset default status and create an independent copy', async () => {
+    const source = { ...projectProfile, isDefault: true, employeeOverrides: [{ employeeName: 'Worker', promptTemplateName: 'worker.custom', additionalInstructions: 'test first' }] };
     vi.mocked(client.listProjectProfiles).mockResolvedValue(page([source]) as never);
     vi.mocked(client.createProjectProfile).mockResolvedValue({ ...source, id: 'prp_copy' } as never);
     renderPage(<ProjectProfiles />);
@@ -233,7 +233,7 @@ describe('Editable duplication drafts', () => {
     expect(client.createProjectProfile).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Create Project Profile' }));
     await vi.waitFor(() => expect(client.createProjectProfile).toHaveBeenCalledWith(expect.objectContaining({
-      name: `${projectProfile.name} (Copy)`, personaOverrides: source.personaOverrides, isDefault: false,
+      name: `${projectProfile.name} (Copy)`, employeeOverrides: source.employeeOverrides, isDefault: false,
     })));
     expect(client.updateProjectProfile).not.toHaveBeenCalled();
   });

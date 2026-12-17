@@ -565,12 +565,12 @@ namespace Test.Shared.Suites.Services
 
             public async Task<List<BlackBoxLink>> LinksAsync(string entryId)
             {
-                return (await Db.Driver.BlackBoxLinks.EnumerateAsync(entryId, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false)).Objects;
+                return (await Db.Driver.BlackBoxLinks.EnumerateAsync(entryId, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false)).Objects;
             }
 
             public async Task<List<BlackBoxFile>> FilesAsync(string entryId)
             {
-                return (await Db.Driver.BlackBoxFiles.EnumerateAsync(entryId, null, new EnumerationQuery { PageSize = 1000 }).ConfigureAwait(false)).Objects;
+                return (await Db.Driver.BlackBoxFiles.EnumerateAsync(entryId, null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false)).Objects;
             }
 
             public async Task<string> ReadTextAsync(BlackBoxEntry entry, string name)

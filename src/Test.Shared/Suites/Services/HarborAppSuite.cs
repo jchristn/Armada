@@ -252,6 +252,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("link_client_lists_live_jobs", "While a job runs the link client reports what it is, its runtime, and when it started; it is gone after it exits", TestTags.Positive, async () =>
             {
                 FakeTransport transport = new FakeTransport();
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                 transport.Enqueue(HarborProtocol.Serialize(new HarborLaunchRequest
                 {
                     JobId = "job-live",

@@ -243,11 +243,10 @@ namespace Armada.Core.Services
             {
                 if (String.IsNullOrEmpty(tenant.Id)) continue;
                 List<string> expired = new List<string>();
-                int pageNumber = 1;
+                EnumerationQuery query = new EnumerationQuery { MaxResults = 100, CreatedBefore = cutoff };
                 while (true)
                 {
                     token.ThrowIfCancellationRequested();
-                    EnumerationQuery query = new EnumerationQuery { PageNumber = pageNumber, PageSize = 100, CreatedBefore = cutoff };
                     EnumerationResult<VesselImportBatch> page = await _Database.VesselImportBatches.EnumerateAsync(tenant.Id, query, token).ConfigureAwait(false);
                     foreach (VesselImportBatch batch in page.Objects)
                     {
@@ -256,8 +255,7 @@ namespace Armada.Core.Services
                         if (last < cutoff) expired.Add(batch.Id);
                     }
 
-                    if (page.Objects.Count < query.PageSize || pageNumber >= page.TotalPages) break;
-                    pageNumber++;
+                    if (!query.MoveNext(page)) break;
                 }
 
                 foreach (string batchId in expired)

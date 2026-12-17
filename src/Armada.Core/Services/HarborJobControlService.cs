@@ -66,7 +66,7 @@ namespace Armada.Core.Services
 
             // Counted and cut in the database. DateTime.MaxValue is not a portable SQL timestamp, so "no upper bound" is a
             // far-future instant instead.
-            DateTime fromUtc = query.CreatedAfter ?? DateTime.UtcNow.AddDays(-7);
+            DateTime fromUtc = query.CreatedAfter ?? query.ClockUtc.AddDays(-7);
             DateTime toUtc = query.CreatedBefore ?? new DateTime(9999, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             return await _Database.HarborJobs.EnumeratePageAsync(harbor.Id, openOnly, fromUtc, toUtc, query, token).ConfigureAwait(false);
         }

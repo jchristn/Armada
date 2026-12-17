@@ -5,7 +5,9 @@ namespace Armada.Server.Routes
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
@@ -56,20 +58,18 @@ namespace Armada.Server.Routes
                             ? String.IsNullOrWhiteSpace(context.Request.DataAsString) ? new CaptainSelectionHistoryQuery()
                                 : JsonSerializer.Deserialize<CaptainSelectionHistoryQuery>(context.Request.DataAsString, _Options) ?? new CaptainSelectionHistoryQuery()
                             : null;
-                        int page = filter?.PageNumber ?? Number(context, "pageNumber", 1), size = filter?.PageSize ?? Number(context, "pageSize", 25);
-                        if (page < 1 || size < 1 || size > 1000) throw new ArgumentException("pageNumber must be positive and pageSize must be 1..1000.");
+                        PagedQuery page = filter ?? new PagedQuery(25);
+                        page.ApplyPagingQuerystring(context.Request.RetrieveQueryValue);
                         payload = kind switch
                         {
                             "recovery" => await _Service.AuthorizeRecoveryAsync(caller, id,
                                 (String.IsNullOrWhiteSpace(context.Request.DataAsString) ? null : JsonSerializer.Deserialize<UsageSelectionRecoveryRequest>(context.Request.DataAsString, _Options))
                                     ?? throw new ArgumentException("A JSON body with expectedRevision, allowFallback, reserveException and reason is required."), context.Token).ConfigureAwait(false),
                             "summary" => await _Service.SummaryAsync(caller, id, context.Token).ConfigureAwait(false),
-                            "history" => await _Service.HistoryAsync(caller, id, filter ?? new CaptainSelectionHistoryQuery { PageNumber = page, PageSize = size,
-                                Trigger = context.Request.RetrieveQueryValue("trigger"), Outcome = context.Request.RetrieveQueryValue("outcome"),
-                                FromUtc = Date(context, "from"), ToUtc = Date(context, "to") }, context.Token).ConfigureAwait(false),
-                            "preview" => await _Service.PreviewAsync(caller, id, page, size, context.Token).ConfigureAwait(false),
-                            "candidates" => await _Service.CandidatesAsync(caller, id, tenant, page, size, context.Token).ConfigureAwait(false),
-                            _ => await _Service.DetailAsync(caller, id, tenant, page, size, context.Token).ConfigureAwait(false)
+                            "history" => await _Service.HistoryAsync(caller, id, filter ?? HistoryQuery(context, page), context.Token).ConfigureAwait(false),
+                            "preview" => await _Service.PreviewAsync(caller, id, page, context.Token).ConfigureAwait(false),
+                            "candidates" => await _Service.CandidatesAsync(caller, id, tenant, page, context.Token).ConfigureAwait(false),
+                            _ => await _Service.DetailAsync(caller, id, tenant, page, context.Token).ConfigureAwait(false)
                         };
                     }
                     catch (JsonException json)
@@ -79,13 +79,13 @@ namespace Armada.Server.Routes
                         context.Response.StatusCode = 400;
                         payload = new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Data = described, Message = described.Field != null ? described.Message
                             : kind == "recovery" ? "Request body must be JSON with ExpectedRevision (number), AllowFallback and ReserveException (true or false) and Reason (text)."
-                            : "Request body must be valid JSON with numeric PageNumber and PageSize." };
+                            : "Request body must be valid JSON with numeric MaxResults and Skip." };
                     }
                     catch (Exception error) when (RouteErrorMapper.IsMapped(error))
                     {
                         context.Response.StatusCode = RouteErrorMapper.StatusCodeFor(error, 409);
                         payload = new ApiErrorResponse { Error = RouteErrorMapper.ResultFor(context.Response.StatusCode), Message = error.Message,
-                            Data = kind == "recovery" && context.Response.StatusCode == 409 ? new { Code = "RecoveryRevisionConflict" } : null };
+                            Data = error is PagingException paging ? PagingErrorDetail.FromException(paging) : kind == "recovery" && context.Response.StatusCode == 409 ? new { Code = "RecoveryRevisionConflict" } : null };
                     }
                     catch (System.Data.Common.DbException)
                     {
@@ -108,7 +108,7 @@ namespace Armada.Server.Routes
             if (method == HttpMethod.POST && (kind == "history" || kind == "candidates"))
                 metadata.WithRequestBody(OpenApiJson.BodyFor<CaptainSelectionHistoryQuery>("Scoped filters and pagination; tenant scope comes from the authenticated caller and path", false));
             if (kind != "summary" && kind != "recovery")
-                foreach (string name in new[] { "pageNumber", "pageSize" }) metadata.WithParameter(OpenApiParameterMetadata.Query(name, "One-based page; pageSize 1..1000, default 25", false));
+                metadata.WithPaging(25);
             if (kind == "detail" || kind == "candidates") metadata.WithParameter(OpenApiParameterMetadata.Query("tenantId", "Explicit tenant for global administrators; defaults to caller tenant", false));
             if (kind == "history")
                 foreach (string name in new[] { "trigger", "outcome", "from", "to" }) metadata.WithParameter(OpenApiParameterMetadata.Query(name, "History filter; UTC range [from,to)", false));
@@ -124,11 +124,17 @@ namespace Armada.Server.Routes
             return metadata;
         }
 
-        private static int Number(HttpContextBase context, string name, int fallback)
+        private static CaptainSelectionHistoryQuery HistoryQuery(HttpContextBase context, PagedQuery page)
         {
-            string? text = context.Request.RetrieveQueryValue(name);
-            if (text == null) return fallback;
-            return Int32.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : throw new ArgumentException("Invalid " + name + ".");
+            CaptainSelectionHistoryQuery query = new CaptainSelectionHistoryQuery
+            {
+                Trigger = context.Request.RetrieveQueryValue("trigger"),
+                Outcome = context.Request.RetrieveQueryValue("outcome"),
+                FromUtc = Date(context, "from"),
+                ToUtc = Date(context, "to")
+            };
+            query.CopyPagingFrom(page);
+            return query;
         }
 
         private static DateTime? Date(HttpContextBase context, string name)

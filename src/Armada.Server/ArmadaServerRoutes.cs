@@ -316,15 +316,15 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Prompt templates
-            new PromptTemplateRoutes(_Components.Database, _Components.PromptTemplateService, ArmadaServer.JsonOptions)
+            new PromptTemplateRoutes(_Components.Database, _Components.PromptTemplateService, ArmadaServer.JsonOptions, _Components.Employees)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Playbooks
             new PlaybookRoutes(_Components.Database, _Components.Logging, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
-            // Personas
-            new PersonaRoutes(_Components.Database, ArmadaServer.JsonOptions)
+            // Employees and the organization tree
+            new EmployeeRoutes(_Components.Employees, new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Pipelines
@@ -387,6 +387,48 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Refuse a request that came through the remote-access Proxy when its route is blocked there, whatever the caller's
+        /// permissions. The Proxy blocks the same routes itself; this holds for the paths its policy does not see, such as
+        /// a command on a relayed dashboard socket.
+        /// </summary>
+        /// <param name="ctx">A request that carried the relay mark.</param>
+        /// <returns>True when the request was refused and answered.</returns>
+        internal async Task<bool> RefuseRelayedRouteAsync(HttpContextBase ctx)
+        {
+            string? refusal = _Components.RelayedTraffic.RefuseRoute(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
+            if (refusal == null) return false;
+
+            _Components.Logging.Warn(_Header + "refused relayed " + ctx.Request.Method + " " + ctx.Request.Url.RawWithoutQuery);
+            ApplyCorsHeaders(ctx);
+            ctx.Response.StatusCode = 403;
+            ctx.Response.ContentType = "application/json";
+            ApiErrorResponse denied = new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = refusal };
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(denied, false)).ConfigureAwait(false);
+            return true;
+        }
+
+        /// <summary>
+        /// Refuse a request whose client names another contract major, with 422 and the code ContractMismatch naming the side
+        /// to update. A request that names no contract is served.
+        /// </summary>
+        /// <param name="ctx">Request context.</param>
+        /// <returns>True when the request was refused and answered.</returns>
+        internal async Task<bool> RefuseOtherContractAsync(HttpContextBase ctx)
+        {
+            if (ctx.Request.Method == WatsonWebserver.Core.HttpMethod.OPTIONS) return false;
+            Armada.Core.ApiSurface.ContractMismatchNotice? mismatch = Armada.Core.ApiSurface.ContractMismatchNotice.Compare(
+                ctx.Request.Headers.Get(ArmadaConstants.ContractHeader), ArmadaConstants.ContractVersion);
+            if (mismatch == null) return false;
+
+            ApplyCorsHeaders(ctx);
+            ApiStatusErrorResponse refused = new ApiStatusErrorResponse(ApiStatusErrorCodeEnum.UnprocessableEntity, mismatch.ToMessage()) { Data = mismatch };
+            ctx.Response.StatusCode = refused.StatusCode;
+            ctx.Response.ContentType = "application/json";
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(refused, false)).ConfigureAwait(false);
+            return true;
+        }
+
+        /// <summary>
         /// Enforce the declared requirement of the route this request will reach. Undeclared routes fail closed to
         /// AdminOnly. Sends 401/403 and ends the request when the caller is not authorized.
         /// </summary>
@@ -394,16 +436,14 @@ namespace Armada.Server
         {
             if (ctx.Request.Method == WatsonWebserver.Core.HttpMethod.OPTIONS) return;
 
-            // Retired whole-collection routes answer 410 Gone with the paged replacement, before a parameter route such as
-            // GET /api/v1/signals/{id} could take the request (DEPRECATION.md, Removed).
-            Armada.Core.ApiSurface.RetiredRouteMatch? retired = Armada.Core.ApiSurface.RetiredSurface.Match(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
+            // Removed routes answer 410 Gone with a removal notice, before a parameter route such as
+            // GET /api/v1/signals/{id} could take the request.
+            Armada.Core.ApiSurface.RetiredSurfaceEntry? retired = Armada.Core.ApiSurface.RetiredSurface.MatchRoute(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
+            Armada.Core.ApiSurface.RetiredSurfaceEntry? retiredQuery = retired == null ? RemovedRequestNames.FindInQuery(ctx.Request.Url.RawWithQuery) : null;
+            retired ??= retiredQuery;
             if (retired != null)
             {
-                ApplyCorsHeaders(ctx);
-                ctx.Response.StatusCode = 410;
-                ctx.Response.ContentType = "application/json";
-                ApiErrorResponse gone = new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = Armada.Core.ApiSurface.RetiredSurface.GoneMessage(retired) };
-                await ctx.Response.Send(_Components.App.Serializer.SerializeJson(gone, false)).ConfigureAwait(false);
+                await SendRemovedAsync(ctx, retired, retiredQuery != null ? 400 : 410).ConfigureAwait(false);
                 return;
             }
 
@@ -422,7 +462,11 @@ namespace Armada.Server
                 requirement = declared;
             }
 
-            if (requirement.Level == PermissionLevel.NoAuthRequired) return;
+            if (requirement.Level == PermissionLevel.NoAuthRequired)
+            {
+                await RefuseRemovedPagingAsync(ctx).ConfigureAwait(false);
+                return;
+            }
 
             // A client address locked out after repeated failed authentications cannot present a guessable credential
             // (bearer token, API key) until the lockout ends.
@@ -453,7 +497,7 @@ namespace Armada.Server
                 return;
             }
 
-            // Hosted mode (1.8.0): each tenant's requests share one budget per minute; global admins are not limited.
+            // Hosted mode (2.0.0): each tenant's requests share one budget per minute; global admins are not limited.
             TimeSpan? tenantRetry = TenantRetryAfter(auth);
             if (tenantRetry != null)
             {
@@ -464,6 +508,24 @@ namespace Armada.Server
                 await ctx.Response.Send(_Components.App.Serializer.SerializeJson(limited, false)).ConfigureAwait(false);
                 return;
             }
+
+            await RefuseRemovedPagingAsync(ctx).ConfigureAwait(false);
+        }
+
+        private async Task RefuseRemovedPagingAsync(HttpContextBase ctx)
+        {
+            Armada.Core.ApiSurface.RetiredSurfaceEntry? entry = RemovedRequestNames.FindPagingInBody(ctx.Request);
+            if (entry != null) await SendRemovedAsync(ctx, entry, 400).ConfigureAwait(false);
+        }
+
+        private async Task SendRemovedAsync(HttpContextBase ctx, Armada.Core.ApiSurface.RetiredSurfaceEntry entry, int statusCode)
+        {
+            ApplyCorsHeaders(ctx);
+            ctx.Response.StatusCode = statusCode;
+            ctx.Response.ContentType = "application/json";
+            Armada.Core.ApiSurface.RemovedNotice notice = Armada.Core.ApiSurface.RemovedNotice.FromEntry(entry);
+            ApiStatusErrorResponse gone = new ApiStatusErrorResponse(ApiStatusErrorCodeEnum.Removed, notice.ToMessage()) { Data = notice, StatusCode = statusCode };
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(gone, false)).ConfigureAwait(false);
         }
 
         internal TimeSpan? TenantRetryAfter(AuthContext auth)
@@ -547,25 +609,26 @@ namespace Armada.Server
                 }
             }
 
-            // Fallback: use embedded wwwroot resources (legacy dashboard, not the React dashboard)
-            _Components.Logging.Debug(_Header + "using embedded legacy dashboard because no external React dashboard was found");
+            _Components.Logging.Warn(_Header + "the dashboard is not built: /dashboard answers a page that says how to build it");
         }
 
         internal static void ApplyCorsHeaders(HttpContextBase ctx)
         {
+            if (!ctx.Response.Headers.AllKeys.Contains(ArmadaConstants.ContractHeader))
+                ctx.Response.Headers.Add(ArmadaConstants.ContractHeader, ArmadaConstants.ContractVersion);
             if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Origin"))
                 ctx.Response.Headers.Add("Access-Control-Allow-Origin", "*");
             if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Methods"))
                 ctx.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
             if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Headers"))
-                ctx.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Api-Key, X-Token, Authorization");
+                ctx.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Api-Key, X-Token, Authorization, " + ArmadaConstants.ContractHeader);
             if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Expose-Headers"))
-                ctx.Response.Headers.Add("Access-Control-Expose-Headers", "Retry-After");
+                ctx.Response.Headers.Add("Access-Control-Expose-Headers", "Retry-After, " + ArmadaConstants.ContractHeader);
         }
 
         /// <summary>
         /// Default route used when no other route matches. Serves the static dashboard
-        /// assets, the SPA index fallback, and a JSON 404 for anything else.
+        /// assets, the SPA index fallback (or the not-built page when there is no React build), and a JSON 404 for anything else.
         /// </summary>
         internal async Task DashboardDefaultRouteAsync(HttpContextBase ctx)
         {
@@ -598,6 +661,13 @@ namespace Armada.Server
                     await ctx.Response.Send(indexContent).ConfigureAwait(false);
                     return;
                 }
+
+                // No React build: say so, with a status that a health check does not take for a working dashboard
+                ctx.Response.StatusCode = 503;
+                ctx.Response.ContentType = "text/html; charset=utf-8";
+                ctx.Response.Headers.Add("Cache-Control", "no-store");
+                await ctx.Response.Send(Dashboard.StaticFileHandler.GetNotBuiltPage()).ConfigureAwait(false);
+                return;
             }
 
             // Also serve /img/* and /assets/* at root level for the React dashboard

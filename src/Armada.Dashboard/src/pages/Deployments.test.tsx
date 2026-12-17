@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Deployments from './Deployments';
-import { listDeployments, listEnvironments, listReleases, listVessels, listWorkflowProfiles } from '../api/client';
+import { listDeployments, listEnvironments, listReleases, listVessels, listWorkflowProfiles } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   createDeployment: vi.fn(),
   deleteDeployment: vi.fn(),
   listDeployments: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pu
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTenantAdmin: true }) }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 function env(id: string, vesselId: string, name: string) {

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import {
   approveDeployment, createDeployment, deleteDeployment, denyDeployment, getDeployment, listRunbookExecutions, rollbackDeployment,
   syncGitHubActions, updateDeployment, verifyDeployment,
-} from '@dashboard/api/client';
-import type { Deployment, RunbookExecution } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Deployment, RunbookExecution } from '@armada/client/types/models';
 import { deploymentApprovalLabel } from '@dashboard/lib/deploymentApprovalLabel';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';

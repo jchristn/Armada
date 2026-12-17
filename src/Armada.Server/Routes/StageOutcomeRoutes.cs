@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST routes for stage outcomes (one row per stage attempt with its provenance, disposition and suspected cause)
@@ -75,16 +76,16 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("voyageId", "Voyage filter (vyg_ prefix)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Vessel filter (vsl_ prefix)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("captainId", "Captain filter (cpt_ prefix)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("persona", "Persona name (exact, case-insensitive)", false))
+                .WithParameter(OpenApiParameterMetadata.Query("employee", "Employee ID or name", false))
+                .WithParameter(OpenApiParameterMetadata.Query("duty", "Duty, for example Build or Judge", false))
                 .WithParameter(OpenApiParameterMetadata.Query("model", "Model (exact, case-insensitive)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("suspectedCause", "Protocol, InstructionFollowing, ToolUse, Context, Capability, NotTheModel, Unknown, Mixed, or None", false))
                 .WithParameter(OpenApiParameterMetadata.Query("causeSource", "None, Rule, Judge, or Manual", false))
-                .WithParameter(OpenApiParameterMetadata.Query("disposition", "Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, or Pending", false))
+                .WithParameter(OpenApiParameterMetadata.Query("disposition", "Completed, Relaunched, OutputRepair, TieredUp, Failed, Interrupted, Cancelled, or Pending", false))
                 .WithParameter(OpenApiParameterMetadata.Query("isEvaluation", "true for evaluation attempts only, false for production only", false, OpenApiSchemaMetadata.Boolean()))
                 .WithParameter(OpenApiParameterMetadata.Query("fromUtc", "Ended at or after (ISO 8601 UTC)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "Ended before (ISO 8601 UTC)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 100)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StageOutcome>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -106,7 +107,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("StageOutcomes")
                 .WithSummary("Enumerate stage outcomes")
-                .WithDescription("One page of stage outcomes visible to the caller, newest first. The JSON body (StageOutcomeQuery) carries the same filters as GET /api/v1/stage-outcomes plus PageNumber and PageSize (1-1000, default 100).")
+                .WithDescription("One page of stage outcomes visible to the caller, newest first. The JSON body (StageOutcomeQuery) carries the same filters as GET /api/v1/stage-outcomes plus MaxResults (1-1000, default 100), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<StageOutcomeQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StageOutcome>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -203,7 +204,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("StageOutcomes")
                 .WithSummary("Draft a failure-cause rule from a stage outcome")
-                .WithDescription("Returns an unsaved failure-cause rule prefilled from the outcome: its cause, its tenant, priority 5 (ahead of the built-in rules), and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and persona. Nothing is stored: edit the draft and POST it to /api/v1/failure-cause-rules. 409 when the outcome has no cause (None).")
+                .WithDescription("Returns an unsaved failure-cause rule prefilled from the outcome: its cause, its tenant, priority 5 (ahead of the built-in rules), and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and employee. Nothing is stored: edit the draft and POST it to /api/v1/failure-cause-rules. 409 when the outcome has no cause (None).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Outcome ID (sto_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FailureCauseRule>("The unsaved draft"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
@@ -230,8 +231,7 @@ namespace Armada.Server.Routes
                 .WithTag("FailureCauseRules")
                 .WithSummary("List failure-cause rules")
                 .WithDescription("One page of the rules visible to the caller in evaluation order (priority ascending, then name): the caller's tenant plus the rules for every tenant (tenantId null), built-in rules included; global admins see every rule. The first enabled matching rule assigns a stage outcome's suspected cause.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<FailureCauseRule>>("One page"))
                 .WithSecurity("ApiKey"));
 
@@ -252,7 +252,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("FailureCauseRules")
                 .WithSummary("Enumerate failure-cause rules")
-                .WithDescription("One page of the failure-cause rules visible to the caller in evaluation order (priority ascending, then name). The JSON body (EnumerationQuery) carries PageNumber and PageSize (1-1000, default 10).")
+                .WithDescription("One page of the failure-cause rules visible to the caller in evaluation order (priority ascending, then name). The JSON body (EnumerationQuery) carries MaxResults (1-1000, default 10), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<FailureCauseRule>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -380,9 +380,16 @@ namespace Armada.Server.Routes
                 VoyageId = Blank(value("voyageId")),
                 VesselId = Blank(value("vesselId")),
                 CaptainId = Blank(value("captainId")),
-                Persona = Blank(value("persona")),
+                Employee = Blank(value("employee")),
                 Model = Blank(value("model"))
             };
+
+            string? duty = Blank(value("duty"));
+            if (duty != null)
+            {
+                if (!EnumNames.TryParse(duty, true, out DutyEnum parsed)) throw new ArgumentException("Invalid duty: " + duty);
+                query.Duty = parsed;
+            }
 
             string? cause = Blank(value("suspectedCause"));
             if (cause != null)
@@ -414,10 +421,7 @@ namespace Armada.Server.Routes
 
             query.FromUtc = ParseUtc(value("fromUtc"), "fromUtc");
             query.ToUtc = ParseUtc(value("toUtc"), "toUtc");
-            int? pageNumber = ParseInt(value("pageNumber"), "pageNumber");
-            if (pageNumber.HasValue) query.PageNumber = pageNumber.Value;
-            int? pageSize = ParseInt(value("pageSize"), "pageSize");
-            if (pageSize.HasValue) query.PageSize = pageSize.Value;
+            query.ApplyPagingQuerystring(value);
             return query;
         }
 
@@ -462,14 +466,6 @@ namespace Armada.Server.Routes
             if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime parsed))
                 throw new ArgumentException("Invalid " + name + ": " + text);
             return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
-        }
-
-        private static int? ParseInt(string? value, string name)
-        {
-            string? text = Blank(value);
-            if (text == null) return null;
-            if (!Int32.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed)) throw new ArgumentException("Invalid " + name + ": " + text);
-            return parsed;
         }
 
         private static string? Blank(string? value)

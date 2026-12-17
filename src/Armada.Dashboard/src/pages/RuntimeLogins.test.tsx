@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RuntimeLogins from './RuntimeLogins';
-import { ApiError, getRuntimeLoginsSummary, getRuntimeLoginUsage, listCaptains, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '../api/client';
+import { ApiError, getRuntimeLoginsSummary, getRuntimeLoginUsage, listCaptains, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '@armada/client';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
-import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary, WebSocketMessage } from '../types/models';
+import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary, WebSocketMessage } from '@armada/client/types/models';
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   listRuntimeLogins: vi.fn(),
   getRuntimeLoginsSummary: vi.fn(),
   getRuntimeLoginUsage: vi.fn(),
@@ -45,7 +45,7 @@ function login(over: Partial<RuntimeLogin> = {}): RuntimeLogin {
 }
 
 function page(objects: RuntimeLogin[]) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const usageSummary = {
@@ -106,7 +106,7 @@ describe('Logins tab', () => {
     expect(screen.getAllByText('studio-mac').length).toBeGreaterThan(0);
     expect(await screen.findAllByText('62% left')).toHaveLength(2);
     await waitFor(() => expect(screen.getAllByText('2')).toHaveLength(2));
-    expect(listRuntimeLogins).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25, includeUsage: true, sortBy: 'Name', order: 'CreatedAscending' });
+    expect(listRuntimeLogins).toHaveBeenCalledWith({ maxResults: 25, includeUsage: true, sortBy: 'Name', order: 'CreatedAscending' });
     // Usage comes with the list and captain counts from one captain list: no request per row.
     expect(getRuntimeLoginUsage).not.toHaveBeenCalled();
     expect(listRuntimeLoginCaptains).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe('Logins tab', () => {
     renderTab();
     await within(await screen.findByRole('table', { name: 'Logins' })).findByText('personal@example.com');
     fireEvent.click(screen.getByRole('button', { name: /Usage left/ }));
-    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, pageSize: 25, sortBy: 'Usage', order: 'CreatedAscending', includeUsage: true })));
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ maxResults: 25, sortBy: 'Usage', order: 'CreatedAscending', includeUsage: true })));
     fireEvent.click(screen.getByRole('button', { name: /Expires/ }));
     await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'LoginExpiresUtc' })));
   });
@@ -130,7 +130,7 @@ describe('Logins tab', () => {
     const picker = screen.getByTestId('logins-phone-sort');
     expect(picker).toHaveValue('name');
     fireEvent.change(picker, { target: { value: 'usage' } });
-    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, sortBy: 'Usage', order: 'CreatedAscending' })));
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'Usage', order: 'CreatedAscending' })));
     fireEvent.change(picker, { target: { value: 'expiry' } });
     await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'LoginExpiresUtc', order: 'CreatedAscending' })));
   });
@@ -253,7 +253,7 @@ describe('Logins tab', () => {
         <Routes><Route path="/captains" element={<RuntimeLogins />} /></Routes>
       </MemoryRouter>,
     );
-    await waitFor(() => expect(listRuntimeLogins).toHaveBeenCalledWith(expect.objectContaining({ status: 'SignedOut', pageNumber: 1 })));
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenCalledWith(expect.objectContaining({ status: 'SignedOut' })));
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('SignedOut');
   });
 
@@ -262,7 +262,7 @@ describe('Logins tab', () => {
     renderTab();
     await within(await screen.findByRole('table', { name: 'Logins' })).findByText('personal@example.com');
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'SignedOut' } });
-    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'SignedOut', pageNumber: 1 })));
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'SignedOut' })));
     fireEvent.change(screen.getByRole('combobox', { name: 'Host' }), { target: { value: 'admiral' } });
     await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ admiralHostOnly: true })));
     fireEvent.change(screen.getByRole('combobox', { name: 'Harness' }), { target: { value: 'Codex' } });

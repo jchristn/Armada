@@ -21,7 +21,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// The outbound URL guard, or null. On a hosted Admiral (1.8.0) a base URL at a loopback, private, link-local or
+        /// The outbound URL guard, or null. On a hosted Admiral (2.0.0) a base URL at a loopback, private, link-local or
         /// other internal address is refused on create and update (400), unless the endpoint runs only on a Harbor
         /// (InferenceOptions.RequireHarbor), and the Admiral never calls such an address itself: validation and health
         /// checks report it unhealthy instead, and every request goes through the guard's transport.
@@ -92,7 +92,7 @@ namespace Armada.Core.Services
         /// newest first by default with the id as the tie-break.
         /// </summary>
         /// <param name="auth">Authentication context.</param>
-        /// <param name="query">Paging (PageSize 1 to 1000, default 10), Order, CreatedAfter, and CreatedBefore.</param>
+        /// <param name="query">Paging (MaxResults 1 to 1000, default 10), Order, CreatedAfter, and CreatedBefore.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page with exact totals for the caller.</returns>
         /// <exception cref="ArgumentNullException">Thrown when auth or query is null.</exception>

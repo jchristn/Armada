@@ -3,17 +3,17 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import VoyageCreate from './VoyageCreate';
-import { createVoyage, listPipelines, listCaptains, listPersonas, listVessels, previewCaptainTargetSelection } from '../api/client';
+import { createVoyage, listPipelines, listCaptains, enumerateEmployees, listVessels, previewCaptainTargetSelection } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import { onlyCallArgs } from '../test/mockCalls';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listVessels: vi.fn(),
   listPipelines: vi.fn(),
   listCaptains: vi.fn(),
-  listPersonas: vi.fn(),
+  enumerateEmployees: vi.fn(),
   createVoyage: vi.fn(),
-  listRuntimeLogins: vi.fn(async () => ({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] })),
+  listRuntimeLogins: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   listHarbors: vi.fn(async () => []),
   previewCaptainTargetSelection: vi.fn(async () => ({ missionId: '', mode: 'Enforce', strategy: 'FirstAvailable', evaluatedUtc: '', reasonCode: 'SelectedByRouting', actualCaptainId: 'cpt_1', candidates: { objects: [] } })),
   isApiStatus: () => false,
@@ -31,7 +31,7 @@ vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pu
 vi.mock('../components/shared/PlaybookSelector', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 function selectFor(label: string): HTMLSelectElement {
@@ -53,7 +53,7 @@ describe('VoyageCreate landing mode', () => {
     vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_1', name: 'gateway' }]) as never);
     vi.mocked(listPipelines).mockResolvedValue(page([]) as never);
     vi.mocked(listCaptains).mockResolvedValue(page([]) as never);
-    vi.mocked(listPersonas).mockResolvedValue(page([]) as never);
+    vi.mocked(enumerateEmployees).mockResolvedValue(page([]) as never);
     vi.mocked(createVoyage).mockReset();
     vi.mocked(createVoyage).mockResolvedValue({ id: 'vyg_1' } as never);
   });
@@ -105,7 +105,7 @@ describe('VoyageCreate landing mode', () => {
     fireEvent.change(screen.getAllByLabelText('Captain', { selector: 'select' })[0], { target: { value: 'cpt_1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Voyage' }));
     await waitFor(() => expect(createVoyage).toHaveBeenCalledTimes(1));
-    expect(onlyCallArgs(vi.mocked(createVoyage))[0].captainAssignments).toEqual([{ persona: '*', captainId: 'cpt_1', strictCaptain: false }]);
+    expect(onlyCallArgs(vi.mocked(createVoyage))[0].captainAssignments).toEqual([{ employeeName: '*', captainId: 'cpt_1', strictCaptain: false }]);
   });
 
   it('runs every step on the lowest usage login of a runtime, strict by default', async () => {
@@ -115,7 +115,7 @@ describe('VoyageCreate landing mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Voyage' }));
     await waitFor(() => expect(createVoyage).toHaveBeenCalledTimes(1));
     expect(onlyCallArgs(vi.mocked(createVoyage))[0].captainAssignments)
-      .toEqual([{ persona: '*', strictCaptain: true, runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance' }]);
+      .toEqual([{ employeeName: '*', strictCaptain: true, runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance' }]);
   });
 
   it('blocks submit until the chosen mode has its field', async () => {
@@ -139,16 +139,16 @@ describe('VoyageCreate landing mode', () => {
     expect(previewCaptainTargetSelection).toBeDefined();
   });
 
-  it('sends each mission\'s persona and mode', async () => {
-    vi.mocked(listPersonas).mockResolvedValue(page([{ name: 'Judge' }, { name: 'Judge' }, { name: 'Worker' }]) as never);
+  it('sends each mission\'s employee and mode', async () => {
+    vi.mocked(enumerateEmployees).mockResolvedValue(page([{ name: 'Judge' }, { name: 'Judge' }, { name: 'Worker' }]) as never);
     await fillForm();
     await screen.findByRole('option', { name: 'Judge' });
     expect(screen.getAllByRole('option', { name: 'Judge' })).toHaveLength(1);
-    fireEvent.change(selectFor('Persona'), { target: { value: 'Judge' } });
+    fireEvent.change(selectFor('Employee'), { target: { value: 'Judge' } });
     fireEvent.change(selectFor('Mode'), { target: { value: 'Audit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Voyage' }));
     await waitFor(() => expect(createVoyage).toHaveBeenCalledTimes(1));
-    expect(onlyCallArgs(vi.mocked(createVoyage))[0].missions[0]).toMatchObject({ persona: 'Judge', mode: 'Audit' });
+    expect(onlyCallArgs(vi.mocked(createVoyage))[0].missions[0]).toMatchObject({ employee: 'Judge', mode: 'Audit' });
   });
 
   it('sends no captain assignment when routing is automatic', async () => {

@@ -359,7 +359,7 @@ namespace Test.Shared.Suites.Database
             return false;
         }
 
-        private static string FindRepositoryRoot()
+        internal static string FindRepositoryRoot()
         {
             DirectoryInfo? current = new DirectoryInfo(AppContext.BaseDirectory);
             while (current != null)

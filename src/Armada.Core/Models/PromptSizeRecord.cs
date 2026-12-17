@@ -11,8 +11,8 @@ namespace Armada.Core.Models
     {
         #region Public-Members
 
-        /// <summary>The stage's persona.</summary>
-        public string? Persona { get; set; } = null;
+        /// <summary>The stage's employee.</summary>
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>The captain's runtime.</summary>
         public string? Runtime { get; set; } = null;

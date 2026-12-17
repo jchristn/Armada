@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import VoyageDetail from './VoyageDetail';
-import { getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listVessels, restartMission, retryMissionLanding } from '../api/client';
+import { getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listVessels, restartMission, retryMissionLanding } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
-import type { Mission, Voyage, WebSocketMessage } from '../types/models';
+import type { Mission, Voyage, WebSocketMessage } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getVoyage: vi.fn(),
   getVoyageBlockers: vi.fn(() => Promise.reject(new Error('not served'))),
   restartMission: vi.fn(() => Promise.resolve({})),
@@ -58,7 +58,7 @@ function voyage(status: string, landingMode: string | null = null): Voyage {
   return {
     id: 'vyg_1', tenantId: 'default', title: 'Gateway hardening', description: null, status,
     createdUtc: '2026-10-04T00:00:00Z', completedUtc: null, lastUpdateUtc: '2026-10-04T00:00:00Z',
-    autoPush: true, autoCreatePullRequests: true, autoMergePullRequests: null, landingMode,
+    autoMergePullRequests: null, landingMode,
   };
 }
 
@@ -74,7 +74,7 @@ function detailOf(v: Voyage, missions: Mission[]) {
 }
 
 function missionsPage(missions: Mission[]) {
-  return { success: true, pageNumber: 1, pageSize: 50, totalPages: missions.length ? 1 : 0, totalRecords: missions.length, totalMs: 1, objects: missions };
+  return { success: true, totalRecords: missions.length, totalMs: 1, objects: missions };
 }
 
 /** Serve a voyage and its missions the way the server does. */
@@ -87,8 +87,8 @@ function serve(v: Voyage, missions: Mission[]) {
 describe('VoyageDetail live refresh', () => {
   beforeEach(() => {
     handlers.clear();
-    vi.mocked(listVessels).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listVessels).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
   });
 
   it('reloads when a mission or voyage event arrives, without a manual refresh', async () => {
@@ -128,8 +128,8 @@ describe('VoyageDetail configuration', () => {
   beforeEach(() => {
     handlers.clear();
     vi.mocked(getVoyage).mockReset();
-    vi.mocked(listVessels).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listVessels).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
   });
 
   function renderDetail() {
@@ -160,10 +160,9 @@ describe('VoyageDetail configuration', () => {
   it('shows 1.6.0 assignment rows with login, runtime, model, strategy and strict, and the voyage target', async () => {
     serve({
       ...voyage('InProgress'),
-      captainOverridesJson: '[{"persona":"Ignored","captainId":"cpt_old"}]',
       captainAssignments: [
-        { persona: 'Worker', loginId: 'rlg_work', strictCaptain: true },
-        { persona: 'Judge', runtime: 'Codex', model: 'gpt-5', strategy: 'MostRemainingAllowance', strictCaptain: false, fallbackTier: 'Premium' },
+        { employeeName: 'Worker', loginId: 'rlg_work', strictCaptain: true },
+        { employeeName: 'Judge', runtime: 'Codex', model: 'gpt-5', strategy: 'MostRemainingAllowance', strictCaptain: false, fallbackTier: 'Premium' },
       ],
       captainTarget: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true },
     }, []);
@@ -173,36 +172,28 @@ describe('VoyageDetail configuration', () => {
     expect(screen.getByText('Lowest usage of Codex (gpt-5)')).toBeInTheDocument();
     expect(screen.getByText('fallback: Premium')).toBeInTheDocument();
     expect(screen.getByTestId('voyage-default-target')).toHaveTextContent('Lowest usage of Claude Code (strict)');
-    expect(screen.queryByText('Ignored')).toBeNull();
-  });
-
-  it('falls back to the legacy JSON when a voyage has no assignment rows', async () => {
-    serve({ ...voyage('InProgress'), captainOverridesJson: '[{"Persona":"Judge","FallbackTier":"Premium"}]', captainAssignments: [] }, []);
-    renderDetail();
-    expect(await screen.findByText('Judge')).toBeInTheDocument();
-    expect(screen.getByText('fallback: Premium')).toBeInTheDocument();
   });
 });
 
 describe('VoyageDetail missions table', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.mocked(listVessels).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listVessels).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     serve(voyage('InProgress'), [mission('InProgress')]);
   });
 
   it('reads the missions one server page at a time and takes progress from the server counts', async () => {
     const v = voyage('InProgress');
     vi.mocked(getVoyage).mockResolvedValue({ ...detailOf(v, [mission('Complete')]), totalMissions: 120, missionCountsByStatus: { Complete: 60, Failed: 2, InProgress: 58 } } as never);
-    vi.mocked(listMissions).mockResolvedValue({ ...missionsPage([mission('InProgress')]), totalPages: 3, totalRecords: 120 } as never);
+    vi.mocked(listMissions).mockResolvedValue({ ...missionsPage([mission('InProgress')]), continuationToken: 'page_2', totalRecords: 120 } as never);
     render(
       <MemoryRouter initialEntries={['/voyages/vyg_1']}>
         <Routes><Route path="/voyages/:id" element={<VoyageDetail />} /></Routes>
       </MemoryRouter>,
     );
     expect(await screen.findByText('60/120 complete, 2 failed')).toBeInTheDocument();
-    expect(vi.mocked(listMissions)).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 50, filters: { voyageId: 'vyg_1', order: 'CreatedAscending' } });
+    expect(vi.mocked(listMissions)).toHaveBeenCalledWith({ maxResults: 50, filters: { voyageId: 'vyg_1', order: 'CreatedAscending' } });
   });
 
   it('locks Mission and ID in the column chooser and shows the ID in its own column, not under the title', async () => {
@@ -249,8 +240,8 @@ describe('VoyageDetail route load order', () => {
   beforeEach(() => {
     voyages.clear();
     handlers.clear();
-    vi.mocked(listVessels).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listVessels).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     vi.mocked(getVoyage).mockImplementation((id: string) => gate(id).promise as never);
   });
 
@@ -341,15 +332,15 @@ describe('VoyageDetail black box insights', () => {
 describe('VoyageDetail blockers (R17-6.4)', () => {
   beforeEach(() => {
     handlers.clear();
-    vi.mocked(listVessels).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ id: 'cpt_fast', name: 'fast-claude' }] as never });
+    vi.mocked(listVessels).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ id: 'cpt_fast', name: 'fast-claude' }] as never });
   });
 
   function report(reason: string, actions: { kind: string; method: string; path: string; summary: string }[]) {
     return {
       voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: 'main', mainReason: reason, runningMissions: 0, blockerCount: 1,
       computedUtc: '2026-12-03T00:00:00Z',
-      blockers: [{ reason, missionId: 'msn_1', missionTitle: 'Add request logging', persona: 'Worker', missionStatus: 'LandingFailed', detailCode: null,
+      blockers: [{ reason, missionId: 'msn_1', missionTitle: 'Add request logging', employee: 'Worker', missionStatus: 'LandingFailed', detailCode: null,
         captainId: null, sinceUtc: '2026-12-03T00:00:00Z', estimatedClearUtc: null, summary: 'Stage "Add request logging" could not land: conflict.', actions }],
     };
   }

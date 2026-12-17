@@ -1,27 +1,35 @@
 #!/usr/bin/env python3
-"""Upgrade from v1.6.0 (R17-8.6, gate G7): seed a v1.6.0 Admiral, start this build on its database, compare.
+"""Upgrade from a 1.x release: seed an older Admiral, start this build on its database, compare.
+
+2.0.0 upgrades from 1.7.0 or later, so the older Admiral is a Release build of the v1.7.0 tag (--from-dll).
 
 For each provider (SQLite, and PostgreSQL in a throwaway Docker container):
 
-1. Start the v1.6.0 Admiral (Release build of the v1.6.0 tag, --v160-dll) on an empty data directory, port 25172, with
-   the chaos stub agent (benchmarks/stub/chaos-agent) as Claude Code.
-2. Seed it: three stub captains (one with a model and a concurrency of 3), a custom persona with a captain priority, two
-   pipelines (UpgradeWorker then Judge; Architect, Worker, Judge), a vessel per pipeline, and one voyage on each,
-   run to completion under v1.6.0.
-3. Snapshot every captain, persona, pipeline, vessel, voyage and mission, then stop v1.6.0.
-4. Start this build's Admiral on the same database, snapshot again, and compare every field v1.6.0 returned: nothing
-   may be lost or changed (fields that move on their own, such as timestamps and health, are left out).
-5. Check the 1.7.0 fields are unset on the upgraded rows (stage time settings, MaxParallelSlices), then run one more
-   voyage on each pipeline under this build: both must complete.
+1. Start the older Admiral on an empty data directory, port 25172, with the chaos stub agent
+   (benchmarks/stub/chaos-agent) as Claude Code.
+2. Seed it: three stub captains (one with a model and a concurrency of 3, one that may only take Worker and Judge), a
+   custom persona with a captain priority, two pipelines (UpgradeWorker then Judge; Architect, Worker, Judge), a vessel
+   per pipeline, and one voyage on each, run to completion.
+3. Snapshot every captain, persona, pipeline, vessel, voyage and mission, then stop it.
+4. Start this build's Admiral on the same database, snapshot again with employees in place of personas, and compare
+   every field the older Admiral returned under the name it has now (RENAMED; the fields in REMOVED are gone). Nothing
+   may be lost or changed. Fields that move on their own, such as timestamps and health, are left out.
+5. Check that stage time settings, MaxParallelSlices and the recovery counters are still unset, that each persona
+   became one employee with its duty, and then run one more voyage on each pipeline under this build: both must
+   complete.
 
-Results go to benchmarks/results/1.7.0/ (git-ignored). Standard library only, plus docker for PostgreSQL.
-Usage: run-upgrade.py --v160-dll <path to the v1.6.0 Armada.Server.dll> [--providers sqlite,postgresql]
+On PostgreSQL the Admiral asks for a confirmed backup before the 2.0 upgrade. The container is thrown away, so the run
+confirms one for the schema version the refusal names.
+
+Results go to benchmarks/results/2.0.0/ (git-ignored). Standard library only, plus docker for PostgreSQL.
+Usage: run-upgrade.py --from-dll <path to the older Armada.Server.dll> [--providers sqlite,postgresql]
 """
 
 import argparse
 import datetime
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +49,20 @@ VOLATILE = {"LastUpdateUtc", "LastHeartbeatUtc", "HealthStatus", "LastHealthChec
             "State", "ActiveMissionCount", "ActiveMissionIds", "CurrentSessionId", "ProcessId", "Usage", "UsageSummary",
             "LoginStatus", "Availability", "LastFetchUtc", "LastSyncUtc", "RepositoryHealth", "Health", "Progress",
             "Statistics", "Stats", "Counts", "MissionCounts", "LastActivityUtc", "LastSeenUtc"}
+# Fields 2.0.0 renamed, and fields it removed, per area. docs/UPGRADING.md lists them.
+RENAMED = {
+    "employees": {"EscalationLadder": "Ladder"},
+    "missions": {"Persona": "EmployeeName", "EscalationCount": "TierUpCount", "EscalatedFromCaptainId": "TieredUpFromCaptainId",
+                 "EscalatedFromModel": "TieredUpFromModel", "EscalatedFromLoginId": "TieredUpFromLoginId",
+                 "ReworkEscalated": "ReworkTieredUp"},
+    "stages": {"PersonaName": "EmployeeName"},
+}
+REMOVED = {
+    "captains": {"AllowedPersonas", "PreferredPersona"},
+    "voyages": {"CaptainOverridesJson", "AutoPush", "AutoCreatePullRequests"},
+}
+# The duty each seeded persona's employee has to have. A custom persona becomes General.
+DUTIES = {"Worker": "Build", "Architect": "Plan", "Judge": "Judge", "UpgradeWorker": "General"}
 
 
 def log(message):
@@ -54,6 +76,7 @@ class Admiral:
         self.data_dir = data_dir
         self.label = label
         self.process = None
+        self.extra_env = {}
         self.url = "http://127.0.0.1:%d" % PORT
         self.headers = {"Authorization": "Bearer default", "Content-Type": "application/json"}
 
@@ -61,6 +84,7 @@ class Admiral:
         env = dict(os.environ)
         env.update({"ARMADA_DATA_DIR": self.data_dir, "ARMADA_CHAOS_STUB_SECONDS": "2",
                     "PATH": os.path.join(BENCH, "stub", "chaos-agent") + os.pathsep + env.get("PATH", "")})
+        env.update(self.extra_env)
         out = open(os.path.join(self.data_dir, "server-%s.log" % self.label), "w")
         self.process = subprocess.Popen(["dotnet", self.dll], env=env, stdout=out, stderr=subprocess.STDOUT, cwd=self.data_dir)
         for _ in range(360):
@@ -94,6 +118,19 @@ class Admiral:
             raise RuntimeError("%s %s -> %d %s" % (method, path, error.code, error.read().decode("utf-8", "replace")[:400]))
 
     def all(self, area):
+        """Every record of a list. 2.0 follows the continuation token; 1.x, whose pages have no MaxResults, has page numbers."""
+        objects = []
+        query = {"MaxResults": 500}
+        while True:
+            data = self.call("POST", "/api/v1/%s/enumerate" % area, query) or {}
+            if "MaxResults" not in data:
+                return self.all_by_page_number(area)
+            objects.extend(data.get("Objects", []))
+            if not data.get("ContinuationToken"):
+                return objects
+            query = {"MaxResults": 500, "ContinuationToken": data["ContinuationToken"]}
+
+    def all_by_page_number(self, area):
         objects = []
         page = 1
         while True:
@@ -163,13 +200,30 @@ def seed(admiral, data_dir):
     for name, vessel_id in vessels.items():
         voyage_id, missions = run_voyage(admiral, vessel_id, name, "Before upgrade " + name)
         results[name] = {"voyage": voyage_id, "statuses": sorted(m["Status"] for m in missions)}
-        log("v1.6.0 %s voyage: %s" % (name, ", ".join(results[name]["statuses"])))
+        log("old %s voyage: %s" % (name, ", ".join(results[name]["statuses"])))
     return vessels, results
 
 
-def snapshot(admiral):
-    return {area: {o["Id"]: o for o in admiral.all(area) if "Id" in o}
-            for area in ("captains", "personas", "pipelines", "vessels", "voyages", "missions")}
+def snapshot(admiral, staff):
+    """Every compared row by id. The staff area is personas on the older Admiral and employees on this build; both go
+    under "employees", keyed by tenant and name, because a persona's employee has its own id and every tenant has the
+    built-in ones."""
+    rows = {area: {o["Id"]: o for o in admiral.all(area) if "Id" in o}
+            for area in ("captains", "pipelines", "vessels", "voyages", "missions")}
+    rows["employees"] = {"%s/%s" % (o["TenantId"], o["Name"]): o for o in admiral.all(staff)}
+    return rows
+
+
+def as_current(area, old):
+    """A row the older Admiral returned, under the names and values this build uses for it."""
+    row = {RENAMED.get(area, {}).get(key, key): value for key, value in old.items() if key not in REMOVED.get(area, ())}
+    if area == "employees":
+        row.pop("Id")
+        row["Status"] = "Active" if row.pop("Active") else "Retired"
+        row["PromptTemplateName"] = re.sub(r"^persona\.", "employee.", row["PromptTemplateName"])
+    if area == "pipelines":
+        row["Stages"] = [{RENAMED["stages"].get(key, key): value for key, value in stage.items()} for stage in row.get("Stages") or []]
+    return row
 
 
 def compare(before, after):
@@ -180,7 +234,7 @@ def compare(before, after):
             if new is None:
                 problems.append("%s %s is missing after the upgrade" % (area, row_id))
                 continue
-            for key, value in old.items():
+            for key, value in as_current(area, old).items():
                 if key in VOLATILE:
                     continue
                 if key not in new:
@@ -206,8 +260,8 @@ def new_fields_unset(after):
         for stage in pipeline.get("Stages") or []:
             for key in ("FirstResponseTimeoutMs", "StageBudgetMinutes", "OverrunAction"):
                 if stage.get(key) is not None:
-                    problems.append("pipeline %s stage %s has %s %s" % (pipeline.get("Name"), stage.get("PersonaName"), key, stage.get(key)))
-    for area in ("personas", "captains"):
+                    problems.append("pipeline %s stage %s has %s %s" % (pipeline.get("Name"), stage.get("EmployeeName"), key, stage.get(key)))
+    for area in ("employees", "captains"):
         for row in after[area].values():
             for key in ("FirstResponseTimeoutMs", "StageBudgetMinutes", "OverrunAction"):
                 if row.get(key) is not None:
@@ -217,6 +271,34 @@ def new_fields_unset(after):
             if mission.get(key):
                 problems.append("mission %s has %s %s" % (mission["Id"], key, mission.get(key)))
     return problems
+
+
+def duties_moved(after):
+    problems = []
+    for name, duty in DUTIES.items():
+        duties = (after["employees"].get("default/" + name) or {}).get("Duties")
+        if duties != [duty]:
+            problems.append("employee %s has duties %s, expected %s" % (name, duties, duty))
+    return problems
+
+
+def start_confirmed(admiral, data_dir, provider):
+    """Start this build. On PostgreSQL the first start refuses until a backup is confirmed for the exact schema version."""
+    if provider != "postgresql":
+        admiral.start()
+        return
+    try:
+        admiral.start()
+    except RuntimeError:
+        with open(os.path.join(data_dir, "server-%s.log" % admiral.label), encoding="utf-8", errors="replace") as handle:
+            asked = re.search(r"confirmed for exactly v(\d+)", handle.read())
+        if not asked:
+            raise
+        log("confirming a backup for schema v%s" % asked.group(1))
+        admiral.extra_env["ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION"] = asked.group(1)
+        admiral.start()
+        return
+    raise RuntimeError("this build upgraded a PostgreSQL database without a confirmed backup")
 
 
 def start_postgres():
@@ -231,7 +313,7 @@ def start_postgres():
     raise RuntimeError("PostgreSQL did not become ready")
 
 
-def run_provider(provider, v160_dll, current_dll):
+def run_provider(provider, from_dll, current_dll):
     data_dir = os.path.join(BENCH, ".run", "upgrade-" + provider)
     shutil.rmtree(data_dir, ignore_errors=True)
     os.makedirs(data_dir)
@@ -240,30 +322,31 @@ def run_provider(provider, v160_dll, current_dll):
     if provider == "postgresql":
         start_postgres()
     result = {"provider": provider, "problems": []}
-    old = Admiral(v160_dll, data_dir, "v160")
-    new = Admiral(current_dll, data_dir, "v170")
+    old = Admiral(from_dll, data_dir, "old")
+    new = Admiral(current_dll, data_dir, "new")
     try:
         old.start()
-        result["v160_version"] = (old.call("GET", "/api/v1/status/health") or {}).get("Version")
+        result["from_version"] = (old.call("GET", "/api/v1/status/health") or {}).get("Version")
         vessels, result["before"] = seed(old, data_dir)
         for name, run in result["before"].items():
             if any(s != "Complete" for s in run["statuses"]):
-                result["problems"].append("v1.6.0 %s voyage did not complete: %s" % (name, run["statuses"]))
-        before = snapshot(old)
+                result["problems"].append("old %s voyage did not complete: %s" % (name, run["statuses"]))
+        before = snapshot(old, "personas")
         old.stop()
-        new.start()
-        result["v170_version"] = (new.call("GET", "/api/v1/status/health") or {}).get("Version")
-        after = snapshot(new)
+        start_confirmed(new, data_dir, provider)
+        result["to_version"] = (new.call("GET", "/api/v1/status/health") or {}).get("Version")
+        after = snapshot(new, "employees")
         result["rows"] = {area: len(rows) for area, rows in before.items()}
         result["problems"].extend(compare(before, after))
         result["problems"].extend(new_fields_unset(after))
+        result["problems"].extend(duties_moved(after))
         result["after"] = {}
         for name, vessel_id in vessels.items():
             voyage_id, missions = run_voyage(new, vessel_id, name, "After upgrade " + name)
             result["after"][name] = {"voyage": voyage_id, "statuses": sorted(m["Status"] for m in missions)}
-            log("v1.7.0 %s voyage: %s" % (name, ", ".join(result["after"][name]["statuses"])))
+            log("new %s voyage: %s" % (name, ", ".join(result["after"][name]["statuses"])))
             if any(s != "Complete" for s in result["after"][name]["statuses"]):
-                result["problems"].append("v1.7.0 %s voyage did not complete: %s" % (name, result["after"][name]["statuses"]))
+                result["problems"].append("new %s voyage did not complete: %s" % (name, result["after"][name]["statuses"]))
     except Exception as error:  # noqa: BLE001 - a broken run is a result
         result["problems"].append("run failed: %s" % str(error)[:400])
     finally:
@@ -277,27 +360,27 @@ def run_provider(provider, v160_dll, current_dll):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--v160-dll", required=True)
+    parser.add_argument("--from-dll", required=True, help="Armada.Server.dll of a 1.7.0 or later 1.x Release build")
     parser.add_argument("--providers", default="sqlite,postgresql")
     args = parser.parse_args()
     current = os.path.join(REPO, "src", "Armada.Server", "bin", "Release", "net10.0", "Armada.Server.dll")
-    results = [run_provider(p, os.path.abspath(args.v160_dll), current) for p in args.providers.split(",")]
-    out_dir = os.path.join(BENCH, "results", "1.7.0")
+    results = [run_provider(p, os.path.abspath(args.from_dll), current) for p in args.providers.split(",")]
+    out_dir = os.path.join(BENCH, "results", "2.0.0")
     os.makedirs(out_dir, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     with open(os.path.join(out_dir, "upgrade-%s.local.json" % stamp), "w") as handle:
         json.dump(results, handle, indent=2)
-    lines = ["# Upgrade from v1.6.0 (R17-8.6, G7)", "", "| Provider | Result | Versions | Rows compared | Before (v1.6.0) | After (this build) |", "|---|---|---|---|---|---|"]
+    lines = ["# Upgrade to this build", "", "| Provider | Result | Versions | Rows compared | Before (older release) | After (this build) |", "|---|---|---|---|---|---|"]
     for r in results:
         rows = ", ".join("%s %d" % (k, v) for k, v in (r.get("rows") or {}).items())
         before = "; ".join("%s %s" % (k, "/".join(v["statuses"])) for k, v in (r.get("before") or {}).items())
         after = "; ".join("%s %s" % (k, "/".join(v["statuses"])) for k, v in (r.get("after") or {}).items())
-        lines.append("| %s | %s | %s to %s | %s | %s | %s |" % (r["provider"], "PASS" if r["passed"] else "FAIL", r.get("v160_version"), r.get("v170_version"), rows, before, after))
+        lines.append("| %s | %s | %s to %s | %s | %s | %s |" % (r["provider"], "PASS" if r["passed"] else "FAIL", r.get("from_version"), r.get("to_version"), rows, before, after))
     for r in results:
         for problem in r["problems"][:40]:
             lines.append("- %s: %s" % (r["provider"], problem))
     lines.append("")
-    lines.append("G7 %s." % ("PASS" if all(r["passed"] for r in results) else "FAIL"))
+    lines.append("Upgrade %s." % ("PASS" if all(r["passed"] for r in results) else "FAIL"))
     text = "\n".join(lines) + "\n"
     with open(os.path.join(out_dir, "upgrade-%s.local.md" % stamp), "w") as handle:
         handle.write(text)

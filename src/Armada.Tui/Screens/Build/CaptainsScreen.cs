@@ -147,7 +147,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override async Task<GridPage<Captain>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(1, 9999);
+            ArmadaPageQuery q = new ArmadaPageQuery(1000);
             q.With("userId", UserScope?.Value);
             EnumerationResult<Captain>? result = await Context.Client.Captains.ListAsync(q, token).ConfigureAwait(false);
             List<Captain> rows = result?.Objects ?? new List<Captain>();
@@ -181,7 +181,7 @@ namespace Armada.Tui.Screens.Build
         {
             List<string> ids = FilterLocal(_UsageCaptains).Skip((Grid.PageNumber - 1) * Grid.PageSize).Take(Math.Min(100, Grid.PageSize)).Select(c => c.Id).ToList();
             if (ids.Count == 0) return;
-            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainIds = ids, PageSize = 100 }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; }, null, error => { _UsageError = Tr("Usage could not be loaded."); });
+            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainIds = ids, MaxResults = 100 }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; }, null, error => { _UsageError = Tr("Usage could not be loaded."); });
         }
 
         /// <inheritdoc />

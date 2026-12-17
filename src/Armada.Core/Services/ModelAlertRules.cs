@@ -6,6 +6,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Security.Cryptography;
     using System.Text;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -21,8 +22,8 @@ namespace Armada.Core.Services
         /// <summary>Scorecard metric key of first-pass success.</summary>
         public const string FirstPassMetric = "firstPassSuccess";
 
-        /// <summary>Scorecard metric key of escalations away in a row.</summary>
-        public const string EscalationsInARowMetric = "escalations.inARow";
+        /// <summary>Scorecard metric key of tier-ups away in a row.</summary>
+        public const string TierUpsInARowMetric = "tierUps.inARow";
 
         /// <summary>Scorecard metric key of protocol repairs.</summary>
         public const string ProtocolRepairMetric = "repairs.protocol";
@@ -41,8 +42,8 @@ namespace Armada.Core.Services
         /// Evaluate every rule for one scorecard group.
         /// </summary>
         /// <param name="group">Scorecard group.</param>
-        /// <param name="thresholds">Effective thresholds of the persona (every value set).</param>
-        /// <param name="otherCosts">Tokens per accepted result of the other profiles' groups in the same persona and vessel
+        /// <param name="thresholds">Effective thresholds of the employee (every value set).</param>
+        /// <param name="otherCosts">Tokens per accepted result of the other profiles' groups in the same employee and vessel
         /// scope that have at least the cost rule's minimum accepted results.</param>
         /// <returns>One result per rule, in rule order.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
@@ -57,11 +58,11 @@ namespace Armada.Core.Services
             results.Add(RateRule(ModelAlertRuleEnum.FirstPassSuccess, Find(group, FirstPassMetric),
                 thresholds.FirstPassMinRate ?? builtIn.FirstPassMinRate!.Value, thresholds.FirstPassMinMissions ?? builtIn.FirstPassMinMissions!.Value, below: true, "missions"));
 
-            ModelAlertRuleResult streak = new ModelAlertRuleResult { Rule = ModelAlertRuleEnum.EscalationsInARow };
-            int needed = thresholds.EscalationsInARow ?? builtIn.EscalationsInARow!.Value;
+            ModelAlertRuleResult streak = new ModelAlertRuleResult { Rule = ModelAlertRuleEnum.TierUpsInARow };
+            int needed = thresholds.TierUpsInARow ?? builtIn.TierUpsInARow!.Value;
             streak.Threshold = needed;
             streak.Minimum = needed;
-            ModelScorecardMetric? streakMetric = Find(group, EscalationsInARowMetric);
+            ModelScorecardMetric? streakMetric = Find(group, TierUpsInARowMetric);
             if (!IsUsable(streakMetric, streak))
             {
                 results.Add(streak);
@@ -124,18 +125,18 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The dedupe key of an alert condition: SHA-256 of tenant, profile, revision group, persona, vessel scope and rule.
+        /// The dedupe key of an alert condition: SHA-256 of tenant, profile, revision group, employee, vessel scope and rule.
         /// </summary>
         /// <param name="tenantId">Tenant, or null.</param>
         /// <param name="profileId">Profile.</param>
         /// <param name="revisionGroup">Revision group.</param>
-        /// <param name="persona">Persona (normalized case-insensitively).</param>
+        /// <param name="employee">Employee (normalized case-insensitively).</param>
         /// <param name="vesselId">Vessel, or null for every vessel.</param>
         /// <param name="rule">Rule.</param>
         /// <returns>Lowercase hex key.</returns>
-        public static string Key(string? tenantId, string profileId, string revisionGroup, string persona, string? vesselId, ModelAlertRuleEnum rule)
+        public static string Key(string? tenantId, string profileId, string revisionGroup, string employee, string? vesselId, ModelAlertRuleEnum rule)
         {
-            string raw = (tenantId ?? "") + "\n" + profileId + "\n" + revisionGroup + "\n" + PersonaCatalog.NormalizeName(persona).ToLowerInvariant()
+            string raw = (tenantId ?? "") + "\n" + profileId + "\n" + revisionGroup + "\n" + LegacyPersonaDuties.NormalizeName(employee).ToLowerInvariant()
                 + "\n" + (String.IsNullOrEmpty(vesselId) ? "*" : vesselId) + "\n" + rule.ToString();
             using (SHA256 sha = SHA256.Create())
             {
@@ -157,14 +158,14 @@ namespace Armada.Core.Services
         {
             if (target == null) throw new ArgumentNullException(nameof(target));
             if (result == null) throw new ArgumentNullException(nameof(result));
-            string subject = (String.IsNullOrWhiteSpace(target.Model) ? target.ProfileId : target.Model!) + " as " + target.Persona
+            string subject = (String.IsNullOrWhiteSpace(target.Model) ? target.ProfileId : target.Model!) + " as " + target.EmployeeName
                 + " on " + (String.IsNullOrEmpty(target.VesselId) ? "all vessels" : (target.VesselName ?? target.VesselId!));
             switch (result.Rule)
             {
                 case ModelAlertRuleEnum.FirstPassSuccess:
                     return subject + ": first pass " + result.Count + " of " + result.Of + RateText(result);
-                case ModelAlertRuleEnum.EscalationsInARow:
-                    return subject + ": " + result.Count + " escalations away in a row";
+                case ModelAlertRuleEnum.TierUpsInARow:
+                    return subject + ": " + result.Count + " tier-ups away in a row";
                 case ModelAlertRuleEnum.ProtocolRepairRate:
                     return subject + ": protocol repairs " + result.Count + " of " + result.Of + " attempts" + RateText(result);
                 default:
@@ -187,15 +188,15 @@ namespace Armada.Core.Services
             {
                 case ModelAlertRuleEnum.FirstPassSuccess:
                     return "First-pass success is below " + Percent(result.Threshold) + " over at least " + result.Minimum + " missions. "
-                        + revisions + " Consider moving it down in the " + target.Persona + " priorities, or re-evaluate it.";
-                case ModelAlertRuleEnum.EscalationsInARow:
-                    return "The last " + result.Count + " attempts of " + result.Of + " were escalated away to another captain (threshold "
-                        + result.Minimum + " in a row). " + revisions + " Consider moving it down in the " + target.Persona + " priorities.";
+                        + revisions + " Consider moving it down in the " + target.EmployeeName + " priorities, or re-evaluate it.";
+                case ModelAlertRuleEnum.TierUpsInARow:
+                    return "The last " + result.Count + " attempts of " + result.Of + " were tiered up away to another captain (threshold "
+                        + result.Minimum + " in a row). " + revisions + " Consider moving it down in the " + target.EmployeeName + " priorities.";
                 case ModelAlertRuleEnum.ProtocolRepairRate:
                     return "The protocol repair rate is above " + Percent(result.Threshold) + " over at least " + result.Minimum + " attempts. "
                         + revisions + " The work may be fine and the report wrong: the suggested fix is the compact template, not a different model.";
                 default:
-                    return "Tokens per accepted result are above " + Tokens(result.Threshold) + " (the multiple of the " + target.Persona
+                    return "Tokens per accepted result are above " + Tokens(result.Threshold) + " (the multiple of the " + target.EmployeeName
                         + " median of " + Tokens(result.Median) + " across " + result.MedianOf + " other profile groups with at least "
                         + result.Minimum + " accepted results). " + revisions;
             }
@@ -257,7 +258,7 @@ namespace Armada.Core.Services
             if (!median.HasValue)
             {
                 result.State = ModelAlertRuleStateEnum.MinimumNotMet;
-                result.Reason = "No other profile in this persona has at least " + minimum + " accepted results to compare with.";
+                result.Reason = "No other profile in this employee has at least " + minimum + " accepted results to compare with.";
                 return result;
             }
             result.Median = Math.Round(median.Value, 1);

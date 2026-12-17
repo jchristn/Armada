@@ -26,7 +26,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Remove the stage's target so the stage uses default routing again.
         /// </summary>
-        [Description("Remove the stage's target (the stage then uses persona priorities and default routing)")]
+        [Description("Remove the stage's target (the stage then uses employee priorities and default routing)")]
         [CommandOption("--clear")]
         public bool Clear { get; set; } = false;
     }

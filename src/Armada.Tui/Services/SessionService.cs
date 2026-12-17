@@ -193,17 +193,16 @@ namespace Armada.Tui.Services
         /// <exception cref="ArmadaApiException">Thrown when the lookup fails.</exception>
         public async Task<List<TenantListEntry>> LookupTenantsAsync(string email, CancellationToken token = default)
         {
-            // The picker needs every tenant, so walk the pages explicitly until TotalPages.
+            // The picker needs every tenant, so follow the continuation token to the end.
             List<TenantListEntry> tenants = new List<TenantListEntry>();
-            int pageNumber = 1;
+            PagedQuery query = new PagedQuery { MaxResults = _TenantLookupPageSize };
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                TenantLookupResult? result = await Client.Auth.LookupTenantsAsync(email.Trim(), pageNumber, _TenantLookupPageSize, token).ConfigureAwait(false);
+                TenantLookupResult? result = await Client.Auth.LookupTenantsAsync(email.Trim(), query, token).ConfigureAwait(false);
                 if (result == null) break;
                 tenants.AddRange(result.Tenants);
-                if (result.Tenants.Count == 0 || pageNumber >= result.TotalPages) break;
-                pageNumber++;
+                if (!query.MoveNext(result.ContinuationToken)) break;
             }
 
             return tenants;
@@ -232,6 +231,10 @@ namespace Armada.Tui.Services
                 Profile.AuthMethod = "password";
                 SignInResult signed = await SignInWithTokenAsync(result.Token!, true, token).ConfigureAwait(false);
                 return signed.Success ? signed : SignInResult.Fail("Authentication failed.");
+            }
+            catch (ArmadaContractMismatchException mismatch)
+            {
+                return SignInResult.Fail(mismatch.Message);
             }
             catch (ArmadaApiException)
             {
@@ -267,6 +270,11 @@ namespace Armada.Tui.Services
                 catch (ArmadaApiException ex) when (ex.IsUnauthorized || ex.StatusCode == 403)
                 {
                     continue;
+                }
+                catch (ArmadaContractMismatchException mismatch)
+                {
+                    ClearCredentials();
+                    return SignInResult.Fail(mismatch.Message);
                 }
                 catch (ArmadaApiException)
                 {

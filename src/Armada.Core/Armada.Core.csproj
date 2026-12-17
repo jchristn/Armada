@@ -6,18 +6,18 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\UsageSelectionMessages.json" LogicalName="Armada.Core.UsageSelectionMessages.json" />
-    <EmbeddedResource Include="Prompts\persona-improvements.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs-v1.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs-v2.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs-v3.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs-v4.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs-v5.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs-v6.json" />
-    <EmbeddedResource Include="Prompts\persona-briefs-v7.json" />
-    <EmbeddedResource Include="Prompts\persona-defaults-v0.json" />
-    <EmbeddedResource Include="Prompts\persona-variants.json" />
-    <EmbeddedResource Include="Prompts\persona-variants-previous.json" />
+    <EmbeddedResource Include="Prompts\employee-improvements.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v1.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v2.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v3.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v4.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v5.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v6.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v7.json" />
+    <EmbeddedResource Include="Prompts\employee-defaults-v0.json" />
+    <EmbeddedResource Include="Prompts\employee-variants.json" />
+    <EmbeddedResource Include="Prompts\employee-variants-previous.json" />
     <EmbeddedResource Include="Prompts\progress-signals-previous.json" />
   </ItemGroup>
 

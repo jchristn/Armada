@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
-import type { WebSocketMessage } from '../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { useAuth } from './AuthContext';
-import { ArmadaSocket, buildSocketUrl } from '../lib/armadaSocket';
+import { ArmadaSocket, buildSocketUrl } from '@armada/client/socket';
 
 type MessageHandler = (msg: WebSocketMessage) => void;
 
@@ -102,10 +102,10 @@ export function useUsageRevision(): number {
 }
 
 /** Events that change a mission's attempt history (1.5.0); `mission.changed` carries `id`, the others `missionId`. */
-export const MISSION_ATTEMPT_EVENTS = ['mission.changed', 'mission.escalated', 'mission.repaired', 'mission.attempt_changed'];
+export const MISSION_ATTEMPT_EVENTS = ['mission.changed', 'mission.tiered_up', 'mission.repaired', 'mission.attempt_changed'];
 
 /**
- * Refetch key for one mission's attempt history and submissions. Increments on any matching mission, escalation,
+ * Refetch key for one mission's attempt history and submissions. Increments on any matching mission, tier-up,
  * repair, or attempt event and on reconnect; 0 outside a provider.
  */
 export function useMissionAttemptRevision(missionId: string): number {

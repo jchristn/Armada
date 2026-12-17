@@ -146,7 +146,7 @@ namespace Armada.Server
                     return AuthenticationResult.BearerChallenge(null, "invalid_token", "Invalid or expired credential", "Invalid or expired credential.");
                 }
 
-                // Hosted mode (1.8.0): a user's MCP calls share the tenant's per-minute budget with its REST calls. Captain
+                // Hosted mode (2.0.0): a user's MCP calls share the tenant's per-minute budget with its REST calls. Captain
                 // (mission-scoped) traffic is bounded by the tenant's concurrent missions instead and is not counted.
                 if (String.IsNullOrEmpty(ctx.MissionId))
                 {
@@ -255,6 +255,11 @@ namespace Armada.Server
                     // generic tool failure.
                     return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(McpToolError.FromException(limit));
                 }
+                catch (PagingException paging)
+                {
+                    // A refused paging style or continuation token is a typed InvalidArgument with its own Code.
+                    return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(McpToolError.FromException(paging));
+                }
             });
         }
 
@@ -344,7 +349,8 @@ namespace Armada.Server
                 _Components.UsageSelectionConfiguration,
                 _Server.Events.EmitEventAsync,
                 _Components.WebSocketHub,
-                _Components.RuntimeLoginAccess);
+                _Components.RuntimeLoginAccess,
+                _Components.Employees);
         }
 
         /// <summary>

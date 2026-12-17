@@ -59,10 +59,10 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(csharp.Valid, "valid: " + String.Join(" | ", csharp.Errors));
                 AssertEqual(10, csharp.Tasks.Count);
                 AssertEqual(BatteryGraderTypeEnum.ByteComparison, csharp.Tasks.Single(t => t.Id == "bom-crlf").Grader);
-                EnumerationResult<BatteryPackInfo> page = await GetAsync<EnumerationResult<BatteryPackInfo>>(ua, "/api/v1/battery/packs?pageSize=1&pageNumber=1").ConfigureAwait(false);
+                EnumerationResult<BatteryPackInfo> page = await GetAsync<EnumerationResult<BatteryPackInfo>>(ua, "/api/v1/battery/packs?maxResults=1").ConfigureAwait(false);
                 AssertEqual(1, page.Objects.Count, "page of one");
-                AssertEqual(1, page.PageSize);
-                AssertStatusCode(HttpStatusCode.BadRequest, await ua.GetAsync("/api/v1/battery/packs?pageSize=x").ConfigureAwait(false), "bad page size");
+                AssertEqual(1, page.MaxResults);
+                AssertStatusCode(HttpStatusCode.BadRequest, await ua.GetAsync("/api/v1/battery/packs?maxResults=x").ConfigureAwait(false), "bad page size");
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/battery/packs").ConfigureAwait(false), "anonymous");
 
                 AssertStatusCode(HttpStatusCode.Forbidden, await ua.PostAsync("/api/v1/battery/runs", Body(captainA.Id, "csharp", true)).ConfigureAwait(false), "non-admin cannot run");
@@ -99,32 +99,31 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage rawRun = await a.GetAsync("/api/v1/battery/runs/" + run.Id).ConfigureAwait(false);
                 string rawRunBody = await rawRun.Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertFalse(rawRunBody.Contains("\"Results\"", StringComparison.Ordinal), "no embedded Results");
-                HttpResponseMessage page1 = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?pageNumber=1&pageSize=4&order=CreatedAscending").ConfigureAwait(false);
+                HttpResponseMessage page1 = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?maxResults=4&order=CreatedAscending").ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, page1, "results page 1");
                 EnumerationResult<BatteryTaskResult> first = await JsonHelper.DeserializeAsync<EnumerationResult<BatteryTaskResult>>(page1).ConfigureAwait(false);
                 AssertEqual(10L, first.TotalRecords, "one result per task");
-                AssertEqual(3, first.TotalPages);
                 AssertEqual(4, first.Objects.Count);
                 List<BatteryTaskResult> all = new List<BatteryTaskResult>(first.Objects);
-                for (int pageNumber = 2; pageNumber <= first.TotalPages; pageNumber++)
+                for (int pageNumber = 2; pageNumber <= PageCount.Of(first); pageNumber++)
                 {
                     HttpResponseMessage next = await a.PostAsync("/api/v1/battery/runs/" + run.Id + "/results/enumerate",
-                        JsonHelper.ToJsonContent(new { pageNumber, pageSize = 4, order = "CreatedAscending" })).ConfigureAwait(false);
+                        JsonHelper.ToJsonContent(new { skip = (pageNumber - 1) * 4, maxResults = 4, order = "CreatedAscending" })).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.OK, next, "results page " + pageNumber);
                     all.AddRange((await JsonHelper.DeserializeAsync<EnumerationResult<BatteryTaskResult>>(next).ConfigureAwait(false)).Objects);
                 }
 
                 AssertEqual(10, all.Select(r => r.Id).Distinct().Count(), "pages neither overlap nor skip");
                 AssertTrue(all.All(r => r.FixtureCommit != null && r.VesselId != null), "fixture reset and vessel recorded");
-                HttpResponseMessage past = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?pageNumber=9&pageSize=4").ConfigureAwait(false);
+                HttpResponseMessage past = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?maxResults=4&skip=32").ConfigureAwait(false);
                 EnumerationResult<BatteryTaskResult> empty = await JsonHelper.DeserializeAsync<EnumerationResult<BatteryTaskResult>>(past).ConfigureAwait(false);
                 AssertEqual(0, empty.Objects.Count, "page past the end is empty");
                 AssertEqual(10L, empty.TotalRecords, "with an accurate total");
-                HttpResponseMessage passed = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?status=Passed&pageSize=1000").ConfigureAwait(false);
+                HttpResponseMessage passed = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?status=Passed&maxResults=1000").ConfigureAwait(false);
                 AssertEqual(3L, (await JsonHelper.DeserializeAsync<EnumerationResult<BatteryTaskResult>>(passed).ConfigureAwait(false)).TotalRecords, "outcome filter counts in the database");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?status=Bogus").ConfigureAwait(false), "unknown outcome");
-                HttpResponseMessage oversized = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?pageSize=5000").ConfigureAwait(false);
-                AssertEqual(1000, (await JsonHelper.DeserializeAsync<EnumerationResult<BatteryTaskResult>>(oversized).ConfigureAwait(false)).PageSize, "oversized page size normalized");
+                HttpResponseMessage oversized = await a.GetAsync("/api/v1/battery/runs/" + run.Id + "/results?maxResults=5000").ConfigureAwait(false);
+                AssertEqual(1000, (await JsonHelper.DeserializeAsync<EnumerationResult<BatteryTaskResult>>(oversized).ConfigureAwait(false)).MaxResults, "oversized page size normalized");
                 AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync("/api/v1/battery/runs/" + run.Id + "/results").ConfigureAwait(false), "other tenant cannot page results");
 
                 AssertStatusCode(HttpStatusCode.OK, await ua.GetAsync("/api/v1/battery/runs/" + run.Id).ConfigureAwait(false), "same-tenant user reads");
@@ -134,11 +133,11 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/battery/runs/" + run.Id).ConfigureAwait(false), "anonymous");
 
                 // Run list and cancel (RS-12.1a): tenant scoped; cancelling needs an admin of the run's tenant.
-                EnumerationResult<BatteryRun> listedA = await GetAsync<EnumerationResult<BatteryRun>>(ua, "/api/v1/battery/runs?pageSize=100").ConfigureAwait(false);
+                EnumerationResult<BatteryRun> listedA = await GetAsync<EnumerationResult<BatteryRun>>(ua, "/api/v1/battery/runs?maxResults=100").ConfigureAwait(false);
                 AssertTrue(listedA.Objects.Any(r => r.Id == run.Id), "same-tenant user lists the run");
-                EnumerationResult<BatteryRun> listedB = await GetAsync<EnumerationResult<BatteryRun>>(b, "/api/v1/battery/runs?pageSize=100&tenantId=" + adminA.TenantId).ConfigureAwait(false);
+                EnumerationResult<BatteryRun> listedB = await GetAsync<EnumerationResult<BatteryRun>>(b, "/api/v1/battery/runs?maxResults=100&tenantId=" + adminA.TenantId).ConfigureAwait(false);
                 AssertFalse(listedB.Objects.Any(r => r.Id == run.Id), "other tenant does not list it, even naming the tenant");
-                EnumerationResult<BatteryRun> listedGlobal = await GetAsync<EnumerationResult<BatteryRun>>(fx.AuthClient, "/api/v1/battery/runs?pageSize=100&tenantId=" + adminA.TenantId).ConfigureAwait(false);
+                EnumerationResult<BatteryRun> listedGlobal = await GetAsync<EnumerationResult<BatteryRun>>(fx.AuthClient, "/api/v1/battery/runs?maxResults=100&tenantId=" + adminA.TenantId).ConfigureAwait(false);
                 AssertTrue(listedGlobal.Objects.Any(r => r.Id == run.Id), "global admin filters by tenant");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/battery/runs?status=Bogus").ConfigureAwait(false), "unknown status");
                 AssertStatusCode(HttpStatusCode.Forbidden, await ua.PostAsync("/api/v1/battery/runs/" + run.Id + "/cancel", null).ConfigureAwait(false), "non-admin cannot cancel");
@@ -189,22 +188,22 @@ namespace Test.Shared.Suites.E2E
 
                     BatteryRun read = await OkAsync<BatteryRun>(user, "get_battery_run", new { id = queued.Id }).ConfigureAwait(false);
                     AssertEqual(BatteryRunStatusEnum.Completed, read.Status);
-                    EnumerationResult<BatteryTaskResult> results = await OkAsync<EnumerationResult<BatteryTaskResult>>(user, "list_battery_results", new { runId = queued.Id, pageSize = 1000 }).ConfigureAwait(false);
+                    EnumerationResult<BatteryTaskResult> results = await OkAsync<EnumerationResult<BatteryTaskResult>>(user, "list_battery_results", new { runId = queued.Id, maxResults = 1000 }).ConfigureAwait(false);
                     AssertEqual(10L, results.TotalRecords);
                     AssertEqual(10, results.Objects.Count);
                     BatteryTaskResult judge = results.Objects.Single(r => r.TaskId == "judge-negative");
                     AssertEqual(3, judge.Details.Matched.Count, "seeded set evidence over MCP");
                     AssertNotNull(results.Objects.Single(r => r.TaskId == "architect-plan").Output, "raw output stored for the evaluator");
-                    EnumerationResult<BatteryTaskResult> small = await OkAsync<EnumerationResult<BatteryTaskResult>>(user, "list_battery_results", new { runId = queued.Id, pageNumber = 2, pageSize = 3 }).ConfigureAwait(false);
+                    EnumerationResult<BatteryTaskResult> small = await OkAsync<EnumerationResult<BatteryTaskResult>>(user, "list_battery_results", new { runId = queued.Id, skip = 3, maxResults = 3 }).ConfigureAwait(false);
                     AssertEqual(3, small.Objects.Count, "MCP pages");
-                    AssertEqual(4, small.TotalPages);
+                    AssertEqual(4, PageCount.Of(small));
                     await ErrorAsync(b, "list_battery_results", new { runId = queued.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     await ErrorAsync(b, "get_battery_run", new { id = queued.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     await ErrorAsync(admin, "get_battery_run", new { id = "bat_missing" }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
 
-                    EnumerationResult<BatteryRun> runs = await OkAsync<EnumerationResult<BatteryRun>>(user, "list_battery_runs", new { status = "Completed", pageSize = 100 }).ConfigureAwait(false);
+                    EnumerationResult<BatteryRun> runs = await OkAsync<EnumerationResult<BatteryRun>>(user, "list_battery_runs", new { status = "Completed", maxResults = 100 }).ConfigureAwait(false);
                     AssertTrue(runs.Objects.Any(r => r.Id == queued.Id), "list_battery_runs in the tenant");
-                    EnumerationResult<BatteryRun> other = await OkAsync<EnumerationResult<BatteryRun>>(b, "list_battery_runs", new { tenantId = adminA.TenantId, pageSize = 100 }).ConfigureAwait(false);
+                    EnumerationResult<BatteryRun> other = await OkAsync<EnumerationResult<BatteryRun>>(b, "list_battery_runs", new { tenantId = adminA.TenantId, maxResults = 100 }).ConfigureAwait(false);
                     AssertFalse(other.Objects.Any(r => r.Id == queued.Id), "other tenant does not list it");
                     await ErrorAsync(user, "cancel_battery_run", new { id = queued.Id }, McpToolErrorCodeEnum.Forbidden).ConfigureAwait(false);
                     await ErrorAsync(b, "cancel_battery_run", new { id = queued.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);

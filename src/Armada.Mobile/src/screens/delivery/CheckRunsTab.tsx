@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { listCheckRuns } from '@dashboard/api/client';
-import type { CheckRun, CheckRunRequest } from '@dashboard/types/models';
+import { listCheckRuns } from '@armada/client';
+import type { CheckRun, CheckRunRequest } from '@armada/client/types/models';
 import { ALL_CHECK_TYPES, summarizeRunParsing } from '@dashboard/lib/deliveryForms';
 import { buildCheckRunComparisonMap, formatCheckRunComparisonScope, formatCheckRunComparisonSummary } from '@dashboard/lib/checkRunComparison';
 import { JsonSheet } from '../../components/resource/DetailParts';

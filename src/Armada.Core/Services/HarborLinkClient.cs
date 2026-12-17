@@ -39,6 +39,12 @@ namespace Armada.Core.Services
         /// </summary>
         public IReadOnlyList<string> MissingCapabilities { get; private set; } = new List<string>();
 
+        /// <summary>
+        /// Why the last session's handshake was refused, in words that say what to do: the reason the Admiral gave, or this
+        /// Harbor's own when the Admiral speaks another protocol major. Null when the handshake was accepted or not answered.
+        /// </summary>
+        public string? RefusalReason { get; private set; } = null;
+
         /// <summary>Whether the Admiral recommends updating this Harbor (it reported a missing capability flag).</summary>
         public bool UpdateRecommended => MissingCapabilities.Count > 0;
 
@@ -163,6 +169,7 @@ namespace Armada.Core.Services
         private SemaphoreSlim? _Wake = null;
         private CancellationTokenSource? _SessionLink = null;
         private volatile bool _HandshakeSent = false;
+        private bool _Accepted = false;
         private List<string> _HandshakeJobIds = new List<string>();
         private long _LastAckTimestamp = 0;
         private bool _AckSeen = false;
@@ -279,7 +286,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Run one link session over the given transport: connect, handshake, then handle messages until the
-        /// transport closes or cancellation is requested.
+        /// transport closes, the handshake is refused (see <see cref="RefusalReason"/>), or cancellation is requested.
         /// </summary>
         /// <param name="transport">Transport to run over.</param>
         /// <param name="token">Cancellation token.</param>
@@ -289,6 +296,9 @@ namespace Armada.Core.Services
             if (transport == null) throw new ArgumentNullException(nameof(transport));
 
             _OnConnected = onConnected;
+            RefusalReason = null;
+            _Accepted = false;
+            List<HarborMessage> early = new List<HarborMessage>();
             ResetHeartbeatTiming();
             Channel<HarborMessage> outbound = Channel.CreateUnbounded<HarborMessage>();
             SemaphoreSlim wake = new SemaphoreSlim(0, Int32.MaxValue);
@@ -358,7 +368,19 @@ namespace Armada.Core.Services
                             continue;
                         }
 
+                        // The Admiral can send work before its reply to the handshake is written. Hold it until the reply says
+                        // both ends speak the same protocol; a refused link runs none of it.
+                        if (!_Accepted && message is not HarborHandshakeAck && message is not HarborError)
+                        {
+                            early.Add(message);
+                            continue;
+                        }
+
                         await HandleAsync(message, token).ConfigureAwait(false);
+                        if (RefusalReason != null) break;
+                        if (!_Accepted || early.Count == 0) continue;
+                        foreach (HarborMessage held in early) await HandleAsync(held, token).ConfigureAwait(false);
+                        early.Clear();
                     }
                 }
                 finally
@@ -409,15 +431,23 @@ namespace Armada.Core.Services
         {
             if (message is HarborHandshakeAck ack)
             {
-                McpBaseUrl = ack.McpBaseUrl;
-                MissingCapabilities = ack.MissingCapabilities != null ? new List<string>(ack.MissingCapabilities) : new List<string>();
-                if (!ack.Accepted)
+                // A 1.x Admiral accepts every Harbor and names no version, so this side must refuse it.
+                string? refusal = ack.Accepted
+                    ? HarborProtocolVersion.RefuseAdmiral(ack.ProtocolVersion)
+                    : (String.IsNullOrWhiteSpace(ack.Reason) ? "The Admiral gave no reason." : ack.Reason!.Trim());
+                if (refusal != null)
                 {
-                    _Logging.Warn(_Header + "handshake rejected: " + (ack.Reason ?? "unspecified"));
-                    LogEntry(_LogClassifier.Link(HarborLogDirection.In, "Handshake rejected: " + (ack.Reason ?? "unspecified"), HarborLogOutcomeEnum.Failed));
+                    RefusalReason = refusal;
+                    McpBaseUrl = null;
+                    string by = ack.Accepted ? "Admiral refused by this Harbor: " : "Handshake rejected: ";
+                    _Logging.Warn(_Header + by + refusal);
+                    LogEntry(_LogClassifier.Link(HarborLogDirection.In, by + refusal, HarborLogOutcomeEnum.Failed));
                 }
                 else
                 {
+                    _Accepted = true;
+                    McpBaseUrl = ack.McpBaseUrl;
+                    MissingCapabilities = ack.MissingCapabilities != null ? new List<string>(ack.MissingCapabilities) : new List<string>();
                     _Logging.Info(_Header + "handshake accepted; mcp=" + (ack.McpBaseUrl ?? "(none)"));
                     LogEntry(_LogClassifier.Link(HarborLogDirection.In, "Handshake accepted by Admiral. MCP=" + (ack.McpBaseUrl ?? "(none)"), HarborLogOutcomeEnum.Ok));
                     _LinkStatistics.RecordAccepted(_Time.GetUtcNow().UtcDateTime);

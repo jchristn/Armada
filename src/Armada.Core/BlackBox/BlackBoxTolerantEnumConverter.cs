@@ -3,6 +3,7 @@ namespace Armada.Core.BlackBox
     using System;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Armada.Core.Database;
 
     /// <summary>
     /// Tolerant converter for one enum type (see <see cref="BlackBoxTolerantEnumConverterFactory"/>).
@@ -32,8 +33,7 @@ namespace Armada.Core.BlackBox
             if (reader.TokenType == JsonTokenType.String)
             {
                 string? text = reader.GetString();
-                if (!String.IsNullOrEmpty(text) && Enum.TryParse<TEnum>(text, true, out TEnum parsed) && Enum.IsDefined(typeof(TEnum), parsed)) { value = parsed; return true; }
-                return false;
+                return StoredNames.TryParse(text, out value);
             }
             if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out long number))
             {

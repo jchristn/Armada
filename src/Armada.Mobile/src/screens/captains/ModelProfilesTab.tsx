@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listModelProfiles } from '@dashboard/api/client';
+import { listModelProfiles } from '@armada/client';
 import { servedContextLabel } from '@dashboard/lib/modelProfiles';
-import type { ModelProfile } from '@dashboard/types/models';
+import type { ModelProfile } from '@armada/client/types/models';
 import { useSplitSelection } from '../../components/app/useSplitSelection';
 import { PagedList } from '../../components/app/PagedList';
 import { EmptyState, ListRow, SearchField, SplitView, StatusBadge } from '../../components/ui';
@@ -36,7 +36,7 @@ export function ModelProfilesTab() {
   const selection = useSplitSelection(profileRoute);
   const [search, setSearch] = useState('');
   const list = usePagedList(
-    (pageNumber, pageSize) => listModelProfiles({ pageNumber, pageSize }),
+    (page) => listModelProfiles(page),
     (p: ModelProfile) => p.id,
     [],
     25,

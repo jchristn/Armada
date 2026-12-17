@@ -136,7 +136,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override async Task<GridPage<Memory>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("type", EntityUi.Blank(Filter("type")));
             q.With("search", EntityUi.Blank(Filter("search")));
             EnumerationResult<Memory>? result = await Context.Client.Memories.ListAsync(q, token).ConfigureAwait(false);

@@ -35,7 +35,8 @@ namespace Armada.Tui.Screens.Configuration
             new PromptParameter("Mission Context", "{MissionDescription}", "Full mission description"),
             new PromptParameter("Mission Context", "{MissionCommitInstruction}", "Commit instruction selected for the mission mode"),
             new PromptParameter("Mission Context", "{MissionPushInstruction}", "Push instruction selected for the landing mode"),
-            new PromptParameter("Mission Context", "{MissionPersona}", "Persona assigned to this mission"),
+            new PromptParameter("Mission Context", "{MissionEmployee}", "Employee assigned to this mission"),
+            new PromptParameter("Mission Context", "{Duty}", "Duty of this mission (for example Build or Judge)"),
             new PromptParameter("Mission Context", "{VoyageId}", "Parent voyage identifier"),
             new PromptParameter("Mission Context", "{BranchName}", "Git branch for this mission"),
             new PromptParameter("Vessel Context", "{VesselId}", "Vessel identifier"),
@@ -48,7 +49,7 @@ namespace Armada.Tui.Screens.Configuration
             new PromptParameter("Captain Context", "{CaptainId}", "Captain identifier"),
             new PromptParameter("Captain Context", "{CaptainName}", "Captain display name"),
             new PromptParameter("Captain Context", "{CaptainInstructions}", "User-supplied captain instructions"),
-            new PromptParameter("Pipeline Context", "{PersonaPrompt}", "Resolved persona prompt text"),
+            new PromptParameter("Pipeline Context", "{EmployeePrompt}", "Resolved employee prompt text"),
             new PromptParameter("Pipeline Context", "{Diff}", "Diff from the prior pipeline stage"),
             new PromptParameter("Pipeline Context", "{PreviousStageOutput}", "Agent output from the prior pipeline stage"),
             new PromptParameter("Pipeline Context", "{SelectedPlaybooksMarkdown}", "Rendered content of the selected playbooks"),
@@ -64,7 +65,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <summary>
         /// Template categories offered by the dashboard (filter pills and the create form).
         /// </summary>
-        public static IReadOnlyList<string> Categories { get; } = new List<string> { "mission", "persona", "structure", "commit", "landing", "agent", "import" };
+        public static IReadOnlyList<string> Categories { get; } = new List<string> { "mission", "employee", "structure", "commit", "landing", "agent", "import" };
 
         #endregion
 

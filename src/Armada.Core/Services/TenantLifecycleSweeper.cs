@@ -10,7 +10,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Periodic hosted-platform housekeeping (1.8.0): purges tenants in PendingDeletion whose deletion time has passed,
+    /// Periodic hosted-platform housekeeping (2.0.0): purges tenants in PendingDeletion whose deletion time has passed,
     /// deletes tenant creation idempotency records older than 24 hours, and deletes expired export archives.
     /// </summary>
     public class TenantLifecycleSweeper

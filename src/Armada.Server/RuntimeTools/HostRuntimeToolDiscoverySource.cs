@@ -170,13 +170,13 @@ namespace Armada.Server.RuntimeTools
         }
 
         /// <inheritdoc />
-        public async Task<MuxProbeResult> ProbeMuxAsync(Captain captain, IHostCommandExecutor executor, string? workingDirectory, CancellationToken token = default)
+        public async Task<MuxProbeResult> ProbeMuxAsync(Captain captain, IHostCommandExecutor executor, string? workingDirectory, string? configDirectory, CancellationToken token = default)
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
             if (executor == null) throw new ArgumentNullException(nameof(executor));
 
             MuxCliService muxCli = new MuxCliService(_Logging, executor);
-            return await muxCli.ProbeAsync(captain, workingDirectory, token).ConfigureAwait(false);
+            return await muxCli.ProbeAsync(captain, workingDirectory, configDirectory, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />

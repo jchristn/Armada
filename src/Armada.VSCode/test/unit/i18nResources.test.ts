@@ -11,7 +11,7 @@ import { createFormTitle, editFormTitle, resourcePage } from '../../src/surfaces
 
 // out/test/unit -> the extension root, and the Admiral's shared catalog beside it.
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Server', 'wwwroot', 'i18n', 'armada.json');
+const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
 
 /** Generic labels every native resource page and form uses. */
 const GENERIC = ['Open in Browser', 'Edit', 'Delete', 'Create', 'Save', 'Cancel', 'Copy', 'Yes', 'No', 'New {{kind}}', 'Edit {{kind}}: {{name}}'];

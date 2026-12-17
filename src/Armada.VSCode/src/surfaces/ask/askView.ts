@@ -30,12 +30,12 @@ import {
   setAskThreadCliPermissionPolicy,
   summarizeAskThread,
   updateAskThread,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import { ConversationAction, conversationReducer, ConversationState, initialConversation } from '@dashboard/lib/askConversation';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { loadAskThreadView, withToolCalls } from '@dashboard/lib/askPaging';
 import { parseCliPermissionEvent } from '@dashboard/lib/cliPermissions';
-import type { AskMessage, AskQuickAction, AskThread, Captain, CliPermissionPolicy, Harbor, WebSocketMessage } from '@dashboard/types/models';
+import type { AskMessage, AskQuickAction, AskThread, Captain, CliPermissionPolicy, Harbor, WebSocketMessage } from '@armada/client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { discoverHarbor } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
@@ -188,7 +188,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
 
   /** The most recent conversation's id, if any. */
   public async latestConversationId(): Promise<string | undefined> {
-    return (await enumerateAskThreads({ pageNumber: 1, pageSize: 1 })).objects?.[0]?.id;
+    return (await enumerateAskThreads({ maxResults: 1 })).objects?.[0]?.id;
   }
 
   /** Fires with the id of the conversation the chat shows (null for a new one) when it changes. */
@@ -220,7 +220,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   /** Picks an earlier conversation to reopen; each row has a delete button. */
   public async pickConversation(): Promise<void> {
     if (!(await this.ensureConnected())) return;
-    const threads = (await enumerateAskThreads({ pageNumber: 1, pageSize: 100 })).objects ?? [];
+    const threads = (await enumerateAskThreads({ maxResults: 100 })).objects ?? [];
     if (!threads.length) {
       void vscode.window.showInformationMessage('Armada: no earlier conversations.');
       return;
@@ -398,7 +398,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this.dispatch({ type: 'reset', threadId });
     const [detail, page] = await Promise.all([
       loadAskThreadView(threadId),
-      enumerateAskMessages(threadId, { pageSize: MESSAGE_PAGE_SIZE }).then(async (p) => ({ ...p, messages: await withToolCalls(threadId, p?.messages ?? []) })),
+      enumerateAskMessages(threadId, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => ({ ...p, messages: await withToolCalls(threadId, p?.messages ?? []) })),
     ]);
     if (this._State.threadId !== threadId) return;
     this.dispatch({ type: 'loaded', threadId, detail, messages: page.messages ?? [], hasMore: !!page.hasMore });
@@ -410,13 +410,13 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const threadId = this._State.threadId;
     const oldest = this._State.messages.find((m) => !m.isLocal);
     if (!threadId || !oldest) return;
-    const page = await enumerateAskMessages(threadId, { beforeSequence: oldest.sequence, pageSize: MESSAGE_PAGE_SIZE });
+    const page = await enumerateAskMessages(threadId, { beforeSequence: oldest.sequence, maxResults: MESSAGE_PAGE_SIZE });
     this.dispatch({ type: 'older', threadId, messages: await withToolCalls(threadId, page?.messages ?? []), hasMore: !!page?.hasMore });
   }
 
   private async refreshLatest(threadId: string): Promise<void> {
     try {
-      const page = await enumerateAskMessages(threadId, { pageSize: MESSAGE_PAGE_SIZE });
+      const page = await enumerateAskMessages(threadId, { maxResults: MESSAGE_PAGE_SIZE });
       this.dispatch({ type: 'latest', threadId, messages: await withToolCalls(threadId, page?.messages ?? []) });
     } catch {
       /* the socket delivers the messages; this only reconciles */
@@ -536,7 +536,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
 
   private async loadCaptains(): Promise<void> {
     try {
-      this._Captains = ((await listCaptains({ pageNumber: 1, pageSize: 500 })).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
+      this._Captains = ((await listCaptains({ maxResults: 500 })).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
     } catch {
       this._Captains = [];
     }

@@ -39,7 +39,7 @@ namespace Armada.Core.Services
             HandoffArtifact prior = reference.Prior;
 
             StringBuilder header = new StringBuilder();
-            header.Append("Handoff artifact ").Append(prior.Id).Append(" from ").Append(prior.Persona ?? "unknown").Append(" mission ")
+            header.Append("Handoff artifact ").Append(prior.Id).Append(" from ").Append(prior.EmployeeName ?? "unknown").Append(" mission ")
                 .Append(prior.MissionId).Append(", attempt ").Append(prior.Attempt).Append(". Verdict: ").Append(prior.Verdict ?? "none recorded")
                 .Append(". Commits: ").Append(prior.CommitReferences.Count == 0 ? "none recorded" : String.Join(", ", prior.CommitReferences.Take(5))).Append(".\n")
                 .Append("This handoff is by reference: the stage's full output, its diff and the earlier stages are files in your worktree, listed ")
@@ -107,13 +107,13 @@ namespace Armada.Core.Services
                 text.Append("None found by name; look for tests beside the changed files.\n");
 
             text.Append("#### Stage artifacts\n");
-            text.Append("- ").Append(reference.PriorPath).Append(": the complete ").Append(prior.Persona ?? "prior stage")
+            text.Append("- ").Append(reference.PriorPath).Append(": the complete ").Append(prior.EmployeeName ?? "prior stage")
                 .Append(" artifact (every finding, check, the full output and the full diff)\n");
             if (!String.IsNullOrEmpty(reference.DiffPath)) text.Append("- ").Append(reference.DiffPath).Append(": the diff alone\n");
             for (int i = 0; i < reference.Earlier.Count && i < reference.EarlierPaths.Count; i++)
             {
                 HandoffArtifact earlier = reference.Earlier[i];
-                text.Append("- ").Append(reference.EarlierPaths[i]).Append(": earlier stage, ").Append(earlier.Persona ?? "unknown")
+                text.Append("- ").Append(reference.EarlierPaths[i]).Append(": earlier stage, ").Append(earlier.EmployeeName ?? "unknown")
                     .Append(" mission ").Append(earlier.MissionId).Append(" (verdict ").Append(earlier.Verdict ?? "none recorded").Append(")\n");
             }
 

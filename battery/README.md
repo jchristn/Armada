@@ -28,7 +28,7 @@ runs every task once per run, in manifest order:
    tree is exactly the pack's `fixture/` folder plus the task's `setup` folder. Resets only move forward, so every
    clone picks them up with a plain fetch, and anything a previous task pushed is gone from the tree.
 2. **Dispatch.** The task becomes one voyage on the fixture vessel under the built-in `ModelEvaluation` pipeline. It
-   runs with the task's persona and is pinned to the captain for every stage. Its landing mode is `None`, so the work
+   runs with the task's employee and is pinned to the captain for every stage. Its landing mode is `None`, so the work
    stays in its dock. The mission description is the task `prompt` followed by each attachment in a fenced block.
    This is real dispatch, Harbor execution, stage checks and completion parsing.
 3. **Grade.** First the toolchain is probed in the mission's worktree, on the host that ran it. A missing tool makes
@@ -78,7 +78,7 @@ Task fields:
 |---|---|---|---|
 | `id` | string | yes | Unique in the pack, lowercase letters, digits and dashes. |
 | `title` | string | yes | Also the mission title. |
-| `persona` | string | yes | `Worker`, `Architect`, `Product Manager`, `Usability Engineer`, `Test Engineer`, `Judge`, `Linter` or `Recorder`. |
+| `employee` | string | yes | `Worker`, `Architect`, `Product Manager`, `Usability Engineer`, `Test Engineer`, `Judge`, `Linter` or `Recorder`. A pack written for 1.x may still say `persona`. |
 | `difficulty` | string | no | Free label. |
 | `prompt` | string | yes | The mission description. |
 | `attachments[]` | string | no | Files appended to the description in fenced blocks (a `.diff` gets a `diff` fence). |
@@ -145,7 +145,7 @@ The fixture is a small inventory library (`src/Inventory`) with a dependency-fre
 not registered). `src/Inventory/LegacyCodes.cs` is UTF-8 with a BOM and CRLF line endings. The fixture's own
 `.gitattributes` (`* -text`) and the repository's (`battery/** -text`) keep it byte-exact.
 
-| Task | Persona | Graded by |
+| Task | Employee | Graded by |
 |---|---|---|
 | `add-member` | Worker | Build, tests and a hidden check (`Item.TotalValue`) |
 | `two-place-edit` | Worker | Build and tests with `--require Stock_Remove_MoreThanAvailable_Throws` (the method must also be registered) |
@@ -165,7 +165,7 @@ passes.
 ## Language packs
 
 Each language pack ports the same inventory fixture and the ten template tasks of the C# pack, with the same ids,
-personas and grader types. Each fixture has a dependency-free test runner: a test runs only when it is registered,
+employees and grader types. Each fixture has a dependency-free test runner: a test runs only when it is registered,
 `--require NAME` fails when NAME is not registered, and nothing is downloaded or installed. The
 `Services.BatteryPacks` test suite validates every pack in this folder and checks every file it references. Where this
 machine has a pack's toolchain, it also runs the baseline test command on the clean fixture and checks that each

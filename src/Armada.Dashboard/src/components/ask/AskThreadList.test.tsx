@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import AskThreadList from './AskThreadList';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskThread } from '../../types/models';
+import type { AskThread } from '@armada/client/types/models';
 
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),

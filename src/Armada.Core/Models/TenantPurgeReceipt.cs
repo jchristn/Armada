@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// What a tenant purge removed (1.8.0), returned by DELETE /api/v1/tenants/{id}?purge=true. It holds counts only,
+    /// What a tenant purge removed (2.0.0), returned by DELETE /api/v1/tenants/{id}?purge=true. It holds counts only,
     /// never the deleted data.
     /// </summary>
     public class TenantPurgeReceipt

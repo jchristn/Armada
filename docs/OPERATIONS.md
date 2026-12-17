@@ -191,7 +191,7 @@ fills a disk.
 | Harbor metrics: ended Harbor job records, per-minute link samples, and link events (each Harbor's latest event is kept) | `retention.jobRetentionDays` (0 disables) | 30 days |
 | Finished vessel import batches | `retention.importBatchRetentionDays` (0 disables) | 90 days |
 | Decided, expired, or cancelled CLI permission requests (pending ones are kept; a deleted Ask thread takes its requests with it) | `retention.cliPermissionRequestRetentionDays` (0 disables) | 90 days |
-| Pre-migration database backups | `database.migrationBackupRetentionCount` | 5 |
+| Pre-migration database backups (the backup of the upgrade to 2.0 is not counted and never deleted) | `database.migrationBackupRetentionCount` | 5 |
 | Black box entries (pinned entries are kept; see [Black box retention and storage](#black-box-retention-and-storage)) | `blackBox.retention.*` | 180 days; 30 days after resolution; 1000 per vessel; 1 GB in total |
 
 Vessel health findings history is not pruned today and grows with the evaluation schedule. Completed voyages,
@@ -214,7 +214,7 @@ bytes go to the configured storage target, `Database` by default. Black box data
 collector; `dataRetentionDays` and `retention.*` never touch it. The routes below that change or report on the whole
 install need a global admin, except `GET /api/v1/blackbox/retention` (tenant admins see their own tenant) and the
 per-entry routes (anyone who can see the entry). Every setting is in
-[UPGRADING.md](UPGRADING.md#the-mission-and-voyage-black-box-migrations-103-and-104).
+[UPGRADING.md](UPGRADING.md#the-mission-and-voyage-black-box-migrations-103-to-106).
 
 ### Checking retention
 
@@ -527,7 +527,7 @@ Risk: Low. Expected: A fresh process runs the mission.
 Capture writes the entry at once; enrichment (git state, conflicting missions, evidence) and analysis follow in the
 background, so a brand-new entry can show "Analysis is still running" for a few seconds. The panel fills in when the
 `blackbox.analyzed` event arrives. A 404 `BlackBoxNotFound` means no visible entry exists: the failure predates the
-upgrade and has not been swept yet (see the backfill in [UPGRADING.md](UPGRADING.md#the-mission-and-voyage-black-box-migrations-103-and-104)),
+upgrade and has not been swept yet (see the backfill in [UPGRADING.md](UPGRADING.md#the-mission-and-voyage-black-box-migrations-103-to-106)),
 the entry expired, or it belongs to another tenant.
 
 **Recovering: dry run, then confirm.** Run only a recovery path recorded in the entry, never a free-form command. The
@@ -568,7 +568,7 @@ Repeated failures of the same kind share a fingerprint: `POST /api/v1/blackbox/f
 
 Armada 1.5.0 adds a handful of server settings that decide how hard it works to rescue a mission before giving up, and
 how it picks captains when open and frontier models share a pipeline. Every one of them has a default that keeps a
-mixed pipeline running without tuning, so the usual reason to touch them is a specific symptom: missions that escalate
+mixed pipeline running without tuning, so the usual reason to touch them is a specific symptom: missions that tier up
 too eagerly, a merge queue that fails on a busy branch, or a small-context model that gets a prompt it cannot hold.
 
 All of them are in `settings.json`, in the runtime settings API (`GET` and `PUT /api/v1/settings`), and on the
@@ -577,14 +577,14 @@ dashboard Settings page under Reliability and Routing. They apply live. The two 
 
 | Setting | Default | Range | Effect |
 |---|---|---|---|
-| `UnclassifiedResumeLimit` | 1 | 0 to 3 | In-place resumes after an `Unclassified` exit (non-zero, no recognized provider error) before the mission escalates. Never more than `MaxRecoveryAttempts` |
+| `UnclassifiedResumeLimit` | 1 | 0 to 3 | In-place resumes after an `Unclassified` exit (non-zero, no recognized provider error) before the mission tiers up. Never more than `MaxRecoveryAttempts` |
 | `JudgeReworkRounds` | 2 | 1 to 5 | Automatic Judge rework rounds for one Worker slice before Armada tries another Worker captain and then stops |
-| `MaxEscalations` | 2 | 0 to 5 | Hops one mission may take up its persona's escalation ladder, or to a strictly higher tier without a ladder. 0 turns automatic escalation off |
-| `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Recoveries for model timeouts (first-response timeout, a stall with no output, a transient provider timeout) before the stage escalates or fails. Out of range is refused with `400` |
+| `MaxTierUps` | 2 | 0 to 5 | Hops one mission may take up its employee's ladder, or to a strictly higher tier without a ladder. 0 turns automatic tier-up off |
+| `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Recoveries for model timeouts (first-response timeout, a stall with no output, a transient provider timeout) before the stage tiers up or fails. Out of range is refused with `400` |
 | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Recoveries for agent process exits or crashes without a result. Out of range is refused with `400` |
 | `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | Recoveries for Admiral restarts that interrupt a stage or its landing. A restart never spends another cause's allowance. Out of range is refused with `400` |
 | `MaxHostLostRecoveries` | 3 | 0 to 10 | Recoveries for losing the Harbor that runs a stage. Out of range is refused with `400` |
-| `EscalateOnOpenEndpointBreaker` | false | | Escalates a transient failure at once when the captain's endpoint circuit breaker is open, instead of riding out the outage on resumes |
+| `TierUpOnOpenEndpointBreaker` | false | | Tiers up at once on a transient failure when the captain's endpoint circuit breaker is open, instead of riding out the outage on resumes |
 | `TimeoutScaleReferenceTokensPerSecond` | 30 | 0 to 1000 | Reference speed for scaling the timeouts of slow models; see [Per-model timeouts](#per-model-timeouts-and-endpoint-concurrency). 0 turns scaling off |
 | `PromptVariantCompactMaxContextTokens` | 32768 | 0 to 2097152 | Served context at or below which a mission gets the Compact prompt when nothing else picks a variant. 0 turns the automatic choice off |
 | `PromptVariantLeanMaxContextTokens` | 65536 | 0 to 2097152 | The same for the Lean prompt, checked after the Compact threshold |
@@ -592,9 +592,9 @@ dashboard Settings page under Reliability and Routing. They apply live. The two 
 | `MergeQueueBatchSize` | 1 | 1 to 20 | Entries of one vessel and target branch merged, verified and pushed together. 1 is off; a failing batch is split in half until the bad entry is found |
 | `MergeQueueLeaseSeconds` | 900 | 5 to 14400 | Lifetime of the merge queue's processing lease, renewed before every entry |
 | `OutputRepairNormalizerCaptainId` | null | | Captain that runs the format-only repair turn. Null uses the captain that wrote the output |
-| `RoutingData.RankByOutcomes` | false | | Ranks the captains of one tier by their model's recorded results for the persona. Until a model has `MinimumSamples` results, the 1.4.0 order applies. Off by default because it slows dispatch: in the 100-captain admission benchmark p50 went from 1.47 s to 1.90 s and p95 from 1.76 s to 3.07 s |
+| `RoutingData.RankByOutcomes` | false | | Ranks the captains of one tier by their model's recorded results for the employee. Until a model has `MinimumSamples` results, the 1.4.0 order applies. Off by default because it slows dispatch: in the 100-captain admission benchmark p50 went from 1.47 s to 1.90 s and p95 from 1.76 s to 3.07 s |
 | `RoutingData.SuggestTiers` | false | | Raises a `TierSuggestion` alert in Needs You when outcome data suggests a different tier for a model profile. Never applied without an administrator |
-| `RoutingData.MinimumSamples` | 20 | 5 to 1000 | Attempts a model needs for a persona before its results rank it or suggest a tier |
+| `RoutingData.MinimumSamples` | 20 | 5 to 1000 | Attempts a model needs for an employee before its results rank it or suggest a tier |
 | `RoutingData.HalfLifeDays` | 14 | 1 to 365 | Days after which an attempt counts half as much as a new one |
 
 `RoutingData` is one object: a `PUT` that includes it replaces all four values, so send the whole object.
@@ -620,15 +620,15 @@ stage attempt:
   not count.
 
 The effective value of each setting comes from the first level that sets it: the pipeline stage (copied onto the
-mission when it is created), the stage's persona, the captain, the model endpoint (first-response timeout only, from
+mission when it is created), the stage's employee, the captain, the model endpoint (first-response timeout only, from
 its inference options), then the server. Unset everywhere means no limit, exactly as in 1.6.0. Every event names the
 level each value came from.
 
-When a stage overruns, `OverrunAction` decides what happens (server default `RerouteThenEscalate`):
+When a stage overruns, `OverrunAction` decides what happens (server default `RerouteThenTierUp`):
 
 | Action | Effect |
 |---|---|
-| `RerouteThenEscalate` | Commit the dock's work, exclude the slow captain from this stage, and move the stage to another eligible captain, which resumes in the same dock (`mission.stage_rerouted`). A strict target or a pinned captain cannot be rerouted, so the stage escalates one tier instead (`mission.stage_escalated_for_time`). When neither is possible the stage is held `Blocked` with `FailureKind` `MaxRuntimeExceeded` and the reason, for a person to decide |
+| `RerouteThenTierUp` | Commit the dock's work, exclude the slow captain from this stage, and move the stage to another eligible captain, which resumes in the same dock (`mission.stage_rerouted`). A strict target or a pinned captain cannot be rerouted, so the stage moves up one tier instead (`mission.stage_tiered_up_for_time`). When neither is possible the stage is held `Blocked` with `FailureKind` `MaxRuntimeExceeded` and the reason, for a person to decide |
 | `WarnOnly` | Record `mission.stage_over_budget` once per running segment and send a notification; the stage keeps running |
 | `Fail` | Stop the attempt and fail the stage with `MaxRuntimeExceeded` |
 
@@ -638,13 +638,13 @@ Server settings (`settings.json`, `PUT /api/v1/settings`, dashboard Settings und
 |---|---|---|---|
 | `FirstResponseTimeoutMs` | null | 1000 to 1800000 | Server-wide first-response timeout; `0` in a settings update clears it |
 | `StageBudgetMinutes` | null | 1 to 1440 | Server-wide stage budget; `0` clears it |
-| `StageOverrunAction` | `RerouteThenEscalate` | | Server default overrun action |
+| `StageOverrunAction` | `RerouteThenTierUp` | | Server default overrun action |
 | `FirstResponseTimeoutsPerOverrun` | 2 | 1 to 10 | First-response timeouts on one captain before the stage overruns |
 | `FirstResponseObservationWindow` | 50 | 5 to 1000 | Recent attempts read for the observed first response |
-| `StageDurationObservationWindow` | 50 | 5 to 1000 | Completed stages per captain and persona read for the observed stage speed (routing tie-break, `Fastest`, the *slow* chip; see CAPTAIN_ROUTING.md, Speed) |
+| `StageDurationObservationWindow` | 50 | 5 to 1000 | Completed stages per captain and employee read for the observed stage speed (routing tie-break, `Fastest`, the *slow* chip; see CAPTAIN_ROUTING.md, Speed) |
 
-Set the per-level values on the pipeline stage editor, the persona and the captain (dashboard, TUI, MCP, REST), or
-with `armada pipeline stage-time`, `armada persona stage-time` and `armada captain add|update
+Set the per-level values on the pipeline stage editor, the employee and the captain (dashboard, TUI, MCP, REST), or
+with `armada pipeline stage-time`, `armada employee stage-time` and `armada captain add|update
 --first-response-timeout --stage-budget --overrun-action` (`inherit` clears one). To choose a timeout, read the
 observed first response of a captain or endpoint (`GET /api/v1/captains/{id}/first-response`,
 `GET /api/v1/model-endpoints/{id}/first-response`; the captain form shows p50 and p95 beside the field). A timeout a
@@ -707,8 +707,8 @@ with tools enabled) does not get the prior stage pasted into its instructions. A
 
 | Path | What it holds |
 |---|---|
-| `.armada/handoff/<persona>-<mission>.md` | The prior stage's complete artifact: every finding, check, the full output and the full diff; and one per earlier stage (the plan, earlier verdicts) |
-| `.armada/handoff/<persona>-<mission>.diff` | The prior stage's diff alone |
+| `.armada/handoff/<employee>-<mission>.md` | The prior stage's complete artifact: every finding, check, the full output and the full diff; and one per earlier stage (the plan, earlier verdicts) |
+| `.armada/handoff/<employee>-<mission>.diff` | The prior stage's diff alone |
 | `.armada/context/project-context.md`, `style-guide.md`, `model-context.md`, `repository-instructions.md` | The vessel's project context, style guide and model context, and the repository's own instructions file |
 | `.armada/playbooks/` | Playbooks delivered into the worktree |
 
@@ -803,9 +803,9 @@ the scripts afterward.
 yourself; if it fails, the reason is near the end of `admiral.log`. A schema migration on a large database can push
 the first start past the probe window, so check the log before restarting.
 
-**`/dashboard` returns 404 or an old dashboard.** The Admiral serves the React build from `dashboardPath` (on a
+**`/dashboard` says the dashboard is not built, or shows an old one.** The Admiral serves the React build from `dashboardPath` (on a
 single box, `~/.armada/dashboard`). Re-run `scripts/common/deploy-dashboard.sh`, or point `dashboardPath` at
-`src/Armada.Dashboard/dist`.
+`src/Armada.Dashboard/dist`. Without a build, every `/dashboard` page answers `503` with the steps to build it.
 
 **Missions sit in Pending forever in split mode.** With `requireHarborForLaunch: true`, a mission waits for a
 connected Harbor owned by the same user that advertises the requested runtime. A Harbor's owner comes only from the
@@ -818,11 +818,11 @@ the mission fails with `StallRecoveryExhausted` when `maxRecoveryAttempts` run o
 
 **Final-stage sequencing.** An Architect's `waitForOtherMissions` barrier waits for sibling implementation pipelines, including their reviews and checks, rather than starting when Workers merely produce a commit. It excludes its own downstream review and the Architect to avoid circular waits. Reworks retain the barrier, including existing reworks created before inheritance was persisted.
 
-**Architect slices and rework.** Each implementation slice has its own bounded Judge rework budget. A slice starts a new budget even when it depends on an earlier slice that passed after escalation; unchanged-work detection also stays within the current slice.
+**Architect slices and rework.** Each implementation slice has its own bounded Judge rework budget. A slice starts a new budget even when it depends on an earlier slice that passed after tier-up; unchanged-work detection also stays within the current slice.
 
 **Restarting a rejected Judge.** Prior structured rejection findings are included as historical context in the restarted review. The Judge must independently recheck them against the current requirements and code and distinguish resolved, superseded and reproducible findings; the previous verdict is not automatically reused.
 
-**A Judge rejects the last rework.** Mission details and the inbox retain why automatic rework stopped: the bounded rework/escalation limit, a missing Worker dependency, or no eligible alternate Worker captain. For an eligibility failure, check captain availability, ownership/scope, tier and persona priorities. Read the Judge's affected-case report and dispatch a follow-up from the preserved work branch with an independent Judge; rejected work has not been approved for landing.
+**A Judge rejects the last rework.** Mission details and the inbox retain why automatic rework stopped: the bounded rework/tier-up limit, a missing Worker dependency, or no eligible alternate Worker captain. For an eligibility failure, check captain availability, ownership/scope, tier and employee priorities. Read the Judge's affected-case report and dispatch a follow-up from the preserved work branch with an independent Judge; rejected work has not been approved for landing.
 
 **An inference mission fails because of configuration.** Open the dashboard inbox entry or mission details for the recorded provider error and remediation. Mission details link to the captain, its inference endpoints, and the vessel configuration. Authentication failures point to credentials; model-not-found failures point to the URL, model ID, and account access. Rejected requests (HTTP 400, 405, 415, or 422) require checking provider/model options and tool support, but may also indicate an SDK integration defect. Correct and validate the affected configuration before restarting. Endpoint health alone does not prove that its model supports the mission tool workflow.
 
@@ -969,10 +969,10 @@ already running.
 The Windows paths of both programs (the service host, `sc.exe`, and `reg.exe`) are covered by tests of the exact
 command lines they run, not by a run on Windows. Treat the first Windows install of a release as the real check.
 
-## Persona prompts and stage handoffs
+## Employee prompts and stage handoffs
 
-Built-in persona briefs live in `src/Armada.Core/Prompts/persona-briefs.json`. Each role keeps its existing result/verdict protocol. Architects plan the fewest useful missions with measurable acceptance criteria; Workers resolve original requirements and prior findings; Judges distinguish blocking defects from optional improvements and recheck every prior finding.
+Built-in employee briefs live in `src/Armada.Core/Prompts/employee-briefs.json`. Each role keeps its existing result/verdict protocol. Architects plan the fewest useful missions with measurable acceptance criteria; Workers resolve original requirements and prior findings; Judges distinguish blocking defects from optional improvements and recheck every prior finding.
 
-Startup upgrades exact, untouched legacy defaults and preserves customized templates. Reset a template to adopt the current default deliberately. Prompt-template API updates apply to newly generated instructions; running jobs keep their existing instructions. Changing a persona prompt does not change its captain priorities.
+Startup upgrades exact, untouched legacy defaults and preserves customized templates. Reset a template to adopt the current default deliberately. Prompt-template API updates apply to newly generated instructions; running jobs keep their existing instructions. Changing an employee prompt does not change its captain priorities.
 
 Stage handoffs carry source mission, branch, commit, and at most 3,000 characters of prior output (opening and closing excerpts). Complete output and diffs remain persisted on the prior mission; agents must retrieve omitted evidence before resolving findings. Template diff excerpts are capped at 4,000 characters. These bounds limit copied context; they do not truncate the mission's original acceptance criteria or stored artifacts.

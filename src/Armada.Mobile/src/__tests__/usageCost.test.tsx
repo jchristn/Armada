@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from '@armada/client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ServerRoute from '../app/(app)/(more)/server';
 import WorkLayout from '../app/(app)/(work)/_layout';
@@ -9,7 +9,7 @@ import { costModelRows } from '../screens/activity/UsageCostCard';
 import { validateWeathertopDraft, weathertopDraft, weathertopPayload } from '../screens/system/WeathertopSettingsSection';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 
@@ -57,7 +57,7 @@ function status(over: Partial<UsagePricingStatus> = {}): UsagePricingStatus {
 }
 
 const SETTINGS = {
-  admiralPort: 7890, mcpPort: 7891, maxCaptains: 5, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10, idleCaptainTimeoutSeconds: 0,
+  admiralPort: 7890, mcpPort: 7891, maxCaptains: 5, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10, 
   landingMode: 'MergeAndPush', dataDirectory: '/data', databasePath: '/data/armada.db', logDirectory: '/data/logs', docksDirectory: '/data/docks',
   reposDirectory: '/data/repos', selfVesselId: null,
 };
@@ -65,7 +65,7 @@ const SETTINGS = {
 beforeEach(async () => {
   await resetW4();
   jest.clearAllMocks();
-  api.getHealth.mockResolvedValue({ status: 'Healthy', ports: { admiral: 7890, mcp: 7891, webSocket: 7892 } } as never);
+  api.getHealth.mockResolvedValue({ status: 'Healthy', contractVersion: '2.0', ports: { admiral: 7890, mcp: 7891, webSocket: 7892 } } as never);
   api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'armada' }]) as never);
   api.listFleets.mockResolvedValue(page([{ id: 'flt_1', name: 'Default' }]) as never);
   api.listCaptains.mockResolvedValue(page([{ id: 'cpt_1', name: 'Ada' }]) as never);

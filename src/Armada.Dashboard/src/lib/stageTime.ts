@@ -1,8 +1,8 @@
-import type { FirstResponseObservation, StageOverrunAction } from '../types/models';
+import type { FirstResponseObservation, StageOverrunAction } from '@armada/client/types/models';
 
 /**
  * Stage time settings (1.7.0) as an editor holds them: the first-response timeout in seconds, the stage budget in
- * minutes, and the overrun action. Blank inherits from the next level (stage, persona, captain, endpoint, server).
+ * minutes, and the overrun action. Blank inherits from the next level (stage, employee, captain, endpoint, server).
  */
 export interface StageTimeForm {
   firstResponseSeconds: string;
@@ -10,18 +10,18 @@ export interface StageTimeForm {
   overrunAction: '' | StageOverrunAction;
 }
 
-/** The stored fields of a stage, persona or captain. */
+/** The stored fields of a stage, employee or captain. */
 export interface StageTimeValues {
   firstResponseTimeoutMs?: number | null;
   stageBudgetMinutes?: number | null;
   overrunAction?: StageOverrunAction | null;
 }
 
-export const STAGE_OVERRUN_ACTIONS: StageOverrunAction[] = ['RerouteThenEscalate', 'WarnOnly', 'Fail'];
+export const STAGE_OVERRUN_ACTIONS: StageOverrunAction[] = ['RerouteThenTierUp', 'WarnOnly', 'Fail'];
 
 /** English labels of the overrun actions (translate with t()). */
 export const STAGE_OVERRUN_ACTION_TEXT: Record<StageOverrunAction, string> = {
-  RerouteThenEscalate: 'Reroute, then escalate',
+  RerouteThenTierUp: 'Reroute, then tier up',
   WarnOnly: 'Warn only',
   Fail: 'Fail the stage',
 };

@@ -105,7 +105,8 @@ namespace Armada.Core.BlackBox
                 page.ActiveMissionsScanned = context.ActiveMissions.Count;
                 page.ScanTruncated = context.ActiveMissionsTruncated || context.HotspotsTruncated;
             }
-            Fill(page, q, all);
+            q.BindTo(vessel.Id);
+            page.TakePage(EnumerationResult<VesselReservation>.Page(q, all));
             return page;
         }
 
@@ -151,7 +152,7 @@ namespace Armada.Core.BlackBox
             EnumerationQuery q = query ?? new EnumerationQuery();
 
             Dictionary<string, BlackBoxDoctorFinding> groups = new Dictionary<string, BlackBoxDoctorFinding>(StringComparer.Ordinal);
-            BlackBoxEnumerateRequest request = new BlackBoxEnumerateRequest { VesselId = vessel.Id, CreatedAfter = DateTime.UtcNow.AddDays(-days), PageNumber = 1, PageSize = 100, Order = EnumerationOrderEnum.CreatedDescending };
+            BlackBoxEnumerateRequest request = new BlackBoxEnumerateRequest { VesselId = vessel.Id, CreatedAfter = DateTime.UtcNow.AddDays(-days), MaxResults = 100, Order = EnumerationOrderEnum.CreatedDescending };
             ScopeBase(caller, request);
             int scanned = 0;
             long inWindow = 0;
@@ -192,8 +193,7 @@ namespace Armada.Core.BlackBox
                         if (entry.CreatedUtc > finding.LastSeenUtc) finding.LastSeenUtc = entry.CreatedUtc;
                     }
                 }
-                if (page.Objects.Count < request.PageSize || request.PageNumber >= page.TotalPages) break;
-                request.PageNumber++;
+                if (!request.MoveNext(page)) break;
             }
 
             BlackBoxDoctorPage result = new BlackBoxDoctorPage();
@@ -203,7 +203,8 @@ namespace Armada.Core.BlackBox
             result.EntriesScanned = scanned;
             result.ScanTruncated = inWindow > scanned;
             List<BlackBoxDoctorFinding> ordered = groups.Values.OrderByDescending(g => g.Count).ThenByDescending(g => g.LastSeenUtc).ThenBy(g => g.Key, StringComparer.Ordinal).ToList();
-            Fill(result, q, ordered);
+            q.BindTo(vessel.Id, days);
+            result.TakePage(EnumerationResult<BlackBoxDoctorFinding>.Page(q, ordered));
             return result;
         }
 
@@ -247,7 +248,7 @@ namespace Armada.Core.BlackBox
             Compare("Subject", "CaptainRuntime", sa.CaptainRuntime, sb.CaptainRuntime);
             Compare("Subject", "CaptainModel", sa.CaptainModel, sb.CaptainModel);
             Compare("Subject", "ModelEndpointId", sa.ModelEndpointId, sb.ModelEndpointId);
-            Compare("Subject", "Persona", sa.Persona, sb.Persona);
+            Compare("Subject", "Employee", sa.EmployeeName, sb.EmployeeName);
             Compare("Subject", "HarborId", a.HarborId ?? sa.HarborId, b.HarborId ?? sb.HarborId);
             Compare("Subject", "BranchName", sa.BranchName, sb.BranchName);
             Compare("Status", "StatusBefore", a.StatusBefore, b.StatusBefore);
@@ -318,9 +319,8 @@ namespace Armada.Core.BlackBox
             BlackBoxEntry entry = await ReadVisibleEntryAsync(caller, entryId, token).ConfigureAwait(false);
             EnumerationQuery q = query ?? new EnumerationQuery();
             List<BlackBoxNearbySuccess> all = await FindNearbySuccessesAsync(entry, caller.IsAdmin ? null : entry.TenantId, caller.IsAdmin || caller.IsTenantAdmin ? null : caller.UserId, token).ConfigureAwait(false);
-            EnumerationResult<BlackBoxNearbySuccess> result = new EnumerationResult<BlackBoxNearbySuccess>();
-            Fill(result, q, all);
-            return result;
+            q.BindTo(entry.Id);
+            return EnumerationResult<BlackBoxNearbySuccess>.Page(q, all);
         }
 
         /// <summary>
@@ -341,7 +341,7 @@ namespace Armada.Core.BlackBox
             if (files.Count == 0) return new List<BlackBoxNearbySuccess>();
             int hours = _Settings.BlackBox.NearbySuccessWindowHours;
             EnumerationResult<BlackBoxSuccess> candidates = await _Database.BlackBoxSuccesses.EnumerateByVesselAsync(entry.VesselId!, tenantId, userId,
-                entry.CreatedUtc.AddHours(-hours), entry.CreatedUtc.AddHours(hours), new EnumerationQuery { PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxNearbyCandidates }, token).ConfigureAwait(false);
+                entry.CreatedUtc.AddHours(-hours), entry.CreatedUtc.AddHours(hours), new EnumerationQuery { MaxResults = BlackBoxInsightLimits.MaxNearbyCandidates }, token).ConfigureAwait(false);
             return Nearby(entry.CreatedUtc, files, candidates.Objects);
         }
 
@@ -437,7 +437,7 @@ namespace Armada.Core.BlackBox
             Add(BlackBoxTimelineSourceEnum.Entry, entry.EnrichedUtc, "entry.enriched", "Black box entry enriched", entry.Id);
             Add(BlackBoxTimelineSourceEnum.Entry, entry.AnalyzedUtc, "entry.analyzed", "Black box entry analyzed: triage " + entry.Triage, entry.Id);
             Add(BlackBoxTimelineSourceEnum.Entry, entry.ResolvedUtc, "entry.resolved", "Black box entry resolved: " + entry.Resolution + (entry.ResolutionNote != null ? " (" + entry.ResolutionNote + ")" : String.Empty), entry.Id);
-            EnumerationResult<BlackBoxNote> notes = await _Database.BlackBoxNotes.EnumerateAsync(entry.Id, new EnumerationQuery { PageNumber = 1, PageSize = cap, Order = EnumerationOrderEnum.CreatedAscending }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxNote> notes = await _Database.BlackBoxNotes.EnumerateAsync(entry.Id, new EnumerationQuery { MaxResults = cap, Order = EnumerationOrderEnum.CreatedAscending }, token).ConfigureAwait(false);
             foreach (BlackBoxNote n in notes.Objects) Add(BlackBoxTimelineSourceEnum.Note, n.CreatedUtc, "note." + n.AuthorKind.ToString().ToLowerInvariant(), n.Body, n.Id);
             if (notes.TotalRecords > notes.Objects.Count) Truncate(counts, BlackBoxTimelineSourceEnum.Note);
 
@@ -530,7 +530,8 @@ namespace Armada.Core.BlackBox
             page.WindowEndUtc = windowEnd;
             page.Sources = counts.Values.OrderBy(c => (int)c.Source).Take(BlackBoxInsightLimits.MaxTimelineSources).ToList();
             page.Truncated = counts.Values.Any(c => c.Truncated) || ordered.Count > BlackBoxInsightLimits.MaxTimelineItems;
-            Fill(page, q, ordered.Take(BlackBoxInsightLimits.MaxTimelineItems).ToList());
+            q.BindTo(entry.Id);
+            page.TakePage(EnumerationResult<BlackBoxTimelineItem>.Page(q, ordered.Take(BlackBoxInsightLimits.MaxTimelineItems).ToList()));
             return page;
         }
 
@@ -548,7 +549,7 @@ namespace Armada.Core.BlackBox
         public async Task<BlackBoxCascadeGraph> GetVoyageCascadeAsync(AuthContext caller, string voyageId, CancellationToken token = default)
         {
             Voyage voyage = await ReadVoyageAsync(caller, voyageId, token).ConfigureAwait(false);
-            EnumerationResult<Mission> page = await _Database.Missions.EnumerateAsync(new EnumerationQuery { VoyageId = voyage.Id, PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxCascadeNodes, Order = EnumerationOrderEnum.CreatedAscending }, token).ConfigureAwait(false);
+            EnumerationResult<Mission> page = await _Database.Missions.EnumerateAsync(new EnumerationQuery { VoyageId = voyage.Id, MaxResults = BlackBoxInsightLimits.MaxCascadeNodes, Order = EnumerationOrderEnum.CreatedAscending }, token).ConfigureAwait(false);
             List<Mission> missions = page.Objects.Where(m => String.Equals(m.VoyageId, voyage.Id, StringComparison.Ordinal)).ToList();
             return BuildCascade(voyage, missions, page.TotalRecords);
         }
@@ -716,13 +717,13 @@ namespace Armada.Core.BlackBox
 
         private async Task<HashSet<string>> ChangedFilesAsync(BlackBoxEntry entry, CancellationToken token)
         {
-            EnumerationResult<BlackBoxFile> rows = await _Database.BlackBoxFiles.EnumerateAsync(entry.Id, BlackBoxFileRoleEnum.ChangedByMission, new EnumerationQuery { PageNumber = 1, PageSize = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxFile> rows = await _Database.BlackBoxFiles.EnumerateAsync(entry.Id, BlackBoxFileRoleEnum.ChangedByMission, new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false);
             return new HashSet<string>(rows.Objects.Select(f => MissionFileSet.Normalize(f.Path)).Where(p => p.Length > 0), StringComparer.Ordinal);
         }
 
         private async Task<HashSet<string>> EntryFilesAsync(BlackBoxEntry entry, CancellationToken token)
         {
-            EnumerationResult<BlackBoxFile> rows = await _Database.BlackBoxFiles.EnumerateAsync(entry.Id, null, new EnumerationQuery { PageNumber = 1, PageSize = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxFile> rows = await _Database.BlackBoxFiles.EnumerateAsync(entry.Id, null, new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false);
             return new HashSet<string>(rows.Objects.Where(f => f.Role != BlackBoxFileRoleEnum.ChangedByConflictingMission).Select(f => MissionFileSet.Normalize(f.Path)).Where(p => p.Length > 0), StringComparer.OrdinalIgnoreCase);
         }
 
@@ -734,16 +735,6 @@ namespace Armada.Core.BlackBox
                 counts[source] = count;
             }
             count.Truncated = true;
-        }
-
-        private static void Fill<T>(EnumerationResult<T> page, EnumerationQuery query, List<T> all)
-        {
-            EnumerationResult<T> cut = EnumerationResult<T>.Page(query, all);
-            page.PageNumber = cut.PageNumber;
-            page.PageSize = cut.PageSize;
-            page.TotalPages = cut.TotalPages;
-            page.TotalRecords = cut.TotalRecords;
-            page.Objects = cut.Objects;
         }
 
         private static string? Int(int? value)

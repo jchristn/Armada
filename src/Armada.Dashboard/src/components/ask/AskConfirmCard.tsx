@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { AskActionProposal } from '../../types/models';
+import type { AskActionProposal } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import CopyButton from '../shared/CopyButton';
 import { prettyJson } from '../../lib/askFormat';

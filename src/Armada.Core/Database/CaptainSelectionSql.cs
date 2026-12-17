@@ -35,11 +35,5 @@ namespace Armada.Core.Database
         {
             if (String.IsNullOrWhiteSpace(value)) throw new ArgumentException(name + " is required.", name);
         }
-
-        internal static void Paging(int pageNumber, int pageSize)
-        {
-            if (pageNumber < 1 || pageSize < 1 || pageSize > 1000 || (long)(pageNumber - 1) * pageSize > Int32.MaxValue)
-                throw new ArgumentOutOfRangeException(nameof(pageNumber), "Page number must be positive and page size between 1 and 1000.");
-        }
     }
 }

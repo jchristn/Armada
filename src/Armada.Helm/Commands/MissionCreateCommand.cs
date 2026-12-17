@@ -21,6 +21,18 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, MissionCreateSettings settings, CancellationToken cancellationToken)
         {
+            DutyEnum? duty = null;
+            if (!string.IsNullOrWhiteSpace(settings.Duty))
+            {
+                if (!DutyOption.TryParse(settings.Duty, out DutyEnum parsed))
+                {
+                    HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(DutyOption.Refusal) + "[/]");
+                    return 1;
+                }
+
+                duty = parsed;
+            }
+
             CaptainTargetBuildResult target = await BuildCaptainTargetAsync(settings).ConfigureAwait(false);
             if (target.Error != null)
             {
@@ -56,7 +68,8 @@ namespace Armada.Helm.Commands
                 }
                 mission.BranchStrategy = strategy;
             }
-            if (!string.IsNullOrWhiteSpace(settings.Persona)) mission.Persona = settings.Persona.Trim();
+            if (!string.IsNullOrWhiteSpace(settings.EmployeeName)) mission.EmployeeName = settings.EmployeeName.Trim();
+            mission.Duty = duty;
             if (!string.IsNullOrWhiteSpace(settings.Mode))
             {
                 if (!Enum.TryParse<MissionModeEnum>(settings.Mode, true, out MissionModeEnum mode) || !Enum.IsDefined(typeof(MissionModeEnum), mode))
@@ -87,10 +100,19 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
+            if (IsJsonMode(settings))
+            {
+                if (!string.IsNullOrEmpty(result!.Warning)) HelmConsole.Error.MarkupLine("[gold1]Warning:[/] " + Markup.Escape(result.Warning));
+                WriteResponseJson(created);
+                return 0;
+            }
+
             AnsiConsole.MarkupLine($"[green]Mission created![/]");
             AnsiConsole.MarkupLine($"  [dodgerblue1]Id:[/]     [dim]{Markup.Escape(created.Id)}[/]");
             AnsiConsole.MarkupLine($"  [dodgerblue1]Title:[/]  [bold]{Markup.Escape(created.Title)}[/]");
             AnsiConsole.MarkupLine($"  [dodgerblue1]Status:[/] {created.Status}");
+            if (!string.IsNullOrEmpty(created.EmployeeName))
+                AnsiConsole.MarkupLine($"  [dodgerblue1]Employee:[/] {Markup.Escape(created.EmployeeName)}{(created.Duty.HasValue ? " (" + created.Duty.Value + ")" : "")}");
             if (!string.IsNullOrEmpty(created.CaptainId))
                 AnsiConsole.MarkupLine($"  [dodgerblue1]Captain:[/] {Markup.Escape(created.CaptainId)}");
             if (target.Target != null)

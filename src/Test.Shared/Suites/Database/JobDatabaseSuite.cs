@@ -54,18 +54,18 @@ namespace Test.Shared.Suites.Database
                     created.Add(await testDb.Driver.Jobs.CreateAsync(job).ConfigureAwait(false));
                 }
 
-                JobQuery active = new JobQuery { PageSize = 4 };
+                JobQuery active = new JobQuery { MaxResults = 4 };
                 active.Statuses.Add(JobStatusEnum.Queued);
                 active.Statuses.Add(JobStatusEnum.Running);
                 List<Job> expectedActive = created.Where(j => j.Status == JobStatusEnum.Queued || j.Status == JobStatusEnum.Running).OrderByDescending(j => j.CreatedUtc).ToList();
                 EnumerationResult<Job> first = await testDb.Driver.Jobs.EnumeratePageAsync(active).ConfigureAwait(false);
                 AssertEqual((long)expectedActive.Count, first.TotalRecords, "total active");
                 AssertEqual(4, first.Objects.Count, "page size honored");
-                AssertEqual(4, first.PageSize);
-                AssertEqual((int)Math.Ceiling(expectedActive.Count / 4.0), first.TotalPages);
+                AssertEqual(4, first.MaxResults);
+                AssertEqual((int)Math.Ceiling(expectedActive.Count / 4.0), PageCount.Of(first));
                 AssertEqual(String.Join(",", expectedActive.Take(4).Select(j => j.Id)), String.Join(",", first.Objects.Select(j => j.Id)), "newest first");
 
-                active.PageNumber = 2;
+                active.Skip = 4;
                 EnumerationResult<Job> second = await testDb.Driver.Jobs.EnumeratePageAsync(active).ConfigureAwait(false);
                 AssertEqual(String.Join(",", expectedActive.Skip(4).Take(4).Select(j => j.Id)), String.Join(",", second.Objects.Select(j => j.Id)), "second page continues");
 
@@ -89,14 +89,14 @@ namespace Test.Shared.Suites.Database
                 Dictionary<string, string> none = new Dictionary<string, string>();
                 AssertTrue(JobQuery.TryFromQuerystring(k => none.GetValueOrDefault(k), out JobQuery? firstPage, out string? noError), "no parameters is the first page, never the whole list");
                 AssertNull(noError);
-                AssertEqual(1, firstPage!.PageNumber, "default page number");
-                AssertEqual(100, firstPage.PageSize, "default page size");
+                AssertEqual(0, firstPage!.Offset, "default page number");
+                AssertEqual(100, firstPage.Limit, "default page size");
 
-                Dictionary<string, string> qs = new Dictionary<string, string> { { "status", "queued, RUNNING" }, { "pageSize", "5000" }, { "pageNumber", "0" }, { "kind", "report" } };
+                Dictionary<string, string> qs = new Dictionary<string, string> { { "status", "queued, RUNNING" }, { "maxResults", "5000" }, { "skip", "0" }, { "kind", "report" } };
                 AssertTrue(JobQuery.TryFromQuerystring(k => qs.GetValueOrDefault(k), out JobQuery? parsed, out string? _));
                 AssertEqual(2, parsed!.Statuses.Count);
-                AssertEqual(1000, parsed.PageSize, "page size clamped");
-                AssertEqual(1, parsed.PageNumber, "page number clamped");
+                AssertEqual(1000, parsed.Limit, "page size clamped");
+                AssertEqual(0, parsed.Offset, "page number clamped");
                 AssertEqual(JobKindEnum.Report, parsed.Kind);
 
                 Dictionary<string, string> bad = new Dictionary<string, string> { { "status", "Running,Bogus" } };
@@ -111,7 +111,7 @@ namespace Test.Shared.Suites.Database
 
             cases.Add(Case("querystring_percent_encoded", "JobQuery.TryFromQuerystring parses a decoded status list and turns a plus into a space", TestTags.Positive, () =>
             {
-                Dictionary<string, string> encoded = new Dictionary<string, string> { { "status", "Queued,Running" }, { "pageSize", "100" }, { "kind", "Report" } };
+                Dictionary<string, string> encoded = new Dictionary<string, string> { { "status", "Queued,Running" }, { "maxResults", "100" }, { "kind", "Report" } };
                 AssertTrue(JobQuery.TryFromQuerystring(k => encoded.GetValueOrDefault(k), out JobQuery? parsed, out string? error), "decoded status accepted: " + error);
                 AssertNull(error);
                 AssertEqual(2, parsed!.Statuses.Count);

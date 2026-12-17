@@ -1,4 +1,5 @@
 import type {
+  Duty,
   FleetAction,
   FleetActionInput,
   FleetActionKind,
@@ -7,7 +8,7 @@ import type {
   FleetActionTargetStatus,
   FleetActionUpsertRequest,
   MissionMode,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { findUnknownTemplateVariables } from './fleetActionTemplate';
 
 /**
@@ -28,7 +29,9 @@ export interface FleetActionFormState {
   commandText: string;
   promptTemplate: string;
   pipelineId: string;
-  persona: string;
+  employee: string;
+  /** null is the employee's default duty. */
+  duty: Duty | null;
   timeoutSeconds: string;
   defaultConcurrency: string;
   requiresCleanWorkingTree: boolean;
@@ -43,7 +46,7 @@ export interface FleetActionFormState {
 export function formFromAction(source: FleetAction | null | undefined, mode: 'create' | 'edit', defaultTimeout: number, copySuffix: string): FleetActionFormState {
   if (!source) {
     return {
-      name: '', description: '', kind: 'Command', commandText: '', promptTemplate: '', pipelineId: '', persona: '',
+      name: '', description: '', kind: 'Command', commandText: '', promptTemplate: '', pipelineId: '', employee: '', duty: null,
       timeoutSeconds: String(defaultTimeout), defaultConcurrency: '4', requiresCleanWorkingTree: true,
       missionMode: 'Implementation', applicabilityCommand: '', applicabilityCommandWindows: '',
     };
@@ -60,7 +63,8 @@ export function formFromAction(source: FleetAction | null | undefined, mode: 'cr
     commandText: source.commandText ?? '',
     promptTemplate: source.promptTemplate ?? '',
     pipelineId: source.pipelineId ?? '',
-    persona: source.persona ?? '',
+    employee: source.employeeName ?? '',
+    duty: source.duty ?? null,
     timeoutSeconds: String(source.timeoutSeconds || defaultTimeout),
     defaultConcurrency: String(source.defaultConcurrency || 4),
     requiresCleanWorkingTree: source.requiresCleanWorkingTree,
@@ -102,7 +106,8 @@ export function buildActionUpsertPayload(form: FleetActionFormState, mode: 'crea
     CommandText: form.kind === 'Command' ? form.commandText : null,
     PromptTemplate: form.kind === 'Mission' ? form.promptTemplate : null,
     PipelineId: form.kind === 'Mission' && form.pipelineId ? form.pipelineId : clearValue,
-    Persona: form.kind === 'Mission' && form.persona ? form.persona : clearValue,
+    Employee: form.kind === 'Mission' && form.employee ? form.employee : clearValue,
+    ...(form.kind === 'Mission' && form.employee && form.duty ? { Duty: form.duty } : {}),
     TimeoutSeconds: form.kind === 'Command' ? Number(form.timeoutSeconds) : null,
     DefaultConcurrency: Number(form.defaultConcurrency),
     RequiresCleanWorkingTree: form.kind === 'Command' ? form.requiresCleanWorkingTree : false,

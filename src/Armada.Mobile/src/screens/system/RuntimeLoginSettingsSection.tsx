@@ -1,4 +1,4 @@
-import type { RuntimeLoginIdentityDisplay, RuntimeLoginSettings } from '@dashboard/types/models';
+import type { RuntimeLoginIdentityDisplay, RuntimeLoginSettings } from '@armada/client/types/models';
 import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import {
   buildRuntimeLoginSettings, RUNTIME_LOGIN_RANGES, runtimeLoginDraft, validateRuntimeLoginDraft, type RuntimeLoginNumberField,

@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import catalogSource from '../../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 import componentSource from './RuntimeLoginSettings.tsx?raw';
 import RuntimeLoginSettings from './RuntimeLoginSettings';
-import { updateSettings } from '../../api/client';
+import { updateSettings } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
-import type { RuntimeLoginSettings as Data } from '../../types/models';
+import type { RuntimeLoginSettings as Data } from '@armada/client/types/models';
 import { buildRuntimeLoginSettings, isNumericVersion, runtimeKey, runtimeLoginDraft, validateRuntimeLoginDraft } from '../../lib/runtimeLoginSettings';
 
-vi.mock('../../api/client', () => ({ updateSettings: vi.fn() }));
+vi.mock('@armada/client', () => ({ updateSettings: vi.fn() }));
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
   locale: 'en',

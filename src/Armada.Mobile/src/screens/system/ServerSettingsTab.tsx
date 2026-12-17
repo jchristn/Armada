@@ -2,7 +2,7 @@ import { UsageSelectionSettings } from '../usage/UsageSelectionSettings';
 import { UsageSettings } from '../usage/UsageSettings';
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { getHealth, getSettings, isApiStatus, listCaptains, listFleets, listVessels } from '@dashboard/api/client';
+import { getHealth, getSettings, isApiStatus, listCaptains, listFleets, listVessels } from '@armada/client';
 import { mergeServerSettings, type HealthInfo, type ServerSettings } from '@dashboard/lib/serverSettings';
 import { useAuth } from '../../auth/AuthContext';
 import { DetailBody, DetailPending } from '../../components/resource/DetailParts';

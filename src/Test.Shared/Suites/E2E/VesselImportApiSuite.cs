@@ -184,7 +184,7 @@ namespace Test.Shared.Suites.E2E
                 VesselImportBatchDetail detail = await JsonHelper.DeserializeAsync<VesselImportBatchDetail>(own).ConfigureAwait(false);
                 AssertEqual(VesselImportBatchStatusEnum.Completed, detail.Batch.Status);
 
-                HttpResponseMessage page = await fx.AuthClient.PostAsync("/api/v1/vessels/import/batches/enumerate", JsonHelper.ToJsonContent(new { pageSize = 10 })).ConfigureAwait(false);
+                HttpResponseMessage page = await fx.AuthClient.PostAsync("/api/v1/vessels/import/batches/enumerate", JsonHelper.ToJsonContent(new { maxResults = 10 })).ConfigureAwait(false);
                 EnumerationResult<VesselImportBatch> batches = await JsonHelper.DeserializeAsync<EnumerationResult<VesselImportBatch>>(page).ConfigureAwait(false);
                 AssertTrue(batches.Objects.Any(b => b.Id == _BatchId), "enumerate contains batch");
 
@@ -213,7 +213,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(1, imported.Batch!.CreatedCount);
                 AssertNotNull(imported.Items.Single().VesselId, "vessel id");
 
-                string enumerateText = await CallToolTextAsync(fx.McpClient, sessionId, "enumerate", new { entityType = "vessel_import_batch", pageSize = 25 }).ConfigureAwait(false);
+                string enumerateText = await CallToolTextAsync(fx.McpClient, sessionId, "enumerate", new { entityType = "vessel_import_batch", maxResults = 25 }).ConfigureAwait(false);
                 EnumerationResult<VesselImportBatch> page = JsonHelper.Deserialize<EnumerationResult<VesselImportBatch>>(enumerateText);
                 AssertTrue(page.Objects.Any(b => b.Id == discovered.BatchId), "enumerate contains MCP batch");
 

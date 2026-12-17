@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// R17-4.2: the stage time resolver applies the precedence stage, persona, captain, endpoint, server for every
+    /// R17-4.2: the stage time resolver applies the precedence stage, employee, captain, endpoint, server for every
     /// setting, names the level each value came from, and leaves a stage with nothing set exactly as in 1.6.0.
     /// </summary>
     public sealed class StageTimeResolverSuite : IArmadaTestSuite
@@ -40,12 +40,12 @@ namespace Test.Shared.Suites.Services
         private static Task PrecedenceTableAsync(CancellationToken ct)
         {
             // Each row sets the levels from the given one down to the server; the narrowest set level must win.
-            StageTimeSourceEnum[] levels = { StageTimeSourceEnum.Stage, StageTimeSourceEnum.Persona, StageTimeSourceEnum.Captain, StageTimeSourceEnum.Endpoint, StageTimeSourceEnum.Server };
+            StageTimeSourceEnum[] levels = { StageTimeSourceEnum.Stage, StageTimeSourceEnum.Employee, StageTimeSourceEnum.Captain, StageTimeSourceEnum.Endpoint, StageTimeSourceEnum.Server };
             for (int narrowest = 0; narrowest < levels.Length; narrowest++)
             {
                 ArmadaSettings settings = new ArmadaSettings { FirstResponseTimeoutMs = 5000, StageBudgetMinutes = 5, StageOverrunAction = StageOverrunActionEnum.Fail };
                 Mission mission = new Mission("stage");
-                Persona persona = new Persona("P", "persona.worker");
+                Employee employee = new Employee("P", "employee.worker");
                 Captain captain = new Captain("c");
                 ModelEndpoint endpoint = new ModelEndpoint();
                 for (int level = narrowest; level < levels.Length; level++)
@@ -56,8 +56,8 @@ namespace Test.Shared.Suites.Services
                     {
                         case StageTimeSourceEnum.Stage:
                             mission.StageFirstResponseTimeoutMs = ms; mission.StageBudgetMinutes = minutes; mission.StageOverrunAction = StageOverrunActionEnum.WarnOnly; break;
-                        case StageTimeSourceEnum.Persona:
-                            persona.FirstResponseTimeoutMs = ms; persona.StageBudgetMinutes = minutes; persona.OverrunAction = StageOverrunActionEnum.RerouteThenEscalate; break;
+                        case StageTimeSourceEnum.Employee:
+                            employee.FirstResponseTimeoutMs = ms; employee.StageBudgetMinutes = minutes; employee.OverrunAction = StageOverrunActionEnum.RerouteThenTierUp; break;
                         case StageTimeSourceEnum.Captain:
                             captain.FirstResponseTimeoutMs = ms; captain.StageBudgetMinutes = minutes; captain.OverrunAction = StageOverrunActionEnum.WarnOnly; break;
                         case StageTimeSourceEnum.Endpoint:
@@ -65,7 +65,7 @@ namespace Test.Shared.Suites.Services
                     }
                 }
 
-                StageTimeSettings resolved = StageTimeResolver.Resolve(settings, mission, persona, captain, endpoint);
+                StageTimeSettings resolved = StageTimeResolver.Resolve(settings, mission, employee, captain, endpoint);
                 string label = "narrowest " + levels[narrowest];
                 AssertEqual(levels[narrowest], resolved.FirstResponseTimeoutSource, label + " first response source");
                 AssertEqual(levels[narrowest] == StageTimeSourceEnum.Server ? 5000 : 1000 * (narrowest + 1), resolved.FirstResponseTimeoutMs, label + " first response");
@@ -78,7 +78,7 @@ namespace Test.Shared.Suites.Services
                 StageOverrunActionEnum expected = budgetLevel switch
                 {
                     StageTimeSourceEnum.Stage => StageOverrunActionEnum.WarnOnly,
-                    StageTimeSourceEnum.Persona => StageOverrunActionEnum.RerouteThenEscalate,
+                    StageTimeSourceEnum.Employee => StageOverrunActionEnum.RerouteThenTierUp,
                     StageTimeSourceEnum.Captain => StageOverrunActionEnum.WarnOnly,
                     _ => StageOverrunActionEnum.Fail
                 };
@@ -91,13 +91,13 @@ namespace Test.Shared.Suites.Services
             StageTimeSettings independent = StageTimeResolver.Resolve(new ArmadaSettings(), mixed, null, slow, null);
             AssertEqual(StageTimeSourceEnum.Stage, independent.StageBudgetSource, "budget from the stage");
             AssertEqual(StageTimeSourceEnum.Captain, independent.FirstResponseTimeoutSource, "first response from the captain");
-            AssertEqual(StageOverrunActionEnum.RerouteThenEscalate, independent.OverrunAction, "server default action (D2)");
+            AssertEqual(StageOverrunActionEnum.RerouteThenTierUp, independent.OverrunAction, "server default action (D2)");
             return Task.CompletedTask;
         }
 
         private static Task UnsetAsync(CancellationToken ct)
         {
-            StageTimeSettings resolved = StageTimeResolver.Resolve(new ArmadaSettings(), new Mission("plain"), new Persona("Worker", "persona.worker"), new Captain("c"), new ModelEndpoint());
+            StageTimeSettings resolved = StageTimeResolver.Resolve(new ArmadaSettings(), new Mission("plain"), new Employee("Worker", "employee.worker"), new Captain("c"), new ModelEndpoint());
             AssertTrue(resolved.IsUnset, "nothing set anywhere");
             AssertNull(resolved.FirstResponseTimeoutMs, "no first-response timeout");
             AssertNull(resolved.StageBudgetMinutes, "no budget");
@@ -124,7 +124,7 @@ namespace Test.Shared.Suites.Services
             string text = resolved.ToString();
             AssertContains("first response 300000 ms (Captain)", text);
             AssertContains("budget 20 min (Stage)", text);
-            AssertContains("on overrun RerouteThenEscalate (Server)", text);
+            AssertContains("on overrun RerouteThenTierUp (Server)", text);
             return Task.CompletedTask;
         }
 

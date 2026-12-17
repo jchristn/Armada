@@ -4,7 +4,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Thrown when creating something would take a tenant over one of its entitlements (1.8.0). REST answers 409
+    /// Thrown when creating something would take a tenant over one of its entitlements (2.0.0). REST answers 409
     /// Conflict with <see cref="ErrorCode"/> in Data.Code.
     /// </summary>
     public class TenantLimitExceededException : InvalidOperationException

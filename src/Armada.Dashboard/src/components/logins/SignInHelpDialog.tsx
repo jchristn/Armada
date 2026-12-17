@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, getRuntimeLoginSignIn } from '../../api/client';
+import { apiErrorMessage, getRuntimeLoginSignIn } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
-import type { RuntimeLogin, RuntimeLoginSignIn } from '../../types/models';
+import type { RuntimeLogin, RuntimeLoginSignIn } from '@armada/client/types/models';
 import { loginIdentity, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
 import DialogShell from '../shared/DialogShell';
 import LoadingIndicator from '../shared/LoadingIndicator';

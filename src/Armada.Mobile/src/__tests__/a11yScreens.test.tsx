@@ -9,14 +9,14 @@ import fs from 'fs';
 import path from 'path';
 import { act, screen, waitFor } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import { DASHBOARD_ROUTES } from '../navigation/dashboardRoutes.generated';
 import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { PushProvider } from '../push/PushContext';
 import { auditAccessibility, formatIssues } from '../test/a11y';
 import { renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const SYNC = new Set(['configureClient', 'setAuthToken', 'setOnUnauthorized']);
 
@@ -25,7 +25,7 @@ type Mode = 'empty' | 'offline';
 /** Answers every server call the way `mode` describes (whoami is set by the harness when it signs in). */
 function serve(mode: Mode): void {
   // An empty array that also looks like an empty page, so both list shapes (arrays and paged results) render empty.
-  const empty = () => Object.assign([], { objects: [], totalRecords: 0, totalPages: 0, pageNumber: 1, pageSize: 25, success: true });
+  const empty = () => Object.assign([], { objects: [], totalRecords: 0, success: true });
   for (const [name, value] of Object.entries(client as unknown as Record<string, unknown>)) {
     if (!jest.isMockFunction(value) || SYNC.has(name) || name === 'whoami') continue;
     const fn = value as jest.Mock;
@@ -58,19 +58,19 @@ function routeFiles(dir: string): string[] {
 }
 
 interface SweepRoute {
-  /** Route key for renderRouter, e.g. '(more)/personas/[name]'. */
+  /** Route key for renderRouter, e.g. '(work)/employees/[id]'. */
   key: string;
   group: string;
   url: string;
   file: string;
 }
 
-// The dashboard's custom redirect components (LegacyNavRedirects: they keep the query, so App.tsx has no static
-// <Navigate> target for the route table) are mobile redirects too (navigation/legacyRedirects).
-const LEGACY_REDIRECTS = ['(more)/cli-permissions', '(work)/planning/index', '(work)/planning/[id]', '(work)/blackbox/index'];
+// Retired addresses whose redirect is worked out from the link (navigation/retiredRedirects), so the route table
+// names no target for them.
+const RETIRED_REDIRECTS = ['(work)/planning/index', '(work)/planning/[id]', '(work)/personas/[name]'];
 const REDIRECTS = new Set([
   ...DASHBOARD_ROUTES.filter((r) => r.redirect).map((r) => r.file.replace(/^\(app\)\//, '').replace(/\.tsx$/, '')),
-  ...LEGACY_REDIRECTS,
+  ...RETIRED_REDIRECTS,
 ]);
 
 const ALL_ROUTES: SweepRoute[] = routeFiles(APP_DIR).sort().map((file) => {
@@ -101,7 +101,7 @@ beforeEach(async () => {
 });
 
 it('finds every route file', () => {
-  expect(ALL_ROUTES.length).toBeGreaterThanOrEqual(90);
+  expect(ALL_ROUTES.length).toBeGreaterThanOrEqual(60);
   expect(ROUTES.length).toBeGreaterThan(50);
 });
 

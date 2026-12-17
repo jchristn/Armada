@@ -22,7 +22,7 @@ namespace Armada.Core
         /// <summary>
         /// Product version.
         /// </summary>
-        public static readonly string ProductVersion = "1.8.0";
+        public static readonly string ProductVersion = "2.0.0";
 
         /// <summary>
         /// Version (major.minor) of the client contract reported by GET /api/v1/status/health as ContractVersion. Clients
@@ -30,7 +30,14 @@ namespace Armada.Core
         /// major means one side is too old. The minor part grows with compatible additions; the major part changes only
         /// with a breaking change in a major release (docs/COMPATIBILITY.md).
         /// </summary>
-        public const string ContractVersion = "1.0";
+        public const string ContractVersion = "2.0";
+
+        /// <summary>
+        /// Request header that carries a client's contract version (major.minor). The Admiral reads it on every REST request
+        /// and on the WebSocket handshake and refuses another major with the code ContractMismatch; a request without it is
+        /// served.
+        /// </summary>
+        public const string ContractHeader = "X-Armada-Contract";
 
         /// <summary>
         /// Environment variable that overrides the default data directory. When set to a non-empty path it is
@@ -133,7 +140,7 @@ namespace Armada.Core
 
         /// <summary>
         /// Default minutes a mission may sit awaiting human review before the review watchdog
-        /// escalates and releases the held captain (the mission and its dock are preserved for the
+        /// tiers up and releases the held captain (the mission and its dock are preserved for the
         /// reviewer). 0 disables the timeout.
         /// </summary>
         public static readonly int DefaultReviewTimeoutMinutes = 1440;
@@ -361,7 +368,7 @@ namespace Armada.Core
         public static readonly string ModelProfileRevisionIdPrefix = "mdv_";
 
         /// <summary>
-        /// ID prefix for model alerts (one scorecard threshold crossed for a profile, revision group, persona and vessel).
+        /// ID prefix for model alerts (one scorecard threshold crossed for a profile, revision group, employee and vessel).
         /// </summary>
         public static readonly string ModelAlertIdPrefix = "mal_";
 
@@ -660,12 +667,6 @@ namespace Armada.Core
         public static readonly int DefaultMaxCaptains = 5;
 
         /// <summary>
-        /// Default idle captain timeout in seconds before auto-removal.
-        /// 0 = disabled.
-        /// </summary>
-        public static readonly int DefaultIdleCaptainTimeoutSeconds = 0;
-
-        /// <summary>
         /// Default remote tunnel connect timeout in seconds.
         /// </summary>
         public static readonly int DefaultRemoteConnectTimeoutSeconds = 15;
@@ -732,9 +733,24 @@ namespace Armada.Core
         public static readonly string CredentialIdPrefix = "crd_";
 
         /// <summary>
-        /// Tenant data export ID prefix (1.8.0).
+        /// Tenant data export ID prefix (2.0.0).
         /// </summary>
         public static readonly string TenantExportIdPrefix = "tex_";
+
+        /// <summary>
+        /// ID prefix for employee records.
+        /// </summary>
+        public static readonly string EmployeeIdPrefix = "emp_";
+
+        /// <summary>
+        /// ID prefix for employee revision records.
+        /// </summary>
+        public static readonly string EmployeeRevisionIdPrefix = "erv_";
+
+        /// <summary>
+        /// ID prefix for upgrade report records.
+        /// </summary>
+        public static readonly string UpgradeReportIdPrefix = "upr_";
 
         /// <summary>
         /// Header name for session tokens.

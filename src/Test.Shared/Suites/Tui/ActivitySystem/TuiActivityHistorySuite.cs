@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertEqual("deploy", query.Text, "text: " + applied.Body);
                     AssertEqual("deployment", String.Join("|", query.SourceTypes), "source: " + applied.Body);
                     AssertEqual("vsl_1", query.VesselId, "vessel: " + applied.Body);
-                    AssertEqual(250, query.PageSize, "page size: " + applied.Body);
+                    AssertEqual(250, query.Limit, "page size: " + applied.Body);
                 }
             }));
 
@@ -126,7 +126,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                         TuiCase.Contains(md, "# Armada History Export", "md heading");
                         TuiCase.Contains(md, "Entries: 3", "md count");
                         TuiCase.Contains(md, "- Source: deployment", "md source");
-                        AssertTrue(stub.BodiesFor<Armada.Core.Models.HistoricalTimelineQuery>("POST", "/api/v1/history/enumerate").Any(q => q.PageSize == 500 && q.PageNumber == 1), "export reads pages of 500 from the first");
+                        AssertTrue(stub.BodiesFor<Armada.Core.Models.HistoricalTimelineQuery>("POST", "/api/v1/history/enumerate").Any(q => q.MaxResults == 1000 && q.ContinuationToken == null && q.Offset == 0), "export reads pages of 1000 from the first");
                     }
                 }
                 finally
@@ -166,7 +166,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 + "{\"Id\":\"hst_1\",\"SourceType\":\"deployment\",\"SourceId\":\"dpl_1\",\"Title\":\"Deploy failed, rolled back\",\"Status\":\"Failed\",\"Severity\":\"error\",\"VesselId\":\"vsl_1\",\"ActorDisplay\":\"alice\",\"Route\":\"/deployments/dpl_1\",\"OccurredUtc\":\"2026-10-04T10:00:00Z\",\"MetadataJson\":\"{\\\"a\\\":1}\"},"
                 + "{\"Id\":\"hst_2\",\"SourceType\":\"incident\",\"SourceId\":\"inc_1\",\"Title\":\"Latency spike\",\"Status\":\"Open\",\"Severity\":\"warning\",\"OccurredUtc\":\"2026-10-04T09:00:00Z\"},"
                 + "{\"Id\":\"hst_3\",\"SourceType\":\"request\",\"SourceId\":\"req_9\",\"Title\":\"GET /api/v1/fleets\",\"Status\":\"200\",\"Severity\":\"info\",\"OccurredUtc\":\"2026-10-04T08:00:00Z\"}"
-                + "],\"TotalRecords\":3,\"TotalPages\":1}");
+                + "],\"TotalRecords\":3}");
             stub.Json("GET", "/api/v1/vessels", "{\"Objects\":[{\"Id\":\"vsl_1\",\"Name\":\"armada\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/objectives", "{\"Objects\":[{\"Id\":\"obj_1\",\"Title\":\"Ship v1\"}],\"TotalRecords\":1}");
             return stub;

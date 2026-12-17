@@ -4,7 +4,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// Lifecycle state of a tenant on a hosted Admiral (1.8.0). Only an Active tenant can sign in or use its tokens.
+    /// Lifecycle state of a tenant on a hosted Admiral (2.0.0). Only an Active tenant can sign in or use its tokens.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum TenantStateEnum

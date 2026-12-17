@@ -1,23 +1,14 @@
 namespace Armada.Client.Models
 {
     using System;
+    using Armada.Core.Models;
 
     /// <summary>
     /// Query for enumerating Ask Armada threads.
     /// </summary>
-    public class AskThreadEnumerateQuery
+    public class AskThreadEnumerateQuery : PagedQuery
     {
         #region Public-Members
-
-        /// <summary>
-        /// Page number (1-based). Default 1.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size. Default 50.
-        /// </summary>
-        public int PageSize { get; set; } = 50;
 
         /// <summary>
         /// Server-side search text, or null.
@@ -36,7 +27,7 @@ namespace Armada.Client.Models
         /// <summary>
         /// Instantiate.
         /// </summary>
-        public AskThreadEnumerateQuery()
+        public AskThreadEnumerateQuery() : base(50)
         {
         }
 

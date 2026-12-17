@@ -21,7 +21,7 @@ namespace Armada.Helm.Commands
         public override async Task<int> ExecuteAsync(CommandContext context, ModelProfileUpdateSettings settings, CancellationToken cancellationToken)
         {
             bool recoveryFlags = settings.MaxResumes.HasValue || settings.UnclassifiedResumes.HasValue || settings.TransientGraceMinutes.HasValue
-                || settings.JudgeReworkRounds.HasValue || settings.OutputRepairAttempts.HasValue || settings.EscalateAfterResumes.HasValue;
+                || settings.JudgeReworkRounds.HasValue || settings.OutputRepairAttempts.HasValue || settings.TierUpAfterResumes.HasValue;
             bool timeoutFlags = settings.StallThresholdMinutes.HasValue || settings.ToolWaitHardLimitMinutes.HasValue
                 || settings.MaxRuntimeMinutes.HasValue || settings.FirstOutputMinutes.HasValue;
             bool tierFlag = !String.IsNullOrWhiteSpace(settings.Tier);
@@ -65,7 +65,7 @@ namespace Armada.Helm.Commands
                     if (settings.TransientGraceMinutes.HasValue) recovery.TransientGraceMinutes = Override(settings.TransientGraceMinutes.Value);
                     if (settings.JudgeReworkRounds.HasValue) recovery.JudgeReworkRounds = Override(settings.JudgeReworkRounds.Value);
                     if (settings.OutputRepairAttempts.HasValue) recovery.OutputRepairAttempts = Override(settings.OutputRepairAttempts.Value);
-                    if (settings.EscalateAfterResumes.HasValue) recovery.EscalateAfterResumes = Override(settings.EscalateAfterResumes.Value);
+                    if (settings.TierUpAfterResumes.HasValue) recovery.TierUpAfterResumes = Override(settings.TierUpAfterResumes.Value);
                     request.Recovery = recovery;
                 }
 
@@ -111,7 +111,7 @@ namespace Armada.Helm.Commands
                 TransientGraceMinutes = source.TransientGraceMinutes,
                 JudgeReworkRounds = source.JudgeReworkRounds,
                 OutputRepairAttempts = source.OutputRepairAttempts,
-                EscalateAfterResumes = source.EscalateAfterResumes
+                TierUpAfterResumes = source.TierUpAfterResumes
             };
         }
 

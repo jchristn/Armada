@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services.Health;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for vessel health: enumerate, summary, per-vessel detail, evaluation jobs, and manual overrides.
@@ -77,7 +78,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessels")
                 .WithSummary("Enumerate vessel health")
-                .WithDescription("Filtered, sorted, paged vessel health rows for the caller's tenant. Every active vessel appears, including never-evaluated vessels (null id, Unknown statuses). Status columns are effective (override-aware). Response uses the standard EnumerationResult shape (objects, pageNumber, pageSize, totalPages, totalRecords, totalMs).")
+                .WithDescription("Filtered, sorted, paged vessel health rows for the caller's tenant. Every active vessel appears, including never-evaluated vessels (null id, Unknown statuses). Status columns are effective (override-aware). Response uses the standard EnumerationResult shape (objects, continuationToken, totalRecords, totalMs).")
                 .WithRequestBody(OpenApiJson.BodyFor<VesselHealthEnumerateRequest>("Filter, sort, and paging request", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselHealth>>("Vessel health rows"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -161,10 +162,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessels")
                 .WithSummary("List vessel dependencies")
-                .WithDescription("One page of the vessel's outdated or vulnerable dependency rows from its last health evaluation, cut in the database and ordered by ecosystem, package name, project path, then id. pageNumber (default 1) and pageSize (1 to 1000, default 10) come from the querystring; out-of-range values are normalized.")
+                .WithDescription("One page of the vessel's outdated or vulnerable dependency rows from its last health evaluation, cut in the database and ordered by ecosystem, package name, project path, then id. maxResults (1 to 1000, default 10), skip and continuationToken come from the querystring; out-of-range values are normalized.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselDependency>>("Dependency rows"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -190,7 +190,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessels")
                 .WithSummary("Enumerate vessel dependencies")
-                .WithDescription("POST form of GET /api/v1/vessels/{id}/health/dependencies: the EnumerationQuery (pageNumber, pageSize) comes from the body, and querystring values override it.")
+                .WithDescription("POST form of GET /api/v1/vessels/{id}/health/dependencies: the EnumerationQuery (maxResults, skip, continuationToken) comes from the body, and querystring values override it.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselDependency>>("Dependency rows"))

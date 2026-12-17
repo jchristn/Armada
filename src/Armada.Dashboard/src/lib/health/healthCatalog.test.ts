@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 import pageSource from '../../pages/VesselHealth.tsx?raw';
 import modalSource from '../../components/vessels/health/VesselHealthDetailModal.tsx?raw';
 import badgeSource from '../../components/vessels/health/HealthStatusBadge.tsx?raw';

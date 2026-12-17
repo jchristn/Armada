@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, it } from 'node:test';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
-import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from '@dashboard/types/models';
+import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from '@armada/client/types/models';
 import { useCatalog } from '../../src/i18n';
 import { renderDetailContent } from '../../src/surfaces/ops/detailHtml';
 import { costText, costTotalField, pricingStatusRecord, testConnectionMessage, usageCostSections, weathertopFormFields, weathertopFromForm } from '../../src/surfaces/ops/usageCost';
@@ -11,7 +11,7 @@ import { resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
 import { extendCatalog } from '../../src/surfaces/resources/resourceCatalogExtras';
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Server', 'wwwroot', 'i18n', 'armada.json');
+const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
 
 function cost(amount: number | null, partial = false, extra: Partial<UsageCost> = {}): UsageCost {
   return {

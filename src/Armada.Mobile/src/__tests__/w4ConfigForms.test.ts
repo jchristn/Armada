@@ -1,4 +1,4 @@
-import type { ModelEndpoint, WorkflowProfile } from '@dashboard/types/models';
+import type { ModelEndpoint, WorkflowProfile } from '@armada/client/types/models';
 import type { ScopeViewer } from '@dashboard/lib/scoping';
 import { countProfileCapabilities, formatHealthSpan, formatStages, splitList, unsupportedEndpointReason } from '@dashboard/lib/configuration';
 import { scopeValue } from '../screens/configuration/common';
@@ -34,16 +34,16 @@ describe('configuration form logic', () => {
 
   it('pipeline stages: blanks dropped, order renumbered, moves bounded', () => {
     const stages = stageEntries([
-      { id: 's2', pipelineId: 'p', order: 2, personaName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'FailPipeline' },
-      { id: 's1', pipelineId: 'p', order: 1, personaName: 'Architect', isOptional: true, description: 'Plan', requiresReview: false, reviewDenyAction: 'RetryStage' },
+      { id: 's2', pipelineId: 'p', order: 2, employeeName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'FailPipeline' },
+      { id: 's1', pipelineId: 'p', order: 1, employeeName: 'Architect', isOptional: true, description: 'Plan', requiresReview: false, reviewDenyAction: 'RetryStage' },
     ]);
-    expect(stages.map((s) => s.personaName)).toEqual(['Architect', 'Worker']);
+    expect(stages.map((s) => s.employeeName)).toEqual(['Architect', 'Worker']);
     const moved = moveStage(stages, 1, -1);
-    expect(moved.map((s) => s.personaName)).toEqual(['Worker', 'Architect']);
+    expect(moved.map((s) => s.employeeName)).toEqual(['Worker', 'Architect']);
     expect(moveStage(stages, 0, -1)).toBe(stages);
-    expect(stagesPayload([...moved, { ...moved[0], personaName: '  ' }])).toEqual([
-      { personaName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'FailPipeline', order: 1 },
-      { personaName: 'Architect', isOptional: true, description: 'Plan', requiresReview: false, reviewDenyAction: 'RetryStage', order: 2 },
+    expect(stagesPayload([...moved, { ...moved[0], employeeName: '  ' }])).toEqual([
+      { employeeName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'FailPipeline', order: 1 },
+      { employeeName: 'Architect', isOptional: true, description: 'Plan', requiresReview: false, reviewDenyAction: 'RetryStage', order: 2 },
     ]);
     expect(formatStages([])).toBe('-');
   });
@@ -64,9 +64,9 @@ describe('configuration form logic', () => {
 
   it('project profiles: skills split and overrides kept', () => {
     const values = { ...projectValues(blankProjectProfile(USER)), scope: 'Fleet', fleetId: 'flt_1', vesselId: 'vsl_9', skills: 'dotnet\ntdd, perf' };
-    expect(projectPayload(USER, values, [{ personaName: ' Worker ', promptTemplateName: '', additionalInstructions: 'x', enabled: true }], null)).toMatchObject({
+    expect(projectPayload(USER, values, [{ employeeName: ' Worker ', promptTemplateName: '', additionalInstructions: 'x', enabled: true }], null)).toMatchObject({
       scope: 'Fleet', fleetId: 'flt_1', vesselId: null, skills: ['dotnet', 'tdd', 'perf'], ownershipScope: 'UserSpecific',
-      personaOverrides: [{ personaName: 'Worker', promptTemplateName: null, additionalInstructions: 'x', enabled: true }],
+      employeeOverrides: [{ employeeName: 'Worker', promptTemplateName: null, additionalInstructions: 'x', enabled: true }],
     });
     expect(splitList(' a,\nb , ')).toEqual(['a', 'b']);
   });

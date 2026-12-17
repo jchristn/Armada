@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { camelizeKeys } from '../api/client';
+import { camelizeKeys } from '@armada/client';
 import type {
   CliPermissionFallbackReason,
   CliPermissionPolicy,
@@ -7,7 +7,7 @@ import type {
   CliPermissionRequest,
   CliPermissionResolution,
   WebSocketMessage,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 /** Translator signature shared with `useLocale().t`. */
 export type Translate = (text: string, params?: Record<string, string | number | null | undefined>) => string;

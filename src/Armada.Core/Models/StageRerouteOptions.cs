@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// Where an overrunning stage could go (R17-4.5), from its captain target and persona priorities.
+    /// Where an overrunning stage could go (R17-4.5), from its captain target and employee priorities.
     /// </summary>
     public sealed class StageRerouteOptions
     {

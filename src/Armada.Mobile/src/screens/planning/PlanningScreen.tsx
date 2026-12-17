@@ -1,8 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deletePlanningSession, listPlanningSessions, stopPlanningSession } from '@dashboard/api/client';
-import type { PlanningSession } from '@dashboard/types/models';
+import { deletePlanningSession, listPlanningSessions, stopPlanningSession } from '@armada/client';
+import type { PlanningSession } from '@armada/client/types/models';
 import { removeSession, upsertSession } from '@dashboard/lib/planningSessions';
 import { useActionRunner } from '../../build/fields';
 import { ListPane } from '../../build/ListPane';
@@ -10,7 +10,7 @@ import { useLiveResource } from '../../build/useLiveResource';
 import { statusTone } from '../../components/ask/statusTone';
 import { AppText, Banner, Button, ConfirmDialog, EmptyState, ListRow, SplitView, StatusBadge, SwipeRow, type SwipeAction } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref, PLANNING_PATH } from '../../navigation/legacyRedirects';
+import { planningHref, PLANNING_PATH } from '../../navigation/hubLinks';
 import { useLayout } from '../../navigation/useLayout';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -71,7 +71,7 @@ export function PlanningScreen({ initialSessionId = null, embedded = false, tabB
   const [sessionsTotal, setSessionsTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const sessions = useLiveResource(async () => {
-    const page = await listPlanningSessions({ pageNumber: 1, pageSize: SESSION_PAGE_SIZE });
+    const page = await listPlanningSessions({ maxResults: SESSION_PAGE_SIZE });
     setSessionsTotal(page?.totalRecords ?? 0);
     return upsertAll(page?.objects ?? []);
   }, [], { live: PLANNING_LIST_EVENTS });
@@ -84,11 +84,12 @@ export function PlanningScreen({ initialSessionId = null, embedded = false, tabB
 
   const all = useMemo(() => sessions.data ?? [], [sessions.data]);
 
+  // Sessions come and go while the list is open, so the next page starts after the rows held now; ids merge away repeats.
   const loadMore = async () => {
     if (loadingMore || all.length >= sessionsTotal) return;
     setLoadingMore(true);
     try {
-      const page = await listPlanningSessions({ pageNumber: Math.floor(all.length / SESSION_PAGE_SIZE) + 1, pageSize: SESSION_PAGE_SIZE });
+      const page = await listPlanningSessions({ maxResults: SESSION_PAGE_SIZE, skip: all.length });
       sessions.setData((cur) => {
         let merged = cur ?? [];
         for (const s of page?.objects ?? []) if (!merged.some((x) => x.id === s.id)) merged = [...merged, s];
@@ -137,9 +138,9 @@ export function PlanningScreen({ initialSessionId = null, embedded = false, tabB
     await run('deleteAll', async () => {
       let failures = 0;
       const attempted = new Set<string>();
-      let pageNumber = 1;
+      let skip = 0;
       for (;;) {
-        const page = await listPlanningSessions({ pageNumber, pageSize: SESSION_PAGE_SIZE });
+        const page = await listPlanningSessions({ maxResults: SESSION_PAGE_SIZE, skip });
         const objects = page?.objects ?? [];
         if (objects.length === 0) break;
         let progressed = false;
@@ -155,8 +156,8 @@ export function PlanningScreen({ initialSessionId = null, embedded = false, tabB
           }
         }
         if (!progressed) {
-          if (pageNumber >= (page?.totalPages ?? 0)) break;
-          pageNumber += 1;
+          skip += objects.length;
+          if (skip >= (page?.totalRecords ?? 0)) break;
         }
       }
       setSessionsTotal(failures);

@@ -9,6 +9,7 @@ namespace Armada.Client
     using System.Threading.Tasks;
     using Armada.Client.Http;
     using Armada.Client.Models;
+    using Armada.Core.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -73,15 +74,14 @@ namespace Armada.Client
         /// entries, newest first (GET twin of <see cref="EnumerateMissionEntriesAsync"/>).
         /// </summary>
         /// <param name="missionId">Mission id (msn_ prefix).</param>
-        /// <param name="pageNumber">Page number, or null for 1.</param>
-        /// <param name="pageSize">Page size (1 to 1000), or null for 10.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("listMissionBlackBoxEntries")]
-        public Task<EnumerationResult<BlackBoxEntrySummary>?> ListMissionEntriesAsync(string missionId, int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public Task<EnumerationResult<BlackBoxEntrySummary>?> ListMissionEntriesAsync(string missionId, PagedQuery? page = null, CancellationToken token = default)
         {
-            return _Transport.GetAsync<EnumerationResult<BlackBoxEntrySummary>>($"/api/v1/missions/{ArmadaQueryString.Escape(missionId)}/blackbox/entries{PageQuery(pageNumber, pageSize)}", null, token);
+            return _Transport.GetAsync<EnumerationResult<BlackBoxEntrySummary>>($"/api/v1/missions/{ArmadaQueryString.Escape(missionId)}/blackbox/entries{PagingArguments.Querystring(page)}", null, token);
         }
 
         /// <summary>
@@ -175,15 +175,14 @@ namespace Armada.Client
         /// of <see cref="EnumerateObjectsAsync"/>).
         /// </summary>
         /// <param name="entryId">Entry id (bbx_ prefix).</param>
-        /// <param name="pageNumber">Page number, or null for 1.</param>
-        /// <param name="pageSize">Page size (1 to 1000), or null for 10.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("listBlackBoxObjects")]
-        public Task<EnumerationResult<BlackBoxObjectSummary>?> ListObjectsAsync(string entryId, int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public Task<EnumerationResult<BlackBoxObjectSummary>?> ListObjectsAsync(string entryId, PagedQuery? page = null, CancellationToken token = default)
         {
-            return _Transport.GetAsync<EnumerationResult<BlackBoxObjectSummary>>($"/api/v1/blackbox/{ArmadaQueryString.Escape(entryId)}/objects{PageQuery(pageNumber, pageSize)}", null, token);
+            return _Transport.GetAsync<EnumerationResult<BlackBoxObjectSummary>>($"/api/v1/blackbox/{ArmadaQueryString.Escape(entryId)}/objects{PagingArguments.Querystring(page)}", null, token);
         }
 
         /// <summary>
@@ -324,15 +323,14 @@ namespace Armada.Client
         /// (GET twin of <see cref="EnumerateNotesAsync"/>).
         /// </summary>
         /// <param name="entryId">Entry id (bbx_ prefix).</param>
-        /// <param name="pageNumber">Page number, or null for 1.</param>
-        /// <param name="pageSize">Page size (1 to 1000), or null for 10.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("listBlackBoxNotes")]
-        public Task<EnumerationResult<BlackBoxNote>?> ListNotesAsync(string entryId, int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public Task<EnumerationResult<BlackBoxNote>?> ListNotesAsync(string entryId, PagedQuery? page = null, CancellationToken token = default)
         {
-            return _Transport.GetAsync<EnumerationResult<BlackBoxNote>>($"/api/v1/blackbox/{ArmadaQueryString.Escape(entryId)}/notes{PageQuery(pageNumber, pageSize)}", null, token);
+            return _Transport.GetAsync<EnumerationResult<BlackBoxNote>>($"/api/v1/blackbox/{ArmadaQueryString.Escape(entryId)}/notes{PagingArguments.Querystring(page)}", null, token);
         }
 
         /// <summary>
@@ -663,14 +661,6 @@ namespace Armada.Client
         private static string BriefQuery(bool redactHosts)
         {
             return redactHosts ? "?redactHosts=true" : String.Empty;
-        }
-
-        private static string PageQuery(int? pageNumber, int? pageSize)
-        {
-            List<string> parts = new List<string>();
-            if (pageNumber.HasValue) parts.Add("pageNumber=" + pageNumber.Value.ToString(CultureInfo.InvariantCulture));
-            if (pageSize.HasValue) parts.Add("pageSize=" + pageSize.Value.ToString(CultureInfo.InvariantCulture));
-            return parts.Count == 0 ? String.Empty : "?" + String.Join("&", parts);
         }
 
         private static long? HeaderLong(HttpResponseMessage response, string name)

@@ -45,7 +45,7 @@ namespace Armada.Core.Models
         public string Summary { get; set; } = "";
 
         /// <summary>
-        /// The report sections the persona's contract requires.
+        /// The report sections the employee's contract requires.
         /// </summary>
         [JsonPropertyName("sections")]
         [Description("The report sections your output contract lists, each with its heading and text.")]

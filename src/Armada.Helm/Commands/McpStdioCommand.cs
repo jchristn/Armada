@@ -58,7 +58,10 @@ namespace Armada.Helm.Commands
 
             // Initialize database using DatabaseDriverFactory (supports SQLite and PostgreSQL)
             DatabaseDriver database = DatabaseDriverFactory.Create(armadaSettings.Database, logging);
-            await database.InitializeAsync().ConfigureAwait(false);
+            await MinimumUpgradeSource.RequireAsync(database, armadaSettings.Database).ConfigureAwait(false);
+
+            // The same protection as the Admiral's start: an MCP client can start this process first after an update.
+            await new MigrationBackupService(armadaSettings, logging).MigrateAsync(database, cancellationToken).ConfigureAwait(false);
 
             // Create stdio MCP server
             McpServer mcpServer = new McpServer();
@@ -67,6 +70,7 @@ namespace Armada.Helm.Commands
             // Voltaic 2.1.4+ reports a throwing handler as a generic isError result; surface Armada's
             // exception messages (e.g. "captain not found") so agents can react to them, as before.
             mcpServer.IncludeToolExceptionMessages = true;
+            mcpServer.UnknownToolHandler = McpToolCallAdapter.AnswerUnknownToolAsync;
 
             // Adapt Armada's JsonElement-based tool handlers to Voltaic's RpcParameters API.
             McpToolCallAdapter arguments = new McpToolCallAdapter();

@@ -11,7 +11,7 @@ exit /b 0
 :armada_main
 REM Upgrade test (V1 readiness W3.1). Delegates to the common bash script
 REM (requires Git Bash / WSL bash on PATH), which builds the baseline Armada
-REM (default v0.9.0), seeds it, upgrades to this checkout, and verifies the
+REM (default v1.7.0), seeds it, upgrades to this checkout, and verifies the
 REM data on SQLite and, with Docker, PostgreSQL.
 REM Example: scripts\windows\run-upgrade-test.bat --providers all
 set "SCRIPT_DIR=%~dp0"

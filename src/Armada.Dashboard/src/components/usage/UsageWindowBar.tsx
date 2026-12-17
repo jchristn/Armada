@@ -1,5 +1,5 @@
 import { useLocale } from '../../context/LocaleContext';
-import type { UsageReservationEstimate, UsageWindow } from '../../types/models';
+import type { UsageReservationEstimate, UsageWindow } from '@armada/client/types/models';
 import { usageWindowLabel } from '../../lib/usageWindowLabel';
 import { USAGE_LEVEL_TEXT, usageLevel } from '../../lib/usage';
 

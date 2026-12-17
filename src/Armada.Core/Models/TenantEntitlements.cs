@@ -3,7 +3,7 @@ namespace Armada.Core.Models
     using System;
 
     /// <summary>
-    /// What a tenant may use on a hosted Admiral (1.8.0). A null limit is unlimited; a tenant with no stored row has
+    /// What a tenant may use on a hosted Admiral (2.0.0). A null limit is unlimited; a tenant with no stored row has
     /// every limit null.
     /// </summary>
     public class TenantEntitlements

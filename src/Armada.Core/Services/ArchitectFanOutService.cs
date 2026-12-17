@@ -64,11 +64,11 @@ namespace Armada.Core.Services
 
             foreach (Mission dependent in directDependents)
             {
-                string dependentPersona = PersonaCatalog.NormalizeName(dependent.Persona);
-                if (String.IsNullOrEmpty(dependentPersona)) dependentPersona = dependent.Persona ?? PersonaCatalog.Worker;
+                string dependentEmployee = LegacyPersonaDuties.NormalizeName(dependent.EmployeeName);
+                if (String.IsNullOrEmpty(dependentEmployee)) dependentEmployee = dependent.EmployeeName ?? LegacyPersonaDuties.Worker;
 
-                dependent.Persona = dependentPersona;
-                dependent.Title = parsedTitle + " [" + dependentPersona + "]";
+                dependent.EmployeeName = dependentEmployee;
+                dependent.Title = parsedTitle + " [" + dependentEmployee + "]";
                 dependent.Description = parsedDescription;
                 dependent.BranchName = null;
                 work.Changed(dependent);
@@ -224,9 +224,8 @@ namespace Armada.Core.Services
                 return results;
             }
 
-            // Only a structured plan block counts (the submit tool or an armada-plan fence). Legacy [ARMADA:MISSION]
-            // markers were removed (D-027), and numbered narration is never inferred into missions: a plan without a
-            // structured block gets a repair turn instead.
+            // Only a structured plan block counts (the submit tool or an armada-plan fence). Narration is
+            // never inferred into missions: a plan without a structured block gets a repair turn instead.
             return results;
         }
 
@@ -245,7 +244,6 @@ namespace Armada.Core.Services
             {
                 Title = p.Title,
                 Parent = p.DependsOnIndex,
-                UnresolvedParent = !p.DependsOnIndex.HasValue && !String.IsNullOrWhiteSpace(p.DependsOnReference) ? p.DependsOnReference!.Trim() : null,
                 BranchStrategy = p.BranchStrategy,
                 OwnedPaths = p.OwnedPaths,
                 WaitsForAll = p.WaitForOtherMissions
@@ -355,10 +353,6 @@ namespace Armada.Core.Services
                     foreach (ParsedArchitectMission mission in parsed)
                     {
                         await writer.WriteLineAsync("[Armada] Planned mission: " + mission.Title).ConfigureAwait(false);
-                        if (!String.IsNullOrEmpty(mission.DependsOnReference))
-                        {
-                            await writer.WriteLineAsync("Depends on: " + mission.DependsOnReference).ConfigureAwait(false);
-                        }
                         if (!String.IsNullOrEmpty(mission.Description))
                         {
                             await writer.WriteLineAsync(mission.Description).ConfigureAwait(false);
@@ -384,7 +378,8 @@ namespace Armada.Core.Services
             worker.VoyageId = architect.VoyageId;
             worker.VesselId = architect.VesselId;
             worker.IsEvaluation = architect.IsEvaluation;
-            worker.Persona = "Worker";
+            await new StageEmployeeResolver(_Database).AssignBuildAsync(worker, template, token).ConfigureAwait(false);
+            worker.Title = parsed[index].Title + " [" + worker.EmployeeName + "]";
             worker.Mode = template.Mode;
             worker.WaitForVoyageWorkers = parsed[index].WaitForOtherMissions;
             worker.DependsOnMissionId = architect.Id;
@@ -465,7 +460,7 @@ namespace Armada.Core.Services
 
             // Never started: the first slice was not written into the waiting Worker. Run the normal fan-out.
             if (voyageMissions.Any(m => m.DependsOnMissionId == architect.Id && m.Status == MissionStatusEnum.Pending
-                && PersonaCatalog.Matches(m.Persona, PersonaCatalog.Worker) && !MissionHandoffService.IsPipelineHandoffPrepared(m, architect)))
+                && DutyResolver.Of(m) == DutyEnum.Build && !MissionHandoffService.IsPipelineHandoffPrepared(m, architect)))
             {
                 _Logging.Warn(_Header + "re-driving the fan-out of Architect mission " + architect.Id + ", which an interruption left unstarted");
                 return await _Context.MissionHandoffService.TryHandoffToNextStageAsync(architect, token).ConfigureAwait(false);
@@ -520,11 +515,11 @@ namespace Armada.Core.Services
 
             foreach (Mission templateChild in directDependents)
             {
-                string childPersona = PersonaCatalog.NormalizeName(templateChild.Persona);
-                if (String.IsNullOrEmpty(childPersona)) childPersona = templateChild.Persona ?? PersonaCatalog.Worker;
+                string childEmployee = LegacyPersonaDuties.NormalizeName(templateChild.EmployeeName);
+                if (String.IsNullOrEmpty(childEmployee)) childEmployee = templateChild.EmployeeName ?? LegacyPersonaDuties.Worker;
 
                 Mission clonedStage = new Mission(
-                    parsedTitle + " [" + childPersona + "]",
+                    parsedTitle + " [" + childEmployee + "]",
                     parsedDescription);
                 clonedStage.TenantId = templateChild.TenantId;
                 clonedStage.UserId = templateChild.UserId;
@@ -532,7 +527,8 @@ namespace Armada.Core.Services
                 clonedStage.VesselId = templateChild.VesselId;
                 clonedStage.IsEvaluation = templateChild.IsEvaluation;
                 clonedStage.WorkerEnvelope = templateChild.WorkerEnvelope;
-                clonedStage.Persona = childPersona;
+                clonedStage.CopyEmployeeFrom(templateChild);
+                clonedStage.EmployeeName = childEmployee;
                 clonedStage.Mode = templateChild.Mode;
                 clonedStage.DependsOnMissionId = newDependency.Id;
                 clonedStage.RequiresReview = templateChild.RequiresReview;
@@ -542,7 +538,7 @@ namespace Armada.Core.Services
                 work.Create(clonedStage);
                 await CopyPlaybookSnapshotsAsync(work, templateChild.Id, clonedStage.Id, token).ConfigureAwait(false);
                 _Logging.Debug(_Header + "architect planned chained stage " + clonedStage.Id +
-                    " (" + clonedStage.Persona + ") depending on " + newDependency.Id);
+                    " (" + clonedStage.EmployeeName + ") depending on " + newDependency.Id);
                 await CloneDependentChainAsync(work, templateChild, clonedStage, parsedTitle, parsedDescription, token).ConfigureAwait(false);
             }
         }
@@ -592,7 +588,7 @@ namespace Armada.Core.Services
             return voyageMissions
                 .Where(m => m.ArchitectPlanIndex == planIndex
                     && String.Equals(m.ArchitectSourceMissionId, architectId, StringComparison.Ordinal)
-                    && PersonaCatalog.Matches(m.Persona, PersonaCatalog.Worker)
+                    && DutyResolver.Of(m) == DutyEnum.Build
                     && m.Status != MissionStatusEnum.Cancelled)
                 .OrderByDescending(m => m.CreatedUtc)
                 .FirstOrDefault();

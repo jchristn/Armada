@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createRelease, deleteRelease, listReleases, updateRelease } from '@dashboard/api/client';
-import type { Release } from '@dashboard/types/models';
+import { createRelease, deleteRelease, listReleases, updateRelease } from '@armada/client';
+import type { Release } from '@armada/client/types/models';
 import { RELEASE_STATUSES } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';

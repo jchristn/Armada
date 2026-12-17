@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CliPermissionCard from './CliPermissionCard';
-import { decideCliPermissionRequest } from '../../api/client';
+import { decideCliPermissionRequest } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { CliPermissionRequest } from '../../types/models';
+import type { CliPermissionRequest } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({ decideCliPermissionRequest: vi.fn() }));
+vi.mock('@armada/client', () => ({ decideCliPermissionRequest: vi.fn() }));
 
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),

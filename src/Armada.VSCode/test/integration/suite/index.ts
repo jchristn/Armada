@@ -90,7 +90,7 @@ export async function run(): Promise<void> {
   if (process.env.ARMADA_VSCODE_EXPECT_ADMIRAL === '1') {
     assert.strictEqual(state.phase, 'connected', `connected to the throwaway Admiral (${state.failure?.message ?? ''})`);
     assert.strictEqual(state.target?.kind, 'local', 'found through ARMADA_DATA_DIR/settings.json with no prompt');
-    assert.strictEqual(state.contractVersion, '1.0');
+    assert.strictEqual(state.contractVersion, '2.0');
     assert.ok(state.identity, 'whoami returned an identity');
     assert.strictEqual(state.identity.globalAdmin, true, 'the local API key is a global admin (armada.role.globalAdmin)');
     assert.strictEqual(state.identity.tenantAdmin, true, 'armada.role.tenantAdmin');
@@ -144,11 +144,17 @@ export async function run(): Promise<void> {
     };
     const hubs = api.nav.getChildren();
     const hubLabels = hubs.map(label);
-    assert.deepStrictEqual(hubLabels, ['Armada Overview', 'Needs You', 'Dispatch', 'Fleet Actions', 'Missions', 'Activity', 'Vessels', 'Captains', 'Delivery', 'Configuration', 'API Explorer', 'Settings']);
+    assert.deepStrictEqual(hubLabels, ['Armada Overview', 'Needs You', 'Dispatch', 'Fleet Actions', 'Missions', 'Activity', 'Organization', 'Vessels', 'Captains', 'Delivery', 'Configuration', 'API Explorer', 'Settings']);
     const missionTabs = api.nav.getChildren(hubs[hubLabels.indexOf('Missions')]).map(label);
     assert.deepStrictEqual(missionTabs, ['Missions', 'Voyages', 'Merge Queue', 'Black Box']);
     const configuration = api.nav.getChildren(hubs[hubLabels.indexOf('Configuration')]).map(label);
-    assert.ok(configuration.includes('Personas') && configuration.includes('Harbors'), `Configuration tabs: ${configuration.join(', ')}`);
+    assert.ok(!configuration.includes('Personas') && configuration.includes('Harbors'), `Configuration tabs: ${configuration.join(', ')}`);
+    const organization = api.nav.getChildren(hubs[hubLabels.indexOf('Organization')]).map(label);
+    assert.deepStrictEqual(organization, ['Org Chart', 'Employees']);
+    // The Organization view: the seeded employees under their managers.
+    const people = await api.organization.getChildren();
+    assert.strictEqual(api.organization.error, undefined, 'the organization loads');
+    assert.ok(people.some((p) => p.orgKind === 'employee'), 'the built-in employees are listed');
     log(`manage tree: ${hubLabels.length} hubs; Configuration ${configuration.length} tabs`);
     await vscode.commands.executeCommand('armadaNav.focus');
     await vscode.commands.executeCommand('armadaConversations.focus');
@@ -157,7 +163,7 @@ export async function run(): Promise<void> {
     const pageRoutes = ['/', '/inbox', '/dispatch', '/dispatch?tab=planning', '/dispatch?tab=backlog', '/backlog/new', '/voyages/create', '/fleet-actions',
       '/missions', '/missions?tab=voyages', '/activity?source=history', '/activity?source=requests', '/activity?source=events',
       '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/vessels', '/vessels?tab=health',
-      '/captains', '/delivery', '/configuration', '/configuration?tab=harbors', '/api-explorer', '/server', '/server?tab=diagnostics'];
+      '/organization', '/organization?tab=employees', '/captains', '/delivery', '/configuration', '/configuration?tab=harbors', '/api-explorer', '/server', '/server?tab=diagnostics'];
     for (const route of pageRoutes) {
       // A hub can rewrite its URL as it loads (/vessels?tab=health becomes /vessels/health), so the next snapshot counts.
       const before = api.pages.stats.snapshots.length;

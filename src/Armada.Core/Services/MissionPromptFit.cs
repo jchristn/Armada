@@ -5,7 +5,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Whether a captain's served context can hold a mission's prompt (RS-8.4), from hard facts only. The prompt is the
-    /// parts the instructions composer never trims (the mission description, the persona's output contract, and
+    /// parts the instructions composer never trims (the mission description, the employee's output contract, and
     /// <see cref="FixedAllowanceTokens"/> for the role, rules and progress signals) plus, for a stage that reads an earlier
     /// stage's handoff, the handoff's share of the context (<see cref="HandoffRenderer.ContextDivisor"/>). The prompt must
     /// fit in the context less a quarter kept for tool output and the reply. An unknown context always fits.
@@ -59,7 +59,7 @@ namespace Armada.Core.Services
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             return InstructionsComposer.EstimateTokens(mission.Description)
-                + InstructionsComposer.EstimateTokens(StageOutputContract.For(mission.Persona))
+                + InstructionsComposer.EstimateTokens(StageOutputContract.For(DutyResolver.Of(mission)))
                 + FixedAllowanceTokens;
         }
 

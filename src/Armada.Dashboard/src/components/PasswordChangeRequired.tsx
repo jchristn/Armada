@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { changePassword } from '../api/client';
+import { changePassword } from '@armada/client';
 import ConfirmDialog from './shared/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';

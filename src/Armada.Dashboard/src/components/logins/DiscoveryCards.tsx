@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adoptRuntimeLogin, discoverRuntimeLogins } from '../../api/client';
+import { adoptRuntimeLogin, discoverRuntimeLogins } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
-import type { RuntimeLogin, RuntimeLoginCandidate } from '../../types/models';
+import type { RuntimeLogin, RuntimeLoginCandidate } from '@armada/client/types/models';
 import { LOGIN_MODE_TEXT, buildAdoptRequest, candidateSuggestedName, loginFailureText, runtimeLabel } from '../../lib/runtimeLogins';
 import LoginStatusBadge from './LoginStatusBadge';
 import LoadingIndicator from '../shared/LoadingIndicator';

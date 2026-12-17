@@ -27,15 +27,14 @@ namespace Armada.Core.Services
         {
             if (files == null) throw new ArgumentNullException(nameof(files));
             List<WorkspaceTreeEntry> entries = new List<WorkspaceTreeEntry>();
-            int pageNumber = 1;
+            EnumerationQuery page = new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize };
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationQuery page = new EnumerationQuery { PageNumber = pageNumber, PageSize = CollectionLimits.MaxPageSize };
                 WorkspaceTreeResult tree = await files.GetTreeAsync(path, page, token).ConfigureAwait(false);
                 entries.AddRange(tree.Entries);
-                if (tree.Entries.Count == 0 || pageNumber >= tree.TotalPages) break;
-                pageNumber++;
+                if (tree.ContinuationToken == null) break;
+                page.ContinuationToken = tree.ContinuationToken;
             }
 
             return entries;

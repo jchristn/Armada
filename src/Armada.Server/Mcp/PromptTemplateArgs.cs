@@ -3,7 +3,7 @@ namespace Armada.Server.Mcp
     /// <summary>
     /// MCP tool arguments for prompt template operations.
     /// </summary>
-    public class PromptTemplateArgs
+    public class PromptTemplateArgs : PagingArgs
     {
         /// <summary>
         /// Template name.
@@ -29,16 +29,6 @@ namespace Armada.Server.Mcp
         /// Optional active flag.
         /// </summary>
         public bool? Active { get; set; }
-
-        /// <summary>
-        /// Optional 1-based page number for list operations.
-        /// </summary>
-        public int? PageNumber { get; set; }
-
-        /// <summary>
-        /// Optional page size for list operations.
-        /// </summary>
-        public int? PageSize { get; set; }
 
         /// <summary>
         /// Optional ownership scope for create (UserSpecific or TenantWide), resolved against what the caller may create.

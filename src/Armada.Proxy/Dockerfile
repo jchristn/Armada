@@ -2,9 +2,13 @@
 # Base images are pinned to exact patch versions; bump them deliberately (see .github/workflows/security.yml).
 FROM node:22.23.3-alpine3.23 AS dashboard-build
 WORKDIR /src/Armada.Dashboard
+# The dashboard links the TypeScript client (file:../../sdk/typescript) and compiles its source. npm ci needs only the
+# client's package.json; the source comes after it, so a change to the client does not install everything again.
+COPY sdk/typescript/package.json /sdk/typescript/
 
 COPY src/Armada.Dashboard/package.json src/Armada.Dashboard/package-lock.json* ./
 RUN npm ci
+COPY sdk/typescript/ /sdk/typescript/
 
 COPY src/Armada.Dashboard/ ./
 COPY src/Armada.Core/Resources/ ../Armada.Core/Resources/
@@ -23,7 +27,6 @@ RUN dotnet restore src/Armada.Proxy/Armada.Proxy.csproj
 # Build
 COPY src/Armada.Core/ src/Armada.Core/
 COPY src/Armada.Proxy/ src/Armada.Proxy/
-COPY src/Armada.Server/wwwroot/i18n/ src/Armada.Server/wwwroot/i18n/
 COPY --from=dashboard-build /src/Armada.Dashboard/dist/ src/Armada.Dashboard/dist/
 RUN dotnet publish src/Armada.Proxy -c Release -f net10.0 -o /app --no-restore
 

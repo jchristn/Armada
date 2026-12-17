@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { getRuntimeLoginsSummary } from '@dashboard/api/client';
+import { getRuntimeLoginsSummary } from '@armada/client';
 import { loginsSummaryFromOverview, type LoginsSummary as Summary } from '@dashboard/lib/loginsTab';
 import { LOGIN_ATTENTION_TEXT, loginIdentity } from '@dashboard/lib/runtimeLogins';
-import type { RuntimeLoginOverview } from '@dashboard/types/models';
+import type { RuntimeLoginOverview } from '@armada/client/types/models';
 import { AppText } from '../../../components/ui';
 import { KpiCard, KpiGrid } from '../../../components/ui/KpiCard';
 import { useLocale } from '../../../i18n/LocaleContext';

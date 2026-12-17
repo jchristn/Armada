@@ -17,10 +17,10 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Descriptors for the project-profile foundation: the <see cref="ProjectProfile"/> model and its
-    /// <see cref="PersonaOverride"/> children, <see cref="ProjectProfileService"/> validation and layered
+    /// <see cref="EmployeeOverride"/> children, <see cref="ProjectProfileService"/> validation and layered
     /// (vessel -> fleet -> global) resolution, and SQLite persistence round-trips. Positive cases assert
     /// correct defaults, resolution precedence, and persistence fidelity; negative cases assert rejection
-    /// of invalid scope/name combinations, malformed persona overrides, and constructor misuse.
+    /// of invalid scope/name combinations, malformed employee overrides, and constructor misuse.
     /// </summary>
     public sealed class ProjectProfileSuite : IArmadaTestSuite
     {
@@ -49,8 +49,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(ProjectProfileScopeEnum.Global, profile.Scope);
                 AssertTrue(profile.Active, "Active should default true");
                 AssertFalse(profile.IsDefault, "IsDefault should default false");
-                AssertNotNull(profile.PersonaOverrides);
-                AssertEqual(0, profile.PersonaOverrides.Count);
+                AssertNotNull(profile.EmployeeOverrides);
+                AssertEqual(0, profile.EmployeeOverrides.Count);
                 AssertNotNull(profile.Skills);
                 AssertNull(profile.DefaultPipelineId);
                 AssertNull(profile.WorkflowProfileId);
@@ -69,17 +69,17 @@ namespace Test.Shared.Suites.Services
                 AssertThrows<ArgumentNullException>(() => profile.Id = "");
             }));
 
-            cases.Add(Case("persona_override_name_empty_throws", "PersonaOverride SetPersonaName Empty Throws", TestTags.Negative, () =>
+            cases.Add(Case("employee_override_name_empty_throws", "EmployeeOverride SetEmployeeName Empty Throws", TestTags.Negative, () =>
             {
-                PersonaOverride ovr = new PersonaOverride();
-                AssertThrows<ArgumentNullException>(() => ovr.PersonaName = "");
+                EmployeeOverride ovr = new EmployeeOverride();
+                AssertThrows<ArgumentNullException>(() => ovr.EmployeeName = "");
             }));
 
-            cases.Add(Case("persona_override_defaults_enabled", "PersonaOverride Defaults Enabled", TestTags.Positive, () =>
+            cases.Add(Case("employee_override_defaults_enabled", "EmployeeOverride Defaults Enabled", TestTags.Positive, () =>
             {
-                PersonaOverride ovr = new PersonaOverride();
-                ovr.PersonaName = "  Architect  ";
-                AssertEqual("Architect", ovr.PersonaName);
+                EmployeeOverride ovr = new EmployeeOverride();
+                ovr.EmployeeName = "  Architect  ";
+                AssertEqual("Architect", ovr.EmployeeName);
                 AssertTrue(ovr.Enabled);
                 AssertNull(ovr.PromptTemplateName);
             }));
@@ -119,17 +119,17 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("validate_duplicate_persona_overrides_fails", "Validate DuplicatePersonaOverrides Fails", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("validate_duplicate_employee_overrides_fails", "Validate DuplicateEmployeeOverrides Fails", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     ProjectProfileService service = new ProjectProfileService(testDb.Driver, CreateLogging());
                     ProjectProfile profile = new ProjectProfile();
                     profile.Name = "Dup Overrides";
-                    profile.PersonaOverrides.Add(new PersonaOverride { PersonaName = "Architect" });
-                    profile.PersonaOverrides.Add(new PersonaOverride { PersonaName = "architect" });
+                    profile.EmployeeOverrides.Add(new EmployeeOverride { EmployeeName = "Architect" });
+                    profile.EmployeeOverrides.Add(new EmployeeOverride { EmployeeName = "architect" });
                     ProjectProfileValidationResult result = await service.ValidateAsync(profile);
-                    AssertFalse(result.IsValid, "Duplicate persona overrides (case-insensitive) should be invalid");
+                    AssertFalse(result.IsValid, "Duplicate employee overrides (case-insensitive) should be invalid");
                 }
             }));
 
@@ -145,7 +145,7 @@ namespace Test.Shared.Suites.Services
                     profile.Description = "desc";
                     profile.DefaultPipelineId = "ppl_test";
                     profile.WorkflowProfileId = "wfp_test";
-                    profile.PersonaOverrides.Add(new PersonaOverride { PersonaName = "Worker", PromptTemplateName = "persona.worker.custom" });
+                    profile.EmployeeOverrides.Add(new EmployeeOverride { EmployeeName = "Worker", PromptTemplateName = "employee.worker.custom" });
                     profile.Skills.Add("dotnet");
 
                     await db.ProjectProfiles.CreateAsync(profile);
@@ -155,9 +155,9 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("Round Trip", read!.Name);
                     AssertEqual("ppl_test", read.DefaultPipelineId);
                     AssertEqual("wfp_test", read.WorkflowProfileId);
-                    AssertEqual(1, read.PersonaOverrides.Count);
-                    AssertEqual("Worker", read.PersonaOverrides[0].PersonaName);
-                    AssertEqual("persona.worker.custom", read.PersonaOverrides[0].PromptTemplateName);
+                    AssertEqual(1, read.EmployeeOverrides.Count);
+                    AssertEqual("Worker", read.EmployeeOverrides[0].EmployeeName);
+                    AssertEqual("employee.worker.custom", read.EmployeeOverrides[0].PromptTemplateName);
                     AssertEqual(1, read.Skills.Count);
                     AssertEqual("dotnet", read.Skills[0]);
 
@@ -280,70 +280,70 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            // --- Persona override resolution (#22) ---
+            // --- Employee override resolution (#22) ---
 
-            cases.Add(Case("resolve_persona_override_matches_case_insensitive", "ResolvePersonaOverride MatchesCaseInsensitive", TestTags.Positive, () =>
+            cases.Add(Case("resolve_employee_override_matches_case_insensitive", "ResolveEmployeeOverride MatchesCaseInsensitive", TestTags.Positive, () =>
             {
                 ProjectProfile profile = new ProjectProfile { Name = "P" };
-                profile.PersonaOverrides.Add(new PersonaOverride { PersonaName = "Architect", PromptTemplateName = "persona.architect.custom" });
-                PersonaOverride? ovr = ProjectProfileService.ResolvePersonaOverride(profile, "architect");
+                profile.EmployeeOverrides.Add(new EmployeeOverride { EmployeeName = "Architect", PromptTemplateName = "employee.architect.custom" });
+                EmployeeOverride? ovr = ProjectProfileService.ResolveEmployeeOverride(profile, "architect");
                 AssertNotNull(ovr);
-                AssertEqual("persona.architect.custom", ovr!.PromptTemplateName);
+                AssertEqual("employee.architect.custom", ovr!.PromptTemplateName);
             }));
 
-            cases.Add(Case("resolve_persona_override_skips_disabled", "ResolvePersonaOverride SkipsDisabled", TestTags.Negative, () =>
+            cases.Add(Case("resolve_employee_override_skips_disabled", "ResolveEmployeeOverride SkipsDisabled", TestTags.Negative, () =>
             {
                 ProjectProfile profile = new ProjectProfile { Name = "P" };
-                profile.PersonaOverrides.Add(new PersonaOverride { PersonaName = "Worker", Enabled = false });
-                AssertNull(ProjectProfileService.ResolvePersonaOverride(profile, "Worker"));
+                profile.EmployeeOverrides.Add(new EmployeeOverride { EmployeeName = "Worker", Enabled = false });
+                AssertNull(ProjectProfileService.ResolveEmployeeOverride(profile, "Worker"));
             }));
 
-            cases.Add(Case("resolve_persona_override_null_profile", "ResolvePersonaOverride NullProfile ReturnsNull", TestTags.Negative, () =>
+            cases.Add(Case("resolve_employee_override_null_profile", "ResolveEmployeeOverride NullProfile ReturnsNull", TestTags.Negative, () =>
             {
-                AssertNull(ProjectProfileService.ResolvePersonaOverride(null, "Worker"));
+                AssertNull(ProjectProfileService.ResolveEmployeeOverride(null, "Worker"));
             }));
 
-            cases.Add(CaseAsync("persona_prompt_appends_additional_instructions", "ResolvePersonaPrompt AppendsAdditionalInstructions", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_prompt_appends_additional_instructions", "ResolveEmployeePrompt AppendsAdditionalInstructions", TestTags.Positive, async () =>
             {
-                PersonaOverride ovr = new PersonaOverride { PersonaName = "Worker", AdditionalInstructions = "Always write ADRs." };
-                string prompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                    "Worker", new Dictionary<string, string>(), null, ovr, CancellationToken.None);
+                EmployeeOverride ovr = new EmployeeOverride { EmployeeName = "Worker", AdditionalInstructions = "Always write ADRs." };
+                string prompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                    DutyEnum.Build, "Worker", new Dictionary<string, string>(), null, ovr, CancellationToken.None);
                 AssertContains("Always write ADRs.", prompt);
             }));
 
-            cases.Add(CaseAsync("persona_prompt_disabled_override_not_applied", "ResolvePersonaPrompt DisabledOverride NotApplied", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("employee_prompt_disabled_override_not_applied", "ResolveEmployeePrompt DisabledOverride NotApplied", TestTags.Negative, async () =>
             {
-                PersonaOverride ovr = new PersonaOverride { PersonaName = "Worker", AdditionalInstructions = "SHOULD NOT APPEAR", Enabled = false };
-                string prompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                    "Worker", new Dictionary<string, string>(), null, ovr, CancellationToken.None);
+                EmployeeOverride ovr = new EmployeeOverride { EmployeeName = "Worker", AdditionalInstructions = "SHOULD NOT APPEAR", Enabled = false };
+                string prompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                    DutyEnum.Build, "Worker", new Dictionary<string, string>(), null, ovr, CancellationToken.None);
                 AssertFalse(prompt.Contains("SHOULD NOT APPEAR"), "Disabled override must not be applied");
             }));
 
-            cases.Add(CaseAsync("persona_preview_reflects_template_override", "BuildPersonaPreview ReflectsTemplateOverride", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_preview_reflects_template_override", "BuildEmployeePreview ReflectsTemplateOverride", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, CreateLogging());
 
                     ProjectProfile profile = new ProjectProfile { Name = "Override Worker with Architect template" };
-                    profile.PersonaOverrides.Add(new PersonaOverride { PersonaName = "Worker", PromptTemplateName = "persona.architect" });
+                    profile.EmployeeOverrides.Add(new EmployeeOverride { EmployeeName = "Worker", PromptTemplateName = "employee.architect" });
 
-                    PersonaPromptPreview preview = await ProjectProfileService.BuildPersonaPreviewAsync(profile, "Worker", templates);
+                    EmployeePromptPreview preview = await ProjectProfileService.BuildEmployeePreviewAsync(profile, "Worker", templates);
                     AssertTrue(preview.IsOverridden, "Preview should be marked overridden");
-                    AssertEqual("persona.worker", preview.BaseTemplateName);
-                    AssertEqual("persona.architect", preview.EffectiveTemplateName);
+                    AssertEqual("employee.worker", preview.BaseTemplateName);
+                    AssertEqual("employee.architect", preview.EffectiveTemplateName);
                     AssertNotEqual(preview.BasePrompt, preview.EffectivePrompt, "Base and effective prompts should differ");
                 }
             }));
 
-            cases.Add(CaseAsync("persona_preview_no_override_base_equals_effective", "BuildPersonaPreview NoOverride BaseEqualsEffective", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_preview_no_override_base_equals_effective", "BuildEmployeePreview NoOverride BaseEqualsEffective", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, CreateLogging());
                     ProjectProfile profile = new ProjectProfile { Name = "No overrides" };
 
-                    PersonaPromptPreview preview = await ProjectProfileService.BuildPersonaPreviewAsync(profile, "Worker", templates);
+                    EmployeePromptPreview preview = await ProjectProfileService.BuildEmployeePreviewAsync(profile, "Worker", templates);
                     AssertFalse(preview.IsOverridden, "No override should mean not overridden");
                     AssertEqual(preview.BasePrompt, preview.EffectivePrompt, "Without an override base and effective should match");
                 }

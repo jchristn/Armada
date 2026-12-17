@@ -9,17 +9,17 @@ namespace Armada.Tui.Screens.Configuration
 
     /// <summary>
     /// Shared pieces of the workflow profile and project profile screens: the Global/Fleet/Vessel scope options, the
-    /// status filter options, the dashboard's known persona names, deep copies of records, and a line diff of two
-    /// prompts for the Persona Prompt Diff panel. Thread-safe (stateless).
+    /// status filter options, the dashboard's known employee names, deep copies of records, and a line diff of two
+    /// prompts for the Employee Prompt Diff panel. Thread-safe (stateless).
     /// </summary>
     public static class ProfileFormSupport
     {
         #region Public-Members
 
         /// <summary>
-        /// Persona names the dashboard suggests (<c>KNOWN_PERSONAS</c> in ProjectProfileDetail.tsx).
+        /// Employee names the dashboard suggests (the same list as in ProjectProfileDetail.tsx).
         /// </summary>
-        public static readonly string[] KnownPersonas = new[] { "Product Manager", "Architect", "Worker", "Test Engineer", "Judge", "Usability Engineer" };
+        public static readonly string[] KnownEmployees = new[] { "Product Manager", "Architect", "Worker", "Test Engineer", "Judge", "Usability Engineer" };
 
         #endregion
 

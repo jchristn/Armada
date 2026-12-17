@@ -133,7 +133,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(1, r.PackVersion);
                 AssertEqual("judge-negative", r.TaskId);
                 AssertEqual("Review a diff", r.TaskTitle);
-                AssertEqual("Judge", r.Persona);
+                AssertEqual("Judge", r.EmployeeName);
                 AssertEqual(BatteryGraderTypeEnum.SeededSet, r.Grader);
                 AssertEqual(2, r.Attempt);
                 AssertEqual(BatteryTaskOutcomeEnum.Failed, r.Outcome);
@@ -200,9 +200,8 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(3L, even.TotalRecords, "captain filter");
                 EnumerationResult<BatteryRun> running = await db.BatteryRuns.EnumerateAsync(new BatteryRunQuery { Status = BatteryRunStatusEnum.Running }).ConfigureAwait(false);
                 AssertEqual(1L, running.TotalRecords, "status filter");
-                EnumerationResult<BatteryRun> page = await db.BatteryRuns.EnumerateAsync(new BatteryRunQuery { PageNumber = 2, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<BatteryRun> page = await db.BatteryRuns.EnumerateAsync(new BatteryRunQuery { Skip = 2, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(5L, page.TotalRecords, "total");
-                AssertEqual(3, page.TotalPages, "pages");
                 AssertEqual(2, page.Objects.Count, "page 2 size");
             }));
 
@@ -250,9 +249,8 @@ namespace Test.Shared.Suites.Database
                 List<string> ascending = new List<string>();
                 for (int pageNumber = 1; pageNumber <= 3; pageNumber++)
                 {
-                    EnumerationResult<BatteryTaskResult> page = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { PageNumber = pageNumber, PageSize = 3, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
+                    EnumerationResult<BatteryTaskResult> page = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { Skip = (pageNumber - 1) * 3, MaxResults = 3, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
                     AssertEqual(7L, page.TotalRecords, "total counts only this run");
-                    AssertEqual(3, page.TotalPages, "pages");
                     AssertEqual(pageNumber < 3 ? 3 : 1, page.Objects.Count, "page " + pageNumber + " size");
                     ascending.AddRange(page.Objects.Select(r => r.Id));
                 }
@@ -262,15 +260,14 @@ namespace Test.Shared.Suites.Database
                 List<string> expected = all.OrderBy(r => r.CreatedUtc).ThenBy(r => r.Id, StringComparer.Ordinal).Select(r => r.Id).ToList();
                 AssertEqual(String.Join(",", expected), String.Join(",", ascending), "created then id ascending");
 
-                EnumerationResult<BatteryTaskResult> newest = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { PageSize = 7 }).ConfigureAwait(false);
+                EnumerationResult<BatteryTaskResult> newest = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { MaxResults = 7 }).ConfigureAwait(false);
                 AssertEqual(String.Join(",", Enumerable.Reverse(expected)), String.Join(",", newest.Objects.Select(r => r.Id)), "default order is newest first with the id tie-break");
 
-                EnumerationResult<BatteryTaskResult> passed = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { PageSize = 2, Status = "Passed" }).ConfigureAwait(false);
+                EnumerationResult<BatteryTaskResult> passed = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { MaxResults = 2, Status = "Passed" }).ConfigureAwait(false);
                 AssertEqual(4L, passed.TotalRecords, "outcome filter applies before counting");
-                AssertEqual(2, passed.TotalPages);
                 AssertTrue(passed.Objects.All(r => r.Outcome == BatteryTaskOutcomeEnum.Passed), "filtered rows");
 
-                EnumerationResult<BatteryTaskResult> past = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { PageNumber = 5, PageSize = 3 }).ConfigureAwait(false);
+                EnumerationResult<BatteryTaskResult> past = await db.BatteryTaskResults.EnumerateByRunAsync(run.Id, new EnumerationQuery { Skip = 12, MaxResults = 3 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "empty page past the end");
                 AssertEqual(7L, past.TotalRecords, "accurate total past the end");
             }));
@@ -344,7 +341,7 @@ namespace Test.Shared.Suites.Database
                 PackVersion = 1,
                 TaskId = "judge-negative",
                 TaskTitle = "Review a diff",
-                Persona = "Judge",
+                EmployeeName = "Judge",
                 Grader = BatteryGraderTypeEnum.SeededSet,
                 Attempt = 2,
                 Outcome = BatteryTaskOutcomeEnum.Failed,

@@ -33,8 +33,7 @@ namespace Armada.Core.Services
                 "print"
             };
 
-            AppendConfigDirectory(args, options?.ConfigDirectory);
-            AppendMcpConfig(args, options?.ConfigDirectory);
+            AppendMcpConfig(args);
 
             if (!String.IsNullOrWhiteSpace(effort))
             {
@@ -81,10 +80,16 @@ namespace Armada.Core.Services
         /// <summary>
         /// Build arguments for `mux probe`.
         /// </summary>
+        /// <param name="model">Model override, or null.</param>
+        /// <param name="options">Captain options, or null.</param>
+        /// <param name="requireTools">Whether the endpoint must support tools.</param>
+        /// <param name="configDirectory">Config directory of the captain's runtime login, or null for the host's own.</param>
+        /// <returns>Arguments.</returns>
         public static List<string> BuildProbeArguments(
             string? model,
             MuxCaptainOptions? options,
-            bool requireTools = true)
+            bool requireTools = true,
+            string? configDirectory = null)
         {
             List<string> args = new List<string>
             {
@@ -93,7 +98,7 @@ namespace Armada.Core.Services
                 "json"
             };
 
-            AppendConfigDirectory(args, options?.ConfigDirectory);
+            AppendConfigDirectory(args, configDirectory);
 
             if (requireTools)
             {
@@ -155,22 +160,19 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Explicitly pass the Mux config directory's mcp-servers.json via --mcp-config.
+        /// Explicitly pass the host Mux config directory's mcp-servers.json via --mcp-config. A launch bound to a runtime
+        /// login replaces it with the login's own file.
         /// Headless `mux print` auto-loads mcp-servers.json normally, but stops doing so once
         /// --working-directory is supplied (which Armada always sets). Passing --mcp-config forces
         /// the configured MCP servers (including Armada) to load, so a captain answering a chat or
         /// running a mission has the same tools it has in an interactive Mux session.
         /// </summary>
-        private static void AppendMcpConfig(List<string> args, string? configDirectory)
+        private static void AppendMcpConfig(List<string> args)
         {
-            string directory = configDirectory?.Trim() ?? String.Empty;
-            if (String.IsNullOrWhiteSpace(directory))
-            {
-                string? envDir = Environment.GetEnvironmentVariable("MUX_CONFIG_DIR");
-                directory = !String.IsNullOrWhiteSpace(envDir)
-                    ? envDir.Trim()
-                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".mux");
-            }
+            string? envDir = Environment.GetEnvironmentVariable("MUX_CONFIG_DIR");
+            string directory = !String.IsNullOrWhiteSpace(envDir)
+                ? envDir.Trim()
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".mux");
 
             string mcpServersPath = Path.Combine(directory, "mcp-servers.json");
             if (File.Exists(mcpServersPath))

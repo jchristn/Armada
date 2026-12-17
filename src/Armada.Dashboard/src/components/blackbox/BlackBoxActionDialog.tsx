@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { applyBlackBoxRecommendation, runBlackBoxRecovery } from '../../api/client';
-import type { BlackBoxAction, BlackBoxRecoveryStep, BlackBoxRecoveryStepResult } from '../../types/blackbox';
+import { applyBlackBoxRecommendation, runBlackBoxRecovery } from '@armada/client';
+import type { BlackBoxAction, BlackBoxRecoveryStep, BlackBoxRecoveryStepResult } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { blackBoxErrorCode, blackBoxErrorStatus } from '../../lib/blackbox';
 import DialogShell from '../shared/DialogShell';

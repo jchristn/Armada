@@ -1,8 +1,8 @@
 import Breadcrumbs from '../components/shared/Breadcrumbs';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getVessel, getVesselReadiness } from '../api/client';
-import type { Vessel, VesselReadinessResult, VesselSetupChecklistItem } from '../types/models';
+import { getVessel, getVesselReadiness } from '@armada/client';
+import type { Vessel, VesselReadinessResult, VesselSetupChecklistItem } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import ErrorModal from '../components/shared/ErrorModal';
 import ReadinessPanel from '../components/shared/ReadinessPanel';
@@ -93,7 +93,7 @@ export default function VesselOnboarding() {
           <button type="button" className="btn btn-sm" onClick={() => navigate(`/workspace/${vessel.id}`)} title={t('Browse, edit and run commands in this vessel working directory.')}>
             {t('Open Workspace')}
           </button>
-          <button type="button" className="btn btn-sm" onClick={() => navigate('/checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } })} title={t('Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.')}>
+          <button type="button" className="btn btn-sm" onClick={() => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } })} title={t('Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.')}>
             {t('Run Check')}
           </button>
           <button type="button" className="btn btn-sm" onClick={() => navigate(`/vessels/${vessel.id}`)} title={t('Back to this vessel page.')}>

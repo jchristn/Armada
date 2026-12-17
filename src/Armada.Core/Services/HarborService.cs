@@ -77,7 +77,7 @@ namespace Armada.Core.Services
         /// caller's tenant), newest first by default, counted and cut in the database.
         /// </summary>
         /// <param name="auth">Authentication context.</param>
-        /// <param name="query">Paging (PageSize 1 to 1000, default 10), Order, CreatedAfter, and CreatedBefore.</param>
+        /// <param name="query">Paging (MaxResults 1 to 1000, default 10), Order, CreatedAfter, and CreatedBefore.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page with exact totals for the caller.</returns>
         /// <exception cref="ArgumentNullException">Thrown when auth or query is null.</exception>

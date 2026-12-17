@@ -202,8 +202,7 @@ namespace Armada.Tui.Screens.Build
         protected override async Task<GridPage<RuntimeLogin>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
             RuntimeLoginQuery q = new RuntimeLoginQuery();
-            q.PageNumber = 1;
-            q.PageSize = 1000;
+            q.MaxResults = 1000;
             q.IncludeUsage = true;
             string runtime = Filter("runtime");
             if (runtime.Length > 0 && Enum.TryParse<AgentRuntimeEnum>(runtime, out AgentRuntimeEnum r)) q.Runtime = r;
@@ -313,7 +312,7 @@ namespace Armada.Tui.Screens.Build
         {
             try
             {
-                EnumerationResult<Captain>? captains = await Context.Client.Captains.ListAsync(new ArmadaPageQuery(1, 1000), token).ConfigureAwait(false);
+                EnumerationResult<Captain>? captains = await Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000), token).ConfigureAwait(false);
                 Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (Captain captain in captains?.Objects ?? new List<Captain>())
                 {

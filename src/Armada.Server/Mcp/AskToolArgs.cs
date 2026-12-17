@@ -6,7 +6,7 @@ namespace Armada.Server.Mcp
     /// <summary>
     /// Arguments for the Ask Armada MCP tools (each tool reads the fields it documents).
     /// </summary>
-    public class AskToolArgs
+    public class AskToolArgs : PagingArgs
     {
         #region Public-Members
 
@@ -60,12 +60,6 @@ namespace Armada.Server.Mcp
 
         /// <summary>Include archived conversations in a listing.</summary>
         public bool? IncludeArchived { get; set; } = null;
-
-        /// <summary>Page number (1-based).</summary>
-        public int? PageNumber { get; set; } = null;
-
-        /// <summary>Page size.</summary>
-        public int? PageSize { get; set; } = null;
 
         /// <summary>Return messages before this sequence number (older pages).</summary>
         public int? BeforeSequence { get; set; } = null;

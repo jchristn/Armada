@@ -216,7 +216,7 @@ namespace Armada.Tui.Screens.Configuration
 
         private Task<List<Playbook>> ReadAllAsync(CancellationToken token)
         {
-            return ArmadaPaging.ReadAllAsync<Playbook>((p, ct) => Context.Client.Playbooks.ListAsync(new ArmadaPageQuery(p, EntityLookups.PageSize), ct), 20, token);
+            return ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.Playbooks.ListAsync(q, ct), 20, token);
         }
 
         #endregion

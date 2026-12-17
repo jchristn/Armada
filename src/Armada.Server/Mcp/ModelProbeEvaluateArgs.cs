@@ -4,7 +4,7 @@ namespace Armada.Server.Mcp
 
     /// <summary>
     /// MCP arguments for evaluate_captain: exactly one of captainId or modelEndpointId, an optional depth, and for depth
-    /// Full the optional evaluator, packs, personas and run count.
+    /// Full the optional evaluator, packs, employees and run count.
     /// </summary>
     public class ModelProbeEvaluateArgs
     {
@@ -34,9 +34,9 @@ namespace Armada.Server.Mcp
         public List<string>? Packs { get; set; } = null;
 
         /// <summary>
-        /// Full only: personas to score, or null for all the captain is allowed.
+        /// Full only: employees to score, or null for all the captain is allowed.
         /// </summary>
-        public List<string>? Personas { get; set; } = null;
+        public List<string>? Employees { get; set; } = null;
 
         /// <summary>
         /// Full only: runs of each battery task (1 to 10), or null for 3.

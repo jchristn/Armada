@@ -1,7 +1,7 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { getVessel, getVesselReadiness } from '@dashboard/api/client';
-import type { Vessel, VesselReadinessResult } from '@dashboard/types/models';
+import { getVessel, getVesselReadiness } from '@armada/client';
+import type { Vessel, VesselReadinessResult } from '@armada/client/types/models';
 import { groupSetupChecklist, nextChecklistItem } from '@dashboard/lib/readiness';
 import { ActionRow } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';

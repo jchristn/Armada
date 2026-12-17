@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System.Collections.Generic;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Describes a mission's title and description for voyage dispatch.
@@ -30,7 +31,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Optional preferred (dictated) captain identifier for this mission, referenced by captain id
         /// (cpt_ prefix). When set and idle, dispatch assigns it; when busy, dispatch falls back by
-        /// <see cref="Tier"/>. Null means normal persona/tier routing.
+        /// <see cref="Tier"/>. Null means normal employee/tier routing.
         /// </summary>
         public string? RequestedCaptainId { get; set; } = null;
 
@@ -42,12 +43,17 @@ namespace Armada.Core.Models
         public CaptainTarget? CaptainTarget { get; set; } = null;
 
         /// <summary>
-        /// Optional persona for this mission (REST, MCP, fleet actions). When every mission of a dispatch carries a
-        /// persona and no pipeline is named, the vessel and fleet default pipelines are skipped and each mission runs as
-        /// a single stage with its persona; with a single-stage pipeline the persona replaces the stage persona (the
-        /// stage's review policy still applies); a multi-stage pipeline decides its own personas and this is ignored.
+        /// Optional employee for this mission (REST, MCP, fleet actions). When every mission of a dispatch carries a
+        /// employee and no pipeline is named, the vessel and fleet default pipelines are skipped and each mission runs as
+        /// a single stage with its employee; with a single-stage pipeline the employee replaces the stage employee (the
+        /// stage's review policy still applies); a multi-stage pipeline decides its own employees and this is ignored.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty the work has. Null is the first duty of the employee named. With no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Mission mode: Implementation (default), or the read-only report modes Audit and Research. Every mission

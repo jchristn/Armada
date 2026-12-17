@@ -400,7 +400,7 @@ namespace Armada.Tui.Screens.Operations
             }
 
             ArmadaPageQuery query = new ArmadaPageQuery();
-            query.PageSize = 1000;
+            query.MaxResults = 1000;
             _Screen.Call((c, t) => c.Vessels.ListAsync(query, t), r => OpenDispatch(change, BlackBoxResilienceText.ArmadaVesselId(r?.Objects)), null, ex => OpenDispatch(change, null));
             return true;
         }

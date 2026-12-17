@@ -43,11 +43,18 @@ namespace Armada.Helm.Commands
         public string[]? Playbooks { get; set; }
 
         /// <summary>
-        /// Persona for every mission. With no pipeline, each mission runs as one stage with this persona.
+        /// Employee for every mission. With no pipeline, each mission runs as one stage with this employee.
         /// </summary>
-        [Description("Persona for every mission (for example Judge). With no pipeline each mission runs as one step with it; a multi-step pipeline picks its own personas")]
-        [CommandOption("--persona <PERSONA>")]
-        public string? Persona { get; set; }
+        [Description("Employee for every mission, by name or ID (for example Judge). With no pipeline each mission runs as one step with it; a multi-step pipeline picks its own employees")]
+        [CommandOption("--employee <EMPLOYEE>")]
+        public string? EmployeeName { get; set; }
+
+        /// <summary>
+        /// Duty of every mission. With no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        [Description("Kind of work every mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge or Record. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty")]
+        [CommandOption("--duty <DUTY>")]
+        public string? Duty { get; set; }
 
         /// <summary>
         /// Mode for every mission.

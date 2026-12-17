@@ -74,13 +74,13 @@ namespace Armada.Core.Services.Interfaces
         Task ReconcileWaitsAsync(IEnumerable<string> pendingMissionIds, DateTime snapshotUtc, CancellationToken token = default) => Task.CompletedTask;
 
         /// <summary>Read-only authorized-mission preview of configurable captain selection; no claims, probes or history writes.</summary>
-        Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, int pageNumber = 1, int pageSize = 25, CancellationToken token = default);
+        Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, PagedQuery? page = null, CancellationToken token = default);
 
         /// <summary>
         /// Read-only dispatch preview without a mission (ML-5.9): who would be picked now for a captain target and
-        /// persona, and the runner-up, with the target, strategy, login, band and remaining percent explained.
+        /// employee, and the runner-up, with the target, strategy, login, band and remaining percent explained.
         /// </summary>
-        /// <param name="request">Target, persona and tenant scope.</param>
+        /// <param name="request">Target, employee and tenant scope.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The preview.</returns>
         /// <exception cref="ArgumentNullException">The request is null.</exception>
@@ -88,16 +88,17 @@ namespace Armada.Core.Services.Interfaces
         Task<CaptainSelectionPreview> PreviewCaptainTargetAsync(CaptainTargetPreviewRequest request, CancellationToken token = default);
 
         /// <summary>
-        /// Read-only "matches now" for a persona's captain priorities (UX1-24): per priority row, the captains it
-        /// matches, how many pass the router's eligibility rules and how many have a free slot. Previews the saved list,
-        /// or an unsaved list sent with the request. Never writes, reserves or launches.
+        /// For each captain priority of an employee, or of an unsaved list, the captains it matches now, how many are
+        /// eligible and how many are free. Never writes, reserves or launches.
         /// </summary>
-        /// <param name="request">Persona, optional unsaved priorities and tenant scope.</param>
+        /// <param name="request">Request, with the caller's tenant.</param>
+        /// <param name="employee">The stored employee the request names, or null.</param>
+        /// <param name="userId">Person whose private captains also count, or null for every captain of the tenant.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The preview.</returns>
         /// <exception cref="ArgumentNullException">The request is null.</exception>
         /// <exception cref="ArgumentException">The priorities or policies are invalid.</exception>
-        Task<PersonaPriorityPreview> PreviewPersonaPrioritiesAsync(PersonaPriorityPreviewRequest request, CancellationToken token = default);
+        Task<EmployeePriorityPreview> PreviewEmployeePrioritiesAsync(EmployeePriorityPreviewRequest request, Employee? employee, string? userId, CancellationToken token = default);
 
         /// <summary>
         /// Explain why a Pending mission is still waiting for a captain, using the same gates as
@@ -186,7 +187,7 @@ namespace Armada.Core.Services.Interfaces
 
         /// <summary>
         /// Start a dispatch pass on the calling flow: until the returned scope is disposed, admission reads the shared
-        /// tables (captains, running missions, voyages, vessels, personas, endpoints) once and evaluates every pending
+        /// tables (captains, running missions, voyages, vessels, employees, endpoints) once and evaluates every pending
         /// mission against that snapshot. A claim drops the state it can change so later missions read it again.
         /// </summary>
         /// <returns>The pass scope; dispose it when the pass ends.</returns>
@@ -201,7 +202,7 @@ namespace Armada.Core.Services.Interfaces
         Task<DispatchCapacity> ReadDispatchCapacityAsync(CancellationToken token = default);
 
         /// <summary>
-        /// Whether the mission's voyage binds its persona to one captain strictly ("wait for selected captain"), so no
+        /// Whether the mission's voyage binds its employee to one captain strictly ("wait for selected captain"), so no
         /// recovery path may hand it to a different captain.
         /// </summary>
         /// <param name="mission">Mission.</param>
@@ -211,20 +212,20 @@ namespace Armada.Core.Services.Interfaces
         Task<bool> HasStrictCaptainAssignmentAsync(Mission mission, CancellationToken token = default);
 
         /// <summary>
-        /// Choose the captain a work stage escalates to after its captain could not finish (RS-5.6): the next rung of the
-        /// persona's escalation ladder, or a captain with a strictly higher effective tier. Null when the stage is not a
-        /// work stage, its escalations reached MaxEscalations, its assignment is strict, or no captain qualifies.
+        /// Choose the captain a work stage tiers up to after its captain could not finish (RS-5.6): the next rung of the
+        /// employee's tier-up ladder, or a captain with a strictly higher effective tier. Null when the stage is not a
+        /// work stage, its tier-ups reached MaxTierUps, its assignment is strict, or no captain qualifies.
         /// </summary>
         /// <param name="mission">Mission.</param>
         /// <param name="failedCaptainId">The captain that could not finish, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The choice, or null.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
-        Task<EscalationChoice?> ChooseEscalationAsync(Mission mission, string? failedCaptainId, CancellationToken token = default);
+        Task<TierUpChoice?> ChooseTierUpAsync(Mission mission, string? failedCaptainId, CancellationToken token = default);
 
         /// <summary>
         /// Where an overrunning stage could go (R17-4.5): whether it is strictly pinned, and whether another captain that
-        /// is not excluded could take it under its captain target and persona priorities.
+        /// is not excluded could take it under its captain target and employee priorities.
         /// </summary>
         /// <param name="mission">The stage.</param>
         /// <param name="slowCaptainId">The captain it would be rerouted away from.</param>
@@ -234,7 +235,7 @@ namespace Armada.Core.Services.Interfaces
         Task<StageRerouteOptions> EvaluateRerouteAsync(Mission mission, string slowCaptainId, CancellationToken token = default);
 
         /// <summary>
-        /// Return the mission to Pending pinned to the chosen captain, with an escalation note and the escalation columns
+        /// Return the mission to Pending pinned to the chosen captain, with a tier-up note and the tier-up columns
         /// updated. The note carries the previous attempt's memory (RS-5.7): failure kind, black box rule hint, changed
         /// files and output tail, which this method reads from the mission and its dock before clearing them. The caller
         /// commits the dock's work first and releases the dock and the failed captain after.
@@ -246,7 +247,7 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>True when the mission moved to Pending; false when another writer changed it first.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission, failed captain, choice or memory is null.</exception>
-        Task<bool> ApplyEscalationAsync(Mission mission, Captain failedCaptain, EscalationChoice choice, EscalationMemory memory, CancellationToken token = default);
+        Task<bool> ApplyTierUpAsync(Mission mission, Captain failedCaptain, TierUpChoice choice, TierUpMemory memory, CancellationToken token = default);
 
         /// <summary>
         /// Re-drive pipeline handoffs that dangled: WorkProduced missions whose Pending downstream
@@ -317,7 +318,7 @@ namespace Armada.Core.Services.Interfaces
         /// <summary>
         /// Check the work a local-model captain (Mux, API endpoint) produced in a work stage before it moves on: run the
         /// vessel's workflow-profile build and unit-test commands in the mission's dock. Frontier runtimes, planning and
-        /// review personas, and vessels without those commands are not checked.
+        /// review employees, and vessels without those commands are not checked.
         /// </summary>
         /// <param name="mission">Mission.</param>
         /// <param name="captain">Captain that just finished it.</param>

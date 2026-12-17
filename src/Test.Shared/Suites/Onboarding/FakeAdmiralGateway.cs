@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Onboarding
 
     /// <summary>
     /// An in-memory Admiral for the onboarding suites: tenants, users, session tokens, idempotent tenant creation,
-    /// state, entitlements, exports and purge, with failure injection. Mirrors the 1.8.0 rule that sign-in to a tenant
+    /// state, entitlements, exports and purge, with failure injection. Mirrors the 2.0.0 rule that sign-in to a tenant
     /// that is not active answers 403 with the state.
     /// </summary>
     public sealed class FakeAdmiralGateway : IAdmiralGateway
@@ -419,7 +419,7 @@ namespace Test.Shared.Suites.Onboarding
         /// <inheritdoc />
         public Task<string?> GetVersionAsync(CancellationToken token = default)
         {
-            return Task.FromResult<string?>("1.8.0");
+            return Task.FromResult<string?>("2.0.0");
         }
 
         /// <inheritdoc />

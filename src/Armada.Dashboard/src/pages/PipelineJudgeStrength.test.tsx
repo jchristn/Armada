@@ -2,15 +2,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Pipelines from './Pipelines';
 import PipelineDetail from './PipelineDetail';
-import { createPipeline, getPipeline, listPersonas, listPipelines, listVessels, updatePipeline } from '../api/client';
+import { createPipeline, getPipeline, enumerateEmployees, listPipelines, listVessels, updatePipeline } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Pipeline } from '../types/models';
+import type { Pipeline } from '@armada/client/types/models';
 
-vi.mock('../api/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api/client')>();
+vi.mock('@armada/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@armada/client')>();
   return {
     ...actual,
-    listPipelines: vi.fn(), listPersonas: vi.fn(), listVessels: vi.fn(), createPipeline: vi.fn(), updatePipeline: vi.fn(), getPipeline: vi.fn(),
+    listPipelines: vi.fn(), enumerateEmployees: vi.fn(), listVessels: vi.fn(), createPipeline: vi.fn(), updatePipeline: vi.fn(), getPipeline: vi.fn(),
   };
 });
 
@@ -26,21 +26,21 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isTenantAdmin: true
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const reference: Pipeline = {
   id: 'ppl_ref', tenantId: null, userId: null, scope: 'TenantWide', name: 'Reference-PA', description: 'Opus Architect, Qwen Worker, GPT Judge',
   stages: [
-    { id: 'stg_1', pipelineId: 'ppl_ref', order: 1, personaName: 'Architect', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
-    { id: 'stg_2', pipelineId: 'ppl_ref', order: 2, personaName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 'stg_1', pipelineId: 'ppl_ref', order: 1, employeeName: 'Architect', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 'stg_2', pipelineId: 'ppl_ref', order: 2, employeeName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
   ] as Pipeline['stages'],
   isBuiltIn: true, active: false, judgeStrength: 'ProceedAndFlag', createdUtc: '2026-11-01T00:00:00Z', lastUpdateUtc: '2026-11-01T00:00:00Z',
 };
 
 beforeEach(() => {
   vi.mocked(listPipelines).mockReset().mockResolvedValue(page([reference]) as never);
-  vi.mocked(listPersonas).mockReset().mockResolvedValue(page([{ name: 'Architect' }, { name: 'Judge' }]) as never);
+  vi.mocked(enumerateEmployees).mockReset().mockResolvedValue(page([{ name: 'Architect' }, { name: 'Judge' }]) as never);
   vi.mocked(listVessels).mockReset().mockResolvedValue(page([]) as never);
   vi.mocked(createPipeline).mockReset().mockResolvedValue({ ...reference, id: 'ppl_new', name: 'Mine', isBuiltIn: false });
   vi.mocked(updatePipeline).mockReset().mockResolvedValue(reference);
@@ -63,7 +63,7 @@ describe('Pipeline Judge strength rule', () => {
     const payload = vi.mocked(createPipeline).mock.calls[0][0];
     expect(payload.judgeStrength).toBe('ProceedAndFlag');
     expect(payload.description).toBe('Opus Architect, Qwen Worker, GPT Judge');
-    expect(payload.stages?.map(s => s.personaName)).toEqual(['Architect', 'Judge']);
+    expect(payload.stages?.map(s => s.employeeName)).toEqual(['Architect', 'Judge']);
   });
 
   it('shows a stored pipeline without a rule as Off and saves a changed rule', async () => {

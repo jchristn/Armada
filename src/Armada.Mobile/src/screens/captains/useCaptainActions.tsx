@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
-import { createCaptain, deleteCaptain, recallCaptain, restartCaptain, stopAllCaptains, stopCaptain, unquarantineCaptain } from '@dashboard/api/client';
+import { createCaptain, deleteCaptain, recallCaptain, restartCaptain, stopAllCaptains, stopCaptain, unquarantineCaptain } from '@armada/client';
 import { buildCaptainDuplicatePayload } from '@dashboard/lib/duplicates';
-import type { Captain } from '@dashboard/types/models';
+import type { Captain } from '@armada/client/types/models';
 import { errorMessage } from '../../build/useLiveResource';
 import { ConfirmDialog } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';

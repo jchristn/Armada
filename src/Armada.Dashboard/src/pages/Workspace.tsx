@@ -15,8 +15,8 @@ import {
   saveWorkspaceFile,
   updateVesselContext,
   isApiStatus,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Vessel,
   WorkspaceActiveMission,
@@ -25,7 +25,7 @@ import type {
   WorkspaceStatusResult,
   WorkspaceTreeEntry,
   VesselReadinessResult,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { copyToClipboard } from '../components/shared/CopyButton';
@@ -82,7 +82,7 @@ interface WorkspaceDispatchState {
 }
 
 interface WorkspaceCheckState {
-  prefill: Partial<import('../types/models').CheckRunRequest>;
+  prefill: Partial<import('@armada/client/types/models').CheckRunRequest>;
 }
 
 const LAST_VESSEL_KEY = 'armada_workspace_last_vessel';
@@ -782,7 +782,7 @@ export default function Workspace() {
         label: actionablePaths.length > 0 ? `${currentVessel.name}: ${actionablePaths[0]}` : currentVessel.name,
       },
     };
-    navigate('/checks', { state });
+    navigate('/delivery?tab=checks', { state });
   }
 
   function handleOpenHomeVessel(nextVesselId: string) {
@@ -828,7 +828,7 @@ export default function Workspace() {
     <div className="workspace-page">
       {deletion.dialog}
       <Breadcrumbs items={[
-        { label: t('Workspace'), to: '/workspace', title: t('Back to the Workspace vessel picker.') },
+        { label: t('Workspace'), to: '/vessels?tab=workspace', title: t('Back to the Workspace vessel picker.') },
         { label: currentVessel?.name || vesselId },
       ]} />
 

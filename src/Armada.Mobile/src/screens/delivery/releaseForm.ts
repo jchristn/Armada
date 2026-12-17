@@ -1,4 +1,4 @@
-import type { Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, WorkflowProfile } from '@dashboard/types/models';
+import type { Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, WorkflowProfile } from '@armada/client/types/models';
 import { joinList, RELEASE_STATUSES, splitList } from '@dashboard/lib/deliveryForms';
 import { str, strOrNull, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import { recordOptions, valueOptions } from '../../resource/lookups';

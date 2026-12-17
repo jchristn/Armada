@@ -39,8 +39,8 @@ namespace Armada.Core
         public static readonly Counter<long> AdmissionStuck = _Meter.CreateCounter<long>("armada.admission.stuck");
 
         /// <summary>
-        /// One per recorded stage attempt, exported as armada_stage_outcomes_total. Tags: persona, runtime, model,
-        /// disposition (Completed, Relaunched, OutputRepair, Escalated, Failed, ...), failure_kind, runtime_failure_kind,
+        /// One per recorded stage attempt, exported as armada_stage_outcomes_total. Tags: duty, runtime, model,
+        /// disposition (Completed, Relaunched, OutputRepair, TieredUp, Failed, ...), failure_kind, runtime_failure_kind,
         /// and contract_repair (the deterministic repair kind, or None). The pipeline reliability panels and the
         /// acceptance gate's per-model views read it (RELIABILITY_SIMPLICITY_PLAN.md RS-1.4).
         /// </summary>
@@ -54,25 +54,25 @@ namespace Armada.Core
         };
 
         /// <summary>
-        /// Stage attempt duration in seconds, exported as armada_stage_attempts_duration_seconds. Tags: persona, runtime,
+        /// Stage attempt duration in seconds, exported as armada_stage_attempts_duration_seconds. Tags: duty, runtime,
         /// model, disposition. Recorded only when the attempt's duration is known.
         /// </summary>
         public static readonly Histogram<double> StageAttemptSeconds =
             _Meter.CreateHistogram<double>("armada.stage_attempts.duration_seconds", "s", "Stage attempt duration", null, _AttemptBuckets);
 
         /// <summary>
-        /// Repairs Armada applied to a stage attempt, exported as armada_stage_repairs_total. Tags: persona, runtime,
+        /// Repairs Armada applied to a stage attempt, exported as armada_stage_repairs_total. Tags: duty, runtime,
         /// model, kind (a contract repair kind, or Rerun for an output-repair relaunch).
         /// </summary>
         public static readonly Counter<long> StageRepairs =
             _Meter.CreateCounter<long>("armada.stage_repairs", null, "Repairs applied to stage attempts");
 
         /// <summary>
-        /// Stage attempts escalated to another captain, exported as armada_stage_escalations_total. Tags: persona,
-        /// runtime, model (the model escalated from), failure_kind.
+        /// Stage attempts moved up to another captain, exported as armada_stage_tier_ups_total. Tags: duty,
+        /// runtime, model (the model moved up from), failure_kind.
         /// </summary>
-        public static readonly Counter<long> StageEscalations =
-            _Meter.CreateCounter<long>("armada.stage_escalations", null, "Stage attempts escalated to another captain");
+        public static readonly Counter<long> StageTierUps =
+            _Meter.CreateCounter<long>("armada.stage_tier_ups", null, "Stage attempts moved up to another captain");
 
         /// <summary>
         /// Idle runtime login renewals by outcome, exported as armada_runtime_login_renewals_total. Tags: runtime and result
@@ -150,12 +150,12 @@ namespace Armada.Core
 
         /// <summary>
         /// Time from a mission's first capacity-ready observation to its assignment, exported as
-        /// armada_missions_slot_wait_seconds. Tags: gate_last (the last capacity gate before assignment, or None) and persona.
+        /// armada_missions_slot_wait_seconds. Tags: gate_last (the last capacity gate before assignment, or None) and duty.
         /// </summary>
         public static readonly Histogram<double> SlotWaitSeconds =
             _Meter.CreateHistogram<double>("armada.missions.slot_wait_seconds", "s", "Mission slot wait", null, _WaitBuckets);
 
-        /// <summary>Time a mission spent Pending before assignment, exported as armada_missions_queue_seconds. Tag: persona.</summary>
+        /// <summary>Time a mission spent Pending before assignment, exported as armada_missions_queue_seconds. Tag: duty.</summary>
         public static readonly Histogram<double> QueueSeconds =
             _Meter.CreateHistogram<double>("armada.missions.queue_seconds", "s", "Mission queue time", null, _WaitBuckets);
 

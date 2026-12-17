@@ -179,7 +179,7 @@
           "legendFormat": "{{strategy}}"
         }
       ],
-      "description": "Recorded captain selection decisions by effective strategy. MostRemainingAllowance is lowest usage per login; Server means no target or persona set one.",
+      "description": "Recorded captain selection decisions by effective strategy. MostRemainingAllowance is lowest usage per login; Server means no target or employee set one.",
       "fieldConfig": {
         "defaults": {
           "unit": "ops"

@@ -86,7 +86,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Whether Armada itself may move a mission from <paramref name="current"/> to <paramref name="target"/>. This is
         /// <see cref="IsValidTransition"/> (the operator table) plus the edges only Armada's own handlers take: requeueing
-        /// an in-flight or produced mission (redispatch, escalation, rework, output repair, no-op retry), restarting a
+        /// an in-flight or produced mission (redispatch, tier-up, rework, output repair, no-op retry), restarting a
         /// finished one, verifying after a clean exit, failing or holding produced work for review, failing an approved
         /// stage whose handoff failed, and settling an incident. A non-terminal status may also be rewritten to itself to update the mission's other fields.
         /// </summary>
@@ -101,7 +101,7 @@ namespace Armada.Core.Services
             switch (target)
             {
                 case MissionStatusEnum.Pending:
-                    // Requeue (redispatch, escalation, rework, output repair, no-op retry) or restart.
+                    // Requeue (redispatch, tier-up, rework, output repair, no-op retry) or restart.
                     return current == MissionStatusEnum.Assigned
                         || current == MissionStatusEnum.InProgress
                         || current == MissionStatusEnum.Testing

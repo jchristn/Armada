@@ -58,8 +58,8 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertTrue(result.Success);
-                AssertEqual(1, result.PageNumber);
-                AssertTrue(result.PageSize > 0);
+                AssertEqual(0, result.Skip);
+                AssertTrue(result.MaxResults > 0);
                 AssertTrue(result.TotalRecords >= 0);
             }));
 
@@ -180,13 +180,13 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureEventsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?pageSize=5&pageNumber=1");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?maxResults=5");
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertEqual(5, result.Objects.Count);
                 AssertTrue(result.TotalRecords >= 12);
-                AssertEqual(1, result.PageNumber);
-                AssertEqual(5, result.PageSize);
+                AssertEqual(0, result.Skip);
+                AssertEqual(5, result.MaxResults);
                 AssertTrue(result.Success);
             }));
 
@@ -197,11 +197,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureEventsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?pageSize=5&pageNumber=2");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?maxResults=5&skip=5");
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(5, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_events_pagination_last_page_partial_results", "ListEvents_Pagination_LastPage_PartialResults", TestTags.Positive, async () =>
@@ -213,7 +213,7 @@ namespace Test.Shared.Suites.E2E
 
                 long totalRecords;
                 {
-                    HttpResponseMessage countResp = await authClient.GetAsync("/api/v1/events?pageSize=1000");
+                    HttpResponseMessage countResp = await authClient.GetAsync("/api/v1/events?maxResults=1000");
                     EnumerationResult<ArmadaEvent> countResult = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(countResp);
                     totalRecords = countResult.TotalRecords;
                 }
@@ -221,14 +221,14 @@ namespace Test.Shared.Suites.E2E
                 int pageSize = 5;
                 int totalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?pageSize=" + pageSize + "&pageNumber=" + totalPages);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?maxResults=" + pageSize + "&skip=" + (totalPages - 1) * pageSize);
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 int expectedOnLastPage = (int)(totalRecords % pageSize);
                 if (expectedOnLastPage == 0) expectedOnLastPage = pageSize;
 
                 AssertEqual(expectedOnLastPage, result.Objects.Count);
-                AssertEqual(totalPages, result.PageNumber);
+                AssertEqual((totalPages - 1) * pageSize, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_events_pagination_beyond_last_page_returns_empty", "ListEvents_Pagination_BeyondLastPage_ReturnsEmpty", TestTags.Positive, async () =>
@@ -240,7 +240,7 @@ namespace Test.Shared.Suites.E2E
                 string missionId = mission.Id;
                 await TransitionAsync(authClient, missionId, "Assigned");
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?pageSize=10&pageNumber=100");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?maxResults=10&skip=990");
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertEqual(0, result.Objects.Count);
@@ -254,7 +254,7 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureEventsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?pageSize=3&pageNumber=1");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/events?maxResults=3");
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertEqual(3, result.Objects.Count);
@@ -503,7 +503,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertEqual(3, result.Objects.Count);
-                AssertEqual(3, result.PageSize);
+                AssertEqual(3, result.MaxResults);
             }));
 
             cases.Add(CaseAsync("list_events_with_limit_respects_limit", "ListEvents_WithLimit_RespectsLimit", TestTags.Positive, async () =>
@@ -602,9 +602,7 @@ namespace Test.Shared.Suites.E2E
 
                 AssertTrue(result.Success);
                 AssertNotNull(result.Objects);
-                AssertTrue(result.PageNumber >= 0);
-                AssertTrue(result.PageSize >= 0);
-                AssertTrue(result.TotalPages >= 0);
+                AssertTrue(result.MaxResults >= 0);
                 AssertTrue(result.TotalRecords >= 0);
             }));
 
@@ -629,14 +627,14 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureEventsSeededAsync(authClient);
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageSize = 5, PageNumber = 2 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 5, Skip = 5 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/events/enumerate", content);
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
-                AssertEqual(5, result.PageSize);
+                AssertEqual(5, result.Skip);
+                AssertEqual(5, result.MaxResults);
                 AssertTrue(result.TotalRecords >= 12);
             }));
 
@@ -768,11 +766,11 @@ namespace Test.Shared.Suites.E2E
 
                 StringContent content = JsonHelper.ToJsonContent(new { });
 
-                HttpResponseMessage response = await authClient.PostAsync("/api/v1/events/enumerate?pageSize=3", content);
+                HttpResponseMessage response = await authClient.PostAsync("/api/v1/events/enumerate?maxResults=3", content);
                 EnumerationResult<ArmadaEvent> result = await JsonHelper.DeserializeAsync<EnumerationResult<ArmadaEvent>>(response);
 
                 AssertEqual(3, result.Objects.Count);
-                AssertEqual(3, result.PageSize);
+                AssertEqual(3, result.MaxResults);
             }));
 
             #endregion

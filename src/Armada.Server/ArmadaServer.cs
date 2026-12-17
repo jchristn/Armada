@@ -55,6 +55,16 @@ namespace Armada.Server
         public RuntimeLoginAccessService? RuntimeLoginAccess => _Components.RuntimeLoginAccess;
 
         /// <summary>
+        /// The relay mark and the routes refused on relayed traffic.
+        /// </summary>
+        internal RelayedTrafficGuard RelayedTraffic => _Components.RelayedTraffic;
+
+        /// <summary>
+        /// The service that replays the Proxy's requests and sockets to this server's own listener.
+        /// </summary>
+        internal RemoteDashboardRelayService RemoteDashboardRelay => _Components.RemoteDashboardRelay;
+
+        /// <summary>
         /// Replaces what an authorized <c>POST /api/v1/server/restart</c> does: when set, it runs instead of launching a
         /// replacement process and stopping this one, and returns true when the restart started. The route still
         /// requires a global admin before calling it. Null (the default) restarts for real. Tests set it so nothing
@@ -226,8 +236,14 @@ namespace Armada.Server
         /// <summary>JSON options for request bodies.</summary>
         internal static JsonSerializerOptions JsonOptions => _JsonOptions;
 
+        /// <summary>The OpenAPI document and the component schemas behind it.</summary>
+        internal OpenApi.OpenApiEndpoint OpenApiEndpoint => _Components.OpenApi;
+
         /// <summary>REST routes, authentication and the dashboard (R17-3.2).</summary>
         internal ArmadaServerRoutes Routes { get; }
+
+        /// <summary>The web server and its request hooks (AG-1.18).</summary>
+        internal ArmadaServerWeb Web { get; }
 
         /// <summary>MCP tools and listener (R17-3.2).</summary>
         internal ArmadaServerMcp Mcp { get; }
@@ -270,6 +286,7 @@ namespace Armada.Server
             _Components.Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Components.Quiet = quiet;
             Routes = new ArmadaServerRoutes(this);
+            Web = new ArmadaServerWeb(this);
             Mcp = new ArmadaServerMcp(this);
             RequestHistory = new ArmadaServerRequestHistory(this);
             Events = new ArmadaServerEvents(this);
@@ -292,15 +309,18 @@ namespace Armada.Server
             // Initialize database
             _Components.Database = DatabaseDriverFactory.Create(_Components.Settings.Database, _Components.Logging);
 
+            // An installation older than 1.7.0 is refused before anything is written. Throws UpgradeSourceTooOldException.
+            await MinimumUpgradeSource.RequireAsync(_Components.Database, _Components.Settings.Database).ConfigureAwait(false);
+
             // Before migrating an existing database: copy it (SQLite) or warn with the dump command and, when
-            // configured, refuse until a backup is confirmed (server providers). Throws MigrationBackupRequiredException.
-            await new MigrationBackupService(_Components.Settings, _Components.Logging).PrepareAsync(_Components.Database).ConfigureAwait(false);
-            await _Components.Database.InitializeAsync().ConfigureAwait(false);
+            // configured or on the upgrade to 2.0, refuse until a backup is confirmed (server providers). Program prints
+            // what stops it and exits.
+            await new MigrationBackupService(_Components.Settings, _Components.Logging).MigrateAsync(_Components.Database).ConfigureAwait(false);
             _Components.Logging.Debug(_Header + "database initialized");
 
             if (_Components.Settings.UniqueEmailAcrossTenants)
             {
-                // 1.8.0: emails already shared across tenants keep working; the operator is told which ones.
+                // 2.0.0: emails already shared across tenants keep working; the operator is told which ones.
                 List<string> duplicates = await DuplicateEmailReport.FindAsync(_Components.Database).ConfigureAwait(false);
                 if (duplicates.Count > 0)
                     _Components.Logging.Warn(_Header + "UniqueEmailAcrossTenants is on but " + duplicates.Count + (duplicates.Count >= DuplicateEmailReport.MaxReported ? " or more" : "")
@@ -315,9 +335,6 @@ namespace Armada.Server
             // Safe defaults: apply an initial admin password from the environment (headless installs), retire the
             // seeded "default" bearer token once the default password is gone, and refuse to listen on a non-loopback
             // hostname while default credentials are still in use unless explicitly allowed.
-            // Upgrade password hashes written by earlier releases (unsalted SHA-256) to salted PBKDF2.
-            await new PasswordHashUpgradeService(_Components.Database, _Components.Logging).UpgradeLegacyHashesAsync().ConfigureAwait(false);
-
             await Maintenance.EnforceDefaultCredentialPolicyAsync().ConfigureAwait(false);
 
             // Initialize services
@@ -346,7 +363,11 @@ namespace Armada.Server
                 return Task.CompletedTask;
             };
             _Components.BlackBox = Armada.Core.BlackBox.BlackBoxRuntime.Create(_Components.Database, _Components.Settings, _Components.Logging, new BuildIdentityBlackBoxVersionProvider(), blackBoxEvents);
-            _Components.TenantProvisioning = new TenantProvisioningService(_Components.Database, _Components.Settings, _Components.Logging);
+            _Components.OrganizationTree = new OrganizationTreeService(_Components.Database);
+            _Components.Employees = new EmployeeService(_Components.Database, _Components.OrganizationTree);
+            _Components.Employees.OnEmployeeChanged = change => _Components.WebSocketHub?.BroadcastEmployeeChange(change);
+            _Components.EmployeeSeeds = new EmployeeSeedService(_Components.Database, _Components.Employees, _Components.Logging);
+            _Components.TenantProvisioning = new TenantProvisioningService(_Components.Database, _Components.Settings, _Components.Logging) { EmployeeSeeds = _Components.EmployeeSeeds };
             _Components.TenantExports = new TenantExportService(_Components.Database, _Components.Settings, _Components.Logging);
             _Components.TenantPurge = new TenantPurgeService(_Components.Database, _Components.Settings, _Components.Logging) { BlackBoxHooks = _Components.BlackBox.Hooks, Exports = _Components.TenantExports };
             _Components.TenantSweeper = new TenantLifecycleSweeper(_Components.Database, _Components.TenantPurge, _Components.TenantExports, _Components.Logging);
@@ -545,23 +566,23 @@ namespace Armada.Server
                 (authHeader, tokenHeader, apiKeyHeader) => _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader),
                 DefaultCredentialService.IsLoopbackHostname(_Components.Settings.Rest.Hostname));
             _Components.RemoteTunnel = new RemoteTunnelManager(_Components.Logging, _Components.Settings);
-            _Components.RemoteDashboardRelay = new RemoteDashboardRelayService(_Components.Logging, _Components.Settings, _Components.RemoteTunnel.PublishEventAsync);
-            // Seed built-in prompt templates, personas, and pipelines
+            _Components.RemoteDashboardRelay = new RemoteDashboardRelayService(_Components.Logging, _Components.Settings, _Components.RemoteTunnel.PublishEventAsync, _Components.RelayedTraffic);
+            // Seed built-in prompt templates, employees, and pipelines
             await _Components.PromptTemplateService.SeedDefaultsAsync().ConfigureAwait(false);
             _Components.Logging.Debug(_Header + "prompt template seeding completed");
 
-            _Components.PersonaSeedService = new PersonaSeedService(_Components.Database, _Components.Logging);
-            await _Components.PersonaSeedService.SeedAsync().ConfigureAwait(false);
-            _Components.Logging.Debug(_Header + "persona and pipeline seeding completed");
+            _Components.PipelineSeedService = new PipelineSeedService(_Components.Database, _Components.Logging);
+            await _Components.PipelineSeedService.SeedAsync().ConfigureAwait(false);
+            _Components.Logging.Debug(_Header + "employee and pipeline seeding completed");
+
+            // After the templates and before the first mission: each tenant's built-in organization, then a revision for each
+            // employee whose template changed since its last one (a new built-in text, or an edit that was interrupted).
+            await _Components.EmployeeSeeds.SeedAsync().ConfigureAwait(false);
+            await _Components.Employees.RecordAllTemplateTextsAsync().ConfigureAwait(false);
+            _Components.Logging.Debug(_Header + "employee seeding completed");
 
             await _Components.EnvironmentService.SeedDefaultsAsync().ConfigureAwait(false);
 
-            // Incidents and runbook executions recorded only as snapshot events (before their tables existed) are
-            // imported once, so their lists page in the database.
-            int importedIncidents = await _Components.IncidentService.ImportLegacySnapshotsAsync().ConfigureAwait(false);
-            int importedExecutions = await _Components.RunbookService.ImportLegacyExecutionSnapshotsAsync().ConfigureAwait(false);
-            if (importedIncidents > 0 || importedExecutions > 0)
-                _Components.Logging.Info(_Header + "imported " + importedIncidents + " incident(s) and " + importedExecutions + " runbook execution(s) from snapshot events");
             _Components.Logging.Debug(_Header + "deployment environment seeding completed");
 
             _Components.StageOutcomeService = new StageOutcomeService(_Components.Database, _Components.Logging);
@@ -814,125 +835,14 @@ namespace Armada.Server
             _Components.LandingService.OnPerformLanding = _Components.MissionLanding.HandleMissionCompleteAsync;
 
             // Initialize REST API (Watson7)
-            WebserverSettings wsSettings = new WebserverSettings();
-            wsSettings.Hostname = _Components.Settings.Rest.Hostname;
-            wsSettings.Port = _Components.Settings.AdmiralPort;
-            wsSettings.Ssl.Enable = _Components.Settings.Rest.Ssl;
-            wsSettings.WebSockets.Enable = _Components.Settings.WebSocketEnabled;
-
-            _Components.App = new Webserver(wsSettings, Routes.DashboardDefaultRouteAsync);
-            _Components.App.Events.Logger = (string message) => _Components.Logging.Debug(_Header + message);
-            // Request bodies that do not bind name the field and the accepted values instead of .NET types.
-            _Components.App.Serializer = new FriendlyJsonSerializationHelper(_Components.App.Serializer);
-            // A duplicate name/email/key (or a provider unique-constraint violation) escaping any API route is a typed
-            // 409 Conflict, never a 500 carrying provider text.
-            _Components.App.Middleware.Add(RouteErrorMapper.DuplicateEntityMiddlewareAsync);
-
-            _Components.App.UseOpenApi(openApi =>
-            {
-                openApi.Info.Title = ArmadaConstants.ProductName + " API";
-                openApi.Info.Version = ArmadaConstants.ProductVersion;
-                openApi.Info.Description = "Multi-agent orchestration API for scaling human developers with AI captains across git worktrees.";
-
-                // Tags for route grouping
-                openApi.Tags.Add(new OpenApiTag { Name = "Status", Description = "Health check and system status" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Fleets", Description = "Fleet (repository collection) management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Vessels", Description = "Vessel (git repository) management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Workspace", Description = "Workspace browsing, editing, search, and dispatch handoff" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Objectives", Description = "Cross-repository objectives and intake-style scope records" });
-                openApi.Tags.Add(new OpenApiTag { Name = "WorkflowProfiles", Description = "Project-specific build, test, release, deploy, and verification command profiles" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Environments", Description = "First-class deployment environment metadata for vessels" });
-                openApi.Tags.Add(new OpenApiTag { Name = "CheckRuns", Description = "Structured build, test, deploy, and verification executions with durable results" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Releases", Description = "First-class release records linking work, checks, notes, versions, and artifacts" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Deployments", Description = "First-class deployment records with approval, verification, and rollback state" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Incidents", Description = "Incident, rollback, and hotfix records tied to current delivery state" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Runbooks", Description = "Executable operational runbooks backed by playbooks and execution records" });
-                openApi.Tags.Add(new OpenApiTag { Name = "RequestHistory", Description = "Captured REST request history, summaries, and replay metadata" });
-                openApi.Tags.Add(new OpenApiTag { Name = "History", Description = "Cross-entity operational timeline and historical memory" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Voyages", Description = "Voyage (mission batch) management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Missions", Description = "Mission (atomic work unit) management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Planning", Description = "Captain planning sessions and transcript-to-dispatch flow" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Playbooks", Description = "Markdown playbook management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Captains", Description = "Captain (AI agent) management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Signals", Description = "Signal (inter-agent messaging) management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Events", Description = "System event log" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Runtimes", Description = "Runtime-specific integration helpers and discovery" });
-                openApi.Tags.Add(new OpenApiTag { Name = "MergeQueue", Description = "Bors-style merge queue with batch testing" });
-                openApi.Tags.Add(new OpenApiTag { Name = "FleetActions", Description = "Fleet actions: shell commands or AI prompts applied across many vessels, with persisted runs" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Authentication", Description = "Authentication and identity" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Tenants", Description = "Multi-tenant management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Users", Description = "User management" });
-                openApi.Tags.Add(new OpenApiTag { Name = "Credentials", Description = "Credential (API token) management" });
-                openApi.Tags.Add(new OpenApiTag { Name = Armada.Core.ApiSurface.ExperimentalSurface.Tag, Description = "Experimental routes: excluded from the 1.0 compatibility promise (see docs/COMPATIBILITY.md) and may change or be removed in a minor release" });
-
-                // API key security scheme
-                openApi.SecuritySchemes["ApiKey"] = new OpenApiSecurityScheme
-                {
-                    Type = "apiKey",
-                    Name = "X-Api-Key",
-                    In = "header",
-                    Description = "API key for authenticating requests. Configure via ArmadaSettings.ApiKey."
-                };
-            });
-
-            // Set timestamp on request start, and authenticate /ws upgrades before the handshake: Watson completes the
-            // WebSocket handshake before invoking the route handler, so an unauthenticated upgrade must be refused here
-            // with 401 (the Harbor link path is separate and keeps its own authentication).
-            _Components.App.Routes.PreRouting = async (HttpContextBase ctx) =>
-            {
-                ctx.Timestamp.Start = DateTime.UtcNow;
-
-                // Watson may reuse context objects across requests: never let a previous request's identity carry over.
-                _Components.RequestAuthContexts.Remove(ctx);
-                ctx.Response.ContentType = "application/json";
-                if (ArmadaServerRoutes.IsDashboardWebSocketUpgrade(ctx) && _Components.WebSocketHub != null)
-                {
-                    AuthContext wsAuth = await _Components.WebSocketHub.AuthorizeUpgradeAsync(ctx).ConfigureAwait(false);
-                    if (!wsAuth.IsAuthenticated)
-                    {
-                        ctx.Response.StatusCode = 401;
-                        ctx.Response.ContentType = "application/json";
-                        await ctx.Response.Send(_Components.App.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotAuthorized, Message = "Authentication required: pass a token as ?token= or in Sec-WebSocket-Protocol, or the REST credential headers" }, false)).ConfigureAwait(false);
-                    }
-                    return;
-                }
-
-                // Central authorization: every registered REST route has an explicit requirement in
-                // RouteAuthorizationRegistry, checked here before the route handler runs.
-                await Routes.AuthorizeRegisteredRouteAsync(ctx).ConfigureAwait(false);
-            };
-
-            // Log every API call and apply CORS on every response
-            _Components.App.Routes.PostRouting = async (HttpContextBase ctx) =>
-            {
-                ctx.Timestamp.End = DateTime.UtcNow;
-                _Components.Logging.Debug(
-                    _Header +
-                    ctx.Request.Method + " " +
-                    ctx.Request.Url.RawWithoutQuery + " " +
-                    ctx.Response.StatusCode + " " +
-                    "(" + (ctx.Timestamp.TotalMs.HasValue ? ctx.Timestamp.TotalMs.Value.ToString("F2") : "?") + "ms)");
-
-                ArmadaServerRoutes.ApplyCorsHeaders(ctx);
-                await RequestHistory.CaptureRequestHistoryAsync(ctx).ConfigureAwait(false);
-                _Components.RequestAuthContexts.Remove(ctx);
-                await Task.CompletedTask.ConfigureAwait(false);
-            };
-
-            // CORS preflight handler. Browsers send an OPTIONS before cross-origin requests;
-            // we must answer 204 with the allow headers before the real call can proceed.
-            _Components.App.Routes.Preflight = async (HttpContextBase ctx) =>
-            {
-                ArmadaServerRoutes.ApplyCorsHeaders(ctx);
-                ctx.Response.StatusCode = 200;
-                await ctx.Response.Send().ConfigureAwait(false);
-            };
+            _Components.App = Web.BuildWebserver();
 
             // Initialize WebSocket hub (before routes so it's available for injection)
             _Components.WebSocketHub = new ArmadaWebSocketHub(
-                _Components.Logging, _Components.Admiral, _Components.Database, _Components.MergeQueue, _Components.Settings, _Components.Git,
-                () => { OnStopping?.Invoke(); _Components.TokenSource.Cancel(); },
+                _Components.Logging, _Components.Admiral, _Components.Settings,
+                new WebSocketCommandDispatcher(_Components.Logging, _Components.Settings, _Components.Database, _Components.SocketCommandOrigin, _Components.RelayedTraffic),
                 (authHeader, tokenHeader, apiKeyHeader) => _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader));
+            _Components.WebSocketHub.RelayedTraffic = _Components.RelayedTraffic;
             _Components.AgentLifecycle.SetWebSocketHub(_Components.WebSocketHub);
             _Components.WebSocketHub.MissionActivityLookup = _Components.AgentLifecycle.MissionActivity.Get;
             _Components.WebSocketHub.EnableVoyageBlockerEvents(_Components.Database, new VoyageBlockerExplainer(_Components.Database, missionService));
@@ -971,7 +881,7 @@ namespace Armada.Server
                 RuntimeToolDiscoverySource,
                 _Components.Settings.McpPort,
                 ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname));
-            // 1.8.0 hosted mode: no tenant work on the Admiral's host, no requests to internal addresses.
+            // 2.0.0 hosted mode: no tenant work on the Admiral's host, no requests to internal addresses.
             ServerHostedModeWiring.Apply(_Components, loginHosts, modelProbeProvenance);
 
             _Components.RemoteTunnel.OnHandleRequest = Maintenance.HandleRemoteTunnelRequestAsync;
@@ -1025,10 +935,6 @@ namespace Armada.Server
                 });
             };
             _Components.AgentLifecycle.SetCliPermissionService(_Components.CliPermissions);
-            _Components.WebSocketHub.SetCliPermissionService(_Components.CliPermissions);
-            _Components.WebSocketHub.SetMissionService(_Components.MissionService);
-            _Components.WebSocketHub.SetRuntimeLoginAccess(_Components.RuntimeLoginAccess);
-            _Components.WebSocketHub.SetBlackBoxService(_Components.BlackBox?.Service, _Components.BlackBox?.Capture);
 
             // Ask Armada black box cards: read as the thread's owner; mentioned missions with an entry link their card.
             _Components.AskThreads.Snapshots.BlackBox = _Components.BlackBox?.Service;
@@ -1120,6 +1026,7 @@ namespace Armada.Server
             _Components.McpServer.IncludeToolExceptionMessages = true;
             _Components.McpServer.RateLimits.ToolCallsPerSecond = _Components.Settings.Mcp.ToolCallsPerSecond;
             _Components.McpServer.AuthenticationHandler = Mcp.AuthenticateMcpRequestAsync;
+            _Components.McpServer.UnknownToolHandler = Armada.Server.Mcp.McpToolCallAdapter.AnswerUnknownToolAsync;
             Mcp.RegisterMcpTools();
             // AC4: a usage tool call that omits a declared required argument is a JSON-RPC invalid-params protocol
             // error (-32602), not an isError tool result. Other tools keep Voltaic's default dispatch unchanged.
@@ -1216,6 +1123,7 @@ namespace Armada.Server
             // captain selection treats stale usage as unknown.
             _Components.UsageCaptureTask = Maintenance.UsageCaptureLoopAsync(_Components.TokenSource.Token);
             _Components.TenantSweepTask = Maintenance.TenantSweepLoopAsync(_Components.TokenSource.Token);
+            _Components.SocketCredentialTask = Maintenance.SocketCredentialLoopAsync(_Components.TokenSource.Token);
         }
 
         /// <summary>
@@ -1316,7 +1224,7 @@ namespace Armada.Server
 
         /// <summary>
         /// Every REST route registered on the Admiral's web server with its OpenAPI metadata (summary, tags, request and
-        /// response type names). Used by the API surface generator (docs/API_SURFACE_1.0.md) and the API contract test.
+        /// response type names). Used by the API surface generator (docs/API_SURFACE_2.0.md) and the API contract test.
         /// </summary>
         /// <returns>Route descriptors in registration order.</returns>
         public List<RestRouteDescriptor> GetRestRouteDescriptors()

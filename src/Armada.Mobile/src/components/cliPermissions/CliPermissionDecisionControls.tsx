@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { CliPermissionRequest, CliPermissionRuleScope } from '@dashboard/types/models';
+import type { CliPermissionRequest, CliPermissionRuleScope } from '@armada/client/types/models';
 import { bypassWarning } from '@dashboard/lib/cliPermissions';
 import { decideApproval } from '../../approvals/actions';
 import { useLocale } from '../../i18n/LocaleContext';

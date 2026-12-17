@@ -59,9 +59,9 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(BlackBoxNoteAuthorKindEnum.Agent, read.AuthorKind); AssertEqual("usr_a", read.UserId); AssertEqual(a.Body, read.Body);
                 AssertNull(await db.BlackBoxNotes.ReadAsync(a.Id, "ten_b").ConfigureAwait(false), "other tenant");
                 AssertEqual(8000, (await db.BlackBoxNotes.ReadAsync(c.Id).ConfigureAwait(false))!.Body.Length, "capped at 8000 characters");
-                EnumerationResult<BlackBoxNote> newest = await db.BlackBoxNotes.EnumerateAsync("bbx_n", new EnumerationQuery { PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxNote> newest = await db.BlackBoxNotes.EnumerateAsync("bbx_n", new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, newest.TotalRecords); AssertEqual(c.Id + "," + b.Id, String.Join(",", newest.Objects.Select(n => n.Id)), "newest first");
-                EnumerationResult<BlackBoxNote> oldest = await db.BlackBoxNotes.EnumerateAsync("bbx_n", new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxNote> oldest = await db.BlackBoxNotes.EnumerateAsync("bbx_n", new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(a.Id, oldest.Objects.Single().Id, "oldest first");
                 AssertEqual(3L, await db.BlackBoxNotes.CountByEntryAsync("bbx_n").ConfigureAwait(false));
                 AssertTrue(await db.BlackBoxNotes.DeleteAsync(b.Id).ConfigureAwait(false), "deleted");

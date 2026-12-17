@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// The owner's first credential, returned once by tenant creation (1.8.0).
+    /// The owner's first credential, returned once by tenant creation (2.0.0).
     /// </summary>
     public class TenantCreateCredential
     {

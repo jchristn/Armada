@@ -121,15 +121,14 @@ namespace Armada.Core.Services
 
         /// <summary>Read-only current-state selection preview using shared readiness, eligibility and routing rules.</summary>
         /// <param name="mission">An already-authorized mission; its tenant/user scope bounds candidate evidence.</param>
-        /// <param name="pageNumber">One-based comparison page.</param>
-        /// <param name="pageSize">Comparison rows, 1..1000.</param>
+        /// <param name="page">Comparison page, or null for the first 25.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Authorized candidate explanations without account keys or writes.</returns>
-        internal async Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        internal async Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, PagedQuery? page = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(mission);
-            if (pageNumber < 1 || pageSize < 1 || pageSize > 1000 || (long)(pageNumber - 1) * pageSize > Int32.MaxValue)
-                throw new ArgumentOutOfRangeException(nameof(pageNumber), "Page number must be positive and page size between 1 and 1000.");
+            page ??= new PagedQuery(25);
+            page.BindTo(mission.Id);
             UsageSelectionSettings settings = _Settings.EffectiveUsageSelection.Copy();
             CaptainSelectionPreview preview = new CaptainSelectionPreview { MissionId = mission.Id, Mode = settings.Mode,
                 Strategy = settings.Strategy, AlgorithmVersion = UsageSelectionPolicy.AlgorithmVersion, EvaluatedUtc = DateTime.UtcNow };
@@ -160,7 +159,7 @@ namespace Armada.Core.Services
             if (readiness != null)
             {
                 preview.ReasonCode = readiness;
-                preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, new List<CaptainSelectionCandidateView>(), 0);
+                preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(page, new List<CaptainSelectionCandidateView>(), 0);
                 return preview;
             }
             CaptainAdmissionSelection selection = await _Context.MissionAdmissionPipeline.SelectCaptainAdmissionAsync(mission, token).ConfigureAwait(false);
@@ -173,15 +172,15 @@ namespace Armada.Core.Services
             if (placementWaiting) snapshot.ActualCaptainId = null;
             preview.EvaluatedUtc = snapshot.EvaluatedUtc; preview.ActualCaptainId = snapshot.ActualCaptainId;
             preview.HypotheticalCaptainId = snapshot.Evaluation.SelectedCaptainId; preview.ReasonCode = placementWaiting ? UsageSelectionReasonCodes.PlacementWaiting : snapshot.Evaluation.ReasonCode;
-            FillPreview(preview, snapshot, pageNumber, pageSize);
+            FillPreview(preview, snapshot, page);
             return preview;
         }
 
         /// <summary>
-        /// Preview a dispatch without a mission (ML-5.9): who would be picked now for a target and persona, and the
+        /// Preview a dispatch without a mission (ML-5.9): who would be picked now for a target and employee, and the
         /// runner-up. Uses the same routing, eligibility and usage ranking as admission; never writes or launches.
         /// </summary>
-        /// <param name="request">Target, persona and scope.</param>
+        /// <param name="request">Target, employee and scope.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The preview; MissionId is empty.</returns>
         /// <exception cref="ArgumentNullException">The request is null.</exception>
@@ -194,7 +193,14 @@ namespace Armada.Core.Services
             mission.UserId = request.UserId;
             // No user scope (a tenant or global administrator): every captain in the tenant counts, not only unowned ones.
             mission.PreviewAnyUser = request.UserId == null;
-            mission.Persona = request.Persona;
+            if (request.Employee != null || request.Duty.HasValue)
+            {
+                StageEmployeeResolution employee = await new StageEmployeeResolver(_Context.Database).ResolveAsync(new StageEmployeeRequest
+                {
+                    TenantId = request.TenantId, UserId = request.UserId, Employee = request.Employee, Duty = request.Duty
+                }, token).ConfigureAwait(false);
+                employee.ApplyTo(mission);
+            }
             mission.VesselId = request.VesselId;
             mission.Tier = request.Tier;
             mission.CaptainTarget = request.Target?.Copy();
@@ -212,7 +218,7 @@ namespace Armada.Core.Services
                 preview.HypotheticalCaptainId = selection.Selected?.Id;
                 preview.RunnerUpCaptainId = ordered.Select(c => c.Id).FirstOrDefault(id => id != selection.Selected?.Id);
                 preview.Target = routing.Target?.Copy();
-                preview.TargetSource = routing.Target != null || routing.TargetSource == CaptainTargetSourceEnum.Persona ? routing.TargetSource : null;
+                preview.TargetSource = routing.Target != null || routing.TargetSource == CaptainTargetSourceEnum.Employee ? routing.TargetSource : null;
                 preview.EffectiveStrategy = routing.Strategy;
                 preview.StrategySource = routing.StrategySource;
                 preview.SelectedLoginId = selection.Selected?.LoginId;
@@ -226,8 +232,7 @@ namespace Armada.Core.Services
                     ActualSelection = c.Id == selection.Selected?.Id, HypotheticalSelection = c.Id == selection.Selected?.Id,
                     LossReasonCode = c.Id == selection.Selected?.Id ? null : UsageSelectionReasonCodes.LowerRoutingPreference
                 }).ToList();
-                preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = 1, PageSize = request.PageSize },
-                    routed.Take(request.PageSize).ToList(), routed.Count);
+                preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Page(request, routed);
                 preview.CandidateCount = routed.Count;
                 preview.EligibleCount = routed.Count(row => row.CanSelect);
                 return preview;
@@ -240,7 +245,7 @@ namespace Armada.Core.Services
             preview.ActualCaptainId = snapshot.ActualCaptainId;
             preview.HypotheticalCaptainId = snapshot.Evaluation.SelectedCaptainId;
             preview.ReasonCode = snapshot.Evaluation.ReasonCode;
-            FillPreview(preview, snapshot, 1, request.PageSize);
+            FillPreview(preview, snapshot, request);
             return preview;
         }
 
@@ -255,7 +260,7 @@ namespace Armada.Core.Services
                     waiting.Decision.EvidenceFingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                         System.Text.Encoding.UTF8.GetBytes(waiting.Decision.EvidenceFingerprint + ":" + reason))).ToLowerInvariant();
                 }
-                EnumerationResult<CaptainSelectionDecision> history = await _Database.CaptainSelections.EnumerateByMissionAsync(mission.TenantId!, mission.Id, mission.UserId, pageSize: 1, token: token).ConfigureAwait(false);
+                EnumerationResult<CaptainSelectionDecision> history = await _Database.CaptainSelections.EnumerateHistoryAsync(mission.TenantId!, mission.Id, mission.UserId, new CaptainSelectionHistoryQuery { MaxResults = 1 }, token).ConfigureAwait(false);
                 CaptainSelectionDecision? previous = history.Objects.FirstOrDefault();
                 if (previous == null || previous.EvidenceFingerprint != waiting.Decision.EvidenceFingerprint || previous.Outcome != CaptainSelectionOutcomes.Waiting)
                 {
@@ -420,7 +425,7 @@ namespace Armada.Core.Services
                 }
                 inputs.Add(candidate);
             }
-            // ML-0.9: an explicit strategy (mission, voyage, stage or persona) ranks by usage in any mode except Disabled;
+            // ML-0.9: an explicit strategy (mission, voyage, stage or employee) ranks by usage in any mode except Disabled;
             // the reserve and cooldown gates apply only in Enforce. The policy revision keeps the server settings.
             UsageSelectionSettings evaluationSettings = settings;
             UsageSelectionRankingOptions? ranking = null;
@@ -455,7 +460,7 @@ namespace Armada.Core.Services
             }
         }
 
-        private static void FillPreview(CaptainSelectionPreview preview, UsageSelectionSnapshot snapshot, int pageNumber, int pageSize)
+        private static void FillPreview(CaptainSelectionPreview preview, UsageSelectionSnapshot snapshot, PagedQuery page)
         {
             CaptainSelectionDecision explained = new CaptainSelectionDecision { SelectedCaptainId = snapshot.ActualCaptainId ?? snapshot.Evaluation.SelectedCaptainId };
             UsageSelectionRecordBuilder.ExplainRouting(explained, snapshot);
@@ -481,8 +486,7 @@ namespace Armada.Core.Services
                 HypotheticalSelection = result.Candidate.CaptainId == snapshot.Evaluation.SelectedCaptainId,
                 LoginId = result.Candidate.LoginId, LossReasonCode = result.LossReasonCode
             }).ToList();
-            preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize },
-                rows.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList(), rows.Count);
+            preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Page(page, rows);
             preview.CandidateCount = rows.Count;
             preview.EligibleCount = rows.Count(row => row.CanSelect);
         }

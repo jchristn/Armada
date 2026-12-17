@@ -1,7 +1,7 @@
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { getBlackBox, getVesselBlackBoxDoctor, listBlackBoxNotes } from '@dashboard/api/client';
-import type { BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxNote } from '@dashboard/types/blackbox';
+import { getBlackBox, getVesselBlackBoxDoctor, listBlackBoxNotes } from '@armada/client';
+import type { BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxNote } from '@armada/client/types/blackbox';
 import { describeError } from '../../transport/errors';
 import { entryLabel } from '../../util/format';
 import { CommandConnection } from './blackBoxCommands';
@@ -87,7 +87,7 @@ export class EntryViewManager implements vscode.Disposable {
       let doctor: BlackBoxDoctorPage | null = null;
       if (entry.vesselId) {
         try {
-          doctor = await getVesselBlackBoxDoctor(entry.vesselId, { pageNumber: 1, pageSize: 5 });
+          doctor = await getVesselBlackBoxDoctor(entry.vesselId, { maxResults: 5 });
         } catch {
           doctor = null;
         }

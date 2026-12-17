@@ -60,7 +60,7 @@ namespace Armada.Server.Routes
                 EnumerationQuery query = new EnumerationQuery();
                 query.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
                 string? limitStr = QueryValueReader.Read(req.Query, "limit");
-                if (!String.IsNullOrEmpty(limitStr) && int.TryParse(limitStr, out int limit)) query.PageSize = limit;
+                if (!String.IsNullOrEmpty(limitStr) && int.TryParse(limitStr, out int limit)) query.MaxResults = limit;
                 Stopwatch sw = Stopwatch.StartNew();
                 EnumerationResult<ArmadaEvent> result = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(ctx, query, q => _database.Events.EnumerateAsync(q), (t, q) => _database.Events.EnumerateAsync(t, q), (t, u, q) => _database.Events.EnumerateAsync(t, u, q)).ConfigureAwait(false);
                 result.TotalMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2);
@@ -90,7 +90,7 @@ namespace Armada.Server.Routes
                 EnumerationQuery query = JsonSerializer.Deserialize<EnumerationQuery>(req.Http.Request.DataAsString, _jsonOptions) ?? new EnumerationQuery();
                 query.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
                 string? limitStr = QueryValueReader.Read(req.Query, "limit");
-                if (!String.IsNullOrEmpty(limitStr) && int.TryParse(limitStr, out int limit)) query.PageSize = limit;
+                if (!String.IsNullOrEmpty(limitStr) && int.TryParse(limitStr, out int limit)) query.MaxResults = limit;
                 Stopwatch sw = Stopwatch.StartNew();
                 EnumerationResult<ArmadaEvent> result = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(ctx, query, q => _database.Events.EnumerateAsync(q), (t, q) => _database.Events.EnumerateAsync(t, q), (t, u, q) => _database.Events.EnumerateAsync(t, u, q)).ConfigureAwait(false);
                 result.TotalMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2);
@@ -101,6 +101,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate events")
                 .WithDescription("Paginated enumeration of events with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ArmadaEvent>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Get("/api/v1/events/{id}", async (ApiRequest req) =>

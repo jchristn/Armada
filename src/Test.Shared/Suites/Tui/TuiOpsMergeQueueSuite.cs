@@ -122,7 +122,7 @@ namespace Test.Shared.Suites.Tui
         {
             StubHttpHandler stub = TuiFixtures.SignedInServer();
             string entry1 = "{\"Id\":\"mrg_1\",\"BranchName\":\"armada/one\",\"TargetBranch\":\"main\",\"Status\":\"Failed\",\"Priority\":5,\"MissionId\":\"msn_1\",\"VesselId\":\"vsl_demo\",\"TestCommand\":\"make test\",\"TestOutput\":\"3 tests failed\",\"TestExitCode\":1,\"CreatedUtc\":\"2026-10-04T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T10:00:00Z\"}";
-            stub.Json("GET", "/api/v1/merge-queue", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":[" + entry1 + "," +
+            stub.Json("GET", "/api/v1/merge-queue", "{\"Success\":true,\"MaxResults\":25,\"TotalRecords\":2,\"Objects\":[" + entry1 + "," +
                 "{\"Id\":\"mrg_2\",\"BranchName\":\"armada/two\",\"TargetBranch\":\"main\",\"Status\":\"Queued\",\"Priority\":1,\"VesselId\":\"vsl_other\",\"CreatedUtc\":\"2026-10-04T09:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T09:00:00Z\"}]}");
             stub.Json("GET", "/api/v1/merge-queue/mrg_1", entry1);
             stub.Json("POST", "/api/v1/merge-queue", "{\"Id\":\"mrg_3\",\"BranchName\":\"feature/x\",\"TargetBranch\":\"main\"}");

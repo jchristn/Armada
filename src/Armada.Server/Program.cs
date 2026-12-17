@@ -8,6 +8,7 @@ namespace Armada.Server
     using System.Threading;
     using SyslogLogging;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Services;
     using Armada.Core.Hosting;
     using Armada.Core.Settings;
@@ -141,7 +142,7 @@ namespace Armada.Server
             {
                 await _Server.StartAsync().ConfigureAwait(false);
             }
-            catch (MigrationBackupRequiredException ex)
+            catch (Exception ex) when (ex is MigrationBackupRequiredException || ex is MigrationStoppedException || ex is SchemaVerificationException || ex is UpgradeSourceTooOldException)
             {
                 Console.Error.WriteLine();
                 Console.Error.WriteLine("Startup refused: " + ex.Message);

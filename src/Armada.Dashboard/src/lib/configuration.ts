@@ -2,13 +2,13 @@ import type {
   MemoryType,
   ModelEndpointKind,
   ModelProvider,
-  PersonaOverride,
+  EmployeeOverride,
   PipelineStage,
   WorkflowEnvironmentProfile,
   WorkflowInputReference,
   WorkflowInputReferenceProvider,
   WorkflowProfile,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 /** Pure helpers shared by the Configuration pages (dashboard) and the mobile Configuration hub. */
 
@@ -31,7 +31,7 @@ export function joinList(values: string[] | null | undefined): string {
 export function formatStages(stages: PipelineStage[]): string {
   if (!stages || stages.length === 0) return '-';
   const sorted = [...stages].sort((a, b) => a.order - b.order);
-  return sorted.map(s => `${s.personaName}${s.requiresReview ? ' [review]' : ''}`).join(' -> ');
+  return sorted.map(s => `${s.employeeName}${s.requiresReview ? ' [review]' : ''}`).join(' -> ');
 }
 
 // ---------------------------------------------------------------- Prompt templates
@@ -56,7 +56,8 @@ export const PROMPT_TEMPLATE_PARAMETER_GROUPS: PromptTemplateParameterGroup[] = 
       { name: '{MissionDescription}', description: 'Full mission description' },
       { name: '{MissionCommitInstruction}', description: 'Commit instruction selected for the mission mode' },
       { name: '{MissionPushInstruction}', description: 'Push instruction selected for the landing mode' },
-      { name: '{MissionPersona}', description: 'Persona assigned to this mission' },
+      { name: '{MissionEmployee}', description: 'Employee assigned to this mission' },
+      { name: '{Duty}', description: 'Duty of this mission (for example Build or Judge)' },
       { name: '{VoyageId}', description: 'Parent voyage identifier' },
       { name: '{BranchName}', description: 'Git branch for this mission' },
     ],
@@ -84,7 +85,7 @@ export const PROMPT_TEMPLATE_PARAMETER_GROUPS: PromptTemplateParameterGroup[] = 
   {
     label: 'Pipeline Context',
     params: [
-      { name: '{PersonaPrompt}', description: 'Resolved persona prompt text' },
+      { name: '{EmployeePrompt}', description: 'Resolved employee prompt text' },
       { name: '{Diff}', description: 'Diff from the prior pipeline stage' },
       { name: '{PreviousStageOutput}', description: 'Agent output from the prior pipeline stage' },
       { name: '{SelectedPlaybooksMarkdown}', description: 'Rendered content of the selected playbooks' },
@@ -110,7 +111,7 @@ export const PROMPT_TEMPLATE_PARAMETER_GROUPS: PromptTemplateParameterGroup[] = 
 ];
 
 /** Prompt template categories, in the order the pages offer them. */
-export const PROMPT_TEMPLATE_CATEGORIES = ['mission', 'persona', 'structure', 'commit', 'landing', 'agent', 'import'] as const;
+export const PROMPT_TEMPLATE_CATEGORIES = ['mission', 'employee', 'structure', 'commit', 'landing', 'agent', 'import'] as const;
 
 // ---------------------------------------------------------------- Memories
 
@@ -221,9 +222,9 @@ export function inputReferencePlaceholder(input: WorkflowInputReference): string
 
 // ---------------------------------------------------------------- Project profiles
 
-/** Built-in personas offered for overrides and the persona prompt preview. */
-export const KNOWN_PERSONAS = ['Product Manager', 'Architect', 'Worker', 'Test Engineer', 'Judge', 'Usability Engineer'];
+/** Built-in employees offered for overrides and the employee prompt preview. */
+export const KNOWN_EMPLOYEES = ['Product Manager', 'Architect', 'Worker', 'Test Engineer', 'Judge', 'Usability Engineer'];
 
-export function blankPersonaOverride(): PersonaOverride {
-  return { personaName: 'Architect', promptTemplateName: null, additionalInstructions: null, enabled: true };
+export function blankEmployeeOverride(): EmployeeOverride {
+  return { employeeName: 'Architect', promptTemplateName: null, additionalInstructions: null, enabled: true };
 }

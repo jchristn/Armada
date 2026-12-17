@@ -61,7 +61,7 @@ namespace Test.Shared.Infrastructure
         public static CannedBatteryTaskDispatcher ForCSharpPack()
         {
             CannedBatteryTaskDispatcher dispatcher = new CannedBatteryTaskDispatcher();
-            dispatcher.StatusFor = r => r.Persona == "Worker" || r.Persona == "Test Engineer" ? MissionStatusEnum.Cancelled : MissionStatusEnum.WorkProduced;
+            dispatcher.StatusFor = r => r.EmployeeName == "Worker" || r.EmployeeName == "Test Engineer" ? MissionStatusEnum.Cancelled : MissionStatusEnum.WorkProduced;
             dispatcher.Captain = (r, worktree) =>
             {
                 if (r.Title.Contains("/judge-negative ", StringComparison.Ordinal))
@@ -120,7 +120,7 @@ namespace Test.Shared.Infrastructure
             Mission mission = new Mission(request.Title, request.Description)
             {
                 VesselId = request.Vessel.Id,
-                Persona = request.Persona,
+                EmployeeName = request.EmployeeName,
                 CaptainId = request.Captain.Id,
                 Status = StatusFor != null ? StatusFor(request) : Status,
                 AgentOutput = output

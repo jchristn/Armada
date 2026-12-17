@@ -132,7 +132,7 @@ namespace Armada.Core.Services
                 LandingMode = landingMode,
                 Cause = cause,
                 Budget = used < limit ? RecoveryBudgetStateEnum.Within : RecoveryBudgetStateEnum.Exhausted,
-                PersonaKind = RecoveryDecisionTable.PersonaKindOf(mission.Persona)
+                DutyKind = RecoveryDecisionTable.KindOf(DutyResolver.Of(mission))
             };
             RecoveryTableRow row = RecoveryDecisionTable.Find(key);
             string? reason = RecoveryDecisionTable.RenderReason(row, cause, used, limit, String.IsNullOrWhiteSpace(history) ? null : ": " + history!.Trim());
@@ -166,7 +166,7 @@ namespace Armada.Core.Services
                 RecoveryTableKey key = new RecoveryTableKey
                 {
                     Status = verdict.Key.Status, LandingMode = landingMode, Cause = RecoveryCauseEnum.AdmiralRestart,
-                    Budget = RecoveryBudgetStateEnum.Exhausted, PersonaKind = verdict.Key.PersonaKind
+                    Budget = RecoveryBudgetStateEnum.Exhausted, DutyKind = verdict.Key.DutyKind
                 };
                 RecoveryTableRow held = RecoveryDecisionTable.Find(key);
                 reason = "The landing did not finish and was not run again: landing runs used up ("
@@ -182,7 +182,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Decide what an overrunning stage does (R17-4.5, decision D2). <c>WarnOnly</c> keeps it running; <c>Fail</c> fails
-        /// it; <c>RerouteThenEscalate</c> reroutes to another eligible captain, else escalates one tier when the persona
+        /// it; <c>RerouteThenTierUp</c> reroutes to another eligible captain, else tiers up one tier when the employee
         /// allows, else holds it for a person. A reroute spends no recovery allowance: its first-response timeouts were
         /// already counted where they happened, so nothing is counted twice.
         /// </summary>
@@ -190,11 +190,11 @@ namespace Armada.Core.Services
         /// <param name="settings">Its effective time settings.</param>
         /// <param name="trigger">What made it overrun.</param>
         /// <param name="options">Where it could go.</param>
-        /// <param name="canEscalate">Whether an escalation is available (persona allows, a stronger captain exists).</param>
+        /// <param name="canTierUp">Whether a tier-up is available (employee allows, a stronger captain exists).</param>
         /// <param name="utcNow">Current time, for the elapsed time in the reason.</param>
         /// <returns>The verdict.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission, settings or options is null.</exception>
-        public StageOverrunVerdict DecideOverrun(Mission mission, StageTimeSettings settings, StageOverrunTriggerEnum trigger, StageRerouteOptions options, bool canEscalate, DateTime utcNow)
+        public StageOverrunVerdict DecideOverrun(Mission mission, StageTimeSettings settings, StageOverrunTriggerEnum trigger, StageRerouteOptions options, bool canTierUp, DateTime utcNow)
         {
             ArgumentNullException.ThrowIfNull(mission);
             ArgumentNullException.ThrowIfNull(settings);
@@ -210,7 +210,7 @@ namespace Armada.Core.Services
                     break;
                 default:
                     if (!options.Strict && options.AlternativeEligible) verdict.Action = WorkRecoveryActionEnum.Reroute;
-                    else if (canEscalate) verdict.Action = WorkRecoveryActionEnum.Escalate;
+                    else if (canTierUp) verdict.Action = WorkRecoveryActionEnum.TierUp;
                     else verdict.Action = WorkRecoveryActionEnum.HoldForPerson;
                     break;
             }

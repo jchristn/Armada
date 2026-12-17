@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { getVessel, getVesselBranches, getVesselCommitActivity, getVesselCommits } from '../api/client';
-import type { Vessel, VesselCommit, VesselCommitActivity } from '../types/models';
+import { getVessel, getVesselBranches, getVesselCommitActivity, getVesselCommits } from '@armada/client';
+import type { Vessel, VesselCommit, VesselCommitActivity } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import PageHeader from '../components/shared/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../components/shared/StateBlocks';

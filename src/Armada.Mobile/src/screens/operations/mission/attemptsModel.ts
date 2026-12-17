@@ -1,4 +1,4 @@
-import type { MissionAttempt, StageFinding, StageSubmission } from '@dashboard/types/models';
+import type { MissionAttempt, StageFinding, StageSubmission } from '@armada/client/types/models';
 import type { StatusTone } from '../../../components/ui/StatusBadge';
 
 /** Pure: badge tone of an attempt disposition (StageDispositionEnum). */
@@ -8,11 +8,16 @@ export function dispositionTone(disposition: string | null | undefined): StatusT
     case 'Failed': return 'failed';
     case 'Relaunched':
     case 'OutputRepair':
-    case 'Escalated':
+    case 'TieredUp':
     case 'Interrupted': return 'warning';
     case 'Pending': return 'running';
     default: return 'cancelled';
   }
+}
+
+/** Pure: an attempt disposition in words (an English key for t()). */
+export function dispositionText(disposition: string): string {
+  return disposition === 'TieredUp' ? 'Tiered up' : disposition;
 }
 
 /** Pure: badge tone of a finding severity (Critical, High, Medium, Low, Info; anything else is neutral). */
@@ -42,7 +47,7 @@ export function formatAttemptDuration(ms: number | null | undefined): string | n
 
 /**
  * Pure: the labels that describe what happened in an attempt beyond its disposition (failure kind, runtime failure,
- * contract repair, escalation, Judge verdict). Returned as English source strings for t(); values from the server
+ * contract repair, Judge verdict). Returned as English source strings for t(); values from the server
  * (enum names) are shown as sent.
  */
 export function attemptFacts(attempt: MissionAttempt): { label: string; value: string }[] {
@@ -63,7 +68,7 @@ export function attemptsNewestFirst(attempts: readonly MissionAttempt[]): Missio
 /** A submission reduced to what the findings section shows. */
 export interface SubmissionView {
   attemptId: string;
-  persona: string;
+  employee: string;
   kind: string;
   source: string;
   createdUtc: string;
@@ -88,7 +93,7 @@ export function decidingSubmissions(submissions: readonly StageSubmission[]): Su
     const result = s.submission?.result ?? null;
     out.push({
       attemptId: s.attemptId,
-      persona: s.persona,
+      employee: s.employeeName,
       kind: s.kind,
       source: s.source,
       createdUtc: s.createdUtc,

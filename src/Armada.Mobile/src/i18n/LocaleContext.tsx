@@ -39,7 +39,7 @@ export interface LocaleState {
 
 const LocaleContext = createContext<LocaleState | null>(null);
 
-/** The catalog shipped inside the app (src/Armada.Server/wwwroot/i18n/armada.json at build time). */
+/** The catalog shipped inside the app (src/Armada.Core/Resources/i18n/armada.json at build time). */
 export function loadBundledCatalog(): I18nCatalog {
   // Required lazily so English-only sessions never parse the 1 MB catalog at startup.
   return require('@armada-i18n/armada.json') as I18nCatalog;

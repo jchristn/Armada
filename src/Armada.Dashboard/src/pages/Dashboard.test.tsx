@@ -10,14 +10,14 @@ import {
   listCaptains,
   listFleets,
   listMissionSummaries,
-  listVessels, getHealth } from '../api/client';
+  listVessels, getHealth } from '@armada/client';
 import type {
   EnumerationResult,
   MissionHistorySummaryResult,
   MissionSummary,
   VesselHealthSummary,
   WebSocketMessage,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 const { handlers, socketValue, localeValue, authValue } = vi.hoisted(() => {
   const handlers = new Set<(message: WebSocketMessage) => void>();
@@ -46,7 +46,7 @@ const { handlers, socketValue, localeValue, authValue } = vi.hoisted(() => {
   return { handlers, socketValue, localeValue, authValue };
 });
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getStatus: vi.fn(),
   listMissionSummaries: vi.fn(),
   listVessels: vi.fn(),
@@ -83,9 +83,6 @@ const PAGE_REFRESH = 'Reload every panel on this page from the server now.';
 function emptyPage<T>(): EnumerationResult<T> {
   return {
     success: true,
-    pageNumber: 1,
-    pageSize: 0,
-    totalPages: 1,
     totalRecords: 0,
     objects: [],
     totalMs: 0,
@@ -104,7 +101,7 @@ function mission(id: string, title: string): MissionSummary {
     status: 'Complete',
     priority: 0,
     parentMissionId: null,
-    persona: null,
+    employeeName: null,
     dependsOnMissionId: null,
     branchName: null,
     dockId: null,
@@ -130,7 +127,7 @@ function mission(id: string, title: string): MissionSummary {
 }
 
 function missionPage(row: MissionSummary): EnumerationResult<MissionSummary> {
-  return { ...emptyPage<MissionSummary>(), pageSize: 1, totalRecords: 1, objects: [row] };
+  return { ...emptyPage<MissionSummary>(), totalRecords: 1, objects: [row] };
 }
 
 function historyResult(total: number): MissionHistorySummaryResult {

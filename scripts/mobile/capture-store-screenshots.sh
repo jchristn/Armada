@@ -8,7 +8,7 @@
 #   scripts/mobile/capture-store-screenshots.sh ios-6.9|ipad-13|android-phone
 #
 # Environment:
-#   MISSION_ID   a mission with several attempts (escalation and repair) for the attempts shot
+#   MISSION_ID   a mission with several attempts (tier-up and repair) for the attempts shot
 #   VOYAGE_ID    a voyage with a mixed open and frontier pipeline
 #   PROFILE_ID   a model profile with a scorecard (an open model)
 #   SETTLE       seconds to wait after each navigation (default 4)

@@ -4,7 +4,7 @@ import { usageSummaryHeadline } from './runtimeLogins';
 import { selectionReasonKey } from './usageSelection';
 import { loginBlockerActions } from './assignmentAdvice';
 import { previewBlockAdvice, summarizePreview } from './captainTargetPreview';
-import type { CaptainSelectionPreview } from '../types/models';
+import type { CaptainSelectionPreview } from '@armada/client/types/models';
 
 describe('1.6.0 backend fields the dashboard consumes', () => {
   it('turns the includeUsage summary into the usage bars headline', () => {
@@ -43,7 +43,7 @@ describe('1.6.0 backend fields the dashboard consumes', () => {
 
   it('carries the exact preview counts', () => {
     const preview = { missionId: '', mode: 'Enforce', strategy: 'MostRemainingAllowance', evaluatedUtc: '', reasonCode: 'NoEligibleCaptain', candidateCount: 3, eligibleCount: 0,
-      candidates: { success: true, pageNumber: 1, pageSize: 5, totalPages: 1, totalRecords: 0, totalMs: 0, objects: [] } } as unknown as CaptainSelectionPreview;
+      candidates: { success: true, totalRecords: 0, totalMs: 0, objects: [] } } as unknown as CaptainSelectionPreview;
     expect(summarizePreview(preview, [], [])).toMatchObject({ kind: 'blocked', candidateCount: 3, eligibleCount: 0 });
     expect(summarizePreview({ ...preview, candidateCount: undefined, eligibleCount: undefined }, [], []).candidateCount).toBeNull();
   });

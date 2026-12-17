@@ -14,7 +14,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Hosted platform tenancy (1.8.0) against a running Admiral: tenant creation with an owner and a credential in one
+    /// Hosted platform tenancy (2.0.0) against a running Admiral: tenant creation with an owner and a credential in one
     /// idempotent call, cross-tenant email uniqueness, tenant state enforcement, entitlements, data export, purge, the
     /// password check the onboarding service uses for suspended owners, and hosted mode's per-tenant request limit.
     /// </summary>

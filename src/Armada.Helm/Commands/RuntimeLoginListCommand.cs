@@ -82,7 +82,7 @@ namespace Armada.Helm.Commands
             }
 
             query.Add("includeUsage=true");
-            if (!settings.PageSize.HasValue) query.Add("pageSize=100");
+            if (!settings.MaxResults.HasValue) query.Add("maxResults=100");
 
             string path = AppendPagination("/api/v1/runtime-logins?" + String.Join("&", query), settings);
             EnumerationResult<RuntimeLogin>? page = await GetAsync<EnumerationResult<RuntimeLogin>>(path).ConfigureAwait(false);

@@ -1,0 +1,168 @@
+"""Every group of calls reaches an Admiral, and its answers read into their types."""
+
+import asyncio
+import importlib
+import inspect
+import io
+import pkgutil
+import typing
+from datetime import UTC, datetime, timedelta
+from types import ModuleType, UnionType
+from typing import Any
+
+import pytest
+
+from armada_client import ArmadaApiError, ArmadaClient, api
+from armada_client.api.backlog import post_backlog_by_id_refinement_sessions_enumerate
+from armada_client.api.backup import get_backup, post_restore
+from armada_client.api.captain_selection import get_missions_by_id_captain_selection_history
+from armada_client.api.fleets import delete_fleets_by_id, post_fleets
+from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
+from armada_client.api.missions import post_missions
+from armada_client.api.objectives import post_objectives
+from armada_client.api.planning import delete_planning_sessions_by_id, get_planning_sessions_by_id
+from armada_client.api.stage_submissions import get_missions_by_id_submissions
+from armada_client.api.synthetic_activity import post_activity_synthetic
+from armada_client.api.workspace import (
+    get_workspace_vessels_by_vessel_id_file,
+    get_workspace_vessels_by_vessel_id_tree,
+    put_workspace_vessels_by_vessel_id_file,
+)
+from armada_client.models import (
+    EnumerationQuery,
+    FleetInput,
+    MissionInput,
+    ObjectiveUpsertRequest,
+    SyntheticActivityRequest,
+    UsageQueryInput,
+    Vessel,
+    WorkspaceSaveRequest,
+)
+from armada_client.types import File
+
+NOW = datetime.now(UTC).replace(microsecond=0)
+
+# Lists that refuse an empty query.
+BODIES: dict[str, Any] = {
+    "post_usage_missions_enumerate": UsageQueryInput(provider="Anthropic", from_utc=NOW - timedelta(days=1), to_utc=NOW)
+}
+
+# Groups in which every call needs something to exist first. Each has a test below.
+TESTED_ALONE = {
+    "backlog",
+    "captain_selection",
+    "handoff_artifacts",
+    "planning",
+    "stage_submissions",
+    "synthetic_activity",
+    "workspace",
+}
+
+
+def modules() -> list[ModuleType]:
+    found = [m.name for m in pkgutil.walk_packages(api.__path__, api.__name__ + ".") if not m.ispkg]
+    return [importlib.import_module(name) for name in found]
+
+
+def name_of(module: ModuleType) -> str:
+    return module.__name__.split(".")[-1]
+
+
+def group_of(module: ModuleType) -> str:
+    return module.__name__.split(".")[-2]
+
+
+def types_in(hint: Any) -> tuple[type, ...]:
+    """The classes a type hint allows."""
+    options = typing.get_args(hint) if typing.get_origin(hint) in (typing.Union, UnionType) else (hint,)
+    return tuple(typing.get_origin(option) or option for option in options)
+
+
+def arguments_of(module: ModuleType) -> dict[str, Any] | None:
+    """The arguments of a call that reads and needs to know nothing: a GET, or a list. None for every other call."""
+    parameters = inspect.signature(module.sync).parameters
+    needed = {p.name for p in parameters.values() if p.default is inspect.Parameter.empty} - {"client"}
+    name = name_of(module)
+    if name.startswith("get_") and not needed:
+        return {}
+    if name.startswith("post_") and name.endswith("_enumerate") and needed <= {"body"}:
+        kind = next(k for k in types_in(typing.get_type_hints(module.sync)["body"]) if hasattr(k, "from_dict"))
+        return {"body": BODIES.get(name) or kind()}
+    return None
+
+
+READS = [(module, arguments) for module in modules() if (arguments := arguments_of(module)) is not None]
+
+
+@pytest.mark.parametrize(("module", "arguments"), READS, ids=[name_of(module) for module, _ in READS])
+def test_read(client: ArmadaClient, module: ModuleType, arguments: dict[str, Any]) -> None:
+    answer = module.sync(client=client, **arguments)
+    assert isinstance(answer, types_in(typing.get_type_hints(module.sync)["return"]))
+
+
+def test_every_group_is_called() -> None:
+    """A group in which no call can be made without preparation needs a test of its own, named in TESTED_ALONE."""
+    assert {group_of(m) for m in modules()} - {group_of(m) for m, _ in READS} == TESTED_ALONE
+
+
+def test_asynchronous_calls(client: ArmadaClient) -> None:
+    async def read() -> list[Any]:
+        calls = [m for m, a in READS if not a and group_of(m) in ("fleets", "vessels", "captains", "status")]
+        async with client:
+            return await asyncio.gather(*(m.asyncio(client=client) for m in calls))
+
+    assert len(asyncio.run(read())) > 5
+
+
+def test_a_call_without_an_answer(client: ArmadaClient) -> None:
+    fleet = post_fleets.sync(client=client, body=FleetInput(name="sdk-short-lived"))
+    delete_fleets_by_id.sync(fleet.id, client=client)
+    with pytest.raises(ArmadaApiError) as caught:
+        delete_fleets_by_id.sync(fleet.id, client=client)
+    assert caught.value.status == 404
+
+
+def test_files_are_bytes(client: ArmadaClient) -> None:
+    assert get_backup.sync(client=client).payload.read(2) == b"PK"
+    with pytest.raises(ArmadaApiError) as caught:
+        post_restore.sync(client=client, body=File(payload=io.BytesIO(b"not an archive")))
+    assert caught.value.status == 400
+
+
+def test_mission_groups(client: ArmadaClient, vessel: Vessel) -> None:
+    """captain_selection, handoff_artifacts and stage_submissions: what is kept about one mission."""
+    mission = post_missions.sync(
+        client=client, body=MissionInput(title="Read me", description="Nothing to do.", vessel_id=vessel.id)
+    )
+    assert get_missions_by_id_captain_selection_history.sync(mission.id, client=client).total_records >= 0
+    assert get_missions_by_id_handoff_artifacts.sync(mission.id, client=client).objects == []
+    assert get_missions_by_id_submissions.sync(mission.id, client=client) is not None
+
+
+def test_backlog(client: ArmadaClient) -> None:
+    objective = post_objectives.sync(client=client, body=ObjectiveUpsertRequest(title="From the SDK"))
+    sessions = post_backlog_by_id_refinement_sessions_enumerate.sync(
+        objective.id, client=client, body=EnumerationQuery()
+    )
+    assert sessions.objects == []
+
+
+def test_planning(client: ArmadaClient) -> None:
+    for call in (get_planning_sessions_by_id.sync, delete_planning_sessions_by_id.sync):
+        with pytest.raises(ArmadaApiError) as caught:
+            call("psn_none", client=client)
+        assert caught.value.status == 404
+
+
+def test_synthetic_activity(client: ArmadaClient) -> None:
+    request = SyntheticActivityRequest(batch_id="sdk", days=1, density=0.1, entropy=0.1, seed=1, to_utc=NOW)
+    assert post_activity_synthetic.sync(client=client, body=request) is not None
+
+
+def test_workspace(client: ArmadaClient, vessel: Vessel) -> None:
+    tree = get_workspace_vessels_by_vessel_id_tree.sync(vessel.id, client=client)
+    assert tree.entries
+    saved = WorkspaceSaveRequest(path="sdk notes.txt", content="written by the SDK\n")
+    put_workspace_vessels_by_vessel_id_file.sync(vessel.id, client=client, body=saved)
+    read = get_workspace_vessels_by_vessel_id_file.sync(vessel.id, client=client, path="sdk notes.txt")
+    assert read.content == "written by the SDK\n"

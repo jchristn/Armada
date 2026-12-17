@@ -21,11 +21,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO model_alerts
-            (id, tenant_id, alert_key, profile_id, model, revision_group, persona, vessel_id, vessel_name, rule, status, title, detail,
+            (id, tenant_id, alert_key, profile_id, model, revision_group, employee_name, employee_id, duty, vessel_id, vessel_name, rule, status, title, detail,
              metric_count, metric_of, metric_value, threshold_value, created_utc, last_raised_utc, last_evaluated_utc, resolved_utc,
              ignored_until_utc, actions_json, last_update_utc)
             VALUES
-            (@id, @tenant_id, @alert_key, @profile_id, @model, @revision_group, @persona, @vessel_id, @vessel_name, @rule, @status, @title, @detail,
+            (@id, @tenant_id, @alert_key, @profile_id, @model, @revision_group, @employee_name, @employee_id, @duty, @vessel_id, @vessel_name, @rule, @status, @title, @detail,
              @metric_count, @metric_of, @metric_value, @threshold_value, @created_utc, @last_raised_utc, @last_evaluated_utc, @resolved_utc,
              @ignored_until_utc, @actions_json, @last_update_utc);";
 
@@ -77,7 +77,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     PostgresqlCommandHelper.Add(cmd, "@alert_key", alertKey);
                     PostgresqlCommandHelper.Add(cmd, "@profile_id", alert.ProfileId);
                     PostgresqlCommandHelper.Add(cmd, "@revision_group", alert.RevisionGroup);
-                    PostgresqlCommandHelper.Add(cmd, "@persona", alert.Persona);
+                    PostgresqlCommandHelper.Add(cmd, "@employee_name", alert.EmployeeName);
+                    EmployeeColumns.Add(cmd, alert.EmployeeId, alert.EmployeeName, alert.Duty);
                     PostgresqlCommandHelper.Add(cmd, "@vessel_id", String.IsNullOrEmpty(alert.VesselId) ? null : alert.VesselId);
                     PostgresqlCommandHelper.Add(cmd, "@rule", alert.Rule.ToString());
                     PostgresqlCommandHelper.AddDate(cmd, "@created_utc", alert.CreatedUtc);
@@ -123,15 +124,13 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<ModelAlert>> EnumerateAsync(ModelAlertQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
 
             List<string> conditions = new List<string>();
             if (query.TenantId != null) conditions.Add("tenant_id = @tenant_id");
             if (query.Status.HasValue) conditions.Add("status = @status");
             if (query.ProfileId != null) conditions.Add("profile_id = @profile_id");
-            if (query.Persona != null) conditions.Add("LOWER(persona) = @persona");
+            if (query.Employee != null) conditions.Add("(LOWER(employee_name) = @employee_name OR employee_id = @employee_id)");
+            if (query.Duty.HasValue) conditions.Add("duty = @duty");
             if (query.NotIgnoredAtUtc.HasValue) conditions.Add("(ignored_until_utc IS NULL OR ignored_until_utc <= @now)");
 
             Action<NpgsqlCommand> bind = cmd =>
@@ -139,7 +138,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 if (query.TenantId != null) PostgresqlCommandHelper.Add(cmd, "@tenant_id", query.TenantId);
                 if (query.Status.HasValue) PostgresqlCommandHelper.Add(cmd, "@status", query.Status.Value.ToString());
                 if (query.ProfileId != null) PostgresqlCommandHelper.Add(cmd, "@profile_id", query.ProfileId);
-                if (query.Persona != null) PostgresqlCommandHelper.Add(cmd, "@persona", query.Persona.ToLowerInvariant());
+                if (query.Employee != null) PostgresqlCommandHelper.Add(cmd, "@employee_name", query.Employee.ToLowerInvariant());
+                if (query.Employee != null) PostgresqlCommandHelper.Add(cmd, "@employee_id", query.Employee);
+                if (query.Duty.HasValue) PostgresqlCommandHelper.Add(cmd, "@duty", query.Duty.Value.ToString());
                 if (query.NotIgnoredAtUtc.HasValue) PostgresqlCommandHelper.AddDate(cmd, "@now", query.NotIgnoredAtUtc.Value);
             };
 
@@ -150,16 +151,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM model_alerts" + where + ";", bind, token).ConfigureAwait(false);
                 List<ModelAlert> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM model_alerts" + where + " ORDER BY last_raised_utc DESC, id DESC" + PostgresqlCommandHelper.Page(offset, pageSize) + ";",
+                    "SELECT * FROM model_alerts" + where + " ORDER BY last_raised_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<ModelAlert> result = new EnumerationResult<ModelAlert>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<ModelAlert>.Create(query, rows, total);
             }
         }
 
@@ -206,7 +201,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
             alert.ProfileId = reader["profile_id"].ToString()!;
             alert.Model = PostgresqlCommandHelper.ReadString(reader["model"]);
             alert.RevisionGroup = PostgresqlCommandHelper.ReadString(reader["revision_group"]) ?? String.Empty;
-            alert.Persona = PostgresqlCommandHelper.ReadString(reader["persona"]) ?? String.Empty;
+            alert.EmployeeName = PostgresqlCommandHelper.ReadString(reader["employee_name"]) ?? String.Empty;
+            alert.EmployeeId = EmployeeColumns.ReadId(reader);
+            alert.Duty = EmployeeColumns.ReadDuty(reader);
             alert.VesselId = PostgresqlCommandHelper.ReadString(reader["vessel_id"]);
             alert.VesselName = PostgresqlCommandHelper.ReadString(reader["vessel_name"]);
             alert.Rule = PostgresqlCommandHelper.ReadEnum(reader["rule"], ModelAlertRuleEnum.FirstPassSuccess);

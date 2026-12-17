@@ -8,7 +8,7 @@ import {
   getRequestHistoryEntry,
   getRequestHistorySummary,
   listRequestHistory,
-} from '../api/client';
+} from '@armada/client';
 
 const mockNavigate = vi.fn();
 
@@ -28,7 +28,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listRequestHistory: vi.fn(),
   getRequestHistorySummary: vi.fn(),
   getRequestHistoryEntry: vi.fn(),
@@ -63,9 +63,6 @@ describe('RequestHistory', () => {
     mockNavigate.mockReset();
     vi.mocked(listRequestHistory).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 25,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [

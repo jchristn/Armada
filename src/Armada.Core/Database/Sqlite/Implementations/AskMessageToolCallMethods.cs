@@ -114,19 +114,23 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (String.IsNullOrEmpty(threadId)) throw new ArgumentNullException(nameof(threadId));
             if (String.IsNullOrEmpty(messageId)) throw new ArgumentNullException(nameof(messageId));
             if (query == null) throw new ArgumentNullException(nameof(query));
-            string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+            string where = " WHERE tenant_id = @tenant_id AND thread_id = @thread_id AND message_id = @message_id";
+            KeysetPage page = new KeysetPage("ask_message_tool_calls", query, QueryBinding.Of(query, new string?[] { tenantId, threadId, messageId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
+            Action<SqliteCommand> bind = cmd =>
+            {
+                SqliteCommandHelper.Add(cmd, "@tenant_id", tenantId);
+                SqliteCommandHelper.Add(cmd, "@thread_id", threadId);
+                SqliteCommandHelper.Add(cmd, "@message_id", messageId);
+            };
+
             using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                return await SqliteBoundedPage.ReadAsync(conn,
-                    "FROM ask_message_tool_calls WHERE tenant_id = @tenant_id AND thread_id = @thread_id AND message_id = @message_id",
-                    "created_utc " + direction + ", id " + direction,
-                    cmd =>
-                    {
-                        SqliteCommandHelper.Add(cmd, "@tenant_id", tenantId);
-                        SqliteCommandHelper.Add(cmd, "@thread_id", threadId);
-                        SqliteCommandHelper.Add(cmd, "@message_id", messageId);
-                    }, FromReader, query, token).ConfigureAwait(false);
+                long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM ask_message_tool_calls" + where + ";", bind, token).ConfigureAwait(false);
+                List<AskMessageToolCall> rows = await SqliteCommandHelper.QueryAsync(conn,
+                    "SELECT * FROM ask_message_tool_calls" + page.Where(where) + page.Tail + ";",
+                    cmd => { bind(cmd); SqliteCommandHelper.Bind(cmd, page.Parameters); }, FromReader, token).ConfigureAwait(false);
+                return page.Result(rows, total, row => row.CreatedUtc, row => row.Id);
             }
         }
 

@@ -48,7 +48,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("redirected_stderr_plain_under_ci", "Redirected Helm stderr carries no ANSI codes under GitHub Actions, where Spectre's default enrichers would turn ANSI back on", TestTags.Positive, () =>
             {
-                string previous = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
+                string? previous = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
                 try
                 {
                     Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");

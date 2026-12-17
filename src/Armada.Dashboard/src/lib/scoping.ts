@@ -1,4 +1,4 @@
-import type { ScopeEnum } from '../types/models';
+import type { ScopeEnum } from '@armada/client/types/models';
 
 /**
  * Frontend mirror of the backend `ScopedVisibility` rules for Category B configuration entities.

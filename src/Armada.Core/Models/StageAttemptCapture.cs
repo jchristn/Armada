@@ -73,14 +73,14 @@ namespace Armada.Core.Models
         public DateTime EndedUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>
-        /// When the exit escalated the mission to another captain: that captain, or null.
+        /// When the exit tiered up the mission to another captain: that captain, or null.
         /// </summary>
-        public string? EscalatedToCaptainId { get; set; } = null;
+        public string? TieredUpToCaptainId { get; set; } = null;
 
         /// <summary>
-        /// When the exit escalated the mission: the commit the attempt left on the branch, or null when unknown.
+        /// When the exit tiered up the mission: the commit the attempt left on the branch, or null when unknown.
         /// </summary>
-        public string? EscalatedCommit { get; set; } = null;
+        public string? TieredUpCommit { get; set; } = null;
 
         /// <summary>
         /// True when the mission produced its work after this exit was claimed. A mission cancelled after that (for

@@ -67,7 +67,7 @@ namespace Armada.Core.Services
         /// </summary>
         public async Task<MuxProbeResult> ProbeAsync(Captain captain, CancellationToken token = default)
         {
-            return await ProbeAsync(captain, null, token).ConfigureAwait(false);
+            return await ProbeAsync(captain, null, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -75,7 +75,13 @@ namespace Armada.Core.Services
         /// worktree). The command runs through the configured executor, so when that executor targets a Harbor
         /// the probe reflects the Harbor host rather than the Admiral.
         /// </summary>
-        public async Task<MuxProbeResult> ProbeAsync(Captain captain, string? workingDirectory, CancellationToken token = default)
+        /// <param name="captain">Mux captain.</param>
+        /// <param name="workingDirectory">Working directory, or null.</param>
+        /// <param name="configDirectory">Config directory of the captain's runtime login, or null for the host's own.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The probe result.</returns>
+        /// <exception cref="ArgumentNullException">captain is null.</exception>
+        public async Task<MuxProbeResult> ProbeAsync(Captain captain, string? workingDirectory, string? configDirectory, CancellationToken token = default)
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
 
@@ -91,18 +97,18 @@ namespace Armada.Core.Services
                 };
             }
 
-            return await ProbeAsync(captain.Model, options, workingDirectory, token).ConfigureAwait(false);
+            return await ProbeAsync(captain.Model, options, workingDirectory, token, configDirectory).ConfigureAwait(false);
         }
 
         /// <summary>
         /// Probe a Mux endpoint selection directly.
         /// </summary>
-        public async Task<MuxProbeResult> ProbeAsync(string? model, MuxCaptainOptions options, string? workingDirectory = null, CancellationToken token = default)
+        public async Task<MuxProbeResult> ProbeAsync(string? model, MuxCaptainOptions options, string? workingDirectory = null, CancellationToken token = default, string? configDirectory = null)
         {
             if (options == null) throw new ArgumentNullException(nameof(options));
 
             MuxCommandExecutionResult execution = await ExecuteAsync(
-                MuxCommandBuilder.BuildProbeArguments(model, options),
+                MuxCommandBuilder.BuildProbeArguments(model, options, configDirectory: configDirectory),
                 _ProbeTimeout,
                 workingDirectory,
                 "Mux probe of endpoint " + options.Endpoint,
@@ -155,7 +161,7 @@ namespace Armada.Core.Services
         /// endpoint. Each endpoint's header lists are checked against their declared bounds.
         /// </summary>
         /// <param name="configDirectory">Mux config directory override, or null for the default.</param>
-        /// <param name="query">Paging (PageNumber, PageSize 1 to 1000, default 10).</param>
+        /// <param name="query">Paging (MaxResults 1 to 1000, default 10, Skip, ContinuationToken).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page; Success is false with ErrorCode and ErrorMessage when mux failed.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="query"/> is null.</exception>
@@ -164,6 +170,7 @@ namespace Armada.Core.Services
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
             MuxEndpointListResult list = await ListEndpointsAsync(configDirectory, token).ConfigureAwait(false);
+            query.BindTo(configDirectory, list.HarborId);
             return ToPage(list, query);
         }
 
@@ -186,21 +193,17 @@ namespace Armada.Core.Services
                 .ToList();
             for (int i = 0; i < ordered.Count; i++) CollectionBounds.Validate(ordered[i], "Objects[" + i + "]");
 
-            EnumerationResult<MuxEndpointInfo> page = CollectionLimits.Page(query, ordered);
-            return new MuxEndpointPage
+            MuxEndpointPage result = new MuxEndpointPage
             {
                 Success = list.Success,
-                PageNumber = page.PageNumber,
-                PageSize = page.PageSize,
-                TotalPages = page.TotalPages,
-                TotalRecords = page.TotalRecords,
-                Objects = page.Objects,
                 ContractVersion = list.ContractVersion,
                 HarborId = list.HarborId,
                 ConfigDirectory = list.ConfigDirectory ?? String.Empty,
                 ErrorCode = list.ErrorCode ?? String.Empty,
                 ErrorMessage = list.ErrorMessage ?? String.Empty
             };
+            result.TakePage(CollectionLimits.Page(query, ordered));
+            return result;
         }
 
         /// <summary>

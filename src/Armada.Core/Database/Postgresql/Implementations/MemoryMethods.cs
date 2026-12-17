@@ -220,6 +220,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<Memory>> EnumerateAsync(MemoryEnumerateRequest query, string? tenantId, string? ownerUserId, string? viewerUserId, CancellationToken token = default)
         {
             if (query == null) query = new MemoryEnumerateRequest();
+            query.BindTo(tenantId, ownerUserId, viewerUserId);
 
             MemoryEnumerateQuery sql = MemoryEnumerateQueryBuilder.Build(query, tenantId, ownerUserId, viewerUserId);
             Action<NpgsqlCommand> bind = cmd => BindParameters(cmd, sql.Parameters);
@@ -229,7 +230,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*)" + sql.FromClause + sql.WhereClause + ";", bind, token).ConfigureAwait(false);
                 List<Memory> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT " + MemoryEnumerateQueryBuilder.SelectColumns + sql.FromClause + sql.WhereClause + sql.OrderByClause + PostgresqlCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT " + MemoryEnumerateQueryBuilder.SelectColumns + sql.FromClause + sql.WhereClause + sql.OrderByClause + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, MemoryFromReader, token).ConfigureAwait(false);
 
                 foreach (Memory memory in rows)

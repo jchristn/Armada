@@ -5,9 +5,10 @@ namespace Test.Shared.Infrastructure.ApiSurface
     using System.Linq;
     using System.Text;
     using System.Text.RegularExpressions;
+    using Armada.Core.Enums;
 
     /// <summary>
-    /// Compares a live API surface to the frozen baseline (docs/api-surface-1.0.json) under the rules of
+    /// Compares a live API surface to the frozen baseline (docs/api-surface-2.0.json) under the rules of
     /// docs/COMPATIBILITY.md. Removals and incompatible changes of non-experimental baseline items are breaking; additions
     /// are allowed; compatible changes that deserve a look (type names, defaults, looser authorization) are notes.
     /// </summary>
@@ -107,6 +108,12 @@ namespace Test.Shared.Infrastructure.ApiSurface
             }
         }
 
+        private static void Remove(ApiSurfaceDiff diff, RetiredSurfaceKindEnum kind, string name, string text)
+        {
+            diff.Breaking.Add(text);
+            diff.Removals.Add(new ApiSurfaceRemoval { Kind = kind, Name = name });
+        }
+
         private static void CompareAuth(string what, string baseline, string live, ApiSurfaceDiff diff)
         {
             if (String.Equals(baseline, live, StringComparison.Ordinal)) return;
@@ -128,7 +135,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 string what = "REST " + key;
                 if (!liveByKey.TryGetValue(key, out ApiRestRoute? current))
                 {
-                    diff.Breaking.Add(what + ": route removed or renamed");
+                    Remove(diff, RetiredSurfaceKindEnum.Route, key, what + ": route removed or renamed");
                     continue;
                 }
 
@@ -164,7 +171,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 string what = "MCP " + old.Name;
                 if (!liveByName.TryGetValue(old.Name, out ApiMcpTool? current))
                 {
-                    diff.Breaking.Add(what + ": tool removed or renamed");
+                    Remove(diff, RetiredSurfaceKindEnum.Tool, old.Name, what + ": tool removed or renamed");
                     continue;
                 }
 
@@ -176,7 +183,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 {
                     if (!liveArgs.TryGetValue(argument.Name, out ApiMcpArgument? now))
                     {
-                        diff.Breaking.Add(what + ": argument '" + argument.Name + "' removed or renamed");
+                        Remove(diff, RetiredSurfaceKindEnum.Field, old.Name + "." + argument.Name, what + ": argument '" + argument.Name + "' removed or renamed");
                         continue;
                     }
 
@@ -198,11 +205,11 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 if (!baselineNames.Contains(tool.Name)) diff.Additions.Add("MCP " + tool.Name + (tool.Experimental ? " (experimental)" : ""));
         }
 
-        private static void CompareList(string what, List<string> baseline, List<string> live, ApiSurfaceDiff diff)
+        private static void CompareList(string what, RetiredSurfaceKindEnum kind, string prefix, List<string> baseline, List<string> live, ApiSurfaceDiff diff)
         {
             HashSet<string> liveSet = new HashSet<string>(live, StringComparer.Ordinal);
             HashSet<string> baseSet = new HashSet<string>(baseline, StringComparer.Ordinal);
-            foreach (string item in baseline) if (!liveSet.Contains(item)) diff.Breaking.Add(what + " '" + item + "' removed or renamed");
+            foreach (string item in baseline) if (!liveSet.Contains(item)) Remove(diff, kind, prefix + item, what + " '" + item + "' removed or renamed");
             foreach (string item in live) if (!baseSet.Contains(item)) diff.Additions.Add(what + " '" + item + "'");
         }
 
@@ -212,18 +219,18 @@ namespace Test.Shared.Infrastructure.ApiSurface
             foreach (ApiWebSocketEndpoint endpoint in baseline.Endpoints)
             {
                 if (endpoint.Experimental) continue;
-                if (!liveEndpoints.TryGetValue(endpoint.Name, out ApiWebSocketEndpoint? current)) diff.Breaking.Add("WebSocket endpoint '" + endpoint.Name + "' removed");
+                if (!liveEndpoints.TryGetValue(endpoint.Name, out ApiWebSocketEndpoint? current)) Remove(diff, RetiredSurfaceKindEnum.Field, "endpoint:" + endpoint.Name, "WebSocket endpoint '" + endpoint.Name + "' removed");
                 else if (!String.Equals(current.Path, endpoint.Path, StringComparison.Ordinal)) diff.Breaking.Add("WebSocket endpoint '" + endpoint.Name + "' path " + endpoint.Path + " -> " + current.Path);
             }
 
             foreach (ApiWebSocketEndpoint endpoint in live.Endpoints)
                 if (!baseline.Endpoints.Any(e => e.Name == endpoint.Name)) diff.Additions.Add("WebSocket endpoint '" + endpoint.Name + "'");
 
-            CompareList("WebSocket route", baseline.Routes, live.Routes, diff);
-            CompareList("WebSocket client message field", baseline.ClientMessageFields, live.ClientMessageFields, diff);
-            CompareList("WebSocket event envelope field", baseline.EventEnvelopeFields, live.EventEnvelopeFields, diff);
-            CompareList("WebSocket command reply field", baseline.CommandReplyFields, live.CommandReplyFields, diff);
-            CompareList("WebSocket command", baseline.Commands, live.Commands, diff);
+            CompareList("WebSocket route", RetiredSurfaceKindEnum.Field, "route:", baseline.Routes, live.Routes, diff);
+            CompareList("WebSocket client message field", RetiredSurfaceKindEnum.Field, "client-message:", baseline.ClientMessageFields, live.ClientMessageFields, diff);
+            CompareList("WebSocket event envelope field", RetiredSurfaceKindEnum.Field, "event-envelope:", baseline.EventEnvelopeFields, live.EventEnvelopeFields, diff);
+            CompareList("WebSocket command reply field", RetiredSurfaceKindEnum.Field, "command-reply:", baseline.CommandReplyFields, live.CommandReplyFields, diff);
+            CompareList("WebSocket command", RetiredSurfaceKindEnum.WebSocketCommand, "", baseline.Commands, live.Commands, diff);
 
             Dictionary<string, ApiWebSocketEvent> liveEvents = live.Events.ToDictionary(e => e.Type, StringComparer.Ordinal);
             foreach (ApiWebSocketEvent old in baseline.Events)
@@ -231,7 +238,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 string what = "WebSocket event " + old.Type;
                 if (!liveEvents.TryGetValue(old.Type, out ApiWebSocketEvent? current))
                 {
-                    diff.Breaking.Add(what + ": removed or renamed");
+                    Remove(diff, RetiredSurfaceKindEnum.Event, old.Type, what + ": removed or renamed");
                     continue;
                 }
 
@@ -240,7 +247,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 if (!String.Equals(old.PayloadType, current.PayloadType, StringComparison.Ordinal))
                     diff.Breaking.Add(what + ": payload type " + (old.PayloadType ?? "(fields)") + " -> " + (current.PayloadType ?? "(fields)"));
                 HashSet<string> fields = new HashSet<string>(current.Fields, StringComparer.Ordinal);
-                foreach (string field in old.Fields) if (!fields.Contains(field)) diff.Breaking.Add(what + ": payload field '" + field + "' removed or renamed");
+                foreach (string field in old.Fields) if (!fields.Contains(field)) Remove(diff, RetiredSurfaceKindEnum.Field, old.Type + ":" + field, what + ": payload field '" + field + "' removed or renamed");
                 foreach (string field in current.Fields) if (!old.Fields.Contains(field)) diff.Additions.Add(what + ": payload field '" + field + "'");
             }
 
@@ -256,7 +263,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 string what = "CLI 'armada " + old.Command + "'";
                 if (!liveByName.TryGetValue(old.Command, out ApiCliCommand? current))
                 {
-                    diff.Breaking.Add(what + ": command removed or renamed");
+                    Remove(diff, RetiredSurfaceKindEnum.CliCommand, old.Command, what + ": command removed or renamed");
                     continue;
                 }
 
@@ -267,7 +274,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                     string label = parameter.Kind == "option" ? "option --" + parameter.Name : "argument <" + parameter.Name + ">";
                     if (!liveParams.TryGetValue(parameter.Kind + ":" + parameter.Name, out ApiCliParameter? now))
                     {
-                        diff.Breaking.Add(what + ": " + label + " removed or renamed");
+                        Remove(diff, RetiredSurfaceKindEnum.CliCommand, old.Command + (parameter.Kind == "option" ? " --" + parameter.Name : " <" + parameter.Name + ">"), what + ": " + label + " removed or renamed");
                         continue;
                     }
 
@@ -300,7 +307,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 string what = "Setting " + old.Key;
                 if (!liveByKey.TryGetValue(old.Key, out ApiSettingKey? current))
                 {
-                    diff.Breaking.Add(what + ": key removed or renamed");
+                    Remove(diff, RetiredSurfaceKindEnum.Setting, old.Key, what + ": key removed or renamed");
                     continue;
                 }
 

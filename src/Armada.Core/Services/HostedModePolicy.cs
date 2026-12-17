@@ -5,7 +5,7 @@ namespace Armada.Core.Services
     using Armada.Core.Settings;
 
     /// <summary>
-    /// The one place that says what a hosted Admiral (1.8.0, <see cref="ArmadaSettings.HostedMode"/>) refuses so that no
+    /// The one place that says what a hosted Admiral (2.0.0, <see cref="ArmadaSettings.HostedMode"/>) refuses so that no
     /// tenant can make the Admiral's own host run commands, touch its files or reach its network: in hosted mode the
     /// Admiral host is never used for tenant-driven work (commands, git, Workspace files, runtime logins, captain tool
     /// probes), for any tenant; that work runs on a connected Harbor. Vessels may not name paths on the Admiral host

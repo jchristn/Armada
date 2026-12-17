@@ -1,4 +1,4 @@
-import type { BlackBoxEntry } from '@dashboard/types/blackbox';
+import type { BlackBoxEntry } from '@armada/client/types/blackbox';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, KeyValueRow, Section, StatusBadge } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';

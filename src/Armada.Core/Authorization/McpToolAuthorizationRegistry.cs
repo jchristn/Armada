@@ -51,7 +51,8 @@ namespace Armada.Core.Authorization
             Add("get_model_endpoint", "ModelEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_model_endpoint_first_response", "ModelEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_objective", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("get_persona", "Persona", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("get_employee", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("get_organization_tree", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_pipeline", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_playbook", "Playbook", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_prompt_template", "PromptTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -99,7 +100,7 @@ namespace Armada.Core.Authorization
             Add("authorize_captain_selection_recovery", "Mission", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("get_captain_selection", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("preview_captain_selection", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("preview_persona_priorities", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("preview_employee_priorities", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_captain_selection_history", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_captain_selection_decision", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_usage_selection_settings", "Server", ResourceOperationEnum.Admin, PermissionLevel.AdminOnly);
@@ -313,11 +314,12 @@ namespace Armada.Core.Authorization
             Add("update_workflow_profile", "WorkflowProfile", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("delete_workflow_profile", "WorkflowProfile", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("delete_workflow_profiles", "WorkflowProfile", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
-            // Persona, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers
+            // Employee, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers
             // (a regular user creates only UserSpecific objects and edits only their own).
-            Add("create_persona", "Persona", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
-            Add("update_persona", "Persona", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
-            Add("delete_persona", "Persona", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("create_employee", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("update_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("retire_employee", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("rollback_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("create_pipeline", "Pipeline", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("update_pipeline", "Pipeline", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("delete_pipeline", "Pipeline", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);

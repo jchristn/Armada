@@ -680,7 +680,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 {
                     cmd.CommandText = "SELECT * FROM missions" + whereClause +
                         " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                        " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -782,6 +782,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (string.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(tenantId);
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
@@ -850,7 +851,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<Mission> results = new List<Mission>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM missions" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM missions" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -1054,6 +1055,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (string.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (string.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(tenantId, userId);
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
@@ -1122,7 +1124,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<Mission> results = new List<Mission>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM missions" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM missions" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -1168,16 +1170,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         voyage_id = @voyage_id,
                         vessel_id = @vessel_id,
                         captain_id = @captain_id,
-                        requested_captain_id = @requested_captain_id, captain_target_kind = @captain_target_kind, captain_target_captain_id = @captain_target_captain_id, captain_target_login_id = @captain_target_login_id, captain_target_runtime = @captain_target_runtime, captain_target_model = @captain_target_model, captain_target_strategy = @captain_target_strategy, captain_target_strict = @captain_target_strict, captain_target_source = @captain_target_source, escalated_from_login_id = @escalated_from_login_id,
+                        requested_captain_id = @requested_captain_id, captain_target_kind = @captain_target_kind, captain_target_captain_id = @captain_target_captain_id, captain_target_login_id = @captain_target_login_id, captain_target_runtime = @captain_target_runtime, captain_target_model = @captain_target_model, captain_target_strategy = @captain_target_strategy, captain_target_strict = @captain_target_strict, captain_target_source = @captain_target_source, tiered_up_from_login_id = @tiered_up_from_login_id,
                         assigned_harbor_id = @assigned_harbor_id,
                         title = @title,
                         description = @description,
                         status = @status,
                         mode = @mode,
                         priority = @priority,
-                        stall_recovery_attempts = @stall_recovery_attempts, redispatch_attempts = @redispatch_attempts, output_repair_attempts = @output_repair_attempts, noop_redispatch_attempts = @noop_redispatch_attempts, model_timeout_recoveries = @model_timeout_recoveries, process_exit_recoveries = @process_exit_recoveries, admiral_restart_recoveries = @admiral_restart_recoveries, host_lost_recoveries = @host_lost_recoveries, stage_first_response_timeout_ms = @stage_first_response_timeout_ms, stage_budget_minutes = @stage_budget_minutes, stage_overrun_action = @stage_overrun_action, stage_elapsed_ms = @stage_elapsed_ms, stage_segment_started_utc = @stage_segment_started_utc, first_response_timeouts = @first_response_timeouts, stage_reroutes = @stage_reroutes, is_rescue = @is_rescue, is_evaluation = @is_evaluation, worker_envelope_json = @worker_envelope_json, rework_round = @rework_round, rework_escalated = @rework_escalated,
+                        stall_recovery_attempts = @stall_recovery_attempts, redispatch_attempts = @redispatch_attempts, output_repair_attempts = @output_repair_attempts, noop_redispatch_attempts = @noop_redispatch_attempts, model_timeout_recoveries = @model_timeout_recoveries, process_exit_recoveries = @process_exit_recoveries, admiral_restart_recoveries = @admiral_restart_recoveries, host_lost_recoveries = @host_lost_recoveries, stage_first_response_timeout_ms = @stage_first_response_timeout_ms, stage_budget_minutes = @stage_budget_minutes, stage_overrun_action = @stage_overrun_action, stage_elapsed_ms = @stage_elapsed_ms, stage_segment_started_utc = @stage_segment_started_utc, first_response_timeouts = @first_response_timeouts, stage_reroutes = @stage_reroutes, employee_id = @employee_id, revision_id = @revision_id, duty = @duty, is_rescue = @is_rescue, is_evaluation = @is_evaluation, worker_envelope_json = @worker_envelope_json, rework_round = @rework_round, rework_tiered_up = @rework_tiered_up,
                         tier = @tier,
-                        parent_mission_id = @parent_mission_id, rescue_of_mission_id = @rescue_of_mission_id, escalation_count = @escalation_count, escalated_from_captain_id = @escalated_from_captain_id, escalated_from_model = @escalated_from_model, fan_out_completed_utc = @fan_out_completed_utc, architect_source_mission_id = @architect_source_mission_id, architect_plan_index = @architect_plan_index, launch_intent_utc = @launch_intent_utc, launch_job_id = @launch_job_id, notes_json = @notes_json, base_branch_name = @base_branch_name, ready_utc = @ready_utc, assigned_utc = COALESCE(@assigned_utc, assigned_utc), owned_paths_json = @owned_paths_json, reads_paths_json = @reads_paths_json, depth = @depth, branch_strategy = @branch_strategy,
+                        parent_mission_id = @parent_mission_id, rescue_of_mission_id = @rescue_of_mission_id, tier_up_count = @tier_up_count, tiered_up_from_captain_id = @tiered_up_from_captain_id, tiered_up_from_model = @tiered_up_from_model, fan_out_completed_utc = @fan_out_completed_utc, architect_source_mission_id = @architect_source_mission_id, architect_plan_index = @architect_plan_index, launch_intent_utc = @launch_intent_utc, launch_job_id = @launch_job_id, notes_json = @notes_json, base_branch_name = @base_branch_name, ready_utc = @ready_utc, assigned_utc = COALESCE(@assigned_utc, assigned_utc), owned_paths_json = @owned_paths_json, reads_paths_json = @reads_paths_json, depth = @depth, branch_strategy = @branch_strategy,
                         branch_name = @branch_name,
                         dock_id = @dock_id,
                         process_id = @process_id,
@@ -1185,7 +1187,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         commit_hash = @commit_hash,
                         diff_snapshot = @diff_snapshot,
                         agent_output = @agent_output,
-                        persona = @persona,
+                        employee_name = @employee_name,
                         depends_on_mission_id = @depends_on_mission_id,
                         failure_reason = @failure_reason,
                         failure_kind = @failure_kind, last_blackbox_entry_id = COALESCE(@last_blackbox_entry_id, last_blackbox_entry_id), start_commit = @start_commit,
@@ -1230,13 +1232,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 cmd.Parameters.AddWithValue("@is_evaluation", (mission.IsEvaluation ? 1 : 0));
                 cmd.Parameters.AddWithValue("@worker_envelope_json", (object?)Armada.Core.Services.WorkerEnvelopeRules.ToJson(mission.WorkerEnvelope) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@rework_round", mission.ReworkRound);
-                cmd.Parameters.AddWithValue("@rework_escalated", (mission.ReworkEscalated ? 1 : 0));
+                cmd.Parameters.AddWithValue("@rework_tiered_up", (mission.ReworkTieredUp ? 1 : 0));
                 cmd.Parameters.AddWithValue("@tier", (object?)mission.Tier?.ToString() ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@parent_mission_id", (object?)mission.ParentMissionId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@rescue_of_mission_id", (object?)mission.RescueOfMissionId ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@escalation_count", mission.EscalationCount);
-                cmd.Parameters.AddWithValue("@escalated_from_captain_id", (object?)mission.EscalatedFromCaptainId ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@escalated_from_model", (object?)mission.EscalatedFromModel ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@tier_up_count", mission.TierUpCount);
+                cmd.Parameters.AddWithValue("@tiered_up_from_captain_id", (object?)mission.TieredUpFromCaptainId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@tiered_up_from_model", (object?)mission.TieredUpFromModel ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@fan_out_completed_utc", mission.FanOutCompletedUtc.HasValue ? (object)SqliteDatabaseDriver.ToIso8601(mission.FanOutCompletedUtc.Value) : DBNull.Value);
                 cmd.Parameters.AddWithValue("@architect_source_mission_id", (object?)mission.ArchitectSourceMissionId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@architect_plan_index", mission.ArchitectPlanIndex.HasValue ? (object)mission.ArchitectPlanIndex.Value : DBNull.Value);
@@ -1257,7 +1259,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 cmd.Parameters.AddWithValue("@commit_hash", (object?)mission.CommitHash ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@diff_snapshot", (object?)mission.DiffSnapshot ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@agent_output", (object?)mission.AgentOutput ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@persona", (object?)mission.Persona ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@employee_name", (object?)mission.EmployeeName ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@depends_on_mission_id", (object?)mission.DependsOnMissionId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@failure_reason", (object?)mission.FailureReason ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@failure_kind", MissionFailureKindColumn.ToDbValue(mission.FailureKind));
@@ -1402,8 +1404,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             using (SqliteCommand cmd = conn.CreateCommand())
             {
                 cmd.Transaction = tx;
-                cmd.CommandText = @"INSERT INTO missions (id, tenant_id, user_id, voyage_id, vessel_id, captain_id, requested_captain_id, captain_target_kind, captain_target_captain_id, captain_target_login_id, captain_target_runtime, captain_target_model, captain_target_strategy, captain_target_strict, captain_target_source, escalated_from_login_id, assigned_harbor_id, title, description, status, mode, priority, stall_recovery_attempts, redispatch_attempts, output_repair_attempts, noop_redispatch_attempts, model_timeout_recoveries, process_exit_recoveries, admiral_restart_recoveries, host_lost_recoveries, stage_first_response_timeout_ms, stage_budget_minutes, stage_overrun_action, stage_elapsed_ms, stage_segment_started_utc, first_response_timeouts, stage_reroutes, is_rescue, is_evaluation, worker_envelope_json, rework_round, rework_escalated, tier, parent_mission_id, rescue_of_mission_id, escalation_count, escalated_from_captain_id, escalated_from_model, fan_out_completed_utc, architect_source_mission_id, architect_plan_index, launch_intent_utc, launch_job_id, notes_json, base_branch_name, ready_utc, assigned_utc, owned_paths_json, reads_paths_json, depth, branch_strategy, branch_name, dock_id, process_id, pr_url, commit_hash, diff_snapshot, agent_output, persona, depends_on_mission_id, failure_reason, failure_kind, last_blackbox_entry_id, start_commit, wait_for_voyage_workers, requires_review, review_deny_action, review_comment, reviewed_by_user_id, review_requested_utc, reviewed_utc, review_deadline_utc, total_runtime_ms, created_utc, started_utc, completed_utc, last_update_utc, last_heartbeat_utc)
-                        VALUES (@id, @tenant_id, @user_id, @voyage_id, @vessel_id, @captain_id, @requested_captain_id, @captain_target_kind, @captain_target_captain_id, @captain_target_login_id, @captain_target_runtime, @captain_target_model, @captain_target_strategy, @captain_target_strict, @captain_target_source, @escalated_from_login_id, @assigned_harbor_id, @title, @description, @status, @mode, @priority, @stall_recovery_attempts, @redispatch_attempts, @output_repair_attempts, @noop_redispatch_attempts, @model_timeout_recoveries, @process_exit_recoveries, @admiral_restart_recoveries, @host_lost_recoveries, @stage_first_response_timeout_ms, @stage_budget_minutes, @stage_overrun_action, @stage_elapsed_ms, @stage_segment_started_utc, @first_response_timeouts, @stage_reroutes, @is_rescue, @is_evaluation, @worker_envelope_json, @rework_round, @rework_escalated, @tier, @parent_mission_id, @rescue_of_mission_id, @escalation_count, @escalated_from_captain_id, @escalated_from_model, @fan_out_completed_utc, @architect_source_mission_id, @architect_plan_index, @launch_intent_utc, @launch_job_id, @notes_json, @base_branch_name, @ready_utc, @assigned_utc, @owned_paths_json, @reads_paths_json, @depth, @branch_strategy, @branch_name, @dock_id, @process_id, @pr_url, @commit_hash, @diff_snapshot, @agent_output, @persona, @depends_on_mission_id, @failure_reason, @failure_kind, @last_blackbox_entry_id, @start_commit, @wait_for_voyage_workers, @requires_review, @review_deny_action, @review_comment, @reviewed_by_user_id, @review_requested_utc, @reviewed_utc, @review_deadline_utc, @total_runtime_ms, @created_utc, @started_utc, @completed_utc, @last_update_utc, @last_heartbeat_utc);";
+                cmd.CommandText = @"INSERT INTO missions (id, tenant_id, user_id, voyage_id, vessel_id, captain_id, requested_captain_id, captain_target_kind, captain_target_captain_id, captain_target_login_id, captain_target_runtime, captain_target_model, captain_target_strategy, captain_target_strict, captain_target_source, tiered_up_from_login_id, assigned_harbor_id, title, description, status, mode, priority, stall_recovery_attempts, redispatch_attempts, output_repair_attempts, noop_redispatch_attempts, model_timeout_recoveries, process_exit_recoveries, admiral_restart_recoveries, host_lost_recoveries, stage_first_response_timeout_ms, stage_budget_minutes, stage_overrun_action, stage_elapsed_ms, stage_segment_started_utc, first_response_timeouts, stage_reroutes, employee_id, revision_id, duty, is_rescue, is_evaluation, worker_envelope_json, rework_round, rework_tiered_up, tier, parent_mission_id, rescue_of_mission_id, tier_up_count, tiered_up_from_captain_id, tiered_up_from_model, fan_out_completed_utc, architect_source_mission_id, architect_plan_index, launch_intent_utc, launch_job_id, notes_json, base_branch_name, ready_utc, assigned_utc, owned_paths_json, reads_paths_json, depth, branch_strategy, branch_name, dock_id, process_id, pr_url, commit_hash, diff_snapshot, agent_output, employee_name, depends_on_mission_id, failure_reason, failure_kind, last_blackbox_entry_id, start_commit, wait_for_voyage_workers, requires_review, review_deny_action, review_comment, reviewed_by_user_id, review_requested_utc, reviewed_utc, review_deadline_utc, total_runtime_ms, created_utc, started_utc, completed_utc, last_update_utc, last_heartbeat_utc)
+                        VALUES (@id, @tenant_id, @user_id, @voyage_id, @vessel_id, @captain_id, @requested_captain_id, @captain_target_kind, @captain_target_captain_id, @captain_target_login_id, @captain_target_runtime, @captain_target_model, @captain_target_strategy, @captain_target_strict, @captain_target_source, @tiered_up_from_login_id, @assigned_harbor_id, @title, @description, @status, @mode, @priority, @stall_recovery_attempts, @redispatch_attempts, @output_repair_attempts, @noop_redispatch_attempts, @model_timeout_recoveries, @process_exit_recoveries, @admiral_restart_recoveries, @host_lost_recoveries, @stage_first_response_timeout_ms, @stage_budget_minutes, @stage_overrun_action, @stage_elapsed_ms, @stage_segment_started_utc, @first_response_timeouts, @stage_reroutes, @employee_id, @revision_id, @duty, @is_rescue, @is_evaluation, @worker_envelope_json, @rework_round, @rework_tiered_up, @tier, @parent_mission_id, @rescue_of_mission_id, @tier_up_count, @tiered_up_from_captain_id, @tiered_up_from_model, @fan_out_completed_utc, @architect_source_mission_id, @architect_plan_index, @launch_intent_utc, @launch_job_id, @notes_json, @base_branch_name, @ready_utc, @assigned_utc, @owned_paths_json, @reads_paths_json, @depth, @branch_strategy, @branch_name, @dock_id, @process_id, @pr_url, @commit_hash, @diff_snapshot, @agent_output, @employee_name, @depends_on_mission_id, @failure_reason, @failure_kind, @last_blackbox_entry_id, @start_commit, @wait_for_voyage_workers, @requires_review, @review_deny_action, @review_comment, @reviewed_by_user_id, @review_requested_utc, @reviewed_utc, @review_deadline_utc, @total_runtime_ms, @created_utc, @started_utc, @completed_utc, @last_update_utc, @last_heartbeat_utc);";
                 cmd.Parameters.AddWithValue("@id", mission.Id);
                 cmd.Parameters.AddWithValue("@tenant_id", (object?)mission.TenantId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@user_id", (object?)mission.UserId ?? DBNull.Value);
@@ -1431,13 +1433,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 cmd.Parameters.AddWithValue("@is_evaluation", (mission.IsEvaluation ? 1 : 0));
                 cmd.Parameters.AddWithValue("@worker_envelope_json", (object?)Armada.Core.Services.WorkerEnvelopeRules.ToJson(mission.WorkerEnvelope) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@rework_round", mission.ReworkRound);
-                cmd.Parameters.AddWithValue("@rework_escalated", (mission.ReworkEscalated ? 1 : 0));
+                cmd.Parameters.AddWithValue("@rework_tiered_up", (mission.ReworkTieredUp ? 1 : 0));
                 cmd.Parameters.AddWithValue("@tier", (object?)mission.Tier?.ToString() ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@parent_mission_id", (object?)mission.ParentMissionId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@rescue_of_mission_id", (object?)mission.RescueOfMissionId ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@escalation_count", mission.EscalationCount);
-                cmd.Parameters.AddWithValue("@escalated_from_captain_id", (object?)mission.EscalatedFromCaptainId ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@escalated_from_model", (object?)mission.EscalatedFromModel ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@tier_up_count", mission.TierUpCount);
+                cmd.Parameters.AddWithValue("@tiered_up_from_captain_id", (object?)mission.TieredUpFromCaptainId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@tiered_up_from_model", (object?)mission.TieredUpFromModel ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@fan_out_completed_utc", mission.FanOutCompletedUtc.HasValue ? (object)SqliteDatabaseDriver.ToIso8601(mission.FanOutCompletedUtc.Value) : DBNull.Value);
                 cmd.Parameters.AddWithValue("@architect_source_mission_id", (object?)mission.ArchitectSourceMissionId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@architect_plan_index", mission.ArchitectPlanIndex.HasValue ? (object)mission.ArchitectPlanIndex.Value : DBNull.Value);
@@ -1458,7 +1460,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 cmd.Parameters.AddWithValue("@commit_hash", (object?)mission.CommitHash ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@diff_snapshot", (object?)mission.DiffSnapshot ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@agent_output", (object?)mission.AgentOutput ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@persona", (object?)mission.Persona ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@employee_name", (object?)mission.EmployeeName ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@depends_on_mission_id", (object?)mission.DependsOnMissionId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@failure_reason", (object?)mission.FailureReason ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@failure_kind", MissionFailureKindColumn.ToDbValue(mission.FailureKind));

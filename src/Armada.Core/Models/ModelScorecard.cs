@@ -2,10 +2,11 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Enums;
     using Armada.Core.Services;
 
     /// <summary>
-    /// A read-only scorecard of one (model profile, persona), optionally one vessel, over a rolling window, computed from
+    /// A read-only scorecard of one (model profile, employee), optionally one vessel, over a rolling window, computed from
     /// stage outcomes, token usage and timing (docs/MODEL_HETEROGENEITY.md, The scorecard). Revisions are reported as
     /// separate groups unless marked compatible. Nothing here changes routing or captain settings.
     /// </summary>
@@ -33,9 +34,19 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Persona the scorecard is for.
+        /// Name of the employee the scorecard is for, or empty when it covers every employee of the duty.
         /// </summary>
-        public string Persona { get; set; } = "";
+        public string EmployeeName { get; set; } = "";
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty the scorecard is limited to, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Vessel filter, or null for every vessel.

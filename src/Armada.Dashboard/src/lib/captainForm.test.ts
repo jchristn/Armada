@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Captain } from '../types/models';
+import type { Captain } from '@armada/client/types/models';
 import {
   CAPTAIN_RUNTIMES,
   CAPTAIN_RUNTIME_TOOLTIP,
@@ -16,7 +16,7 @@ import {
 function captain(over: Partial<Captain> = {}): Captain {
   return {
     id: 'cpt_1', tenantId: null, name: 'Ada', runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null,
-    systemInstructions: null, model: null, allowedPersonas: null, preferredPersona: null, state: 'Idle', processId: null, recoveryAttempts: 0, lastHeartbeatUtc: null, createdUtc: '2026-01-01T00:00:00Z', lastUpdateUtc: '2026-01-01T00:00:00Z',
+    systemInstructions: null, model: null, allowedDuties: [], state: 'Idle', processId: null, recoveryAttempts: 0, lastHeartbeatUtc: null, createdUtc: '2026-01-01T00:00:00Z', lastUpdateUtc: '2026-01-01T00:00:00Z',
     ...over,
   };
 }
@@ -39,29 +39,28 @@ describe('captainForm', () => {
     expect(buildCaptainPayload(form)).not.toHaveProperty('cliPermissionPolicy');
   });
 
-  it('keeps the endpoint only for API-endpoint captains and drops absent persona fields', () => {
+  it('keeps the endpoint only for API-endpoint captains and drops the absent duties', () => {
     const form = { ...emptyCaptainForm(), name: 'Api', runtime: 'ApiEndpoint', modelEndpointId: 'mep_1', systemInstructions: 'be brief', tier: 'Premium' };
     const payload = buildCaptainPayload(form);
     expect(payload).toMatchObject({ modelEndpointId: 'mep_1', systemInstructions: 'be brief', tier: 'Premium', runtimeOptionsJson: null });
-    expect(payload).not.toHaveProperty('allowedPersonas');
+    expect(payload).not.toHaveProperty('allowedDuties');
     expect(payload).not.toHaveProperty('muxEndpoint');
     expect(payload).not.toHaveProperty('autoApprove');
   });
 
-  it('builds the detail edit payload with personas and no endpoint key', () => {
-    const form = captainFormFromCaptain(captain({ runtime: '', allowedPersonas: '["Worker"]', modelEndpointId: 'mep_1' }), { withPersonas: true, defaultRuntime: 'ClaudeCode' });
+  it('builds the detail edit payload with duties and no endpoint key', () => {
+    const form = captainFormFromCaptain(captain({ runtime: '', allowedDuties: ['Build'], modelEndpointId: 'mep_1' }), { withDuties: true, defaultRuntime: 'ClaudeCode' });
     expect(form.runtime).toBe('ClaudeCode');
     const payload = buildCaptainPayload(form);
-    expect(payload).toMatchObject({ allowedPersonas: '["Worker"]', preferredPersona: null, systemInstructions: null });
+    expect(payload).toMatchObject({ allowedDuties: ['Build'], systemInstructions: null });
     expect(payload).not.toHaveProperty('modelEndpointId');
   });
 
-  it('keeps the persona fields and endpoint of a captain edited from the list', () => {
-    const form = captainFormFromCaptain(captain({ runtime: 'ApiEndpoint', allowedPersonas: '["Worker"]', preferredPersona: 'Worker', modelEndpointId: 'mep_1' }), { withEndpoint: true, withPersonas: true });
-    expect(buildCaptainPayload(form)).toMatchObject({ allowedPersonas: '["Worker"]', preferredPersona: 'Worker', modelEndpointId: 'mep_1' });
-    const cleared = buildCaptainPayload({ ...form, allowedPersonas: '', preferredPersona: ' ', systemInstructions: '' });
-    expect(cleared).toMatchObject({ allowedPersonas: null, preferredPersona: null, systemInstructions: null });
-    expect(buildCaptainCreatePayload({ ...form, allowedPersonas: '', preferredPersona: '' })).not.toHaveProperty('allowedPersonas');
+  it('keeps the duties and endpoint of a captain edited from the list', () => {
+    const form = captainFormFromCaptain(captain({ runtime: 'ApiEndpoint', allowedDuties: ['Build'], modelEndpointId: 'mep_1' }), { withEndpoint: true, withDuties: true });
+    expect(buildCaptainPayload(form)).toMatchObject({ allowedDuties: ['Build'], modelEndpointId: 'mep_1' });
+    const cleared = buildCaptainPayload({ ...form, allowedDuties: [], systemInstructions: '' });
+    expect(cleared).toMatchObject({ allowedDuties: [], systemInstructions: null });
   });
 
   it('rejects invalid Mux temperature and max tokens instead of saving null', () => {
@@ -90,7 +89,7 @@ describe('captainForm', () => {
     expect(captainFormError(ok)).toBeNull();
     expect(JSON.parse(buildCaptainPayload(ok).runtimeOptionsJson as string)).toMatchObject({ endpoint: 'local', maxTokens: 200 });
     expect(captainFormError({ ...emptyCaptainForm(), runtime: 'ApiEndpoint' })).toBe('inferenceEndpointRequired');
-    const detail = captainFormFromCaptain(captain({ runtime: 'ApiEndpoint' }), { withPersonas: true });
+    const detail = captainFormFromCaptain(captain({ runtime: 'ApiEndpoint' }), { withDuties: true });
     expect(captainFormError(detail)).toBeNull();
   });
 

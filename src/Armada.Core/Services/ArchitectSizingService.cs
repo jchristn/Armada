@@ -66,7 +66,7 @@ namespace Armada.Core.Services
         internal async Task<SizeProbeResult?> EnsureProbeAsync(Mission architect, DockHost? host, string worktreePath, CancellationToken token)
         {
             if (architect == null) throw new ArgumentNullException(nameof(architect));
-            if (!PersonaCatalog.Matches(architect.Persona, PersonaCatalog.Architect)) return null;
+            if (DutyResolver.Of(architect) != DutyEnum.Plan) return null;
             SizeProbeResult? stored = await _Database.Missions.ReadSizeProbeAsync(architect.Id, token).ConfigureAwait(false);
             if (stored != null) return stored;
 
@@ -193,11 +193,11 @@ namespace Armada.Core.Services
                 {
                     VesselId = architect.VesselId,
                     Status = MissionStatusEnum.Complete.ToString(),
-                    PageSize = RecentMissionWindow
+                    MaxResults = RecentMissionWindow
                 };
                 EnumerationResult<Mission> recent = await _Database.Missions.EnumerateAsync(query, token).ConfigureAwait(false);
                 List<int> sizes = recent.Objects
-                    .Where(m => PersonaCatalog.Matches(m.Persona, PersonaCatalog.Worker) && !String.IsNullOrEmpty(m.DiffSnapshot))
+                    .Where(m => DutyResolver.Of(m) == DutyEnum.Build && !String.IsNullOrEmpty(m.DiffSnapshot))
                     .Select(m => SizeProbe.CountChangedLines(m.DiffSnapshot))
                     .Where(n => n > 0)
                     .OrderBy(n => n)

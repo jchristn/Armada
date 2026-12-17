@@ -65,8 +65,9 @@ export const navModelSections: NavModelSection[] = [
   {
     key: 'fleet',
     label: 'BUILD',
-    matchers: ['/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
+    matchers: ['/organization', '/employees', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
     items: [
+      { to: '/organization', label: 'Organization', tooltip: 'Who reports to whom, and the employees that do the work, as tabs', icon: 'organization' },
       { to: '/vessels', label: 'Vessels', tooltip: 'Repositories grouped by fleet, plus the vessel workspace, on one surface', icon: 'vessels' },
       { to: '/captains', label: 'Captains', tooltip: 'AI coding agents that execute missions', icon: 'captains' },
       { to: '/delivery', label: 'Delivery', tooltip: 'Deployments, Environments, Releases, Incidents, Checks, and Runbooks as tabs', icon: 'delivery' },
@@ -75,9 +76,9 @@ export const navModelSections: NavModelSection[] = [
   {
     key: 'configuration',
     label: 'CONFIGURATION',
-    matchers: ['/configuration', '/workflow-profiles', '/project-profiles', '/skills', '/personas', '/pipelines', '/prompt-templates', '/playbooks'],
+    matchers: ['/configuration', '/workflow-profiles', '/project-profiles', '/skills', '/pipelines', '/prompt-templates', '/playbooks'],
     items: [
-      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Personas, Pipelines, Prompts, and Playbooks as tabs', icon: 'configuration' },
+      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, and Playbooks as tabs', icon: 'configuration' },
     ],
   },
   {
@@ -102,13 +103,14 @@ export const DEFAULT_EXPANDED_SECTIONS: Record<string, boolean> = {
 /**
  * Destinations that used to be their own nav item and now live as a tab inside a hub. They are not sidebar items,
  * but the command palette still lists them under their old names so muscle memory ("Storage", "Black Box") keeps
- * working; each points at the tab's URL (the old routes redirect there too).
+ * working; each points at the tab's URL.
  */
 export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/dispatch?tab=planning', label: 'Planning', section: 'OPERATIONS', tooltip: 'Plan with a captain, preserve the transcript, and dispatch directly from the session', icon: 'planning' },
   { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS', tooltip: 'Failure records for missions and voyages: where, how and why each failed, and how to recover', icon: 'blackbox' },
   { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM', tooltip: 'Inspect managed files, database allocation, host capacity and record counts', icon: 'server' },
   { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM', tooltip: 'Approve CLI tool requests from captains and manage allow and deny rules', icon: 'cliPermissions' },
+  { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD', tooltip: 'Everyone who can be given work, with duties, manager and status', icon: 'employees' },
   { to: '/evaluations', label: 'Evaluations', section: 'BUILD', tooltip: 'Past Quick and Full evaluations of captains and model endpoints, with their results', icon: 'captains' },
 ];
 

@@ -24,8 +24,7 @@ namespace Armada.Helm.Commands
             return await RunBlackBoxAsync(settings.Json, async client =>
             {
                 BlackBoxRecoveryStatsRequest request = new BlackBoxRecoveryStatsRequest();
-                request.PageNumber = settings.Page ?? 1;
-                request.PageSize = settings.PageSize ?? 25;
+                settings.ApplyPaging(request, 25);
                 if (!String.IsNullOrWhiteSpace(settings.Rule)) request.RuleId = settings.Rule.Trim();
                 if (!String.IsNullOrWhiteSpace(settings.Vessel)) request.VesselId = settings.Vessel.Trim();
                 EnumerationResult<BlackBoxRecoveryStat>? page = await client.BlackBoxInsights.GetRecoveryStatsAsync(request, cancellationToken).ConfigureAwait(false);
@@ -41,7 +40,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
+                TableRenderer.RenderPaginationHeader(page);
                 Table table = TableRenderer.CreateTable("Recovery stats", null);
                 table.AddColumn("Path");
                 table.AddColumn("Rule");

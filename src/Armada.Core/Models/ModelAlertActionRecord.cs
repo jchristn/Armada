@@ -29,12 +29,12 @@ namespace Armada.Core.Models
         public bool Changed { get; set; } = false;
 
         /// <summary>
-        /// What the action did, for example the persona entries moved or the Evaluate run started.
+        /// What the action did, for example the employee entries moved or the Evaluate run started.
         /// </summary>
         public string Result { get; set; } = "";
 
         /// <summary>
-        /// Identifier of what the action created or changed (persona name, model probe run id), or null.
+        /// Identifier of what the action created or changed (employee name, model probe run id), or null.
         /// </summary>
         public string? TargetId { get; set; } = null;
     }

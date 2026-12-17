@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { updateRuntimeLogin, verifyRuntimeLogin } from '../../api/client';
+import { updateRuntimeLogin, verifyRuntimeLogin } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-import type { RuntimeLogin, RuntimeLoginDeleteResult, RuntimeLoginDrainResult } from '../../types/models';
+import type { RuntimeLogin, RuntimeLoginDeleteResult, RuntimeLoginDrainResult } from '@armada/client/types/models';
 import DrainLoginDialog from './DrainLoginDialog';
 import { LOGIN_STATUS_TEXT, loginFailureText, loginIdentity } from '../../lib/runtimeLogins';
 import JsonViewer from '../shared/JsonViewer';

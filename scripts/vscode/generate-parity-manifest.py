@@ -3,7 +3,7 @@
 
 The manifest maps every surface the VS Code extension has to reach to its VS Code implementation:
 
-- dashboard routes (AppRoutes.tsx), hub tabs, server-calling API functions (api/client.ts), WebSocket event types and
+- dashboard routes (AppRoutes.tsx), hub tabs, server-calling API functions (the TypeScript client's api/client.ts), WebSocket event types and
   Server-page settings fields, parsed by the TUI's parsers (scripts/tui/dashboard_surfaces.py, client_exports.py);
 - the TUI's own extension entries (kind "tui", from src/Armada.Tui/parity.json);
 - Harbor's tray menu commands and windows (kind "harbor", from HarborMenuCommandEnum.cs and the Window classes);
@@ -55,13 +55,13 @@ MILESTONES = {
     "/releases": "V4", "/incidents": "V4", "/checks": "V4", "/runbooks": "V4",
     "/configuration": "V5", "/personas": "V5", "/pipelines": "V5", "/prompt-templates": "V5", "/playbooks": "V5",
     "/workflow-profiles": "V5", "/project-profiles": "V5", "/skills": "V5", "/model-endpoints": "V5", "/endpoints": "V5",
-    "/memories": "V5", "/harbors": "V5", "/activity": "V5", "/history": "V5", "/requests": "V5", "/events": "V5",
+    "/organization": "V5", "/employees": "V5", "/memories": "V5", "/harbors": "V5", "/activity": "V5", "/history": "V5", "/requests": "V5", "/events": "V5",
     "/signals": "V5", "/api-explorer": "V5",
     "/server": "V6", "/storage": "V6", "/doctor": "V6", "/settings": "V6", "/admin": "V6", "/cli-permissions": "V6",
     "/setup": "V6", "/approvals": "V1", "/battery": "V1", "/dashboard": "V1", "/notifications": "V1",
 }
 
-# Black box calls the extension makes today, and the command or view that reaches each one.
+# Calls the extension makes today, and the command or view that reaches each one.
 IMPLEMENTED_API = {
     "enumerateBlackBox": "view:armadaFailures",
     "enumerateBlackBoxHotspots": "setting:armada.decorations.hotspotLimit",
@@ -80,6 +80,35 @@ IMPLEMENTED_API = {
     "diffBlackBoxEntries": "command:armada.compareBlackBoxAttempts",
     "enumerateBlackBoxResilienceGaps": "command:armada.showResilienceGaps",
     "previewMissionOverlap": "command:armada.previewMissionOverlap",
+    # Employees and the organization (2.0.0).
+    "getOrganizationTree": "view:armadaOrganization",
+    "getOrganizationSubtree": "command:armada.employee.actions",
+    "enumerateEmployees": "command:armada.employee.open",
+    "getEmployee": "command:armada.employee.open",
+    "getEmployeeByName": "command:armada.employee.open",
+    "createEmployee": "command:armada.employee.create",
+    "updateEmployee": "command:armada.employee.edit",
+    "retireEmployee": "command:armada.employee.retire",
+    "getEmployeeDuties": "command:armada.employee.actions",
+    "enumerateEmployeeRevisions": "command:armada.employee.actions",
+    "getEmployeeRevision": "command:armada.employee.actions",
+    "rollbackEmployee": "command:armada.employee.actions",
+    "previewEmployeePriorities": "command:armada.employee.actions",
+    "previewEmployeePrompt": "command:armada.employee.actions",
+    # Called by dashboard pages, which open in editor tabs from Manage.
+    "getStageSpeed": "view:armadaNav",
+    "getCaptainStageSpeed": "view:armadaNav",
+    "getVoyageBlockers": "view:armadaNav",
+}
+
+# Dashboard surfaces of the organization, by kind and key: new entries are written as implemented. Its hub tabs
+# (pages named Organization...) are in the Manage tree.
+IMPLEMENTED_SURFACES = {
+    ("route", "/organization"): "view:armadaNav",
+    ("route", "/employees"): "view:armadaNav",
+    ("route", "/employees/:id"): "command:armada.employee.open",
+    ("event", "employee.changed"): "view:armadaOrganization",
+    ("event", "mission.tiered_up"): "view:armadaNav",
 }
 
 # Harbor menu commands that VS Code itself provides (editing, window management, appearance, quitting).
@@ -140,6 +169,12 @@ def build(old):
 
     def add(kind, key, status, surface="", stone="", notes=""):
         prev = old.get((kind, key))
+        known = IMPLEMENTED_SURFACES.get((kind, key)) or ("view:armadaNav" if kind == "tab" and key.startswith("Organization") else "")
+        if known and (not prev or prev["status"] == "planned"):
+            entries.append({"kind": kind, "key": key, "status": "implemented", "surface": known, "milestone": stone, "notes": notes})
+            return
+        if kind == "api" and status == "implemented" and prev and prev["status"] == "planned":
+            prev = None
         if prev:
             entries.append(prev)
             return
@@ -162,7 +197,7 @@ def build(old):
         add("tab", page + ":" + key, "planned", "", milestone("/" + key) or milestone(route), notes)
     for area, name, kind, text in server_exports():
         if name in IMPLEMENTED_API:
-            add("api", name, "implemented", IMPLEMENTED_API[name], "V0", area)
+            add("api", name, "implemented", IMPLEMENTED_API[name], "V0" if "BlackBox" in name or name == "previewMissionOverlap" else "V5", area)
         else:
             add("api", name, "planned", "", "", area)
     for ev in events():

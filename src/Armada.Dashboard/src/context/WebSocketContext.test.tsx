@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { WebSocketProvider, useCaptainSelectionRevision, useWebSocket } from './WebSocketContext';
-import type { WebSocketMessage } from '../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 
 const auth = { isAuthenticated: true, sessionToken: 'tok_abc' as string | null };
 vi.mock('./AuthContext', () => ({ useAuth: () => auth }));

@@ -8,13 +8,14 @@ import {
   getRequestHistoryEntry,
   getRequestHistorySummary,
   listRequestHistory,
-} from '../api/client';
+} from '@armada/client';
+import { pageCount } from '@armada/client/paging';
 import type {
   RequestHistoryEntry,
   RequestHistoryQuery,
   RequestHistoryRecord,
   RequestHistorySummaryResult,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { deleteMatchingRequestHistoryTitle } from '../lib/deleteProgress';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
@@ -136,7 +137,7 @@ export default function RequestHistory() {
       setLoading(true);
       const result = await listRequestHistory(query);
       if (!request.isCurrent()) return;
-      const decision = reconcileServerPage(query.pageNumber ?? 1, result.totalPages);
+      const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
         setPageNumber(decision.pageNumber);
         return;
@@ -178,7 +179,7 @@ export default function RequestHistory() {
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Failed to load request detail.'));
-      if (routePush) navigate('/requests');
+      if (routePush) navigate('/activity?source=requests');
     } finally {
       setDetailLoading(false);
     }
@@ -229,7 +230,7 @@ export default function RequestHistory() {
     pushToast('warning', t('Request entry deleted.'));
     if (detailRecord?.entry.id === target.id) {
       setDetailRecord(null);
-      navigate('/requests');
+      navigate('/activity?source=requests');
     }
     await loadEntries();
     await loadSummary();
@@ -252,8 +253,8 @@ export default function RequestHistory() {
 
   const handleDeleteFiltered = useCallback(async () => {
     const deleteQuery: RequestHistoryQuery = { ...query };
-    delete deleteQuery.pageNumber;
-    delete deleteQuery.pageSize;
+    delete deleteQuery.maxResults;
+    delete deleteQuery.skip;
     setDeleteFilteredOpen(false);
     const done = await runDelete({
       kind: 'requestHistoryEntry',
@@ -507,7 +508,7 @@ export default function RequestHistory() {
       />
 
       {(detailLoading || detailRecord) && (
-        <div className="modal-overlay" onClick={() => { setDetailRecord(null); navigate('/requests'); }}>
+        <div className="modal-overlay" onClick={() => { setDetailRecord(null); navigate('/activity?source=requests'); }}>
           <div className="modal-box request-history-detail-modal" onClick={(event) => event.stopPropagation()}>
             <div className="request-detail-header">
               <div>
@@ -529,7 +530,7 @@ export default function RequestHistory() {
                     </button>
                   </>
                 )}
-                <button className="btn btn-sm" onClick={() => { setDetailRecord(null); navigate('/requests'); }} title={t('Close the request detail.')}>
+                <button className="btn btn-sm" onClick={() => { setDetailRecord(null); navigate('/activity?source=requests'); }} title={t('Close the request detail.')}>
                   {t('Close')}
                 </button>
               </div>

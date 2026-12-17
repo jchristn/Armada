@@ -38,13 +38,13 @@ namespace Armada.Core.Models
         /// <summary>
         /// Rows per page (1 to 1000).
         /// </summary>
-        public int PageSize
+        public int MaxResults
         {
-            get => _PageSize;
-            set => _PageSize = Math.Clamp(value, 1, 1000);
+            get => _MaxResults;
+            set => _MaxResults = Math.Clamp(value, 1, 1000);
         }
 
-        private int _PageSize = 100;
+        private int _MaxResults = 100;
 
         /// <summary>
         /// Instantiate.

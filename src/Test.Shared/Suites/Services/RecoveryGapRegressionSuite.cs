@@ -57,9 +57,9 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-fixture", "https://example.invalid/fixture.git"), ct).ConfigureAwait(false);
                 Voyage voyage = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "fix-bug") { IsEvaluation = true, Status = VoyageStatusEnum.InProgress }, ct).ConfigureAwait(false);
                 DateTime old = DateTime.UtcNow.AddMinutes(-30);
-                Mission worker = await db.Missions.CreateAsync(new Mission("worker") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = PersonaCatalog.Worker, Status = MissionStatusEnum.WorkProduced, BranchName = "armada/w", LastUpdateUtc = old }, ct).ConfigureAwait(false);
-                Mission tester = await db.Missions.CreateAsync(new Mission("tester") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = PersonaCatalog.TestEngineer, Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = worker.Id, BranchName = "armada/t", LastUpdateUtc = old }, ct).ConfigureAwait(false);
-                Mission judge = await db.Missions.CreateAsync(new Mission("judge") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = PersonaCatalog.Judge, Status = MissionStatusEnum.Review, DependsOnMissionId = tester.Id, RequiresReview = true, LastUpdateUtc = old }, ct).ConfigureAwait(false);
+                Mission worker = await db.Missions.CreateAsync(new Mission("worker") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = LegacyPersonaDuties.Worker, Status = MissionStatusEnum.WorkProduced, BranchName = "armada/w", LastUpdateUtc = old }, ct).ConfigureAwait(false);
+                Mission tester = await db.Missions.CreateAsync(new Mission("tester") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = LegacyPersonaDuties.TestEngineer, Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = worker.Id, BranchName = "armada/t", LastUpdateUtc = old }, ct).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("judge") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = LegacyPersonaDuties.Judge, Status = MissionStatusEnum.Review, DependsOnMissionId = tester.Id, RequiresReview = true, LastUpdateUtc = old }, ct).ConfigureAwait(false);
                 foreach (Mission held in new[] { worker, tester, judge })
                     AssertTrue(VoyageSlotPolicy.HoldsVoyage(held.Status), held.Title + " holds the voyage slot before release");
 
@@ -86,7 +86,7 @@ namespace Test.Shared.Suites.Services
                 {
                     using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: ct).ConfigureAwait(false);
                     Mission mission = s.Missions[0];
-                    mission.Persona = review ? PersonaCatalog.Judge : PersonaCatalog.Worker;
+                    mission.EmployeeName = review ? LegacyPersonaDuties.Judge : LegacyPersonaDuties.Worker;
                     await s.Database.Missions.UpdateAsync(mission, ct).ConfigureAwait(false);
                     string scratch = Path.Combine(s.Docks[0].WorktreePath!, "judge-scratch.db");
                     await File.WriteAllTextAsync(scratch, "store file a review left behind", ct).ConfigureAwait(false);

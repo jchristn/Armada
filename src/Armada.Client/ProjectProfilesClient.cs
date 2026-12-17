@@ -125,17 +125,17 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// Dashboard <c>previewPersonaPrompt</c>: GET `/api/v1/project-profiles/${encodeURIComponent(profileId)}/persona-preview/${encodeURIComponent(persona)}`.
+        /// Dashboard <c>previewEmployeePrompt</c>: GET `/api/v1/project-profiles/${encodeURIComponent(profileId)}/employee-preview/${encodeURIComponent(employee)}`.
         /// </summary>
         /// <param name="profileId">profileId.</param>
-        /// <param name="persona">persona.</param>
+        /// <param name="employee">employee.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        [DashboardExport("previewPersonaPrompt")]
-        public Task<PersonaPromptPreview?> PreviewPersonaPromptAsync(string profileId, string persona, CancellationToken token = default)
+        [DashboardExport("previewEmployeePrompt")]
+        public Task<EmployeePromptPreview?> PreviewEmployeePromptAsync(string profileId, string employee, CancellationToken token = default)
         {
-            return _Transport.GetAsync<PersonaPromptPreview>($"/api/v1/project-profiles/{ArmadaQueryString.Escape(profileId)}/persona-preview/{ArmadaQueryString.Escape(persona)}", null, token);
+            return _Transport.GetAsync<EmployeePromptPreview>($"/api/v1/project-profiles/{ArmadaQueryString.Escape(profileId)}/employee-preview/{ArmadaQueryString.Escape(employee)}", null, token);
         }
 
         #endregion

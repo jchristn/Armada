@@ -71,9 +71,10 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(entryId)) throw new ArgumentNullException(nameof(entryId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(entryId);
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_links WHERE entry_id = @entry_id",
                 "SELECT * FROM blackbox_links WHERE entry_id = @entry_id ORDER BY created_utc ASC, id ASC",
-                cmd => _Sql.Add(cmd, "@entry_id", entryId), query.PageNumber, query.PageSize, FromReader, token);
+                cmd => _Sql.Add(cmd, "@entry_id", entryId), query, FromReader, token);
         }
 
         /// <inheritdoc />
@@ -81,6 +82,7 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(missionId, tenantId);
             string where = " WHERE mission_id = @mission_id" + (tenantId != null ? " AND tenant_id = @tenant_id" : String.Empty);
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_links" + where,
@@ -89,7 +91,7 @@ namespace Armada.Core.Database.BlackBox
                 {
                     _Sql.Add(cmd, "@mission_id", missionId);
                     if (tenantId != null) _Sql.Add(cmd, "@tenant_id", tenantId);
-                }, query.PageNumber, query.PageSize, FromReader, token);
+                }, query, FromReader, token);
         }
 
         /// <inheritdoc />

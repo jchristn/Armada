@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
+from ..wire import camel_names
+
+T = TypeVar("T", bound="BlackBoxNfsSettings")
+
+_WIRE_NAMES = camel_names(
+    "Version",
+    "UserId",
+    "GroupId",
+    "Hostname",
+    "ExportPath",
+    "Port",
+    "MountPort",
+)
+
+
+@_attrs_define
+class BlackBoxNfsSettings:
+    """
+    Attributes:
+        version (int):
+        user_id (int):
+        group_id (int):
+        hostname (None | str | Unset):
+        export_path (None | str | Unset):
+        port (int | None | Unset):
+        mount_port (int | None | Unset):
+    """
+
+    version: int
+    user_id: int
+    group_id: int
+    hostname: None | str | Unset = UNSET
+    export_path: None | str | Unset = UNSET
+    port: int | None | Unset = UNSET
+    mount_port: int | None | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        version = self.version
+
+        user_id = self.user_id
+
+        group_id = self.group_id
+
+        hostname: None | str | Unset
+        if isinstance(self.hostname, Unset):
+            hostname = UNSET
+        else:
+            hostname = self.hostname
+
+        export_path: None | str | Unset
+        if isinstance(self.export_path, Unset):
+            export_path = UNSET
+        else:
+            export_path = self.export_path
+
+        port: int | None | Unset
+        if isinstance(self.port, Unset):
+            port = UNSET
+        else:
+            port = self.port
+
+        mount_port: int | None | Unset
+        if isinstance(self.mount_port, Unset):
+            mount_port = UNSET
+        else:
+            mount_port = self.mount_port
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "Version": version,
+                "UserId": user_id,
+                "GroupId": group_id,
+            }
+        )
+        if hostname is not UNSET:
+            field_dict["Hostname"] = hostname
+        if export_path is not UNSET:
+            field_dict["ExportPath"] = export_path
+        if port is not UNSET:
+            field_dict["Port"] = port
+        if mount_port is not UNSET:
+            field_dict["MountPort"] = mount_port
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
+        version = d.pop("Version")
+
+        user_id = d.pop("UserId")
+
+        group_id = d.pop("GroupId")
+
+        def _parse_hostname(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        hostname = _parse_hostname(d.pop("Hostname", UNSET))
+
+        def _parse_export_path(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        export_path = _parse_export_path(d.pop("ExportPath", UNSET))
+
+        def _parse_port(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        port = _parse_port(d.pop("Port", UNSET))
+
+        def _parse_mount_port(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        mount_port = _parse_mount_port(d.pop("MountPort", UNSET))
+
+        black_box_nfs_settings = cls(
+            version=version,
+            user_id=user_id,
+            group_id=group_id,
+            hostname=hostname,
+            export_path=export_path,
+            port=port,
+            mount_port=mount_port,
+        )
+
+        black_box_nfs_settings.additional_properties = d
+        return black_box_nfs_settings
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

@@ -134,7 +134,7 @@ namespace Armada.Core.Services
             bool checkSpecific = requestedCheckType.HasValue;
             VesselHost? harborHost = resolution?.Host != null && resolution.Host.IsHarbor ? resolution.Host : null;
 
-            // A hosted Admiral (1.8.0) never reads a vessel's paths on its own host.
+            // A hosted Admiral (2.0.0) never reads a vessel's paths on its own host.
             bool hostedAdmiral = Hosts != null && Hosts.Policy.IsHosted;
             bool hasWorkingDirectory = !hostedAdmiral
                 && !String.IsNullOrWhiteSpace(vessel.WorkingDirectory)

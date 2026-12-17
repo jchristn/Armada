@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Missions from './Missions';
-import { getMission, createMission, listCaptains, listMissionSummaries, listPersonas, listVessels, listVoyages, previewMissionOverlap } from '../api/client';
-import type { MissionSummary } from '../types/models';
+import { getMission, createMission, listCaptains, listMissionSummaries, enumerateEmployees, listVessels, listVoyages, previewMissionOverlap } from '@armada/client';
+import type { MissionSummary } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -14,13 +14,13 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listMissionSummaries: vi.fn(),
   getMission: vi.fn(),
   listVessels: vi.fn(),
   listCaptains: vi.fn(),
   listVoyages: vi.fn(),
-  listPersonas: vi.fn(),
+  enumerateEmployees: vi.fn(),
   createMission: vi.fn(),
   updateMission: vi.fn(),
   deleteMission: vi.fn(),
@@ -48,7 +48,7 @@ const mission = {
 } as unknown as MissionSummary;
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects } as never;
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects } as never;
 }
 
 describe('Missions table', () => {
@@ -58,7 +58,7 @@ describe('Missions table', () => {
     vi.mocked(listVessels).mockResolvedValue(page([]));
     vi.mocked(listCaptains).mockResolvedValue(page([]));
     vi.mocked(listVoyages).mockResolvedValue(page([]));
-    vi.mocked(listPersonas).mockResolvedValue(page([{ name: 'Worker' }, { name: 'Judge' }]));
+    vi.mocked(enumerateEmployees).mockResolvedValue(page([{ name: 'Worker' }, { name: 'Judge' }]));
   });
 
   it('puts refresh controls in the table toolbar and locks Title and ID in the column chooser', async () => {
@@ -108,7 +108,7 @@ describe('Mission duplication', () => {
     vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_1', name: 'Vessel' }]));
     vi.mocked(listCaptains).mockResolvedValue(page([]));
     vi.mocked(listVoyages).mockResolvedValue(page([]));
-    vi.mocked(getMission).mockResolvedValue({ ...mission, vesselId: 'vsl_1', mode: 'Audit', description: 'Complete untruncated instructions', persona: 'Judge', requiresReview: true, reviewDenyAction: 'FailPipeline' } as never);
+    vi.mocked(getMission).mockResolvedValue({ ...mission, vesselId: 'vsl_1', mode: 'Audit', description: 'Complete untruncated instructions', employeeName: 'Judge', requiresReview: true, reviewDenyAction: 'FailPipeline' } as never);
     vi.mocked(createMission).mockResolvedValue({ ...mission, id: 'msn_copy' } as never);
   });
 
@@ -122,7 +122,7 @@ describe('Mission duplication', () => {
     expect(createMission).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Independent audit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Copy' }));
-    await vi.waitFor(() => expect(createMission).toHaveBeenCalledWith(expect.objectContaining({ title: 'Independent audit', description: 'Complete untruncated instructions', mode: 'Audit', persona: 'Judge' })));
+    await vi.waitFor(() => expect(createMission).toHaveBeenCalledWith(expect.objectContaining({ title: 'Independent audit', description: 'Complete untruncated instructions', mode: 'Audit', employeeName: 'Judge' })));
     const payload = vi.mocked(createMission).mock.calls[0][0];
     expect(payload).not.toHaveProperty('id'); expect(payload).not.toHaveProperty('branchName'); expect(payload).not.toHaveProperty('voyageId');
   });
@@ -160,19 +160,19 @@ describe('Mission create dispatch warnings', () => {
     fireEvent.change(screen.getByLabelText(/^Vessel/), { target: { value: 'vsl_1' } });
   }
 
-  it('creates a mission with the chosen persona, and sends none for the default', async () => {
+  it('creates a mission with the chosen employee, and sends none for the default', async () => {
     vi.mocked(createMission).mockReset().mockResolvedValue({ ...mission, id: 'msn_new' } as never);
     await fillAndCreate();
-    const persona = await screen.findByRole('option', { name: 'Judge' });
-    fireEvent.change(persona.closest('select')!, { target: { value: 'Judge' } });
+    const employee = await screen.findByRole('option', { name: 'Judge' });
+    fireEvent.change(employee.closest('select')!, { target: { value: 'Judge' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-    await vi.waitFor(() => expect(createMission).toHaveBeenCalledWith(expect.objectContaining({ title: 'Touch the parser', persona: 'Judge' })));
+    await vi.waitFor(() => expect(createMission).toHaveBeenCalledWith(expect.objectContaining({ title: 'Touch the parser', employeeName: 'Judge' })));
     fireEvent.click(screen.getByRole('button', { name: '+ Mission' }));
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Default persona' } });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Default employee' } });
     fireEvent.change(screen.getByLabelText(/^Vessel/), { target: { value: 'vsl_1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     await vi.waitFor(() => expect(createMission).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(createMission).mock.calls[1][0].persona).toBeNull();
+    expect(vi.mocked(createMission).mock.calls[1][0].employeeName).toBeNull();
   });
 
   it('previews overlaps in the form before submit', async () => {

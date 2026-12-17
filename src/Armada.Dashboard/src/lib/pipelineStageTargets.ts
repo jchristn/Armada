@@ -2,11 +2,15 @@
  * Pure logic of pipeline stage editing with captain targets (1.6.0): the stage form a stage opens as, and the stages
  * payload a pipeline update sends. A stage without a target sends `captainTarget: null`, which keeps 1.5.0 routing.
  */
-import type { CaptainTarget, PipelineStage } from '../types/models';
+import type { CaptainTarget, Duty, Employee, PipelineStage } from '@armada/client/types/models';
 import { emptyStageTimeForm, stageTimeFormError, stageTimeFormFrom, stageTimePayload, type StageTimeForm } from './stageTime';
 
 export interface StageForm {
-  personaName: string;
+  employeeName: string;
+  /** Id of the employee; it wins over the name on the server, so it changes with the name. */
+  employeeId: string | null;
+  /** null is the employee's default duty. */
+  duty: Duty | null;
   isOptional: boolean;
   description: string;
   requiresReview: boolean;
@@ -18,7 +22,9 @@ export interface StageForm {
 
 export function stageFormFromStage(stage: PipelineStage): StageForm {
   return {
-    personaName: stage.personaName,
+    employeeName: stage.employeeName,
+    employeeId: stage.employeeId ?? null,
+    duty: stage.duty ?? null,
     isOptional: stage.isOptional,
     description: stage.description ?? '',
     requiresReview: stage.requiresReview,
@@ -29,15 +35,17 @@ export function stageFormFromStage(stage: PipelineStage): StageForm {
 }
 
 export function emptyStageForm(): StageForm {
-  return { personaName: '', isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage', captainTarget: null, stageTime: emptyStageTimeForm() };
+  return { employeeName: '', employeeId: null, duty: null, isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage', captainTarget: null, stageTime: emptyStageTimeForm() };
 }
 
 /** The stages of a pipeline update: unnamed stages dropped, renumbered from 1, each with its target or null. */
 export function buildPipelineStagesPayload(stages: StageForm[]) {
   return stages
-    .filter((s) => s.personaName.trim() !== '')
+    .filter((s) => s.employeeName.trim() !== '')
     .map((s, i) => ({
-      personaName: s.personaName.trim(),
+      employeeName: s.employeeName.trim(),
+      employeeId: s.employeeId ?? null,
+      duty: s.duty ?? null,
       isOptional: s.isOptional,
       description: s.description || null,
       requiresReview: s.requiresReview,
@@ -46,6 +54,11 @@ export function buildPipelineStagesPayload(stages: StageForm[]) {
       captainTarget: s.captainTarget ?? null,
       ...(s.stageTime ? stageTimePayload(s.stageTime) : {}),
     }));
+}
+
+/** The stage with another employee. A duty belongs to its employee, so the stage goes back to the default one. */
+export function withStageEmployee<T extends Pick<StageForm, 'employeeName' | 'employeeId' | 'duty'>>(stage: T, name: string, employee: Pick<Employee, 'id'> | null): T {
+  return { ...stage, employeeName: name, employeeId: employee?.id ?? null, duty: null };
 }
 
 /** Why the stages cannot be saved (English, translate with t()), with the 1-based stage number, or null. */

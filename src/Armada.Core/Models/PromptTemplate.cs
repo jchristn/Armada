@@ -41,7 +41,7 @@ namespace Armada.Core.Models
         public Armada.Core.Enums.ScopeEnum Scope { get; set; } = Armada.Core.Enums.ScopeEnum.TenantWide;
 
         /// <summary>
-        /// Template name, used as a unique lookup key (e.g. "mission.rules", "persona.worker").
+        /// Template name, used as a unique lookup key (e.g. "mission.rules", "employee.worker").
         /// </summary>
         public string Name
         {
@@ -59,7 +59,7 @@ namespace Armada.Core.Models
         public string? Description { get; set; } = null;
 
         /// <summary>
-        /// Template category for grouping (e.g. "mission", "persona", "commit", "landing").
+        /// Template category for grouping (e.g. "mission", "employee", "commit", "landing").
         /// </summary>
         public string Category
         {

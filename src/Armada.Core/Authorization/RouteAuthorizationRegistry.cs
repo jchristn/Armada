@@ -206,7 +206,7 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/runtime-logins/{id}/api-key", "RuntimeLogin", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/runtime-logins/{id}/drain", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/captain-selection/preview", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/captain-selection/persona-priorities/preview", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/captain-selection/employee-priorities/preview", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // CheckRunRoutes
             Add("GET", "/api/v1/check-runs", "CheckRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -444,13 +444,19 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/backlog/{id}", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/backlog/{id}", "Objective", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
-            // PersonaRoutes
-            Add("GET", "/api/v1/personas", "Persona", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/personas/enumerate", "Persona", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("GET", "/api/v1/personas/{name}", "Persona", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/personas", "Persona", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
-            Add("PUT", "/api/v1/personas/{name}", "Persona", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
-            Add("DELETE", "/api/v1/personas/{name}", "Persona", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            // EmployeeRoutes: EmployeeService holds a caller who is no admin to its own employees.
+            Add("POST", "/api/v1/employees", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/by-name/{name}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/employees/{id}", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/employees/{id}", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/duties", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/revisions/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/revisions/{number}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/revisions/{number}/rollback", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/organization/tree", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/organization/tree/{id}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // PipelineRoutes
             Add("GET", "/api/v1/pipelines", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -485,7 +491,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/project-profiles/enumerate", "ProjectProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/project-profiles/validate", "ProjectProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/project-profiles/resolve/vessels/{vesselId}", "ProjectProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("GET", "/api/v1/project-profiles/{id}/persona-preview/{persona}", "ProjectProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/project-profiles/{id}/employee-preview/{employee}", "ProjectProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/project-profiles", "ProjectProfile", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/project-profiles/{id}", "ProjectProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/project-profiles/{id}", "ProjectProfile", ResourceOperationEnum.Update, PermissionLevel.Authenticated);

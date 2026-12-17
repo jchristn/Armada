@@ -1,6 +1,6 @@
-import { PlanningRedirect } from '@/navigation/legacyRedirects';
+import { PlanningRedirect } from '@/navigation/retiredRedirects';
 
-/** /planning: now the Dispatch hub's Planning tab; prefill params (`?new=1`, vesselId, prompt, ...) are kept. */
-export default function PlanningRoute() {
+/** /planning, an address 2.0.0 retires: the Planning tab of Dispatch, keeping the query. */
+export default function Screen() {
   return <PlanningRedirect />;
 }

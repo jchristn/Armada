@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, listModelProfiles } from '../api/client';
-import type { ModelProfile } from '../types/models';
+import { apiErrorMessage, listModelProfiles } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { ModelProfile } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';
@@ -45,9 +46,9 @@ export default function ModelProfiles() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const result = await listModelProfiles({ pageNumber, pageSize, model: modelFilter.trim() || undefined });
+      const result = await listModelProfiles({ ...pageAt(pageNumber, pageSize), model: modelFilter.trim() || undefined });
       setProfiles(result.objects || []);
-      setTotalPages(result.totalPages || 1);
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords || 0);
       setError('');
     } catch (err: unknown) {

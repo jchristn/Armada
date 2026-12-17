@@ -13,7 +13,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Messages, oldest first, each with ToolCalls, Proposal, and TrackedWork populated.
         /// </summary>
-        [CollectionBound(200, Reason = "AskMessageEnumerateRequest.PageSize is clamped to 1..200; send_ask_message recent messages hold at most 10.")]
+        [CollectionBound(AskMessageEnumerateRequest.MaxPageSize, Reason = "AskMessageEnumerateRequest.MaxResults is clamped to 1..200; send_ask_message recent messages hold at most 10.")]
         public List<AskMessage> Messages
         {
             get => _Messages;
@@ -24,6 +24,11 @@ namespace Armada.Core.Models
         /// Whether older messages exist before the first message of this page.
         /// </summary>
         public bool HasMore { get; set; } = false;
+
+        /// <summary>
+        /// Send this back to read the messages before this page. Null when none are older.
+        /// </summary>
+        public string? ContinuationToken { get; set; } = null;
 
         #endregion
 

@@ -75,7 +75,7 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(scenario.Overlapped, "both slice Workers were live at the same time: " + String.Join("; ", scenario.Launches));
                 AssertEqual(2, scenario.WorkerDocks.Count, "two slice Workers ran");
                 AssertNotEqual(scenario.WorkerDocks["A"], scenario.WorkerDocks["B"], "each slice ran in its own dock");
-                List<Mission> roots = missions.Where(m => m.ArchitectPlanIndex.HasValue && m.Persona == "Worker").OrderBy(m => m.ArchitectPlanIndex).ToList();
+                List<Mission> roots = missions.Where(m => m.ArchitectPlanIndex.HasValue && m.EmployeeName == "Worker").OrderBy(m => m.ArchitectPlanIndex).ToList();
                 AssertTrue(roots.Count >= 2, "two slice roots");
                 AssertNotEqual(roots[0].BranchName, roots[1].BranchName, "each slice has its own branch");
                 AssertTrue(roots[0].StartedUtc < roots[1].CompletedUtc && roots[1].StartedUtc < roots[0].CompletedUtc, "their wall-clock windows overlap");
@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.E2E
                 bool blocked = await LiveServerSetup.WaitUntilAsync(async () =>
                 {
                     List<Mission> now = await VoyageMissionsAsync(c, voyage.Id).ConfigureAwait(false);
-                    waiting = now.FirstOrDefault(m => m.ArchitectPlanIndex == 1 && m.Persona == "Worker");
+                    waiting = now.FirstOrDefault(m => m.ArchitectPlanIndex == 1 && m.EmployeeName == "Worker");
                     if (waiting == null) return false;
                     Mission? read = await c.Missions.GetAsync(waiting.Id).ConfigureAwait(false);
                     waiting = read;
@@ -126,13 +126,13 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(rework, "the rework mission carries the conflict section");
                 AssertContains("CONFLICT.md", rework!.Description ?? "", "the conflicted file is attached");
                 AssertFalse(missions.Any(m => m.Status == MissionStatusEnum.LandingFailed), "no slice ended LandingFailed");
-                EnumerationResult<ArmadaEvent>? events = await c.Events.ListAsync(new ArmadaPageQuery(1, 50).With("type", "mission.landing_conflict_rework")).ConfigureAwait(false);
+                EnumerationResult<ArmadaEvent>? events = await c.Events.ListAsync(new ArmadaPageQuery(50).With("type", "mission.landing_conflict_rework")).ConfigureAwait(false);
                 AssertTrue(events != null && events.Objects.Any(e => e.VoyageId == voyage.Id), "a mission.landing_conflict_rework event was recorded");
             }));
 
             cases.Add(Case("websocket_update_pipeline_parallel_slices", "WebSocket update_pipeline sets MaxParallelSlices, keeps it when omitted and clears it with an explicit null", async (c, fx) =>
             {
-                Pipeline pipeline = new Pipeline { Name = "WsParallel" + ClientContract.Suffix(), Stages = new List<PipelineStage> { new PipelineStage { PersonaName = "Worker", Order = 1 } } };
+                Pipeline pipeline = new Pipeline { Name = "WsParallel" + ClientContract.Suffix(), Stages = new List<PipelineStage> { new PipelineStage { EmployeeName = "Worker", Order = 1 } } };
                 pipeline = (await c.Pipelines.CreateAsync(pipeline).ConfigureAwait(false))!;
                 AssertNull(pipeline.MaxParallelSlices, "a new pipeline uses the server setting");
                 using (WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false))
@@ -258,9 +258,9 @@ namespace Test.Shared.Suites.E2E
             pipeline.MaxParallelSlices = 2;
             pipeline.Stages = new List<PipelineStage>
             {
-                new PipelineStage { PersonaName = "Architect", Order = 1 },
-                new PipelineStage { PersonaName = "Worker", Order = 2 },
-                new PipelineStage { PersonaName = "Judge", Order = 3 }
+                new PipelineStage { EmployeeName = "Architect", Order = 1 },
+                new PipelineStage { EmployeeName = "Worker", Order = 2 },
+                new PipelineStage { EmployeeName = "Judge", Order = 3 }
             };
             pipeline = (await c.Pipelines.CreateAsync(pipeline).ConfigureAwait(false))!;
             AssertEqual(2, pipeline.MaxParallelSlices, "the pipeline stores MaxParallelSlices");
@@ -293,7 +293,7 @@ namespace Test.Shared.Suites.E2E
             {
                 for (int i = 0; i < missions.Count; i++)
                     if (missions[i].Status == MissionStatusEnum.Pending) missions[i] = await c.Missions.GetAsync(missions[i].Id).ConfigureAwait(false) ?? missions[i];
-                string detail = String.Join("\n", missions.OrderBy(m => m.CreatedUtc).Select(m => "  " + m.Title + " [" + m.Persona + "] " + m.Status
+                string detail = String.Join("\n", missions.OrderBy(m => m.CreatedUtc).Select(m => "  " + m.Title + " [" + m.EmployeeName + "] " + m.Status
                     + (m.AssignmentBlocker != null ? " blocked " + m.AssignmentBlocker.Reason + " (" + m.AssignmentBlocker.Summary + ")" : "") + (String.IsNullOrEmpty(m.FailureReason) ? "" : " : " + m.FailureReason)));
                 string errors = String.Join("; ", _Behavior.Errors.Concat(scenario.Errors));
                 string log = fx == null ? "" : Path.Combine(fx.TempDir, "fixture-warnings.log");
@@ -311,10 +311,10 @@ namespace Test.Shared.Suites.E2E
             List<Mission> missions = new List<Mission>();
             for (int pageNumber = 1; pageNumber <= 20; pageNumber++)
             {
-                EnumerationResult<Mission>? page = await c.Missions.ListAsync(new ArmadaPageQuery(pageNumber, 100).With("voyageId", voyageId)).ConfigureAwait(false);
+                EnumerationResult<Mission>? page = await c.Missions.ListAsync(new ArmadaPageQuery(new PagedQuery { Skip = (pageNumber - 1) * 100, MaxResults = 100 }).With("voyageId", voyageId)).ConfigureAwait(false);
                 if (page == null || page.Objects.Count == 0) break;
                 missions.AddRange(page.Objects);
-                if (pageNumber >= page.TotalPages) break;
+                if (page.ContinuationToken == null) break;
             }
 
             return missions;

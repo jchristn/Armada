@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import type { LandingPreviewResult, ReadinessSeverity, VesselReadinessResult, VesselSetupChecklistItem } from '@dashboard/types/models';
+import type { LandingPreviewResult, ReadinessSeverity, VesselReadinessResult, VesselSetupChecklistItem } from '@armada/client/types/models';
 import {
   formatInputProvider,
   readinessLabel,

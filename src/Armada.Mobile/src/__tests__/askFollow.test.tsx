@@ -2,7 +2,7 @@ import { expectAnnouncement, announcementMock } from '../test/announcements';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Text } from 'react-native';
-import type { AskMessage } from '@dashboard/types/models';
+import type { AskMessage } from '@armada/client/types/models';
 import { MessageList, type MessageListHandle } from '../components/ask/MessageList';
 import { classifyMessagesChange, STICK_THRESHOLD, TranscriptFollow } from '../components/ask/transcriptFollow';
 import { LocaleProvider } from '../i18n/LocaleContext';

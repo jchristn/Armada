@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.Onboarding
                 with.IncludeDiagnostics = true;
                 SupportCase rich = await h.Services.Support.CreateAsync(user.Session, with, RequestActor.System).ConfigureAwait(false);
                 AssertContains("msn_failed1", rich.Diagnostics ?? "", "failed missions");
-                AssertContains("1.8.0", rich.Diagnostics ?? "", "Admiral version");
+                AssertContains("2.0.0", rich.Diagnostics ?? "", "Admiral version");
             }, configure: s => s.SignupMode = SignupModeEnum.Open));
 
             return new TestSuiteDescriptor(suiteId: _Suite, displayName: "Onboarding Support", cases: cases);

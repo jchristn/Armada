@@ -189,8 +189,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         harborId = new { type = "string", description = "Harbor ID (hbr_ prefix)" },
                         openOnly = new { type = "boolean", description = "Only jobs that have not ended (default false: jobs launched in the last 7 days)" },
-                        pageNumber = new { type = "integer", description = "Page number (1-based, default 1)" },
-                        pageSize = new { type = "integer", description = "Results per page (1 to 1000, default 10)" }
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "harborId" }
                 },
@@ -200,7 +201,7 @@ namespace Armada.Server.Mcp.Tools
                     HarborJobsArgs request = JsonSerializer.Deserialize<HarborJobsArgs>(args!.Value, _JsonOptions)
                         ?? throw new InvalidOperationException("Could not deserialize HarborJobsArgs.");
                     if (String.IsNullOrWhiteSpace(request.HarborId)) return (object)McpToolError.InvalidArgument("harborId is required.");
-                    EnumerationQuery query = new EnumerationQuery { PageNumber = request.PageNumber ?? 1, PageSize = request.PageSize ?? 10 };
+                    EnumerationQuery query = request.ApplyTo(new EnumerationQuery());
                     AuthContext auth = McpToolHelpers.ResolveCallerContext();
                     EnumerationResult<HarborJobRecord>? page = await jobs.EnumerateJobsAsync(auth, request.HarborId, request.OpenOnly ?? false, query).ConfigureAwait(false);
                     if (page == null) return (object)McpToolError.NotFound("Harbor not found");

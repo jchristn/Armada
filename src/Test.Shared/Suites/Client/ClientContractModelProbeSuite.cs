@@ -77,10 +77,10 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(ModelProbeRunStatusEnum.Completed, unchanged.Status, "cancelling a finished run leaves it as it was");
                 await ClientContract.ExpectErrorAsync(() => c.ModelProbes.CancelRunAsync("mpr_missing"), "cancel unknown run", 404, 404);
 
-                EnumerationResult<ModelProbeRun> byCaptain = (await c.ModelProbes.ListRunsAsync(new ModelProbeRunQuery { CaptainId = captain.Id, PageSize = 5 }))!;
+                EnumerationResult<ModelProbeRun> byCaptain = (await c.ModelProbes.ListRunsAsync(new ModelProbeRunQuery { CaptainId = captain.Id, MaxResults = 5 }))!;
                 AssertEqual(1, (int)byCaptain.TotalRecords, "captain filter sent");
                 AssertEqual(queued.Id, byCaptain.Objects.Single().Id, "listed");
-                AssertEqual(5, byCaptain.PageSize, "page size sent");
+                AssertEqual(5, byCaptain.MaxResults, "page size sent");
                 EnumerationResult<ModelProbeRun> byEndpoint = (await c.ModelProbes.ListRunsAsync(new ModelProbeRunQuery { ModelEndpointId = endpoint.Id, Status = ModelProbeRunStatusEnum.Completed }))!;
                 AssertEqual(endpointRun.Id, byEndpoint.Objects.Single().Id, "endpoint and status filters sent");
                 EnumerationResult<ModelProbeRun> failed = (await c.ModelProbes.ListRunsAsync(new ModelProbeRunQuery { CaptainId = captain.Id, Status = ModelProbeRunStatusEnum.Failed }))!;

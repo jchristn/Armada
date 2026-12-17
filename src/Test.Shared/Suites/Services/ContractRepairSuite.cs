@@ -209,7 +209,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(1, repairs.Count, "one repair recorded");
                     AssertEqual(ContractRepairKindEnum.CompletionLineMissing, repairs[0].RepairKind);
                     AssertEqual(s.Captain.Id, repairs[0].CaptainId);
-                    AssertEqual("Worker", repairs[0].Persona);
+                    AssertEqual("Worker", repairs[0].EmployeeName);
                     AssertContains(after.CommitHash!, repairs[0].Detail!);
 
                     StageOutcome? outcome = await RecordOutcomeAsync(testDb, s.Captain, s.Mission.Id, attemptStarted).ConfigureAwait(false);
@@ -317,7 +317,7 @@ namespace Test.Shared.Suites.Services
                             AssertEqual(0, after.NoOpRedispatchAttempts);
                             AssertEqual(1, repairs.Count);
                             AssertEqual(ContractRepairKindEnum.CompletionLineMissing, repairs[0].RepairKind);
-                            AssertEqual("TestEngineer", repairs[0].Persona);
+                            AssertEqual("TestEngineer", repairs[0].EmployeeName);
                         }
                         else
                         {
@@ -661,7 +661,7 @@ namespace Test.Shared.Suites.Services
 
             public Mission? Next { get; set; } = null;
 
-            public static async Task<Scenario> CreateAsync(TestDatabase testDb, Harness h, string repo, string persona, bool requiresReview = false, string nextPersona = "Judge")
+            public static async Task<Scenario> CreateAsync(TestDatabase testDb, Harness h, string repo, string employee, bool requiresReview = false, string nextEmployee = "Judge")
             {
                 Vessel vessel = new Vessel("repair-vessel", "https://github.com/test/repo.git");
                 vessel.LocalPath = Path.Combine(Path.GetTempPath(), "armada_repair_bare_" + Guid.NewGuid().ToString("N"));
@@ -674,10 +674,10 @@ namespace Test.Shared.Suites.Services
                 captain = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, captain).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("repair") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
 
-                Mission mission = new Mission("[" + persona + "] Task", "Do the task");
+                Mission mission = new Mission("[" + employee + "] Task", "Do the task");
                 mission.VesselId = vessel.Id;
                 mission.VoyageId = voyage.Id;
-                mission.Persona = persona;
+                mission.EmployeeName = employee;
                 mission.Status = MissionStatusEnum.InProgress;
                 mission.CaptainId = captain.Id;
                 mission.RequiresReview = requiresReview;
@@ -709,10 +709,10 @@ namespace Test.Shared.Suites.Services
                 Mission? next = null;
                 if (!requiresReview)
                 {
-                    next = new Mission("[" + nextPersona + "] Next", "Review the work");
+                    next = new Mission("[" + nextEmployee + "] Next", "Review the work");
                     next.VesselId = vessel.Id;
                     next.VoyageId = voyage.Id;
-                    next.Persona = nextPersona;
+                    next.EmployeeName = nextEmployee;
                     next.DependsOnMissionId = mission.Id;
                     next = await testDb.Driver.Missions.CreateAsync(next).ConfigureAwait(false);
                 }

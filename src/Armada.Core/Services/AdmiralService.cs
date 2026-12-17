@@ -153,6 +153,9 @@ namespace Armada.Core.Services
         /// <summary>The recovery health phases (R17-3.2).</summary>
         internal AdmiralRecoveryPhases Recovery { get; }
 
+        /// <summary>Startup cleanup of captains whose agent did not survive the Admiral (AG-1.18).</summary>
+        internal AdmiralStaleCaptainCleanup StaleCaptains { get; }
+
         /// <summary>
         /// The single owner of recovery decisions for interrupted and unlanded work (R17-2.3).
         /// </summary>
@@ -253,6 +256,7 @@ namespace Armada.Core.Services
         internal static readonly TimeSpan WorkProducedReleaseGracePeriod = TimeSpan.FromMinutes(2);
         private LoggingModule _Logging;
         private readonly ConcurrencyInvariantMonitor _ConcurrencyInvariants;
+        private readonly OrganizationTelemetry _OrganizationTelemetry;
         private readonly AdmissionStuckMonitor _AdmissionStuck;
         private DatabaseDriver _Database;
         private ArmadaSettings _Settings;
@@ -337,6 +341,7 @@ namespace Armada.Core.Services
             _RecoveryState = new RecoveryStateStore(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _ConcurrencyInvariants = new ConcurrencyInvariantMonitor(_Database, _Settings, _Logging);
+            _OrganizationTelemetry = new OrganizationTelemetry(_Database);
             _Timeouts = new TimeoutPolicyCache(_Database, _Settings);
             _AdmissionStuck = new AdmissionStuckMonitor(_Database);
             _Captains = captains ?? throw new ArgumentNullException(nameof(captains));
@@ -360,6 +365,7 @@ namespace Armada.Core.Services
             ProcessExits = new AdmiralProcessExitHandler(this);
             CaptainHealth = new AdmiralCaptainHealthCheck(this);
             Recovery = new AdmiralRecoveryPhases(this);
+            StaleCaptains = new AdmiralStaleCaptainCleanup(this);
             WorkRecovery = new UnlandedWorkRecovery(_Settings);
             StageOverruns = new StageOverrunHandler(this);
             if (_Notifications != null)
@@ -657,6 +663,7 @@ namespace Armada.Core.Services
             await RunHealthPhaseAsync("adopt unreserved usage executions", () => _Database.CaptainSelections.AdoptUntrackedExecutionsAsync(token: token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("reconcile unreserved usage executions", () => new UsageUntrackedExecutionReconciler(_Database, _Settings).ReconcileAsync(DateTime.UtcNow, token: token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("concurrency invariants", () => _ConcurrencyInvariants.CheckAsync(token), token).ConfigureAwait(false);
+            await RunHealthPhaseAsync("organization telemetry", () => _OrganizationTelemetry.RefreshAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("lift expired quarantines", () => Recovery.LiftExpiredQuarantinesAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("fail interrupted voyage creations", () => Recovery.FailInterruptedVoyageCreationsAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("release recovered stalled captains", () => Recovery.ReleaseRecoveredStalledCaptainsAsync(token), token).ConfigureAwait(false);
@@ -786,140 +793,7 @@ namespace Armada.Core.Services
         public Task<int> CloseInterruptedWaitsAsync(CancellationToken token = default) => _Missions.CloseInterruptedWaitsAsync(token);
 
         /// <inheritdoc />
-        public async Task CleanupStaleCaptainsAsync(CancellationToken token = default)
-        {
-            await _Database.Captains.ReconcileMissionSlotsAsync(token).ConfigureAwait(false);
-            List<Captain> workingCaptains = await _Database.Captains.EnumerateByStateAsync(CaptainStateEnum.Working, token).ConfigureAwait(false);
-            if (workingCaptains.Count == 0) return;
-
-            int resetCount = 0;
-
-            foreach (Captain storedCaptain in workingCaptains)
-            foreach (Captain captain in await CaptainHealth.ExpandAssignmentsAsync(storedCaptain, token).ConfigureAwait(false))
-            {
-                // Verify liveness with PID identity: a process whose start time is later than the
-                // mission launch is a recycled PID, not our agent, so the captain is treated as
-                // stale rather than left stuck in Working forever.
-                Mission? currentMission = null;
-                if (!String.IsNullOrEmpty(captain.Assignment?.Id))
-                {
-                    currentMission = await _Database.Missions.ReadAsync(captain.Assignment!.Id!, token).ConfigureAwait(false);
-                }
-
-                if (currentMission?.Status == MissionStatusEnum.Verifying) continue; // Replayed by HealthCheckCaptainAsync after a restart.
-
-                bool processAlive = captain.ProcessId.HasValue &&
-                    (_Processes?.IsProcessTracked(captain.ProcessId.Value) == true ||
-                     _Processes?.IsProcessExitHandled(captain.ProcessId.Value) == true ||
-                     ProcessSupervisor.IsTrackedProcessAlive(captain.ProcessId.Value, currentMission?.StartedUtc,
-                         currentMission?.ProcessStartedPid, currentMission?.ProcessStartedUtc));
-
-                if (processAlive) continue;
-
-                // RS-4.10: the Admiral can stop after an agent process started but before its id reached the captain and
-                // mission rows. The launch handler records the process id and exact start time first, so a process that
-                // outlived the Admiral is stopped here, before the mission resumes in that dock with a second agent.
-                if (currentMission != null && (currentMission.Status == MissionStatusEnum.Assigned || currentMission.Status == MissionStatusEnum.InProgress))
-                    StopOrphanedLaunch(currentMission);
-
-                // An Assigned mission that never started an agent process (it was still waiting for its dock or launch
-                // when the Admiral stopped) was not interrupted: it goes back to Pending without spending a redispatch
-                // attempt, as orphan recovery already does (RS-2.7). A recorded launch intent means a process may have
-                // started and worked in the dock, so that mission resumes there as interrupted instead.
-                if (currentMission != null && currentMission.Status == MissionStatusEnum.Assigned
-                    && !currentMission.ProcessId.HasValue && !currentMission.StartedUtc.HasValue && !currentMission.LaunchIntentUtc.HasValue)
-                {
-                    MissionStatusEnum observedStatus = currentMission.Status;
-                    currentMission.CaptainId = null;
-                    currentMission.DockId = null;
-                    currentMission.ProcessId = null;
-                    if (await Transitions.TryTransitionAsync(currentMission, new[] { observedStatus }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false))
-                        _Logging.Info(_Header + "mission " + currentMission.Id + " never launched before the restart; returned to Pending without charging a redispatch");
-                    await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
-                    resetCount++;
-                    continue;
-                }
-
-                // Dead local agents (or a Harbor job with no recoverable ownership record) represent an actual
-                // interruption. Resume in the existing dock instead of quietly provisioning a fresh generation.
-                // R17-2.5: the restart spends only the restart allowance; the recovery owner decides.
-                if (currentMission != null && (currentMission.Status == MissionStatusEnum.InProgress || currentMission.Status == MissionStatusEnum.Assigned))
-                {
-                    WorkRecoveryVerdict verdict = WorkRecovery.Decide(currentMission, RecoveryCauseEnum.AdmiralRestart);
-                    if (verdict.Action == WorkRecoveryActionEnum.Fail)
-                        await ProcessExits.HandleTerminalProcessExitFailureAsync(captain, currentMission, currentMission.Id, verdict.Reason!, RuntimeFailureKindEnum.Transient, token,
-                            step: BlackBoxStepEnum.Interrupted).ConfigureAwait(false);
-                    else
-                    {
-                        await ProcessExits.HandleInterruptedProcessExitAsync(captain, currentMission, currentMission.Id, -1, token, RecoveryCauseEnum.AdmiralRestart).ConfigureAwait(false);
-                    }
-                    resetCount++;
-                    continue;
-                }
-
-                // Reset active missions back to Pending for re-dispatch
-                List<Mission> captainMissions = await _Database.Missions.EnumerateByCaptainAsync(captain.Id, token).ConfigureAwait(false);
-                List<Mission> activeMissions = captainMissions.Where(m =>
-                    m.Status == MissionStatusEnum.InProgress ||
-                    m.Status == MissionStatusEnum.Assigned).ToList();
-
-                foreach (Mission mission in activeMissions)
-                {
-                    MissionStatusEnum interruptedFrom = mission.Status;
-                    WorkRecoveryVerdict restartVerdict = WorkRecovery.Decide(mission, RecoveryCauseEnum.AdmiralRestart);
-                    if (restartVerdict.Action == WorkRecoveryActionEnum.Fail)
-                    {
-                        await ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, mission.Id, restartVerdict.Reason!, RuntimeFailureKindEnum.Transient, token,
-                            step: BlackBoxStepEnum.Interrupted).ConfigureAwait(false);
-                        continue;
-                    }
-                    UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.AdmiralRestart);
-                    mission.RedispatchAttempts++;
-                    mission.CaptainId = null;
-                    mission.ProcessId = null;
-                    mission.StartedUtc = null;
-                    // Preserve DockId and BranchName so the next captain can continue
-                    // from partial work in the existing worktree
-
-                    if (!await Transitions.TryTransitionAsync(mission, new[] { interruptedFrom }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false)) continue;
-
-                    if (!String.IsNullOrEmpty(mission.DockId))
-                    {
-                        _Logging.Info(_Header + "preserved dock " + mission.DockId + " for mission " + mission.Id + " (branch: " + (mission.BranchName ?? "none") + ")");
-
-                        await EmitEventAsync("mission.dock_preserved", "Dock preserved for re-dispatch: " + mission.Id,
-                            entityType: "mission", entityId: mission.Id,
-                            missionId: mission.Id, token: token).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        _Logging.Info(_Header + "reset stale mission " + mission.Id + " to Pending (no dock to preserve)");
-                    }
-                }
-
-                // Reset captain to Idle
-                await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
-                resetCount++;
-                _Logging.Info(_Header + "reset stale captain " + captain.Id + " to Idle on startup (process " + (captain.ProcessId?.ToString() ?? "null") + " not running)");
-            }
-
-            if (resetCount > 0)
-            {
-                _Logging.Info(_Header + "startup cleanup: reset " + resetCount + " stale captain(s) to Idle");
-
-                // Dispatch any pending missions that were freed up
-                RequestDispatch();
-            }
-        }
-
-        private void StopOrphanedLaunch(Mission mission)
-        {
-            if (!mission.ProcessStartedPid.HasValue || !mission.ProcessStartedUtc.HasValue) return;
-            if (_Processes?.IsProcessTracked(mission.ProcessStartedPid.Value) == true) return;
-            if (ProcessSupervisor.StopIfVerified(mission.ProcessStartedPid.Value, mission.ProcessStartedUtc.Value))
-                _Logging.Warn(_Header + "stopped agent process " + mission.ProcessStartedPid.Value + " for mission " + mission.Id
-                    + ", left running by an earlier Admiral run before its launch was recorded");
-        }
+        public Task CleanupStaleCaptainsAsync(CancellationToken token = default) => StaleCaptains.CleanupAsync(token);
 
         /// <inheritdoc />
         /// <inheritdoc />
@@ -1040,7 +914,7 @@ namespace Armada.Core.Services
 
         private async Task<int> CountVoyagesAsync(string? tenantId, VoyageStatusEnum voyageStatus, CancellationToken token)
         {
-            EnumerationQuery query = new EnumerationQuery { PageNumber = 1, PageSize = CollectionLimits.MinPageSize, Status = voyageStatus.ToString() };
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MinPageSize, Status = voyageStatus.ToString() };
             EnumerationResult<Voyage> page = !String.IsNullOrEmpty(tenantId)
                 ? await _Database.Voyages.EnumerateAsync(tenantId!, query, token).ConfigureAwait(false)
                 : await _Database.Voyages.EnumerateAsync(query, token).ConfigureAwait(false);
@@ -1265,7 +1139,7 @@ namespace Armada.Core.Services
         private IHostCommandExecutor? ProvenanceCommandsFor(string? harborId)
         {
             DockHostResolver? hosts = (_Missions as MissionService)?.DockHosts;
-            // A hosted Admiral (1.8.0) never runs a runtime on its own host to read its version.
+            // A hosted Admiral (2.0.0) never runs a runtime on its own host to read its version.
             if (String.IsNullOrEmpty(harborId) && _Settings.HostedMode) return null;
             if (String.IsNullOrEmpty(harborId)) return hosts != null ? hosts.Local.Commands : new LocalHostCommandExecutor();
             if (hosts?.Harbors == null) return null;

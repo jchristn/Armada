@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { createFleetAction, listPersonas, listPipelines, updateFleetAction } from '../../api/client';
-import { listAll } from '../../api/paging';
-import type { FleetAction, FleetActionKind, FleetActionUpsertRequest, MissionMode, Persona, Pipeline } from '../../types/models';
+import { createFleetAction, listPipelines, updateFleetAction } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import { DutySelect, EmployeeSelect } from '../employees/EmployeeSelect';
+import { listWorkingEmployees } from '../../lib/employees';
+import type { FleetAction, FleetActionKind, FleetActionUpsertRequest, MissionMode, Employee, Pipeline } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DialogShell from '../shared/DialogShell';
 import TemplateVariableHelp from './TemplateVariableHelp';
@@ -31,7 +33,7 @@ export default function FleetActionFormModal({ open, mode, source, defaultTimeou
   const [form, setForm] = useState<FormState>(() => formFromAction(source, mode, defaultTimeoutSeconds, t('(copy)')));
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [pipelinesLoading, setPipelinesLoading] = useState(true);
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState('');
@@ -45,7 +47,7 @@ export default function FleetActionFormModal({ open, mode, source, defaultTimeou
     let cancelled = false;
     setPipelinesLoading(true);
     listAll(listPipelines).then((r) => { if (!cancelled) setPipelines(r.objects || []); }).catch(() => undefined).finally(() => { if (!cancelled) setPipelinesLoading(false); });
-    listAll(listPersonas).then((r) => { if (!cancelled) setPersonas(r.objects || []); }).catch(() => undefined);
+    listWorkingEmployees().then((all) => { if (!cancelled) setEmployees(all); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [open, source, mode, defaultTimeoutSeconds, t]);
 
@@ -171,8 +173,8 @@ export default function FleetActionFormModal({ open, mode, source, defaultTimeou
             </label>
             <div className="form-grid-2">
               <label className="form-field">
-                <span className="form-label" title={t('Pipeline the voyages run through. Vessel default uses the vessel or fleet default pipeline, unless a persona is set below.')}>{t('Pipeline')}</span>
-                <select title={t('Pipeline the voyages run through. Vessel default uses the vessel or fleet default pipeline, unless a persona is set below.')} value={form.pipelineId} onChange={(e) => setForm({ ...form, pipelineId: e.target.value })}>
+                <span className="form-label" title={t('Pipeline the voyages run through. Vessel default uses the vessel or fleet default pipeline, unless an employee is set below.')}>{t('Pipeline')}</span>
+                <select title={t('Pipeline the voyages run through. Vessel default uses the vessel or fleet default pipeline, unless an employee is set below.')} value={form.pipelineId} onChange={(e) => setForm({ ...form, pipelineId: e.target.value })}>
                   <option value="">{t('Vessel default')}</option>
                   {pipelines.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   {/* Until the pipelines arrive, the saved pipeline reads as loading rather than as Vessel default. */}
@@ -180,13 +182,10 @@ export default function FleetActionFormModal({ open, mode, source, defaultTimeou
                 </select>
               </label>
               <label className="form-field">
-                <span className="form-label" title={t('Persona the captain works as. With no pipeline, each mission runs as one stage with it; a single-stage pipeline uses it instead of its own; multi-stage pipelines ignore it.')}>{t('Persona')}</span>
-                <select title={t('Persona the captain works as. With no pipeline, each mission runs as one stage with it; a single-stage pipeline uses it instead of its own; multi-stage pipelines ignore it.')} value={form.persona} onChange={(e) => setForm({ ...form, persona: e.target.value })}>
-                  <option value="">{t('None')}</option>
-                  {personas.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
-                  {form.persona && !personas.some((p) => p.name === form.persona) && <option value={form.persona}>{form.persona}</option>}
-                </select>
-                <span className="text-dim form-help">{t('Applied at dispatch. Ignored by multi-stage pipelines, which choose their own personas.')}</span>
+                <span className="form-label" title={t('Employee the captain works as. With no pipeline, each mission runs as one stage with it; a single-stage pipeline uses it instead of its own; multi-stage pipelines ignore it.')}>{t('Employee')}</span>
+                <EmployeeSelect title={t('Employee the captain works as. With no pipeline, each mission runs as one stage with it; a single-stage pipeline uses it instead of its own; multi-stage pipelines ignore it.')} employees={employees} value={form.employee} emptyLabel={t('None')} onChange={(name) => setForm({ ...form, employee: name, duty: null })} />
+                {form.employee && <DutySelect employee={employees.find((p) => p.name === form.employee)} value={form.duty} onChange={(duty) => setForm({ ...form, duty })} />}
+                <span className="text-dim form-help">{t('Applied at dispatch. Ignored by multi-stage pipelines, which choose their own employees.')}</span>
               </label>
             </div>
             <label className="form-field">

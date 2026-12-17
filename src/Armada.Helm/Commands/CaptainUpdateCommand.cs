@@ -49,7 +49,6 @@ namespace Armada.Helm.Commands
 
             if (runtime == AgentRuntimeEnum.Mux)
             {
-                if (settings.MuxConfigDirectory != null) muxOptions.ConfigDirectory = settings.MuxConfigDirectory;
                 if (settings.MuxEndpoint != null) muxOptions.Endpoint = settings.MuxEndpoint;
                 if (settings.MuxBaseUrl != null) muxOptions.BaseUrl = settings.MuxBaseUrl;
                 if (settings.MuxAdapterType != null) muxOptions.AdapterType = settings.MuxAdapterType;
@@ -90,8 +89,7 @@ namespace Armada.Helm.Commands
                 ["ModelEndpointId"] = modelEndpointId,
                 ["Model"] = settings.Model != null ? (String.IsNullOrWhiteSpace(settings.Model) ? null : settings.Model.Trim()) : current.Model,
                 ["SystemInstructions"] = current.SystemInstructions,
-                ["AllowedPersonas"] = current.AllowedPersonas,
-                ["PreferredPersona"] = current.PreferredPersona,
+                ["AllowedDuties"] = current.AllowedDuties,
                 ["RuntimeOptionsJson"] = runtime == AgentRuntimeEnum.Mux ? CaptainRuntimeOptions.Serialize(muxOptions) : null
             };
 

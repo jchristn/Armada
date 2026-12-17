@@ -10,19 +10,19 @@ namespace Armada.Core.Enums
     public enum ModelAlertActionEnum
     {
         /// <summary>
-        /// Move the persona captain priority entries that select only this profile's captains to the bottom of the list.
+        /// Move the employee captain priority entries that select only this profile's captains to the bottom of the list.
         /// </summary>
         [EnumMember(Value = "MoveDown")]
         MoveDown,
 
         /// <summary>
-        /// Remove the persona captain priority entries that select only this profile's captains, and the default captain when it is on this profile.
+        /// Remove the employee captain priority entries that select only this profile's captains, and the default captain when it is on this profile.
         /// </summary>
-        [EnumMember(Value = "RemoveFromPersona")]
-        RemoveFromPersona,
+        [EnumMember(Value = "RemoveFromEmployee")]
+        RemoveFromEmployee,
 
         /// <summary>
-        /// Switch this profile to the compact prompt template for this persona.
+        /// Switch this profile to the compact prompt template for this employee.
         /// </summary>
         [EnumMember(Value = "CompactTemplate")]
         CompactTemplate,

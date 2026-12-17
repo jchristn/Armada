@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import CommitHeatmap from './CommitHeatmap';
 import { translateTemplate } from '../../../i18n/runtime';
 import { addDays } from '../../../lib/vesselHistory';
-import type { VesselCommitActivity } from '../../../types/models';
+import type { VesselCommitActivity } from '@armada/client/types/models';
 
 vi.mock('../../../context/LocaleContext', () => ({
   useLocale: () => ({

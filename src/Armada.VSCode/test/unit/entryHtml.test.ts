@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { describe, it } from 'node:test';
 import { escapeHtml, isEntryViewMessage, renderEntryErrorHtml, renderEntryHtml } from '../../src/surfaces/blackbox/entryHtml';
-import type { BlackBoxEntry, BlackBoxNote } from '@dashboard/types/blackbox';
+import type { BlackBoxEntry, BlackBoxNote } from '@armada/client/types/blackbox';
 import { fromServer, fullEntry, serverSummary } from '../fakes/fixtures';
 
 describe('renderEntryHtml', () => {

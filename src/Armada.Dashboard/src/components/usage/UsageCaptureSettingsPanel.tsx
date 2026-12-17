@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiErrorMessage, getSettings, getUsageLatest, updateSettings } from '../../api/client';
+import { apiErrorMessage, getSettings, getUsageLatest, updateSettings } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
-import type { SettingsData, UsageCaptureSettings } from '../../types/models';
+import type { SettingsData, UsageCaptureSettings } from '@armada/client/types/models';
 import {
   USAGE_SETTINGS_BOUNDS,
   buildUsageSettingsGroup,
@@ -47,7 +47,7 @@ export default function UsageCaptureSettingsPanel({ canEdit }: UsageCaptureSetti
     } catch {
       setStatus('error');
     }
-    getUsageLatest({ pageSize: 1 }).then((r) => setAccounts(r.totalRecords ?? 0)).catch(() => setAccounts(null));
+    getUsageLatest({ maxResults: 1 }).then((r) => setAccounts(r.totalRecords ?? 0)).catch(() => setAccounts(null));
   }, [canEdit]);
 
   useEffect(() => { void load(); }, [load]);

@@ -4,7 +4,7 @@ import LanguageSelector from './LanguageSelector';
 import { LocaleProvider } from '../../context/LocaleContext';
 import { DEFAULT_LOCALES, localeOptionLabel } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
-import catalogSource from '../../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 
 describe('LanguageSelector beta labels (decision D4)', () => {
   it('labels every non-English locale beta in its own language and leaves English unlabeled', () => {

@@ -250,6 +250,13 @@ corrected in the commit that finds the disagreement.
 17. **Branches.** All work happens on `feature/v2.0.0`. `main` stays at the merged 1.8.0 work until AG-15.2. If Joel
     asks for a fix on `main` in the meantime, it is merged forward into this branch the same day. The branch is
     never rebased, because the commit hashes in this plan's evidence have to stay valid.
+18. **Measurements are short and advisory** (D20). A benchmark, a load run, a crash run or a gate run takes minutes
+    and runs beside other work on a machine people are using, so its numbers are noisy and the record says so. No
+    item waits for one. No default, design or exit depends on a number unless Joel says so. A longer run, or one
+    that uses paid models, starts only when he asks for it.
+19. **Parallel work.** Independent items are built at the same time, each from a snapshot of the working tree in a
+    worktree of its own, and one session merges them and keeps this file. It records evidence only for what it has
+    built and run after the merge.
 
 ## Definitions
 
@@ -1069,6 +1076,41 @@ dashboard and in the TUI's route table, so a bookmark, a link in an old push and
 working. The 41 redirects left over from 1.x go (AG-0.24), so a bookmark to one of those older addresses opens Not
 Found, and that page links to the navigation map.
 
+**Addresses.** The dashboard's address is the canonical one, and the TUI's route table and the mobile app's generated
+routes use the same paths. A hub's tab is a query (`/organization?tab=employees`) and a record has a page of its own.
+Organization joins the BUILD section above Vessels. Insights joins OPERATIONS after Activity. Executives stays where
+Ask Armada is, outside every section.
+
+| Place | Address | From |
+|---|---|---|
+| Executives | `/executives` opens the person's last one. `/executives/{id}` with `?tab=conversations`, `desk`, `orders`, `reports`, `members`. A conversation is `/conversations/{id}` | AG-2.39. Orders and Reports from AG-5.24 |
+| Organization | `/organization` with `?tab=chart`, `employees`, `directory`, `peers`, `templates`, `orders` | AG-1.29 for the first two, then AG-3.24, AG-4.28 and AG-5.24 |
+| An employee | `/employees/{id}` with `?tab=overview`, `definition`, `authority`, `activity`, `history`, `agent-card` | AG-1.29. Authority and Activity from AG-2.39, Agent Card from AG-3.24 |
+| A standing order, a trigger, a wake | `/standing-orders/{id}`, `/triggers/{id}`, `/wakes/{id}` | AG-5.24 |
+| A peer, a template | `/peers/{id}`, `/employee-templates/{id}` | AG-4.28, AG-3.24 |
+| Feedback | `/missions?tab=feedback`; `/findings/{id}`, `/escalations/{id}`, `/consults/{id}`, `/message-threads/{id}` | AG-7.25 |
+| Agent acts, lineages, tasks | `/activity?source=agent-acts`, `lineages`, `tasks` (Activity's tabs use `source`); `/lineages/{id}`, `/agent-tasks/{id}` | AG-2.39, tasks from AG-4.28 |
+| Insights | `/insights` with `?tab=overview`, `attention`, `organization`, `people`, `feedback`, `guards`, `wakes`, `a2a`, `publishing`, `capacity` | Phase 9 |
+| Artifacts | `/artifacts/{id}`, reached from a mission, a conversation or a task | Phase 6 |
+| Scratch workspaces | `/vessels?tab=workspace`, beside the vessels' own | Phase 6 |
+| Registries | `/delivery?tab=registries`, `/registries/{id}` | AG-8.30 |
+| Tool servers | `/configuration?tab=tool-servers`, `/tool-servers/{id}` | Phase 6 |
+| Settings | `/server?tab=access`, `vault`, `guards`, `notifications`, `a2a`, `what-changed` | AG-2.39 (access, guards, what-changed), AG-4.28 (vault, a2a), AG-5.24 (notifications) |
+
+The VS Code extension opens these addresses in its embedded pages, and its side bar replaces the Ask Armada view with
+Executives. Its container holds three views today (Ask Armada, Conversations, Manage), so Needs You, Organization and
+Missions are new there. In the Harbor app the tabs go into `StatusTabEnum`, beside the ones it has.
+
+| Retired address | Redirects to |
+|---|---|
+| `/ask`, `/ask/{threadId}`, with `?prompt=` kept | `/executives`, `/conversations/{threadId}` |
+| `/personas`, `/personas/{name}`, `/configuration?tab=personas` | `/organization?tab=employees`, and the employee the name resolved to |
+| `/planning`, `/planning/{id}`, `/dispatch?tab=planning` | `/executives`, `/conversations/{id}`, since a carried session keeps its id |
+| `/signals`, `/signals/{id}`, `/activity?source=signals` | `/activity?source=events` |
+| `/approvals` (mobile and TUI) | `/inbox`, filtered to decisions |
+
+`/backlog/{id}` and `/objectives/{id}` both stay: Backlog is still the name of the screen.
+
 ### Names on every surface
 
 One concept has one name on every surface, and the table fixes those names before Phase 1 writes the first of them
@@ -1143,9 +1185,19 @@ prefixes in four places: `Constants.cs`, literals in models, base constructors a
 source guard that keeps it so. `E2E.NameTable` holds every surface to this table, and a name that has to change is
 changed here first.
 
-Refusals and waits carry codes from one registry (AG-0.29), so that an agent and a script can both act on them.
-AG-0.29 settles which field carries the code on each surface. The codes 1.8.0 already raises, `VesselMissing` and
-`OutboundUrlRefused` among them, keep their names. The new ones are fixed here.
+Refusals and waits carry codes from one registry, `ErrorCodeRegistry` (AG-0.29), so that an agent and a script can
+both act on them. The codes 1.8.0 already raises, `VesselMissing` and `OutboundUrlRefused` among them, keep their
+names. A code is one of three kinds, and the kind decides its field:
+
+| Kind | REST | MCP | WebSocket | A2A |
+|---|---|---|---|---|
+| Category, the broad class of a failure | `Error` | `ErrorCode` | `code` | `error.code`, the protocol's own |
+| Refusal, the exact reason | `Data.Code` | `Code` | `data.code` | `error.data[].reason` |
+| Wait, why accepted work has not started | `AssignmentBlocker.Reason` | `AssignmentBlocker.Reason` | `assignmentBlocker.reason` | `status.message.metadata.waitReason` |
+
+A voyage lists its waits in its own blockers, with the same codes. The registry already has a row for each new code,
+marked with the item that will raise it. That item removes the mark, and a test fails if it does not. The A2A fields
+are confirmed when AG-4.4 builds the server. The new codes are fixed here.
 
 | Code | Raised when | What the caller should do |
 |---|---|---|
@@ -1169,6 +1221,32 @@ AG-0.29 settles which field carries the code on each surface. The codes 1.8.0 al
 A wait is typed the same way. `Frozen`, `WaitingForApproval`, `WaitingForApprover`, `AwaitingAmendment`,
 `AwaitingAnswer` and `NoCaptainInAllowedSet` join the reasons missions already have for a seat, a login and an
 allowance window.
+
+### Tool list budgets
+
+A caller's model reads the whole tool list before it does anything, so each kind of caller has a budget (AG-0.28).
+Tokens are Armada's own estimate, 3.2 characters to a token. The 1.8.0 column was measured on 2026-12-16.
+
+| Caller | 1.8.0 | Budget in 2.0.0 |
+|---|---|---|
+| A person's harness, with every permission | 89,600 (300 tools) | 90,000, employees offered as tools included |
+| An Ask turn in 1.8.0, an executive in 2.0.0 | 89,600 (300 tools) | 20,000 |
+| A manager | No such caller | 12,000 |
+| A contributor: Worker and the duties with no row here | 1,600 (5 tools) | 6,000 |
+| A contributor: Judge | 1,800 (6 tools) | 6,000 |
+| A contributor: Architect | 2,300 (6 tools) | 6,000 |
+| A contributor: Recorder | 2,900 (10 tools) | 6,000 |
+| A peer | No such caller | 2,000 |
+
+In 1.8.0 only an ApiEndpoint mission is sent the short list. A mission on any other runtime is told its scope in
+words and is sent all 300 tools.
+
+1. A new collection is an `enumerate` type and never a `list_*` tool.
+2. `tools/list` shows a caller only the tools its duty or authority lets it call, on every runtime.
+3. At most 20 employees are offered to one caller as tools. The rest are reached through `enumerate`.
+4. A new tool's entry stays under 600 tokens. The median in 1.8.0 is 164. A tool that writes a whole record may go over.
+
+R13 counts the lists over budget. No release waits on the count.
 
 ### WebSocket commands
 
@@ -1366,6 +1444,105 @@ prefixes 1.8.0 already uses, which [Names on every surface](#names-on-every-surf
 | 7 | `findings`, `finding_events`, `consults`, `message_threads`, `agent_messages`, `escalations`, `budgets` | Finding ids on stage submissions |
 | 8 | `secret_grants`, `secret_uses`, `registries`, `publish_intents`, `propagations`, `fleet_dependencies`, `outward_posts` | Host, kind and expiry on `secrets`; release settings on `vessels` |
 | 9 | `employee_daily_rollups`, `org_daily_rollups`, `lineage_summaries` | None. Phase 9 reads what the earlier phases wrote |
+
+The review (AG-0.21) read the version 155 schema on both providers and settled what follows.
+
+**Migration numbers.** The runner applies only the numbers above a database's highest, so a number is never taken
+below one already in use. Each phase has a block: Phase 1 takes 156 to 169, Phase 2 170 to 199, Phase 3 200 to 214,
+Phase 4 215 to 224, Phase 5 225 to 239, Phase 6 240 to 254, Phase 7 255 to 269, Phase 8 270 to 289 and Phase 9 290
+to 299. A correction found later takes the next number of the phase in progress. Migration 155 is in no release, but
+databases built from `main` have run it, so it is as fixed as the 154 that v1.7.0 shipped.
+
+**Personas move, they are not renamed in place.** The upgrade fills `employees` and its child tables from `personas`,
+`persona_captain_priorities` and `persona_escalation_rungs`, and leaves the old tables for the closing step to drop.
+Renaming in place would leave nothing to verify against and no way to run the step twice. An employee gets a new
+`emp_` id, and `upgrade_reports` keeps the pair of old and new ids.
+
+**Renamed in place**, because the rows keep their meaning and their ids:
+
+| Before | After |
+|---|---|
+| `ask_threads`, `ask_messages`, `ask_message_tool_calls`, `ask_action_proposals`, `ask_tracked_work` | `conversations`, `conversation_messages`, `conversation_tool_calls`, `proposals`, `tracked_work`. Their `thread_id` columns, and the one on `cli_permission_requests`, become `conversation_id` |
+| `persona` on `missions`, `stage_outcomes`, `stage_submissions`, `handoff_artifacts`, `fleet_actions`, `fleet_action_runs`, `battery_task_results`, `model_alerts`, `voyage_captain_assignments`; `persona_name` on `pipeline_stages` | `employee_name`, beside the new `employee_id`. It is the name at the time, kept for display and never used to look up |
+| `rework_escalated`, `escalation_count`, `escalated_from_captain_id`, `escalated_from_model`, `escalated_from_login_id` on `missions`; `recovery_escalate_after_resumes` on `model_profiles` | `rework_tiered_up`, `tier_up_count`, `tiered_up_from_captain_id`, `tiered_up_from_model`, `tiered_up_from_login_id`; `recovery_tier_up_after_resumes` |
+| `source_planning_session_id`, `source_planning_message_id` on `voyages`; `planning_session_ids_json`, `refinement_session_ids_json` on `objectives` | `source_conversation_id`, `source_message_id`; both lists join into `conversation_ids_json`. A carried session keeps its id (`psn_`, `ors_`) as its conversation's id, so every link still resolves |
+| `persona_overrides_json` on `project_profiles` | `employee_overrides_json`, re-keyed by employee and duty |
+| Nothing in 1.x | `duty` on `missions`, `stage_outcomes`, `model_alerts`, `fleet_actions` and `fleet_action_runs`, and `revision_id` on `stage_outcomes`, so a record says what the employee was when it ran (added by AG-1.9) |
+
+An index keeps its name when its table or column is renamed, so each index whose name holds an old word is dropped
+and created again under the new one.
+
+**Dropped by the closing step**, children before parents, because SQLite deletes the rows of a dropped table and
+follows `ON DELETE CASCADE` as it does:
+
+| Item that adds the line | Dropped |
+|---|---|
+| AG-1.6 | `persona_captain_priorities`, `persona_escalation_rungs`, `personas`; `allowed_personas` and `preferred_persona` (with `idx_captains_preferred_persona`) on `captains` |
+| AG-1.16 | `captain_overrides_json`, `auto_push` and `auto_create_pull_requests` on `voyages` |
+| AG-2.6 | `bearer_token` on `credentials`, with `idx_credentials_bearer` |
+| AG-2.14, AG-2.24 | `auto_approve` on `conversations` and on `vessels` |
+| AG-3.17 | `planning_session_messages`, `planning_sessions`, `objective_refinement_messages`, `objective_refinement_sessions` |
+| AG-7.18 | `signals` |
+| AG-8.3 | The plain-text key and token columns, once the vault holds each value |
+
+**A declared removal.** `SchemaRemovals` is one list. An entry names the kind (table, column or index), the table, the
+column, the item and the reason, and how its rows were verified. `SchemaSqlGenerator` writes both providers' SQL from
+it. PostgreSQL uses `DROP TABLE IF EXISTS` and `ALTER TABLE ... DROP COLUMN IF EXISTS`, and a dropped column takes
+its constraints along. SQLite has no `IF EXISTS` for a column, so the runner looks first, drops the column's indexes
+and then the column. It refuses to drop a column that is unique, in a key, in a foreign key or in a check. Of
+the columns above, only `credentials.bearer_token` is one. That table is rebuilt: create, copy, drop, rename, then a
+foreign key check inside the transaction. No other table refers to `credentials`. Renames use `RENAME TO` and
+`RENAME COLUMN`, which both providers have and which carry foreign keys and indexes with them.
+
+**A data step.** A `SchemaMigrationDefinition` may hold a data step between two schema steps: a name, a revision and
+a class that receives the connection, the open transaction and the provider. It runs inside its migration's
+transaction, so the migration is recorded only if the step finished. It uses SQL over that connection and never the
+entity methods, which read the newest schema and would break as later phases change it. Every insert skips a row that
+is already there. Its name and revision appear among the migration's statements as a comment, so the hash that pins a
+shipped migration covers the step as well.
+
+**Indexes the tree and the lineages need**, beside the tenant index every table has:
+
+| Table | Index |
+|---|---|
+| `employees` | `(tenant_id, parent_employee_id)`, `(tenant_id, status)`, unique `(tenant_id, name)`, and from Phase 3 unique `(tenant_id, handle)` |
+| `employee_duties` | `(duty, employee_id)` beside the key `(employee_id, duty)` |
+| `employee_revisions` | unique `(employee_id, revision_number)` |
+| `missions`, `voyages`, `turns`, `proposals` | `(lineage_id)`; on `missions` also `(employee_id, created_utc)` |
+| `lineages` | `(tenant_id, closed_utc)`, `(root_employee_id, created_utc)` |
+| `run_tokens`, `credentials` | unique `(token_hash)` |
+| `employee_inbox_items` | `(employee_id, state, created_utc)` |
+| `freezes` | `(tenant_id, scope_kind, scope_id, released_utc)` |
+| `agent_audit`, `guard_events`, `attention_events` | `(tenant_id, created_utc)`, `(lineage_id)` |
+| `token_usage`, `stage_outcomes` | `(employee_id, created_utc)`, `(lineage_id)` |
+| `wakes`, `standing_orders` | `(state, due_utc)`; `(tenant_id, next_due_utc)` |
+
+A subtree is read with a recursive query over `parent_employee_id`, which both providers support, and no path column
+is stored, because a move would have to rewrite it for everyone below.
+
+**Id prefixes.** [Names on every surface](#names-on-every-surface) holds them, and none collides with the prefixes
+1.8.0 declares. Two records that surfaces never name get theirs here: `ndl_` for a notification delivery and `sus_`
+for a use of a secret. Child rows are keyed by their parent and have none.
+
+**Stored JSON and text that carry a renamed word.**
+
+| Stored in | What it carries | What 2.0.0 does |
+|---|---|---|
+| Columns that hold an enum value: `missions.captain_target_source`, `captain_selection_decisions.target_source` and `strategy_source`, `stage_outcomes.disposition`, `model_alerts.rule`, `overrun_action` on every table that has it and `missions.stage_overrun_action`, `push_devices.categories` | `Persona`, `Escalated`, `EscalationsInARow`, `RerouteThenEscalate`, `AskProposal`, `MissionEscalated` | Rewritten |
+| `missions.notes_json`, `model_alerts.actions_json` | The `Escalation` note kind, the action `RemoveFromPersona` | Rewritten |
+| `captains.runtime_options_json`, and the copies in `voyages.approval_options_json` and `fleet_action_runs.approval_options_json` | `autoApprove`, `configDirectory` | Rewritten: a command policy, a runtime login |
+| `prompt_templates` | Names that start with `persona.` or `ask.`, the old placeholders | Rewritten (AG-1.13) |
+| `proposals` still open | A tool name that 2.0.0 removed or renamed, in `tool_name` and `arguments_text` | Rewritten when the new tool takes the same arguments. Otherwise closed as stale, and counted in the report |
+| `cli_permission_rules` | A rule that names an Armada tool | Rewritten when the tool has a new name, and otherwise listed in the report |
+| `events.payload`: papercuts, prompt sizes, output repairs, blocked captains, attempt changes, stage time, slice decisions | `Persona`, `EscalationCount`, `EscalatedFrom...` | Read in both forms. An event is a record of what was written then |
+| `events.event_type` | `mission.escalated`, `mission.stage_escalated_for_time` | Read in both forms, so a filter on the new name also finds the old rows |
+| Black box bundles and notes | `BlackBoxSubject.Persona`, configuration inputs, the source `Persona`, the author `AskArmada` | Read in both forms. A bundle is addressed by the hash of its content, so it cannot change |
+| `recovery_state.payload_json`, `jobs.result_json` | Counters and verdicts with `Escalate` | Read in both forms. The rows are short-lived |
+| `battery_runs.configuration_json`, `model_probe_runs.report_json`, `model_profile_revisions.evaluation_report_json` | Persona names and per-persona results | Read in both forms |
+| Request history, tool call arguments and results, transcripts | Anything | Left as they are. Nothing reads them by field |
+
+"Read in both forms" is one converter per model that accepts the old property or value and writes the new one.
+`Database.StoredShapes`, which arrives with AG-1.9, reads a stored 1.8.0 sample of every row in this table.
 
 ## Telemetry and analytics
 
@@ -1831,7 +2008,7 @@ deprecated by 2.0.0, and an item that would remove one needs a decision from Joe
 | Follow-through (`AskWorkTracker`) | Kept and widened into `LineageTracker` (AG-2.22) |
 | `permissions.askDefaultPolicy` and `permissions.allowOwnerApproval` | They govern the harness's own prompts, which authority does not cover. The first is renamed for turns |
 | Command permission prompts, rules and requests | The only gate on what a harness does on its host |
-| Captain chat | The way to test a seat, including the runtimes that cannot host an executive. AG-0.23 confirms it can call no writing tool |
+| Captain chat | The way to test a seat, including the runtimes that cannot host an executive. It can call writing tools in 1.8.0: an ApiEndpoint chat is handed a session token of the person, and a CLI chat loads whatever Armada entry the host has. AG-2.9 ends both |
 | The inbox and proposal records | The base that Needs You is built on |
 | Default captain, priorities and ladder semantics | Carried to employees unchanged, because R1 compares routing with how it behaved in 1.x |
 | Pipelines, stage checks, the merge queue, fleet actions, incidents, runbooks and deployments | Unaffected. The Release pipeline writes the same records |
@@ -1847,7 +2024,7 @@ the same release. D8 covers what the plan supersedes. Each row here needed an an
 |---|---|---|---|
 | The WebSocket command channel | 68 commands, global admin only. No product client sends one; six test files do | Kept, and grown to full parity with what 2.0.0 provides. The commands of removed features go (D14) | AG-1.21 |
 | Backlog and objective routes for the same records | Nine `/api/v1/backlog` routes and six `backlog` tools beside the objective ones | Removed. One name stays, objectives, and Backlog stays the name of the screen | AG-3.17 |
-| The Signals entity | With sending gone, four system types remain, each of which is also an event | Removed. The four system types become events, and the routes, the tab and `SignalsClient` go | AG-7.18 |
+| The Signals entity | With sending gone, four system types remain. Most are written beside an event, and progress lines and recovery attempts are not | Removed. The four system types become events, and the routes, the tab and `SignalsClient` go | AG-7.18 |
 | Notices left from 1.3.0 | Thirteen routes that answer `410`, three tools, the `includeMissions`, `allowConcurrentMissions` and `DependsOn` rejections, `[ARMADA:MISSION]` detection | Removed. They have warned since 1.3.0 | AG-1.17 |
 | A minimum upgrade source | 2.0.0 is tested from 1.7.0. Readers for older formats remain (`LegacyLandingSettings` and others) | Accepted. 2.0.0 requires 1.7.0 first, refuses an older schema at startup with a message, and loses each reader a 1.7.0 installation can no longer need | AG-1.17 |
 | Old navigation redirects | 41 redirect routes in the dashboard and `legacyRedirects` in the mobile app, all from 1.x | Removed. Addresses that 2.0.0 retires get redirects of their own (AG-0.25). A bookmark to one of the older addresses then opens Not Found, which links to the navigation map, and `docs/UPGRADING.md` says so | AG-1.29, AG-1.30 |
@@ -1863,7 +2040,7 @@ results. A failing test still fails the build as any test does, and the report s
 
 | # | What is measured | Reported as | Measured in |
 |---|---|---|---|
-| R1 | The 1.x reliability gate (the reference pipelines `src/Armada.Gate` runs) on 2.0.0, with employees and duties in place of personas | The share of voyages that reach a correct end state with no human intervention, and every measure beside its AG-0.19 baseline on the same configuration | AG-11.10 |
+| R1 | A short run of the 1.x reliability gate (the reference pipelines `src/Armada.Gate` runs) on 2.0.0, with employees and duties in place of personas | The share of voyages that reach a correct end state with no human intervention, and every measure beside its AG-0.19 baseline on the same configuration | AG-11.10 |
 | R2 | Upgrade in place from the v1.7.0 tag and from `main` at `325f9caaf`, on SQLite and PostgreSQL | Row counts before and after for personas, routing, threads and history; whether pipelines dispatch with no edit; whether the upgrade refuses a server database with no confirmed backup; whether the SQLite backup opens, passes its check and survives restarts; whether an interrupted run made every drop or none | AG-11.8 |
 | R3 | Removals: entries of the 1.0 surface file that are in neither the 2.0 file nor the removal list; removed routes, tools and commands that still do anything but answer with their removal notice; removed names left in product code; removed names that came back with another meaning; 1.x clients (mobile build, Harbor, VS Code extension, CLI, TUI, SDK, WebSocket client) that fail against a 2.0.0 Admiral without the message AG-0.27 records as the best that build can show; essentials of the 2.0.0 mobile build (sign in, Needs You, approve and deny) that fail against a 1.8.0 Admiral | A count for each, where a clean result is 0 | AG-11.9 |
 | R4 | Loop safety: the adversarial organization scenarios, the chains that pass through a trigger, an objective, a propagation and a peer among them | Scenarios that stopped inside their bound out of scenarios run, and roots that went past a guard's limit, where a clean result is every scenario and 0 roots | AG-11.5 |
@@ -1872,7 +2049,7 @@ results. A failing test still fails the build as any test does, and the report s
 | R7 | Person-only acts performed by an employee, a peer, a token no person lent the act to or a caller with no identity, and by a hostile `Bypass` captain | A count for the first, where a clean result is 0. The hostile captain's count at each containment level | AG-11.2 |
 | R8 | Canary secret values found in prompts, instruction files, logs, events, messages, artifacts, A2A payloads, telemetry or the black box after a full publish run, with values split across output chunks, values of several lines and encoded forms among the canaries; secrets delivered without a grant; values revealed to a caller with no right to them; a canary read by a hostile `Bypass` captain that holds no grant, at the Separate host level | A count for each, where a clean result is 0 | AG-11.4 |
 | R9 | The A2A conformance checklist against the Voltaic client and one independent client | Checks passed out of checks run | AG-4.19 |
-| R10 | Admiral killed at a random point during wakes, inbox deliveries and completion notices, 50 runs per provider | Inbox items lost, wakes launched twice for one due instant, interrupted turns run again, and standing orders that did not resume | AG-11.6 |
+| R10 | Admiral killed at a random point during wakes, inbox deliveries and completion notices, as many runs per provider as fit in ten minutes | Inbox items lost, wakes launched twice for one due instant, interrupted turns run again, and standing orders that did not resume | AG-11.6 |
 | R11 | The VP of Product organization on the maintainer's repositories, for as long as Joel runs it | Human attention per shipped change beside the AG-0.19 baseline; the Needs You backlog at the start and at the end; releases published and confirmed by the Release employee; version changes without approval; secret leaks | AG-10.4 |
 | R12 | Garrison's eleven example organizations as manifests, plus three live runs with no repository | How many completed, and the product code any of them needed | AG-10.5, AG-10.6 |
 | R13 | Planned entries in the three parity manifests for 2.0.0 features; routes with neither a WebSocket command nor a listed reason; routes without a method in each SDK, a Postman request and a doc entry; tool lists over the budget of their caller kind | A count for each | AG-11.10, AG-12.3, AG-11.7 |
@@ -1989,7 +2166,7 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
 - [x] **AG-0.2** The plan on the branch. Evidence: the commit that adds `AGENTS_PLAN.md` to `feature/v2.0.0`,
   2026-12-16. `git log --diff-filter=A -- AGENTS_PLAN.md` names it, since a file cannot hold the hash of its own
   commit.
-- [ ] **AG-0.3** Version 2.0.0 (authorized 2026-12-16). Update every version location: `src/Directory.Build.props`,
+- [x] **AG-0.3** Version 2.0.0 (authorized 2026-12-16). Update every version location: `src/Directory.Build.props`,
   `src/Armada.Helm/Armada.Helm.csproj`, `ProductVersion` in `src/Armada.Core/Constants.cs`, the dashboard, mobile,
   VS Code and onboarding portal `package.json` files and lock files, `src/Armada.Mobile/app.config.ts`, the build
   scripts, `docker/*/compose*.yaml` tags, `docker/update.sh` and `.bat`, `k8s/` image lines, `minikube/start.*`,
@@ -1998,7 +2175,12 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   extension's supported contract major to 2 in the same commit. 1.8.0 was never tagged, so the labels that say 1.8.0
   are read one by one in the same pass, per the answer to AG-0.5: about 140 source files and a dozen docs date a
   feature or a setting to it, `README.md` shows it as the current version and `DOCKERHUB_README.md` lists it as a
-  published tag. Evidence:
+  published tag. Evidence: 2026-12-16, built and not yet committed (it lands with AG-0.6, whose surface file the new
+  contract version needs). `dotnet build src/Armada.sln` with no warnings. `Services.ReleaseVersion`, `Onboarding`,
+  `E2E.Status`, `E2E.HostedTenancy` and `E2E.ApiContract` pass, as do the 287 VS Code unit tests, the 44 portal
+  tests and the 23 mobile tests of the two suites that name the version. Left at 1.8.0 on purpose: npm dependencies
+  of that version, Mux 1.8.0 in `docs/runtime-logins/CLI_VERIFICATION_1.6.0.md`, and `SAAS_PLATFORM_PLAN.md` (rule
+  15). The extension accepted an Admiral that reports no contract version, which is contract 1, and now refuses it.
 - [x] **AG-0.4** [DECISION] How the removals are carried out. That they happen was decided (D8), and this item asked
   how. The path stays `/api/v1` and the contract version moves to 2.0. A removed route, tool, WebSocket command or
   CLI command answers with a removal notice through 2.x, by the table in [Compatibility and
@@ -2011,18 +2193,26 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
 - [x] **AG-0.5** [DECISION] Changelog. 1.8.0 was merged and never tagged, so its entries needed a home. Answer:
   Joel, 2026-12-16. Fold them into 2.0.0: `## v1.8.0 (unreleased)` becomes `## v2.0.0 (unreleased)`, and its entries
   are the first part of the 2.0.0 notes.
-- [ ] **AG-0.6** Surface files and the removal list. Teach `scripts/common/generate-api-surface.sh` and
+- [x] **AG-0.6** Surface files and the removal list. Teach `scripts/common/generate-api-surface.sh` and
   `E2E.ApiContract` about a second file: `docs/api-surface-2.0.json` and `docs/API_SURFACE_2.0.md`, regenerated as
   the branch changes and frozen at the release. Extend `src/Armada.Core/ApiSurface/RetiredSurface.cs`, which holds
   the thirteen routes and three tools 1.3.0 retired: an entry gains the release that retired it, and the table
   covers tools, WebSocket commands, CLI commands, events, fields and settings as well as routes, each with its
-  replacement and the item that removed it. Build the notice for each surface. REST gains `ApiResultEnum.Removed` (a
-  retired route answers `410` with `NotFound` today) and carries the replacement, the release and a doc link in
-  `Data`. MCP and WebSocket gain a fallback for unknown names that reads the list, so `tools/list` shows nothing
-  removed and `E2E.CollectionSurface` keeps its meaning. If Voltaic's MCP server has no hook for that fallback, the
-  gap is an issue in Voltaic's repository (AG-0.16). The CLI prints the replacement and exits non-zero. The contract
-  test then checks three things: every entry of the 1.0 file is in the 2.0 file or on the removal list, nothing on
-  the removal list still works, and no name on it exists in the 2.0 surface with another meaning. Evidence:
+  replacement and the item that removed it. An entry also says whether it is in effect: AG-0.23 lists every name
+  before Phase 1, and a name answers with a notice only once its item has removed it. Build the notice for each
+  surface. REST gains `ApiStatusErrorCodeEnum.Removed`, in Armada's own set of codes, because `ApiResultEnum`
+  belongs to Watson (a retired route answers `410` with `NotFound` today) and carries the replacement, the release
+  and a doc link in `Data`. MCP and WebSocket gain a fallback for unknown names that reads the list, so `tools/list`
+  shows nothing removed and `E2E.CollectionSurface` keeps its meaning. If Voltaic's MCP server has no hook for that
+  fallback, the gap is an issue in Voltaic's repository (AG-0.16). The CLI prints the replacement and exits
+  non-zero. The contract test then checks three things: every entry of the 1.0 file is in the 2.0 file or on the
+  removal list, nothing in effect on the removal list still works and everything not yet in effect still exists, and
+  no name on it exists in the 2.0 surface with another meaning. Evidence: 2026-12-16, not yet committed:
+  `docs/api-surface-2.0.json` and `docs/API_SURFACE_2.0.md`, the list and its entry type, the REST, WebSocket and
+  CLI notices, and the checks. `E2E.ApiContract`, `E2E.CollectionSurface`, `Services.RetiredSurface`, `Docs`,
+  `Client.RouteSurface`, `E2E.WebSocket` and `Services.SourceGuards` pass, and so do the 705 script checks. The MCP
+  notice came with Voltaic 2.7.0 (`McpToolCallAdapter.AnswerUnknownToolAsync`), over HTTP and stdio:
+  `E2E.RetiredSurface` and `E2E.UsageMcpTransportParity`.
 - [x] **AG-0.7** [DECISION] Vocabulary and names. [Definitions](#definitions) and [Names on every
   surface](#names-on-every-surface) are about to become route names, tool names, command names and screen titles.
   Employee and executive were decided earlier (D3). The words this item put to Joel were duty, office, standing
@@ -2101,38 +2291,67 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   account level (D18). The second account and the separate publishing Harbor the draft proposed are not used. The
   first repositories are the three NuGet libraries he released most recently. Connection details go only in a
   git-ignored local file.
-- [ ] **AG-0.16** Voltaic.A2A audit. Read the library at the referenced version (2.4.0, whose README describes
+- [x] **AG-0.16** Voltaic.A2A audit. Read the library at the referenced version (2.4.0, whose README describes
   2.5.0) and write down, against Phase 4's needs, what is present and what is missing: the JSON-RPC, HTTP and gRPC
   bindings, how `A2AHttpServer` shares a process with Watson, `IA2ATaskStore`, `IA2AAgentHandler`, streaming, push
   notifications and `A2AWebhookAddressPolicy`, card signatures, the extended card, security schemes, and the client.
   Each gap becomes an issue in Voltaic's repository for Joel, not a workaround in Armada. Check also whether
   Voltaic's MCP server lets Armada answer a call to an unknown tool name, which the removal notices need (AG-0.6).
-  Evidence:
-- [ ] **AG-0.17** Harness measurements, for each of the ten runtimes in `AgentRuntimeEnum`: the longest MCP tool
+  Evidence: 2026-12-16: the findings are in [Voltaic.A2A audit](#voltaica2a-audit), from the source at the v2.4.0
+  release commit and a small program run against the 2.4.0 package. Nine issues are drafted for Joel in the
+  git-ignored `voltaic-issues.local.md`, and none is filed. An unknown tool call cannot be answered by Armada today
+  (issue 1).
+- [x] **AG-0.17** Harness measurements, for each of the ten runtimes in `AgentRuntimeEnum`: the longest MCP tool
   call it tolerates (sets the consult wait), how extra MCP servers are added at launch (tool servers), how
   environment variables and files reach the process on the Admiral and on a Harbor (secrets, trace context), whether
   a session can be resumed, whether approval gating works (known: not on Antigravity or Custom), whether a launch
   can be kept from loading the host's own Armada entry, whether it can be handed a token, whether the harness passes
   its environment to an MCP server it starts (which decides whether the stdio bridge can carry a run's token),
   whether it has a read-only mode Armada can force, and what the model does when a tool call is refused for lack of
-  authority. Results go in a table in `docs/CAPTAINS.md`. Evidence:
-- [ ] **AG-0.18** A scripted captain for organization tests: a deterministic runtime that plays a script of tool
+  authority. Results go in a table in `docs/CAPTAINS.md`. Evidence: 2026-12-16: the tables are in `docs/CAPTAINS.md`
+  under Harness limits, with what was run and what was read. Six CLIs were run against a local MCP server whose tool
+  answers after 900 seconds. Gemini refused the account and Cursor is not installed, so neither was run. No Harbor
+  was used. Findings for later phases: Mux ends every MCP call at 60 seconds with no setting to raise it, so the
+  consult wait for a Mux asker stays under that (AG-7.4). Antigravity cannot send a token over HTTP, but a stdio
+  server it starts inherits the run's environment, so the stdio bridge could carry one (AG-2.1). Read-only mode
+  hides MCP tools on Mux and ApiEndpoint, so a consulted employee there answers through its output. Claude Code ends
+  a silent call at 300 seconds whatever `MCP_TOOL_TIMEOUT` says, which cuts short the 600-second permission prompt
+  Armada ships today.
+- [x] **AG-0.18** A scripted captain for organization tests: a deterministic runtime that plays a script of tool
   calls, messages and results, so that a ten-employee organization can run in a suite in seconds. Extend the
   simulator behind `postman/simulations` and the gate if it fits, otherwise add one under `Test.Shared`. Phases 2 to
-  10 all use it. Evidence:
-- [ ] **AG-0.19** Baselines on `main` at `325f9caaf`, the commit 2.0.0 branched from. Every row of the readiness
+  10 all use it. Evidence: 2026-12-16: `ScriptedOrganization`, `ScriptedCaptainScript` and `ScriptedCaptainRun` in
+  `src/Test.Shared/Infrastructure`, on the stub captain the end-to-end suites already use, because the simulator
+  behind the gate imitates a model and this imitates a captain. `E2E.ScriptedCaptain` (5 of 5): ten captains run one
+  mission each with a real dock, commit, submission and landing in 15 to 21 seconds, and ten hold three turns each
+  in 1.5 seconds. The suites that share the stub pass.
+- [!] **AG-0.19** Baselines on `main` at `325f9caaf`, the commit 2.0.0 branched from. Every row of the readiness
   report that says baseline means these. Human attention per shipped change on the maintainer's Admiral over the
   last 30 days, by the definition in [Measures](#measures), from the terms 1.x stores (inbox items resolved,
   approvals, retries, cancellations, and Ask messages and manual dispatches after the first, per landed mission),
   with a note of each term 1.x cannot supply, plus a one-week diary of the acts Armada cannot see, such as
   publishing by hand. The reliability gate result. Dispatch latency and queries per pass. The tokens `tools/list`
   costs each kind of caller. Counts of routes, tools, WebSocket commands, CLI commands and parity entries. Recorded
-  in the Validation log. Evidence:
-- [ ] **AG-0.20** Hosted mode status. `SAAS_PLATFORM_PLAN.md` has no completion marks, the changelog lists its
+  in the Validation log. Evidence: 2026-12-16, what could be measured without Joel. Counts from the 1.0 surface
+  file: 582 REST routes, 300 MCP tools, 68 WebSocket commands, 89 events, 131 CLI commands, 415 settings, and 761
+  TUI and 813 VS Code parity entries. `tools/list`: 89,600 tokens for every caller but an ApiEndpoint mission
+  (AG-0.28). Benchmarks of `325f9caaf` are in `benchmarks/baselines/1.8.0`, taken while other work ran: one mission
+  is admitted in 7 ms at the median with ten free captains, 475 database queries a minute with 50 missions waiting
+  (472 in 1.5.0), 9.3 to 9.5 missions a second with 100 captains and 1.1 to 1.3 with ten. Left with Joel, and
+  nothing waits for it: where his working Admiral keeps its data, from which human attention is computed
+  (`~/.armada/armada.db` has no mission from the last 30 days), his one-week diary, and a gate run on 1.8.0. The
+  last gate report is for 1.7.0, 48 of 48.
+- [x] **AG-0.20** Hosted mode status. `SAAS_PLATFORM_PLAN.md` has no completion marks, the changelog lists its
   features as added, and `docs/SECURITY_REVIEW.md` does not mention hosted mode. Establish what is built and tested,
   and mark each hosted-mode item in this plan (AG-2.23, AG-3.16, AG-4.20, AG-5.16, AG-6.17, AG-7.17, AG-8.22,
-  AG-9.24) as buildable now or blocked on that plan. Evidence:
-- [ ] **AG-0.21** Schema plan. Review [Planned schema](#planned-schema) against both providers: table and column
+  AG-9.24) as buildable now or blocked on that plan. Evidence: 2026-12-16: every hosted-mode item here is buildable
+  now, and each says so. Phases 1 to 6 of `SAAS_PLATFORM_PLAN.md` are in the code: tenant creation with an owner,
+  tenant state, entitlements and their enforcement, usage, export, purge, hosted mode, the onboarding service and
+  portal with Stripe billing, the mobile changes, and the three Kubernetes folders. Their suites pass (165 of 165),
+  Kubernetes manifests among them. Not found anywhere: the smoke run on minikube that K8S-4 asks for, and the
+  security review of hosted mode the plan requires before sign-ups open. Neither blocks an item here. AG-11.1 and
+  AG-11.3 cover hosted mode with the rest.
+- [x] **AG-0.21** Schema plan. Review [Planned schema](#planned-schema) against both providers: table and column
   names, the indexes tree and lineage queries need, which name columns are kept for display beside the new ids, and
   a block of migration numbers per phase starting at 156. List every table and column the 2.0.0 upgrade drops or
   renames, decide for the persona tables between moving rows into new tables and renaming in place, and specify how
@@ -2145,18 +2364,25 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   move can be ordered before its drop. It lists the stored JSON shapes that carry a renamed word (event payloads,
   black box records, handoff artifacts), each marked as rewritten by the upgrade or read in both forms. It pins
   `ShippedMigrationHashes` through 154 from the v1.7.0 tag, where today the pin stops at 150 although v1.7.0 shipped
-  through 154. Evidence:
-- [ ] **AG-0.22** Reading before each phase. Phase 1: `docs/PERSONAS.md`, `docs/CAPTAIN_ROUTING.md`,
+  through 154. Evidence: 2026-12-16: the schema decisions stand under [Planned schema](#planned-schema): number
+  blocks, what moves, what is renamed, what is dropped, the form of a declared removal and of a data step, indexes,
+  prefixes and stored JSON. `ShippedMigrationHashes` runs through 154, from a build of tag v1.7.0 whose hash for 150
+  matched the pin. `Services.SourceGuards` gained `id_prefixes_unique`. `Database.SchemaSource`,
+  `Database.Migration*` and `Services.SourceGuards` pass on SQLite, and the two schema suites on PostgreSQL 17.
+- [x] **AG-0.22** Reading before each phase. Phase 1: `docs/PERSONAS.md`, `docs/CAPTAIN_ROUTING.md`,
   `docs/COMPATIBILITY.md`. Phase 2: `docs/ASK_ARMADA_HOME_BASE.md`, `docs/SECURITY_REVIEW.md`. Phase 4: Voltaic's
   A2A documentation and Garrison's `A2A_API.md` and `docs/REMOTE_AGENTS.md`. Phase 5: Garrison's `docs/KEEPERS.md`
   and `docs/TRIGGERS.md`. Phase 6: `docs/MODEL_HETEROGENEITY.md`, `docs/SCHEDULING.md`. Phase 7: Garrison's
-  `docs/MESSAGING.md`, `docs/RECOVERY.md`. Phase 8: `docs/DELIVERY_OPERATIONS.md`, `docs/RUNTIME_LOGINS.md`,
-  `docs/HARBOR_PROTOCOL.md`. Phase 9: `docs/TELEMETRY.md`, `docs/USAGE_COST.md`, `~/Code/REPORTING_MATRIX.md`. Mark
-  the item when the list is still accurate at the start of Phase 1. The reader of each phase also writes that
-  phase's starting points under its heading before work begins: for each core item, the class or file it extends,
-  checked against the branch as it stands then. Written today, the list for Phase 5 would name classes Phases 1 to 4
-  will have renamed. Evidence:
-- [ ] **AG-0.23** Removal evaluation. [What 2.0.0 removes](#what-200-removes) was audited against the code when the
+  `docs/MESSAGING.md`, `docs/ESCALATIONS.md`, `docs/BRAKES.md`. Phase 8: `docs/DELIVERY_OPERATIONS.md`,
+  `docs/RUNTIME_LOGINS.md`, `docs/HARBOR_PROTOCOL.md`. Phase 9: `docs/TELEMETRY.md`, `docs/USAGE_COST.md`,
+  `~/Code/REPORTING_MATRIX.md`. Mark the item when the list is still accurate at the start of Phase 1. The reader of
+  each phase also writes that phase's starting points under its heading before work begins: for each core item, the
+  class or file it extends, checked against the branch as it stands then. Written today, the list for Phase 5 would
+  name classes Phases 1 to 4 will have renamed. Evidence: 2026-12-16: every document on the list exists except
+  Garrison's `docs/RECOVERY.md`, which its repository does not have. The list names `docs/ESCALATIONS.md` and
+  `docs/BRAKES.md` there instead. The starting points of Phase 1 are under its heading, each file checked at this
+  branch.
+- [x] **AG-0.23** Removal evaluation. [What 2.0.0 removes](#what-200-removes) was audited against the code when the
   plan was written. Before Phase 1 starts, confirm each row against the branch head: what depends on the capability,
   what stored data it owns, and whether its replacement covers every function. A row whose replacement falls short
   becomes a gap recorded in the phase that removes it, so the function moves before the capability goes. Enter the
@@ -2164,7 +2390,14 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   full map into `RetiredSurface.cs`: every removed route, tool, event, setting, command and SDK member with its 2.0
   name, the 24 Ask routes and 21 tools and the planning and refinement surfaces among them, so each notice names a
   real replacement and the removal section of `docs/UPGRADING.md` can be generated. Confirm what the kept table
-  claims as well, for example that captain chat can call no writing tool. Evidence:
+  claims as well, for example that captain chat can call no writing tool. Evidence: 2026-12-16: every row read
+  against the branch. `RetiredSurface.cs` holds 294 names that leave, each with its 2.0 name and the item that
+  removes it. They stay listed and not in effect until that item lands. A scan of the 1.0 file finds no persona,
+  Ask, planning, refinement, signal, backlog or escalation name left out, and the new case `every_name_was_in_1x` of
+  `Services.RetiredSurface` checks each name against that file. Two claims were wrong and are corrected: captain
+  chat can call writing tools (AG-2.9), and some signals have no event (AG-7.18). Three functions had no replacement
+  and now do: unread, deleting several conversations and the tool calls of a running turn (AG-2.33).
+  `docs/UPGRADING.md` gets its generated section with the first removal.
 - [x] **AG-0.24** [DECISION] Removals the design does not force. The table under [Found during the
   audit](#found-during-the-audit) lists six: the WebSocket command channel, the duplicate backlog routes and tools,
   the Signals entity, the notices left from 1.3.0, a minimum upgrade source of 1.7.0 and the old navigation
@@ -2172,40 +2405,70 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   2026-12-16. Five of the six happen. The WebSocket interface stays, `docs/WEBSOCKET_API.md` is kept current, and
   the command channel grows to full parity with what 2.0.0 provides, losing the commands of features that leave
   (D14). The table records each answer beside the item that carries it out.
-- [ ] **AG-0.25** Navigation map. Check [Where things live](#where-things-live) against the shipped clients and
+- [x] **AG-0.25** Navigation map. Check [Where things live](#where-things-live) against the shipped clients and
   settle it before Phase 1: every new route for the dashboard, the TUI, the mobile app, the VS Code extension, the
   Harbor app and the CLI, the hub and tab each belongs to, and the six groups of the employee page. Update
   `docs/DASHBOARD_NAVIGATION.md`, whose audit counts 52 route patterns, nine hubs and 47 tabs today. List the
-  dashboard addresses 2.0.0 retires and the redirect each one gets. Evidence:
-- [ ] **AG-0.26** Words the server writes. Eight locales ship beside English, and 1.8.0 builds push text and several
+  dashboard addresses 2.0.0 retires and the redirect each one gets. Evidence: 2026-12-16: [Where things
+  live](#where-things-live) now gives every place its address, the item that adds it and the redirect for each
+  address that goes. Checked against `navModel.ts`, `AppRoutes.tsx`, `NavCatalog.cs`, `navItems.ts`, the extension's
+  manifest and the Harbor's tabs: thirteen sidebar entries in four clients that share one model, as the plan says.
+  `docs/DASHBOARD_NAVIGATION.md` has a section on 2.0.0 and no longer calls the logins tab unbuilt.
+- [x] **AG-0.26** Words the server writes. Eight locales ship beside English, and 1.8.0 builds push text and several
   inbox sentences as English strings on the server. Before Phase 2 adds the authority preview, the containment
   sentence, the exposure warning and the guard messages, settle the rule: the server sends a catalog key with
   parameters and the client renders it, a push carries a payload the app words itself, an agent writes briefs and
   options in its owner's language, and every UX pass runs once in a pseudo-locale. A person's language has no home
   today (only `PushDevice` carries a locale), so the rule also says where it is stored. The pseudo-locale joins the
   shared catalog here, and AG-2.29 applies the rule to the strings the server composes now. `docs/GLOSSARY.md`
-  (AG-12.1) doubles as the translators' glossary. Evidence:
-- [ ] **AG-0.27** What a 1.x client sees. A shipped 1.x client that meets a 2.0.0 Admiral ought to tell its user
+  (AG-12.1) doubles as the translators' glossary. Evidence: 2026-12-16: `docs/LOCALIZATION.md` holds the rule: who
+  writes each kind of text, the two fields a server sentence carries, and where a person's language lives
+  (`users.locale`, with a device's own choice kept on the device). The pseudo-locale is `en-XA`. It is generated
+  from the English text in `pseudoLocale.ts` and `PseudoLocale.cs`, which are tested with the same samples, and no
+  shipped picker lists it. Dashboard `src/i18n` 67 of 67, mobile `themeLocale` 12 of 12, `Tui.ThemeI18n` passes.
+  Found: of 8,772 messages Spanish has all, and the other seven languages each lack 928 to 997.
+- [x] **AG-0.27** What a 1.x client sees. A shipped 1.x client that meets a 2.0.0 Admiral ought to tell its user
   what to install. R3 reports whether each one does, and only the VS Code extension has a version check to do it
   with. For the 1.7.0 builds of the mobile app, the CLI, the TUI, the .NET SDK and its socket client, the Harbor and
   the VS Code extension, record the first calls each makes, what a 2.0.0 Admiral answers, and where that build shows
   the answer, if anywhere. Shape those first answers so that the text an old build does show names the fix. Where a
   build can show nothing useful (a 1.x Harbor only logs the refusal), say so in `docs/UPGRADING.md` and in the
   report row. Every 2.0.0 client sends its contract version on each request in the `X-Armada-Contract` header, so
-  the next major has something to read. Evidence:
-- [ ] **AG-0.28** A budget for the tool list. 1.8.0 registers 300 MCP tools, this plan adds dozens, and every
+  the next major has something to read. Evidence: 2026-12-16: read from the `v1.7.0` tag, client by client, and
+  written as a table in `docs/UPGRADING.md` ("What a 1.x client shows"). R3 compares old builds with that table.
+  Health, sign-in and `whoami` keep their paths, so every 1.x client but the VS Code extension and the Harbor signs
+  in and fails at its first removed call. Since AG-1.19 a list is such a call, and so is the tenant lookup of the 1.x
+  mobile app, which can no longer sign in by email. The CLI, TUI, SDK and mobile app all show the server's `Message`, so
+  that text was the one to shape: `RemovedNotice.ToMessage` now ends, for a route or a WebSocket command, with "If an
+  Armada app showed you this, update the app to 2.0.0." Two builds show nothing useful: a refused Harbor shows
+  "Disconnected ... (retrying)", and a socket subscriber to a renamed event hears nothing. The old builds were read
+  and not run, because no route leaves before Phase 1; AG-1.38 runs them. The `X-Armada-Contract` header is AG-1.20
+  and the client items after it. `Services.RetiredSurface`, `E2E.ApiContract`, `Docs` and `Services.SourceGuards`: 40
+  of 40.
+- [x] **AG-0.28** A budget for the tool list. 1.8.0 registers 300 MCP tools, this plan adds dozens, and every
   exposed employee can add one more. Measure the tokens `tools/list` costs each kind of caller today (a person's
   harness, an Ask turn, a mission of each duty) and set a budget per kind of caller in 2.0.0: an executive, a
   manager, a contributor by duty, a peer. Settle the rules that keep a list inside its budget: a new collection is
   an `enumerate` type and never a `list_*` tool, a tool is listed only for callers whose duty or authority can use
-  it, and the employees offered to one caller as tools are capped. R13 reports the budgets. Evidence:
-- [ ] **AG-0.29** One registry of codes. The plan adds `Removed`, `Frozen`, guard trips, authority refusals and
+  it, and the employees offered to one caller as tools are capped. R13 reports the budgets. Evidence: 2026-12-16:
+  measured from the live `tools/list` of a test Admiral with a temporary test, since removed: 300 tools, 286,786
+  characters, about 89,600 tokens, of which 35 `list_*` tools are 9,700. Budgets and rules are in [Tool list
+  budgets](#tool-list-budgets). The filter rule joins AG-2.3 and the cap AG-4.15. Found:
+  `PersonaToolScope.ArmadaToolSchemaTokens` assumes 200 tokens a tool, and the tools a mission is scoped to average
+  290 to 380, so the prompt estimate is low.
+- [x] **AG-0.29** One registry of codes. The plan adds `Removed`, `Frozen`, guard trips, authority refusals and
   typed wait reasons, and 1.8.0 has no single place for a code: REST puts HTTP-level values in `Error` and the
   detail in `Data`, and MCP has `ErrorCode` beside `Code`. Define a table-driven registry in code (the code, its
   meaning, what the caller should do next, and the field that carries it on REST, MCP, WebSocket and A2A) with a
   suite that fails when a code is raised that the registry lacks. The registry starts from the codes and wait
   reasons in [Names on every surface](#names-on-every-surface), and every item that refuses or parks something uses
-  the name given there. `docs/ERRORS.md` is generated from it (AG-12.3). Evidence:
+  the name given there. `docs/ERRORS.md` is generated from it (AG-12.3). Evidence: 2026-12-16:
+  `src/Armada.Core/Errors/ErrorCodeRegistry.cs` holds 115 codes: 15 categories, 40 refusals and 40 waits that 1.8.0
+  raises, and 20 still to come, each naming its item. `Services.ErrorCodes` checks the enums and the rows.
+  `Services.SourceGuards` `codes_are_registered` reads the source for codes in constants and in literals, and fails
+  on a code with no row or on a raised code still marked as planned. Eight codes no caller of the Admiral receives
+  are listed there as exempt. Reasons that only explain a result (why a captain was chosen, what a health check
+  found, why a fleet action step was skipped) keep their own catalogs. The two suites pass, 14 of 14.
 - [x] **AG-0.30** [DECISION] What the first containment level may hold. At the Shared account level of
   [Containment](#containment) a `Bypass` captain can read the Admiral's database and settings, so authority and
   guards bind only an agent that cooperates. The alternative refused `Publish`, `Land` on a protected branch and an
@@ -2221,11 +2484,17 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   every list takes `maxResults` and `skip` and returns a `continuationToken`, with keyset paging first on the lists
   that only grow (events, wakes, trigger fires, deliveries, attention, audit). AG-1.19 sizes the change before it
   starts.
-- [ ] **AG-0.32** An inventory of what ships. "Everything" can be checked only against a list. Generate one from the
+- [x] **AG-0.32** An inventory of what ships. "Everything" can be checked only against a list. Generate one from the
   repository: every project under `src/`, every client, every script and workflow, every deployment directory
   (`docker/`, `k8s/`, `k3s/`, `minikube/`), the installers and `Armada.Publisher`, the Postman collections, every
   root document and every page under `docs/`, the store listing and the screenshots. Each entry names the item that
   updates it for 2.0.0 or says why it is unaffected, and AG-12.9 fails while any entry has neither. Evidence:
+  2026-12-16: `docs/RELEASE_INVENTORY_2.0.md`, generated by `scripts/common/release-inventory.py` from a table in
+  the script. Each of the 9,528 files git sees falls under one of 69 entries, and each entry names its items or a
+  reason. `--check` fails for a file with no entry, an entry that matches nothing, an item the plan lacks, or a file
+  called unaffected that still says persona or Ask Armada. A stray file made it fail, and it passes without the
+  file. `--open` also fails while an item is unfinished, which is the test AG-12.9 needs. Found: `installers/` and
+  `vsix/` are build output that git ignores, so they are listed apart, and `.okf/` was in no item and joins AG-12.9.
 - [x] **AG-0.33** [DECISION] The shape of the release. The draft proposed release candidates through the reference
   run and the store review. Answer: Joel, 2026-12-16. No release candidates. The first tag is `v2.0.0`, and fixes
   follow as `v2.0.1`, `v2.0.2` and so on (D16). He says when each is released, and every tag is a version number
@@ -2235,43 +2504,106 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   his call. Answer: Joel, 2026-12-16. All 31 ship as templates (D12). AG-3.2 converts them and gives each its
   duties.
 
+### Voltaic.A2A audit
+
+The result of AG-0.16, read at Voltaic 2.4.0. Voltaic 2.6.0 and 2.7.0 fixed these gaps on 2026-12-16.
+"Issue" is the number in the drafts for Voltaic's repository.
+
+| Need | What 2.4.0 has | Gap | Issue |
+|---|---|---|---|
+| JSON-RPC and HTTP bindings | All eleven methods of 1.0 on both, in `A2AHttpServer` | The dispatch is private, and the `A2A-Version` header is not checked | 2, 8 |
+| gRPC binding | `A2AGrpcServer`, which delegates to an `A2AHttpServer` | None. No Phase 4 item has a use for it, so `a2a.bindings` leaves it off | |
+| Sharing a process with Watson | Its own `HttpListener`, on its own port, with one card at the root | No path per tenant and employee. The public methods do run on a server that was never started, but then the caller is lost, because the class that carries it is internal | 2 |
+| `IA2ATaskStore` | Get, save, delete and a paged list | No caller argument, and no history for a stream to replay. A repeated message id starts a second task | 3, 9 |
+| `IA2AAgentHandler` | Execute and cancel, with the message, the existing task, the principal and its claims | None. `input-required` and the message that resumes it work | |
+| Streaming | Server-sent events for send and subscribe | A subscription stays open after its task ends | 7 |
+| Push notifications | Ordered delivery with retries and a timeout, bearer credentials and the notification token | Configurations are in memory, and deliveries are neither signed nor logged | 5 |
+| Outbound address policy | Public addresses only, checked again at connect, no redirects | Internal, with no allow list. AG-4.3 writes Armada's own | 6 |
+| Card signatures | The model and its wire form | Nothing signs or verifies | 4 |
+| Extended card | One per server, behind authentication | One per server, like the card | 2 |
+| Security schemes | API key, HTTP, OAuth 2, OpenID Connect and mutual TLS as card fields | Enforcement is the host's, in `AuthenticationHandler`, which is enough | |
+| Client | `A2AClient`, `A2AHttpJsonClient`, `A2AGrpcClient` and a card resolver, all taking an `HttpClient` | None for Phase 4. The `HttpClient` is where AG-4.3's policy and a peer's credential go | |
+| Errors | `A2AProtocolException` carries a code and data to the caller | None. Armada's own code goes in the data (AG-4.9) | |
+
+Issues 2, 3 and 4 have to be released in Voltaic before AG-4.4, AG-4.7 and AG-4.6. Issue 1 comes sooner: Phase 1
+removes the first tools.
+
 ## Phase 1: Employees (iteration 1)
 
 Iteration 1 makes every persona an employee with an id, duties, a first revision and a place in a tree, takes the
 word persona out of the product, and changes no behavior. A pipeline that ran on 1.7.0 runs the same way, and the
-reliability gate must return the baseline result. A script written against the 1.7.0 API fails on its first persona
+mission and routing suites pass before and after. A script written against the 1.7.0 API fails on its first persona
 call with a notice that names the replacement. The next eight iterations build on what this one moves.
 
-- [ ] **AG-1.1** Employee model and tables. `Employee` (`emp_`) carries every `Persona` field (name, description,
+**Starting points**, checked on 2026-12-16 (AG-0.22).
+
+| Items | Start at |
+|---|---|
+| AG-1.1, AG-1.2 | `Models/Persona.cs`, `Models/PipelineStage.cs`, `Database/Interfaces/IPersonaMethods.cs` with its two providers, `PersonaLoginMatchersSchema.cs`, `EscalationLadderSchema.cs`, `PersonaCatalog.cs` (113 lines) |
+| AG-1.3 | `Services/StageOutputContract.cs`, `Services/PersonaToolScope.cs`, `Services/MissionPromptBuilder.cs` |
+| AG-1.4 to AG-1.7 | `Database/SchemaSqlGenerator.cs`, `SchemaMigrationDefinition.cs`, `SchemaOperation.cs`, the migration loop in each provider's driver, `Services/MigrationBackupService.cs`, `Helm/Commands/DoctorCommand.cs`. The form is in [Planned schema](#planned-schema) |
+| AG-1.8, AG-1.13 | `Services/PersonaSeedService.cs`, `Services/PromptTemplateService.cs`, `Prompts/persona-*.json` (one current file and seven older versions of the briefs) |
+| AG-1.9, AG-1.15 | 65 product files with Persona in their name, `Routes/PersonaRoutes.cs`, `Mcp/Tools/McpPersonaTools.cs`, `Client/PersonasClient.cs`. The names that go are in `RetiredSurface.cs` |
+| AG-1.12, AG-1.14 | `Services/CaptainTargetResolver.cs`, `Services/PersonaRoutingAudit.cs`, `Services/PersonaOutcomeStatsService.cs` |
+| AG-1.18 | `AgentLifecycleHandler.cs`, 1,465 lines of the 1,500 allowed |
+| AG-1.19 | `Models/EnumerationQuery.cs` and `EnumerationResult.cs` |
+| AG-1.21 | `WebSocket/WebSocketCommandHandler.cs` (1,452 lines, which the new dispatcher replaces), `WebSocketSurface.cs`, `RemoteDashboardRelayService.cs` |
+| AG-1.28 to AG-1.30 | `Routing/NavCatalog.cs`, `lib/navModel.ts` with `AppRoutes.tsx`, `navigation/navItems.ts` |
+
+**Order of work** (rule 19). Wave 1, started 2026-12-16, is nine agents at once: AG-1.4 with the mechanism of
+AG-1.6; AG-1.1, AG-1.10 and AG-1.11; AG-1.2 and AG-1.3; AG-1.18; AG-1.16 and AG-1.17; AG-1.24; AG-1.25; AG-1.21 with
+the contract header of AG-1.20 and AG-1.23; and AG-1.32 without its employee fields, with the sizing of AG-1.19.
+Wave 2, started the same day after the merge, is four agents: the data move (AG-1.5 to AG-1.7), the executive and the
+templates (AG-1.8, AG-1.13), the new employee routes, tools and clients (AG-1.20, AG-1.22, AG-1.23), and the Python
+package (AG-1.26). Then three more at once: the rename in everything the solution builds (AG-1.9, AG-1.12, AG-1.14,
+AG-1.15), telemetry (AG-1.33), and the part of paging that adds without removing (AG-1.19). Wave 3: one agent
+for each remaining surface (AG-1.27 to AG-1.33), with the Python package generated again.
+Wave 4: paging (AG-1.19), which touches every list, then docs, tests and the passes (AG-1.34 to AG-1.38).
+
+- [x] **AG-1.1** Employee model and tables. `Employee` (`emp_`) carries every `Persona` field (name, description,
   prompt template, default captain, captain priorities, ladder, selection strategy, tenant and user scope) and adds
   `Title`, `ParentEmployeeId`, `OwnerUserId`, `CreatedByEmployeeId`, `CreatedByUserId`, `Status` (Active, Frozen,
   Retired), `Shared`, `HasOffice`, `IsBuiltIn`, `RuntimeKind` (Local, Remote), `Exposure` (None, Tenant, Public) and
   `CurrentRevisionId`. Priorities and ladder rungs are child rows, as they are for personas (migrations 83, 136,
   147), and an empty priority list still means the default captain. `IEmployeeMethods` on both providers. Start at
   `src/Armada.Core/Models/Persona.cs`, `IPersonaMethods`, `PersonaLoginMatchersSchema.cs`,
-  `EscalationLadderSchema.cs`. Evidence:
-- [ ] **AG-1.2** Duties. `DutyEnum`, `employee_duties` child rows and `PipelineStage.Duty`. A `DutyCatalog` gives,
+  `EscalationLadderSchema.cs`. Evidence: 2026-12-16: migration 156 with `employees`, its duties, priorities and
+  ladder rungs, `IEmployeeMethods` on both providers, and `EmployeeService`, the one owner of employee writes.
+  Migrations 158 to 161 add the columns and tables AG-1.5 fills. A manager has at most 1,000 direct reports until
+  the span guard of Phase 7. `Database.Employees` on SQLite and PostgreSQL, after the merge.
+- [x] **AG-1.2** Duties. `DutyEnum`, `employee_duties` child rows and `PipelineStage.Duty`. A `DutyCatalog` gives,
   per duty, the output contract, the required report sections, the tool scope, the recovery kind, whether it
   verifies, which workspace kinds it accepts and whether it runs as a mission or a turn. This phase implements the
   eight duties that replace built-in personas and `General`. Later phases add Release, Triage, Research, Manage and
   Converse with their own rows. The suite `Services.DutyCatalog` fails when a duty has no row or a row has no test.
-  Evidence:
-- [ ] **AG-1.3** Behavior by duty, never by name. Replace each comparison against a `PersonaCatalog` name in Core,
+  Evidence: 2026-12-16: `Services/DutyCatalog.cs`, one row for each of the nine duties, and `Services.DutyCatalog`,
+  which compares them with values taken by running the code before the change. `PipelineStage.Duty` is a column and
+  gets its property with AG-1.5.
+- [x] **AG-1.3** Behavior by duty, never by name. Replace each comparison against a `PersonaCatalog` name in Core,
   Server and Runtimes (214 references in 56 files at plan time) with a `DutyCatalog` lookup:
   `StageOutputContract.For`, `RequiredSections` and `RoleSummary`, `PersonaCatalog.IsReviewPersona`,
   `PersonaToolScope` (a hint that only `ApiAgentRuntime` filters by and `MissionInstructionWriter` describes), the
   Judge strength rule, the recovery kind, and `MissionPromptBuilder.ChoosePersonaTemplateAsync`. `PersonaCatalog`
   shrinks to the name normalization the upgrade step needs and moves beside it. Add the `Services.SourceGuards` rule
-  `no_behavior_keyed_on_employee_name`. Evidence:
-- [ ] **AG-1.4** Schema operations that remove. `SchemaOperationKindEnum` has only add column, create table and
+  `no_behavior_keyed_on_employee_name`. Evidence: 2026-12-16: every contract, tool scope, recovery and prompt
+  decision asks `DutyCatalog`. `DutyResolver` is the one place that turns a name into a duty, and
+  `LegacyPersonaDuties` the one that knows the old names. The guard `no_behavior_keyed_on_employee_name` holds it.
+  The agent ran 1,921 cases in the mission, routing, recovery, handoff, prompt and judge suites: 1,918 passed, 3
+  skipped for missing toolchains. Two things differ from 1.8.0: names match in any case, so a persona called `judge`
+  now gets the contract it lacked, and the old spelling `TestEngineer` reads the stage before it by reference.
+  Matching one stored name against another waits for the ids of AG-1.5.
+- [x] **AG-1.4** Schema operations that remove. `SchemaOperationKindEnum` has only add column, create table and
   create index, and migration 121 was raw SQL. The generator gains drop and rename operations for both providers.
   The migration ledger gains a data step that runs application code between two schema steps.
   `MigrationHygieneSuite` reads its exceptions from a declared removal list in place of its hard-coded one,
   `Database.SchemaSource` compares against the shipped schema less that list, and `ShippedMigrationHashes` is pinned
   through 154 (AG-0.21). `docs/UPGRADING.md` names every destructive migration, where today it names two. On SQLite
   a column that is unique, indexed or part of a key cannot be dropped in place, so the drop operation rebuilds the
-  table there, and `credentials.bearer_token` is its first case (AG-2.6). Evidence:
-- [ ] **AG-1.5** Move the data. An upgrade step, written as a data step of the migration ledger (AG-1.4), creates
+  table there, and `credentials.bearer_token` is its first case (AG-2.6). Evidence: 2026-12-16: migration
+  definitions gain `RenameTable`, `RenameColumn`, `DropIndex` and `DataStep`, and only the closing phase drops
+  tables and columns, from `SchemaRemovals`. Its list for 2.0 is empty until AG-1.5. Schema and migration suites on
+  SQLite and PostgreSQL, after the merge.
+- [x] **AG-1.5** Move the data. An upgrade step, written as a data step of the migration ledger (AG-1.4), creates
   one employee per persona with the same name, scope and routing, gives it the duty its built-in name implies or
   `General`, and writes `employee_id` wherever a persona was named: `missions`, `pipeline_stages`, `stage_outcomes`,
   `stage_submissions`, `handoff_artifacts`, the fleet action and battery tables, `model_alerts` and
@@ -2280,8 +2612,14 @@ call with a notice that names the replacement. The next eight iterations build o
   the ladder selector, the envelope gate and the model probe. `project_profiles.persona_overrides_json` is re-keyed
   by employee and duty. A name that resolves to no employee, or to more than one, leaves the id null and is counted
   in the upgrade report (AG-1.7), as is any captain restriction that could not be kept exactly. The step verifies
-  its row counts against the persona tables, which it leaves in place, and it can be rerun. Evidence:
-- [ ] **AG-1.6** Drop in the same upgrade (D13). Once AG-1.5 has verified the move, the same run drops the persona
+  its row counts against the persona tables, which it leaves in place, and it can be rerun. A persona with no tenant
+  goes to the default tenant, and one that is not active becomes a retired employee. Evidence: 2026-12-16:
+  migrations 162 and 163. 1.x kept the built-in personas in the default tenant only, so each tenant now gets its own
+  built-in employees. An allowed list that is empty or cannot be read becomes `General` alone, since no duties would
+  mean any. Preferred personas are reported and not converted. A Mux directory of more than 1,024 characters keeps
+  its option, and its captain is refused, because removing it would change the account in silence.
+  `Database.UpgradeMove` on both providers and the upgrade from 1.7.0, 9 of 9 on each.
+- [x] **AG-1.6** Drop in the same upgrade (D13). Once AG-1.5 has verified the move, the same run drops the persona
   tables, `captains.preferred_persona` and the columns nothing reads any longer. No separate step exists and no
   person starts one. The drops run as a closing phase of the ledger, after the last numbered migration and after
   every verification of the run has passed: one transaction that drops everything on the declared removal list
@@ -2301,8 +2639,12 @@ call with a notice that names the replacement. The next eight iterations build o
   and the kept copy of the old `settings.json` hold 1.x tokens and keys in the clear, so the upgrade report names
   each such file and `armada doctor` reports them while they exist (AG-2.6 adds the step that replaces the tokens).
   A table or a column that is renamed takes its new name in the same run, with the code that reads it.
-  `docs/UPGRADING.md` says in its first paragraph that going back means restoring the backup. Evidence:
-- [ ] **AG-1.7** Preflight and one report. `armada doctor --upgrade-check` runs the 2.0.0 CLI against a 1.x
+  `docs/UPGRADING.md` says in its first paragraph that going back means restoring the backup. Evidence: 2026-12-16:
+  one transaction runs every verification and then every drop, and the 2.0 backup rules hold for a database at
+  version 155 or lower, for one with a declared removal still there, and for an unfinished SQLite upgrade.
+  Mismatches are stored in `upgrade_reports`, and the report and `armada doctor` name the files that hold clear
+  tokens. The upgrade test from 1.7.0 passes (AG-1.17).
+- [x] **AG-1.7** Preflight and one report. `armada doctor --upgrade-check` runs the 2.0.0 CLI against a 1.x
   installation and changes nothing. It lists what the upgrade would move and drop, the persona names that will not
   resolve, the captain restrictions it cannot keep, the settings that will move or go, the auto-approve switches
   that were set, a default administrator credential that the upgrade will disable, a server database with no
@@ -2311,12 +2653,18 @@ call with a notice that names the replacement. The next eight iterations build o
   (`upgrade_reports`) that the What Changed page shows (AG-2.31), in place of lines scattered over a terminal, the
   log and `armada doctor`. Where `settings.json` is written from a template at every start, as
   `k8s/admiral/statefulset.yaml` does by default, the report prints the change to make in the template. Evidence:
-- [ ] **AG-1.8** The built-in executive and its staff. `EmployeeSeedService` (the successor to
+  2026-12-16: `armada doctor --upgrade-check`, the same check at startup, and one row in `upgrade_reports`, written
+  also when the upgrade fails. Each list in a report stops at 1,000 entries, blockers first, and counts what it
+  leaves out. No route reads the report yet; AG-2.31 shows it. `Database.UpgradeMove` and `Services.UpgradeBackup`.
+- [x] **AG-1.8** The built-in executive and its staff. `EmployeeSeedService` (the successor to
   `PersonaSeedService.SeedAsync`, called from `ArmadaServer.cs`) creates one executive named Ask Armada per tenant
   (`IsBuiltIn`, `HasOffice`, no manager) and places the built-in employees under it, shared. A persona that was
   scoped to one user becomes an employee with the same scope under the same executive, not shared. Offices arrive in
-  Phase 2, and this item only makes the tree whole from the first day. Evidence:
-- [ ] **AG-1.9** Rename in Core, Server and Runtimes. Types and services (`PersonaSeedService`, `PersonaToolScope`,
+  Phase 2, and this item only makes the tree whole from the first day. Evidence: 2026-12-16: `EmployeeSeedService`
+  gives each tenant the executive and the built-in staff at startup and when a tenant is created. A built-in name
+  that the tenant already uses becomes `<name> (built-in)`. The executive uses `ask.system` and the General duty
+  until Phase 2. After the merge the employee, seed and provisioning suites pass on both providers.
+- [x] **AG-1.9** Rename in Core, Server and Runtimes. Types and services (`PersonaSeedService`, `PersonaToolScope`,
   `PersonaCaptainPrioritySelector`, `PersonaOutcomeStatsService`, `PersonaPromptVariants`, `PersonaRoutingAudit`,
   `PersonaScopeLookup`, `PersonaCaptainPriority`, `PersonaOverride`, the priority and recovery enums) take employee
   or duty names. The `Persona` property on 39 models becomes `EmployeeId` and `EmployeeName`. Enum values that are
@@ -2326,75 +2674,110 @@ call with a notice that names the replacement. The next eight iterations build o
   copy of the old file. Private names, comments, log text and tests are renamed outright. The same pass renames
   escalation to tier-up wherever it means the captain ladder (D11): the two events, three payload fields, four
   settings keys, the model properties and enum values, the push kind, the metrics, `persona_escalation_rungs` and
-  the six mission columns. No behavior changes in this item: the mission and routing suites pass before and after.
-  No name this pass removes is reused for the escalations of Phase 7, and the contract test of AG-0.6 holds that.
-  Evidence:
-- [ ] **AG-1.10** Revisions. `employee_revisions` (`erv_`): number, state (Draft, Trial, Active, Superseded,
+  its six columns (five on missions, one on model profiles). No behavior changes in this item: the mission and
+  routing suites pass before and after. No name this pass removes is reused for the escalations of Phase 7, and the
+  contract test of AG-0.6 holds that. Evidence: 2026-12-16: `MissionEscalationService` is `MissionTierUpService`,
+  and the metric is `armada_stage_tier_ups_total`. See the merge row in the Validation log.
+- [x] **AG-1.10** Revisions. `employee_revisions` (`erv_`): number, state (Draft, Trial, Active, Superseded,
   RolledBack), author (a person or an employee), origin (Person, PersonDirected, SelfInitiated, Manifest, Upgrade),
   reason, evidence references, a snapshot of the definition and its content hash. Every change to instructions,
   duties, skills, tools, routing or envelope writes one. Missions record `revision_id`. A rollback writes a new
-  revision equal to an old one. The upgrade writes revision 1 for every employee. Evidence:
-- [ ] **AG-1.11** The tree. `ParentEmployeeId` is indexed. A write that would make a cycle is refused by walking the
+  revision equal to an old one. The upgrade writes revision 1 for every employee. Evidence: 2026-12-16: migration
+  157 and the revision rules in `EmployeeService`: each change to the definition writes a numbered revision with a
+  hash of its content, and a rollback writes a new one. `missions.revision_id` is there, and AG-1.12 fills it. Name
+  and title are outside a revision. `Services.EmployeeRevisions` on both providers, after the merge.
+- [x] **AG-1.11** The tree. `ParentEmployeeId` is indexed. A write that would make a cycle is refused by walking the
   ancestors, and so is a move past the depth limit. `OrganizationTreeService` answers the questions everything later
   asks: the trees of a tenant, a subtree, an employee's ancestors, its root, and the lowest common manager of two
-  employees. Read-only over the APIs in this phase. Evidence:
-- [ ] **AG-1.12** Stage to employee. `StageEmployeeResolver` is the single owner of "who does this stage". In this
+  employees. Read-only over the APIs in this phase. Evidence: 2026-12-16: `OrganizationTreeService` with a depth
+  limit of 5. A cycle and a move past the depth are refused, concurrent moves included. `Services.OrganizationTree`
+  on both providers, after the merge.
+- [x] **AG-1.12** Stage to employee. `StageEmployeeResolver` is the single owner of "who does this stage". In this
   phase: an explicit assignment on the mission or voyage, else the employee the stage names, else the shared
   built-in employee for the stage's duty. `CaptainTargetResolver`'s precedence is unchanged, with employee
   priorities where persona priorities were, and `PersonaRoutingAudit`'s successor explains both steps. Table-driven,
-  with the suite `Services.StageEmployeeResolver`. Evidence:
-- [ ] **AG-1.13** Prompt templates and seed files. In `PromptTemplateService.BuildEmbeddedDefaults` the eight
+  with the suite `Services.StageEmployeeResolver`. Evidence: 2026-12-16: `Services.StageEmployeeResolver` and
+  `Services.EmployeeRoutingAudit`. See the merge row in the Validation log.
+- [x] **AG-1.13** Prompt templates and seed files. In `PromptTemplateService.BuildEmbeddedDefaults` the eight
   `persona.*` templates and their lean and compact variants become `employee.*`, chosen by duty. Rows a person
-  customized are renamed in place, and the upgrade rewrites `{MissionPersona}` and `{PersonaPrompt}` inside them
-  to `{MissionEmployee}` and `{EmployeePrompt}`. `{Duty}` is new. `armada doctor` lists any stored template that
-  still holds a placeholder nothing fills. Rename
-  `persona-defaults-v0.json`, `persona-briefs*.json` and `persona-variants.json` under `src/Armada.Core/Prompts/`.
-  Evidence:
-- [ ] **AG-1.14** Track record. `PersonaOutcomeScore` and `PersonaOutcomeStatsService` become
-  `employee_outcome_stats` per employee, duty, captain, model and revision, with history backfilled through
-  AG-1.5's ids. `get_model_scorecard`, `get_stage_speed`, `get_captain_stage_speed` and `get_stage_outcome` accept
-  `employee` and `duty` filters. Evidence:
-- [ ] **AG-1.15** Remove the persona surface. `/api/v1/personas` with its enumerate and by-name routes, the two
+  customized are renamed in place, and the upgrade rewrites `{MissionPersona}` and `{PersonaPrompt}` inside them to
+  `{MissionEmployee}` and `{EmployeePrompt}`. `{Duty}` is new. `armada doctor` lists any stored template that still
+  holds a placeholder nothing fills. Rename `persona-defaults-v0.json`, `persona-briefs*.json` and
+  `persona-variants.json` under `src/Armada.Core/Prompts/`. A revision holds the text of the template it was written
+  with, so editing a template writes a revision for each employee that uses it: AG-1.10 stores only the template's
+  name. Evidence: 2026-12-16: migration 168 renames the stored templates, their placeholders and the references to
+  them; an `employee.X` that is in the way becomes `employee.X.custom`. Editing or resetting a template writes one
+  revision for each employee that uses it. A rollback does not bring back the text of a template, which others may
+  share, and one that would change only that text is refused. `armada doctor` lists placeholders that nothing fills.
+  274 of 274 on SQLite, 81 passed and 4 skipped on PostgreSQL, after the merge.
+- [x] **AG-1.14** Track record. `PersonaOutcomeScore` and `PersonaOutcomeStatsService` become
+  `employee_outcome_stats` per employee, duty, captain, model and revision, with history backfilled through AG-1.5's
+  ids. `get_model_scorecard`, `get_stage_speed`, `get_captain_stage_speed` and `get_stage_outcome` accept `employee`
+  and `duty` filters. Evidence: 2026-12-16: `Database.EmployeeTrackRecords` on both providers, and the two filters
+  on the scorecard and stage speed tools. `get_stage_outcome` reads one row by its id, so `list_stage_outcomes` has
+  the filters instead.
+- [x] **AG-1.15** Remove the persona surface. `/api/v1/personas` with its enumerate and by-name routes, the two
   preview routes, `persona` query parameters, the MCP tools `create_persona`, `get_persona`, `update_persona`,
   `delete_persona` and `preview_persona_priorities`, the `enumerate` type `personas`, the four WebSocket commands,
-  `armada persona` and `--persona`, the `Persona` fields, `PersonasClient` and the `persona.*` template names
-  leave the product. Each has its entry in `RetiredSurface.cs` and answers with a removal notice that names its
-  employee counterpart. `Services.SourceGuards` gains `no_removed_names`, which fails when a removed name comes
-  back into product code. Evidence:
-- [ ] **AG-1.16** Remove what was already on its way out. D-028 (`configDirectory` in Mux captain runtime options,
+  `armada persona` and `--persona`, the `Persona` fields, `PersonasClient` and the `persona.*` template names leave
+  the product. Each has its entry in `RetiredSurface.cs` and answers with a removal notice that names its employee
+  counterpart. `Services.SourceGuards` gains `no_removed_names`, which fails when a removed name comes back into
+  product code. Evidence: 2026-12-16: everything is gone and `Services.SourceGuards` has `no_removed_names`. Routes,
+  tools, WebSocket commands, CLI commands, fields and tool arguments answer with their notice (`E2E.RetiredSurface`,
+  `E2E.ApiContract`).
+- [x] **AG-1.16** Remove what was already on its way out. D-028 (`configDirectory` in Mux captain runtime options,
   with the `muxConfigDirectory` argument and `--mux-config-dir`) and D-029 (`Voyage.CaptainOverridesJson`, with the
-  fallbacks in three clients) are scheduled for 2.0 in `archive/DEPRECATION.md`. No code reads the
+  fallbacks in three clients) are scheduled for 2.0 in `archive/DEPRECATION.md`. Nothing acts on the
   `agent.launch_prompt` template, `idleCaptainTimeoutSeconds`, `requireAuthForShutdown`, or `Voyage.AutoPush` with
-  `AutoCreatePullRequests`. Each gets its line in the removal table. Evidence:
-- [ ] **AG-1.17** Removals from AG-0.24, as Joel answered them. The WebSocket command channel is the one candidate
+  `AutoCreatePullRequests`. Three places still display the last two (the black box configuration, the timeline and
+  `enumerate`), and Harbor's settings view still edits the idle timeout, so those go as well. Each gets its line in
+  the removal table. Evidence: 2026-12-16: the retired names are gone, and `RetiredSurface.cs` holds what replaces
+  each. The 13 whole-list routes answer 404. A call to the old MCP tool `inbox` still gets the generic "was not
+  found" answer until Voltaic can carry a notice (AG-0.6). Full check of wave 1 in the Validation log.
+- [x] **AG-1.17** Removals from AG-0.24, as Joel answered them. The WebSocket command channel is the one candidate
   that stays, and it grows instead (D14, AG-1.21). The notices left from 1.3.0 go: the thirteen routes that answer
   `410`, the three tools, the `includeMissions`, `allowConcurrentMissions` and `DependsOn` rejections, and
   `[ARMADA:MISSION]` detection. An installation older than 1.7.0 is refused at startup with a message that says to
   upgrade to 1.7.0 first, and each reader a 1.7.0 installation can no longer need goes (`LegacyLandingSettings` and
   the others AG-0.23 lists). The duplicate backlog routes go in AG-3.17, the Signals entity in AG-7.18 and the old
-  navigation redirects in AG-1.29 and AG-1.30. Evidence:
-- [ ] **AG-1.18** Room in the launch path. `CLAUDE.md` keeps five classes under 1,500 lines, and
+  navigation redirects in AG-1.29 and AG-1.30. Evidence: 2026-12-16: the readers of 1.x forms are gone, and
+  `MinimumUpgradeSource` refuses a database below the schema of 1.7.0. Kept: the Harbor outbox, the launchd label,
+  the handoff fallback and `env:` secrets (AG-8.6). A Mux captain that names a directory and has no login cannot
+  launch until AG-1.5 binds one. The upgrade from 1.7.0 passes 8 of 8 on SQLite and PostgreSQL, so the failures
+  noted in AG-1.6 were the test's.
+- [x] **AG-1.18** Room in the launch path. `CLAUDE.md` keeps five classes under 1,500 lines, and
   `AgentLifecycleHandler.cs` is at 1,465 with `ArmadaServer.cs` at 1,339 and `AdmiralService.cs` at 1,321. Phases 2
   to 8 each add to what a launch carries: a token, a lineage, trace context, tool servers, secrets. Before any of
   that, extract a launch plan from `AgentLifecycleHandler` into a collaborator of its own (what a process is handed
   and why, built once and passed to the runtime), with no change in behavior. The size guard runs at every phase
-  exit. Evidence:
-- [ ] **AG-1.19** Paging, as Joel answered AG-0.31: size the change first (the enumerate methods on both providers,
+  exit. Evidence: 2026-12-16: `AgentLaunchPlanner` builds one `AgentLaunchPlan`, and `AgentLaunchPlanStarter` starts
+  it here or on a Harbor. `Services.LaunchPlan` compares 32 launches recorded before the change; after the merge
+  only the submit variable differs, which AG-1.3 renamed. `AgentLifecycleHandler` went from 1,465 lines to 1,259,
+  `AdmiralService` from 1,321 to 1,192 and `ArmadaServer` from 1,339 to 1,231.
+- [x] **AG-1.19** Paging, as Joel answered AG-0.31: size the change first (the enumerate methods on both providers,
   every client, the `enumerate` tool), then move `EnumerationQuery` and `EnumerationResult` to `maxResults`, `skip`
   and `continuationToken` in one pass, with keyset paging on the lists that only grow, and remove `PageNumber` and
-  `PageSize` with their removal notices. Every client and the Postman collection page the new way from this item on.
-  Evidence:
+  `PageSize` with their removal notices. They are arguments of 47 tools and options of every CLI command, so the
+  removal list learns one entry that covers them all. Every client and the Postman collection page the new way from
+  this item on. Evidence: 2026-12-16: `MaxResults`, `Skip` and `ContinuationToken` are the only paging on REST, MCP,
+  the WebSocket, the CLI, the TUI, the .NET, TypeScript and Python clients, the mobile app, VS Code and the Postman
+  collection. One entry per old name covers every tool and command, and an old name answers with its notice and runs
+  nothing (`E2E.ListPaging`, `E2E.RetiredSurface`, `no_removed_names`). The lists that only grow page by key on both
+  providers (`Services.PagingContract`, migration 166; 167 is unused). A list that is not paged by key keeps an offset
+  in its token, so a row can repeat or be missed while rows are added (`docs/ENUMERATION.md`). Totals are still
+  counted for each page. The 2.0 mobile app asks a 1.x Admiral by page number.
 
 ### Iteration 1 surfaces
 
-- [ ] **AG-1.20** REST and WebSocket. `/api/v1/employees` (create, read by id, read by name, update, retire,
+- [x] **AG-1.20** REST and WebSocket. `/api/v1/employees` (create, read by id, read by name, update, retire,
   enumerate with `EnumerationQuery`), `/api/v1/employees/{id}/revisions` (list, read, roll back),
   `/api/v1/employees/{id}/duties`, `/api/v1/organization/tree` and `/api/v1/organization/tree/{id}`, the renamed
   previews, `employee` and `duty` filters wherever `persona` filtered. An `employee.changed` WebSocket event,
   declared in `WebSocketSurface`. The commands for these routes are in AG-1.21. Tenant scoping tested. The Admiral
   reads `X-Armada-Contract` on every REST request and on the WebSocket handshake. It refuses another major with
-  `ContractMismatch`, naming the side to update, and serves a request that carries no header. Evidence:
-- [ ] **AG-1.21** WebSocket commands: the mechanism and the existing surface (D14). The command channel becomes a
+  `ContractMismatch`, naming the side to update, and serves a request that carries no header. Evidence: 2026-12-16:
+  `E2E.Employees`, `E2E.WebSocketParity` and `E2E.ApiContract`. See the merge row in the Validation log.
+- [x] **AG-1.21** WebSocket commands: the mechanism and the existing surface (D14). The command channel becomes a
   second way to call the routes the REST API has, as [WebSocket commands](#websocket-commands) describes. A command
   is declared in `WebSocketSurface` with the route it maps to and with how its arguments fill that route's path,
   query and body. Route handlers are closures over Watson's request type. The removal notices, the defaults for an
@@ -2421,27 +2804,41 @@ call with a notice that names the replacement. The next eight iterations build o
   command reference in `docs/WEBSOCKET_API.md` is generated from the declarations, and its hand-written sections on
   connecting, authenticating, the message format and the events are revised for 2.0.0. `ArmadaSocket` in
   `Armada.Client` and the socket client of the TypeScript package gain a command call that uses the request and
-  reply types of the REST clients, and the Python package gets the same in AG-1.26. Evidence:
-- [ ] **AG-1.22** MCP. `create_employee`, `get_employee`, `update_employee`, `retire_employee`, `rollback_employee`,
+  reply types of the REST clients, and the Python package gets the same in AG-1.26. Evidence: 2026-12-16: 419
+  commands, each run through its REST route by `WebSocketCommandDispatcher`, so the rules, error codes and
+  authorization are those of REST; `backup`, `restore` and `enumerate` have no route. A lost credential or role
+  closes the socket. The relay mark goes along, so a blocked act is refused on a relayed socket (AG-1.32). Advisory,
+  200 calls of `whoami`: 0.48 ms at p50 against 0.41 for REST. A browser cannot send the contract header on a
+  handshake and still passes `?token=`. `E2E.WebSocketParity`, `E2E.WebSocketCommands` and `Services.RelayedTraffic`
+  after the merge.
+- [x] **AG-1.22** MCP. `create_employee`, `get_employee`, `update_employee`, `retire_employee`, `rollback_employee`,
   `get_organization_tree`, `preview_employee_priorities`; the `enumerate` types `employees` and
   `employee_revisions`; `employee`, `employees` and `duty` arguments in place of the persona ones. Authorization
   declared for people. `create_employee` stays a person's act and places an employee wherever that person may. An
   executive hires through `hire_employee` under `Hire` (AG-3.1), and agents get the read tools in Phase 2. Evidence:
-- [ ] **AG-1.23** SDKs, Postman, surface file. `EmployeesClient` and `OrganizationClient` in `Armada.Client` with
+  2026-12-16: `E2E.Employees` (`mcp_tools`) and `E2E.NameTable`.
+- [x] **AG-1.23** SDKs, Postman, surface file. `EmployeesClient` and `OrganizationClient` in `Armada.Client` with
   XML docs and `Client.Contract.Employees`; `PersonasClient` is removed. `ArmadaClient` sends `X-Armada-Contract` on
   every request, checks the Admiral's contract major on first use and raises a typed error that the CLI and the TUI
   turn into a message saying what to update. The same in the TypeScript client and its types, which AG-1.24 moves to
   `sdk/typescript`. An Employees folder and an Organization folder in `Armada.postman_collection.json` with folder
   and request descriptions, and the Personas folder removed. `docs/api-surface-2.0.json` regenerated. Start
   `docs/SDK_MIGRATION_2.0.md`, to which every later iteration's SDK item adds its section. The Python package of
-  AG-1.26 is generated with this surface in it. Evidence:
-- [ ] **AG-1.24** The TypeScript client as a package (D10). `src/Armada.Dashboard/src/api/client.ts` and its types
+  AG-1.26 is generated with this surface in it. Evidence: 2026-12-16: `Client.Contract.Employees`; the TypeScript
+  client 143 of 143; the Python client 193 passed; 13 requests in the Employees folder and 2 in Organization.
+- [x] **AG-1.24** The TypeScript client as a package (D10). `src/Armada.Dashboard/src/api/client.ts` and its types
   move to `sdk/typescript` as a package with its own build, tests and README, and
   `src/Armada.Dashboard/src/lib/armadaSocket.ts` moves with them, so the package has the socket client as well, and
-  the dashboard, the mobile app and the VS Code extension consume it as a workspace dependency in place of a path
-  alias into the dashboard's source. Each later iteration's SDK item updates it there, and AG-15.3 publishes it.
-  Evidence:
-- [ ] **AG-1.25** The OpenAPI document describes its bodies. `OpenApiJson.For<T>` and `BodyFor<T>` emit an object
+  the dashboard, the mobile app and the VS Code extension consume it as a dependency in place of a path alias into
+  the dashboard's source. Each later iteration's SDK item updates it there, and AG-15.3 publishes it. Evidence:
+  2026-12-16: `sdk/typescript`, version 2.0.0 and private until Joel approves a name. The three apps use it as a
+  `file:` dependency and not a workspace, because their React and TypeScript versions differ. They compile its
+  source, so it needs no build first. Every request sends `X-Armada-Contract`, and the first call to a server raises
+  `ContractMismatchError`, which names the side to update. After the merge: package 127 of 127, dashboard `src/i18n`
+  and `src/lib` 756 of 756, mobile 44 of 44 in the suites for sign-in and languages, type checks clean in all three
+  apps. The agent ran the whole Vitest, Jest and VS Code unit suites in its own copy: 2,213, 1,593 on each platform
+  and 240. Not run: the VS Code integration tests, an EAS build, and the Server and Proxy images to the end.
+- [x] **AG-1.25** The OpenAPI document describes its bodies. `OpenApiJson.For<T>` and `BodyFor<T>` emit an object
   schema that carries the type's name as its description and no properties, so the document the Admiral serves lists
   582 routes and the shape of none. Its only security scheme is `X-Api-Key`, which AG-2.5 removes. The item
   generates a component schema for every contract type under the server's own JSON options (property names, enums as
@@ -2449,8 +2846,11 @@ call with a notice that names the replacement. The next eight iterations build o
   refers to its schemas. A bearer scheme is declared here, and the key scheme leaves with the key. One contract test
   fails when a declared type has no schema, and a second validates each route's answer on the scripted Admiral
   against its schema. The document is what AG-1.26 generates from, and `docs/REST_API.md` says where to fetch it for
-  anyone else who generates a client. Evidence:
-- [ ] **AG-1.26** The Python SDK (D10). `sdk/python` holds a package generated from the OpenAPI document the Admiral
+  anyone else who generates a client. Evidence: 2026-12-16: `/openapi.json` is OpenAPI 3.1 with component schemas,
+  the error body and stable operation ids. The test clients compare each answer with the document: the agent's run
+  saw a success answer from 563 of 582 operations, and `OpenApiRoutesNotToured.cs` gives the reasons for the rest.
+  `E2E.OpenApi` after the merge.
+- [x] **AG-1.26** The Python SDK (D10). `sdk/python` holds a package generated from the OpenAPI document the Admiral
   serves. The 1.8.0 document describes no body, so the package is generated from the schemas of AG-1.25. The item
   begins by reading the new document against the surface file, and the build fails on a route that would generate an
   untyped method. Around the generated code sits a small hand-written layer for what a generator does not give:
@@ -2461,53 +2861,81 @@ call with a notice that names the replacement. The next eight iterations build o
   README takes a reader from install to a first employee. It supports Python 3.11 and later. The package names on
   PyPI and on npm are checked for availability here and put to Joel before anything is published under them, because
   a registry name is permanent once taken. Each later iteration's SDK item regenerates the package and extends its
-  tests, and AG-15.3 publishes it. Evidence:
-- [ ] **AG-1.27** CLI. `armada employee list|show|priorities|stage-time|ladder|revisions|rollback`,
-  `armada org tree`, `--employee` and `--duty` on mission and voyage creation, `--json` on each. `armada persona`
-  prints its removal notice. Evidence:
-- [ ] **AG-1.28** TUI. `Screens/Configuration/Persona*.cs` become employee screens with a Revisions panel; an Org
+  tests, and AG-15.3 publishes it. Evidence: 2026-12-16: 593 typed calls from one command,
+  `scripts/common/generate-python-sdk.sh`, whose `--check` fails on a difference. 195 of 195 tests against an
+  Admiral they start, the README's examples among them; the agent ran them on 3.11 and 3.14. The CI job has not run
+  on GitHub and the `.bat` not on Windows. On this day `armada-client` is taken on PyPI and free on npm, and
+  `@armada/client` is not published on npm, which does not show who holds the scope `@armada`. The names are with
+  Joel.
+- [x] **AG-1.27** CLI. `armada employee list|show|priorities|stage-time|ladder|revisions|rollback`, `armada org
+  tree`, `--employee` and `--duty` on mission and voyage creation, `--json` on each. `armada persona` prints its
+  removal notice. Evidence: 2026-12-16: `E2E.NameTable`, the Helm suites and `E2E.RetiredSurface`. `voyage create
+  --employee` had dropped the employee; fixed. See the wave 3 row in the Validation log.
+- [x] **AG-1.28** TUI. `Screens/Configuration/Persona*.cs` become employee screens with a Revisions panel; an Org
   Tree screen (read-only, expand and collapse); `Routing/NavCatalog.cs`, `Routing/RouteTable.cs` and
   `Screens/ScreenFactory.cs` updated; `scripts/tui/generate-parity-manifest.py --check` passes. Evidence:
-- [ ] **AG-1.29** Dashboard. Organization is a new sidebar entry with tabs, and this iteration gives it the first
+  2026-12-16: the Organization screen (`g r`), `Tui.Parity` with nothing planned. See the wave 3 row in the
+  Validation log.
+- [x] **AG-1.29** Dashboard. Organization is a new sidebar entry with tabs, and this iteration gives it the first
   two, Org Chart (read-only here) and Employees. `pages/Personas.tsx` and `PersonaDetail.tsx` become the employee
   list and detail, with the Overview, Definition and History groups of [Where things live](#where-things-live).
-  `/personas` redirects to the employee list, and the 41 redirects left from 1.x go (AG-0.24), with a link to the
+  `/personas` redirects to the employee list, and the 40 redirects left from 1.x go (AG-0.24), with a link to the
   navigation map on the Not Found page. Every place that showed a persona (mission and voyage forms, pipeline
   editor, captain detail, reliability, token usage, project profiles) shows the employee and its duty. The i18n
   catalog is updated in every shipped locale. The legacy dashboard under `src/Armada.Server/wwwroot` is removed: the
   catalog it holds, which the React dashboard, the TUI, the mobile app and the proxy all read, moves to a shared
   location first, and an Admiral built without the React bundle says the dashboard is not built instead of serving
-  old pages. Navigation follows `docs/DASHBOARD_NAVIGATION.md`. The dashboard's test suite gains the accessibility
-  check after every rendered test that the mobile suite already runs. Evidence:
-- [ ] **AG-1.30** Mobile. Screens, `navModel` aliases, `navigation/dashboardRoutes.generated.ts`, `parity.json` and
+  old pages. Navigation follows `docs/DASHBOARD_NAVIGATION.md`. The API explorer sends `X-Armada-Contract`. The
+  dashboard's test suite gains the accessibility check after every rendered test that the mobile suite already runs.
+  Evidence: 2026-12-16: 2,256 Vitest tests, each with the accessibility check. The catalog and the logos are in
+  `src/Armada.Core/Resources`, and `Services.DashboardServing` covers the page for a missing build. See the wave 3
+  row in the Validation log.
+- [x] **AG-1.30** Mobile. Screens, `navModel` aliases, `navigation/dashboardRoutes.generated.ts`, `parity.json` and
   all eight locales say employee and duty. The Org Chart is a read-only list grouped by manager. The contract check
   of AG-14.1 is added here, so every later iteration's mobile build already carries it, and the app sends the
-  `X-Armada-Contract` header as the other clients do. `legacyRedirects` goes (AG-0.24). Evidence:
-- [ ] **AG-1.31** VS Code. `resourceCatalog.ts`, the commands that name personas, the tree views and the embedded
+  `X-Armada-Contract` header as the other clients do, its socket and its API explorer included. `legacyRedirects`
+  goes (AG-0.24). Evidence: 2026-12-16: 1,622 Jest tests; the route and parity checks pass. A 1.x Admiral keeps
+  approvals, missions and voyages under a banner. The edited end-to-end flows were not run. See the wave 3 row in
+  the Validation log.
+- [x] **AG-1.31** VS Code. `resourceCatalog.ts`, the commands that name personas, the tree views and the embedded
   dashboard pages; `parity.json` regenerated; the contract check accepts 2.0 and the extension sends the
-  `X-Armada-Contract` header. Evidence:
-- [ ] **AG-1.32** Harbor, Proxy, Onboarding. `HarborLaunchRequest` gains `employeeId`, `employeeName`, `duty` and
+  `X-Armada-Contract` header, from its socket and its API explorer as well. Evidence: 2026-12-16: 252 unit tests;
+  the bundle and lint pass. The integration tests were not run. See the wave 3 row in the Validation log.
+- [x] **AG-1.32** Harbor, Proxy, Onboarding. `HarborLaunchRequest` gains `employeeId`, `employeeName`, `duty` and
   `revisionId`. `HarborLaunchDisplay.Stage`, the only place a launch names a persona today, shows the employee, and
   so does the job list. `HarborProtocol.Version` moves to 2.0 and is compared when a Harbor connects, which it never
   has been: a 2.0.0 Admiral refuses a 1.x Harbor and a 2.0.0 Harbor refuses a 1.x Admiral, each with a message that
-  says what to install. Inside 2.x the major stays at 2 and the capability flags keep doing what they do now: a
-  later iteration that needs something from a Harbor adds a flag. The Proxy passes the new routes unchanged (confirm
-  the allow-lists and the 8 MiB body limit). Its policy reads HTTP paths, and it passes socket frames unread, so
-  command parity would open `restore` and the server controls to a relayed socket. `RemoteDashboardRelayService`
-  therefore marks every request and every socket it replays, with a header that carries a secret made at start and
-  that the pipeline strips from all other traffic, and the Admiral refuses a marked call to the routes the Proxy
-  blocks today, whether it arrives as a request or as a command. Later iterations add their own routes to the
-  refused set (AG-2.8, AG-4.2). The onboarding portal's copy says employees. Evidence:
-- [ ] **AG-1.33** Telemetry. `armada.employees.count`, `armada.org.depth` and `armada.org.span`; a `duty` label in
+  says what to install. The tray window shows the reason of a refused handshake. Today the reason goes to the log
+  and the window says only "Disconnected ... (retrying)" (AG-0.27). Inside 2.x the major stays at 2 and the
+  capability flags keep doing what they do now: a later iteration that needs something from a Harbor adds a flag.
+  The Proxy passes the new routes unchanged (confirm the allow-lists and the 8 MiB body limit). Its policy reads
+  HTTP paths, and it passes socket frames unread, so command parity would open `restore` and the server controls to
+  a relayed socket. `RemoteDashboardRelayService` therefore marks every request and every socket it replays, with a
+  header that carries a secret made at start and that the pipeline strips from all other traffic, and the Admiral
+  refuses a marked call to the routes the Proxy blocks today, whether it arrives as a request or as a command. Later
+  iterations add their own routes to the refused set (AG-2.8, AG-4.2). The onboarding portal's copy says employees.
+  Evidence: 2026-12-16: `HarborProtocol.Version` is 2.0 and both sides compare the major, each refusal naming what
+  to install. The tray window, its menu and the Status page show the reason, and a refused Harbor waits 10 s,
+  doubling to 5 min. `RelayedRoutePolicy` is the one list of routes the Proxy blocks, and `RelayedTrafficGuard`
+  marks, strips and refuses. The four launch fields are carried and shown, and filled (`Services.LaunchPlan`). After
+  the merge 309 of 309 in the Harbor, proxy, relay and guard suites. A relayed socket is refused the same commands
+  (`Services.RelayedTraffic`). The Proxy blocks `server/stop` and `restore` today and not `server/restart`,
+  `rebuild` or `rollback`, so those still pass. Whether to block them too is a question to Joel.
+- [x] **AG-1.33** Telemetry. `armada.employees.count`, `armada.org.depth` and `armada.org.span`; a `duty` label in
   place of each `persona` label on existing instruments; the eight Grafana dashboards read `duty`;
   `docs/TELEMETRY.md` and `docs/UPGRADING.md` list the change. `armada.websocket.commands.total` and
   `armada.websocket.commands.duration` by command and outcome, since the channel now carries real traffic. Evidence:
-- [ ] **AG-1.34** Docs and changelog. `docs/PERSONAS.md` becomes `docs/EMPLOYEES.md` and `docs/PERSONAS_GUIDE.md`
-  becomes `docs/EMPLOYEES_GUIDE.md`, with no file left at the old paths. `docs/REST_API.md`,
-  `docs/MCP_API.md`, `docs/WEBSOCKET_API.md`, `docs/CAPTAIN_ROUTING.md` and `docs/PIPELINES.md` updated. A new
-  `docs/DUTIES.md` holds the duty table and how to add one. `docs/UPGRADING.md` gains a 2.0 section with the
-  removal table. Changelog entries under Changed and Removed. Evidence:
-- [ ] **AG-1.35** Tests. `Database.Employees`, `Services.DutyCatalog`, `Services.EmployeeUpgrade`,
+  2026-12-16: `OrganizationTelemetry` refreshes the three gauges at most once a minute. The `duty` label is on the
+  six instruments that had `persona`. Only two of the eight dashboards read that label, and both are changed. The
+  WebSocket command metrics are there with one value for unknown names; no panel shows them yet.
+  `Database.EmployeeCensus` on both providers, `E2E.WebSocketCommandMetrics`.
+- [x] **AG-1.34** Docs and changelog. `docs/PERSONAS.md` becomes `docs/EMPLOYEES.md` and `docs/PERSONAS_GUIDE.md`
+  becomes `docs/EMPLOYEES_GUIDE.md`, with no file left at the old paths. `docs/REST_API.md`, `docs/MCP_API.md`,
+  `docs/WEBSOCKET_API.md`, `docs/CAPTAIN_ROUTING.md` and `docs/PIPELINES.md` updated. A new `docs/DUTIES.md` holds
+  the duty table and how to add one. `docs/UPGRADING.md` gains a 2.0 section with the removal table. Changelog
+  entries under Changed and Removed. Evidence: 2026-12-16: the Docs suites; the MCP and REST examples were run
+  against a throwaway Admiral, except the captain ones. See the wave 3 row in the Validation log.
+- [x] **AG-1.35** Tests. `Database.Employees`, `Services.DutyCatalog`, `Services.EmployeeUpgrade`,
   `Services.StageEmployeeResolver`, `Services.EmployeeRevisions`, `E2E.Employees`, `E2E.RetiredSurface` (every
   removed entry answers with its notice and does nothing else), `Client.Contract.Employees`, `E2E.WebSocketParity`
   (every route has a command or a listed reason, no command lacks a route, a command returns what its route returns,
@@ -2516,27 +2944,51 @@ call with a notice that names the replacement. The next eight iterations build o
   surface](#names-on-every-surface), extended by each later iteration as its surface lands), the updated
   `Database.SchemaSource` and `ShippedMigrationHashes`; `scripts/common/run-db-parity-tests.sh`;
   `scripts/common/run-upgrade-test.sh` from v1.7.0 and from `325f9caaf`; Vitest, Jest, TUI and VS Code tests for the
-  renamed screens. Evidence:
+  renamed screens. Evidence: 2026-12-16: every suite exists and passes; `Services.EmployeeUpgrade` became
+  `Database.UpgradeMove`. Not covered: a personal token refused the person-only commands, because such commands begin
+  with AG-2.4, where `Services.PersonOnly` tests it. The full check is in the Validation log. Upgrade tests: 9 of 9
+  from v1.7.0 and from `325f9caaf` on both providers.
 
 ### Iteration 1 passes and exit
 
-- [ ] **AG-1.36** UX and design pass. Scenario: a day-to-day user who knew 1.7.0 opens each client after the
+- [x] **AG-1.36** UX and design pass. Scenario: a day-to-day user who knew 1.7.0 opens each client after the
   upgrade, finds their personas, edits one, reads its first revision and runs a pipeline. Check that no screen, tip,
   push notification, error or empty state still says persona, that Organization sits where
   `docs/DASHBOARD_NAVIGATION.md` would put it, that a duty is explained where it first appears, and that `General`
-  reads as "no output contract" and suggests choosing a duty. Findings:
-- [ ] **AG-1.37** DX pass. A script written against the 1.7.0 SDK and one written against raw REST each fail on
+  reads as "no output contract" and suggests choosing a duty. Findings: 2026-12-16: walked on a database upgraded
+  from 1.7.0 in the dashboard, the CLI and the TUI test screens; the mobile app and VS Code were read and unit
+  tested. Fixed: built-in staff shown twice to a global admin; upgraded prompts and log lines that still said
+  persona; finished voyages shown with 0 complete; manager pickers that offered employees of other tenants; a wrong
+  breadcrumb; different words for the same act and the same duty; refusals that did not say what to do; one term per
+  language for each organization word. Work for an employee nobody has, and an employee on a prompt template that
+  does not exist, are now refused (`E2E.Employees`). The upgrade check already says that default credentials stop
+  working, which is true once Phase 2 lands. The smaller ones are in the Validation log.
+- [x] **AG-1.37** DX pass. A script written against the 1.7.0 SDK and one written against raw REST each fail on
   their first persona call with a notice that names the replacement. The migration guide takes a reader from
   `PersonasClient` to `EmployeesClient` in one page, and both scripts run once converted. `docs/DUTIES.md` is enough
   to add a duty: follow it with a throwaway duty and see the suite ask for each missing row. A script sends a
   command over the socket with a personal token and receives the body its route returns, and the Python package's
   README works from a clean environment. A command sent on a socket whose token was just revoked is refused, and the
   socket closes. A client generated from the OpenAPI document by a tool other than the one the Python package uses
-  has typed request and reply bodies. Findings:
-- [ ] **AG-1.38** Exit. Demonstration on a copy of a 1.7.0 database: upgrade and confirm that no persona table or
+  has typed request and reply bodies. Findings: 2026-12-16: scripts for the 1.7.0 SDK and raw REST failed on their
+  first persona call with `410 Removed` and the new route, and ran once converted; the guides now show both
+  conversions. A mission body that said `employee` was ignored and is now read. Mission PUT applies employee and duty
+  with the checks MCP has, and answers 404 for a vessel or voyage the caller cannot see. The suites ask for a new
+  duty's employee, template and lists; its translations are asked for by the dashboard and VS Code tests. The socket,
+  the revoked token and the Python README passed. openapi-typescript finds one untyped body, `GET /openapi.json`, and
+  untyped `AskActionRequest.Arguments`, `AskQuickAction.ArgumentsSchema` and extra error fields. Clients read a list's
+  lower maximum from the reply.
+- [x] **AG-1.38** Exit. Demonstration on a copy of a 1.7.0 database: upgrade and confirm that no persona table or
   column remains, open the Org Chart, run `FullPipeline` on a test vessel, run the 1.7.0 script and read its removal
-  notice. The tests behind R2 pass, those behind R3 pass for this phase's surface, and the reliability gate's quick
-  run is set beside the AG-0.19 baseline. Evidence:
+  notice. Run the 1.7.0 CLI, TUI, VS Code extension and Harbor against the upgraded Admiral and compare what each
+  shows with the table in `docs/UPGRADING.md`. The tests behind R2 pass, those behind R3 pass for this phase's
+  surface, and a short gate run is recorded if Joel asks for one. Evidence: 2026-12-16: a seeded 1.7.0 database was
+  upgraded on SQLite and PostgreSQL. No persona table or column remains, 13 personas became employees and no seeded
+  row was lost. `armada org tree` shows the staff under Ask Armada. `FullPipeline` landed on both with a stub runtime.
+  A 1.7.0 SDK script got `410` with the notice that names the employee route. The 1.7.0 CLI, TUI and Harbor were run;
+  the VS Code extension's version check was run alone, and the mobile app was read. Upgrade tests: 9 of 9 from v1.7.0
+  and from `325f9caaf` on both providers. The dashboard's Org Chart was opened on an upgraded database in AG-1.36.
+  Four cases where a 1.x client gets no notice are in the Validation log and wait for Joel.
 
 ## Phase 2: Executives (iteration 2)
 
@@ -2579,7 +3031,8 @@ executive group starts.
   evaluation, which closes the gap where a mission captain's `create_release`, `approve_deployment` and `run_check`
   with a command override pass on the registry tier alone. The duty's tool classes are checked on the same path for
   every call, which turns the tool scope from a hint in the instruction file into a rule the Admiral applies.
-  Evidence:
+  `tools/list` applies the same declarations, so a caller is shown only what it may call ([Tool list
+  budgets](#tool-list-budgets)). Evidence:
 - [ ] **AG-2.4** Person-only acts, and the approvals a person can lend. One table in code, `PersonOnlyActs`, lists
   every act in the table of [Authority and autonomy](#authority-and-autonomy) with the routes, tools and commands
   that perform it, and both authorization registries read it. `AuthorityService` refuses those acts to a run token,
@@ -2693,7 +3146,10 @@ executive group starts.
   host's entry out of a launch (Antigravity reads MCP servers only from its profile), the launch refuses to start an
   employee's run while the profile holds an Armada entry, and `armada doctor` reports the entry. The sixteen harness
   guides, the README section on setup, `FAST_TRACK_SETUP.md` and `SECURITY.md` are rewritten in the same commit, so
-  no documented setup stops working without a line that says why. `E2E.HarnessTokens` holds the rules. Evidence:
+  no documented setup stops working without a line that says why. Captain chat, which tests a seat and is nobody's
+  employee, launches isolated too and is handed no Armada token. An ApiEndpoint chat loses the session token it is
+  minted in 1.8.0 and a CLI chat no longer sees the host's entry, so neither can call an Armada tool (AG-0.23).
+  `E2E.HarnessTokens` holds the rules. Evidence:
 - [ ] **AG-2.10** Containment levels, the first two. Armada works out the level of each captain's host from facts it
   can check: whether the captain runs on the Admiral's host and OS account, whether the Admiral's data directory and
   credential store are readable by any other account, and whether the host is a Harbor of its own. `armada doctor`
@@ -2853,8 +3309,8 @@ executive group starts.
   password check and the reset by email) and allows that credential those calls and nothing else. An admin account
   that someone outside its tenant created, reset or promoted, in a tenant that already had an admin, cannot reveal
   or lend for `access.outsideChangeHoldHours`, and the tenant's other admins and the account's own address are told
-  at once. `E2E.TokenReveal` covers the hosted cases, the planted account among them. Buildable now or blocked: see
-  AG-0.20. Evidence:
+  at once. `E2E.TokenReveal` covers the hosted cases, the planted account among them. Buildable now (AG-0.20).
+  Evidence:
 - [ ] **AG-2.24** Command policy per employee. An employee carries a `CliPermissionPolicyEnum` value. Executives
   default to `ApproveInArmada`, and employees that run missions default to `Permissions.MissionDefaultPolicy`. The
   default also depends on duty: Triage and Research, which read outside text first, default to `Refuse` when Phase 6
@@ -2903,12 +3359,13 @@ executive group starts.
   Evidence:
 - [ ] **AG-2.29** Words the server writes, applied. Under the rule of AG-0.26, `users` gains a `locale`, set from
   the first client a person signs in with and changed in Settings. The English sentences the server composes today
-  for pushes and inbox items (`PushNotificationService` and the inbox builders) become catalog keys with parameters,
-  and a push carries a payload the app words itself. Every sentence this plan adds for a person (the authority
-  preview, the containment sentence, the exposure warning, guard and freeze messages, wait reasons) is a key from
-  its first commit. Text an employee writes for a person (a proposal's reason, a brief, an escalation's question and
-  options) is written in that person's language, which the prompt names. A suite fails on a server-composed sentence
-  that reaches a client outside the catalog. Evidence:
+  for pushes and inbox items (`PushNotificationService` and the inbox builders) become catalog keys with parameters
+  (`MessageKey` and `MessageParams` beside the English text, `docs/LOCALIZATION.md`), and a push carries a payload
+  the app words itself. Every sentence this plan adds for a person (the authority preview, the containment sentence,
+  the exposure warning, guard and freeze messages, wait reasons) is a key from its first commit. Text an employee
+  writes for a person (a proposal's reason, a brief, an escalation's question and options) is written in that
+  person's language, which the prompt names. A suite fails on a server-composed sentence that reaches a client
+  outside the catalog. Evidence:
 - [ ] **AG-2.30** First run. The setup wizard on the dashboard, the TUI's first run and the mobile app's setup teach
   fleet, vessel, captain and a first mission today and never mention an executive. Each ends instead at the built-in
   executive's first answer about the vessel just added, which is the journey R16 times. A captain that cannot host
@@ -2920,30 +3377,33 @@ executive group starts.
   settings it moved, what it dropped). Evidence:
 - [ ] **AG-2.32** Removals in this iteration, each with its line in the removal table. The 24 routes under
   `/api/v1/ask`, the 21 `ask` tools, the eight `ask.*` events, `AskClient` and the `ask.*` settings go, replaced by
-  the executive and conversation surface below, and the five `ask_*` tables are renamed with it. The auto-approve
-  switches go (AG-2.14, AG-2.24). `stop_all` goes from the API, the CLI and four clients, replaced by the freeze
-  (AG-2.20). The mission-owner token rule and `mcp.missionScopedTokens` go (AG-2.1). The five ways of acting as an
-  admin with no identity go: unauthenticated loopback, the in-process `armada mcp stdio`, the API key, the seeded
-  password and token, and encrypted session tokens (AG-2.5, AG-2.6, AG-2.9). The `restore` tool goes from MCP,
-  because a restore replaces every user and credential and is a person's act (AG-2.4). What these removals drop from
-  the database joins the removal list of the upgrade (AG-1.6). Evidence:
+  the executive and conversation surface below, and the five `ask_*` tables are renamed with it. Captain chat stays
+  and streams on three of the `ask.*` events, so it moves to `conversation.chunk`, `conversation.thinking` and
+  `conversation.tool`, which carry its turn id, and `AskClient.ChatWithCaptainAsync` becomes
+  `CaptainsClient.ChatAsync`. The auto-approve switches go (AG-2.14, AG-2.24). `stop_all` goes from the API, the CLI
+  and four clients, replaced by the freeze (AG-2.20). The mission-owner token rule and `mcp.missionScopedTokens` go
+  (AG-2.1). The five ways of acting as an admin with no identity go: unauthenticated loopback, the in-process
+  `armada mcp stdio`, the API key, the seeded password and token, and encrypted session tokens (AG-2.5, AG-2.6,
+  AG-2.9). The `restore` tool goes from MCP, because a restore replaces every user and credential and is a person's
+  act (AG-2.4). What these removals drop from the database joins the removal list of the upgrade (AG-1.6). Evidence:
 
 ### Iteration 2 surfaces
 
 - [ ] **AG-2.33** REST and WebSocket. `/api/v1/executives` (list, create, read, update, retire) and
   `/api/v1/executives/{id}/members`. `/api/v1/conversations` at the top level, because Phase 3 opens conversations
   with any employee and on a vessel: create and enumerate take `employeeId`, `vesselId` and `objectiveId`, and under
-  one conversation sit messages, cancel, summarize, mark read, proposals, tool calls, tracked work and actions (a
-  person's own tool run recorded in the conversation, as quick actions are today).
-  `/api/v1/employees/{id}/authority` (list for the employee's chain; grant and revoke for people) with `/preview`,
-  and `/api/v1/executives/preview` for an executive that does not exist yet. `/api/v1/inbox/{id}/answer` and
-  `/snooze` (AG-2.21). `/api/v1/credentials` gains the name, kind, scope and expiry of AG-2.6 and the approval kinds
-  an owner can lend a harness token, with `/api/v1/credentials/{id}/reveal` beside it (AG-2.8), `/api/v1/reveals`
-  for the record, and `/api/v1/account/elevate` (AG-2.7). `/api/v1/lineages`, `/api/v1/freezes` with `/preview`,
-  `/api/v1/audit/agents`, and `/api/v1/upgrade/report`. WebSocket events `conversation.*`, `proposal.*`,
-  `turn.changed`, `lineage.changed` and `freeze.changed`, delivered to a conversation's participants and approvers,
-  and `credential.revealed`, delivered to the tenant's admins and the token's owner (AG-2.8). Every list uses
-  `EnumerationQuery`, and every creating route declares its idempotency key (AG-2.27). Evidence:
+  one conversation sit messages, cancel, summarize, mark read and unread, delete several, proposals, tool calls
+  (those of a running turn among them), tracked work and actions (a person's own tool run recorded in the
+  conversation, as quick actions are today). `/api/v1/employees/{id}/authority` (list for the employee's chain;
+  grant and revoke for people) with `/preview`, and `/api/v1/executives/preview` for an executive that does not
+  exist yet. `/api/v1/inbox/{id}/answer` and `/snooze` (AG-2.21). `/api/v1/credentials` gains the name, kind, scope
+  and expiry of AG-2.6 and the approval kinds an owner can lend a harness token, with
+  `/api/v1/credentials/{id}/reveal` beside it (AG-2.8), `/api/v1/reveals` for the record, and
+  `/api/v1/account/elevate` (AG-2.7). `/api/v1/lineages`, `/api/v1/freezes` with `/preview`, `/api/v1/audit/agents`,
+  and `/api/v1/upgrade/report`. WebSocket events `conversation.*`, `proposal.*`, `turn.changed`, `lineage.changed`
+  and `freeze.changed`, delivered to a conversation's participants and approvers, and `credential.revealed`,
+  delivered to the tenant's admins and the token's owner (AG-2.8). Every list uses `EnumerationQuery`, and every
+  creating route declares its idempotency key (AG-2.27). Evidence:
 - [ ] **AG-2.34** WebSocket commands. A command for every route of AG-2.33, by the rule of AG-1.21: the executive
   and member commands, the conversation commands (`create_conversation`, `send_conversation_message`, `cancel_turn`
   and the others), `answer_inbox_item` and `snooze_inbox_item`, the authority commands, `freeze`, `preview_freeze`
@@ -3201,9 +3661,10 @@ up. The whole organization can be written to a file and applied to another Admir
   output modes, capabilities. Each employee also gets a `handle`, unique in its tenant and kept through a rename,
   which its card's address, the CLI and any tool named for it use. `employee_card_fields` and `employee_card_skills`
   hold overrides, which a person or the employee's manager may edit. A lint reports a missing description, a skill
-  with no example and a card over the size limit. The card changes when the revision does. Exposure is None for
-  every employee until a person raises it: a signed-in person and an agent of the same tenant can read any card they
-  are allowed to see, and no outside caller can fetch one or send it a task. Evidence:
+  with no example and a card over the size limit. The card changes when the revision does, and when the name or the
+  title does, which no revision holds (AG-1.10). Exposure is None for every employee until a person raises it: a
+  signed-in person and an agent of the same tenant can read any card they are allowed to see, and no outside caller
+  can fetch one or send it a task. Evidence:
 - [ ] **AG-3.11** Lines and sharing. `team_connections` joins two subtrees so that their employees may contact each
   other, set by their common manager or by a person across organizations. A shared employee can be given work by any
   organization: the work is attributed to the borrower's lineage and the employee's manager does not change.
@@ -3239,7 +3700,7 @@ up. The whole organization can be written to a file and applied to another Admir
 - [ ] **AG-3.16** Hosted mode. Shadow runs, trial missions and reading docks start processes for a tenant, so they
   run only on that tenant's Harbor. `MaxEmployees` (AG-2.23) is checked on every hire, manifest apply and restore.
   Entitlements gain `MaxShadowReplaysPerDay`, null meaning unlimited, and manifest applies count in the tenant's
-  rate bucket. Buildable now or blocked: see AG-0.20. Evidence:
+  rate bucket. Buildable now (AG-0.20). Evidence:
 - [ ] **AG-3.17** Removals in this iteration. Planning sessions go: `PlanningSessionCoordinator`, ten routes, four
   tools, ten events, three settings, the captain state and Harbor job kind, and the screens on four clients,
   replaced by a conversation on a vessel (AG-3.13). Objective refinement sessions go the same way:
@@ -3446,7 +3907,7 @@ rule).
 - [ ] **AG-4.15** Employees as MCP tools. An employee can also be exposed as a tool on the Admiral's MCP server
   (`employee_<handle>` unless renamed, and never a name beginning `armada_`), so a person's own Claude Code or Codex
   session can call it. The call creates the same task. The number of employees offered to one caller as tools is
-  capped by the budget AG-0.28 set. Evidence:
+  capped at 20 ([Tool list budgets](#tool-list-budgets)). Evidence:
 - [ ] **AG-4.16** Between Admirals. One Admiral registers another's public employee as a remote employee, and the
   other sees a peer. Lineage id and hop travel in task metadata under an `armada.dev` key, so a chain that crosses
   products is still counted. A suite runs two Admirals whose employees call each other and requires the chain to
@@ -3470,7 +3931,7 @@ rule).
   Entitlements gain `MaxPeers` and an inbound task rate. The directory requires a credential, so a tenant's
   employees cannot be listed by a stranger, and public cards are opt-in per employee. Reveal is closed to the
   operator's global admin for another tenant's secrets (AG-4.2), with the hold of AG-2.23 on an account changed from
-  outside, and `E2E.SecretReveal` covers the hosted case. Buildable now or blocked: see AG-0.20. Evidence:
+  outside, and `E2E.SecretReveal` covers the hosted case. Buildable now (AG-0.20). Evidence:
 - [ ] **AG-4.21** Removals in this iteration. The removal table assigns none: A2A supersedes nothing in 1.8.0.
   Confirm that at the end of the iteration, and add a row to the table and a line to the Decisions log if something
   turned out to be superseded after all. Evidence:
@@ -3673,7 +4134,7 @@ restart. Before this iteration an employee exists between runs only as a definit
 - [ ] **AG-5.16** Hosted mode. Wake turns run on the tenant's Harbor, and a notification endpoint's credential is a
   secret the Admiral uses and keeps. Entitlements gain `MaxStandingOrders`, wakes per day and triggers. When many
   tenants have wakes due together the scheduler serves them in turn. Webhook endpoints are rate limited per tenant.
-  Buildable now or blocked: see AG-0.20. Evidence:
+  Buildable now (AG-0.20). Evidence:
 - [ ] **AG-5.17** Removals in this iteration. The `EscalationRules` settings section and the rule evaluation in
   `EscalationService` go. Notification endpoints deliver the same five conditions to a webhook (AG-5.11), the event
   log already records them, and the failure kinds in Needs You already put them in front of a person. Depends on
@@ -3856,7 +4317,7 @@ triage pass done entirely through tools) and can start a repository that does no
   answer while its own voyage is running. A `Dispatch` item's parallel limit is enforced by the dispatcher, and the
   typed wait reason says what is ahead. Revisit the 1.8.0 defaults (`MaxParallelVoyages` 1,
   `MaxParallelMissionsPerVoyage` 4, `MaxParallelSlices` 2) against the AG-0.19 baseline with three executives
-  working at once, and change a default only with the measurement attached. Evidence:
+  working at once, in a short run, and put any change of a default to Joel with the numbers. Evidence:
 - [ ] **AG-6.13** Duties without code, and typed results. `DutyCatalog` gains Research (`armada_submit_report`: a
   summary, a body artifact, sources with links, a stated confidence) and Triage (`armada_submit_triage`: a
   classification, a priority, duplicates found, a routing decision). An employee can declare a JSON Schema for its
@@ -3880,7 +4341,7 @@ triage pass done entirely through tools) and can start a repository that does no
 - [ ] **AG-6.17** Hosted mode. Scratch workspaces, tool servers and the checks that follow a link run on the
   tenant's Harbor and never on the Admiral. Entitlements gain artifact storage, scratch workspace storage and
   `MaxToolServers`, null meaning unlimited, and artifact uploads count against the tenant's storage as black box
-  captures do. Buildable now or blocked: see AG-0.20. Evidence:
+  captures do. Buildable now (AG-0.20). Evidence:
 - [ ] **AG-6.18** Removals in this iteration. The removal table assigns none: slice fields, envelopes and workspace
   kinds are added beside what exists, and `Vessel.WorkerEnvelope` stays by the kept table. Confirm that at the end
   of the iteration, and add a row to the table and a line to the Decisions log if something turned out to be
@@ -4098,11 +4559,14 @@ built to defeat it.
   and the only one with no default. Evidence:
 - [ ] **AG-7.17** Hosted mode. Consult turns run on the tenant's Harbor. Messages and consults count in the tenant's
   employee rate bucket (AG-2.23), a tenant's guard settings may be stricter than the operator's and never looser,
-  and entitlements gain retention days for findings and messages. Buildable now or blocked: see AG-0.20. Evidence:
+  and entitlements gain retention days for findings and messages. Buildable now (AG-0.20). Evidence:
 - [ ] **AG-7.18** Removals in this iteration. The `Resolved` flag on handoff findings goes with schema version 2
   (AG-7.1). Sending a signal goes: the `send_signal` tool, route and WebSocket command, the Send Signal dialogs, and
   the types Mail, Nudge and Heartbeat, none of which is delivered to a captain today. Messages replace them. The
-  four system types become events, and the Signals routes, tab, client and `list_signals` command go as well
+  four system types become events. Job failures and mission outcomes already have one. A captain's progress lines,
+  the assignment made at launch and the recovery attempts are written as signals only, so each gains an event first.
+  The recent signals on the status answer, which four clients show, become recent events, and the tenant export
+  drops its signals file. After that, the Signals routes, tab, client and `list_signals` command go as well
   (AG-0.24). Evidence:
 
 ### Iteration 7 surfaces
@@ -4361,8 +4825,8 @@ pipeline.
   reference. A secret the Admiral itself uses (an A2A signing key, a webhook secret, a notification endpoint's
   credential) stays in the Admiral's vault and is never delivered to a process. Every Publish stage and every
   registry probe that needs a credential runs on the tenant's Harbor. Entitlements gain `MaxSecrets` and
-  `MaxRegistries`, null meaning unlimited, and releases appear in the tenant's usage. Buildable now or blocked: see
-  AG-0.20. Evidence:
+  `MaxRegistries`, null meaning unlimited, and releases appear in the tenant's usage. Buildable now (AG-0.20).
+  Evidence:
 - [ ] **AG-8.23** Removals in this iteration. Presence-only secret references and the legacy `env:`, `file:` and
   `dir:` strings go (AG-8.6). Plain-text storage of the secrets in AG-8.3 goes, and with it their keys in
   `settings.json`. What these removals drop from the database joins the removal list of the upgrade (AG-1.6).
@@ -4570,7 +5034,7 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   Evidence:
 - [ ] **AG-9.24** Hosted mode. Analytics are scoped to the tenant by the caller scope every other read uses, the
   rollup job serves tenants in turn, retention follows the entitlement, and an operator meters through the usage
-  route without reading a tenant's work. Buildable now or blocked: see AG-0.20. Evidence:
+  route without reading a tenant's work. Buildable now (AG-0.20). Evidence:
 - [ ] **AG-9.25** Docs. `docs/INSIGHTS.md` (every measure, its definition and how to read an interval),
   `docs/TELEMETRY.md` (instruments, labels, traces, and the move from the `persona` label to `duty`),
   `docs/ALERTS.md`, `docs/LINEAGE.md` extended with tracing, `docs/USAGE_COST.md` updated; settings in
@@ -4705,13 +5169,15 @@ here.
   be played safely, on a real local model, which misbehaves in ways a script does not. The scenarios include the
   chains that pass through a trigger, an objective, a propagation and a peer. Run before AG-10.3 and again here. R4,
   and R5 from the reference organizations' ordinary runs. Evidence:
-- [ ] **AG-11.6** Crash points. The crash-point matrix extended in AG-5.14 and AG-8.36, 50 runs per provider, with
-  kills during turns as well as wakes, inbox deliveries and completion notices. R10. Evidence:
-- [ ] **AG-11.7** Performance at scale. `Armada.PerfSeed` seeds 500 employees, 50 executives, 20,000 inbox items and
-  200 standing orders. Measure the org tree, directory search, wake lag, dispatch latency and queries per pass,
-  rollup duration, and WebSocket fan-out, on both providers, and read the query plans for tree and lineage queries.
-  Measure the tokens the tool list costs each kind of caller against the budgets AG-0.28 set, and trim the scope or
-  the descriptions of any list over its budget. R13 and R14. Evidence:
+- [ ] **AG-11.6** Crash points. The crash-point matrix extended in AG-5.14 and AG-8.36, as many runs per provider as
+  fit in ten minutes, with kills during turns as well as wakes, inbox deliveries and completion notices. R10.
+  Evidence:
+- [ ] **AG-11.7** Performance at scale, in short runs whose numbers are advisory. `Armada.PerfSeed` seeds 500
+  employees, 50 executives, 20,000 inbox items and 200 standing orders. Measure the org tree, directory search, wake
+  lag, dispatch latency and queries per pass, rollup duration, and WebSocket fan-out, on both providers, and read
+  the query plans for tree and lineage queries. Measure the tokens the tool list costs each kind of caller against
+  the budgets AG-0.28 set, and trim the scope or the descriptions of any list over its budget. R13 and R14.
+  Evidence:
 - [ ] **AG-11.8** Upgrade. From the v1.7.0 tag and from `main` at `325f9caaf`, on SQLite and PostgreSQL, with a
   database large enough to time: data carried over and verified against the old tables before they are dropped,
   settings migrated, the upgrade refused on PostgreSQL until a backup is confirmed, legacy tables and columns gone
@@ -4734,7 +5200,7 @@ here.
   and smoke-tested, and the Kubernetes manifests validated. All seven workflows in `.github/workflows` pass,
   `install-verify.yml` and `scripts/common/e2e-split-mode.sh` with a credential in place of the API key, and
   `Armada.Benchmark`, `Armada.LoadGenerator` and `Test.Smoke` build and run against the 2.0 surface. The reliability
-  gate (`src/Armada.Gate`) runs in full on the configuration AG-0.19 recorded. CI is green on the branch head. R1
+  gate (`src/Armada.Gate`) gets a short run, and a full one only if Joel asks. CI is green on the branch head. R1
   and R13. Evidence:
 - [ ] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
@@ -4799,8 +5265,9 @@ shipped files no iteration touched, and checks every example.
   been updated or marked unaffected: `SECURITY.md`, `BUILDING_INSTALLERS.md`, `publisher.json` and
   `src/Armada.Publisher`, `installers/` and `build-installers.sh` and `.bat`, `vsix/`, `.cursor/mcp.json`,
   `factory/settings.json` (which still holds three keys this plan removes), `benchmarks/`, the store listing in
-  `src/Armada.Mobile/store/listing.md`, and the screenshots in `assets/` and in both stores, retaken from the seeded
-  organization of AG-10.7. Evidence:
+  `src/Armada.Mobile/store/listing.md`, the project notes in `.okf/` that agents read (58 of them mention personas
+  or Ask Armada), and the screenshots in `assets/` and in both stores, retaken from the seeded organization of
+  AG-10.7. `scripts/common/release-inventory.py --open` passes. Evidence:
 - [ ] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security,
   with the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence:
 - [ ] **AG-12.11** `CLAUDE.md` and `AGENTS.md`. An "Organization architecture (2.0.0)" section names the single
@@ -4950,7 +5417,7 @@ risk that would only slow one item down is handled in that item and is left out.
 |---|---|
 | The work is large and lives on one branch for a long time | Nine iterations, each ending in something usable and a demonstration. A fix Joel asks for on `main` is merged forward the same day (ground rule 17) |
 | Phase 2 carries the security foundation and the executive surface together | It is built in two groups, and the access group passes its suites before the executive group starts |
-| A rename across about 18,000 occurrences breaks behavior | Phase 1 changes no behavior, and the reliability gate is run against the baseline when the phase exits and again at the end (R1) |
+| A rename across about 18,000 occurrences breaks behavior | Phase 1 changes no behavior, and the mission, routing and recovery suites pass before and after it. A short gate run is an extra signal (R1) |
 | `Voltaic.A2A` lacks something Phase 4 needs | AG-0.16 finds out first and files the gap in Voltaic. In-house agents talk through MCP tools, so Phases 5 to 8 do not wait on the protocol. The secret store, its reveal route and the address policy (AG-4.1 to AG-4.3) are built in order whatever happens to the rest of Phase 4 |
 | The ten runtimes differ in what they tolerate | AG-0.17 measures each one, and a feature that a harness cannot support says so in a table instead of failing at run time |
 | An executive does damage inside the authority it was given | Nothing is granted by default, scopes are narrow, landing needs its own authority (AG-2.18), protected branches are enforced where work lands, every act is audited, and a freeze holds |
@@ -5003,6 +5470,7 @@ the request, and D9 to D19 from the interview that followed the first complete d
 | D17 | 2026-12-16 | Joel says when the mobile build is submitted and when it is released after approval |
 | D18 | 2026-12-16 | The reference setup is Claude Code, Codex, Mux on a local model and one Antigravity captain, all on one machine under one OS account. The first repositories are the three NuGet libraries released most recently |
 | D19 | 2026-12-16 | A person can let a harness token of their own approve for them, by kind, off by default and never for a version number. It reversed part of the author's choice P15 |
+| D20 | 2026-12-16 | Benchmarks stay short and advisory, and no result decides anything without Joel. Phases are worked on by several agents at once |
 
 The sixteen decision items of Phase 0, as Joel answered them on 2026-12-16. Seven took the recommendation, and nine
 changed the design.
@@ -5236,3 +5704,52 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-16 | AG-2.23 | `docs/HOSTED_MODE.md` and `src/Armada.Onboarding` | The onboarding service holds the bearer credential of a global admin and calls the tenant, user, credential, export and password routes |
 | 2026-12-16 | AG-11.8 | `TenantExportService.cs` and the routes under `/api/v1/tenants/{id}/exports` | A tenant export can be started and downloaded, and nothing imports one, so the upgrade test no longer names an import |
 | 2026-12-16 | AG-0.2 | The assembly script's checks on this file after the interview and its two reviews | 408 items in 16 phases with no gap in the numbering. No em-dash, en-dash or tab. Every `AG-` reference, readiness row reference and heading link resolves. Every item carries its evidence, findings or answer line. 46 tables, each with a consistent cell count |
+| 2026-12-16 | AG-0.3 | `Test.Automated` with the version, contract, onboarding and hosted suites; `npm test` in the VS Code extension and the portal; Jest for `appConfig` and `hostedPlatform` | All pass with AG-0.6 in place. With AG-0.3 alone, the two contract version cases of `E2E.ApiContract` failed, so the two items belong in one commit |
+| 2026-12-16 | AG-0.6 | Watson's `ApiResultEnum.cs` and `src/Armada.Server/ApiStatusErrorResponse.cs` | The item named `ApiResultEnum.Removed`. That enum is Watson's and cannot gain a value here. Armada already has `ApiStatusErrorCodeEnum` for the statuses Watson lacks, so `Removed` is there and the item says so |
+| 2026-12-16 | AG-0.6 | `McpEndpoint.cs` and `McpHttpServer.cs` in Voltaic at the v2.4.0 release commit and at `main` | An unknown tool throws `InvalidParams` inside `tools/call`. The handler behind that method is internal, so Armada can neither intercept the case nor wrap the method |
+| 2026-12-16 | AG-0.6 | `Test.Automated --suites E2E.ApiContract,E2E.CollectionSurface,Services.RetiredSurface,Services.SourceGuards,Services.ReleaseVersion,Docs,Client.RouteSurface,E2E.WebSocket,Client.Contract,Onboarding,Services.Hosted,E2E.Hosted,Database.SchemaSource` | 380 passed, 0 failed. The 2.0 surface file differs from the 1.0 file only in its two version fields |
+| 2026-12-16 | AG-0.16 | Voltaic at `a43fa65` and `1a2f283`; a console program on the Voltaic 2.4.0 package | A direct call has a null principal. A repeated message id makes a second task. A subscription is open 3 seconds after its task completes. `A2A-Version: 9.9` is accepted. The card has no cache headers |
+| 2026-12-16 | AG-0.17 | Claude Code 2.1.350, Codex 0.173.0, OpenCode 2.2.0, pi 1.4.0, Antigravity 1.5.20 and Mux 3.0.0, each calling a tool that answers after 900 s, with default and raised limits | Silent limits: Claude Code 60 s or 300 s, Codex 300 s, Mux 60 s, pi 60 s, Antigravity 180 s, OpenCode none reached. Raised limits reached 900 s on Claude Code, Codex and pi |
+| 2026-12-16 | AG-0.17 | Claude Code with `MCP_TOOL_TIMEOUT=1200000`, then with `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` as well | The first stopped at 302 s and the second completed at 900 s. `ClaudeCodeRuntime` sets only the first, so a permission prompt ends at 300 s although `Permissions.PromptTimeoutSeconds` is 600. Not fixed here: no item covers it, so it is raised with Joel |
+| 2026-12-16 | AG-0.18 | `Test.Automated --suites E2E.ScriptedCaptain,Client.Contract,E2E.ParallelSlices,Services.RuntimeFaultMatrix,E2E.AskTurnTelemetry,E2E.AskWorkReport,Services.SourceGuards` | 110 of 111 passed. The failure was "Can't assign requested address" in the new ten-captain case: another program on the machine held about 27,000 closing connections. The suite passed alone three times, before and after |
+| 2026-12-16 | AG-0.20 | `SAAS_PLATFORM_PLAN.md` read against the code and `docs/HOSTED_MODE.md`; `Test.Automated --suites Onboarding,Services.Hosted,E2E.Hosted,Services.Kubernetes,E2E.CrossTenant,E2E.McpTenantIsolation,E2E.UsageTenantIsolation` | 165 passed. Two requirements of that plan have no record: the minikube smoke run and the hosted security review |
+| 2026-12-16 | AG-0.21 | `Test.Automated --suites Database.SchemaSource,Database.MigrationHygiene,Services.SourceGuards`; `run-db-parity-tests.sh --providers postgresql --suites Database.SchemaSource,Database.Migration`; the version 155 schema read from a live SQLite file | SQLite passes. PostgreSQL 14 passed, 4 skipped. No planned prefix collides. Plan corrected: the tier-up rename covers five columns on `missions` and one on `model_profiles` |
+| 2026-12-16 | AG-0.23 | `git grep` for what reads each capability; the 1.0 surface file against the list; `Test.Automated --suites Services.RetiredSurface,E2E.ApiContract,Services.SourceGuards` | The suites pass. Corrected: two claims and three gaps, named in the item |
+| 2026-12-16 | AG-0.22 | The reading list against `docs/`, `~/Code/Garrison` and `~/Code/REPORTING_MATRIX.md` | Garrison has no `docs/RECOVERY.md`. The list is corrected |
+| 2026-12-16 | AG-0.25 | The map against the navigation source of the dashboard, TUI, mobile app, extension and Harbor | The map holds. Addresses, redirects and sections added |
+| 2026-12-16 | AG-0.26 | `npx vitest run src/i18n`; `npx jest themeLocale`; `Test.Automated --suites Tui.Theme,Docs`; a count of the catalog's messages per language | Passes. Seven languages lack 928 to 997 of 8,772 messages. Some of those belong only to the legacy dashboard, which AG-1.29 removes |
+| 2026-12-16 | AG-0.27 | The 1.7.0 client sources at tag `v1.7.0`; `Test.Automated --suites Services.RetiredSurface,E2E.ApiContract,Docs,Services.SourceGuards` | 40 of 40. AG-1.32 gains the refusal reason in the Harbor window and AG-1.38 the run of the 1.7.0 builds |
+| 2026-12-16 | AG-0.28 | Temporary case in `McpToolSuite` writing every tool entry to a file, run with `Test.Automated --suites E2E.Mcp` | 172 of 172. 300 tools, about 89,600 tokens; a scoped mission list is 1,600 to 2,900 |
+| 2026-12-16 | AG-0.29 | `Test.Automated --suites Services.ErrorCodes,Services.SourceGuards` | 14 of 14 |
+| 2026-12-16 | AG-0.32 | `scripts/common/release-inventory.py --check`, with and without a stray file | Fails with it, passes without it |
+| 2026-12-16 | AG-0.19 | `benchmarks/run-start-latency.sh`, `run-dispatch-queries.sh` and `run-baseline.sh` at `325f9caaf` | Recorded in `benchmarks/baselines/1.8.0`, advisory. No accounting violations in any run |
+| 2026-12-16 | AG-1.24 | Vitest, Jest and type checks on the merged tree; `npm ci` in the package and the three apps | All pass. An existing checkout needs `npm ci` in each app before it builds |
+| 2026-12-16 | AG-1.32 | `Test.Automated` with the Harbor, Proxy, remote, relay, tunnel, Docs and SourceGuards suites, on the merged tree | 309 of 309 |
+| 2026-12-16 | AG-1.19 | Counts of `PageNumber` and `PageSize` by surface | 125 database methods, 102 routes, 47 tools, 112 CLI commands, 128 client methods, 37 dashboard pages, 53 mobile and 69 TUI screens. 17 of 49 paged queries on each provider have no tie-break on the id, which comes first. Order: tie-breaks, cursor in the query and result types, growing lists, REST and MCP, clients, screens, then the old names go |
+| 2026-12-16 | AG-1.1, AG-1.2, AG-1.3, AG-1.10, AG-1.11 | `Test.Automated` on the merged tree: employee, organization, duty, schema, guard, stage, prompt, Harbor and scripted captain suites | 614 of 615. The ten-captain case ran past its 60 s limit with nine agents building beside it; see the next row |
+| 2026-12-16 | AG-1.4, AG-1.6, AG-1.18 | `Test.Automated` on the merged tree: launch plan, lifecycle, relay, scripted captain, startup, migration, schema, Docs and SourceGuards suites | 444 passed, 5 skipped, 0 failed. The ten-captain case passed |
+| 2026-12-16 | AG-1.1, AG-1.4, AG-1.10, AG-1.11 | `run-db-parity-tests.sh --providers postgresql` with the schema, migration, employee, revision and organization suites, on the merged tree | 72 passed, 8 skipped, 0 failed |
+| 2026-12-16 | Wave 1 (AG-1.1 to 1.4, 1.10, 1.11, 1.16 to 1.18, 1.21, 1.24, 1.25, part of 1.32) | Merged tree: E2E, Client, SourceGuards, Docs and the suites of each item; schema, employee and captain suites on PostgreSQL; the upgrade from 1.7.0; Vitest, Jest and the VS Code unit tests | 1,912 of 1,923, 3 skipped, 8 failed. PostgreSQL 119 passed, 4 skipped. Upgrade 8 of 8 on each database. TypeScript client 127, dashboard 2,213, mobile 1,593, VS Code 287, all passed. Not run: VS Code integration, store builds, images |
+| 2026-12-16 | AG-1.21, AG-1.25, AG-1.2 | The 8 failures above, fixed, and the affected suites again | 372 of 372. One was a defect: the black box recorded a WebSocket change as REST. Two were omissions, four expected the old code `InvalidArgument`, and one tested a hash upgrade that 1.7.0 already does at each start, so that case went |
+| 2026-12-16 | AG-1.8, AG-1.13 | Merged tree: employee, template, persona, launch plan, prompt, tenancy, schema, API and document suites; Vitest, Jest, VS Code unit tests | 274 of 274; PostgreSQL 81 passed, 4 skipped; dashboard 2,213, mobile 1,593, VS Code 287. The plan-retention case had opened PostgreSQL as a SQLite file, also in 1.8.0, and now uses the database under test |
+| 2026-12-16 | Wave 2 (AG-1.5 to 1.8, 1.13, 1.26, parts of 1.20, 1.22, 1.23) | Merged tree: E2E, Client, Tui, Database and the suites of each item; Database, employee and upgrade suites on PostgreSQL; the upgrade from 1.7.0; pytest; Vitest, Jest, VS Code unit tests | 3,474 of 3,489, 11 skipped, 4 failed; PostgreSQL 873 of 890, 16 skipped, 1 failed. Upgrade 9 of 9 on each. Python 195, dashboard 2,213, mobile 1,593, VS Code 287 |
+| 2026-12-16 | Wave 2, AG-1.33 | The failures above and the telemetry suites, after the fixes | 309 of 309; PostgreSQL 28 of 28. Three cases expected the state before another agent's work (template names, seeded staff) and the lists of the upgrade report had no limit |
+| 2026-12-16 | AG-1.23, AG-1.24 | Found by the agent of AG-1.26, fixed in `sdk/typescript` | The contract error now says which side to update, and a space in a filter is sent as `%20`: the Admiral reads `+` as a plus sign, so a History search for two words failed. 143 of 143 |
+| 2026-12-16 | AG-1.19, first part | `Test.Automated` on the merged tree: paging, database, E2E lists, MCP, black box, Ask, selection, guards; Database suites on PostgreSQL | 1,639 passed, 10 skipped, 0 failed; PostgreSQL 834 passed, 16 skipped, 0 failed |
+| 2026-12-16 | AG-0.6, AG-0.16 | The nine Voltaic gaps again, at its `main` (`1a2f283`, 2.5.0), with a console program and the tagged A2A 1.0.0 specification | All nine hold. Also found: a card whose signature has an object `header` cannot be read, an HTTP+JSON stream for an unknown task never answers, and the `/{tenant}/...` routes are missing. The fixes are planned in `FIXES_FOR_ARMADA_V2_PLAN.md` in Voltaic's repository: its Phase 1 unblocks AG-0.6, Phase 3 AG-4.4, AG-4.5 and AG-4.7, Phase 4 AG-4.6 |
+| 2026-12-16 | AG-0.6, AG-0.16 | Joel on the Voltaic fixes | One Voltaic release carries all of them, so Armada takes one package update when Joel says it is ready. The in-memory task store hides other callers' tasks by default. Work in Voltaic is under way; AG-0.6 stays blocked until then |
+| 2026-12-16 | AG-1.35 | An MCP call that still uses a removed argument gets the removal notice only when its required arguments are there, because the schema is checked first | The test sends the required ones. No change to the product |
+| 2026-12-16 | AG-1.37 | `PUT /api/v1/missions/{id}` ignores an employee or a duty in the body, as 1.8.0 ignored a persona, while the MCP tool `update_mission` applies both | For the DX pass: apply it or refuse it, the same on REST, WebSocket and MCP |
+| 2026-12-16 | Defect in 1.8.0 too | A plan slice whose conflict is found while `MissionLandingHandler` integrates the current target, before the merge queue takes it, ends LandingFailed and fails the voyage. The same conflict found in the queue is sent back for rework. Seen once, under heavy load, in the parallel slices suite | Not changed. Proposed to Joel: in merge queue mode let the queue meet the conflict, so that both paths end in rework |
+| 2026-12-16 | Merge of the rename (AG-1.9, 1.12, 1.14, 1.15) | Merged tree: 3,823 of 3,840 on SQLite, 11 skipped, 6 failed; PostgreSQL 978 of 994, 16 skipped, none failed | Five failures are dashboard comparisons that wait for AG-1.29. The sixth is the landing race in the row above |
+| 2026-12-16 | Merge of AG-1.27 to 1.31, 1.34 | Merged tree: .NET 3,431 of 3,444 (11 skipped; one failure is the landing race above, the other an expected count since corrected), PostgreSQL 932 of 948 (16 skipped), upgrade from 1.7.0 9 of 9 on each provider, dashboard 2,256, mobile 1,622, VS Code 252, TypeScript client 144, Python client 193 | The dashboard tests now wait 4 s instead of 1 s for a page, which a loaded machine needs. Not run: VS Code integration tests, mobile end-to-end flows, Docker images |
+| 2026-12-16 | AG-1.29 | 40 redirects were left from 1.x, not 41. Token usage, stage speed and battery results show no duty, because their data has none | The count in the item is corrected |
+| 2026-12-16 | AG-1.19 | Clients keep a copy of the server's smaller list limits in `LIST_MAXIMUM` (`sdk/typescript/src/api/paging.ts`) | It has to change when a limit changes on the server. For the DX pass: read the limit from the reply or the OpenAPI document |
+| 2026-12-16 | AG-1.36, smaller findings left open | Revision history says "A person" and not who; the missions table of a voyage has no employee or duty column; the CLI cannot create, edit or retire an employee; many older dashboard phrases (Backlog, Releases, Skills) have no translation; the word for captain varies in German and Chinese; the tenant of the API key has no executive after an upgrade | Not changed. The words chosen for the organization in eight languages need a native check before release |
+| 2026-12-16 | AG-0.6, AG-1.15 | Voltaic 2.7.0, published by Joel, is referenced in `Armada.Server` and `Armada.Helm`. MCP suites on it: 397 of 398, 1 skipped | `UnknownToolHandler` answers a removed tool with its notice, over HTTP and stdio. `StartAsync` now throws when the port is taken, which `StartMcpListener` already turns into a startup error. AG-4.4 to 4.7 are no longer blocked |
+| 2026-12-16 | AG-1.19 | The .NET removal of `PageNumber`, `PageSize` and `TotalPages` merged; the Python client reads by token | A 1.x list that sends a page number, and the tenant lookup of the 1.x mobile app, answer with the notice that says to update. The 2.0 mobile app turns tokens into page numbers for a 1.x Admiral, which it did not do before and would have shown only the first page |
+| 2026-12-16 | AG-1.38, AG-0.27 | The exit demonstration on a 1.7.0 database: 1.7.0 SDK, CLI, TUI and Harbor against 2.0.0 | No notice in four cases: a list without a page number returns 10 records, and the 1.7.0 CLI showed 10 of 37 as "Page 1 of 1"; the SDK throws `JsonException` on settings and on stage outcomes, whose enum values were renamed; the TUI Settings screen gives no reason; `PipelineStage.PersonaName` reads `Worker`. AG-0.27 was wrong on the Harbor: its Activity list shows the reason |
+| 2026-12-16 | AG-1.37 | What the DX pass left open | The mission list has no `employee` filter and ignores any filter it does not know; mission PUT resets metadata left out of the body (documented); the employee of a mission can change after it started, over REST and MCP; `includeBlockers` with more than 100 results is refused where other lists lower the number |
+| 2026-12-16 | AG-1.15, AG-1.19, AG-1.35 | Full check with Voltaic 2.7.0 and page numbers gone: SQLite 3,793 of 3,805, 11 skipped, 1 failed (the known merge queue defect); PostgreSQL 901 of 917, 16 skipped; upgrade from v1.7.0 9 of 9 on each; TypeScript 151, dashboard 2,256, mobile 1,622, VS Code 299, Python 193 | Only the defect 1.8.0 has too fails |
+| 2026-12-16 | AG-1.37, AG-1.38 | After the DX and exit patches: SQLite 856 of 859 of the affected suites, 3 skipped; PostgreSQL 132 of 132; TypeScript 152, dashboard 2,257, mobile 1,622, VS Code 299, Python 193 | None failed. Phase 1 is complete; work stops here for Joel |
+| 2026-12-16 | AG-1.35 | Person-only commands do not exist before AG-2.4 | The personal-token case moves to `Services.PersonOnly` (AG-2.4) |

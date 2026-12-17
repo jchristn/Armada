@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Upgrade test (V1 readiness W3.1): seed data on an older Armada (default: v0.9.0), then start the current build on
+# Upgrade test (V1 readiness W3.1): seed data on an older Armada (default: v1.7.0), then start the current build on
 # the same database and verify everything survived the migration. The baseline source (git archive <ref> src) is
 # built with scripts/common/upgrade-baseline-host in a temp dir; SQLite runs against a temp file, and PostgreSQL
 # gets a throwaway Docker container. The baseline never touches ~/.armada.
-# Defaults: --from-ref is the v0.9.0 tag when it exists, otherwise the "release(v0.9.0)" commit; --providers sqlite.
+# Defaults: --from-ref is the v1.7.0 tag when it exists, otherwise the v1.7.0 release commit; --providers sqlite.
 # Set ARMADA_UPGRADE_DB_PORT_BASE to pin the container host port (base+0). Exits non-zero if any provider fails.
 # WSL 1 version: uses the Linux git and dotnet in this distro. PostgreSQL needs a docker CLI that reaches
 # an engine (WSL 1 has none: Docker Desktop's daemon on tcp://localhost:2375 with DOCKER_HOST, or a docker context);
@@ -32,7 +32,7 @@ case "${1:-}" in -h|--help) usage; exit 0 ;; esac
 # The suite runner below checks every exit code itself and keeps going after a failed provider.
 set +e
 
-RELEASE_COMMIT="e456b0080e5a834d5469cd615d73b3d542b00431"
+RELEASE_COMMIT="74dddc30f4b7647c778fe05b50df414380b99ca4"
 FROM_REF=""
 PROVIDERS="sqlite"
 FRAMEWORK="net10.0"
@@ -92,8 +92,8 @@ fi
 fi
 
 if [ -z "$FROM_REF" ]; then
-  if git -C "$REPO_ROOT" rev-parse -q --verify "refs/tags/v0.9.0" >/dev/null 2>&1; then
-    FROM_REF="v0.9.0"
+  if git -C "$REPO_ROOT" rev-parse -q --verify "refs/tags/v1.7.0" >/dev/null 2>&1; then
+    FROM_REF="v1.7.0"
   else
     FROM_REF="$RELEASE_COMMIT"
   fi

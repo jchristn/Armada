@@ -1,4 +1,4 @@
-import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from '../types/models';
+import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from '@armada/client/types/models';
 
 /** Pure logic of the playbook selector, shared by the dashboard (PlaybookSelector) and the mobile app. */
 

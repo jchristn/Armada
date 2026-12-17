@@ -2,7 +2,7 @@ namespace Armada.Core.Models
 {
     /// <summary>
     /// One count of the profile's measured block: how many attempts of a probe, or of a pack's battery tasks for one
-    /// persona, passed. Counts only, never a derived score.
+    /// employee, passed. Counts only, never a derived score.
     /// </summary>
     public class ModelProfileMeasuredCount
     {

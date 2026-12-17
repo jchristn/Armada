@@ -206,7 +206,7 @@ namespace Armada.Core.Database.Interfaces
 
         /// <summary>
         /// The captain's most recently completed missions that have a start and a completion time, newest completion
-        /// first: id, persona, start and completion only (no large columns).
+        /// first: id, employee, start and completion only (no large columns).
         /// </summary>
         /// <param name="captainId">Captain identifier.</param>
         /// <param name="limit">Maximum rows, 1 to 1000.</param>

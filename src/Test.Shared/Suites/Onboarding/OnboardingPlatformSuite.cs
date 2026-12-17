@@ -39,18 +39,18 @@ namespace Test.Shared.Suites.Onboarding
             {
                 GitHubRelease release = System.Text.Json.JsonSerializer.Deserialize<GitHubRelease>(File.ReadAllText(FixturePath()))!;
                 HarborDownloads downloads = HarborDownloadService.Map(release, "https://github.com/jchristn/Armada/releases", DateTime.UtcNow);
-                AssertEqual("1.8.0", downloads.Version, "version");
-                AssertEqual("https://github.com/jchristn/Armada/releases/tag/v1.8.0", downloads.ReleaseUrl, "release page");
+                AssertEqual("2.0.0", downloads.Version, "version");
+                AssertEqual("https://github.com/jchristn/Armada/releases/tag/v2.0.0", downloads.ReleaseUrl, "release page");
                 AssertEqual(8, downloads.Assets.Count, "eight Harbor installers");
-                Expect(downloads, "macOS", "arm64", "dmg", "armada-harbor-1.8.0-osx-arm64.dmg");
-                Expect(downloads, "macOS", "x64", "dmg", "armada-harbor-1.8.0-osx-x64.dmg");
-                Expect(downloads, "Windows", "x64", "installer", "armada-harbor-1.8.0-win-x64.exe");
-                Expect(downloads, "Windows", "arm64", "installer", "armada-harbor-1.8.0-win-arm64.exe");
-                Expect(downloads, "Linux", "x64", "deb", "armada-harbor_1.8.0_amd64.deb");
-                Expect(downloads, "Linux", "arm64", "deb", "armada-harbor_1.8.0_arm64.deb");
-                Expect(downloads, "Linux", "x64", "rpm", "armada-harbor-1.8.0-1.x86_64.rpm");
-                Expect(downloads, "Linux", "arm64", "rpm", "armada-harbor-1.8.0-1.aarch64.rpm");
-                AssertEqual("https://github.com/jchristn/Armada/releases/download/v1.8.0/SHA256SUMS", downloads.ChecksumsUrl, "checksums");
+                Expect(downloads, "macOS", "arm64", "dmg", "armada-harbor-2.0.0-osx-arm64.dmg");
+                Expect(downloads, "macOS", "x64", "dmg", "armada-harbor-2.0.0-osx-x64.dmg");
+                Expect(downloads, "Windows", "x64", "installer", "armada-harbor-2.0.0-win-x64.exe");
+                Expect(downloads, "Windows", "arm64", "installer", "armada-harbor-2.0.0-win-arm64.exe");
+                Expect(downloads, "Linux", "x64", "deb", "armada-harbor_2.0.0_amd64.deb");
+                Expect(downloads, "Linux", "arm64", "deb", "armada-harbor_2.0.0_arm64.deb");
+                Expect(downloads, "Linux", "x64", "rpm", "armada-harbor-2.0.0-1.x86_64.rpm");
+                Expect(downloads, "Linux", "arm64", "rpm", "armada-harbor-2.0.0-1.aarch64.rpm");
+                AssertEqual("https://github.com/jchristn/Armada/releases/download/v2.0.0/SHA256SUMS", downloads.ChecksumsUrl, "checksums");
                 AssertFalse(downloads.Assets.Any(a => a.Name.EndsWith(".sig", StringComparison.Ordinal) || a.Name.Contains("vscode", StringComparison.Ordinal)), "other assets left out");
                 return Task.CompletedTask;
             }));
@@ -206,7 +206,7 @@ namespace Test.Shared.Suites.Onboarding
             AssertEqual(os, asset.Os, name + " os");
             AssertEqual(arch, asset.Arch, name + " arch");
             AssertEqual(kind, asset.Kind, name + " kind");
-            AssertStartsWith("https://github.com/jchristn/Armada/releases/download/v1.8.0/", asset.Url, name + " url");
+            AssertStartsWith("https://github.com/jchristn/Armada/releases/download/v2.0.0/", asset.Url, name + " url");
             AssertTrue(asset.SizeBytes > 0, name + " size");
         }
     }

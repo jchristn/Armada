@@ -130,6 +130,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 Pipeline pipeline = JsonSerializer.Deserialize<Pipeline>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Pipeline.");
                 pipeline.TenantId = ctx.TenantId;
@@ -147,7 +148,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Create a pipeline")
-                .WithDescription("Creates a new pipeline with stages defining the persona workflow. A stage may carry a CaptainTarget (1.6.0: a captain, a login or a runtime with optional Model, Strategy and Strict); an invalid target is 400.")
+                .WithDescription("Creates a new pipeline with stages defining the employee workflow. A stage may carry a CaptainTarget (1.6.0: a captain, a login or a runtime with optional Model, Strategy and Strict); an invalid target is 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Pipeline data (Name, Description, Stages array)", true))
                 .WithResponse(201, OpenApiJson.For<Pipeline>("Created pipeline"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A pipeline with that name already exists (Data: DuplicateEntityErrorDetail)"))
@@ -166,6 +167,7 @@ namespace Armada.Server.Routes
                 Pipeline? existing = await _database.Pipelines.ReadByNameAsync(name).ConfigureAwait(false);
                 if (existing == null || !ScopedVisibility.CanView(ctx, existing.Scope, existing.TenantId, existing.UserId)) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Pipeline not found" }; }
                 if (!ScopedVisibility.CanEdit(ctx, existing.Scope, existing.TenantId, existing.UserId)) { req.Http.Response.StatusCode = 403; return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "You may only modify your own pipelines; a tenant-wide pipeline requires a tenant admin." }; }
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 Pipeline body = JsonSerializer.Deserialize<Pipeline>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Pipeline.");
                 if (body.Description != null) existing.Description = body.Description;
@@ -192,7 +194,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Update a pipeline")
-                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same persona; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
+                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same employee; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Updated pipeline data", true))
                 .WithResponse(200, OpenApiJson.For<Pipeline>("Updated pipeline"))

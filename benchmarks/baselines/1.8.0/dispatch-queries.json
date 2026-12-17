@@ -1,0 +1,114 @@
+{
+  "commit": "325f9caaf3aa8dea898b45ff6a515db307cac494",
+  "windowSeconds": 60,
+  "pendingMissions": 50,
+  "totalCalls": 898,
+  "protocolCalls": 423,
+  "queryCalls": 475,
+  "queriesPerMinute": 475.0,
+  "missionCalls": 246,
+  "pendingReads": 203,
+  "distinctStatements": 78,
+  "top": [
+    {
+      "calls": 393,
+      "query": "DISCARD ALL"
+    },
+    {
+      "calls": 66,
+      "query": "SELECT * FROM missions WHERE status = $1 ORDER BY priority ASC, created_utc ASC"
+    },
+    {
+      "calls": 24,
+      "query": "SELECT captains.*, COALESCE((SELECT json_agg(s.mission_id)::text FROM captain_mission_slots s WHERE s.captain_id=captains.id AND (EXISTS (SELECT $1 FROM missions vm WHERE vm.id=s.mission_id AND vm.status IN ($2,$3)) OR NOT EXISTS (SELECT $4 FROM missions vm WHERE vm.id=s.mission_id))),$5) AS active_"
+    },
+    {
+      "calls": 24,
+      "query": "SELECT id, tenant_id, user_id, voyage_id, vessel_id, captain_id, title, status, priority, parent_mission_id, branch_strategy, depth, ready_utc, assigned_utc, wait_for_voyage_workers, branch_name, dock_id, process_id, pr_url, commit_hash, persona, depends_on_mission_id, failure_reason, failure_kind, "
+    },
+    {
+      "calls": 24,
+      "query": "SELECT COUNT(*) FROM missions WHERE status = $1"
+    },
+    {
+      "calls": 18,
+      "query": "SELECT * FROM voyages WHERE status = $1 ORDER BY created_utc DESC"
+    },
+    {
+      "calls": 15,
+      "query": "COMMIT"
+    },
+    {
+      "calls": 15,
+      "query": "BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED"
+    },
+    {
+      "calls": 13,
+      "query": "SELECT * FROM missions WHERE captain_id = $1 ORDER BY created_utc DESC"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT * FROM missions WHERE id = $1"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT * FROM missions WHERE status = $1 AND last_update_utc >= $2 ORDER BY priority ASC, created_utc ASC"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT captains.*, COALESCE((SELECT json_agg(s.mission_id)::text FROM captain_mission_slots s WHERE s.captain_id=captains.id AND (EXISTS (SELECT $2 FROM missions vm WHERE vm.id=s.mission_id AND vm.status IN ($3,$4)) OR NOT EXISTS (SELECT $5 FROM missions vm WHERE vm.id=s.mission_id))),$6) AS active_"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT * FROM cli_permission_requests WHERE $2 = $3 AND status = $1 ORDER BY created_utc DESC, id DESC LIMIT $4"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT * FROM ask_tracked_work WHERE state = $1 ORDER BY created_utc ASC, id ASC"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT * FROM ask_action_proposals WHERE status = $1 AND created_utc < $2 ORDER BY created_utc ASC, id ASC"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT * FROM merge_entries WHERE status = $1 ORDER BY priority ASC, created_utc ASC"
+    },
+    {
+      "calls": 12,
+      "query": "SELECT COUNT(*) FROM missions WHERE status IN ($1,$2)"
+    },
+    {
+      "calls": 9,
+      "query": "SELECT captains.*, COALESCE((SELECT json_agg(s.mission_id)::text FROM captain_mission_slots s WHERE s.captain_id=captains.id AND (EXISTS (SELECT $2 FROM missions vm WHERE vm.id=s.mission_id AND vm.status IN ($3,$4)) OR NOT EXISTS (SELECT $5 FROM missions vm WHERE vm.id=s.mission_id))),$6) AS active_"
+    },
+    {
+      "calls": 7,
+      "query": "SELECT $2 FROM ONLY \"public\".\"tenants\" x WHERE \"id\" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x"
+    },
+    {
+      "calls": 7,
+      "query": "SELECT * FROM docks WHERE id = $1"
+    },
+    {
+      "calls": 6,
+      "query": "SELECT holder FROM coordination_leases WHERE name = $1"
+    },
+    {
+      "calls": 6,
+      "query": "UPDATE captains SET active_mission_count=active_mission_count"
+    },
+    {
+      "calls": 6,
+      "query": "SELECT * FROM jobs WHERE status IN ($1) ORDER BY created_utc DESC, id DESC LIMIT $2 OFFSET $3"
+    },
+    {
+      "calls": 6,
+      "query": "SELECT * FROM docks ORDER BY created_utc DESC"
+    },
+    {
+      "calls": 6,
+      "query": "SELECT state,COUNT(*) AS total FROM usage_budget_reservations GROUP BY state"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ namespace Armada.Core.Services
     using System;
 
     /// <summary>
-    /// Thrown when a hosted Admiral (1.8.0) refuses to send a request to a URL a tenant supplied (a model endpoint, a
+    /// Thrown when a hosted Admiral (2.0.0) refuses to send a request to a URL a tenant supplied (a model endpoint, a
     /// deployment environment or a verification step): a scheme other than http or https, or a host that is or resolves
     /// to a loopback, private, link-local, carrier-grade NAT, unspecified, multicast or other special-purpose address.
     /// REST answers 400 Bad Request.

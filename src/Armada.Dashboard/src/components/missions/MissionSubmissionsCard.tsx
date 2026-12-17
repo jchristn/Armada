@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listMissionSubmissions } from '../../api/client';
-import type { StageSubmission } from '../../types/models';
+import { listMissionSubmissions } from '@armada/client';
+import type { StageSubmission } from '@armada/client/types/models';
+import EmployeeRef from '../employees/EmployeeRef';
 import { useLocale } from '../../context/LocaleContext';
 import { useMissionAttemptRevision } from '../../context/WebSocketContext';
 import { isBlockingFinding, submissionFindings, submissionHeadline } from '../../lib/reliability';
@@ -46,7 +47,7 @@ export default function MissionSubmissionsCard({ missionId, revision }: MissionS
         return (
           <details key={s.id ?? `${s.attemptId}-${index}`} open={index === 0} className="mission-submission" data-testid="mission-submission">
             <summary>
-              <strong>{s.persona}</strong> <span className="tag info">{headline.label}</span>{' '}
+              <strong><EmployeeRef name={s.employeeName} id={s.employeeId} /></strong> <span className="tag info">{headline.label}</span>{' '}
               <span className="text-dim">{formatDateTime(s.createdUtc)}</span>
               {findings.length > 0 && (
                 <span className="text-dim"> · {t('{{count}} findings, {{blocking}} blocking', { count: findings.length, blocking: findings.filter(isBlockingFinding).length })}</span>

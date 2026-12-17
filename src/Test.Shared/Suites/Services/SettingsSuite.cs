@@ -244,10 +244,7 @@ namespace Test.Shared.Suites.Services
 
             AddLandingModeLoadCase(cases, "load_landing_mode_unset_is_merge_and_push", "A settings file without landingMode or legacy flags lands with MergeAndPush", "", Armada.Core.Enums.LandingModeEnum.MergeAndPush);
             AddLandingModeLoadCase(cases, "load_landing_mode_null_is_merge_and_push", "A settings file with landingMode null lands with MergeAndPush", "\"landingMode\":null,", Armada.Core.Enums.LandingModeEnum.MergeAndPush);
-            AddLandingModeLoadCase(cases, "load_legacy_auto_create_pull_requests_is_pull_request", "A pre-1.0.1 file with autoCreatePullRequests true and no landingMode keeps opening pull requests", "\"autoCreatePullRequests\":true,", Armada.Core.Enums.LandingModeEnum.PullRequest);
-            AddLandingModeLoadCase(cases, "load_legacy_auto_push_false_is_local_merge", "A pre-1.0.1 file with autoPush false and no landingMode keeps merging without pushing", "\"autoPush\":false,", Armada.Core.Enums.LandingModeEnum.LocalMerge);
-            AddLandingModeLoadCase(cases, "load_legacy_auto_push_true_is_merge_and_push", "A pre-1.0.1 file with autoPush true and no landingMode keeps merging and pushing", "\"autoPush\":true,\"autoCreatePullRequests\":false,", Armada.Core.Enums.LandingModeEnum.MergeAndPush);
-            AddLandingModeLoadCase(cases, "load_explicit_landing_mode_beats_legacy_flags", "An explicit landingMode wins over legacy flags in the same file", "\"landingMode\":\"LocalMerge\",\"autoCreatePullRequests\":true,", Armada.Core.Enums.LandingModeEnum.LocalMerge);
+            AddLandingModeLoadCase(cases, "load_ignores_the_old_landing_flags", "autoPush and autoCreatePullRequests of a file written before 1.0.1 are ignored", "\"autoPush\":false,\"autoCreatePullRequests\":true,", Armada.Core.Enums.LandingModeEnum.MergeAndPush);
             AddLandingModeLoadCase(cases, "load_explicit_merge_and_push", "An explicit landingMode MergeAndPush loads as MergeAndPush", "\"landingMode\":\"MergeAndPush\",", Armada.Core.Enums.LandingModeEnum.MergeAndPush);
 
             cases.Add(CaseAsync("landing_mode_round_trip_save_load", "ArmadaSettings LandingMode survives save and load, and a saved file names it", TestTags.Positive, async () =>
@@ -306,7 +303,6 @@ namespace Test.Shared.Suites.Services
                 AssertNull(settings.DefaultRuntime);
                 AssertTrue(settings.Notifications);
                 AssertTrue(settings.TerminalBell);
-                AssertEqual(Constants.DefaultIdleCaptainTimeoutSeconds, settings.IdleCaptainTimeoutSeconds);
                 AssertEqual(Constants.DefaultPlanningSessionInactivityTimeoutMinutes, settings.PlanningSessionInactivityTimeoutMinutes);
                 AssertEqual(Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes, settings.PlanningSessionAbandonmentTimeoutMinutes);
                 AssertEqual(0, settings.PlanningSessionRetentionDays);
@@ -315,26 +311,6 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(Constants.DefaultRemoteConnectTimeoutSeconds, settings.RemoteControl.ConnectTimeoutSeconds);
                 AssertEqual(Constants.DefaultRemoteHeartbeatIntervalSeconds, settings.RemoteControl.HeartbeatIntervalSeconds);
                 AssertEqual(Constants.DefaultRemoteTunnelPassword, settings.RemoteControl.Password);
-            }));
-
-            cases.Add(Case("idle_captain_timeout_negative_throws", "ArmadaSettings IdleCaptainTimeoutSeconds NegativeThrows", TestTags.Negative, () =>
-            {
-                ArmadaSettings settings = new ArmadaSettings();
-                AssertThrows<ArgumentOutOfRangeException>(() => settings.IdleCaptainTimeoutSeconds = -1);
-            }));
-
-            cases.Add(Case("idle_captain_timeout_zero_is_valid", "ArmadaSettings IdleCaptainTimeoutSeconds ZeroIsValid", TestTags.Positive, () =>
-            {
-                ArmadaSettings settings = new ArmadaSettings();
-                settings.IdleCaptainTimeoutSeconds = 0;
-                AssertEqual(0, settings.IdleCaptainTimeoutSeconds);
-            }));
-
-            cases.Add(Case("idle_captain_timeout_positive_is_valid", "ArmadaSettings IdleCaptainTimeoutSeconds PositiveIsValid", TestTags.Positive, () =>
-            {
-                ArmadaSettings settings = new ArmadaSettings();
-                settings.IdleCaptainTimeoutSeconds = 300;
-                AssertEqual(300, settings.IdleCaptainTimeoutSeconds);
             }));
 
             cases.Add(Case("message_templates_defaults_are_correct", "ArmadaSettings MessageTemplates DefaultsAreCorrect", TestTags.Positive, () =>
@@ -358,7 +334,6 @@ namespace Test.Shared.Suites.Services
                     original.DefaultRuntime = "ClaudeCode";
                     original.Notifications = false;
                     original.TerminalBell = false;
-                    original.IdleCaptainTimeoutSeconds = 120;
                     original.PlanningSessionInactivityTimeoutMinutes = 45;
                     original.PlanningSessionAbandonmentTimeoutMinutes = 180;
                     original.PlanningSessionRetentionDays = 14;
@@ -369,7 +344,6 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("ClaudeCode", loaded.DefaultRuntime);
                     AssertFalse(loaded.Notifications);
                     AssertFalse(loaded.TerminalBell);
-                    AssertEqual(120, loaded.IdleCaptainTimeoutSeconds);
                     AssertEqual(45, loaded.PlanningSessionInactivityTimeoutMinutes);
                     AssertEqual(180, loaded.PlanningSessionAbandonmentTimeoutMinutes);
                     AssertEqual(14, loaded.PlanningSessionRetentionDays);

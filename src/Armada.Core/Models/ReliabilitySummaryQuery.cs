@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Filters, sort and paging of the reliability summary (GET /api/v1/reliability/summary).
     /// </summary>
-    public class ReliabilitySummaryQuery
+    public class ReliabilitySummaryQuery : PagedQuery
     {
         /// <summary>
         /// Longest window in days (90).
@@ -30,9 +30,14 @@ namespace Armada.Core.Models
         public string? Model { get; set; } = null;
 
         /// <summary>
-        /// Persona filter (exact, case-insensitive), or null.
+        /// Employee filter (exact, case-insensitive), or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Vessel filter (vsl_ prefix), or null.
@@ -65,19 +70,9 @@ namespace Armada.Core.Models
         public bool Descending { get; set; } = true;
 
         /// <summary>
-        /// Page number (default 1).
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size (1 to 1000, default 50).
-        /// </summary>
-        public int PageSize { get; set; } = 50;
-
-        /// <summary>
         /// Instantiate.
         /// </summary>
-        public ReliabilitySummaryQuery()
+        public ReliabilitySummaryQuery() : base(50)
         {
         }
     }

@@ -165,7 +165,7 @@ namespace Test.Shared.Suites.E2E
                     HttpResponseMessage listResponse = await authClient.GetAsync(
                         "/api/v1/deployments?vesselId=" + Uri.EscapeDataString(vesselId)
                         + "&status=" + Uri.EscapeDataString(DeploymentStatusEnum.Succeeded.ToString())
-                        + "&pageSize=100").ConfigureAwait(false);
+                        + "&maxResults=100").ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
                     EnumerationResult<Deployment> deployments = await JsonHelper.DeserializeAsync<EnumerationResult<Deployment>>(listResponse).ConfigureAwait(false);
                     AssertTrue(deployments.Objects.Exists(current => current.Id == firstDeploymentId), "Expected created deployment in filtered list.");

@@ -127,8 +127,7 @@ namespace Armada.Core.Services
                 UserId = auth.IsAdmin || auth.IsTenantAdmin ? null : auth.UserId,
                 VesselId = result.VesselId,
                 MissionId = result.MissionId,
-                PageNumber = 1,
-                PageSize = 1000
+                MaxResults = 1000
             };
 
             EnumerationResult<CheckRun> runs = await _Database.CheckRuns.EnumerateAsync(query, token).ConfigureAwait(false);

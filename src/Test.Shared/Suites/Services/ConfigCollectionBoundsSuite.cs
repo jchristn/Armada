@@ -17,7 +17,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Collection bounds on the captain, Harbor, runtime, model endpoint, and persona write and read paths
+    /// Collection bounds on the captain, Harbor, runtime, model endpoint, and employee write and read paths
     /// (docs/ENUMERATION.md): every configuration list stored on an entity is rejected (never truncated) one item over
     /// its limit by the shared service layer that REST, MCP, WebSocket, and the Harbor link all use; server-owned lists
     /// cannot be set by a caller; and computed lists (Harbor metrics, Mux endpoint pages) are bounded by explicit
@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 HarborService harbors = new HarborService(testDb.Driver, Logging());
                 HarborConnectionManager manager = new HarborConnectionManager(harbors, Logging(), null);
-                HarborHandshake handshake = new HarborHandshake { HarborId = "hbr_caps", Name = "Caps", ProtocolVersion = "1.0" };
+                HarborHandshake handshake = new HarborHandshake { HarborId = "hbr_caps", Name = "Caps", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version };
                 for (int i = 0; i < 257; i++) handshake.Capabilities.Add(new HarborCapability { Name = "tool-" + i, Available = true });
                 HarborSendDelegate silent = (message, cancellation) => Task.CompletedTask;
                 HarborHandshakeAck ack = await manager.OnHandshakeAsync(handshake, "ten_caps", "usr_caps", silent).ConfigureAwait(false);
@@ -97,34 +97,33 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, (await testDb.Driver.ModelEndpoints.ReadAsync(created.Id).ConfigureAwait(false))!.Headers.Count, "update not stored");
             }));
 
-            cases.Add(CaseAsync("persona_priorities_bounded", "A persona create or update with 257 captain priorities is rejected (CaptainPriorities, 256); 256 is accepted", async () =>
+            cases.Add(CaseAsync("employee_priorities_bounded", "An employee create or update with 257 captain priorities is rejected (CaptainPriorities, 256); 256 is accepted", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                PersonaWriteService writes = new PersonaWriteService(testDb.Driver);
+                EmployeeService writes = new EmployeeService(testDb.Driver, new OrganizationTreeService(testDb.Driver));
                 AuthContext admin = new AuthContext { IsAuthenticated = true, IsAdmin = true, TenantId = Armada.Core.Constants.DefaultTenantId, UserId = Armada.Core.Constants.DefaultUserId };
-                Persona over = new Persona { Name = "bounded-over", PromptTemplateName = "persona.worker", CaptainPriorities = Priorities(257) };
+                Employee over = new Employee { Name = "bounded-over", PromptTemplateName = "employee.worker", CaptainPriorities = Priorities(257) };
                 CollectionLimitExceededException ex = await ExpectLimitAsync(() => writes.CreateAsync(admin, over)).ConfigureAwait(false);
                 AssertEqual("CaptainPriorities", ex.Field, "field");
                 AssertEqual(256, ex.Limit, "limit");
 
-                PersonaWriteResult ok = await writes.CreateAsync(admin, new Persona { Name = "bounded-ok", PromptTemplateName = "persona.worker", CaptainPriorities = Priorities(256) }).ConfigureAwait(false);
-                AssertEqual(PersonaWriteStatusEnum.Ok, ok.Status, "256 accepted: " + ok.Message);
-                await ExpectLimitAsync(() => writes.UpdateAsync(admin, "bounded-ok", new PersonaUpdateRequest { CaptainPriorities = Priorities(257) }, false)).ConfigureAwait(false);
-                AssertEqual(256, (await testDb.Driver.Personas.ReadByNameAsync("bounded-ok").ConfigureAwait(false))!.CaptainPriorities.Count, "update not stored");
+                EmployeeWriteResult ok = await writes.CreateAsync(admin, new Employee { Name = "bounded-ok", PromptTemplateName = "employee.worker", CaptainPriorities = Priorities(256) }).ConfigureAwait(false);
+                AssertEqual(EmployeeWriteStatusEnum.Ok, ok.Status, "256 accepted: " + ok.Message);
+                await ExpectLimitAsync(() => writes.UpdateAsync(admin, ok.Employee!.Id, new EmployeeUpdateRequest { CaptainPriorities = Priorities(257) })).ConfigureAwait(false);
+                AssertEqual(256, (await testDb.Driver.Employees.ReadByNameAsync("bounded-ok").ConfigureAwait(false))!.CaptainPriorities.Count, "update not stored");
             }));
 
             cases.Add(Case("mux_endpoint_page", "A Mux endpoint list is ordered by name, paged with exact totals, empty past the end, and rejects an endpoint with 257 headers", () =>
             {
                 MuxEndpointListResult list = new MuxEndpointListResult { Success = true, ContractVersion = 1, ConfigDirectory = "/cfg" };
                 foreach (string name in new[] { "zeta", "Alpha", "beta", "gamma", "delta" }) list.Endpoints.Add(new MuxEndpointInfo { Name = name });
-                MuxEndpointPage first = MuxCliService.ToPage(list, new EnumerationQuery { PageSize = 2 });
+                MuxEndpointPage first = MuxCliService.ToPage(list, new EnumerationQuery { MaxResults = 2 });
                 AssertEqual(5L, first.TotalRecords, "total");
-                AssertEqual(3, first.TotalPages, "pages");
                 AssertTrue(first.Objects.Select(e => e.Name).SequenceEqual(new[] { "Alpha", "beta" }), "ordered by name, case-insensitive");
                 AssertEqual("/cfg", first.ConfigDirectory, "metadata carried");
-                MuxEndpointPage last = MuxCliService.ToPage(list, new EnumerationQuery { PageNumber = 3, PageSize = 2 });
+                MuxEndpointPage last = MuxCliService.ToPage(list, new EnumerationQuery { Skip = 4, MaxResults = 2 });
                 AssertEqual("zeta", last.Objects.Single().Name, "final page");
-                MuxEndpointPage past = MuxCliService.ToPage(list, new EnumerationQuery { PageNumber = 9, PageSize = 2 });
+                MuxEndpointPage past = MuxCliService.ToPage(list, new EnumerationQuery { Skip = 16, MaxResults = 2 });
                 AssertEqual(0, past.Objects.Count, "past the end");
                 AssertEqual(5L, past.TotalRecords, "total kept");
 
@@ -197,7 +196,7 @@ namespace Test.Shared.Suites.Services
 
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
-                displayName: "Collection bounds for captains, Harbors, runtimes, model endpoints, and personas",
+                displayName: "Collection bounds for captains, Harbors, runtimes, model endpoints, and employees",
                 cases: cases);
         }
 
@@ -231,10 +230,10 @@ namespace Test.Shared.Suites.Services
             };
         }
 
-        private static List<PersonaCaptainPriority> Priorities(int count)
+        private static List<EmployeeCaptainPriority> Priorities(int count)
         {
-            List<PersonaCaptainPriority> list = new List<PersonaCaptainPriority>();
-            for (int i = 0; i < count; i++) list.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex, Model = "model-" + i });
+            List<EmployeeCaptainPriority> list = new List<EmployeeCaptainPriority>();
+            for (int i = 0; i < count; i++) list.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex, Model = "model-" + i });
             return list;
         }
 

@@ -1,4 +1,4 @@
-import { camelizeKeys } from '../api/client';
+import { camelizeKeys } from '@armada/client';
 import type {
   AskActionProposal,
   AskMessage,
@@ -7,7 +7,7 @@ import type {
   AskTrackedWork,
   AskWorkSnapshot,
   WebSocketMessage,
-} from '../types/models';
+} from '@armada/client/types/models';
 import type { ToolEventMessage } from './toolEvents';
 
 /**

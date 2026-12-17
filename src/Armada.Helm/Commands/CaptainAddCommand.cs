@@ -42,7 +42,6 @@ namespace Armada.Helm.Commands
             string? runtimeOptionsJson = runtime == AgentRuntimeEnum.Mux
                 ? CaptainRuntimeOptions.Serialize(new MuxCaptainOptions
                 {
-                    ConfigDirectory = settings.MuxConfigDirectory,
                     Endpoint = settings.MuxEndpoint,
                     BaseUrl = settings.MuxBaseUrl,
                     AdapterType = settings.MuxAdapterType,

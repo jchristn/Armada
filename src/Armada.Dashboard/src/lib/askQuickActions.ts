@@ -1,4 +1,4 @@
-import type { AskQuickAction } from '../types/models';
+import type { AskQuickAction } from '@armada/client/types/models';
 
 export type QuickActionForm = 'dispatch' | 'fleet-action' | 'import' | 'blackbox' | 'none';
 

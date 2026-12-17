@@ -1,4 +1,4 @@
-import { configureClient, type ClientPlatformAdapter, type DownloadedFile, type UploadFile } from '@dashboard/api/client';
+import { configureClient, type ClientPlatformAdapter, type DownloadedFile, type UploadFile } from '@armada/client';
 import * as DocumentPicker from 'expo-document-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { File, Paths } from 'expo-file-system';

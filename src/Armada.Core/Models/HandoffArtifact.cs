@@ -70,9 +70,14 @@ namespace Armada.Core.Models
         public string? AttemptId { get; set; } = null;
 
         /// <summary>
-        /// Persona of the stage (Worker, Judge, Test Engineer, ...).
+        /// Employee of the stage (Worker, Judge, Test Engineer, ...).
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
 
         /// <summary>
         /// Captain that ran the attempt, or null.

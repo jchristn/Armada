@@ -291,7 +291,7 @@ namespace Armada.Helm.Rendering
         public static void WriteTable(EnumerationResult<RuntimeLogin> page, IReadOnlyDictionary<string, string>? harborNames)
         {
             if (page == null) throw new ArgumentNullException(nameof(page));
-            TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
+            TableRenderer.RenderPaginationHeader(page);
             Table table = TableRenderer.CreateTable("Runtime logins", null);
             // Four columns so an 80-column terminal shows every row whole: the name commands take, with the account
             // under it when they differ; the harness over the host; the status over the last check; what is left of

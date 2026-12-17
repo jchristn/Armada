@@ -39,8 +39,7 @@ namespace Armada.Helm.Commands
                 Vessel? vessel = await ResolveVesselAsync(client, settings.Vessel, cancellationToken).ConfigureAwait(false);
                 if (vessel == null) return BlackBoxCli.NotFoundExitCode;
                 BlackBoxDoctorRequest request = new BlackBoxDoctorRequest();
-                request.PageNumber = settings.Page ?? 1;
-                request.PageSize = settings.PageSize ?? 25;
+                settings.ApplyPaging(request, 25);
                 request.WindowDays = settings.WindowDays;
                 BlackBoxDoctorPage? page = await client.BlackBoxInsights.GetVesselDoctorAsync(vessel.Id, request, cancellationToken).ConfigureAwait(false);
                 if (settings.Json)
@@ -55,7 +54,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
+                TableRenderer.RenderPaginationHeader(page);
                 Table table = TableRenderer.CreateTable("Black box doctor: " + vessel.Name, null);
                 table.AddColumn("Times");
                 table.AddColumn("Rule");

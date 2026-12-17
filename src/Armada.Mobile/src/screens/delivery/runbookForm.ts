@@ -1,6 +1,6 @@
 import type {
   CheckRunType, DeploymentEnvironment, Runbook, RunbookExecutionStartRequest, RunbookParameter, RunbookStep, RunbookUpsertRequest, ScopeEnum, WorkflowProfile,
-} from '@dashboard/types/models';
+} from '@armada/client/types/models';
 import { RUNBOOK_CHECK_TYPES } from '@dashboard/lib/deliveryForms';
 import { canChooseScope, type ScopeViewer } from '@dashboard/lib/scoping';
 import { bool, str, strOrNull, type FormField, type FormValues } from '../../components/resource/FormSheet';

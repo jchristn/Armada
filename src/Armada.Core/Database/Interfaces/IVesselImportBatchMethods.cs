@@ -39,7 +39,7 @@ namespace Armada.Core.Database.Interfaces
         Task DeleteAsync(string tenantId, string id, CancellationToken token = default);
 
         /// <summary>
-        /// Enumerate batches in a tenant with paging (newest first by default). Honors PageNumber, PageSize, Order,
+        /// Enumerate batches in a tenant with paging (newest first by default). Honors MaxResults, Skip, ContinuationToken, Order,
         /// CreatedAfter, CreatedBefore, and Status (a <see cref="Armada.Core.Enums.VesselImportBatchStatusEnum"/> name).
         /// </summary>
         Task<EnumerationResult<VesselImportBatch>> EnumerateAsync(string tenantId, EnumerationQuery query, CancellationToken token = default);

@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.Services
         {
             HarborMessage message = HarborProtocol.Deserialize(text);
             if (message is HarborHandshake)
-                _Inbound.Writer.TryWrite(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true }));
+                _Inbound.Writer.TryWrite(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
             else if (message is HarborHeartbeat heartbeat && heartbeat.Sequence.HasValue && Interlocked.Increment(ref _HeartbeatsAcknowledged) == 1)
                 _Inbound.Writer.TryWrite(HarborProtocol.Serialize(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value }));
             return Task.CompletedTask;

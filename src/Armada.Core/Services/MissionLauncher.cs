@@ -390,12 +390,12 @@ namespace Armada.Core.Services
             // capacity lock, so a slow placement on one vessel no longer stalls admission on every other vessel. The
             // lock covers only the cap re-check and the claim below.
 
-            // Resolve the mission's preferred captain + fallback tier (per-persona default / voyage override)
+            // Resolve the mission's preferred captain + fallback tier (per-employee default / voyage override)
             // before assignment, so per-step captain selection applies to every mission of a step, including
             // fan-out missions that were created without an explicit dictated captain.
             await _Context.MissionCaptainRouter.ResolvePreferredCaptainAsync(mission, token).ConfigureAwait(false);
 
-            // Find an idle captain: the preferred captain when idle, otherwise fall back by persona/tier.
+            // Find an idle captain: the preferred captain when idle, otherwise fall back by employee/tier.
             if (_Settings.EffectiveUsageSelection.Mode != UsageSelectionModeEnum.Disabled && _Context.MissionUsageSelector.UsageRetryPending(mission))
             { _Context.MissionWaitCoordinator.NoteWait(mission, MissionUsageSelector.UsageBlocker("UsageRetryPending", "Usage selection is waiting to retry this mission."), MissionWaitGateEnum.CaptainSlot, "UsageRetryPending"); return false; }
             CaptainAdmissionSelection captainSelection = await _Context.MissionAdmissionPipeline.SelectCaptainAdmissionAsync(mission, token, recordEnvelope: true).ConfigureAwait(false);
@@ -445,7 +445,7 @@ namespace Armada.Core.Services
                             SelectionNextReconsiderUtc = blocked?.NextReconsiderUtc }, mission, usageSelection) });
                 }
                 _Logging.Warn(_Header + "no idle captains available for mission " + mission.Id +
-                    (mission.Persona != null ? " (persona: " + mission.Persona + ")" : ""));
+                    (mission.EmployeeName != null ? " (employee: " + mission.EmployeeName + ")" : ""));
                 if (captainSelection.RoutingEligible.Count > 0 && captainSelection.CapacityExclusions.TryGetValue(captainSelection.RoutingEligible[0].Id, out MissionAssignmentBlocker? capacityBlocker))
                     _Context.MissionWaitCoordinator.NoteWait(mission, capacityBlocker);
                 else _Context.MissionWaitCoordinator.NoteWait(mission, _Context.MissionAdmissionPipeline.CaptainGateBlocker(mission, captainSelection, out _), MissionWaitGateEnum.CaptainSlot, usageSelection?.Evaluation.ReasonCode);
@@ -732,6 +732,8 @@ namespace Armada.Core.Services
                 signal.ToCaptainId = captain.Id;
                 await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
 
+                await RecordRevisionAsync(mission, token).ConfigureAwait(false);
+
                 // Generate mission CLAUDE.md into worktree (on the dock's Harbor for a Harbor-hosted dock)
                 DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
                 await _Context.MissionInstructionWriter.GenerateClaudeMdOnHostAsync(harborHost, dock.WorktreePath!, mission, vessel, captain, token).ConfigureAwait(false);
@@ -949,6 +951,17 @@ namespace Armada.Core.Services
                     await Task.Delay(TimeSpan.FromMilliseconds(25 * attempt + Random.Shared.Next(0, 50))).ConfigureAwait(false);
                 }
             }
+        }
+
+        // The revision of the employee the mission runs under. A mission that names no one ran under none.
+        private async Task RecordRevisionAsync(Mission mission, CancellationToken token)
+        {
+            mission.RevisionId = null;
+            if (mission.EmployeeId == null && String.IsNullOrWhiteSpace(mission.EmployeeName)) return;
+            Employee? employee = await _Context.MissionDispatchPass.PassEmployeeAsync(mission, token).ConfigureAwait(false);
+            if (employee == null) return;
+            mission.EmployeeId ??= employee.Id;
+            if (mission.EmployeeId == employee.Id) mission.RevisionId = employee.CurrentRevisionId;
         }
 
         private async Task RollbackAssignmentAsync(Mission mission, Captain captain, Dock? dock, bool preserveExistingBranch)

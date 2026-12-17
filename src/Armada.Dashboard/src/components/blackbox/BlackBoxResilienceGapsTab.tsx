@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateBlackBoxResilienceGaps } from '../../api/client';
-import type { BlackBoxResilienceGap, BlackBoxResolution } from '../../types/blackbox';
-import type { Vessel } from '../../types/models';
+import { enumerateBlackBoxResilienceGaps } from '@armada/client';
+import { servedPageSize, pageAt, pageCount } from '@armada/client/paging';
+import type { BlackBoxResilienceGap, BlackBoxResolution } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_RESOLUTIONS } from '../../lib/blackbox';
 import { severityChipClass } from '../../lib/blackboxResilience';
@@ -10,12 +11,9 @@ import { blackBoxHref } from '../../lib/navTargets';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { EmptyState, ErrorState, LoadingState } from '../shared/StateBlocks';
 
-/** Server page size cap of the resilience gaps. */
-const MAX_PAGE_SIZE = 50;
-
 /**
  * Armada resilience gaps tab: failure modes in Armada's own handoff and landing that the black box triaged
- * ArmadaDefect, grouped by fingerprint, with occurrences, severity (escalated by recurrence), whether Armada could have
+ * ArmadaDefect, grouped by fingerprint, with occurrences, severity (raised by recurrence), whether Armada could have
  * healed them, whether the verdict is only suspected, the top proposed Armada change and the newest entry.
  */
 export default function BlackBoxResilienceGapsTab({ vessels }: { vessels: Vessel[] }) {
@@ -33,10 +31,12 @@ export default function BlackBoxResilienceGapsTab({ vessels }: { vessels: Vessel
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await enumerateBlackBoxResilienceGaps({ pageNumber, pageSize: Math.min(pageSize, MAX_PAGE_SIZE), vesselId: vesselId || undefined, resolution: resolution || undefined });
+      const result = await enumerateBlackBoxResilienceGaps({ ...pageAt(pageNumber, pageSize), vesselId: vesselId || undefined, resolution: resolution || undefined });
       setRows(result.objects ?? []);
       setTotalRecords(result.totalRecords ?? 0);
-      setTotalPages(Math.max(1, result.totalPages ?? 1));
+      const served = servedPageSize(result, pageSize);
+      if (served < pageSize) setPageSize(served);
+      setTotalPages(pageCount(result.totalRecords, served));
       setError('');
     } catch (err: unknown) {
       setError(t('Resilience gaps could not be loaded: {{message}}', { message: err instanceof Error ? err.message : String(err) }));
@@ -87,7 +87,7 @@ export default function BlackBoxResilienceGapsTab({ vessels }: { vessels: Vessel
           rows={rows}
           rowKey={(r) => r.fingerprint}
           placeholder={loading && rows.length === 0 ? <LoadingState /> : rows.length === 0 ? <EmptyState title={t('No Armada resilience gaps')}>{t('Handoff and landing failures triaged ArmadaDefect appear here, grouped by failure mode.')}</EmptyState> : undefined}
-          pagination={{ pageNumber, pageSize, totalPages, totalRecords, onPageChange: setPageNumber, onPageSizeChange: (s) => { setPageSize(Math.min(s, MAX_PAGE_SIZE)); setPageNumber(1); } }}
+          pagination={{ pageNumber, pageSize, totalPages, totalRecords, onPageChange: setPageNumber, onPageSizeChange: (s) => { setPageSize(s); setPageNumber(1); } }}
           onRefresh={load}
           refreshTitle="Reload the resilience gaps from the server now."
           ariaLabel={t('Armada resilience gaps')}

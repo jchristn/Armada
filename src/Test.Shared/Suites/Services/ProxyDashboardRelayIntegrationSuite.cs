@@ -181,6 +181,44 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("proxy_relays_bodies_up_to_the_limit", "A body of exactly 8 MiB crosses the Proxy and the tunnel; one byte more is refused at the Proxy with 413", TestTags.Negative, async () =>
+            {
+                ProxyTestHarness harness = await ProxyTestHarness.StartAsync().WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+                try
+                {
+                    await harness.LoginAsync().ConfigureAwait(false);
+                    await harness.WaitForConnectedInstanceAsync("smoke-instance", 20000).ConfigureAwait(false);
+                    await harness.SelectInstanceAsync("smoke-instance").ConfigureAwait(false);
+                    AssertEqual(8 * 1024 * 1024, Constants.DefaultRemoteRelayMaxBodyBytes);
+
+                    using HttpClient large = new HttpClient(new HttpClientHandler { UseCookies = false }) { BaseAddress = harness.Browser.BaseAddress, Timeout = TimeSpan.FromSeconds(90) };
+                    NativeLoginResult login = await harness.NativeLoginAsync().ConfigureAwait(false);
+                    large.DefaultRequestHeaders.Add(Constants.ProxySessionTokenHeader, login.Body!.Token);
+                    using (HttpResponseMessage selected = await large.PostAsync("/proxy-api/v1/session/instance", new StringContent("{\"instanceId\":\"smoke-instance\"}", Encoding.UTF8, "application/json")).ConfigureAwait(false))
+                        AssertEqual(HttpStatusCode.OK, selected.StatusCode, "instance selected");
+
+                    using (ByteArrayContent full = new ByteArrayContent(new byte[Constants.DefaultRemoteRelayMaxBodyBytes]))
+                    {
+                        full.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+                        using HttpResponseMessage relayed = await large.PostAsync("/api/v1/binary-upload", full).ConfigureAwait(false);
+                        AssertEqual(HttpStatusCode.OK, relayed.StatusCode, "8 MiB is relayed");
+                        AssertContains(Constants.DefaultRemoteRelayMaxBodyBytes.ToString(), await relayed.Content.ReadAsStringAsync().ConfigureAwait(false), "every byte arrived");
+                    }
+
+                    using (ByteArrayContent over = new ByteArrayContent(new byte[Constants.DefaultRemoteRelayMaxBodyBytes + 1]))
+                    {
+                        using HttpResponseMessage refused = await large.PostAsync("/api/v1/employees", over).ConfigureAwait(false);
+                        AssertEqual((HttpStatusCode)413, refused.StatusCode, "one byte more is refused");
+                    }
+
+                    AssertEqual(0, harness.Tunnel.GetRequestCount("/api/v1/employees"), "the refused body never reached the tunnel");
+                }
+                finally
+                {
+                    await harness.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+                }
+            }));
+
             cases.Add(CaseAsync("proxy_web_socket_requires_auth_and_selection", "ProxyWebSocketRequiresAuthAndSelection", TestTags.Negative, async () =>
             {
                 ProxyTestHarness harness = await ProxyTestHarness.StartAsync().WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);

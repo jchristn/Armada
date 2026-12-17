@@ -72,7 +72,7 @@ namespace Armada.Core.Services
             {
                 sb.Append("--- resultId: ").Append(result.Id).Append('\n');
                 sb.Append("task: ").Append(ModelEvaluationReportBuilder.TaskKey(result.PackId, result.TaskId)).Append(" (").Append(result.TaskTitle).Append(")\n");
-                sb.Append("persona: ").Append(result.Persona).Append('\n');
+                sb.Append("employee: ").Append(result.EmployeeName).Append('\n');
                 string? rubric = rubricOf(result);
                 sb.Append("rubric: ").Append(String.IsNullOrWhiteSpace(rubric) ? "(none given; judge whether the output does what the task asked)" : rubric!.Trim()).Append('\n');
                 string output = result.Output ?? String.Empty;

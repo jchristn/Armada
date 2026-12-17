@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { InboxItem } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { InboxItem } from '@armada/client/types/models';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { ApprovalsProvider, useApprovals, type ApprovalsState } from '../notifications/ApprovalsContext';
 import { NOTIFICATION_HISTORY_PREFIX, NotificationProvider, notificationHref, useNotifications, type NotificationState } from '../notifications/NotificationContext';
@@ -10,7 +10,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { PREF_KEYS } from '../storage/prefs';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 

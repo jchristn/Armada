@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// REST API routes for merge queue management.
@@ -95,6 +96,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate merge queue entries")
                 .WithDescription("Paginated enumeration of merge queue entries with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<MergeEntry>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Post<MergeEntry>("/api/v1/merge-queue", async (ApiRequest req) =>
@@ -111,7 +113,7 @@ namespace Armada.Server.Routes
                 entry.UserId = ctx.UserId;
                 if (_mergeQueue is MergeQueueService queueImpl)
                 {
-                    // A hosted Admiral (1.8.0) ignores a test command sent with the entry by anyone but a global admin.
+                    // A hosted Admiral (2.0.0) ignores a test command sent with the entry by anyone but a global admin.
                     queueImpl.Policy.ScrubMergeEntry(entry, ctx);
                     string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false);
                     if (landed != null)
@@ -238,12 +240,13 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
                 await _mergeQueue.ProcessQueueAsync().ConfigureAwait(false);
-                return new { Status = "processed" };
+                return new OperationStatus { Status = "processed" };
             },
             api => api
                 .WithTag("MergeQueue")
                 .WithSummary("Process the merge queue")
                 .WithDescription("Triggers processing of all queued entries: creates integration branches, runs tests, and lands passing batches.")
+                .WithResponse(200, OpenApiJson.For<OperationStatus>("The queue was processed"))
                 .WithSecurity("ApiKey"));
 
             app.Delete("/api/v1/merge-queue/{id}/purge", async (ApiRequest req) =>
@@ -276,16 +279,16 @@ namespace Armada.Server.Routes
                 await _emitEvent("merge.purged", "Merge entry " + id + " purged",
                     "merge_entry", id, null, null, null, null).ConfigureAwait(false);
 
-                return (object)new { Status = "purged", EntryId = id };
+                return (object)new MergeEntryPurgeResult { Status = "purged", EntryId = id };
             },
             api => api
                 .WithTag("MergeQueue")
                 .WithSummary("Purge a single merge queue entry")
                 .WithDescription("Permanently deletes a terminal merge queue entry from the database. Only entries in Landed, Failed, or Cancelled status can be purged. This cannot be undone.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Merge entry ID (mrg_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<object>("Purged merge entry"))
+                .WithResponse(200, OpenApiJson.For<MergeEntryPurgeResult>("Purged merge entry"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<object>("Entry is not in a terminal state"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Entry is not in a terminal state"))
                 .WithSecurity("ApiKey"));
 
             app.Post<PurgeMergeEntriesRequest>("/api/v1/merge-queue/purge", async (ApiRequest req) =>

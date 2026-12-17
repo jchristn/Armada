@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import type { Captain } from '@dashboard/types/models';
+import type { Captain } from '@armada/client/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
 import { focusElement } from '../../lib/accessibility';
 import { useHardwareBack } from '../../navigation/useHardwareBack';

@@ -2,7 +2,7 @@
  * Home (System Status) logic shared by the dashboard and the mobile app: the /api/v1/status snapshot shape the
  * Home page reads, voyage progress, the alert banners, and the recent-missions filter.
  */
-import type { MissionSummary } from '../types/models';
+import type { MissionSummary } from '@armada/client/types/models';
 
 /** One row of POST /api/v1/voyages/progress/enumerate (the status snapshot carries only the voyage counts). */
 export interface VoyageProgress {

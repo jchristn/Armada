@@ -174,7 +174,7 @@ namespace Test.Shared.Suites.E2E
                         AssertEqual(200, (int)exec.StatusCode, "exec");
 
                         EnumerationResult<ArmadaEvent> events = JsonHelper.Deserialize<EnumerationResult<ArmadaEvent>>(
-                            await (await admin.GetAsync("/api/v1/events?pageSize=200").ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false));
+                            await (await admin.GetAsync("/api/v1/events?maxResults=200").ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false));
                         ArmadaEvent? audit = events.Objects.FirstOrDefault(e => e.EventType == CommandAudit.EventType
                             && !String.IsNullOrEmpty(e.Payload)
                             && JsonHelper.Deserialize<CommandAuditRecord>(e.Payload!).Command == "echo " + marker);
@@ -219,7 +219,7 @@ namespace Test.Shared.Suites.E2E
                             HttpResponseMessage mint = await tenantAdmin.PostAsync("/api/v1/credentials", JsonHelper.ToJsonContent(new
                             {
                                 UserId = Armada.Core.Constants.DefaultUserId,
-                                Name = "escalation"
+                                Name = "tier-up"
                             })).ConfigureAwait(false);
                             AssertEqual(403, (int)mint.StatusCode, "tenant admin credential for a global admin");
                         }
@@ -247,7 +247,7 @@ namespace Test.Shared.Suites.E2E
             List<RequestHistoryEntry> captured = new List<RequestHistoryEntry>();
             while (true)
             {
-                HttpResponseMessage response = await admin.GetAsync("/api/v1/request-history?pageSize=500").ConfigureAwait(false);
+                HttpResponseMessage response = await admin.GetAsync("/api/v1/request-history?maxResults=500").ConfigureAwait(false);
                 AssertEqual(200, (int)response.StatusCode, "request history list");
                 entries = JsonHelper.Deserialize<EnumerationResult<RequestHistoryEntry>>(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
 

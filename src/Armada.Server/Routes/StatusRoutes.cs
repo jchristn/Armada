@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Server;
+    using Armada.Server.Responses;
     using ArmadaConstants = Armada.Core.Constants;
     using SyslogLogging;
     using WatsonWebserver;
@@ -155,7 +156,7 @@ namespace Armada.Server.Routes
                     try { loginHealth = await RuntimeLogins.HealthAsync(req.Http.Token).ConfigureAwait(false); }
                     catch (Exception ex) when (ex is System.Data.Common.DbException || ex is InvalidOperationException) { loginHealth = null; }
                 }
-                return (object)new
+                return (object)new ServerHealth
                 {
                     Status = "healthy",
                     Timestamp = DateTime.UtcNow,
@@ -165,7 +166,7 @@ namespace Armada.Server.Routes
                     ContractVersion = ArmadaConstants.ContractVersion,
                     BuildVersion = BuildIdentity.InformationalVersion,
                     CommitHash = BuildIdentity.CommitHash,
-                    Ports = new
+                    Ports = new HealthPorts
                     {
                         Admiral = _settings.AdmiralPort,
                         Mcp = _settings.McpPort
@@ -179,7 +180,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Status")
                 .WithSummary("Health check")
-                .WithDescription("Returns health status. Does not require authentication."));
+                .WithDescription("Returns health status. Does not require authentication.")
+                .WithResponse(200, OpenApiJson.For<ServerHealth>("The server answers")));
 
             app.Get("/api/v1/doctor", async (ApiRequest req) =>
             {
@@ -189,20 +191,20 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
-                List<object> results = new List<object>();
+                List<DoctorCheckResult> results = new List<DoctorCheckResult>();
 
                 // 1. Settings File
                 try
                 {
                     string settingsPath = _settings.EffectiveSettingsFilePath;
                     if (File.Exists(settingsPath))
-                        results.Add(new { Name = "Settings", Status = DoctorCheckStatusEnum.Pass, Message = "Settings loaded from " + settingsPath });
+                        results.Add(new DoctorCheckResult { Name = "Settings", Status = DoctorCheckStatusEnum.Pass, Message = "Settings loaded from " + settingsPath });
                     else
-                        results.Add(new { Name = "Settings", Status = DoctorCheckStatusEnum.Fail, Message = "Settings file not found at " + settingsPath });
+                        results.Add(new DoctorCheckResult { Name = "Settings", Status = DoctorCheckStatusEnum.Fail, Message = "Settings file not found at " + settingsPath });
                 }
                 catch (Exception ex)
                 {
-                    results.Add(new { Name = "Settings", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking settings: " + ex.Message });
+                    results.Add(new DoctorCheckResult { Name = "Settings", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking settings: " + ex.Message });
                 }
 
                 // 2. Git Availability
@@ -221,17 +223,17 @@ namespace Armada.Server.Routes
                         {
                             string gitOutput = gitProc.StandardOutput.ReadToEnd().Trim();
                             gitProc.WaitForExit(5000);
-                            results.Add(new { Name = "Git", Status = DoctorCheckStatusEnum.Pass, Message = gitOutput });
+                            results.Add(new DoctorCheckResult { Name = "Git", Status = DoctorCheckStatusEnum.Pass, Message = gitOutput });
                         }
                         else
                         {
-                            results.Add(new { Name = "Git", Status = DoctorCheckStatusEnum.Fail, Message = "Could not start git process" });
+                            results.Add(new DoctorCheckResult { Name = "Git", Status = DoctorCheckStatusEnum.Fail, Message = "Could not start git process" });
                         }
                     }
                 }
                 catch
                 {
-                    results.Add(new { Name = "Git", Status = DoctorCheckStatusEnum.Fail, Message = "Git not found on PATH" });
+                    results.Add(new DoctorCheckResult { Name = "Git", Status = DoctorCheckStatusEnum.Fail, Message = "Git not found on PATH" });
                 }
 
                 // 3. Database
@@ -246,9 +248,9 @@ namespace Armada.Server.Routes
                             probeToken => _database.GetSchemaVersionAsync(probeToken),
                             TimeSpan.FromSeconds(DoctorDatabaseTimeoutSeconds)).ConfigureAwait(false);
                         if (failure == null)
-                            results.Add(new { Name = "Database", Status = DoctorCheckStatusEnum.Pass, Message = target + " answered a query" });
+                            results.Add(new DoctorCheckResult { Name = "Database", Status = DoctorCheckStatusEnum.Pass, Message = target + " answered a query" });
                         else
-                            results.Add(new { Name = "Database", Status = DoctorCheckStatusEnum.Fail, Message = target + " did not answer: " + failure });
+                            results.Add(new DoctorCheckResult { Name = "Database", Status = DoctorCheckStatusEnum.Fail, Message = target + " did not answer: " + failure });
                     }
                     else
                     {
@@ -256,21 +258,21 @@ namespace Armada.Server.Routes
                         if (File.Exists(dbPath))
                         {
                             FileInfo fi = new FileInfo(dbPath);
-                            results.Add(new { Name = "Database", Status = DoctorCheckStatusEnum.Pass, Message = $"Database exists ({fi.Length / 1024} KB) at {dbPath}" });
+                            results.Add(new DoctorCheckResult { Name = "Database", Status = DoctorCheckStatusEnum.Pass, Message = $"Database exists ({fi.Length / 1024} KB) at {dbPath}" });
                         }
                         else
                         {
-                            results.Add(new { Name = "Database", Status = DoctorCheckStatusEnum.Warn, Message = "Database not found at " + dbPath });
+                            results.Add(new DoctorCheckResult { Name = "Database", Status = DoctorCheckStatusEnum.Warn, Message = "Database not found at " + dbPath });
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    results.Add(new { Name = "Database", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking database: " + ex.Message });
+                    results.Add(new DoctorCheckResult { Name = "Database", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking database: " + ex.Message });
                 }
 
                 // 4. Admiral Server (self-check: always passes if we reach here)
-                results.Add(new { Name = "Admiral Server", Status = DoctorCheckStatusEnum.Pass, Message = "Server is healthy" });
+                results.Add(new DoctorCheckResult { Name = "Admiral Server", Status = DoctorCheckStatusEnum.Pass, Message = "Server is healthy" });
 
                 // 5. Stalled Captains
                 try
@@ -280,13 +282,13 @@ namespace Armada.Server.Routes
                         : await _database.Captains.EnumerateByStateAsync(ctx.TenantId!, CaptainStateEnum.Stalled).ConfigureAwait(false);
                     int stalledCount = stalledCaptains.Count;
                     if (stalledCount == 0)
-                        results.Add(new { Name = "Stalled Captains", Status = DoctorCheckStatusEnum.Pass, Message = "No stalled captains" });
+                        results.Add(new DoctorCheckResult { Name = "Stalled Captains", Status = DoctorCheckStatusEnum.Pass, Message = "No stalled captains" });
                     else
-                        results.Add(new { Name = "Stalled Captains", Status = DoctorCheckStatusEnum.Warn, Message = $"{stalledCount} captain(s) are stalled" });
+                        results.Add(new DoctorCheckResult { Name = "Stalled Captains", Status = DoctorCheckStatusEnum.Warn, Message = $"{stalledCount} captain(s) are stalled" });
                 }
                 catch (Exception ex)
                 {
-                    results.Add(new { Name = "Stalled Captains", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking captains: " + ex.Message });
+                    results.Add(new DoctorCheckResult { Name = "Stalled Captains", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking captains: " + ex.Message });
                 }
 
                 // 6. Failed Missions
@@ -297,34 +299,40 @@ namespace Armada.Server.Routes
                         : await _database.Missions.EnumerateByStatusAsync(ctx.TenantId!, MissionStatusEnum.Failed).ConfigureAwait(false);
                     int failedCount = failedMissions.Count;
                     if (failedCount == 0)
-                        results.Add(new { Name = "Failed Missions", Status = DoctorCheckStatusEnum.Pass, Message = "No failed missions" });
+                        results.Add(new DoctorCheckResult { Name = "Failed Missions", Status = DoctorCheckStatusEnum.Pass, Message = "No failed missions" });
                     else
-                        results.Add(new { Name = "Failed Missions", Status = DoctorCheckStatusEnum.Warn, Message = $"{failedCount} mission(s) have failed" });
+                        results.Add(new DoctorCheckResult { Name = "Failed Missions", Status = DoctorCheckStatusEnum.Warn, Message = $"{failedCount} mission(s) have failed" });
                 }
                 catch (Exception ex)
                 {
-                    results.Add(new { Name = "Failed Missions", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking missions: " + ex.Message });
+                    results.Add(new DoctorCheckResult { Name = "Failed Missions", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking missions: " + ex.Message });
                 }
 
-                // 6b. Persona routing: a priority no captain can match is skipped silently at dispatch.
+                // 6b. Employee routing: a priority no captain can match is skipped silently at dispatch, and a stage whose
+                // employee does not exist has no routing of its own.
                 try
                 {
-                    List<Persona> personas = await _database.Personas.EnumerateAsync().ConfigureAwait(false);
+                    List<Employee> employees = await _database.Employees.EnumerateAsync(new ScopedEnumerationFilter()).ConfigureAwait(false);
+                    List<Pipeline> routingPipelines = await _database.Pipelines.EnumerateAsync().ConfigureAwait(false);
                     List<Captain> routingCaptains = await _database.Captains.EnumerateAsync().ConfigureAwait(false);
                     if (!ctx.IsAdmin)
                     {
-                        personas = personas.Where(p => String.IsNullOrEmpty(p.TenantId) || p.TenantId == ctx.TenantId).ToList();
+                        employees = employees.Where(p => String.IsNullOrEmpty(p.TenantId) || p.TenantId == ctx.TenantId).ToList();
                         routingCaptains = routingCaptains.Where(c => c.TenantId == ctx.TenantId).ToList();
+                        routingPipelines = routingPipelines.Where(p => String.IsNullOrEmpty(p.TenantId) || p.TenantId == ctx.TenantId).ToList();
                     }
-                    List<string> unmatched = PersonaRoutingAudit.FindUnmatchedPriorities(personas, routingCaptains);
+                    List<string> unmatched = EmployeeRoutingAudit.FindUnmatchedPriorities(employees, routingCaptains);
                     if (unmatched.Count == 0)
-                        results.Add(new { Name = "Persona Routing", Status = DoctorCheckStatusEnum.Pass, Message = "Every persona captain priority matches at least one captain" });
+                        results.Add(new DoctorCheckResult { Name = "Employee Routing", Status = DoctorCheckStatusEnum.Pass, Message = "Every employee captain priority matches at least one captain" });
                     else
-                        results.Add(new { Name = "Persona Routing", Status = DoctorCheckStatusEnum.Warn, Message = unmatched.Count + " persona captain priorit" + (unmatched.Count == 1 ? "y matches no captain and is" : "ies match no captain and are") + " skipped at dispatch: " + String.Join("; ", unmatched.Take(20)) });
+                        results.Add(new DoctorCheckResult { Name = "Employee Routing", Status = DoctorCheckStatusEnum.Warn, Message = unmatched.Count + " employee captain priorit" + (unmatched.Count == 1 ? "y matches no captain and is" : "ies match no captain and are") + " skipped at dispatch: " + String.Join("; ", unmatched.Take(20)) });
+                    List<string> unknownStages = EmployeeRoutingAudit.FindUnknownStages(routingPipelines, employees);
+                    if (unknownStages.Count > 0)
+                        results.Add(new DoctorCheckResult { Name = "Pipeline Employees", Status = DoctorCheckStatusEnum.Warn, Message = unknownStages.Count + " pipeline stage" + (unknownStages.Count == 1 ? " names an employee that does" : "s name employees that do") + " not exist: " + String.Join("; ", unknownStages.Take(20)) });
                 }
                 catch (Exception ex)
                 {
-                    results.Add(new { Name = "Persona Routing", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking persona routing: " + ex.Message });
+                    results.Add(new DoctorCheckResult { Name = "Employee Routing", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking employee routing: " + ex.Message });
                 }
 
                 // 7. Agent Runtimes
@@ -362,35 +370,35 @@ namespace Armada.Server.Routes
                                 if (rtProc.ExitCode == 0 && !string.IsNullOrEmpty(rtOutput))
                                 {
                                     string path = rtOutput.Split('\n')[0].Trim();
-                                    results.Add(new { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Pass, Message = runtimeNames[i] + " found at " + path });
+                                    results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Pass, Message = runtimeNames[i] + " found at " + path });
                                 }
                                 else
                                 {
-                                    results.Add(new { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found on PATH (optional)" });
+                                    results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found on PATH (optional)" });
                                 }
                             }
                             else
                             {
-                                results.Add(new { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found (optional)" });
+                                results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found (optional)" });
                             }
                         }
                     }
                     catch
                     {
-                        results.Add(new { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found (optional)" });
+                        results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found (optional)" });
                     }
                 }
 
                 // 12. Black box storage: the configured target's settings and reachability.
                 Armada.Core.BlackBox.Storage.BlackBoxStorageDoctorResult blackBoxStorage = await Armada.Core.BlackBox.Storage.BlackBoxStorageDoctor.CheckAsync(_settings.BlackBox, BlackBox?.Stores).ConfigureAwait(false);
-                results.Add(new { Name = Armada.Core.BlackBox.Storage.BlackBoxStorageDoctorResult.CheckName, Status = blackBoxStorage.Status, Message = blackBoxStorage.Message });
+                results.Add(new DoctorCheckResult { Name = Armada.Core.BlackBox.Storage.BlackBoxStorageDoctorResult.CheckName, Status = blackBoxStorage.Status, Message = blackBoxStorage.Message });
 
                 // 13. Migration ledger: declared migrations below the applied maximum with no schema_migrations row.
                 MigrationLedgerReport? ledger = _database.MigrationLedger;
                 if (ledger == null)
-                    results.Add(new { Name = MigrationLedgerReport.CheckName, Status = DoctorCheckStatusEnum.Warn, Message = "The database has not been initialized, so the migration ledger was not read." });
+                    results.Add(new DoctorCheckResult { Name = MigrationLedgerReport.CheckName, Status = DoctorCheckStatusEnum.Warn, Message = "The database has not been initialized, so the migration ledger was not read." });
                 else
-                    results.Add(new { Name = MigrationLedgerReport.CheckName, Status = ledger.DoctorStatus, Message = ledger.Message });
+                    results.Add(new DoctorCheckResult { Name = MigrationLedgerReport.CheckName, Status = ledger.DoctorStatus, Message = ledger.Message });
 
                 return results;
             },
@@ -398,11 +406,12 @@ namespace Armada.Server.Routes
                 .WithTag("Status")
                 .WithSummary("Run system health diagnostics")
                 .WithDescription("Runs 16 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage and the migration ledger) and returns results as a JSON array.")
+                .WithResponse(200, OpenApiJson.For<List<DoctorCheckResult>>("The checks"))
                 .WithSecurity("ApiKey"));
 
             app.Post("/api/v1/server/stop", async (ApiRequest req) =>
             {
-                // Always requires a global admin (the deprecated RequireAuthForShutdown setting is ignored).
+                // Always requires a global admin.
                 {
                     AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                     if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
@@ -417,17 +426,18 @@ namespace Armada.Server.Routes
                     await Task.Delay(500).ConfigureAwait(false);
                     _stopCallback();
                 });
-                return new { Status = "shutting_down" };
+                return new OperationStatus { Status = "shutting_down" };
             },
             api => api
                 .WithTag("Status")
                 .WithSummary("Stop the Admiral server")
                 .WithDescription("Initiates a graceful shutdown of the Admiral server.")
+                .WithResponse(200, OpenApiJson.For<OperationStatus>("The server is stopping"))
                 .WithSecurity("ApiKey"));
 
             app.Post("/api/v1/server/restart", async (ApiRequest req) =>
             {
-                // Always requires a global admin (the deprecated RequireAuthForShutdown setting is ignored).
+                // Always requires a global admin.
                 {
                     AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                     if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
@@ -448,17 +458,18 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.InternalError, Message = "Unable to launch a replacement Admiral process; server was not restarted." };
                 }
 
-                return new { Status = "restarting" };
+                return new OperationStatus { Status = "restarting" };
             },
             api => api
                 .WithTag("Status")
                 .WithSummary("Restart the Admiral server")
                 .WithDescription("Launches a replacement Admiral process that waits for this instance to exit, then gracefully stops this instance so the replacement can bind the listening port.")
+                .WithResponse(200, OpenApiJson.For<OperationStatus>("The server is restarting"))
                 .WithSecurity("ApiKey"));
 
             app.Post<ServerRebuildRequest>("/api/v1/server/rebuild", async (ApiRequest req) =>
             {
-                // Always requires a global admin (the deprecated RequireAuthForShutdown setting is ignored).
+                // Always requires a global admin.
                 {
                     AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                     if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
@@ -487,11 +498,12 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<ServerRebuildStatus>("First status of the rebuild"))
                 .WithTag("Status")
                 .WithSummary("Rebuild the Admiral server")
                 .WithDescription("Publishes the Armada source into a new slot from a detached worktree at the chosen ref, backs up the database, flips the slot pointer, and cuts over to the new build. Returns the initial rebuild status; poll GET /api/v1/server/rebuild/status for progress.")
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
+                .WithRequestBody(OpenApiJson.BodyFor<ServerRebuildRequest>("What to build", false))
                 .WithSecurity("ApiKey"));
 
             app.Get("/api/v1/server/rebuild/status", async (ApiRequest req) =>
@@ -505,18 +517,19 @@ namespace Armada.Server.Routes
 
                 ServerRebuildStatus? status = _rebuild.Latest;
                 // No rebuild yet: Status is null (earlier servers sent the string "none"; clients accept both).
-                if (status == null) return new { Status = (ServerRebuildStatusEnum?)null };
+                if (status == null) return new ServerRebuildNone();
                 return status;
             },
             api => api
                 .WithTag("Status")
                 .WithSummary("Get the latest rebuild status")
                 .WithDescription("Returns the most recent Admiral rebuild status and its accumulated build log, or {\"Status\":null} when no rebuild has run (earlier servers returned the string \"none\").")
+                .WithResponse(200, OpenApiJson.ForEither<ServerRebuildStatus, ServerRebuildNone>("The latest rebuild, or a null Status when none has run"))
                 .WithSecurity("ApiKey"));
 
             app.Post("/api/v1/server/rollback", async (ApiRequest req) =>
             {
-                // Always requires a global admin (the deprecated RequireAuthForShutdown setting is ignored).
+                // Always requires a global admin.
                 {
                     AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                     if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
@@ -539,7 +552,7 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<ServerRebuildStatus>("Status of the rollback"))
                 .WithTag("Status")
                 .WithSummary("Roll back the last rebuild")
                 .WithDescription("Reverts to the previous slot after a successful rebuild. When the rebuild migrated the database schema, the pre-rebuild backup is restored first (discarding data written since cutover); otherwise the previous slot is relaunched with no restore. Then this instance stops so the previous slot binds.")
@@ -561,6 +574,7 @@ namespace Armada.Server.Routes
                 .WithTag("Settings")
                 .WithSummary("Get server settings")
                 .WithDescription("Returns current server settings including ports, agent configuration, and system paths.")
+                .WithResponse(200, OpenApiJson.For<ServerSettings>("Server settings"))
                 .WithSecurity("ApiKey"));
 
             app.Put<SettingsUpdateRequest>("/api/v1/settings", async (ApiRequest req) =>
@@ -751,9 +765,6 @@ namespace Armada.Server.Routes
                 if (body.StageCheckTimeoutMinutes.HasValue)
                     _settings.StageCheckTimeoutMinutes = body.StageCheckTimeoutMinutes.Value;
 
-                if (body.IdleCaptainTimeoutSeconds.HasValue)
-                    _settings.IdleCaptainTimeoutSeconds = body.IdleCaptainTimeoutSeconds.Value;
-
                 if (body.PlanningSessionInactivityTimeoutMinutes.HasValue)
                     _settings.PlanningSessionInactivityTimeoutMinutes = body.PlanningSessionInactivityTimeoutMinutes.Value;
 
@@ -789,7 +800,7 @@ namespace Armada.Server.Routes
                 if (body.MergeQueueLeaseSeconds.HasValue) _settings.MergeQueueLeaseSeconds = body.MergeQueueLeaseSeconds.Value;
                 if (body.UnclassifiedResumeLimit.HasValue) _settings.UnclassifiedResumeLimit = body.UnclassifiedResumeLimit.Value;
                 if (body.JudgeReworkRounds.HasValue) _settings.JudgeReworkRounds = body.JudgeReworkRounds.Value;
-                if (body.MaxEscalations.HasValue) _settings.MaxEscalations = body.MaxEscalations.Value;
+                if (body.MaxTierUps.HasValue) _settings.MaxTierUps = body.MaxTierUps.Value;
                 if (body.MaxModelTimeoutRecoveries.HasValue) _settings.MaxModelTimeoutRecoveries = body.MaxModelTimeoutRecoveries.Value;
                 if (body.MaxProcessExitRecoveries.HasValue) _settings.MaxProcessExitRecoveries = body.MaxProcessExitRecoveries.Value;
                 if (body.MaxAdmiralRestartRecoveries.HasValue) _settings.MaxAdmiralRestartRecoveries = body.MaxAdmiralRestartRecoveries.Value;
@@ -805,7 +816,7 @@ namespace Armada.Server.Routes
                 if (body.ArchitectSliceCapLarge.HasValue) _settings.ArchitectSliceCapLarge = body.ArchitectSliceCapLarge.Value;
                 if (body.StageInstructionsByReference.HasValue) _settings.StageInstructionsByReference = body.StageInstructionsByReference.Value;
                 if (body.MaxParallelSlices.HasValue) _settings.MaxParallelSlices = body.MaxParallelSlices.Value;
-                if (body.EscalateOnOpenEndpointBreaker.HasValue) _settings.EscalateOnOpenEndpointBreaker = body.EscalateOnOpenEndpointBreaker.Value;
+                if (body.TierUpOnOpenEndpointBreaker.HasValue) _settings.TierUpOnOpenEndpointBreaker = body.TierUpOnOpenEndpointBreaker.Value;
                 if (body.RoutingData != null) _settings.RoutingData = body.RoutingData;
                 if (body.RuntimeLogins != null)
                 {
@@ -919,7 +930,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Settings")
                 .WithSummary("Update server settings")
-                .WithResponse(200, OpenApiResponseMetadata.Create("Server settings including effective usage-selection policy, revision and capabilities"))
+                .WithRequestBody(OpenApiJson.BodyFor<SettingsUpdateRequest>("The settings to change; members left out keep their values", true))
+                .WithResponse(200, OpenApiJson.For<ServerSettings>("Server settings including effective usage-selection policy, revision and capabilities"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Usage selection revision/source/capability conflict"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Usage selection persistence unavailable"))
                 .WithDescription("Accepts partial update of editable settings. Validates values and persists to settings file. UsageSelection changes only the members sent (omitted members keep their current values), defaults to Observe/FirstAvailable, supports FirstAvailable/MostRemainingAllowance/MostUsedAllowance, applies live, and optionally checks ExpectedUsageSelectionRevision (409 on stale revision). Concurrency likewise changes only the members sent, clamps each value to its bounds (the captain defaults to MaxCaptainConcurrency), applies live, bumps ConcurrencyRevision when an effective value changes, and optionally checks ExpectedConcurrencyRevision (409 with Data.Code StaleConcurrencyRevision). Environment overrides are read-only; Enforce is refused until capability metadata reports availability. Numeric bounds clamp; invalid enum/non-finite values and cross-field bounds return 400 before mutation. UsageCapture omission/null preserves the group; a supplied object replaces it using defaults for omitted members. Invalid field types return 400 before mutation. UsageCapture numeric bounds clamp: MinimumIntervalSeconds 60..86400, ProbeTimeoutSeconds 1..300, MaximumConcurrentProbes/MaximumConcurrentProbesPerHost 1..64, MaximumBackoffSeconds 60..86400, MaximumExcerptBytes 256..65536, RawSnapshotRetentionDays 1..365, RollupRetentionDays 7..1825. Lists are bounded: Import.AllowedRoots, Import.ExcludedDirectoryNames and FleetActions.OfflineHarborIds hold at most 256 entries each (400 with Data.Code CollectionLimitExceeded otherwise); RepositoryHealth.ScoredCriteria and Push.Categories keep one entry per defined value. Weathertop (Enabled, BaseUrl, RefreshIntervalMinutes, RequestTimeoutSeconds) replaces the group when supplied and applies live: enabling starts fetching rate cards, disabling stops and clears them, and a BaseUrl change refetches; BaseUrl must be an absolute http or https URL (400 whose message names Weathertop BaseUrl), RefreshIntervalMinutes clamps to 5..10080 and RequestTimeoutSeconds to 1..120.")
@@ -963,7 +975,7 @@ namespace Armada.Server.Routes
 
                 _settings.InitializeDirectories();
 
-                return new
+                return new ServerResetResult
                 {
                     Status = "reset_complete",
                     Message = "Factory reset complete. Deleted: " + String.Join(", ", deleted) + ". Settings file preserved.",
@@ -974,6 +986,7 @@ namespace Armada.Server.Routes
                 .WithTag("Settings")
                 .WithSummary("Factory reset")
                 .WithDescription("Deletes database, logs, docks, and repos directories. Preserves settings file.")
+                .WithResponse(200, OpenApiJson.For<ServerResetResult>("What was deleted"))
                 .WithSecurity("ApiKey"));
         }
 
@@ -1047,14 +1060,14 @@ namespace Armada.Server.Routes
             return copy;
         }
 
-        private object BuildSettingsResponse()
+        private ServerSettings BuildSettingsResponse()
         {
             UsageSelectionConfiguration usageSelection = UsageSelectionConfiguration?.Read() ?? new UsageSelectionConfiguration
             {
                 Settings = _settings.EffectiveUsageSelection.Copy(), Revision = _settings.UsageSelectionRevision,
                 Capabilities = new UsageSelectionCapabilities { ObserveAvailable = false, AppliedLive = false }
             };
-            return new
+            return new ServerSettings
             {
                 DataRetentionDays = _settings.DataRetentionDays,
                 RequestHistoryRetentionDays = _settings.RequestHistoryRetentionDays,
@@ -1070,7 +1083,6 @@ namespace Armada.Server.Routes
                 HeartbeatIntervalSeconds = _settings.HeartbeatIntervalSeconds,
                 StallThresholdMinutes = _settings.StallThresholdMinutes,
                 StageCheckTimeoutMinutes = _settings.StageCheckTimeoutMinutes,
-                IdleCaptainTimeoutSeconds = _settings.IdleCaptainTimeoutSeconds,
                 PlanningSessionInactivityTimeoutMinutes = _settings.PlanningSessionInactivityTimeoutMinutes,
                 PlanningSessionAbandonmentTimeoutMinutes = _settings.PlanningSessionAbandonmentTimeoutMinutes,
                 PlanningSessionRetentionDays = _settings.PlanningSessionRetentionDays,
@@ -1093,7 +1105,7 @@ namespace Armada.Server.Routes
                 MergeQueueLeaseSeconds = _settings.MergeQueueLeaseSeconds,
                 UnclassifiedResumeLimit = _settings.UnclassifiedResumeLimit,
                 JudgeReworkRounds = _settings.JudgeReworkRounds,
-                MaxEscalations = _settings.MaxEscalations,
+                MaxTierUps = _settings.MaxTierUps,
                 MaxModelTimeoutRecoveries = _settings.MaxModelTimeoutRecoveries,
                 MaxProcessExitRecoveries = _settings.MaxProcessExitRecoveries,
                 MaxAdmiralRestartRecoveries = _settings.MaxAdmiralRestartRecoveries,
@@ -1109,7 +1121,7 @@ namespace Armada.Server.Routes
                 ArchitectSliceCapLarge = _settings.ArchitectSliceCapLarge,
                 StageInstructionsByReference = _settings.StageInstructionsByReference,
                 MaxParallelSlices = _settings.MaxParallelSlices,
-                EscalateOnOpenEndpointBreaker = _settings.EscalateOnOpenEndpointBreaker,
+                TierUpOnOpenEndpointBreaker = _settings.TierUpOnOpenEndpointBreaker,
                 RoutingData = _settings.RoutingData,
                 RuntimeLogins = _settings.RuntimeLogins,
                 RemoteControl = RedactRemoteControl(_settings.RemoteControl),

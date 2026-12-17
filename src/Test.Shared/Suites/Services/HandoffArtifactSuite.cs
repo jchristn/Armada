@@ -100,7 +100,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("builder_missing_and_oversized_output", "Missing output gives an empty artifact; oversized output and diff are not stored but measured and pointed to", TestTags.Negative, () =>
             {
-                Mission empty = new Mission("[Worker] Task", "Do it") { Persona = "Worker" };
+                Mission empty = new Mission("[Worker] Task", "Do it") { EmployeeName = "Worker" };
                 HandoffArtifact none = HandoffArtifactBuilder.Build(empty);
                 AssertNull(none.Output, "no output");
                 AssertEqual(0, none.OutputLength);
@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.Services
                 AssertNotNull(none.DiffPointer, "pointer always set");
                 AssertContains("No findings, checks, output or diff", HandoffRenderer.RenderWithBudget(none, null, 4000).Evidence, "empty rendering says so");
 
-                Mission huge = new Mission("[Worker] Task", "Do it") { Persona = "Worker", AgentOutput = new string('o', HandoffArtifactBuilder.MaxStoredOutputChars + 1) + "\n[ARMADA:RESULT] COMPLETE", DiffSnapshot = new string('d', HandoffArtifactBuilder.MaxStoredDiffChars + 1) };
+                Mission huge = new Mission("[Worker] Task", "Do it") { EmployeeName = "Worker", AgentOutput = new string('o', HandoffArtifactBuilder.MaxStoredOutputChars + 1) + "\n[ARMADA:RESULT] COMPLETE", DiffSnapshot = new string('d', HandoffArtifactBuilder.MaxStoredDiffChars + 1) };
                 HandoffArtifact big = HandoffArtifactBuilder.Build(huge);
                 AssertNull(big.Output, "oversized output not stored");
                 AssertFalse(big.OutputComplete, "output marked incomplete");
@@ -128,13 +128,13 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("builder_verifier_block_and_worker_result", "A verifier's BLOCKED affected case is a blocking finding; a Worker's COMPLETE has none", TestTags.Positive, () =>
             {
-                Mission tester = new Mission("[Test Engineer] Test", "Test it") { Persona = "Test Engineer", AgentOutput = "Ran tests.\n## Affected Case\nFile: tests/ParserTests.cs:10\nScenario: the empty-input test fails with a NullReferenceException.\n" + VerifierContract.BlockedMarker };
+                Mission tester = new Mission("[Test Engineer] Test", "Test it") { EmployeeName = "Test Engineer", AgentOutput = "Ran tests.\n## Affected Case\nFile: tests/ParserTests.cs:10\nScenario: the empty-input test fails with a NullReferenceException.\n" + VerifierContract.BlockedMarker };
                 HandoffArtifact blocked = HandoffArtifactBuilder.Build(tester);
                 AssertEqual("BLOCKED", blocked.Verdict);
                 AssertEqual(HandoffFindingSeverityEnum.Blocking, blocked.Findings.Single().Severity);
                 AssertEqual("tests/ParserTests.cs", blocked.Findings.Single().File);
 
-                Mission worker = new Mission("[Worker] Do", "Do") { Persona = "Worker", AgentOutput = "Implemented in commit 1a2b3c4d.\n[ARMADA:RESULT] COMPLETE" };
+                Mission worker = new Mission("[Worker] Do", "Do") { EmployeeName = "Worker", AgentOutput = "Implemented in commit 1a2b3c4d.\n[ARMADA:RESULT] COMPLETE" };
                 HandoffArtifact done = HandoffArtifactBuilder.Build(worker);
                 AssertEqual("COMPLETE", done.Verdict);
                 AssertEqual(0, done.Findings.Count);
@@ -213,7 +213,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("renderer_partial_output_listed", "An output that does not fit is delivered as its tail with the cut start listed under Did not fit", TestTags.Positive, () =>
             {
-                Mission worker = new Mission("[Worker] Do", "Do") { Persona = "Worker", AgentOutput = "HEAD-MARKER " + new string('w', 20000) + " TAIL-MARKER\n[ARMADA:RESULT] COMPLETE" };
+                Mission worker = new Mission("[Worker] Do", "Do") { EmployeeName = "Worker", AgentOutput = "HEAD-MARKER " + new string('w', 20000) + " TAIL-MARKER\n[ARMADA:RESULT] COMPLETE" };
                 HandoffRendering rendering = HandoffRenderer.RenderWithBudget(HandoffArtifactBuilder.Build(worker), null, 1500);
                 AssertContains("TAIL-MARKER", rendering.Evidence, "the end of the output (completion report) is delivered");
                 AssertFalse(rendering.Evidence.Contains("HEAD-MARKER", StringComparison.Ordinal), "the start is cut");
@@ -339,14 +339,14 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("judge-cpt", handedOn.CaptainName, "captain name read at handoff");
 
                 StageOutcomeService outcomes = new StageOutcomeService(testDb.Driver, CreateLogging());
-                StageCheckResult check = StageCheckResult.Skip(StageCheckReasonEnum.ReviewPersona);
+                StageCheckResult check = StageCheckResult.Skip(StageCheckReasonEnum.ReviewEmployee);
                 StageOutcome? outcome = await outcomes.RecordAttemptAsync(new StageAttemptCapture { Claimed = true, MissionId = judge.Id, Captain = captain, StageCheck = check, StartedUtc = judge.StartedUtc }).ConfigureAwait(false);
                 AssertNotNull(outcome, "outcome recorded");
                 all = await testDb.Driver.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MissionId = judge.Id }).ConfigureAwait(false);
                 HandoffArtifact linked = all.Objects.Single();
                 AssertEqual(handedOn.Id, linked.Id, "same artifact linked");
                 AssertEqual(outcome!.Id, linked.StageOutcomeId, "linked to the outcome");
-                AssertEqual(StageCheckReasonEnum.ReviewPersona, linked.CheckResults.Single().Reason, "check added");
+                AssertEqual(StageCheckReasonEnum.ReviewEmployee, linked.CheckResults.Single().Reason, "check added");
 
                 // Same output length and commit, different attempt: the old length comparison would have merged these.
                 judge.StartedUtc = judge.StartedUtc!.Value.AddMinutes(5);
@@ -402,9 +402,9 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("chain")).ConfigureAwait(false);
-                Mission architect = await testDb.Driver.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan") { VoyageId = voyage.Id, Persona = "Architect", AgentOutput = "Plan written." }).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Build", "Build") { VoyageId = voyage.Id, Persona = "Worker", DependsOnMissionId = architect.Id, AgentOutput = "Implemented the parser fix in src/Parser.cs.\n[ARMADA:RESULT] COMPLETE" }).ConfigureAwait(false);
-                Mission tester = await testDb.Driver.Missions.CreateAsync(new Mission("[TestEngineer] Test", "Test") { VoyageId = voyage.Id, Persona = "TestEngineer", DependsOnMissionId = worker.Id, AgentOutput = "Added tests.\n[ARMADA:RESULT] COMPLETE" }).ConfigureAwait(false);
+                Mission architect = await testDb.Driver.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan") { VoyageId = voyage.Id, EmployeeName = "Architect", AgentOutput = "Plan written." }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Build", "Build") { VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = architect.Id, AgentOutput = "Implemented the parser fix in src/Parser.cs.\n[ARMADA:RESULT] COMPLETE" }).ConfigureAwait(false);
+                Mission tester = await testDb.Driver.Missions.CreateAsync(new Mission("[TestEngineer] Test", "Test") { VoyageId = voyage.Id, EmployeeName = "TestEngineer", DependsOnMissionId = worker.Id, AgentOutput = "Added tests.\n[ARMADA:RESULT] COMPLETE" }).ConfigureAwait(false);
                 HandoffArtifactService artifacts = new HandoffArtifactService(testDb.Driver, CreateLogging());
                 foreach (Mission stage in new[] { architect, worker, tester }) await artifacts.StoreForHandoffAsync(stage).ConfigureAwait(false);
 
@@ -435,7 +435,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Voyage one = await testDb.Driver.Voyages.CreateAsync(new Voyage("one") { TenantId = Armada.Core.Constants.DefaultTenantId }).ConfigureAwait(false);
                 Voyage two = await testDb.Driver.Voyages.CreateAsync(new Voyage("two") { TenantId = Armada.Core.Constants.DefaultTenantId }).ConfigureAwait(false);
-                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] R", "R") { TenantId = Armada.Core.Constants.DefaultTenantId, VoyageId = one.Id, Persona = "Judge" }).ConfigureAwait(false);
+                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] R", "R") { TenantId = Armada.Core.Constants.DefaultTenantId, VoyageId = one.Id, EmployeeName = "Judge" }).ConfigureAwait(false);
                 Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] W", "W") { TenantId = Armada.Core.Constants.DefaultTenantId, VoyageId = one.Id, DependsOnMissionId = judge.Id }).ConfigureAwait(false);
                 Mission elsewhere = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] X", "X") { TenantId = Armada.Core.Constants.DefaultTenantId, VoyageId = two.Id }).ConfigureAwait(false);
                 HandoffArtifact mine = await testDb.Driver.HandoffArtifacts.CreateAsync(HandoffArtifactBuilder.Build(judge)).ConfigureAwait(false);
@@ -483,7 +483,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(brief.Contains(ReworkPromptBuilder.FindingsPlaceholder, StringComparison.Ordinal), "findings placeholder filled");
                 AssertTrue(brief.IndexOf("#### Did not fit", StringComparison.Ordinal) < brief.LastIndexOf(StageOutputContract.Heading, StringComparison.Ordinal), "output contract after the handoff");
                 AssertEqual(1, StageOutputContract.CountContracts(brief), "RS-6.11: the rework brief states the contract once");
-                AssertTrue(brief.TrimEnd().EndsWith(StageOutputContract.For(Armada.Core.PersonaCatalog.Worker).TrimEnd(), StringComparison.Ordinal), "the contract closes the brief");
+                AssertTrue(brief.TrimEnd().EndsWith(StageOutputContract.For(DutyEnum.Build).TrimEnd(), StringComparison.Ordinal), "the contract closes the brief");
 
                 HandoffArtifact stored = (await testDb.Driver.HandoffArtifacts.ReadLatestByMissionAsync(flow.Judge.Id).ConfigureAwait(false))!;
                 AssertNotNull(stored, "the artifact the pointer names is stored");
@@ -561,7 +561,7 @@ namespace Test.Shared.Suites.Services
         private static Mission JudgeMission(string output)
         {
             Mission judge = new Mission("[Judge] Review parser", "Review the parser change.");
-            judge.Persona = "Judge";
+            judge.EmployeeName = "Judge";
             judge.AgentOutput = output;
             judge.BranchName = "armada/parser";
             judge.CommitHash = "abc1234";
@@ -671,7 +671,7 @@ namespace Test.Shared.Suites.Services
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("handoff") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
 
                 Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Parser fix [Worker]", "Fix the parser.\n\n## Acceptance criteria\n- AC-1: reject empty input")
-                { VesselId = flow.Vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/handoff/parser" }).ConfigureAwait(false);
+                { VesselId = flow.Vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/handoff/parser" }).ConfigureAwait(false);
 
                 Captain judgeCaptain = new Captain("judge-cpt", AgentRuntimeEnum.Codex);
                 judgeCaptain.State = CaptainStateEnum.Working;
@@ -679,7 +679,7 @@ namespace Test.Shared.Suites.Services
                 Mission judge = new Mission("[Judge] Parser fix", "Review the parser fix.");
                 judge.VesselId = flow.Vessel.Id;
                 judge.VoyageId = voyage.Id;
-                judge.Persona = "Judge";
+                judge.EmployeeName = "Judge";
                 judge.Status = MissionStatusEnum.InProgress;
                 judge.CaptainId = judgeCaptain.Id;
                 judge.DependsOnMissionId = worker.Id;
@@ -701,7 +701,7 @@ namespace Test.Shared.Suites.Services
                 await flow.Missions.HandleCompletionAsync(judgeCaptain, judge.Id).ConfigureAwait(false);
                 flow.Judge = (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!;
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? rework = all.FirstOrDefault(m => m.DependsOnMissionId == judge.Id && m.Persona == "Worker");
+                Mission? rework = all.FirstOrDefault(m => m.DependsOnMissionId == judge.Id && m.EmployeeName == "Worker");
                 AssertNotNull(rework, "the Judge's NEEDS_REVISION scheduled a rework Worker");
                 flow.Rework = rework!;
                 AssertContains(PipelineHandoffContext.ArtifactPlaceholder, Armada.Core.Services.MissionNotes.EffectiveDescription(flow.Rework), "the persisted handoff carries the placeholder, not an excerpt");

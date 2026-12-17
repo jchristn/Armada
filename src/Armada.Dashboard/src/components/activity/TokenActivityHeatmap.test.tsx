@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TokenActivityHeatmap from './TokenActivityHeatmap';
-import { getTokenUsage } from '../../api/client';
+import { getTokenUsage } from '@armada/client';
 
-vi.mock('../../api/client', () => ({ getTokenUsage: vi.fn() }));
+vi.mock('@armada/client', () => ({ getTokenUsage: vi.fn() }));
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => ({ locale: 'en', t: (text: string, args?: Record<string, unknown>) => text.replace('{{count}}', String(args?.count ?? '')) }) }));
 
 describe('Token activity calendar', () => {

@@ -87,7 +87,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("usr_b", moved.Device.UserId);
                 AssertNull(moved.Device.DeviceName, "the previous owner's name is not carried over");
                 AssertEqual(PushSettings.AllCategories().Count, moved.Device.Categories.Count, "categories reset to the defaults");
-                List<PushDevice> oldOwner = (await service.EnumerateAsync(Auth("ten_a", "usr_a", false, false), null, null, new EnumerationQuery { PageSize = 1000 }).ConfigureAwait(false)).Objects;
+                List<PushDevice> oldOwner = (await service.EnumerateAsync(Auth("ten_a", "usr_a", false, false), null, null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false)).Objects;
                 AssertEqual(0, oldOwner.Count, "the previous owner no longer has the device");
             }));
 
@@ -122,12 +122,12 @@ namespace Test.Shared.Suites.Services
                 PushDevice aliceDevice = (await service.RegisterAsync(alice, Register(NewToken(), "alice")).ConfigureAwait(false)).Device;
                 await service.RegisterAsync(bob, Register(NewToken(), "bob")).ConfigureAwait(false);
 
-                AssertEqual("alice", String.Join(",", (await service.EnumerateAsync(alice, null, null, new EnumerationQuery { PageSize = 1000 }).ConfigureAwait(false)).Objects.Select(d => d.DeviceName)), "own devices only");
+                AssertEqual("alice", String.Join(",", (await service.EnumerateAsync(alice, null, null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false)).Objects.Select(d => d.DeviceName)), "own devices only");
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => service.EnumerateAsync(bob, "usr_alice", null, new EnumerationQuery()), "a user cannot list another user").ConfigureAwait(false);
-                AssertEqual("alice", String.Join(",", (await service.EnumerateAsync(admin, "usr_alice", null, new EnumerationQuery { PageSize = 1000 }).ConfigureAwait(false)).Objects.Select(d => d.DeviceName)), "tenant admin lists a user");
-                AssertEqual(0, (await service.EnumerateAsync(foreignAdmin, "usr_alice", null, new EnumerationQuery { PageSize = 1000 }).ConfigureAwait(false)).Objects.Count, "other tenant's admin sees nothing");
+                AssertEqual("alice", String.Join(",", (await service.EnumerateAsync(admin, "usr_alice", null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false)).Objects.Select(d => d.DeviceName)), "tenant admin lists a user");
+                AssertEqual(0, (await service.EnumerateAsync(foreignAdmin, "usr_alice", null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false)).Objects.Count, "other tenant's admin sees nothing");
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => service.EnumerateAsync(foreignAdmin, "usr_alice", "ten_s1", new EnumerationQuery()), "tenant admin cannot name another tenant").ConfigureAwait(false);
-                AssertEqual("alice", String.Join(",", (await service.EnumerateAsync(global, "usr_alice", null, new EnumerationQuery { PageSize = 1000 }).ConfigureAwait(false)).Objects.Select(d => d.DeviceName)), "global admin lists any user");
+                AssertEqual("alice", String.Join(",", (await service.EnumerateAsync(global, "usr_alice", null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false)).Objects.Select(d => d.DeviceName)), "global admin lists any user");
 
                 await AssertThrowsAsync<KeyNotFoundException>(() => service.UpdateAsync(bob, aliceDevice.Id, new PushDeviceUpdateRequest { DeviceName = "x" }), "other user cannot update").ConfigureAwait(false);
                 await AssertThrowsAsync<KeyNotFoundException>(() => service.DeleteAsync(foreignAdmin, aliceDevice.Id), "other tenant cannot delete").ConfigureAwait(false);
@@ -357,7 +357,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, await push.DeliverAsync(Failed(org, "msn_n5")).ConfigureAwait(false), "enabled again");
             }));
 
-            cases.Add(CaseAsync("escalation_and_recovery_exhausted_push_once_to_opted_in_users", "An applied escalation and a used-up rescue budget each send one push per event to users whose device enables the category, and none to users who turned it off", async () =>
+            cases.Add(CaseAsync("tier_up_and_recovery_exhausted_push_once_to_opted_in_users", "An applied tier-up and a used-up rescue budget each send one push per event to users whose device enables the category, and none to users who turned it off", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
@@ -376,23 +376,23 @@ namespace Test.Shared.Suites.Services
                     TenantId = org.TenantId,
                     UserId = org.TenantAdmin,
                     ExpoPushToken = NewToken(),
-                    Categories = PushSettings.AllCategories().Where(c => c != PushCategoryEnum.MissionEscalated && c != PushCategoryEnum.RecoveryExhausted).ToList()
+                    Categories = PushSettings.AllCategories().Where(c => c != PushCategoryEnum.MissionTieredUp && c != PushCategoryEnum.RecoveryExhausted).ToList()
                 };
                 optedOut = await db.PushDevices.CreateAsync(optedOut).ConfigureAwait(false);
 
-                Mission mission = new Mission { Id = "msn_escalated", TenantId = org.TenantId, UserId = org.Owner, Title = "Ladder", Status = MissionStatusEnum.Pending, EscalationCount = 1 };
-                push.OnMissionEscalated(mission, "opus");
-                push.OnMissionEscalated(mission, "opus");
+                Mission mission = new Mission { Id = "msn_tiered up", TenantId = org.TenantId, UserId = org.Owner, Title = "Ladder", Status = MissionStatusEnum.Pending, TierUpCount = 1 };
+                push.OnMissionTieredUp(mission, "opus");
+                push.OnMissionTieredUp(mission, "opus");
                 await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
-                List<PushMessage> escalated = transport.Messages.Where(m => m.Data.Kind == PushNotificationKinds.Escalated).ToList();
-                AssertEqual(1, escalated.Count, "one push for one escalation, to the owner only");
-                AssertEqual(ownerDevice.ExpoPushToken, escalated[0].To, "the owner's device");
-                AssertEqual(PushCategoryEnum.MissionEscalated.ToString(), escalated[0].Data.Category, "category on the wire");
+                List<PushMessage> tieredUp = transport.Messages.Where(m => m.Data.Kind == "tiered_up").ToList();
+                AssertEqual(1, tieredUp.Count, "one push for one tier-up, to the owner only");
+                AssertEqual(ownerDevice.ExpoPushToken, tieredUp[0].To, "the owner's device");
+                AssertEqual(PushCategoryEnum.MissionTieredUp.ToString(), tieredUp[0].Data.Category, "category on the wire");
 
-                mission.EscalationCount = 2;
-                push.OnMissionEscalated(mission, "gpt");
+                mission.TierUpCount = 2;
+                push.OnMissionTieredUp(mission, "gpt");
                 await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
-                AssertEqual(2, transport.Messages.Count(m => m.Data.Kind == PushNotificationKinds.Escalated), "a second escalation is a new push");
+                AssertEqual(2, transport.Messages.Count(m => m.Data.Kind == PushNotificationKinds.TieredUp), "a second tier-up is a new push");
 
                 Mission original = new Mission { Id = "msn_rescued", TenantId = org.TenantId, UserId = org.Owner, Title = "Rescue me", Status = MissionStatusEnum.Failed };
                 push.OnRecoveryExhausted(original, "inc_1", 3);

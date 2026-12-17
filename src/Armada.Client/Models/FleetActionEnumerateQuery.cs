@@ -1,23 +1,14 @@
 namespace Armada.Client.Models
 {
     using System;
+    using Armada.Core.Models;
 
     /// <summary>
     /// Query for enumerating fleet actions.
     /// </summary>
-    public class FleetActionEnumerateQuery
+    public class FleetActionEnumerateQuery : PagedQuery
     {
         #region Public-Members
-
-        /// <summary>
-        /// Page number. Default 1.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size. Default 25.
-        /// </summary>
-        public int PageSize { get; set; } = 25;
 
         /// <summary>
         /// Include inactive actions. Default false.
@@ -36,7 +27,7 @@ namespace Armada.Client.Models
         /// <summary>
         /// Instantiate.
         /// </summary>
-        public FleetActionEnumerateQuery()
+        public FleetActionEnumerateQuery() : base(25)
         {
         }
 

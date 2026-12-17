@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteSignalsBatch, listSignals, markSignalRead, sendSignal } from '@dashboard/api/client';
+import { deleteSignalsBatch, listSignals, markSignalRead, sendSignal } from '@armada/client';
 import { SIGNAL_TYPES, buildSendSignalRequest, signalListFilters } from '@dashboard/lib/signals';
-import type { SendSignalRequest, Signal } from '@dashboard/types/models';
+import type { SendSignalRequest, Signal } from '@armada/client/types/models';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
@@ -57,7 +57,7 @@ export function SignalsList({ onSelect, selectedId }: OperationsListProps) {
   const captainLabel = useCallback((id: string | null) => (id ? captains.find((c) => c.id === id)?.name || id : t('Admiral')), [captains, t]);
 
   const list = usePagedList(
-    (pageNumber, pageSize) => listSignals({ pageNumber, pageSize, filters: signalListFilters({ type, toCaptainId, unreadOnly, userId: userScope }) }),
+    (page) => listSignals({ ...page, filters: signalListFilters({ type, toCaptainId, unreadOnly, userId: userScope }) }),
     (s: Signal) => s.id,
     [type, toCaptainId, unreadOnly, userScope],
     25,

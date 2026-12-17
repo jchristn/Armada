@@ -103,11 +103,11 @@ namespace Armada.Tui.Screens.Activity
             AddFill(Grid);
             Scope.Focus(Grid);
             Grid.Reload();
-            ScreenOps.Quiet(context, () => context.Client.Captains.ListAsync(new ArmadaPageQuery(1, 1000)), r =>
+            ScreenOps.Quiet(context, () => context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
             {
                 _CaptainNames = (r?.Objects ?? new List<Captain>()).ToDictionary(c => c.Id, c => c.Name, StringComparer.Ordinal);
             });
-            ScreenOps.Quiet(context, () => context.Client.Vessels.ListAsync(new ArmadaPageQuery(1, 1000)), r =>
+            ScreenOps.Quiet(context, () => context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)), r =>
             {
                 _VesselNames = (r?.Objects ?? new List<Vessel>()).ToDictionary(v => v.Id, v => v.Name, StringComparer.Ordinal);
             });
@@ -236,7 +236,7 @@ namespace Armada.Tui.Screens.Activity
 
         private async Task<GridPage<ArmadaEvent>> LoadAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery page = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery page = new ArmadaPageQuery(query.Paging);
             page.With("userId", UserScope.UserId);
             EnumerationResult<ArmadaEvent>? result = await Context.Client.Events.ListAsync(page, token).ConfigureAwait(false);
             List<ArmadaEvent> rows = result?.Objects ?? new List<ArmadaEvent>();

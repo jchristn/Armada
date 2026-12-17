@@ -3,7 +3,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Result of POST /api/v1/users/verify-password (1.8.0). The password is checked whatever the tenant's state, so
+    /// Result of POST /api/v1/users/verify-password (2.0.0). The password is checked whatever the tenant's state, so
     /// the onboarding portal can sign in the owner of a suspended tenant to pay or export.
     /// </summary>
     public class PasswordVerifyResult

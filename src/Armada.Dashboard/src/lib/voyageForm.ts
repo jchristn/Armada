@@ -1,5 +1,5 @@
-import type { CaptainAssignmentOverride, SelectedPlaybook, VoyageCreateRequest } from '../types/models';
-import { ALL_STEPS_PERSONA } from './dispatchRequest';
+import type { CaptainAssignmentOverride, Duty, SelectedPlaybook, VoyageCreateRequest } from '@armada/client/types/models';
+import { ALL_STEPS_EMPLOYEE } from './dispatchRequest';
 import { buildCaptainTarget, targetDraftError, targetToAssignment, type CaptainTargetDraft } from './captainTarget';
 
 /**
@@ -19,8 +19,10 @@ export interface VoyageMissionRow {
   branchStrategy?: '' | 'ContinueParent' | 'ForkFromParent';
   /** Files or directories this mission may change, one per line or comma-separated. */
   ownedPaths?: string;
-  /** Persona name; '' leaves the choice to the pipeline. */
-  persona?: string;
+  /** Employee name; '' leaves the choice to the pipeline. */
+  employee?: string;
+  /** Duty the employee does here; null is its default. */
+  duty?: Duty | null;
   /** Mission mode; '' is Implementation. */
   mode?: '' | 'Implementation' | 'Audit' | 'Research';
   /** Who runs this mission's first step (1.6.0); absent or Automatic sends no target. */
@@ -80,7 +82,7 @@ export function validateVoyageForm(form: VoyageFormState): string | null {
 
 /**
  * The createVoyage payload: rows without a title are dropped, a mission without a description uses its title,
- * and the optional fields (pipeline, playbooks, landing mode, persona, mode) are sent only when set.
+ * and the optional fields (pipeline, playbooks, landing mode, employee, mode) are sent only when set.
  */
 export function buildVoyageCreateRequest(form: VoyageFormState): VoyageCreateRequest {
   const kept = form.missions.filter((m) => m.title.trim());
@@ -104,7 +106,7 @@ export function buildVoyageCreateRequest(form: VoyageFormState): VoyageCreateReq
       ...(parentKey ? { parentKey } : {}),
       ...(parentKey && m.branchStrategy ? { branchStrategy: m.branchStrategy } : {}),
       ...(owned.length > 0 ? { ownedPaths: owned } : {}),
-      ...(m.persona?.trim() ? { persona: m.persona.trim() } : {}),
+      ...(m.employee?.trim() ? { employee: m.employee.trim(), ...(m.duty ? { duty: m.duty } : {}) } : {}),
       ...(m.mode && m.mode !== 'Implementation' ? { mode: m.mode } : {}),
       ...(m.targetDraft && buildCaptainTarget(m.targetDraft) ? { captainTarget: buildCaptainTarget(m.targetDraft) } : {}),
     };
@@ -126,6 +128,6 @@ export function buildVoyageCreateRequest(form: VoyageFormState): VoyageCreateReq
  */
 export function voyageWideAssignments(draft: CaptainTargetDraft | null | undefined): CaptainAssignmentOverride[] | undefined {
   if (!draft) return undefined;
-  const assignment = targetToAssignment(ALL_STEPS_PERSONA, draft);
+  const assignment = targetToAssignment(ALL_STEPS_EMPLOYEE, draft);
   return assignment ? [assignment] : undefined;
 }

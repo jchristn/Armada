@@ -1,9 +1,8 @@
-import type { Captain, MuxCaptainOptions } from '../types/models';
+import type { Captain, MuxCaptainOptions } from '@armada/client/types/models';
 
 export const MUX_RUNTIME = 'Mux';
 
 export interface MuxCaptainFormFields {
-  muxConfigDirectory: string;
   muxEndpoint: string;
   muxBaseUrl: string;
   muxAdapterType: string;
@@ -14,7 +13,6 @@ export interface MuxCaptainFormFields {
 }
 
 export const EMPTY_MUX_CAPTAIN_FORM: MuxCaptainFormFields = {
-  muxConfigDirectory: '',
   muxEndpoint: '',
   muxBaseUrl: '',
   muxAdapterType: '',
@@ -35,7 +33,6 @@ export function parseMuxCaptainOptions(runtimeOptionsJson: string | null | undef
     const parsed = JSON.parse(runtimeOptionsJson) as Partial<MuxCaptainOptions>;
     return {
       schemaVersion: parsed.schemaVersion ?? 1,
-      configDirectory: parsed.configDirectory ?? null,
       endpoint: parsed.endpoint ?? null,
       baseUrl: parsed.baseUrl ?? null,
       adapterType: parsed.adapterType ?? null,
@@ -56,7 +53,6 @@ export function muxFormFromCaptain(captain: Pick<Captain, 'runtime' | 'runtimeOp
   }
 
   return {
-    muxConfigDirectory: options.configDirectory ?? '',
     muxEndpoint: options.endpoint ?? '',
     muxBaseUrl: options.baseUrl ?? '',
     muxAdapterType: options.adapterType ?? '',
@@ -127,7 +123,6 @@ export function buildMuxRuntimeOptionsJson(runtime: string, fields: MuxCaptainFo
 
   const payload: MuxCaptainOptions = {
     schemaVersion: 1,
-    configDirectory: normalize(fields.muxConfigDirectory),
     endpoint: normalize(fields.muxEndpoint),
     baseUrl: normalize(fields.muxBaseUrl),
     adapterType: normalize(fields.muxAdapterType),

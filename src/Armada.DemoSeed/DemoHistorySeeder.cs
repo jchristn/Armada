@@ -11,7 +11,7 @@ namespace Armada.DemoSeed
     using Armada.Core.Services;
 
     /// <summary>
-    /// Writes two weeks of stage outcomes (so the Reliability summary has numbers per model and persona) and a model
+    /// Writes two weeks of stage outcomes (so the Reliability summary has numbers per model and employee) and a model
     /// profile per distinct captain model, with a tier and a measured scorecard from a completed evaluation.
     /// </summary>
     public class DemoHistorySeeder
@@ -77,7 +77,7 @@ namespace Armada.DemoSeed
             outcome.VesselId = mission.VesselId;
             outcome.CaptainId = captain.Id;
             outcome.CaptainName = captain.Name;
-            outcome.Persona = mission.Persona;
+            outcome.EmployeeName = mission.EmployeeName;
             outcome.Attempt = attempt;
             outcome.Runtime = captain.Runtime;
             outcome.Model = captain.Model;
@@ -87,7 +87,7 @@ namespace Armada.DemoSeed
             outcome.FailureKind = failureKind;
             outcome.RuntimeFailureKind = failureKind.HasValue ? RuntimeFailureKindEnum.TaskFailure : RuntimeFailureKindEnum.Clean;
             outcome.ContractRepairKind = repair;
-            outcome.JudgeVerdict = String.Equals(mission.Persona, PersonaCatalog.Judge, StringComparison.Ordinal) && disposition == StageDispositionEnum.Completed ? "PASS" : null;
+            outcome.JudgeVerdict = String.Equals(mission.EmployeeName, LegacyPersonaDuties.Judge, StringComparison.Ordinal) && disposition == StageDispositionEnum.Completed ? "PASS" : null;
             outcome.FailureReason = failureKind == MissionFailureKindEnum.TestFail ? "2 tests failed in RefundValidatorTests" : null;
             outcome.StartedUtc = startedUtc;
             outcome.EndedUtc = endedUtc;
@@ -114,7 +114,7 @@ namespace Armada.DemoSeed
             MissionFailureKindEnum[] kinds = new MissionFailureKindEnum[] { MissionFailureKindEnum.TestFail, MissionFailureKindEnum.Compile, MissionFailureKindEnum.InvalidOutput, MissionFailureKindEnum.NoOp, MissionFailureKindEnum.Timeout };
             foreach (Captain captain in captains)
             {
-                string persona = captain.PreferredPersona ?? PersonaCatalog.Worker;
+                string employee = RoleOf(captain);
                 double success = SuccessRate(captain.Model);
                 for (int i = 0; i < 30; i++)
                 {
@@ -125,7 +125,7 @@ namespace Armada.DemoSeed
                     mission.UserId = _User;
                     mission.VoyageId = source.VoyageId;
                     mission.VesselId = source.VesselId;
-                    mission.Persona = persona;
+                    mission.EmployeeName = employee;
 
                     DateTime end = _Now.AddMinutes(-random.Next(60, 14 * 24 * 60));
                     DateTime start = end.AddMinutes(-random.Next(6, 45));
@@ -135,7 +135,7 @@ namespace Armada.DemoSeed
                     else if (roll < success + (1 - success) / 2)
                         await AddOutcomeAsync(_Db, mission, captain, 1, StageDispositionEnum.OutputRepair, null, ContractRepairKindEnum.CompletionLineMissing, start, end).ConfigureAwait(false);
                     else
-                        await AddOutcomeAsync(_Db, mission, captain, 1, StageDispositionEnum.Escalated, kinds[random.Next(kinds.Length)], null, start, end).ConfigureAwait(false);
+                        await AddOutcomeAsync(_Db, mission, captain, 1, StageDispositionEnum.TieredUp, kinds[random.Next(kinds.Length)], null, start, end).ConfigureAwait(false);
                 }
             }
         }
@@ -162,7 +162,7 @@ namespace Armada.DemoSeed
                     profile.Speed.TokensPerSecond = IsOpen(captain) ? 74.0 : 52.0;
                     profile.Speed.FirstOutputMs = IsOpen(captain) ? 900 : 1600;
                     profile.Speed.MeasuredUtc = _Now.AddDays(-2);
-                    profile.Notes = IsOpen(captain) ? "Self-hosted open model. Good Worker on scoped tasks; escalates to GPT-6.1 on test failures." : null;
+                    profile.Notes = IsOpen(captain) ? "Self-hosted open model. Good Worker on scoped tasks; tiers up to GPT-6.1 on test failures." : null;
                     profile = await _Db.ModelProfiles.CreateAsync(profile, ModelProfileRules.IdentityKey(_Tenant, profile.Identity)).ConfigureAwait(false);
                     await _Db.ModelProfiles.CreateRevisionAsync(EvaluatedRevision(profile, captain)).ConfigureAwait(false);
                     _Profiles[key] = profile;
@@ -188,35 +188,42 @@ namespace Armada.DemoSeed
 
         #region Private-Methods
 
+        // The demo names each captain after the work it is meant for.
+        private static string RoleOf(Captain captain)
+        {
+            if (captain.Name.Contains("architect", StringComparison.OrdinalIgnoreCase)) return LegacyPersonaDuties.Architect;
+            return captain.Name.Contains("judge", StringComparison.OrdinalIgnoreCase) ? LegacyPersonaDuties.Judge : LegacyPersonaDuties.Worker;
+        }
+
         private ModelProfileRevision EvaluatedRevision(ModelProfile profile, Captain captain)
         {
             bool open = IsOpen(captain);
-            string persona = captain.PreferredPersona ?? PersonaCatalog.Worker;
+            string employee = RoleOf(captain);
             ModelEvaluationReport report = new ModelEvaluationReport();
             report.RunId = "demo-evaluation-" + captain.Name;
             report.Complete = true;
             report.CandidateFamily = open ? "qwen" : null;
             report.Packs = new List<string> { "csharp", "typescript" };
-            report.Personas = new List<string> { persona };
+            report.Employees = new List<string> { employee };
             report.Probes = new List<ModelEvaluationCount>
             {
                 Count("probe:tool-call", "Tool call", null, 5, 0),
                 Count("probe:mcp", "MCP tools", null, 5, 0),
                 Count("probe:json-output", "Structured output", null, open ? 4 : 5, open ? 1 : 0)
             };
-            ModelEvaluationPersonaOutcome outcome = new ModelEvaluationPersonaOutcome();
-            outcome.Persona = persona;
+            ModelEvaluationEmployeeOutcome outcome = new ModelEvaluationEmployeeOutcome();
+            outcome.EmployeeName = employee;
             outcome.Tasks = new List<ModelEvaluationCount>
             {
-                Count("task:csharp/add-member", "Add a member", persona, 1, 0),
-                Count("task:csharp/fix-bug", "Fix a bug", persona, 1, 0),
-                Count("task:csharp/two-place-edit", "Two-place edit", persona, open ? 0 : 1, open ? 1 : 0),
-                Count("task:csharp/bom-crlf", "BOM and CRLF", persona, 1, 0),
-                Count("task:typescript/add-member", "Add a member", persona, 1, 0),
-                Count("task:typescript/fix-bug", "Fix a bug", persona, open ? 0 : 1, open ? 1 : 0)
+                Count("task:csharp/add-member", "Add a member", employee, 1, 0),
+                Count("task:csharp/fix-bug", "Fix a bug", employee, 1, 0),
+                Count("task:csharp/two-place-edit", "Two-place edit", employee, open ? 0 : 1, open ? 1 : 0),
+                Count("task:csharp/bom-crlf", "BOM and CRLF", employee, 1, 0),
+                Count("task:typescript/add-member", "Add a member", employee, 1, 0),
+                Count("task:typescript/fix-bug", "Fix a bug", employee, open ? 0 : 1, open ? 1 : 0)
             };
-            outcome.Totals = Count("total", "Total", persona, outcome.Tasks.Sum(t => t.Passed), outcome.Tasks.Sum(t => t.Failed));
-            report.PersonaOutcomes = new List<ModelEvaluationPersonaOutcome> { outcome };
+            outcome.Totals = Count("total", "Total", employee, outcome.Tasks.Sum(t => t.Passed), outcome.Tasks.Sum(t => t.Failed));
+            report.EmployeeOutcomes = new List<ModelEvaluationEmployeeOutcome> { outcome };
             report.ProfileId = profile.Id;
             report.CreatedUtc = _Now.AddDays(-2);
 
@@ -231,12 +238,12 @@ namespace Armada.DemoSeed
             return revision;
         }
 
-        private static ModelEvaluationCount Count(string key, string label, string? persona, int passed, int failed)
+        private static ModelEvaluationCount Count(string key, string label, string? employee, int passed, int failed)
         {
             ModelEvaluationCount count = new ModelEvaluationCount();
             count.Key = key;
             count.Label = label;
-            count.Persona = persona;
+            count.EmployeeName = employee;
             count.Passed = passed;
             count.Failed = failed;
             return count;

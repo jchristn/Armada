@@ -5,11 +5,11 @@ import BindCaptainsDialog from './BindCaptainsDialog';
 import SignInHelpDialog from './SignInHelpDialog';
 import {
   ApiError, deleteRuntimeLogin, getRuntimeLoginSignIn, listCaptains, listRuntimeLoginCaptains, listRuntimeLogins, setRuntimeLoginApiKey, updateCaptain, updateRuntimeLogin,
-} from '../../api/client';
-import type { Captain, RuntimeLogin } from '../../types/models';
+} from '@armada/client';
+import type { Captain, RuntimeLogin } from '@armada/client/types/models';
 
-vi.mock('../../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   deleteRuntimeLogin: vi.fn(),
   getRuntimeLoginSignIn: vi.fn(),
   listCaptains: vi.fn(),
@@ -37,12 +37,12 @@ function login(over: Partial<RuntimeLogin> = {}): RuntimeLogin {
 
 function captain(id: string, name: string, over: Partial<Captain> = {}): Captain {
   return { id, name, runtime: 'ClaudeCode', state: 'Idle', tenantId: null, model: null, systemInstructions: null, supportsPlanningSessions: true,
-    planningSessionSupportReason: null, allowedPersonas: null, preferredPersona: null, processId: null, recoveryAttempts: 0, lastHeartbeatUtc: null,
+    planningSessionSupportReason: null, allowedDuties: [], processId: null, recoveryAttempts: 0, lastHeartbeatUtc: null,
     createdUtc: '', lastUpdateUtc: '', ...over } as Captain;
 }
 
 function page<T>(objects: T[], totalRecords = objects.length) {
-  return { success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords, totalMs: 1, objects };
+  return { success: true, totalRecords, totalMs: 1, objects };
 }
 
 beforeEach(() => vi.clearAllMocks());

@@ -1,0 +1,698 @@
+namespace Armada.Core.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// The one owner of writes to employees: create, update (which also moves an employee), retire and roll back. Every
+    /// surface calls it, so each applies the same scoping, the same checks and the same revision rules. A change to the
+    /// definition writes a revision. A change to the name, the title, the place in the tree or the scope does not.
+    /// Thread-safe once configured.
+    /// </summary>
+    public class EmployeeService
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Times a write is prepared again after another writer changed the employee first. The default is 20 and the
+        /// minimum is 1.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1.</exception>
+        public int MaxWriteAttempts
+        {
+            get => _MaxWriteAttempts;
+            set => _MaxWriteAttempts = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(MaxWriteAttempts), value, "MaxWriteAttempts must be 1 or more.");
+        }
+
+        /// <summary>
+        /// The organization tree, with the depth limit writes are held to.
+        /// </summary>
+        public OrganizationTreeService Tree => _Tree;
+
+        /// <summary>
+        /// Called after each stored change, for example to send employee.changed over the WebSocket. Null calls nothing. It
+        /// must not throw: the change is already stored. A retirement is one change, and the reports it moves raise none.
+        /// </summary>
+        public Action<EmployeeChange>? OnEmployeeChanged { get; set; } = null;
+
+        #endregion
+
+        #region Private-Members
+
+        private readonly DatabaseDriver _Database;
+        private readonly OrganizationTreeService _Tree;
+        private readonly CaptainReferenceValidator _References;
+        private int _MaxWriteAttempts = 20;
+        private const int _TemplatePageSize = 200;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="tree">Organization tree, which holds the depth limit.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public EmployeeService(DatabaseDriver database, OrganizationTreeService tree)
+        {
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _Tree = tree ?? throw new ArgumentNullException(nameof(tree));
+            _References = new CaptainReferenceValidator(database);
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Whether a revision may hold the text of a template. Template names resolve across tenants and owners, and
+        /// whoever sees an employee reads its revisions, so a template private to another tenant or person is left out.
+        /// </summary>
+        /// <param name="employeeTenantId">Tenant of the employee.</param>
+        /// <param name="employeeUserId">Person the employee belongs to, or null.</param>
+        /// <param name="templateTenantId">Tenant of the template, or null for a template Armada ships.</param>
+        /// <param name="templateUserId">Person the template belongs to, or null.</param>
+        /// <param name="templateScope">Scope of the template.</param>
+        /// <returns>True when the text may be copied into a revision.</returns>
+        internal static bool MayHold(string? employeeTenantId, string? employeeUserId, string? templateTenantId, string? templateUserId, ScopeEnum templateScope)
+        {
+            if (String.IsNullOrEmpty(templateTenantId)) return true;
+            if (!String.Equals(employeeTenantId, templateTenantId, StringComparison.Ordinal)) return false;
+            return templateScope == ScopeEnum.TenantWide || String.Equals(employeeUserId, templateUserId, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Read an employee the caller may see.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="id">Employee id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The employee, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        public async Task<Employee?> ReadAsync(AuthContext caller, string id, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            if (String.IsNullOrEmpty(id)) return null;
+            Employee? employee = await _Database.Employees.ReadAsync(id, token).ConfigureAwait(false);
+            return employee != null && CanView(caller, employee) ? employee : null;
+        }
+
+        /// <summary>
+        /// Read an employee of the caller's tenant by name.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="name">Employee name.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The employee, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        public async Task<Employee?> ReadByNameAsync(AuthContext caller, string name, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            if (String.IsNullOrEmpty(name)) return null;
+            Employee? employee = await _Database.Employees.ReadByNameAsync(TenantOf(caller), name, token).ConfigureAwait(false);
+            return employee != null && CanView(caller, employee) ? employee : null;
+        }
+
+        /// <summary>
+        /// One page of the employees the caller may see.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="query">Paging, order and created-time filters.</param>
+        /// <param name="criteria">Which employees, or null for all.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller or query is null.</exception>
+        public Task<EnumerationResult<Employee>> EnumerateAsync(AuthContext caller, EnumerationQuery query, EmployeeCriteria? criteria = null, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            return _Database.Employees.EnumeratePageAsync(query, ScopedEnumerationFilter.ForEmployees(caller), criteria, token);
+        }
+
+        /// <summary>
+        /// One page of an employee's revisions, newest first unless the query asks for the other order.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="query">Paging, order and created-time filters.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page, or null when the caller sees no such employee.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller or query is null.</exception>
+        public async Task<EnumerationResult<EmployeeRevision>?> EnumerateRevisionsAsync(AuthContext caller, string employeeId, EnumerationQuery query, CancellationToken token = default)
+        {
+            Employee? employee = await ReadAsync(caller, employeeId, token).ConfigureAwait(false);
+            if (employee == null) return null;
+            return await _Database.EmployeeRevisions.EnumerateAsync(employee.TenantId!, employee.Id, query, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Read one revision of an employee the caller may see.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="number">Revision number.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The revision, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        public async Task<EmployeeRevision?> ReadRevisionAsync(AuthContext caller, string employeeId, int number, CancellationToken token = default)
+        {
+            Employee? employee = await ReadAsync(caller, employeeId, token).ConfigureAwait(false);
+            if (employee == null) return null;
+            return await _Database.EmployeeRevisions.ReadByNumberAsync(employee.TenantId!, employee.Id, number, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Create an employee in the caller's tenant, with revision 1. The server sets the owner, the creator, the status,
+        /// the runtime kind, the exposure, and the built-in and office flags, whatever the caller sent for them. A caller
+        /// who is no admin creates a user-specific employee. With no duty named, the employee gets General.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employee">Employee. OwnerUserId applies to a root and defaults to the caller.</param>
+        /// <param name="note">What the caller says about the change, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller or employee is null.</exception>
+        /// <exception cref="DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
+        /// <exception cref="CollectionLimitExceededException">Thrown when a list is too long.</exception>
+        public async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note = null, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            if (employee == null) throw new ArgumentNullException(nameof(employee));
+            EmployeeWriteResult? refused = RefuseMission(caller) ?? RefuseShared(caller, employee.Shared);
+            if (refused != null) return refused;
+
+            employee.TenantId = TenantOf(caller);
+            employee.UserId = caller.UserId;
+            employee.Scope = ScopedVisibility.ResolveCreateScope(caller, employee.Scope);
+            employee.CreatedByUserId = caller.UserId;
+            employee.CreatedByEmployeeId = null;
+            employee.IsBuiltIn = false;
+            employee.HasOffice = false;
+            employee.Exposure = EmployeeExposureEnum.None;
+            employee.RuntimeKind = EmployeeRuntimeKindEnum.Local;
+            refused = await PlaceAsync(caller, employee, employee.ParentEmployeeId, employee.OwnerUserId, token).ConfigureAwait(false)
+                ?? await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            return await StoreNewAsync(employee, text => NewRevision(caller, employee, note, text), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Create a built-in employee on the server's own behalf, with revision 1 of origin Upgrade. The checks on the
+        /// definition and on the tree are the same as for a caller. Never call it for a request.
+        /// </summary>
+        /// <param name="employee">Employee. TenantId is required, and every other field is stored as given.</param>
+        /// <param name="reason">Why it is created.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when employee or its tenant id is null.</exception>
+        /// <exception cref="DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
+        /// <exception cref="CollectionLimitExceededException">Thrown when a list is too long.</exception>
+        public Task<EmployeeWriteResult> CreateBuiltInAsync(Employee employee, string? reason = null, CancellationToken token = default)
+        {
+            if (employee == null) throw new ArgumentNullException(nameof(employee));
+            if (String.IsNullOrEmpty(employee.TenantId)) throw new ArgumentNullException(nameof(employee), "The employee has no tenant id.");
+            employee.IsBuiltIn = true;
+            if (employee.Duties.Count == 0) employee.Duties.Add(DutyEnum.General);
+            return StoreNewAsync(employee, text => new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade, text) { Reason = reason }, token);
+        }
+
+        /// <summary>
+        /// Change an employee. When the definition changed, the new one becomes the active revision. Two callers that change
+        /// different fields at once both keep their change.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="id">Employee id.</param>
+        /// <param name="update">Change.</param>
+        /// <param name="note">What the caller says about the change, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller or update is null.</exception>
+        /// <exception cref="DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
+        /// <exception cref="CollectionLimitExceededException">Thrown when a list is too long.</exception>
+        public Task<EmployeeWriteResult> UpdateAsync(AuthContext caller, string id, EmployeeUpdateRequest update, EmployeeChangeNote? note = null, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            if (update == null) throw new ArgumentNullException(nameof(update));
+            CollectionBounds.Validate(update);
+            return WriteAsync(caller, id, async employee =>
+            {
+                EmployeeWriteResult? refused = await ApplyAsync(caller, employee, update, token).ConfigureAwait(false);
+                if (refused != null) return refused;
+                EmployeeRevision revision = NewRevision(caller, employee, note, await TemplateTextAsync(employee, token).ConfigureAwait(false));
+                return EmployeeWriteResult.Success(employee, revision);
+            }, EmployeeChangeKindEnum.Updated, token);
+        }
+
+        /// <summary>
+        /// Make an earlier definition the active one again, as a new revision with the same content. The revision it replaces
+        /// becomes RolledBack. The name, the title, the place in the tree and the scope stay as they are.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="id">Employee id.</param>
+        /// <param name="number">Number of the revision to restore.</param>
+        /// <param name="note">What the caller says about the change, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result. Invalid when that definition is the active one already, or names a captain or login that is gone.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        public Task<EmployeeWriteResult> RollbackAsync(AuthContext caller, string id, int number, EmployeeChangeNote? note = null, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            return WriteAsync(caller, id, async employee =>
+            {
+                EmployeeRevision? target = await _Database.EmployeeRevisions.ReadByNumberAsync(employee.TenantId!, employee.Id, number, token).ConfigureAwait(false);
+                if (target == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, employee.Name + " has no revision " + number + ". List its revisions to see the numbers.");
+                if (target.State == EmployeeRevisionStateEnum.Draft) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Invalid, "Revision " + number + " is a draft and was never in use.");
+                string before = EmployeeDefinition.From(employee, await TemplateTextAsync(employee, token).ConfigureAwait(false)).ComputeHash();
+                if (String.Equals(before, target.ContentHash, StringComparison.Ordinal))
+                    return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Invalid, "The definition of revision " + number + " is already in use.");
+                target.Definition.ApplyTo(employee);
+                EmployeeWriteResult? refused = await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false)
+                    ?? await CheckMatchersAsync(employee, token).ConfigureAwait(false);
+                if (refused != null) return refused;
+                EmployeeRevision revision = NewRevision(caller, employee, note, await TemplateTextAsync(employee, token).ConfigureAwait(false));
+
+                // The text belongs to the template, which other employees may share, so a rollback never writes it.
+                if (String.Equals(before, revision.ContentHash, StringComparison.Ordinal))
+                    return Invalid("Revision " + number + " differs from the definition in use only in the text of prompt template '" + employee.PromptTemplateName + "'. Edit the template to bring that text back.");
+                revision.RestoredRevisionId = target.Id;
+                revision.Reason ??= "Rolled back to revision " + number + ".";
+                return EmployeeWriteResult.Success(employee, revision);
+            }, EmployeeChangeKindEnum.RolledBack, token);
+        }
+
+        /// <summary>
+        /// Retire an employee. The record, its revisions and its history stay, and its name stays taken. Its direct reports
+        /// move to the successor, or to its manager when none is named.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="id">Employee id.</param>
+        /// <param name="successorId">Employee that takes over the direct reports, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        public async Task<EmployeeWriteResult> RetireAsync(AuthContext caller, string id, string? successorId = null, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            EmployeeWriteResult? refused = RefuseMission(caller);
+            if (refused != null) return refused;
+            string? successor = String.IsNullOrEmpty(successorId) ? null : successorId;
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                Employee? employee = await ReadAsync(caller, id, token).ConfigureAwait(false);
+                refused = RefuseEdit(caller, employee, id);
+                if (refused != null) return refused;
+                if (employee!.IsBuiltIn) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Invalid, "A built-in employee cannot be retired. To stop using it, name another employee in your pipelines.");
+                if (successor != null && await ReadAsync(caller, successor, token).ConfigureAwait(false) == null) return ManagerNotFound(successor);
+                try
+                {
+                    if (await _Database.Employees.RetireAsync(employee, successor, _Tree.MaxDepth, token).ConfigureAwait(false)) return Stored(EmployeeWriteResult.Success(employee, null), EmployeeChangeKindEnum.Retired);
+                }
+                catch (OrganizationTreeException ex)
+                {
+                    return TreeRefused(ex);
+                }
+            }
+
+            return Conflict(id);
+        }
+
+        /// <summary>
+        /// Put an employee that has no manager under one, as the seeding of the built-in organization does. A tenant-wide
+        /// employee becomes shared. Does nothing when the employee is gone or has a manager by now. Writes no revision,
+        /// because its place is not part of its definition.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="managerId">Id of the manager, in the same tenant.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result. Refused when the tree does not allow the place.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an id is missing.</exception>
+        public async Task<EmployeeWriteResult> AdoptAsync(string employeeId, string managerId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
+            if (String.IsNullOrEmpty(managerId)) throw new ArgumentNullException(nameof(managerId));
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                Employee? employee = await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+                if (employee == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + employeeId + ". List the employees to see their names and ids.");
+                if (employee.ParentEmployeeId != null) return EmployeeWriteResult.Success(employee, null);
+                employee.ParentEmployeeId = managerId;
+                employee.OwnerUserId = null;
+                employee.Shared = employee.Scope == ScopeEnum.TenantWide;
+                try
+                {
+                    if (await _Database.Employees.UpdateAsync(employee, null, _Tree.MaxDepth, token).ConfigureAwait(false)) return EmployeeWriteResult.Success(employee, null);
+                }
+                catch (OrganizationTreeException ex)
+                {
+                    return TreeRefused(ex);
+                }
+            }
+
+            return Conflict(employeeId);
+        }
+
+        /// <summary>
+        /// Write a revision for each employee that names a prompt template and whose current revision holds another text of
+        /// it. Call it after every write to a template. One edit writes at most one revision per employee, and none when the
+        /// text did not change. Retired employees are left out. An interrupted run is finished by the next call or by
+        /// <see cref="RecordAllTemplateTextsAsync"/>.
+        /// </summary>
+        /// <param name="caller">Who edited the template, or null for Armada itself.</param>
+        /// <param name="templateName">Template name.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Revisions written.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the name is missing.</exception>
+        public async Task<int> RecordTemplateTextAsync(AuthContext? caller, string templateName, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(templateName)) throw new ArgumentNullException(nameof(templateName));
+            PromptTemplate? template = await _Database.PromptTemplates.ReadByNameAsync(templateName, token).ConfigureAwait(false);
+            if (template == null) return 0;
+            string hash = EmployeeDefinition.HashText(template.Content);
+            int written = 0;
+            string after = "";
+            while (true)
+            {
+                List<string> ids = await _Database.Employees.EnumerateTemplateDriftAsync(templateName, hash, after, _TemplatePageSize, token).ConfigureAwait(false);
+                foreach (string id in ids)
+                    if (await RecordTemplateTextOfAsync(caller, id, templateName, token).ConfigureAwait(false)) written++;
+                if (ids.Count < _TemplatePageSize) return written;
+                after = ids[ids.Count - 1];
+            }
+        }
+
+        /// <summary>
+        /// Run <see cref="RecordTemplateTextAsync"/> for every template an employee names. The Admiral calls it at startup,
+        /// after the built-in templates were brought up to date.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Revisions written.</returns>
+        public async Task<int> RecordAllTemplateTextsAsync(CancellationToken token = default)
+        {
+            int written = 0;
+            foreach (string name in await _Database.Employees.EnumerateTemplateNamesAsync(token).ConfigureAwait(false))
+                written += await RecordTemplateTextAsync(null, name, token).ConfigureAwait(false);
+            return written;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<bool> RecordTemplateTextOfAsync(AuthContext? caller, string id, string templateName, CancellationToken token)
+        {
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                // The employee is read before the text: when another edit of the template gets in between, its own run
+                // changes the employee and this write starts over.
+                Employee? employee = await _Database.Employees.ReadAsync(id, token).ConfigureAwait(false);
+                if (employee == null || employee.Status == EmployeeStatusEnum.Retired || !String.Equals(employee.PromptTemplateName, templateName, StringComparison.Ordinal)) return false;
+                string? text = await TemplateTextAsync(employee, token).ConfigureAwait(false);
+                EmployeeRevision? current = employee.CurrentRevisionId == null ? null
+                    : await _Database.EmployeeRevisions.ReadAsync(employee.TenantId!, employee.CurrentRevisionId, token).ConfigureAwait(false);
+                if (current != null && String.Equals(current.Definition.PromptTemplateContent, text, StringComparison.Ordinal)) return false;
+                string reason = "The text of prompt template '" + templateName + "' changed.";
+                EmployeeRevision revision = caller == null
+                    ? new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade, text) { Reason = reason }
+                    : NewRevision(caller, employee, new EmployeeChangeNote { Reason = reason }, text);
+                if (await _Database.Employees.UpdateAsync(employee, revision, null, token).ConfigureAwait(false)) return true;
+            }
+
+            return false;
+        }
+
+        // The text a revision of the employee holds.
+        private async Task<string?> TemplateTextAsync(Employee employee, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(employee.PromptTemplateName)) return null;
+            PromptTemplate? template = await _Database.PromptTemplates.ReadByNameAsync(employee.PromptTemplateName, token).ConfigureAwait(false);
+            return template != null && MayHold(employee.TenantId, employee.UserId, template.TenantId, template.UserId, template.Scope) ? template.Content : null;
+        }
+
+        // Reads the employee, lets prepare change it, and stores it. Starts over when another writer was first.
+        private async Task<EmployeeWriteResult> WriteAsync(AuthContext caller, string id, Func<Employee, Task<EmployeeWriteResult>> prepare, EmployeeChangeKindEnum kind, CancellationToken token)
+        {
+            EmployeeWriteResult? refused = RefuseMission(caller);
+            if (refused != null) return refused;
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                Employee? employee = await ReadAsync(caller, id, token).ConfigureAwait(false);
+                refused = RefuseEdit(caller, employee, id);
+                if (refused != null) return refused;
+                string before = EmployeeDefinition.From(employee!, await TemplateTextAsync(employee!, token).ConfigureAwait(false)).ComputeHash();
+                EmployeeWriteResult prepared = await prepare(employee!).ConfigureAwait(false);
+                if (prepared.Status != EmployeeWriteStatusEnum.Ok) return prepared;
+                if (String.Equals(prepared.Revision!.ContentHash, before, StringComparison.Ordinal)) prepared.Revision = null;
+                try
+                {
+                    if (await _Database.Employees.UpdateAsync(employee!, prepared.Revision, _Tree.MaxDepth, token).ConfigureAwait(false)) return Stored(prepared, kind);
+                }
+                catch (OrganizationTreeException ex)
+                {
+                    return TreeRefused(ex);
+                }
+            }
+
+            return Conflict(id);
+        }
+
+        private async Task<EmployeeWriteResult> StoreNewAsync(Employee employee, Func<string?, EmployeeRevision> newRevision, CancellationToken token)
+        {
+            employee.Status = EmployeeStatusEnum.Active;
+            employee.ChangeNumber = 0;
+            EmployeeWriteResult? refused = CheckDefinition(employee) ?? await CheckTemplateAsync(employee, token).ConfigureAwait(false) ?? await CheckMatchersAsync(employee, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(_Database, employee, token).ConfigureAwait(false);
+            EmployeeRevision revision = newRevision(await TemplateTextAsync(employee, token).ConfigureAwait(false));
+            try
+            {
+                await _Database.Employees.CreateAsync(employee, revision, _Tree.MaxDepth, token).ConfigureAwait(false);
+            }
+            catch (OrganizationTreeException ex)
+            {
+                return TreeRefused(ex);
+            }
+
+            return Stored(EmployeeWriteResult.Success(employee, revision), EmployeeChangeKindEnum.Created);
+        }
+
+        private EmployeeWriteResult Stored(EmployeeWriteResult result, EmployeeChangeKindEnum kind)
+        {
+            OnEmployeeChanged?.Invoke(new EmployeeChange(result.Employee!, kind));
+            return result;
+        }
+
+        private async Task<EmployeeWriteResult?> ApplyAsync(AuthContext caller, Employee employee, EmployeeUpdateRequest update, CancellationToken token)
+        {
+            bool admin = caller.IsAdmin || caller.IsTenantAdmin;
+            if (update.Name != null && !String.Equals(update.Name, employee.Name, StringComparison.Ordinal))
+            {
+                if (String.IsNullOrWhiteSpace(update.Name)) return Invalid("Name cannot be empty");
+                if (employee.IsBuiltIn) return Invalid("A built-in employee cannot be renamed.");
+                employee.Name = update.Name;
+                await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(_Database, employee, token).ConfigureAwait(false);
+            }
+
+            if (update.PromptTemplateName != null && String.IsNullOrWhiteSpace(update.PromptTemplateName)) return Invalid("PromptTemplateName cannot be empty");
+            if (update.Duties != null && update.Duties.Count == 0) return Invalid("Duties needs at least one duty");
+            if (update.Title != null) employee.Title = update.Title.Length == 0 ? null : update.Title;
+            if (update.Description != null) employee.Description = update.Description.Length == 0 ? null : update.Description;
+            if (update.PromptTemplateName != null && !String.Equals(update.PromptTemplateName, employee.PromptTemplateName, StringComparison.Ordinal))
+            {
+                employee.PromptTemplateName = update.PromptTemplateName;
+                EmployeeWriteResult? templateRefused = await CheckTemplateAsync(employee, token).ConfigureAwait(false);
+                if (templateRefused != null) return templateRefused;
+            }
+
+            if (update.Duties != null) employee.Duties = update.Duties.Distinct().ToList();
+            if (admin && update.Scope.HasValue) employee.Scope = update.Scope.Value;
+            if (update.Shared.HasValue)
+            {
+                EmployeeWriteResult? sharedRefused = RefuseShared(caller, update.Shared.Value && !employee.Shared);
+                if (sharedRefused != null) return sharedRefused;
+                employee.Shared = update.Shared.Value;
+            }
+
+            if (update.CaptainPriorities != null) employee.CaptainPriorities = update.CaptainPriorities;
+            if (update.Ladder != null) employee.Ladder = update.Ladder;
+            if (update.SelectionStrategy.HasValue || update.SelectionStrategyPresent) employee.SelectionStrategy = update.SelectionStrategy;
+            if (update.PriorityAvailability.HasValue) employee.PriorityAvailability = update.PriorityAvailability.Value;
+            if (update.PriorityExhaustion.HasValue) employee.PriorityExhaustion = update.PriorityExhaustion.Value;
+            if (update.OverrunAction.HasValue || update.OverrunActionPresent) employee.OverrunAction = update.OverrunAction;
+            try
+            {
+                if (update.FirstResponseTimeoutMs.HasValue || update.FirstResponseTimeoutMsPresent) employee.FirstResponseTimeoutMs = update.FirstResponseTimeoutMs;
+                if (update.StageBudgetMinutes.HasValue || update.StageBudgetMinutesPresent) employee.StageBudgetMinutes = update.StageBudgetMinutes;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return Invalid("FirstResponseTimeoutMs must be between 1000 and 1800000 and StageBudgetMinutes between 1 and 1440");
+            }
+
+            EmployeeWriteResult? refused = CheckDefinition(employee);
+            if (refused != null) return refused;
+
+            // Only what this change sets is looked up: a captain deleted since must not block a new title.
+            if (update.DefaultCaptainId != null || update.DefaultCaptainIdPresent)
+            {
+                employee.DefaultCaptainId = String.IsNullOrEmpty(update.DefaultCaptainId) ? null : update.DefaultCaptainId;
+                refused = await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false);
+                if (refused != null) return refused;
+            }
+
+            if (update.CaptainPriorities != null || update.Ladder != null)
+            {
+                refused = await CheckMatchersAsync(employee, token).ConfigureAwait(false);
+                if (refused != null) return refused;
+            }
+
+            bool moves = update.ParentEmployeeId != null || update.ParentEmployeeIdPresent;
+            if (!moves && update.OwnerUserId == null) return null;
+            string? managerId = moves ? update.ParentEmployeeId : employee.ParentEmployeeId;
+            return await PlaceAsync(caller, employee, managerId, update.OwnerUserId, token).ConfigureAwait(false);
+        }
+
+        // Sets the manager and, for a root, the person it answers to. The database checks the tree itself as it writes.
+        private async Task<EmployeeWriteResult?> PlaceAsync(AuthContext caller, Employee employee, string? managerId, string? ownerUserId, CancellationToken token)
+        {
+            string? owner = String.IsNullOrEmpty(ownerUserId) ? null : ownerUserId;
+            if (!String.IsNullOrEmpty(managerId))
+            {
+                if (owner != null) return Invalid("OwnerUserId applies only to an employee with no manager");
+                Employee? manager = await ReadAsync(caller, managerId, token).ConfigureAwait(false);
+                if (manager == null || !String.Equals(manager.TenantId, employee.TenantId, StringComparison.Ordinal)) return ManagerNotFound(managerId);
+                employee.ParentEmployeeId = managerId;
+                employee.OwnerUserId = null;
+                return null;
+            }
+
+            employee.ParentEmployeeId = null;
+            if (owner == null)
+            {
+                bool sameTenant = String.Equals(caller.TenantId, employee.TenantId, StringComparison.Ordinal);
+                if (!employee.IsBuiltIn) employee.OwnerUserId ??= sameTenant ? caller.UserId : employee.UserId;
+                return null;
+            }
+
+            if (!caller.IsAdmin && !caller.IsTenantAdmin && !String.Equals(owner, caller.UserId, StringComparison.Ordinal))
+                return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "Only an admin may name another person as the owner.");
+            if (await _Database.Users.ReadAsync(employee.TenantId!, owner, token).ConfigureAwait(false) == null) return Invalid("OwnerUserId: user '" + owner + "' was not found in this tenant.");
+            employee.OwnerUserId = owner;
+            return null;
+        }
+
+        private static EmployeeWriteResult? CheckDefinition(Employee employee)
+        {
+            CollectionBounds.Validate(employee);
+            if (String.IsNullOrWhiteSpace(employee.Name)) return Invalid("Name is required");
+            if (String.IsNullOrWhiteSpace(employee.PromptTemplateName)) return Invalid("PromptTemplateName is required");
+            if (employee.Duties.Any(d => !Enum.IsDefined(d))) return Invalid("Duties holds an unknown duty");
+            if (!Enum.IsDefined(employee.Scope)) return Invalid("Scope is invalid");
+            if (employee.OverrunAction.HasValue && !Enum.IsDefined(employee.OverrunAction.Value)) return Invalid("OverrunAction is invalid");
+            if (employee.Shared && employee.Scope != ScopeEnum.TenantWide) return Invalid("A shared employee must be tenant-wide");
+            string? routingError = EmployeeCaptainPrioritySelector.Validate(employee);
+            return routingError == null ? null : Invalid(routingError);
+        }
+
+        // The templates of the duties always exist: they are seeded, and a missing row falls back to the text Armada ships.
+        private async Task<EmployeeWriteResult?> CheckTemplateAsync(Employee employee, CancellationToken token)
+        {
+            if (employee.IsBuiltIn) return null;
+            string name = employee.PromptTemplateName;
+            if (DutyCatalog.Rows.Any(d => String.Equals(d.PromptTemplateName, name, StringComparison.Ordinal))) return null;
+            PromptTemplate? template = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
+            if (template != null && MayHold(employee.TenantId, employee.UserId, template.TenantId, template.UserId, template.Scope)) return null;
+            return Invalid("Prompt template '" + name + "' was not found. List the prompt templates to see their names, or leave it out to use the template of the first duty.");
+        }
+
+        private async Task<EmployeeWriteResult?> CheckMatchersAsync(Employee employee, CancellationToken token)
+        {
+            string? error = await _References.CheckMatchersAsync(employee.TenantId, employee.CaptainPriorities, "CaptainPriorities", token).ConfigureAwait(false)
+                ?? await _References.CheckMatchersAsync(employee.TenantId, employee.Ladder, "Ladder", token).ConfigureAwait(false);
+            return error == null ? null : Invalid(error);
+        }
+
+        private async Task<EmployeeWriteResult?> CheckDefaultCaptainAsync(AuthContext caller, Employee employee, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(employee.DefaultCaptainId)) return null;
+            Captain? captain = caller.IsAdmin || caller.IsTenantAdmin
+                ? await _Database.Captains.ReadAsync(employee.TenantId!, employee.DefaultCaptainId, token).ConfigureAwait(false)
+                : await _Database.Captains.ReadAsync(employee.TenantId!, caller.UserId!, employee.DefaultCaptainId, token).ConfigureAwait(false);
+            return captain != null ? null : Invalid("Default captain '" + employee.DefaultCaptainId + "' not found");
+        }
+
+        private static EmployeeRevision NewRevision(AuthContext caller, Employee employee, EmployeeChangeNote? note, string? templateText)
+        {
+            CollectionLimits.RequireConfigItems(note?.Evidence, "Evidence");
+            if (employee.Duties.Count == 0) employee.Duties.Add(DutyEnum.General);
+
+            // In an Ask conversation the agent writes and the person directs. Everywhere else a person wrote it.
+            bool directed = !String.IsNullOrEmpty(caller.AskThreadId);
+            return new EmployeeRevision(employee, directed ? EmployeeRevisionOriginEnum.PersonDirected : EmployeeRevisionOriginEnum.Person, templateText)
+            {
+                AuthorUserId = directed ? null : caller.UserId,
+                DirectedByUserId = directed ? caller.UserId : null,
+                Reason = String.IsNullOrWhiteSpace(note?.Reason) ? null : note!.Reason,
+                Evidence = note?.Evidence ?? new List<string>()
+            };
+        }
+
+        private static string TenantOf(AuthContext caller)
+        {
+            return String.IsNullOrEmpty(caller.TenantId) ? Constants.DefaultTenantId : caller.TenantId;
+        }
+
+        private static bool CanView(AuthContext caller, Employee employee)
+        {
+            return ScopedVisibility.CanView(caller, employee.Scope, employee.TenantId, employee.UserId);
+        }
+
+        private static EmployeeWriteResult? RefuseEdit(AuthContext caller, Employee? employee, string id)
+        {
+            if (employee == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + id + ". List the employees to see their names and ids.");
+            if (!ScopedVisibility.CanEdit(caller, employee.Scope, employee.TenantId, employee.UserId))
+                return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "You may only change your own employees; a tenant-wide employee requires a tenant admin.");
+            return employee.Status == EmployeeStatusEnum.Retired ? Invalid(employee.Name + " is retired.") : null;
+        }
+
+        private static EmployeeWriteResult? RefuseMission(AuthContext caller)
+        {
+            return String.IsNullOrEmpty(caller.MissionId) ? null : EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "A mission cannot change employees.");
+        }
+
+        private static EmployeeWriteResult? RefuseShared(AuthContext caller, bool shares)
+        {
+            return !shares || caller.IsAdmin || caller.IsTenantAdmin ? null : EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "Only an admin may share an employee.");
+        }
+
+        private static EmployeeWriteResult Invalid(string message)
+        {
+            return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Invalid, message);
+        }
+
+        private static EmployeeWriteResult Conflict(string id)
+        {
+            return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Conflict, "Employee " + id + " kept changing while it was written. Read it again and retry.");
+        }
+
+        private static EmployeeWriteResult ManagerNotFound(string id)
+        {
+            return TreeRefused(new OrganizationTreeException(OrganizationTreeRefusalEnum.ManagerNotFound, "Employee " + id + " was not found in this tenant."));
+        }
+
+        private static EmployeeWriteResult TreeRefused(OrganizationTreeException refusal)
+        {
+            EmployeeWriteResult result = EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.TreeRefused, refusal.Message);
+            result.TreeRefusal = refusal.Refusal;
+            return result;
+        }
+
+        #endregion
+    }
+}

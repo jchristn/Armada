@@ -7,8 +7,8 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import * as api from '@dashboard/api/client';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import * as api from '@armada/client';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { describeError } from '../../transport/errors';
 import { ArmadaEventBus } from '../../transport/eventBus';
 import { renderMarkdown } from '../ask/markdown';
@@ -44,7 +44,7 @@ export const PLANNING: SessionKind = {
   eventPrefix: 'planning-session.',
   finishLabel: 'Dispatch Plan...',
   async load(id) {
-    const [detail, messages] = await Promise.all([api.getPlanningSession(id), api.listPlanningSessionMessages(id, { pageNumber: 1, pageSize: 500, order: 'CreatedAscending' } as never)]);
+    const [detail, messages] = await Promise.all([api.getPlanningSession(id), api.listPlanningSessionMessages(id, { maxResults: 500, order: 'CreatedAscending' } as never)]);
     return { title: detail.session.title, status: detail.session.status, messages: (messages.objects ?? []) as SessionMessage[] };
   },
   async send(id, content) {
@@ -87,7 +87,7 @@ export const REFINEMENT: SessionKind = {
   eventPrefix: 'objective-refinement-session.',
   finishLabel: 'Apply Refinement...',
   async load(id) {
-    const [detail, messages] = await Promise.all([api.getObjectiveRefinementSession(id), api.listObjectiveRefinementMessages(id, { pageNumber: 1, pageSize: 500, order: 'CreatedAscending' } as never)]);
+    const [detail, messages] = await Promise.all([api.getObjectiveRefinementSession(id), api.listObjectiveRefinementMessages(id, { maxResults: 500, order: 'CreatedAscending' } as never)]);
     return { title: detail.session.title ?? detail.objective?.title ?? 'Refinement', status: detail.session.status, messages: (messages.objects ?? []) as SessionMessage[] };
   },
   async send(id, content) {

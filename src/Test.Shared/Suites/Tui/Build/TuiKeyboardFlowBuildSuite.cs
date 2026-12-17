@@ -126,7 +126,7 @@ namespace Test.Shared.Suites.Tui.Build
             docks.VerifyRequests = stub =>
             {
                 StubRequest list = stub.RequestsFor("GET", "/api/v1/docks").First();
-                AssertNotNull(list.QueryValue("pageSize"), "docks are paged on the server: " + list.Query);
+                AssertNotNull(list.QueryValue("maxResults"), "docks are paged on the server: " + list.Query);
                 AssertTrue(stub.CountFor("GET", "/api/v1/docks/dck_alpha") >= 1, "the dock page loads the dock");
             };
             specs.Add(docks);

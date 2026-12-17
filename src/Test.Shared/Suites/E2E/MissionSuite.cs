@@ -1448,7 +1448,7 @@ namespace Test.Shared.Suites.E2E
                 string vesselId = await SetupVesselAsync(authClient, createdFleetIds, createdVesselIds);
                 await CreateMissionAsync(authClient, createdMissionIds, vesselId, "DiffSnapshotEnumCheck");
 
-                StringContent enumContent = JsonHelper.ToJsonContent(new { Status = "Pending", PageSize = 10 });
+                StringContent enumContent = JsonHelper.ToJsonContent(new { Status = "Pending", MaxResults = 10 });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/missions/enumerate", enumContent);
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
 
@@ -1499,11 +1499,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureMissionsSeededAsync(authClient);
 
-                HttpResponseMessage page1Resp = await authClient.GetAsync("/api/v1/missions?pageSize=10&pageNumber=1");
+                HttpResponseMessage page1Resp = await authClient.GetAsync("/api/v1/missions?maxResults=10");
                 EnumerationResult<Mission> page1 = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(page1Resp);
                 AssertEqual(10, page1.Objects.Count);
-                AssertEqual(1, page1.PageNumber);
-                AssertEqual(10, page1.PageSize);
+                AssertEqual(0, page1.Skip);
+                AssertEqual(10, page1.MaxResults);
             }));
 
             cases.Add(CaseAsync("list_missions_pagination_page_2", "ListMissions_Pagination_Page2", TestTags.Positive, async () =>
@@ -1513,10 +1513,10 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureMissionsSeededAsync(authClient);
 
-                HttpResponseMessage page2Resp = await authClient.GetAsync("/api/v1/missions?pageSize=10&pageNumber=2");
+                HttpResponseMessage page2Resp = await authClient.GetAsync("/api/v1/missions?maxResults=10&skip=10");
                 EnumerationResult<Mission> page2 = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(page2Resp);
                 AssertEqual(10, page2.Objects.Count);
-                AssertEqual(2, page2.PageNumber);
+                AssertEqual(10, page2.Skip);
             }));
 
             cases.Add(CaseAsync("list_missions_pagination_last_page_partial_results", "ListMissions_Pagination_LastPage_PartialResults", TestTags.Positive, async () =>
@@ -1527,16 +1527,16 @@ namespace Test.Shared.Suites.E2E
                 await EnsureMissionsSeededAsync(authClient);
 
                 // With shared data, just verify that a page beyond total returns empty
-                HttpResponseMessage resp = await authClient.GetAsync("/api/v1/missions?pageSize=10&pageNumber=1");
+                HttpResponseMessage resp = await authClient.GetAsync("/api/v1/missions?maxResults=10");
                 EnumerationResult<Mission> firstPage = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(resp);
-                int totalPages = firstPage.TotalPages;
+                int totalPages = PageCount.Of(firstPage);
 
                 // The last page should have <= 10 items
-                HttpResponseMessage lastPageResp = await authClient.GetAsync("/api/v1/missions?pageSize=10&pageNumber=" + totalPages);
+                HttpResponseMessage lastPageResp = await authClient.GetAsync("/api/v1/missions?maxResults=10&skip=" + (totalPages - 1) * 10);
                 EnumerationResult<Mission> lastPage = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(lastPageResp);
                 int lastPageCount = lastPage.Objects.Count;
                 AssertTrue(lastPageCount > 0 && lastPageCount <= 10, "Last page should have 1-10 items");
-                AssertEqual(totalPages, lastPage.PageNumber);
+                AssertEqual((totalPages - 1) * 10, lastPage.Skip);
             }));
 
             cases.Add(CaseAsync("list_missions_pagination_beyond_last_page_returns_empty", "ListMissions_Pagination_BeyondLastPage_ReturnsEmpty", TestTags.Positive, async () =>
@@ -1546,7 +1546,7 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureMissionsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/missions?pageSize=10&pageNumber=99");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/missions?maxResults=10&skip=980");
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
                 AssertEqual(0, result.Objects.Count);
             }));
@@ -1558,7 +1558,7 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureMissionsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/missions?pageSize=1&pageNumber=1");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/missions?maxResults=1");
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
                 AssertEqual(1, result.Objects.Count);
             }));
@@ -1572,9 +1572,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
 
                 AssertTrue(result.Objects != null);
-                AssertTrue(result.PageNumber >= 0);
-                AssertTrue(result.PageSize >= 0);
-                AssertTrue(result.TotalPages >= 0);
+                AssertTrue(result.MaxResults >= 0);
                 AssertTrue(result.TotalRecords >= 0);
                 // Success is a bool, just verify it deserializes
                 AssertTrue(result.Success || !result.Success);
@@ -1594,10 +1592,10 @@ namespace Test.Shared.Suites.E2E
                     await CreateMissionAsync(authClient, createdMissionIds, vesselId, "Distinct Mission " + i);
                 }
 
-                HttpResponseMessage page1Resp = await authClient.GetAsync("/api/v1/missions?pageSize=3&pageNumber=1");
+                HttpResponseMessage page1Resp = await authClient.GetAsync("/api/v1/missions?maxResults=3");
                 EnumerationResult<Mission> page1 = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(page1Resp);
 
-                HttpResponseMessage page2Resp = await authClient.GetAsync("/api/v1/missions?pageSize=3&pageNumber=2");
+                HttpResponseMessage page2Resp = await authClient.GetAsync("/api/v1/missions?maxResults=3&skip=3");
                 EnumerationResult<Mission> page2 = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(page2Resp);
 
                 List<string> page1Ids = page1.Objects.Select(m => m.Id).ToList();
@@ -1798,7 +1796,7 @@ namespace Test.Shared.Suites.E2E
                     await CreateMissionAsync(authClient, createdMissionIds, vesselId, "EnumPage Mission " + i);
                 }
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 5 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 5 });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/missions/enumerate", content);
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
 
@@ -1903,7 +1901,7 @@ namespace Test.Shared.Suites.E2E
                 string id2 = m2.Id;
                 string id3 = m3.Id;
 
-                StringContent content = JsonHelper.ToJsonContent(new { Order = "CreatedAscending", PageSize = 10000 });
+                StringContent content = JsonHelper.ToJsonContent(new { Order = "CreatedAscending", MaxResults = 10000 });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/missions/enumerate", content);
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
 
@@ -1937,12 +1935,12 @@ namespace Test.Shared.Suites.E2E
                     await CreateMissionAsync(authClient, createdMissionIds, vesselId, "EnumPage2 Mission " + i);
                 }
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageNumber = 2, PageSize = 3 });
+                StringContent content = JsonHelper.ToJsonContent(new { Skip = 3, MaxResults = 3 });
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/missions/enumerate", content);
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
 
                 AssertEqual(3, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(3, result.Skip);
             }));
 
             cases.Add(CaseAsync("enumerate_has_enumeration_result_structure", "Enumerate_HasEnumerationResultStructure", TestTags.Positive, async () =>
@@ -1955,9 +1953,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Mission> result = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response);
 
                 AssertTrue(result.Objects != null);
-                AssertTrue(result.PageNumber >= 0);
-                AssertTrue(result.PageSize >= 0);
-                AssertTrue(result.TotalPages >= 0);
+                AssertTrue(result.MaxResults >= 0);
                 AssertTrue(result.TotalRecords >= 0);
                 AssertTrue(result.Success || !result.Success);
             }));

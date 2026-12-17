@@ -23,10 +23,10 @@ namespace Armada.Core.Models
         public List<string>? Packs { get; set; } = null;
 
         /// <summary>
-        /// Personas to score, or null or empty for every persona the captain is allowed.
+        /// Employees to score, or null or empty for every employee the captain is allowed.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
-        public List<string>? Personas { get; set; } = null;
+        public List<string>? Employees { get; set; } = null;
 
         /// <summary>
         /// Runs of each battery task, or null for 3 (1 to 10).

@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for the first-class vessel Workspace experience. Every route works in the vessel's checkout where it
@@ -90,11 +91,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Workspace")
                 .WithSummary("List one workspace directory")
-                .WithDescription("Returns one page of one directory of the vessel working tree: direct child folders first, then files, each by name. The page is cut on the host that has the checkout (the Admiral or a Harbor); PageNumber, PageSize, TotalPages, and TotalRecords describe the whole directory.")
+                .WithDescription("Returns one page of one directory of the vessel working tree: direct child folders first, then files, each by name. The page is cut on the host that has the checkout (the Admiral or a Harbor); ContinuationToken and TotalRecords describe the whole directory.")
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Optional repository-relative directory path", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<WorkspaceTreeResult>("Workspace directory listing"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -473,10 +473,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Workspace")
                 .WithSummary("Get workspace changes")
-                .WithDescription("Returns branch status and one page of changed files (git status order) from the vessel working tree. git status has no paging, so the whole status is read and the page is cut from it; PageNumber, PageSize, TotalPages, and TotalRecords describe every changed file.")
+                .WithDescription("Returns branch status and one page of changed files (git status order) from the vessel working tree. git status has no paging, so the whole status is read and the page is cut from it; ContinuationToken and TotalRecords describe every changed file.")
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<WorkspaceChangesResult>("Workspace change summary"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -534,10 +533,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Workspace")
                 .WithSummary("List workspace active missions")
-                .WithDescription("One page of the vessel's active missions (Pending, Assigned, InProgress, Review, Testing), newest first, each with the scoped files parsed from its description (at most 256; ScopedFileCount is the full count). Read from the database one bounded page per status. Querystring: pageNumber (default 1), pageSize (1 to 1000, default 10).")
+                .WithDescription("One page of the vessel's active missions (Pending, Assigned, InProgress, Review, Testing), newest first, each with the scoped files parsed from its description (at most 256; ScopedFileCount is the full count). Read from the database one bounded page per status. Querystring: maxResults (1 to 1000, default 10), skip, continuationToken.")
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkspaceActiveMission>>("Active missions"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -570,7 +568,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Workspace")
                 .WithSummary("Enumerate workspace active missions")
-                .WithDescription("POST form of GET /api/v1/workspace/vessels/{vesselId}/active-missions: the EnumerationQuery (pageNumber, pageSize) comes from the body, and querystring values override it.")
+                .WithDescription("POST form of GET /api/v1/workspace/vessels/{vesselId}/active-missions: the EnumerationQuery (maxResults, skip, continuationToken) comes from the body, and querystring values override it.")
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkspaceActiveMission>>("Active missions"))

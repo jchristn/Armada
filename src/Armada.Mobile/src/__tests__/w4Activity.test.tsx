@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { HistoricalTimelineEntry, Job, RequestHistoryEntry, RequestHistoryRecord, TokenUsageSummaryResult } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { HistoricalTimelineEntry, Job, RequestHistoryEntry, RequestHistoryRecord, TokenUsageSummaryResult } from '@armada/client/types/models';
 import { buildHistoryCsv, buildHistoryMarkdown, buildHistoryTimelineQuery, escapeCsvValue } from '@dashboard/lib/historyExport';
 import {
   buildRequestHistoryDeleteQuery, buildRequestHistoryQuery, buildRequestHistorySummaryQuery, defaultRequestHistoryFilters,
@@ -12,14 +12,13 @@ import { isJobTerminal } from '@dashboard/lib/jobs';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import WorkLayout from '../app/(app)/(work)/_layout';
 import ActivityRoute from '../app/(app)/(work)/activity';
-import JobsRoute from '../app/(app)/(work)/jobs';
 import RequestRoute from '../app/(app)/(work)/requests/[id]';
 import { replayHref } from '../screens/activity/RequestDetail';
 import { usageSeries } from '../screens/activity/TokenUsageTab';
 import { emit, page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => undefined) }));
 jest.mock('expo-file-system', () => {
   const written: Record<string, string> = {};
@@ -77,7 +76,6 @@ const ROUTES = {
   '(work)/home': () => null,
   '(work)/activity': ActivityRoute,
   '(work)/requests/[id]': RequestRoute,
-  '(work)/jobs': JobsRoute,
   '(work)/events/[id]': () => <Text>Event screen</Text>,
   '(more)/api-explorer/index': () => <Text>API Explorer</Text>,
   '(work)/missions/[id]': () => <Text>Mission screen</Text>,
@@ -92,14 +90,14 @@ beforeEach(async () => {
   api.listCaptains.mockResolvedValue(page([]) as never);
   api.listUsers.mockResolvedValue(page([]) as never);
   api.enumerateHistoryTimeline.mockResolvedValue(page([hist(), hist({ id: 'hst_2', sourceType: 'Request', sourceId: 'req_9', title: 'POST /api/v1/x', severity: 'Error', status: '500', route: null, metadataJson: null })]) as never);
-  api.listRequestHistory.mockResolvedValue(page([req(), req({ id: 'req_2', method: 'DELETE', statusCode: 404, isSuccess: false })], { totalPages: 1 }) as never);
+  api.listRequestHistory.mockResolvedValue(page([req(), req({ id: 'req_2', method: 'DELETE', statusCode: 404, isSuccess: false })]) as never);
   api.getRequestHistorySummary.mockResolvedValue(SUMMARY as never);
 });
 
 describe('shared activity logic', () => {
   it('builds the History timeline query from the filters', () => {
     const q = buildHistoryTimelineQuery({ objectiveId: 'all', text: 'boom', actor: '', vesselId: 'vsl_1', sourceType: 'Mission', postmortemOnly: false, showReadRequests: false }, 100, 3);
-    expect(q).toEqual({ pageNumber: 3, pageSize: 100, objectiveId: null, text: 'boom', actor: null, vesselId: 'vsl_1', sourceTypes: ['Mission'], postmortemOnly: undefined, excludeReadRequests: true });
+    expect(q).toEqual({ maxResults: 100, skip: 200, objectiveId: null, text: 'boom', actor: null, vesselId: 'vsl_1', sourceTypes: ['Mission'], postmortemOnly: undefined, excludeReadRequests: true });
   });
 
   it('exports CSV with escaping and Markdown with the active filters', () => {
@@ -115,10 +113,10 @@ describe('shared activity logic', () => {
     const f = { ...defaultRequestHistoryFilters(Date.parse('2026-10-07T12:00:00Z')), method: 'POST', statusCode: '500', isSuccess: 'false' as const };
     expect(hasActiveRequestFilters(f)).toBe(true);
     expect(hasActiveRequestFilters(defaultRequestHistoryFilters())).toBe(false);
-    expect(buildRequestHistoryQuery(f, 2, 25)).toMatchObject({ pageNumber: 2, pageSize: 25, method: 'POST', statusCode: 500, isSuccess: false });
+    expect(buildRequestHistoryQuery(f, 2, 25)).toMatchObject({ maxResults: 25, skip: 25, method: 'POST', statusCode: 500, isSuccess: false });
     const del = buildRequestHistoryDeleteQuery(f);
-    expect(del.pageNumber).toBeUndefined();
-    expect(del.pageSize).toBeUndefined();
+    expect(del.skip).toBeUndefined();
+    expect(del.maxResults).toBeUndefined();
     const now = new Date('2026-10-07T12:07:00Z');
     expect(buildRequestHistorySummaryQuery(f, 'lastHour', now)).toMatchObject({ bucketMinutes: 1, method: 'POST' });
     const w = getActivityRangeWindow('lastHour', now);
@@ -157,20 +155,20 @@ describe('Activity > All Activity', () => {
     expect(screen.getByTestId('activity-history')).toBeTruthy();
     expect(screen.getByLabelText('Visible Entries: 2')).toBeTruthy();
     expect(screen.getByLabelText('Errors: 1')).toBeTruthy();
-    expect(api.enumerateHistoryTimeline).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 1, pageSize: 100, excludeReadRequests: true }));
+    expect(api.enumerateHistoryTimeline).toHaveBeenCalledWith(expect.objectContaining({ maxResults: 100, excludeReadRequests: true }));
     await fireEvent.press(screen.getByTestId('history-row-0'));
     await waitFor(() => expect(h.getPathname()).toBe('/missions/msn_1'));
   });
 
   it('takes filters from the link, reloads live, and pages through the server', async () => {
-    api.enumerateHistoryTimeline.mockResolvedValue(page([hist()], { totalPages: 2 }) as never);
+    api.enumerateHistoryTimeline.mockResolvedValue(page([hist()], { continuationToken: 'page_2' }) as never);
     const h = await renderW4Routes(ROUTES, '/activity?source=history&vesselId=vsl_1&postmortemOnly=true');
     await waitFor(() => expect(screen.getByText('Mission completed')).toBeTruthy());
     expect(api.enumerateHistoryTimeline).toHaveBeenCalledWith(expect.objectContaining({ vesselId: 'vsl_1', postmortemOnly: true }));
-    api.enumerateHistoryTimeline.mockResolvedValueOnce(page([hist({ id: 'hst_3', title: 'Older entry' })], { totalPages: 2, pageNumber: 2 }) as never);
+    api.enumerateHistoryTimeline.mockResolvedValueOnce(page([hist({ id: 'hst_3', title: 'Older entry' })]) as never);
     await fireEvent(screen.getByTestId('history-row-0'), 'endReached');
     await waitFor(() => expect(screen.getByText('Older entry')).toBeTruthy());
-    expect(api.enumerateHistoryTimeline).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 2 }));
+    expect(api.enumerateHistoryTimeline).toHaveBeenLastCalledWith(expect.objectContaining({ continuationToken: 'page_2' }));
     const calls = api.enumerateHistoryTimeline.mock.calls.length;
     await emit(h, { type: 'mission.changed', data: {} });
     await waitFor(() => expect(api.enumerateHistoryTimeline.mock.calls.length).toBe(calls + 1));
@@ -193,7 +191,7 @@ describe('Activity > All Activity', () => {
     await waitFor(() => expect(screen.getByText('Mission completed')).toBeTruthy());
     await act(async () => { await fireEvent.press(screen.getByTestId('history-export-json')); });
     await waitFor(() => expect(sharing.shareAsync).toHaveBeenCalledWith(expect.stringMatching(/armada-history-.*\.json$/), expect.objectContaining({ mimeType: 'application/json' })));
-    expect(api.enumerateHistoryTimeline).toHaveBeenLastCalledWith(expect.objectContaining({ pageSize: 5000 }));
+    expect(api.enumerateHistoryTimeline).toHaveBeenLastCalledWith(expect.objectContaining({ maxResults: 1000 }));
   });
 });
 
@@ -223,7 +221,7 @@ describe('Activity > API Requests', () => {
     await fireEvent.press(screen.getByTestId('requests-delete-filtered'));
     await act(async () => { await fireEvent.press(screen.getByTestId('requests-confirm-confirm')); });
     const query = api.deleteRequestHistoryByFilter.mock.calls[0][0];
-    expect(query.pageNumber).toBeUndefined();
+    expect(query.skip).toBeUndefined();
     expect(query.fromUtc).toBeTruthy();
   });
 
@@ -236,7 +234,7 @@ describe('Activity > API Requests', () => {
     expect(screen.getByTestId('requests-filter-form-userId')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('requests-filter-form-route'), '/api/v1/fleets');
     await act(async () => { await fireEvent.press(screen.getByTestId('requests-filter-form-submit')); });
-    await waitFor(() => expect(api.listRequestHistory).toHaveBeenLastCalledWith(expect.objectContaining({ route: '/api/v1/fleets', pageNumber: 1 })));
+    await waitFor(() => expect(api.listRequestHistory).toHaveBeenLastCalledWith(expect.objectContaining({ route: '/api/v1/fleets' })));
     expect(api.getRequestHistorySummary).toHaveBeenLastCalledWith(expect.objectContaining({ route: '/api/v1/fleets' }));
   });
 });
@@ -338,15 +336,6 @@ describe('Jobs', () => {
     await waitFor(() => expect(screen.getByText('Health scan')).toBeTruthy());
     await act(async () => { await fireEvent(rowActionTarget(screen.getByTestId('job-row-job_2-swipe'), 'cancel'), 'accessibilityAction', { nativeEvent: { actionName: 'cancel' } }); });
     expect(api.cancelJob).toHaveBeenCalledWith('job_2');
-  });
-
-  it('redirects the old /jobs route to the Activity Events tab', async () => {
-    api.listJobs.mockResolvedValue(page(JOBS) as never);
-    const h = await renderW4Routes(ROUTES, '/jobs');
-    await waitFor(() => expect(h.getPathname()).toBe('/activity'));
-    expect(h.getSearchParams()).toEqual(expect.objectContaining({ source: 'events' }));
-    await waitFor(() => expect(screen.getByTestId('activity-tab-events')).toBeTruthy());
-    expect(screen.queryByTestId('jobs')).toBeNull();
   });
 
   it('switches to the Jobs tab from another Activity source', async () => {

@@ -3,13 +3,13 @@ import type { HarborAsset } from '../api/types';
 import { detectPlatform, orderAssets } from './os';
 
 const assets: HarborAsset[] = [
-  { Os: 'Linux', Arch: 'x64', Name: 'armada-harbor_1.8.0_amd64.deb', Url: 'u1', SizeBytes: 1, Kind: 'deb' },
-  { Os: 'Linux', Arch: 'x64', Name: 'armada-harbor-1.8.0-1.x86_64.rpm', Url: 'u2', SizeBytes: 1, Kind: 'rpm' },
-  { Os: 'Linux', Arch: 'arm64', Name: 'armada-harbor_1.8.0_arm64.deb', Url: 'u3', SizeBytes: 1, Kind: 'deb' },
-  { Os: 'Windows', Arch: 'arm64', Name: 'armada-harbor-1.8.0-win-arm64.exe', Url: 'u4', SizeBytes: 1, Kind: 'installer' },
-  { Os: 'Windows', Arch: 'x64', Name: 'armada-harbor-1.8.0-win-x64.exe', Url: 'u5', SizeBytes: 1, Kind: 'installer' },
-  { Os: 'macOS', Arch: 'x64', Name: 'armada-harbor-1.8.0-osx-x64.dmg', Url: 'u6', SizeBytes: 1, Kind: 'dmg' },
-  { Os: 'macOS', Arch: 'arm64', Name: 'armada-harbor-1.8.0-osx-arm64.dmg', Url: 'u7', SizeBytes: 1, Kind: 'dmg' },
+  { Os: 'Linux', Arch: 'x64', Name: 'armada-harbor_2.0.0_amd64.deb', Url: 'u1', SizeBytes: 1, Kind: 'deb' },
+  { Os: 'Linux', Arch: 'x64', Name: 'armada-harbor-2.0.0-1.x86_64.rpm', Url: 'u2', SizeBytes: 1, Kind: 'rpm' },
+  { Os: 'Linux', Arch: 'arm64', Name: 'armada-harbor_2.0.0_arm64.deb', Url: 'u3', SizeBytes: 1, Kind: 'deb' },
+  { Os: 'Windows', Arch: 'arm64', Name: 'armada-harbor-2.0.0-win-arm64.exe', Url: 'u4', SizeBytes: 1, Kind: 'installer' },
+  { Os: 'Windows', Arch: 'x64', Name: 'armada-harbor-2.0.0-win-x64.exe', Url: 'u5', SizeBytes: 1, Kind: 'installer' },
+  { Os: 'macOS', Arch: 'x64', Name: 'armada-harbor-2.0.0-osx-x64.dmg', Url: 'u6', SizeBytes: 1, Kind: 'dmg' },
+  { Os: 'macOS', Arch: 'arm64', Name: 'armada-harbor-2.0.0-osx-arm64.dmg', Url: 'u7', SizeBytes: 1, Kind: 'dmg' },
 ];
 
 describe('detectPlatform', () => {
@@ -45,7 +45,7 @@ describe('orderAssets', () => {
     const groups = orderAssets(assets, { os: 'Linux', mobile: false, arch: 'arm64' });
     expect(groups[0].os).toBe('Linux');
     expect(groups[0].assets.map((a) => a.Name)).toEqual([
-      'armada-harbor_1.8.0_arm64.deb', 'armada-harbor_1.8.0_amd64.deb', 'armada-harbor-1.8.0-1.x86_64.rpm',
+      'armada-harbor_2.0.0_arm64.deb', 'armada-harbor_2.0.0_amd64.deb', 'armada-harbor-2.0.0-1.x86_64.rpm',
     ]);
   });
 

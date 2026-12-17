@@ -113,7 +113,7 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc />
-        public Task<MuxProbeResult> ProbeMuxAsync(Captain captain, IHostCommandExecutor executor, string? workingDirectory, CancellationToken token = default)
+        public Task<MuxProbeResult> ProbeMuxAsync(Captain captain, IHostCommandExecutor executor, string? workingDirectory, string? configDirectory, CancellationToken token = default)
         {
             Interlocked.Increment(ref _MuxProbes);
             return Task.FromResult(new MuxProbeResult { Success = false, ErrorCode = "test_fake" });

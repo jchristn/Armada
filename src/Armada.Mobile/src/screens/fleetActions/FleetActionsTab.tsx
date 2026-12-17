@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteFleetAction, enumerateFleetActions, getSettings } from '@dashboard/api/client';
-import type { FleetAction, FleetActionKind } from '@dashboard/types/models';
+import { deleteFleetAction, enumerateFleetActions, getSettings } from '@armada/client';
+import type { FleetAction, FleetActionKind, PageParams } from '@armada/client/types/models';
 import { useActionRunner } from '../../build/fields';
 import { ListPane } from '../../build/ListPane';
 import { usePagedList } from '../../build/usePagedList';
@@ -51,7 +51,7 @@ export function FleetActionsTab() {
   const [runFlow, setRunFlow] = useState<RunFlow>(NO_RUN_FLOW);
 
   const list = usePagedList(
-    useCallback((pageNumber: number, pageSize: number) => enumerateFleetActions({ pageNumber, pageSize, order }), [order]),
+    useCallback((page: PageParams) => enumerateFleetActions({ ...page, order }), [order]),
     [order],
   );
 

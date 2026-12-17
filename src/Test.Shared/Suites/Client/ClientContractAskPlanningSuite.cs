@@ -113,7 +113,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
                 {
                     PlanningSessionDetail? detail = await c.PlanningSessions.GetAsync(id);
-                    EnumerationResult<PlanningSessionMessage>? newest = await c.PlanningSessions.ListMessagesAsync(id, new EnumerationQuery { PageSize = 100 });
+                    EnumerationResult<PlanningSessionMessage>? newest = await c.PlanningSessions.ListMessagesAsync(id, new EnumerationQuery { MaxResults = 100 });
                     answer = newest?.Objects.FirstOrDefault(m => m.Role != "User" && m.Content.Contains("Plan:", StringComparison.Ordinal));
                     return answer != null && detail!.Session!.Status != PlanningSessionStatusEnum.Responding;
                 }, LiveTimeoutMs), "captain answered: " + String.Join("; ", _Behavior.Errors));
@@ -123,7 +123,7 @@ namespace Test.Shared.Suites.Client
                 AssertStartsWith("vyg_", voyage?.Id, "dispatched voyage");
                 await c.PlanningSessions.StopTurnAsync(id);
                 await c.PlanningSessions.StopAsync(id);
-                AssertTrue((await c.PlanningSessions.ListAsync(new EnumerationQuery { PageSize = 1000 }))!.Objects.Any(p => p.Id == id), "listed");
+                AssertTrue((await c.PlanningSessions.ListAsync(new EnumerationQuery { MaxResults = 1000 }))!.Objects.Any(p => p.Id == id), "listed");
                 await c.PlanningSessions.DeleteAsync(id);
             }));
 
@@ -135,8 +135,8 @@ namespace Test.Shared.Suites.Client
                 Objective second = (await c.Objectives.CreateAsync(new ObjectiveUpsertRequest { Title = "Contract objective two" }))!;
                 AssertEqual(first.Title, (await c.Objectives.GetAsync(first.Id))?.Title, "get objective");
                 AssertEqual("updated", (await c.Objectives.UpdateAsync(first.Id, new ObjectiveUpsertRequest { Description = "updated" }))?.Description, "update objective");
-                AssertTrue((await c.Objectives.ListAsync(new ObjectiveQuery { PageSize = 100 }))!.Objects.Any(o => o.Id == first.Id), "list objectives");
-                AssertTrue((await c.Objectives.EnumerateAsync(new ObjectiveQuery { PageSize = 100 }))!.Objects.Any(o => o.Id == second.Id), "enumerate objectives");
+                AssertTrue((await c.Objectives.ListAsync(new ObjectiveQuery { MaxResults = 100 }))!.Objects.Any(o => o.Id == first.Id), "list objectives");
+                AssertTrue((await c.Objectives.EnumerateAsync(new ObjectiveQuery { MaxResults = 100 }))!.Objects.Any(o => o.Id == second.Id), "enumerate objectives");
                 ObjectiveReorderRequest reorder = new ObjectiveReorderRequest();
                 reorder.Items = new List<ObjectiveReorderItem> { new ObjectiveReorderItem { ObjectiveId = second.Id, Rank = 1 }, new ObjectiveReorderItem { ObjectiveId = first.Id, Rank = 2 } };
                 AssertTrue((await c.Objectives.ReorderAsync(reorder))!.Items.Any(o => o.ObjectiveId == second.Id && o.Rank == 1), "reorder objectives");
@@ -156,7 +156,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
                 {
                     ObjectiveRefinementSessionDetail? detail = await c.Objectives.GetRefinementSessionAsync(sid);
-                    EnumerationResult<ObjectiveRefinementMessage>? newest = await c.Objectives.ListRefinementMessagesAsync(sid, new EnumerationQuery { PageSize = 100 });
+                    EnumerationResult<ObjectiveRefinementMessage>? newest = await c.Objectives.ListRefinementMessagesAsync(sid, new EnumerationQuery { MaxResults = 100 });
                     answer = newest?.Objects.FirstOrDefault(m => m.Role != "User" && m.Content.Contains("Summary:", StringComparison.Ordinal));
                     return answer != null && detail!.Session.Status != ObjectiveRefinementSessionStatusEnum.Responding;
                 }, LiveTimeoutMs), "captain answered: " + String.Join("; ", _Behavior.Errors));
@@ -184,7 +184,7 @@ namespace Test.Shared.Suites.Client
 
         private static async Task<AskActionProposal> ProposeAsync(ArmadaClient c, string threadId)
         {
-            List<string> before = ((await c.Ask.EnumerateProposalsAsync(threadId, new EnumerationQuery { Status = "Pending", PageSize = 1000 }))?.Objects ?? new List<AskActionProposal>()).Select(p => p.Id).ToList();
+            List<string> before = ((await c.Ask.EnumerateProposalsAsync(threadId, new EnumerationQuery { Status = "Pending", MaxResults = 1000 }))?.Objects ?? new List<AskActionProposal>()).Select(p => p.Id).ToList();
             // A turn may still be running (the follow-up after a decision); the server refuses a second one with 409.
             bool sent = await LiveServerSetup.WaitUntilAsync(async () =>
             {
@@ -202,7 +202,7 @@ namespace Test.Shared.Suites.Client
             AskActionProposal? found = null;
             bool ok = await LiveServerSetup.WaitUntilAsync(async () =>
             {
-                found = ((await c.Ask.EnumerateProposalsAsync(threadId, new EnumerationQuery { Status = "Pending", PageSize = 1000 }))?.Objects ?? new List<AskActionProposal>()).FirstOrDefault(p => !before.Contains(p.Id));
+                found = ((await c.Ask.EnumerateProposalsAsync(threadId, new EnumerationQuery { Status = "Pending", MaxResults = 1000 }))?.Objects ?? new List<AskActionProposal>()).FirstOrDefault(p => !before.Contains(p.Id));
                 return found != null;
             }, LiveTimeoutMs);
             if (!ok) throw new AssertionException("the captain did not propose");

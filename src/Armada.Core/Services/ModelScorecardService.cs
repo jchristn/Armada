@@ -11,14 +11,14 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Computes the read-only scorecard of one (model profile, persona) from stage outcomes, token usage and timing
+    /// Computes the read-only scorecard of one (model profile, employee) from stage outcomes, token usage and timing
     /// (docs/MODEL_HETEROGENEITY.md, The scorecard). It reads existing tables only and changes nothing.
     /// <para>
     /// Attribution rules: outcomes of evaluation and battery missions, outcomes whose suspected cause is NotTheModel, and
     /// (unless a person classified the cause by hand) Infra, OperatorAction, cancelled, interrupted and runtime-environment
-    /// failures are excluded; an outcome of this profile in another persona is charged to that stage, not this one; a
+    /// failures are excluded; an outcome of this profile in another employee is charged to that stage, not this one; a
     /// Judge verdict counts only when the work it reviewed (the reviewed mission's last completed attempt) is an attempt
-    /// of this profile in this persona; Unknown and Mixed causes are their own buckets. Each rule reports how many items it
+    /// of this profile in this employee; Unknown and Mixed causes are their own buckets. Each rule reports how many items it
     /// removed.
     /// </para>
     /// <para>
@@ -62,12 +62,12 @@ namespace Armada.Core.Services
         public const string RuleNotSettled = "NotSettled";
 
         /// <summary>
-        /// Rule: attempts of this profile in another persona.
+        /// Rule: attempts of this profile in another employee.
         /// </summary>
         public const string RuleOtherStage = "OtherStage";
 
         /// <summary>
-        /// Rule: Judge verdicts on work finished by another profile or persona.
+        /// Rule: Judge verdicts on work finished by another profile or employee.
         /// </summary>
         public const string RuleJudgeVerdictOtherCaptain = "JudgeVerdictOtherCaptain";
 
@@ -111,20 +111,22 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Compute the scorecard of a profile for one persona.
+        /// Compute the scorecard of a profile for one employee.
         /// </summary>
         /// <param name="profile">Model profile.</param>
-        /// <param name="request">Persona, vessel and window.</param>
+        /// <param name="request">Employee, vessel and window.</param>
         /// <param name="nowUtc">End of the window, or null for now.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The scorecard.</returns>
         /// <exception cref="ArgumentNullException">Thrown when profile or request is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when the persona is missing or a window value is out of range.</exception>
+        /// <exception cref="ArgumentException">Thrown when neither an employee nor a duty is named or a window value is out of range.</exception>
         public async Task<ModelScorecard> ComputeAsync(ModelProfile profile, ModelScorecardRequest request, DateTime? nowUtc = null, CancellationToken token = default)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (request == null) throw new ArgumentNullException(nameof(request));
-            string persona = Blank(request.Persona) ?? throw new ArgumentException("persona is required.", nameof(request));
+            if (Blank(request.Employee) == null && !request.Duty.HasValue) throw new ArgumentException("employee or duty is required.", nameof(request));
+            Employee? definition = await EmployeeScopeLookup.ReadAsync(_Database, profile.TenantId, request.Employee, null, token).ConfigureAwait(false);
+            EmployeeSelector employee = new EmployeeSelector(request.Employee, request.Duty, definition);
             int days = request.WindowDays ?? ModelScorecardRequest.DefaultWindowDays;
             if (days < 1 || days > ModelScorecardRequest.MaxWindowDays)
                 throw new ArgumentException("windowDays must be 1 to " + ModelScorecardRequest.MaxWindowDays + ".", nameof(request));
@@ -140,7 +142,9 @@ namespace Armada.Core.Services
                 ProfileId = profile.Id,
                 TenantId = profile.TenantId,
                 Identity = profile.Identity,
-                Persona = persona,
+                EmployeeName = employee.Name ?? "",
+                EmployeeId = employee.EmployeeId,
+                Duty = employee.Duty,
                 VesselId = vesselId,
                 WindowDays = days,
                 WindowMissions = missionLimit,
@@ -177,7 +181,7 @@ namespace Armada.Core.Services
             foreach (StageOutcome outcome in read)
             {
                 if (!MatchesProfile(outcome, profileKey)) continue;
-                string? rule = ExclusionOf(outcome, persona);
+                string? rule = ExclusionOf(outcome, employee);
                 if (rule != null)
                 {
                     exclusions[rule].Removed++;
@@ -209,7 +213,7 @@ namespace Armada.Core.Services
             }
             HashSet<string> selected = new HashSet<string>(missionIds, StringComparer.Ordinal);
 
-            // Every attempt on each counted mission, by any captain (escalations, fallbacks, the finishing attempt).
+            // Every attempt on each counted mission, by any captain (tier-ups, fallbacks, the finishing attempt).
             Dictionary<string, List<StageOutcome>> allByMission = new Dictionary<string, List<StageOutcome>>(StringComparer.Ordinal);
             foreach (string missionId in missionIds)
                 await MissionOutcomesAsync(missionId, allByMission, token).ConfigureAwait(false);
@@ -243,7 +247,7 @@ namespace Armada.Core.Services
                 StageOutcomeQuery judgeQuery = new StageOutcomeQuery
                 {
                     TenantId = Blank(profile.TenantId),
-                    Persona = PersonaCatalog.Judge,
+                    Duty = DutyEnum.Judge,
                     VesselId = vesselId,
                     FromUtc = start
                 };
@@ -291,7 +295,7 @@ namespace Armada.Core.Services
                 else if (group.Pooled) group.Note = "Revisions marked compatible; their results are pooled.";
 
                 verdicts.TryGetValue(groupKey, out List<JudgeVerdictEnum>? groupVerdicts);
-                await AddMetricsAsync(group, groupKey, attempts, missionIds, countedByMission, allByMission, groupOfOutcome, groupVerdicts ?? new List<JudgeVerdictEnum>(), rejected, persona, profileKey, profile.TenantId, token).ConfigureAwait(false);
+                await AddMetricsAsync(group, groupKey, attempts, missionIds, countedByMission, allByMission, groupOfOutcome, groupVerdicts ?? new List<JudgeVerdictEnum>(), rejected, employee, profileKey, profile.TenantId, token).ConfigureAwait(false);
                 card.Groups.Add(group);
             }
 
@@ -316,7 +320,7 @@ namespace Armada.Core.Services
             Dictionary<string, string> groupOfOutcome,
             List<JudgeVerdictEnum> verdicts,
             HashSet<string> rejected,
-            string persona,
+            EmployeeSelector employee,
             string profileKey,
             string? tenantId,
             CancellationToken token)
@@ -385,8 +389,8 @@ namespace Armada.Core.Services
             // Protocol repairs.
             metrics.Add(Rate("repairs.protocol", "Attempts that needed a protocol (output contract) repair, of attempts.",
                 attempts.Count(o => o.Disposition == StageDispositionEnum.OutputRepair || (o.ContractRepairKind.HasValue && o.ContractRepairKind.Value != ContractRepairKindEnum.None)), n));
-            metrics.Add(Rate("repairs.exhausted", "Attempts that failed or were escalated with InvalidOutput (output repairs ran out), of attempts.",
-                attempts.Count(o => o.FailureKind == MissionFailureKindEnum.InvalidOutput && (o.Disposition == StageDispositionEnum.Failed || o.Disposition == StageDispositionEnum.Escalated)), n));
+            metrics.Add(Rate("repairs.exhausted", "Attempts that failed or were tiered up with InvalidOutput (output repairs ran out), of attempts.",
+                attempts.Count(o => o.FailureKind == MissionFailureKindEnum.InvalidOutput && (o.Disposition == StageDispositionEnum.Failed || o.Disposition == StageDispositionEnum.TieredUp)), n));
 
             // Tool failures.
             metrics.Add(Rate("toolFailures", "Attempts whose suspected cause is ToolUse, of attempts.", attempts.Count(o => o.SuspectedCause == FailureCauseEnum.ToolUse), n));
@@ -401,21 +405,21 @@ namespace Armada.Core.Services
             metrics.Add(Unavailable("stalls.recovered", "Stalls detected and recovered within an attempt.",
                 "Stall detections that recovered are recovery events, not recorded on stage outcomes."));
 
-            // Escalations away and what followed.
-            List<StageOutcome> escalated = attempts.Where(o => o.Disposition == StageDispositionEnum.Escalated).ToList();
-            List<StageOutcome> known = escalated.Where(o => o.PriorWorkKept.HasValue).ToList();
-            metrics.Add(Rate("escalations.away", "Attempts escalated to a different captain, of attempts.", escalated.Count, n));
+            // Tier-ups away and what followed.
+            List<StageOutcome> tieredUp = attempts.Where(o => o.Disposition == StageDispositionEnum.TieredUp).ToList();
+            List<StageOutcome> known = tieredUp.Where(o => o.PriorWorkKept.HasValue).ToList();
+            metrics.Add(Rate("tierUps.away", "Attempts tiered up to a different captain, of attempts.", tieredUp.Count, n));
             int inARow = 0;
             foreach (StageOutcome attempt in attempts.OrderByDescending(o => o.EndedUtc).ThenByDescending(o => o.Id, StringComparer.Ordinal))
             {
-                if (attempt.Disposition != StageDispositionEnum.Escalated) break;
+                if (attempt.Disposition != StageDispositionEnum.TieredUp) break;
                 inARow++;
             }
-            metrics.Add(Rate("escalations.inARow", "The most recent attempts that were escalated to a different captain in a row (newest first, stopping at the first attempt that was not escalated), of attempts.", inARow, n));
-            metrics.Add(Rate("escalations.nextFinished", "Escalations whose mission was later finished by the next captain (FinishedByOutcomeId set), of escalations.", escalated.Count(o => !String.IsNullOrEmpty(o.FinishedByOutcomeId)), escalated.Count));
-            metrics.Add(Rate("escalations.priorWorkKept", "Finished escalations where the finishing captain kept this work (PriorWorkKept true), of escalations where it is known.", known.Count(o => o.PriorWorkKept == true), known.Count));
-            metrics.Add(Rate("escalations.priorWorkReplaced", "Finished escalations where the finishing captain replaced this work (PriorWorkKept false), of escalations where it is known.", known.Count(o => o.PriorWorkKept == false), known.Count));
-            metrics.Add(Rate("escalations.priorWorkUnknown", "Escalations where keeping the work is not known (not finished, or the commits could not be read), of escalations.", escalated.Count - known.Count, escalated.Count));
+            metrics.Add(Rate("tierUps.inARow", "The most recent attempts that were tiered up to a different captain in a row (newest first, stopping at the first attempt that was not tiered up), of attempts.", inARow, n));
+            metrics.Add(Rate("tierUps.nextFinished", "Tier-ups whose mission was later finished by the next captain (FinishedByOutcomeId set), of tier-ups.", tieredUp.Count(o => !String.IsNullOrEmpty(o.FinishedByOutcomeId)), tieredUp.Count));
+            metrics.Add(Rate("tierUps.priorWorkKept", "Finished tier-ups where the finishing captain kept this work (PriorWorkKept true), of tier-ups where it is known.", known.Count(o => o.PriorWorkKept == true), known.Count));
+            metrics.Add(Rate("tierUps.priorWorkReplaced", "Finished tier-ups where the finishing captain replaced this work (PriorWorkKept false), of tier-ups where it is known.", known.Count(o => o.PriorWorkKept == false), known.Count));
+            metrics.Add(Rate("tierUps.priorWorkUnknown", "Tier-ups where keeping the work is not known (not finished, or the commits could not be read), of tier-ups.", tieredUp.Count - known.Count, tieredUp.Count));
 
             // Suspected causes of the attempts that fell short; Unknown and Mixed stay their own buckets.
             List<StageOutcome> shortfalls = attempts.Where(IsShortfall).ToList();
@@ -426,7 +430,7 @@ namespace Armada.Core.Services
             })
             {
                 string name = cause == FailureCauseEnum.None ? "Unclassified" : cause.ToString();
-                metrics.Add(Rate("cause." + name, "Attempts that fell short (failed, relaunched, repaired, escalated or with a failure kind) with suspected cause " + name + ", of attempts that fell short.",
+                metrics.Add(Rate("cause." + name, "Attempts that fell short (failed, relaunched, repaired, tiered up or with a failure kind) with suspected cause " + name + ", of attempts that fell short.",
                     shortfalls.Count(o => o.SuspectedCause == cause), shortfalls.Count));
             }
 
@@ -437,21 +441,21 @@ namespace Armada.Core.Services
             int withTime = 0;
             foreach (string missionId in acceptedMissions)
             {
-                List<string> chain = await ReworkChainAsync(missionId, persona, allByMission, token).ConfigureAwait(false);
+                List<string> chain = await ReworkChainAsync(missionId, employee, allByMission, token).ConfigureAwait(false);
                 long missionTokens = 0;
                 bool anyTokens = false;
                 long missionMs = 0;
                 bool anyTime = false;
                 foreach (string chainMission in chain)
                 {
-                    TokenUsageQuery usageQuery = new TokenUsageQuery { TenantId = Blank(tenantId), Source = "mission", SourceId = chainMission, PageSize = TokenPageSize };
+                    TokenUsageQuery usageQuery = new TokenUsageQuery { TenantId = Blank(tenantId), Source = "mission", SourceId = chainMission, MaxResults = TokenPageSize };
                     EnumerationResult<TokenUsageRecord> usage = await _Database.TokenUsage.EnumerateAsync(usageQuery, token).ConfigureAwait(false);
                     foreach (TokenUsageRecord record in usage.Objects)
                     {
                         missionTokens += record.TotalTokens;
                         anyTokens = true;
                     }
-                    foreach (StageOutcome outcome in allByMission[chainMission].Where(o => PersonaCatalog.Matches(o.Persona, persona)))
+                    foreach (StageOutcome outcome in allByMission[chainMission].Where(o => employee.Matches(o)))
                     {
                         long? ms = DurationOf(outcome);
                         if (!ms.HasValue) continue;
@@ -476,10 +480,10 @@ namespace Armada.Core.Services
                 "ms", wallMs, withTime, acceptedMissions.Count, "No attempt timing is recorded for the accepted results."));
         }
 
-        private async Task<List<string>> ReworkChainAsync(string missionId, string persona, Dictionary<string, List<StageOutcome>> allByMission, CancellationToken token)
+        private async Task<List<string>> ReworkChainAsync(string missionId, EmployeeSelector employee, Dictionary<string, List<StageOutcome>> allByMission, CancellationToken token)
         {
             // A rework mission depends on the Judge mission that rejected the previous round; that Judge's reviewed mission
-            // is the previous round. Walk back while the previous round is the same persona.
+            // is the previous round. Walk back while the previous round is the same employee.
             List<string> chain = new List<string> { missionId };
             string current = missionId;
             for (int hop = 0; hop < MaxReworkHops; hop++)
@@ -492,7 +496,7 @@ namespace Armada.Core.Services
                 string? previous = judgeOutcomes.Where(o => !String.IsNullOrEmpty(o.ReviewedMissionId)).OrderBy(o => o.Attempt).Select(o => o.ReviewedMissionId).LastOrDefault();
                 if (previous == null || chain.Contains(previous)) break;
                 List<StageOutcome> previousOutcomes = await MissionOutcomesAsync(previous, allByMission, token).ConfigureAwait(false);
-                if (!previousOutcomes.Any(o => PersonaCatalog.Matches(o.Persona, persona))) break;
+                if (!previousOutcomes.Any(o => employee.Matches(o))) break;
                 chain.Add(previous);
                 current = previous;
             }
@@ -511,13 +515,12 @@ namespace Armada.Core.Services
 
         private async Task<bool> ReadPagesAsync(StageOutcomeQuery query, List<StageOutcome> into, CancellationToken token)
         {
-            query.PageSize = OutcomePageSize;
+            query.MaxResults = OutcomePageSize;
             for (int page = 1; page <= MaxOutcomePages; page++)
             {
-                query.PageNumber = page;
                 EnumerationResult<StageOutcome> result = await _Database.StageOutcomes.EnumerateAsync(query, token).ConfigureAwait(false);
                 into.AddRange(result.Objects);
-                if (result.Objects.Count == 0 || into.Count >= result.TotalRecords) return false;
+                if (!query.MoveNext(result)) return false;
                 if (page == MaxOutcomePages) return true;
             }
             return false;
@@ -533,7 +536,7 @@ namespace Armada.Core.Services
                 new string[] { RuleOperatorAction, "Attempts that failed with kind OperatorAction or were cancelled (skipped when a person classified the cause)." },
                 new string[] { RuleRuntimeEnvironment, "Interrupted attempts, crashes, and runtime usage-limit, auth, model-unavailable or transient failures (skipped when a person classified the cause)." },
                 new string[] { RuleNotSettled, "Attempts whose result is not settled yet (Pending)." },
-                new string[] { RuleOtherStage, "Attempts of this profile in another persona: a defect is charged to the stage that introduced it." },
+                new string[] { RuleOtherStage, "Attempts of this profile in another employee: a defect is charged to the stage that introduced it." },
                 new string[] { RuleJudgeVerdictOtherCaptain, "Judge verdicts on a counted mission whose reviewed work was finished by another captain or profile: a rejection counts only for the slice this profile produced." },
                 new string[] { RuleJudgeVerdictExcluded, "Judge verdicts from evaluation missions or classified NotTheModel." }
             };
@@ -547,9 +550,9 @@ namespace Armada.Core.Services
             return byRule;
         }
 
-        internal static string? ExclusionOf(StageOutcome outcome, string persona)
+        internal static string? ExclusionOf(StageOutcome outcome, EmployeeSelector? employee)
         {
-            if (!PersonaCatalog.Matches(outcome.Persona, persona)) return RuleOtherStage;
+            if (employee != null && !employee.Matches(outcome)) return RuleOtherStage;
             if (outcome.IsEvaluation) return RuleEvaluation;
             if (outcome.SuspectedCause == FailureCauseEnum.NotTheModel) return RuleNotTheModel;
             bool classifiedByHand = outcome.CauseSource == FailureCauseSourceEnum.Manual && outcome.SuspectedCause != FailureCauseEnum.None;
@@ -649,7 +652,7 @@ namespace Armada.Core.Services
         private static bool IsShortfall(StageOutcome outcome)
         {
             return outcome.Disposition == StageDispositionEnum.Failed
-                || outcome.Disposition == StageDispositionEnum.Escalated
+                || outcome.Disposition == StageDispositionEnum.TieredUp
                 || outcome.Disposition == StageDispositionEnum.Relaunched
                 || outcome.Disposition == StageDispositionEnum.OutputRepair
                 || outcome.FailureKind.HasValue;

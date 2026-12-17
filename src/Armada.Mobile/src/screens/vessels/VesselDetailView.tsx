@@ -8,8 +8,8 @@ import {
   listFleets,
   listMissionSummaries,
   listPipelines,
-} from '@dashboard/api/client';
-import type { Fleet, LandingPreviewResult, MissionSummary, Pipeline, Vessel, VesselReadinessResult } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Fleet, LandingPreviewResult, MissionSummary, Pipeline, Vessel, VesselReadinessResult } from '@armada/client/types/models';
 import { ActionRow, InfoRow } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';
 import { AppText, Button, ErrorState, IconButton, ListRow, LoadingState, Section, StatusBadge } from '../../components/ui';
@@ -59,14 +59,14 @@ export function VesselDetailView({ id, embedded, openEdit, onEditOpened, onDelet
   const bundle = useLiveResource<VesselBundle>(async () => {
     const [vessel, fleets, pipelines] = await Promise.all([
       getVessel(id),
-      listFleets({ pageSize: 9999 }),
-      listPipelines({ pageSize: 9999 }),
+      listFleets({ maxResults: 9999 }),
+      listPipelines({ maxResults: 9999 }),
     ]);
     return { vessel, fleets: fleets.objects, pipelines: pipelines.objects };
   }, [id]);
 
   const missions = useLiveResource<MissionSummary[]>(
-    async () => (await listMissionSummaries({ pageSize: MISSION_LIMIT, filters: { vesselId: id } })).objects || [],
+    async () => (await listMissionSummaries({ maxResults: MISSION_LIMIT, filters: { vesselId: id } })).objects || [],
     [id],
     { live: ['mission.'] },
   );

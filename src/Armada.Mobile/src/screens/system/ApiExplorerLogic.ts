@@ -1,4 +1,5 @@
-import { getClientBaseUrl } from '@dashboard/api/client';
+import { getClientBaseUrl } from '@armada/client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
 import {
   buildExplorerOperations,
   findOperationForReplay,
@@ -16,9 +17,9 @@ import {
  * by hand because React Native's URL has no searchParams.
  */
 
-/** Auth and proxy headers the explorer sends: the session token (as the dashboard does) plus the host's headers. */
+/** Headers the explorer sends besides the request's own: the contract version, the session token (as the dashboard does) plus the host's headers. */
 export function explorerAuthHeaders(sessionToken: string | null, hostHeaders: Record<string, string> | null): Record<string, string> {
-  const headers: Record<string, string> = { ...(hostHeaders ?? {}) };
+  const headers: Record<string, string> = { ...(hostHeaders ?? {}), [CONTRACT_HEADER]: CONTRACT_VERSION };
   if (sessionToken) headers['X-Token'] = sessionToken;
   return headers;
 }
@@ -55,7 +56,7 @@ export function buildExplorerRequest(
     .filter(([, value]) => value !== '')
     .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
     .join('&');
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { [CONTRACT_HEADER]: CONTRACT_VERSION };
   if (sessionToken) headers['X-Token'] = sessionToken;
   Object.entries(values.header).forEach(([key, value]) => {
     if (value !== '' && key.toLowerCase() !== 'x-token') headers[key] = value;

@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for structured check runs.
@@ -69,8 +70,7 @@ namespace Armada.Server.Routes
                 .WithTag("CheckRuns")
                 .WithSummary("List check runs")
                 .WithDescription("Returns paginated build, test, deploy, and verification check runs.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(25)
                 .WithParameter(OpenApiParameterMetadata.Query("workflowProfileId", "Optional workflow-profile filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("missionId", "Optional mission filter", false))
@@ -297,10 +297,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, CheckRunQuery query)
         {
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (int.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = Math.Clamp(pageSize, 1, 500);
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "type"), true, out CheckRunTypeEnum type))
                 query.Type = type;
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "status"), true, out CheckRunStatusEnum status))

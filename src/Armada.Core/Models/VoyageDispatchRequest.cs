@@ -60,7 +60,7 @@ namespace Armada.Core.Models
         public string? ObjectiveId { get; set; } = null;
 
         /// <summary>
-        /// Optional per-persona captain overrides, stored on the voyage before any mission is assigned.
+        /// Optional per-employee captain overrides, stored on the voyage before any mission is assigned.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<CaptainAssignmentOverride>? CaptainAssignments { get; set; } = null;

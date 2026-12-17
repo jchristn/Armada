@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Parses the <c>[ARMADA:UNIT-TESTS] full</c> / <c>[ARMADA:UNIT-TESTS] abbreviated</c> directive that chooses which
     /// workflow profile unit-test command a mission's stage check runs, and resolves that command. A directive in the
-    /// mission description (the operator choosing directly) wins over one in the stage persona's prompt (for example the
+    /// mission description (the operator choosing directly) wins over one in the stage employee's prompt (for example the
     /// Test Engineer prompt template); with neither, the full command runs.
     /// </summary>
     public static class UnitTestScopeDirective
@@ -24,7 +24,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Find the unit-test scope a text asks for. The last directive in the text wins.
         /// </summary>
-        /// <param name="text">Mission description or persona prompt; may be null.</param>
+        /// <param name="text">Mission description or employee prompt; may be null.</param>
         /// <returns>The requested scope, or null when the text has no directive.</returns>
         public static UnitTestScopeEnum? Parse(string? text)
         {
@@ -36,14 +36,14 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Resolve the scope for a mission: the mission description's directive first, then the persona prompt's, then Full.
+        /// Resolve the scope for a mission: the mission description's directive first, then the employee prompt's, then Full.
         /// </summary>
         /// <param name="missionDescription">Mission description; may be null.</param>
-        /// <param name="personaPrompt">Rendered persona prompt; may be null.</param>
+        /// <param name="employeePrompt">Rendered employee prompt; may be null.</param>
         /// <returns>The scope to use.</returns>
-        public static UnitTestScopeEnum Resolve(string? missionDescription, string? personaPrompt)
+        public static UnitTestScopeEnum Resolve(string? missionDescription, string? employeePrompt)
         {
-            return Parse(missionDescription) ?? Parse(personaPrompt) ?? UnitTestScopeEnum.Full;
+            return Parse(missionDescription) ?? Parse(employeePrompt) ?? UnitTestScopeEnum.Full;
         }
 
         /// <summary>

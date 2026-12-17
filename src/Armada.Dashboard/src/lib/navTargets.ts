@@ -1,6 +1,6 @@
 /**
  * URLs of destinations that became hub tabs in the v1.2.0 nav consolidation. Pure strings (no router), so shared
- * modules can link to them; the old routes (/planning, /jobs, /storage, /cli-permissions, /blackbox) still redirect here.
+ * modules can link to them. The old addresses open Not Found since 2.0.0, except /planning and /signals.
  */
 
 /** Settings tab that hosts CLI Tool Permissions. */
@@ -49,3 +49,6 @@ export function planningHref(sessionId?: string | null, extra?: Record<string, s
   for (const [key, value] of Object.entries(extra ?? {})) params.set(key, value);
   return `/dispatch?${params.toString()}`;
 }
+
+/** The document that lists every page, its address, and where the addresses of older versions went. */
+export const NAVIGATION_MAP_URL = 'https://github.com/jchristn/Armada/blob/main/docs/DASHBOARD_NAVIGATION.md';

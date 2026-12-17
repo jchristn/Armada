@@ -4,13 +4,13 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import { AuthProvider, LOCK_AFTER_BACKGROUND_MS, useAuth } from '../auth/AuthContext';
 import { PREF_KEYS } from '../storage/prefs';
 import { tokenKey } from '../storage/secure';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client> & { __fireUnauthorized: () => void };
 const secureStore = (SecureStore as unknown as { __store: Map<string, string> }).__store;

@@ -3,10 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import PlanningDispatchCard from './PlanningDispatchCard';
 import { emptyTargetDraft, type CaptainTargetDraft } from '../../lib/captainTarget';
 
-vi.mock('../../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../api/client')>()),
-  listCaptains: vi.fn(async () => ({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] })),
-  listRuntimeLogins: vi.fn(async () => ({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] })),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
+  listCaptains: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
+  listRuntimeLogins: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   listHarbors: vi.fn(async () => []),
   previewCaptainTargetSelection: vi.fn(async () => { throw new Error('none'); }),
 }));

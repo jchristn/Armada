@@ -1,5 +1,7 @@
 namespace Armada.Server.Mcp
 {
+    using Armada.Core.Enums;
+
     /// <summary>
     /// Arguments of get_model_scorecard.
     /// </summary>
@@ -11,9 +13,14 @@ namespace Armada.Server.Mcp
         public string? Id { get; set; } = null;
 
         /// <summary>
-        /// Persona, for example Worker or Judge.
+        /// Employee, for example Worker or Judge.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Only stages on this vessel, or null.

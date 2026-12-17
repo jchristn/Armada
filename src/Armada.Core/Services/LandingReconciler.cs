@@ -105,10 +105,10 @@ namespace Armada.Core.Services
         private readonly IGitService _Git;
         private readonly LoggingModule _Logging;
         private int _MaxPerCycle = 25;
-        private int _NextPage = 1;
+        private string? _NextToken = null;
         private int _NextOffset = 0;
         private const int _SnapshotPageSize = 500;
-        private readonly Dictionary<MissionStatusEnum, int> _NextSnapshotPage = new Dictionary<MissionStatusEnum, int>();
+        private readonly Dictionary<MissionStatusEnum, string?> _NextSnapshotToken = new Dictionary<MissionStatusEnum, string?>();
         private readonly SemaphoreSlim _Gate = new SemaphoreSlim(1, 1);
 
         #endregion
@@ -293,21 +293,21 @@ namespace Armada.Core.Services
             LandingSweepSnapshot snapshot = new LandingSweepSnapshot();
             foreach (MissionStatusEnum status in LandingSweepSnapshot.Statuses)
             {
-                if (!_NextSnapshotPage.TryGetValue(status, out int pageNumber)) pageNumber = 1;
+                _NextSnapshotToken.TryGetValue(status, out string? position);
                 EnumerationQuery query = new EnumerationQuery
                 {
                     Status = status.ToString(),
-                    PageSize = _SnapshotPageSize,
-                    PageNumber = pageNumber,
+                    MaxResults = _SnapshotPageSize,
+                    ContinuationToken = position,
                     Order = EnumerationOrderEnum.CreatedAscending
                 };
                 EnumerationResult<MissionSummary> page = await _Database.Missions.EnumerateSummariesAsync(query, token).ConfigureAwait(false);
-                if (page.Objects.Count == 0 && query.PageNumber > 1)
+                if (page.Objects.Count == 0 && query.ContinuationToken != null)
                 {
-                    query.PageNumber = 1;
+                    query.ContinuationToken = null;
                     page = await _Database.Missions.EnumerateSummariesAsync(query, token).ConfigureAwait(false);
                 }
-                _NextSnapshotPage[status] = page.TotalPages > query.PageNumber ? query.PageNumber + 1 : 1;
+                _NextSnapshotToken[status] = page.ContinuationToken;
                 snapshot.Set(status, page.Objects);
             }
             return snapshot;
@@ -318,22 +318,21 @@ namespace Armada.Core.Services
             EnumerationQuery query = new EnumerationQuery
             {
                 Status = MissionStatusEnum.LandingFailed.ToString(),
-                PageSize = _MaxPerCycle,
-                PageNumber = _NextPage,
+                MaxResults = _MaxPerCycle,
+                ContinuationToken = _NextToken,
                 Order = EnumerationOrderEnum.CreatedAscending
             };
 
             EnumerationResult<MissionSummary> page = await _Database.Missions.EnumerateSummariesAsync(query, token).ConfigureAwait(false);
-            if (page.Objects.Count == 0 && query.PageNumber > 1)
+            if (page.Objects.Count == 0 && query.ContinuationToken != null)
             {
-                query.PageNumber = 1;
+                query.ContinuationToken = null;
                 page = await _Database.Missions.EnumerateSummariesAsync(query, token).ConfigureAwait(false);
             }
 
             // The next sweep reads the next page, wrapping after the last, so a page of missions that can never be proven
-            // does not starve the rest. Missions reconciled in this sweep shift later rows forward by up to a page; those
-            // rows are reached again on the next wrap.
-            _NextPage = page.TotalPages > query.PageNumber ? query.PageNumber + 1 : 1;
+            // does not starve the rest. The token holds the last row read, so missions reconciled in this sweep shift nothing.
+            _NextToken = page.ContinuationToken;
             return page.Objects;
         }
 
@@ -352,7 +351,7 @@ namespace Armada.Core.Services
 
             // Armada's own bare repository first, then the operator's working clone, both on the Admiral host; otherwise
             // the vessel's checkout on a connected Harbor.
-            // A hosted Admiral (1.8.0) never reads a vessel's repository on its own host.
+            // A hosted Admiral (2.0.0) never reads a vessel's repository on its own host.
             bool admiralHost = Hosts == null || Hosts.Policy.AdmiralHostAllowed;
             if (admiralHost && !String.IsNullOrEmpty(vessel.LocalPath) && Directory.Exists(vessel.LocalPath))
             {

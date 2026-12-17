@@ -12,7 +12,7 @@ namespace Test.Shared.Suites.Tui
 
     /// <summary>
     /// Dispatch (W3.5) against a stubbed client: pre-fill from a handoff with its banner, pipeline step captain
-    /// assignments seeded from persona defaults, validation, the createVoyage body, the toast, and the delayed
+    /// assignments seeded from employee defaults, validation, the createVoyage body, the toast, and the delayed
     /// navigation to the voyage.
     /// </summary>
     public sealed class TuiOpsDispatchSuite : IArmadaTestSuite
@@ -36,7 +36,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => screen.Vessel.Value == "vsl_demo" && screen.Pipeline.Value == "Reviewed"), "vessel and pipeline pre-filled");
                     AssertTrue(host.PumpUntil(() => screen.StepCaptains.ContainsKey("Judge")), "pipeline steps");
                     AssertTrue(host.WaitForText("Worker: Preferred Captain"), "step rows\n" + host.Screen());
-                    AssertEqual("cpt_1", screen.StepCaptains["Worker"].Value, "persona default captain seeded");
+                    AssertEqual("cpt_1", screen.StepCaptains["Worker"].Value, "employee default captain seeded");
                     TuiCase.Contains(host.Screen(), "style.md (Attach Into Worktree)", "playbooks pre-filled");
                     TuiCase.Contains(host.Screen(), "Vessel Readiness", "readiness");
                     host.Press("ctrl+s");
@@ -46,7 +46,7 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("My voyage", voyage.Title, "voyage title: " + create.Body);
                     AssertEqual("Reviewed", voyage.Pipeline, "voyage pipeline: " + create.Body);
                     AssertTrue(voyage.Missions.Any(m => (m.Title == "Fix it" || m.Description == "Fix it") && m.Priority == 100), "mission from the prompt at priority 100: " + create.Body);
-                    AssertTrue(voyage.CaptainAssignments != null && voyage.CaptainAssignments.Any(a => a.Persona == "Worker"), "worker step captain: " + create.Body);
+                    AssertTrue(voyage.CaptainAssignments != null && voyage.CaptainAssignments.Any(a => a.EmployeeName == "Worker"), "worker step captain: " + create.Body);
                     AssertTrue(voyage.SelectedPlaybooks != null && voyage.SelectedPlaybooks.Any(p => p.PlaybookId == "pbk_1"), "playbook: " + create.Body);
                     AssertFalse(JsonShape.HasPropertyAnywhere(create.Body, "CaptainTarget"), "Default routing sends no captain target: " + create.Body);
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Success && t.Text.Contains("Dispatched voyage with 2 pipeline stages"))), "toast");
@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("ctrl+s");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/voyages") == 1), "create voyage");
                     Armada.Client.Models.VoyageCreateRequest failed = stub.Last("POST", "/api/v1/voyages").BodyAs<Armada.Client.Models.VoyageCreateRequest>();
-                    AssertTrue(failed.CaptainAssignments != null && failed.CaptainAssignments.Any(a => a.Persona == "*" && a.FallbackTier == Armada.Core.Enums.CaptainTierEnum.Premium), "wildcard assignment with fallback tier");
+                    AssertTrue(failed.CaptainAssignments != null && failed.CaptainAssignments.Any(a => a.EmployeeName == "*" && a.FallbackTier == Armada.Core.Enums.CaptainTierEnum.Premium), "wildcard assignment with fallback tier");
                     AssertTrue(host.WaitForText("Failed: Vessel is busy"), "failure message\n" + host.Screen());
                 }
             }));

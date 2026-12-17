@@ -21,8 +21,8 @@ battery. Every PNG is 24-bit with no alpha channel, as both stores require.
 | `01-home.png` | Dashboard: system status, captains, missions by status |
 | `02-voyages.png` | Voyages list |
 | `03-voyage-pipeline.png` | A mixed open and frontier voyage: why it is not finished, and its mission tree |
-| `04-mission-attempts.png` | Mission detail, Attempts panel: an open model escalated to a frontier model |
-| `05-reliability.png` | Captains hub, Reliability tab: completion, repairs and escalations per model and persona |
+| `04-mission-attempts.png` | Mission detail, Attempts panel: work moved up from an open model to a frontier model |
+| `05-reliability.png` | Captains hub, Reliability tab: completion, repairs and tier-ups per model and employee |
 | `06-model-profile.png` | The open model's profile and tier |
 | `07-approvals.png` | Approvals inbox: reviews waiting and items that need intervention |
 | `08-logins.png` | Captains hub, Logins tab: the accounts captains run as, signed in or out, with usage left (on a tablet, the foundation login open beside the list) |

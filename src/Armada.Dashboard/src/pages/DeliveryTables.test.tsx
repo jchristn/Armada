@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as client from '../api/client';
+import * as client from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import Deployments from './Deployments';
 import Incidents from './Incidents';
@@ -13,7 +13,7 @@ import CheckRuns from './CheckRuns';
 import History from './History';
 import { asPage } from '../test/asPage';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   // Deployments / Incidents / Releases / Environments
   listDeployments: vi.fn(), createDeployment: vi.fn(), updateDeployment: vi.fn(), deleteDeployment: vi.fn(),
   listIncidents: vi.fn(), createIncident: vi.fn(), deleteIncident: vi.fn(),
@@ -42,7 +42,7 @@ vi.mock('../context/AuthContext', () => ({
 }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects } as never;
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects } as never;
 }
 
 const NOW = '2026-10-01T00:00:00Z';

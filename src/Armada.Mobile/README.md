@@ -65,20 +65,25 @@ For the tablet-specific suite, add `--flows src/Armada.Mobile/e2e/tablet` (and a
 ## How the code is shared with the dashboard
 
 ```
-src/Armada.Dashboard/src/          shared, imported as @dashboard/...
+sdk/typescript/src/                the API client, a dependency imported as @armada/client
   api/client.ts                    the REST client; configureClient({ baseUrl, platform }) makes it host-agnostic
-  types/models.ts                  API models
-  lib/**                           pure logic (navModel, notificationEvents, inboxSummary, armadaSocket, ...)
+  socket/armadaSocket.ts           the WebSocket connection (@armada/client/socket)
+  types/models.ts                  API models (@armada/client/types/models)
+src/Armada.Dashboard/src/          shared, imported as @dashboard/...
+  lib/**                           pure logic (navModel, notificationEvents, inboxSummary, ...)
   i18n/catalog.ts                  catalog types, translation, locale normalization, formatting
-src/Armada.Server/wwwroot/i18n/    armada.json, bundled at build time as @armada-i18n/armada.json
+src/Armada.Core/Resources/i18n/    armada.json, bundled at build time as @armada-i18n/armada.json
 ```
 
 - [`sharing.config.js`](sharing.config.js) is the single list of shared folders and the few dashboard-only `lib`
   modules (browser hooks such as `useTablePrefs`). Metro, Jest, ESLint, and the shared-module test read it.
 - Shared modules must not use `window`, `document`, `localStorage`, `navigator`, `import.meta`, or `react-dom`.
-  `npm run lint:shared` lints the dashboard's shared folders against that contract, and
+  `npm run lint:shared` lints the dashboard's shared folders and the client against that contract, and
   `src/__tests__/sharedModules.test.ts` imports every shared module under React Native.
-- Metro watches the dashboard folders and resolves bare imports made by shared files (`react`) from this project,
+- `@armada/client` is a `file:` dependency, so `npm ci` links `node_modules/@armada/client` to `sdk/typescript`. Metro,
+  Jest and TypeScript ask for its `armada-source` export condition, which is its TypeScript source: the client needs no
+  build or install of its own before the app is built, on this machine or on EAS.
+- Metro watches the dashboard and client folders and resolves bare imports made by shared files (`react`) from this project,
   so only one React is bundled. TypeScript maps `react` the same way (`tsconfig.json`).
 - A dashboard change to a shared module is a mobile change too: CI runs both suites.
 
@@ -134,7 +139,7 @@ uses `ai.latticetech.armada.dev` and drops the push and associated-domains entit
 build. Store readiness notes are in [APP_STORE_SUBMISSION.md](APP_STORE_SUBMISSION.md) and listing assets in
 [store/](store/README.md).
 
-## Hosted platform (1.8.0)
+## Hosted platform (2.0.0)
 
 An Admiral on the hosted platform reports `HostedMode` and `PortalUrl` (its account portal) in
 `GET /api/v1/status/health`. The app reads them in [`src/auth/portal.ts`](src/auth/portal.ts) and opens portal pages

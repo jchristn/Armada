@@ -14,7 +14,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Descriptors for <see cref="RecoveryPolicyEngine"/> (RS-5.10): one engine chooses redispatch, resume, repair, rework,
-    /// escalate, rescue, wait or fail for every recovery site, from the failure kind, the attempts spent and the policy.
+    /// tier up, rescue, wait or fail for every recovery site, from the failure kind, the attempts spent and the policy.
     /// </summary>
     public sealed class RecoveryPolicyEngineSuite : IArmadaTestSuite
     {
@@ -45,32 +45,32 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Fail", Plan(facts), "a lost process with a positive exit only fails");
             }));
 
-            cases.Add(Case("task_failure_resumes_then_escalates_then_fails", "A task failure resumes in place, then escalates, then fails", TestTags.Positive, () =>
+            cases.Add(Case("task_failure_resumes_then_tiers up_then_fails", "A task failure resumes in place, then tiers up, then fails", TestTags.Positive, () =>
             {
                 RecoveryPolicy policy = Policy();
                 RecoveryFacts facts = Exit(RuntimeFailureKindEnum.TaskFailure, 1);
-                AssertEqual("Resume, Escalate, Fail", Plan(facts, policy));
+                AssertEqual("Resume, TierUp, Fail", Plan(facts, policy));
                 facts.Resumes = 3;
-                AssertEqual("Escalate, Fail", Plan(facts, policy));
-                policy.EscalateAfterResumes = 1;
+                AssertEqual("TierUp, Fail", Plan(facts, policy));
+                policy.TierUpAfterResumes = 1;
                 facts.Resumes = 1;
-                AssertEqual("Escalate, Fail", Plan(facts, policy), "EscalateAfterResumes skips the remaining resumes");
+                AssertEqual("TierUp, Fail", Plan(facts, policy), "TierUpAfterResumes skips the remaining resumes");
             }));
 
-            cases.Add(Case("transient_keeps_resuming_in_grace", "A transient outage ignores EscalateAfterResumes and resumes within its grace", TestTags.Positive, () =>
+            cases.Add(Case("transient_keeps_resuming_in_grace", "A transient outage ignores TierUpAfterResumes and resumes within its grace", TestTags.Positive, () =>
             {
                 RecoveryPolicy policy = Policy();
-                policy.EscalateAfterResumes = 0;
+                policy.TierUpAfterResumes = 0;
                 RecoveryFacts facts = Exit(RuntimeFailureKindEnum.Transient, 1);
                 facts.Resumes = 1;
-                AssertEqual("Resume, Escalate, Fail", Plan(facts, policy));
+                AssertEqual("Resume, TierUp, Fail", Plan(facts, policy));
                 facts.Resumes = 3;
-                AssertEqual("Escalate, Fail", Plan(facts, policy));
+                AssertEqual("TierUp, Fail", Plan(facts, policy));
                 facts.WithinOutageGrace = true;
-                AssertEqual("Resume, Escalate, Fail", Plan(facts, policy));
+                AssertEqual("Resume, TierUp, Fail", Plan(facts, policy));
                 facts.EndpointBreakerOpen = true;
                 RecoveryDecision decision = RecoveryPolicyEngine.Decide(facts, policy);
-                AssertEqual("Escalate, Resume, Escalate, Fail", Plan(facts, policy), "an open breaker escalates first");
+                AssertEqual("TierUp, Resume, TierUp, Fail", Plan(facts, policy), "an open breaker tiers up first");
                 AssertEqual("endpoint circuit breaker open", decision.First.Reason);
             }));
 
@@ -78,12 +78,12 @@ namespace Test.Shared.Suites.Services
             {
                 RecoveryPolicy policy = Policy();
                 RecoveryFacts facts = Exit(RuntimeFailureKindEnum.Unclassified, 1);
-                AssertEqual("Resume, Escalate, Fail", Plan(facts, policy));
+                AssertEqual("Resume, TierUp, Fail", Plan(facts, policy));
                 facts.Resumes = 1;
-                AssertEqual("Escalate, Fail", Plan(facts, policy));
+                AssertEqual("TierUp, Fail", Plan(facts, policy));
             }));
 
-            cases.Add(Case("provider_conditions_fail_at_once", "Usage limits, auth failures and crashes are not resumed or escalated", TestTags.Negative, () =>
+            cases.Add(Case("provider_conditions_fail_at_once", "Usage limits, auth failures and crashes are not resumed or tiered up", TestTags.Negative, () =>
             {
                 foreach (RuntimeFailureKindEnum kind in new[] { RuntimeFailureKindEnum.UsageLimit, RuntimeFailureKindEnum.AuthFailure, RuntimeFailureKindEnum.Crash })
                     AssertEqual("Fail", Plan(Exit(kind, 1), Policy()), kind.ToString());
@@ -92,34 +92,34 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Fail", Plan(none, Policy()), "no mission to recover");
             }));
 
-            cases.Add(Case("malformed_tool_calls_escalate_first", "Repeated malformed tool calls escalate before resuming", TestTags.Positive, () =>
+            cases.Add(Case("malformed_tool_calls_tier up_first", "Repeated malformed tool calls tier up before resuming", TestTags.Positive, () =>
             {
                 RecoveryFacts facts = Exit(RuntimeFailureKindEnum.TaskFailure, 1);
                 facts.RepeatedMalformedToolCalls = true;
                 RecoveryDecision decision = RecoveryPolicyEngine.Decide(facts, Policy());
-                AssertEqual("Escalate, Resume, Escalate, Fail", Plan(facts, Policy()));
+                AssertEqual("TierUp, Resume, TierUp, Fail", Plan(facts, Policy()));
                 AssertEqual("repeated malformed tool calls", decision.First.Reason);
             }));
 
-            cases.Add(Case("repeated_iteration_limit_escalates_first", "RS-5.12: a second iteration-limit exit in a row escalates before resuming; a first one resumes", TestTags.Positive, () =>
+            cases.Add(Case("repeated_iteration_limit_tiers up_first", "RS-5.12: a second iteration-limit exit in a row tiers up before resuming; a first one resumes", TestTags.Positive, () =>
             {
                 RecoveryFacts facts = Exit(RuntimeFailureKindEnum.TaskFailure, 1);
-                AssertEqual("Resume, Escalate, Fail", Plan(facts, Policy()), "a first iteration-limit exit resumes");
+                AssertEqual("Resume, TierUp, Fail", Plan(facts, Policy()), "a first iteration-limit exit resumes");
                 facts.RepeatedIterationLimit = true;
                 RecoveryDecision decision = RecoveryPolicyEngine.Decide(facts, Policy());
-                AssertEqual("Escalate, Resume, Escalate, Fail", Plan(facts, Policy()));
+                AssertEqual("TierUp, Resume, TierUp, Fail", Plan(facts, Policy()));
                 AssertEqual("repeated iteration limit", decision.First.Reason);
                 AssertTrue(RuntimeFailureClassifier.IsIterationLimit(new RuntimeProviderError { ErrorType = "max_iterations_reached" }), "typed from the error type");
                 AssertFalse(RuntimeFailureClassifier.IsIterationLimit(new RuntimeProviderError { ErrorType = "degenerate_output", Reason = "max_iterations_reached" }), "never from the message");
                 AssertFalse(RuntimeFailureClassifier.IsIterationLimit(null));
             }));
 
-            cases.Add(Case("noop_redispatches_then_escalates", "A no-op completion redispatches, then escalates, then fails", TestTags.Positive, () =>
+            cases.Add(Case("noop_redispatches_then_tiers up", "A no-op completion redispatches, then tiers up, then fails", TestTags.Positive, () =>
             {
                 RecoveryFacts facts = new RecoveryFacts(RecoverySiteEnum.NoOpCompletion) { RedispatchLimit = 2, Redispatches = 1 };
                 AssertEqual("Redispatch, Fail", Plan(facts));
                 facts.Redispatches = 2;
-                AssertEqual("Escalate, Fail", Plan(facts));
+                AssertEqual("TierUp, Fail", Plan(facts));
             }));
 
             cases.Add(Case("output_repair_within_budget", "Output repair runs within its budget and never on review-gated stages", TestTags.Positive, () =>
@@ -134,28 +134,28 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Fail", Plan(new RecoveryFacts(RecoverySiteEnum.OutputContract)), "no policy means no repair budget");
             }));
 
-            cases.Add(Case("judge_rejection_reworks_then_escalates", "Judge rejection reworks within budget, escalates past it, and stops at MaxEscalations", TestTags.Positive, () =>
+            cases.Add(Case("judge_rejection_reworks_then_tiers up", "Judge rejection reworks within budget, tiers up past it, and stops at MaxTierUps", TestTags.Positive, () =>
             {
                 RecoveryPolicy policy = Policy();
-                RecoveryFacts facts = new RecoveryFacts(RecoverySiteEnum.JudgeRejection) { MaxEscalations = 2, ReworkRounds = 1 };
+                RecoveryFacts facts = new RecoveryFacts(RecoverySiteEnum.JudgeRejection) { MaxTierUps = 2, ReworkRounds = 1 };
                 AssertEqual("Rework, Fail", Plan(facts, policy));
                 facts.ReworkRounds = 2;
                 RecoveryDecision decision = RecoveryPolicyEngine.Decide(facts, policy);
-                AssertEqual(RecoveryActionEnum.Escalate, decision.First.Action);
+                AssertEqual(RecoveryActionEnum.TierUp, decision.First.Action);
                 AssertEqual("Automatic Judge rework budget exhausted for this slice (2 of 2 rounds).", decision.First.Reason);
-                facts.Escalations = 1;
-                AssertContains("rejected too (1 of 2 escalations)", RecoveryPolicyEngine.Decide(facts, policy).First.Reason!);
-                facts.Escalations = 2;
+                facts.TierUps = 1;
+                AssertContains("rejected too (1 of 2 tier-ups)", RecoveryPolicyEngine.Decide(facts, policy).First.Reason!);
+                facts.TierUps = 2;
                 decision = RecoveryPolicyEngine.Decide(facts, policy);
                 AssertEqual("Fail", Plan(facts, policy));
-                AssertContains("including 2 escalation(s) (MaxEscalations 2)", decision.First.Reason!);
+                AssertContains("including 2 tier-up(s) (MaxTierUps 2)", decision.First.Reason!);
                 facts.OperatorRestart = true;
                 AssertEqual("Rework, Fail", Plan(facts, policy), "an operator restart spends a round outside the budget");
             }));
 
-            cases.Add(Case("stagnant_rework_escalates_early", "Unchanged rejected work escalates before the budget, unless the Worker is read-only", TestTags.Positive, () =>
+            cases.Add(Case("stagnant_rework_tiers up_early", "Unchanged rejected work tiers up before the budget, unless the Worker is read-only", TestTags.Positive, () =>
             {
-                RecoveryFacts facts = new RecoveryFacts(RecoverySiteEnum.JudgeRejection) { MaxEscalations = 2, ReworkRounds = 1, ReworkSameCommit = true };
+                RecoveryFacts facts = new RecoveryFacts(RecoverySiteEnum.JudgeRejection) { MaxTierUps = 2, ReworkRounds = 1, ReworkSameCommit = true };
                 AssertContains("same rejected commit", RecoveryPolicyEngine.Decide(facts, Policy()).First.Reason!);
                 facts.ReworkSameCommit = false;
                 facts.ReworkRepeatedCase = "case-7";
@@ -163,8 +163,8 @@ namespace Test.Shared.Suites.Services
                 facts.WorkerReadOnly = true;
                 AssertEqual("Rework, Fail", Plan(facts, Policy()));
                 facts.WorkerReadOnly = false;
-                facts.MaxEscalations = 0;
-                AssertContains("escalation is off (MaxEscalations 0)", RecoveryPolicyEngine.Decide(facts, Policy()).First.Reason!);
+                facts.MaxTierUps = 0;
+                AssertContains("tier-up is off (MaxTierUps 0)", RecoveryPolicyEngine.Decide(facts, Policy()).First.Reason!);
             }));
 
             cases.Add(Case("incident_rescues_waits_and_exhausts", "An incident waits for a rescue in flight, rescues within budget, then fails", TestTags.Positive, () =>
@@ -202,7 +202,7 @@ namespace Test.Shared.Suites.Services
 
         private static RecoveryPolicy Policy()
         {
-            return new RecoveryPolicy { MaxResumes = 3, UnclassifiedResumes = 1, EscalateAfterResumes = 3, JudgeReworkRounds = 2, OutputRepairAttempts = 1 };
+            return new RecoveryPolicy { MaxResumes = 3, UnclassifiedResumes = 1, TierUpAfterResumes = 3, JudgeReworkRounds = 2, OutputRepairAttempts = 1 };
         }
 
         private static RecoveryFacts Exit(RuntimeFailureKindEnum kind, int exitCode)

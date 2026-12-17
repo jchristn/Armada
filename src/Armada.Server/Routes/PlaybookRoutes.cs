@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.Responses;
     using SyslogLogging;
 
     /// <summary>
@@ -260,14 +261,14 @@ namespace Armada.Server.Routes
                 }
 
                 await _database.Playbooks.DeleteAsync(id).ConfigureAwait(false);
-                return new { Status = "deleted", PlaybookId = id };
+                return new PlaybookDeleteResult { Status = "deleted", PlaybookId = id };
             },
             api => api
                 .WithTag("Playbooks")
                 .WithSummary("Delete a playbook")
                 .WithDescription("Deletes a playbook. Existing mission snapshots remain immutable.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Playbook ID (pbk_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<object>("Deletion result"))
+                .WithResponse(200, OpenApiJson.For<PlaybookDeleteResult>("Deletion result"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
         }

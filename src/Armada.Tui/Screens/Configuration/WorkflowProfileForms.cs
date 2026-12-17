@@ -24,7 +24,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <summary>
         /// Hint shown under the abbreviated unit-test command field, explaining when it runs.
         /// </summary>
-        public const string AbbreviatedUnitTestHint = "Fast subset of the unit tests. Runs for an AbbreviatedUnitTest check, and in stage checks when the mission description or the stage persona's prompt has [ARMADA:UNIT-TESTS] abbreviated. Blank: the full command runs.";
+        public const string AbbreviatedUnitTestHint = "Fast subset of the unit tests. Runs for an AbbreviatedUnitTest check, and in stage checks when the mission description or the stage employee's prompt has [ARMADA:UNIT-TESTS] abbreviated. Blank: the full command runs.";
 
         #region Public-Methods
 

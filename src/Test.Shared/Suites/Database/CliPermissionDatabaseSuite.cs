@@ -199,8 +199,8 @@ namespace Test.Shared.Suites.Database
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.VesselId = "vsl_1")).ConfigureAwait(false), "vessel", r3.Id, r1.Id);
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.UserId = "usr_1")).ConfigureAwait(false), "user", r3.Id, r1.Id);
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => { q.UserId = "usr_1"; q.TenantId = "ten_b"; })).ConfigureAwait(false), "user and tenant", r3.Id);
-                AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.Limit = 2)).ConfigureAwait(false), "limit keeps the newest", r3.Id, r2.Id);
-                AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => { q.TenantId = "ten_a"; q.Limit = 1; })).ConfigureAwait(false), "tenant with limit", r2.Id);
+                AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.MaxResults = 2)).ConfigureAwait(false), "limit keeps the newest", r3.Id, r2.Id);
+                AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => { q.TenantId = "ten_a"; q.MaxResults = 1; })).ConfigureAwait(false), "tenant with limit", r2.Id);
             }));
 
             cases.Add(CaseAsync("request_enumerate_page", "EnumeratePageAsync pages newest first with the filtered total, clamps paging, and returns an empty final page past the end", TestTags.Positive, async () =>
@@ -214,33 +214,31 @@ namespace Test.Shared.Suites.Database
                     created.Add(await db.CliPermissionRequests.CreateAsync(request).ConfigureAwait(false));
                 }
 
-                CliPermissionRequestQuery tenant = Query(q => q.TenantId = "ten_page");
                 List<string> expected = created.Where(r => r.TenantId == "ten_page").OrderByDescending(r => r.CreatedUtc).Select(r => r.Id).ToList();
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    EnumerationResult<CliPermissionRequest> result = await db.CliPermissionRequests.EnumeratePageAsync(tenant, page, 2).ConfigureAwait(false);
+                    EnumerationResult<CliPermissionRequest> result = await db.CliPermissionRequests.EnumeratePageAsync(Query(q => { q.TenantId = "ten_page"; q.Skip = (page - 1) * 2; q.MaxResults = 2; })).ConfigureAwait(false);
                     AssertEqual(5L, result.TotalRecords, "page " + page + " total");
-                    AssertEqual(3, result.TotalPages, "page " + page + " pages");
-                    AssertEqual(page, result.PageNumber, "page number echoed");
-                    AssertEqual(2, result.PageSize, "page size echoed");
+                    AssertEqual((page - 1) * 2, result.Skip, "skip echoed");
+                    AssertEqual(2, result.MaxResults, "page size echoed");
                     AssertEqual(page < 3 ? 2 : 1, result.Objects.Count, "rows on page " + page);
                     seen.AddRange(result.Objects.Select(r => r.Id));
                 }
 
                 AssertEqual(String.Join(",", expected), String.Join(",", seen), "three pages hold every row once, newest first");
 
-                EnumerationResult<CliPermissionRequest> past = await db.CliPermissionRequests.EnumeratePageAsync(tenant, 4, 2).ConfigureAwait(false);
+                EnumerationResult<CliPermissionRequest> past = await db.CliPermissionRequests.EnumeratePageAsync(Query(q => { q.TenantId = "ten_page"; q.Skip = 6; q.MaxResults = 2; })).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "past the last page is empty");
                 AssertEqual(5L, past.TotalRecords, "past the last page keeps the total");
 
-                EnumerationResult<CliPermissionRequest> clamped = await db.CliPermissionRequests.EnumeratePageAsync(tenant, -3, 0).ConfigureAwait(false);
-                AssertEqual(1, clamped.PageNumber, "page number below 1 becomes 1");
-                AssertEqual(1, clamped.PageSize, "page size below 1 becomes 1");
+                EnumerationResult<CliPermissionRequest> clamped = await db.CliPermissionRequests.EnumeratePageAsync(Query(q => { q.TenantId = "ten_page"; q.Skip = -3; q.MaxResults = 0; })).ConfigureAwait(false);
+                AssertEqual(0, clamped.Skip, "a skip below 0 becomes 0");
+                AssertEqual(1, clamped.MaxResults, "page size below 1 becomes 1");
                 AssertEqual(expected[0], clamped.Objects.Single().Id, "first row of the clamped page");
 
-                EnumerationResult<CliPermissionRequest> capped = await db.CliPermissionRequests.EnumeratePageAsync(new CliPermissionRequestQuery(), 1, 5000).ConfigureAwait(false);
-                AssertEqual(1000, capped.PageSize, "page size above 1000 is capped");
+                EnumerationResult<CliPermissionRequest> capped = await db.CliPermissionRequests.EnumeratePageAsync(new CliPermissionRequestQuery { MaxResults = 5000 }).ConfigureAwait(false);
+                AssertEqual(1000, capped.MaxResults, "page size above 1000 is capped");
                 AssertEqual(7L, capped.TotalRecords, "no filter counts every row");
                 AssertEqual(7, capped.Objects.Count, "one capped page holds the seven rows");
             }));

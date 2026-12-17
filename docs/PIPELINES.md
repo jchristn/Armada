@@ -1,37 +1,36 @@
-# Pipelines -- Implementation Reference
+# Pipelines: implementation reference
 
-This document covers the complete pipeline implementation in Armada v1.2.0: data model, dispatch flow, execution lifecycle, review gates, stage handoff, architect special handling, captain routing, and extensibility.
+How pipelines work in Armada: the data model, dispatch, execution, review gates, handoffs between stages, the Architect's
+fan-out and captain routing. For everyday use read [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md).
 
 ---
 
 ## Ordered captain priorities
 
-Personas can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
+Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
 
-A nonempty hierarchy replaces the persona default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding a persona role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
+A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
-Since 1.6.0 a priority entry (and an escalation rung) can also name a `captainId` or a `loginId`. Those AND with the
+Since 1.6.0 a priority entry (and a ladder rung) can also name a `captainId` or a `loginId`. Those AND with the
 runtime, model, endpoint and tier fields like the others, so `{ "loginId": "rlg_work", "model": "claude-opus-5-5" }`
 matches only Opus captains bound to that [runtime login](RUNTIME_LOGINS.md). Saving checks only the shape of an entry
 (a blank or oversized id is rejected); an id that matches no captain in the tenant is stored and simply never
-matches, so check the routing explanation after deleting a login. A persona also gained
-`selectionStrategy`: `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or
-`MostUsedAllowance` (drain one login before the next). Null keeps the server-wide usage selection strategy, and a
-strategy on the mission, the voyage assignment or the pipeline stage wins over the persona's. Migration 147 added the
-columns on both database providers; existing personas keep empty matchers and a null strategy, so they route as
-before. A priority list such as `[login personal, login foundation, runtime ClaudeCode]` is the usual way to say
-"spend the personal subscription first"; the selection decision names the priority that won.
-
+matches, so check the routing explanation after deleting a login. An employee's
+`selectionStrategy` is `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login),
+`MostUsedAllowance` (drain one login before the next) or `Fastest`. Null keeps the server-wide usage selection strategy,
+and a strategy on the mission, the voyage assignment or the pipeline stage wins over the employee's. A priority list
+such as `[login personal, login foundation, runtime ClaudeCode]` is the usual way to say "spend the personal subscription
+first"; the selection decision names the priority that won.
 
 ## Table of Contents
 
 1. [Overview](#1-overview)
 2. [Data Model](#2-data-model)
-3. [Built-in Pipelines and Personas](#3-built-in-pipelines-and-personas)
+3. [Built-in Pipelines and Employees](#3-built-in-pipelines-and-employees)
 4. [Dispatch Flow](#4-dispatch-flow)
 5. [Pipeline Resolution](#5-pipeline-resolution)
 6. [Mission Creation and Dependency Chain](#6-mission-creation-and-dependency-chain)
-7. [Assignment and Persona-Aware Captain Routing](#7-assignment-and-persona-aware-captain-routing)
+7. [Assignment and Employee-Aware Captain Routing](#7-assignment-and-employee-aware-captain-routing)
 8. [Stage Handoff](#8-stage-handoff)
 9. [Architect Special Handling](#9-architect-special-handling)
    - [Mission hierarchy](#mission-hierarchy)
@@ -46,12 +45,12 @@ before. A priority list such as `[login personal, login foundation, runtime Clau
 
 ## 1. Overview
 
-A **pipeline** is an ordered sequence of **persona stages** that a dispatch goes through. Without pipelines, every dispatch creates Worker missions that run independently. With pipelines, a single dispatch can flow through planning (Architect), implementation (Worker), testing (Test Engineer), and review (Judge) stages automatically.
+A **pipeline** is an ordered sequence of **employee stages** that a dispatch goes through. Without pipelines, every dispatch creates Worker missions that run independently. With pipelines, a single dispatch can flow through planning (Architect), implementation (Worker), testing (Test Engineer), and review (Judge) stages automatically.
 
 Key design decisions:
-- **Option B**: Persona is a property of the mission, not the captain. Any captain can fill any role.
-- **Option 3**: Built-in defaults ship with the code; database-stored overrides allow customization.
-- **Level 2**: Pipeline configured at vessel/fleet level, overridable per dispatch.
+- The employee belongs to the mission, not to the captain. Any captain can run any employee unless its `AllowedDuties` leaves the duty out.
+- Built-in prompt templates ship with the code, and an edited copy in the database wins.
+- A pipeline is set on the vessel or the fleet, and a dispatch can choose another.
 
 ---
 
@@ -83,73 +82,60 @@ Key design decisions:
 | `Id` | string (`pps_` prefix) | Unique identifier |
 | `PipelineId` | string | Parent pipeline ID |
 | `Order` | int | Execution order (1-based) |
-| `PersonaName` | string | Persona name for this stage (e.g. "Worker", "Judge") |
+| `EmployeeName` | string | Employee name for this stage (e.g. "Worker", "Judge") |
+| `EmployeeId` | string? | That employee's id, when one has the name |
+| `Duty` | `DutyEnum?` | The duty of the stage. Null means the duty the name stands for. See [DUTIES.md](DUTIES.md) |
 | `IsOptional` | bool | Reserved: stored and shown in the UI; dispatch currently runs every stage regardless |
 | `Description` | string? | What this stage does |
 | `RequiresReview` | bool | When true, the stage's mission stops in `Review` and waits for an explicit approve/deny before the pipeline continues (default false) |
 | `ReviewDenyAction` | `ReviewDenyActionEnum` | What a denied review does: `RetryStage` (default; send the same stage back for rework) or `FailPipeline` (fail the stage and cancel downstream stages) |
-| `CaptainTarget` | `CaptainTarget?` | Optional (1.6.0): who runs this stage, as a captain, any captain on a runtime login, or any captain of a runtime (optionally one model), with an optional strategy and `Strict` flag. Stored in `pipeline_stage_captain_targets` (migration 148) and copied onto each stage mission when a voyage is created. Null routes the stage by its persona as before. See [Stage targets](#stage-targets) |
-| `FirstResponseTimeoutMs` | int? | How long one model call of this stage may take to start answering (1.7.0), 1,000 to 1,800,000 ms; API endpoint captains only. Null inherits from the persona, captain, endpoint or server. See [Stage time budgets](#stage-time-budgets) |
-| `StageBudgetMinutes` | int? | Minutes this stage may run, across relaunches and not while waiting (1.7.0), 1 to 1,440. Null inherits from the persona, captain or server |
-| `OverrunAction` | `StageOverrunActionEnum?` | What an overrun does (1.7.0): `RerouteThenEscalate` (default), `WarnOnly` or `Fail`. Null inherits |
+| `CaptainTarget` | `CaptainTarget?` | Optional (1.6.0): who runs this stage, as a captain, any captain on a runtime login, or any captain of a runtime (optionally one model), with an optional strategy and `Strict` flag. Stored in `pipeline_stage_captain_targets` (migration 148) and copied onto each stage mission when a voyage is created. Null routes the stage by its employee as before. See [Stage targets](#stage-targets) |
+| `FirstResponseTimeoutMs` | int? | How long one model call of this stage may take to start answering (1.7.0), 1,000 to 1,800,000 ms; API endpoint captains only. Null inherits from the employee, captain, endpoint or server. See [Stage time budgets](#stage-time-budgets) |
+| `StageBudgetMinutes` | int? | Minutes this stage may run, across relaunches and not while waiting (1.7.0), 1 to 1,440. Null inherits from the employee, captain or server |
+| `OverrunAction` | `StageOverrunActionEnum?` | What an overrun does (1.7.0): `RerouteThenTierUp` (default), `WarnOnly` or `Fail`. Null inherits |
 
 **Source:** `src/Armada.Core/Models/PipelineStage.cs`
 
-### Persona
+### Employee
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `Id` | string (`prs_` prefix) | Unique identifier |
-| `Name` | string | Unique persona name |
-| `Description` | string? | What this persona does |
-| `PromptTemplateName` | string | References a prompt template by name (see [Prompt Template Resolution](#10-prompt-template-resolution) for how mission prompts pick a template) |
-| `IsBuiltIn` | bool | True for system-shipped personas |
-| `Active` | bool | Whether the persona is active |
-| `Scope` | `ScopeEnum` | `TenantWide` (default) or `UserSpecific` |
-| `CaptainPriorities` | ordered matchers | Runtime, model, Mux endpoint, minimum tier, and (1.6.0) captain and runtime login classes, evaluated in list order |
-| `SelectionStrategy` | `CaptainSelectionStrategyEnum?` | Strategy for this persona's missions (1.6.0); null keeps the server setting. A mission, voyage assignment or stage strategy wins |
-| `PriorityAvailability` | enum | FallThrough (default) or WaitForFirstPriority |
-| `PriorityExhaustion` | enum | Wait (default) or UseEligibleCaptain |
-| `DefaultCaptainId` | string? | Optional preferred captain for missions of this persona (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md)) |
-| `EscalationLadder` | ordered matchers | Captain classes a stage escalates through when its captain cannot finish, lowest rung first, with the same fields as `CaptainPriorities`. Empty means escalate only to a strictly higher tier. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#escalation-ladder) |
-| `FirstResponseTimeoutMs`, `StageBudgetMinutes`, `OverrunAction` | as on `PipelineStage` | Stage time settings for this persona's stages (1.7.0); a stage's own value wins. Null inherits from the captain or server |
+A stage names an employee, who brings the prompt template, the duty, the captain preferences and the time limits. The
+fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 
-**Source:** `src/Armada.Core/Models/Persona.cs`
+**Source:** `src/Armada.Core/Models/Employee.cs`
 
-### Fields on Existing Models
+### Pipeline fields on other models
 
-**Mission** (new fields):
-- `Persona` (string?) -- Which persona this mission requires. Null defaults to Worker.
+**Mission**:
+- `EmployeeName`, `EmployeeId` and `Duty`: who does the mission and which duty it carries. A mission without an employee counts as `Build`.
 - `DependsOnMissionId` (string?) -- Mission ID this mission depends on. Cannot be assigned until dependency completes.
 - `RequiresReview` / `ReviewDenyAction` -- Copied from the owning pipeline stage when the mission is created.
 - `WaitForVoyageWorkers` (bool) -- Set by an Architect plan to defer a worker until the voyage's other workers settle.
 - `ParentMissionId` (string?), `BranchStrategy`, `OwnedPaths`, `Depth` -- The mission hierarchy (v1.3.0); see [Mission hierarchy](#mission-hierarchy).
 
-**Captain** (new fields):
-- `AllowedPersonas` (string?) -- JSON array of persona names this captain can fill. Null means any.
-- `PreferredPersona` (string?) -- Soft routing preference for dispatch.
+**Captain**:
+- `AllowedDuties` (list): duties this captain may do. Empty means every duty.
 
-**Fleet / Vessel** (new field):
+**Fleet / Vessel**:
 - `DefaultPipelineId` (string?) -- Default pipeline for dispatches to this fleet/vessel.
 
 ---
 
-## 3. Built-in Pipelines and Personas
+## 3. Built-in Pipelines and Employees
 
-### Personas (seeded on startup by `PersonaSeedService`)
+### Employees (seeded on startup by `EmployeeSeedService`)
 
 | Name | Template | Description |
 |------|----------|-------------|
-| Worker | `persona.worker` | Standard mission executor -- writes code, makes changes, commits |
-| Architect | `persona.architect` | Plans work, decomposes goals into missions in one `armada-plan` JSON block (contract version 4) |
-| Product Manager | `persona.product_manager` | Shapes the product picture, clarifies user outcomes, turns work into durable requirements |
-| Usability Engineer | `persona.usability_engineer` | Improves usability, edge-case experience, and consistency with the surrounding product |
-| Test Engineer | `persona.test_engineer` | Writes tests for changes, follows existing test patterns |
-| Linter | `persona.linter` | Evaluates changed code and documentation for style and correctness; fixes clear in-scope violations and flags the rest |
-| Judge | `persona.judge` | Reviews diffs for correctness, completeness, scope, and style |
-| Recorder | `persona.recorder` | Distills durable memories (episodic/semantic/procedural) from the voyage into the vessel context and memory store |
+| Worker | `employee.worker` | Standard mission executor -- writes code, makes changes, commits |
+| Architect | `employee.architect` | Plans work, decomposes goals into missions in one `armada-plan` JSON block (contract version 4) |
+| Product Manager | `employee.product_manager` | Shapes the product picture, clarifies user outcomes, turns work into durable requirements |
+| Usability Engineer | `employee.usability_engineer` | Improves usability, edge-case experience, and consistency with the surrounding product |
+| Test Engineer | `employee.test_engineer` | Writes tests for changes, follows existing test patterns |
+| Linter | `employee.linter` | Evaluates changed code and documentation for style and correctness; fixes clear in-scope violations and flags the rest |
+| Judge | `employee.judge` | Reviews diffs for correctness, completeness, scope, and style |
+| Recorder | `employee.recorder` | Distills durable memories (episodic/semantic/procedural) from the voyage into the vessel context and memory store |
 
-### Pipelines (seeded on startup by `PersonaSeedService`)
+### Pipelines (seeded on startup by `PipelineSeedService`)
 
 | Name | Stages | Description |
 |------|--------|-------------|
@@ -165,7 +151,7 @@ Judge that does not PASS fails the pipeline and nothing lands. Judge stages are 
 `ReviewDenyAction = FailPipeline`. To have a person approve a stage, turn on its `RequiresReview` (see
 [Review Gates](#review-gates)); existing installations keep whatever their pipelines already have.
 
-**Source:** `src/Armada.Core/Services/PersonaSeedService.cs`
+**Source:** `src/Armada.Core/Services/EmployeeSeedService.cs`, `src/Armada.Core/Services/PipelineSeedService.cs`
 
 ---
 
@@ -196,8 +182,8 @@ Is pipeline null or single-stage Worker?
                 For each mission description:
                     For each pipeline stage (ordered):
                         Create Mission with:
-                            - Title: "[{PersonaName}] {title}" (title truncated to 60 chars)
-                            - Persona: stage.PersonaName
+                            - Title: "[{EmployeeName}] {title}" (title truncated to 60 chars)
+                            - Employee: stage.EmployeeName
                             - DependsOnMissionId: previous stage's mission ID (null for first)
                             - RequiresReview / ReviewDenyAction: copied from the stage
                         If first stage: TryAssignAsync (may assign immediately)
@@ -212,8 +198,8 @@ Is pipeline null or single-stage Worker?
                 Return Voyage to caller
 ```
 
-A standard dispatch is the same loop with one stage: the mission keeps its own title, and a mission's `Persona`
-replaces the stage persona.
+A standard dispatch is the same loop with one stage: the mission keeps its own title, and a mission's `Employee`
+replaces the stage employee.
 
 **Source:** `src/Armada.Core/Services/VoyageCreationService.cs`, method `CreateAsync`
 
@@ -251,7 +237,7 @@ The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution
 4. Return null (falls back to WorkerOnly behavior)
 ```
 
-**Unknown explicit pipeline:** a `pipelineId` or `pipeline` that matches no pipeline is an error, not a fallback. `POST /api/v1/voyages` returns `404 Not Found` (`Error: NotFound`), the MCP `voyage_dispatch` tool returns an `InvalidArgument` error with code `PipelineNotFound`, and a Mission fleet action skips the vessel with `DispatchRejected`. The vessel and fleet defaults apply only when no pipeline is named.
+**Unknown explicit pipeline:** a `pipelineId` or `pipeline` that matches no pipeline is an error, not a fallback. `POST /api/v1/voyages` returns `404 Not Found` (`Error: NotFound`), the MCP `dispatch` tool returns an `InvalidArgument` error with code `PipelineNotFound`, and a Mission fleet action skips the vessel with `DispatchRejected`. The vessel and fleet defaults apply only when no pipeline is named.
 
 **Stale reference handling:** If a vessel or fleet references a pipeline that has been deleted, the Admiral automatically clears the `DefaultPipelineId` to null, persists the update, and logs a warning. This prevents stale IDs from accumulating.
 
@@ -265,15 +251,15 @@ For a 3-stage pipeline (Architect, Worker, Judge) dispatching one mission descri
 
 ```
 Mission 1: "[Architect] Add caching"
-  persona: "Architect"
+  employee: "Architect"
   dependsOnMissionId: null        <-- assigned immediately
 
 Mission 2: "[Worker] Add caching"
-  persona: "Worker"
+  employee: "Worker"
   dependsOnMissionId: Mission 1   <-- waits for Architect
 
 Mission 3: "[Judge] Add caching"
-  persona: "Judge"
+  employee: "Judge"
   dependsOnMissionId: Mission 2   <-- waits for Worker
 ```
 
@@ -288,7 +274,7 @@ All missions belong to the same voyage.
 
 ---
 
-## 7. Assignment and Persona-Aware Captain Routing
+## 7. Assignment and Employee-Aware Captain Routing
 
 ### Dependency Gating
 
@@ -312,50 +298,49 @@ A dependency waiting in `Review` (a review gate) is neither `Complete` nor `Work
 
 ### Captain Selection
 
-`FindAvailableCaptainAsync(persona, requiredTier, requestedCaptainId)` selects a captain for a mission:
+`MissionCaptainRouter.FindRoutedCaptainAsync` selects a captain for a mission. Leaving out captain targets, priorities and the
+rules for a Judge, it does this:
 
 ```
-1. Get all idle captains (none -> mission stays Pending)
-2. If the mission has a preferred captain (RequestedCaptainId) and it is idle:
-   return it, bypassing AllowedPersonas and tier routing
-3. Filter by AllowedPersonas:
-   - no persona on the mission = every idle captain is eligible
-   - null AllowedPersonas = captain can fill any role
-   - Non-null = check if persona is in the JSON array
-4. If no eligible captains: return null (hard constraint -- the mission
-   stays Pending; see "Why This Mission Is Waiting" on the mission page)
+1. Get the captains with a free slot (none -> mission stays Pending)
+2. If one of them was requested for the mission (RequestedCaptainId), or is the
+   employee's default captain, use it, whatever its AllowedDuties and tier
+3. Filter by AllowedDuties:
+   - empty = the captain may do every duty
+   - otherwise the mission's duty must be in the list
+4. If no captain is left, the mission stays Pending; see "Why This Mission
+   Is Waiting" on the mission page
 5. If the mission requires a tier: keep captains at or above it,
    preferring the lowest qualifying tier (none -> stays Pending)
-6. Among eligible, prefer a PreferredPersona match
-7. Otherwise return the first eligible captain
+6. Take the one with the fewest running missions
 ```
 
 Since 1.5.0 a captain whose served context cannot hold the prompt is never eligible, a Judge follows the voyage's
-Judge strength rule, and captains of one tier are ranked by their persona results once a model has enough of them.
+Judge strength rule, and captains of one tier are ranked by their employee results once a model has enough of them.
 See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#capability-aware-routing-150). When a mission stays Pending, the first gate
 that refused it is recorded as one typed blocker; the gates and their order are in
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#admission-order-and-typed-blockers).
 
-The preferred captain comes from the dispatch payload, the voyage's per-persona override, or the persona's `DefaultCaptainId`. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) and [SCHEDULING.md](SCHEDULING.md#why-a-mission-is-waiting).
+The preferred captain comes from the dispatch payload, the voyage's per-employee override, or the employee's `DefaultCaptainId`. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) and [SCHEDULING.md](SCHEDULING.md#why-a-mission-is-waiting).
 
 **Source:** `src/Armada.Core/Services/MissionCaptainRouter.cs` (eligibility, tier, context fit, Judge strength and ranking)
 
 ### Stage targets
 
-A stage can ask for who runs it without inventing a persona for the purpose. The common case is a Judge that should
+A stage can ask for who runs it without inventing an employee for the purpose. The common case is a Judge that should
 review on whichever Codex login has the most headroom while the Workers stay on Claude Code:
 
 ```json
-{ "order": 3, "personaName": "Judge", "captainTarget": { "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" } }
+{ "order": 3, "employeeName": "Judge", "captainTarget": { "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" } }
 ```
 
 The stage target sits third in the precedence order that `CaptainTargetResolver` enforces: a target on the mission
-itself, then the voyage's assignment for the stage's persona, then the stage target, then the persona's captain
+itself, then the voyage's assignment for the stage's employee, then the stage target, then the employee's captain
 priorities, its default captain, and the general buckets. The target is copied onto each stage mission at voyage
 creation with source `Stage`, so editing the pipeline later changes new voyages only, and the mission's selection
 decision reports `TargetSource` `Stage`. Judge rules still apply on top of it: review authors are excluded or ranked
 last, and the Judge strength rule ranks strong enough captains first. A non-strict stage target falls back to the
-persona's routing when none of its captains is free; a strict one waits. A target with the wrong fields for its kind
+employee's routing when none of its captains is free; a strict one waits. A target with the wrong fields for its kind
 is rejected when the pipeline is saved (`400` over REST, `InvalidArgument` over MCP); a target whose captain or login
 no longer exists stays stored and matches nothing, so a strict one waits. See
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160) for strategies and worked examples.
@@ -375,7 +360,7 @@ When a stage's mission finishes and its `RequiresReview` is true, the mission mo
 
 Approving a non-terminal stage continues to the next pipeline stage; approving the last stage continues to landing. Denying applies the stage's `ReviewDenyAction` (or an action supplied with the deny): `RetryStage` sends the same stage back for rework, `FailPipeline` fails the stage and cancels its downstream stages. If nobody resolves a review within `ReviewTimeoutMinutes` (default 1440; 0 disables), the watchdog raises the review's severity in Needs You and emits an event; the mission and its dock stay as they are for the reviewer.
 
-An **ungated Judge** that returns NEEDS_REVISION or FAIL and cites a concrete affected case sends the work back for rework instead of failing: Armada adds a Worker mission on the same branch (routed by the Worker persona's captain priorities, for example to a local model) whose instructions are the original task plus the Judge's review, then repeats any intervening verification stages before a new Judge reviews the rework. The stages that followed the first Judge (Recorder, landing) now follow the new one. Up to two rework rounds run per chain on the Worker persona. If the Judge still blocks, one escalated round (titled "(escalated)") goes to the captain that planned the voyage (its Architect, else its Product Manager), typically a frontier model, so a fix the local model could not get past review still lands. After that a block fails the chain and nothing lands. A block without an affected case, or a PASS that is not substantiated, still fails directly.
+An **ungated Judge** that returns NEEDS_REVISION or FAIL and cites a concrete affected case sends the work back for rework instead of failing: Armada adds a Worker mission on the same branch (routed by the Worker employee's captain priorities, for example to a local model) whose instructions are the original task plus the Judge's review, then repeats any intervening verification stages before a new Judge reviews the rework. The stages that followed the first Judge (Recorder, landing) now follow the new one. Up to two rework rounds run per chain on the Worker employee. If the Judge still blocks, one tiered up round (titled "(tiered up)") goes to the captain that planned the voyage (its Architect, else its Product Manager), typically a frontier model, so a fix the local model could not get past review still lands. After that a block fails the chain and nothing lands. A block without an affected case, or a PASS that is not substantiated, still fails directly.
 
 A gated **Judge** stage that does not PASS (FAIL, NEEDS_REVISION, an unsubstantiated PASS, or no verdict) also goes to `Review` instead of failing the voyage, with the Judge's reason as the review comment. Approving overrides the Judge and lands the work; denying with FailPipeline stops the pipeline, and RetryStage runs the Judge again. An ungated Judge that does not PASS fails the mission and nothing lands.
 
@@ -384,12 +369,12 @@ Approving a stage whose handoff then fails (for example an Architect whose outpu
 ### Stage time budgets
 
 A stage can carry a first-response timeout and a stage budget (1.7.0), resolved narrowest first by `StageTimeResolver`:
-pipeline stage, persona, captain, model endpoint (first response only), server. The stage's own values are copied onto
+pipeline stage, employee, captain, model endpoint (first response only), server. The stage's own values are copied onto
 its mission when the voyage is created, so later pipeline edits do not change a running voyage. The budget clock counts
 only Assigned, InProgress, Testing and Verifying, across relaunches on one captain, and the health loop checks it; a
-reroute or escalation for time gives the next captain the full budget. On an overrun the
-`OverrunAction` applies: `RerouteThenEscalate` moves the stage to another eligible captain on its branch, then
-escalates, then holds it for a person with an *Over budget* blocker; `WarnOnly` records and notifies; `Fail` fails the
+reroute or tier-up for time gives the next captain the full budget. On an overrun the
+`OverrunAction` applies: `RerouteThenTierUp` moves the stage to another eligible captain on its branch, then
+tiers up, then holds it for a person with an *Over budget* blocker; `WarnOnly` records and notifies; `Fail` fails the
 stage. Unset everywhere, a stage waits as in 1.6.0. Set them in the pipeline stage editor (dashboard, TUI), with
 `armada pipeline stage-time`, or through REST, MCP and WebSocket. Operator guidance is in
 [RECOVERY.md](RECOVERY.md#stage-time-budgets) and [OPEN_MODELS.md](OPEN_MODELS.md#time-budgets-for-slow-local-models-170);
@@ -413,7 +398,7 @@ The mission state machine (`MissionStateMachine.IsValidTransition`, documented w
 | From | To | Done by |
 |---|---|---|
 | Assigned | Pending | Assignment rollback when provisioning or launch fails (`RollbackAssignmentAsync`) |
-| Assigned, InProgress, Testing, Review, Verifying | Pending | Restart recovery after an interrupted process (`HandleInterruptedProcessExitAsync`), orphan recovery, and escalation to another captain (`TryEscalateToPlannerAsync`); Review also for a review denied with RetryStage |
+| Assigned, InProgress, Testing, Review, Verifying | Pending | Restart recovery after an interrupted process (`HandleInterruptedProcessExitAsync`), orphan recovery, and tier-up to another captain (`TryTierUpAsync`); Review also for a review denied with RetryStage |
 | InProgress, Testing | Verifying | A clean process exit, while the stage's checks run |
 | WorkProduced | Pending | An output repair turn or a no-op re-dispatch |
 | Pending, Blocked, Assigned | Failed | Maximum runtime, stall recovery exhausted, or a launch that failed |
@@ -432,11 +417,11 @@ A non-terminal status may also be rewritten to itself to update the mission's ot
 
 ### When a verifier finds a product defect
 
-A Test Engineer, Linter, or Usability Engineer that finds a defect in the product code its role may not fix does not report COMPLETE. It adds an `## Affected Case` section (a `File: <path>[:line]` or `Scenario: <inputs and wrong result>` line, the violated requirement, expected and actual behavior, and the correction), and ends with the standalone line `[ARMADA:STAGE-OUTCOME] BLOCKED`. Armada then sends the work back to the Worker on the same branch with that finding, as it does for a Judge's NEEDS_REVISION: the stages between the Worker and the verifier run again, a new verifier checks the rework, and the later stages (the Judge, the Recorder) wait for it, so a known defect never reaches them. The stage's build and test check is skipped for a blocked verifier, since a failing test can be its evidence. The rework budget and early escalation are the Judge's. A BLOCKED line without a concrete affected case gets one output repair turn; a review-gated verifier, or one whose rework cannot be scheduled, fails with the reason instead.
+A Test Engineer, Linter, or Usability Engineer that finds a defect in the product code its role may not fix does not report COMPLETE. It adds an `## Affected Case` section (a `File: <path>[:line]` or `Scenario: <inputs and wrong result>` line, the violated requirement, expected and actual behavior, and the correction), and ends with the standalone line `[ARMADA:STAGE-OUTCOME] BLOCKED`. Armada then sends the work back to the Worker on the same branch with that finding, as it does for a Judge's NEEDS_REVISION: the stages between the Worker and the verifier run again, a new verifier checks the rework, and the later stages (the Judge, the Recorder) wait for it, so a known defect never reaches them. The stage's build and test check is skipped for a blocked verifier, since a failing test can be its evidence. The rework budget and early tier-up are the Judge's. A BLOCKED line without a concrete affected case gets one output repair turn; a review-gated verifier, or one whose rework cannot be scheduled, fails with the reason instead.
 
 ### When a captain reports BLOCKED
 
-Any persona that cannot proceed because of an external prerequisite (for example work another mission has not landed yet) or a contradictory brief ends with the standalone line `[ARMADA:STAGE-OUTCOME] BLOCKED` (the spelling `[ARMADA:RESULT] BLOCKED` is accepted too) followed by one paragraph giving the reason, or reports it with a line `[ARMADA:MESSAGE] BLOCKED: <reason>`. Outside the verifier stages above, a run that reports BLOCKED, has no `[ARMADA:RESULT] COMPLETE` or verdict line, and left no diff or commit on its branch is a reported blocker, not an unfinished completion: it is not re-dispatched, and the mission fails with failure kind `Blocked` and the reason `Captain reported BLOCKED: <the captain's reason>` (bounded to 1000 characters). Armada records a `mission.blocked_by_captain` event with the captain and the reason, the mission appears in the inbox as a failed mission, and the stages after it are settled as for any failed stage. The failure-cause rule "Captain reported blocked" counts it as not the model's failure. Resolve the blocker, then restart the mission. A run that reports BLOCKED but did commit work is handled as produced work.
+Any employee that cannot proceed because of an external prerequisite (for example work another mission has not landed yet) or a contradictory brief ends with the standalone line `[ARMADA:STAGE-OUTCOME] BLOCKED` (the spelling `[ARMADA:RESULT] BLOCKED` is accepted too) followed by one paragraph giving the reason, or reports it with a line `[ARMADA:MESSAGE] BLOCKED: <reason>`. Outside the verifier stages above, a run that reports BLOCKED, has no `[ARMADA:RESULT] COMPLETE` or verdict line, and left no diff or commit on its branch is a reported blocker, not an unfinished completion: it is not re-dispatched, and the mission fails with failure kind `Blocked` and the reason `Captain reported BLOCKED: <the captain's reason>` (bounded to 1000 characters). Armada records a `mission.blocked_by_captain` event with the captain and the reason, the mission appears in the inbox as a failed mission, and the stages after it are settled as for any failed stage. The failure-cause rule "Captain reported blocked" counts it as not the model's failure. Resolve the blocker, then restart the mission. A run that reports BLOCKED but did commit work is handled as produced work.
 
 An unfinished run (no commit, no diff, no completion line) that exhausts its re-dispatch budget fails with failure kind `NoOp`; its reason says the model is stopping mid-task only when the output had neither a result line nor a blocking message.
 
@@ -458,11 +443,12 @@ When a mission reaches `WorkProduced` status (and is not waiting at a review gat
 
 2. For each dependent mission:
    a. Inject handoff context into the mission's description:
-      - A persona-specific preamble for the next stage
-      - Prior stage persona, title, ID
+      - An employee-specific preamble for the next stage
+      - Prior stage employee, title, ID
       - Branch name
-      - The prior stage's agent output (first 8000 characters)
-      - Diff snapshot (if available, rendered as a code block)
+      - The prior stage's findings, checks and output, cut to the budget
+        of the captain that reads them
+      - The parts of the diff that fit the same budget
    b. Set the same branch name (next stage works on the same branch)
    c. Attempt to assign the mission (dependency check will now pass)
 ```
@@ -485,7 +471,7 @@ worker missions it produces start on fresh branches.
 
 The handoff context is appended to the mission description as a markdown section:
 
-```markdown
+````markdown
 ---
 ## Prior Stage Output
 The previous pipeline stage (Worker) completed mission "[Worker] Add caching" (msn_abc123).
@@ -498,7 +484,7 @@ Branch: armada/captain-1/msn_abc123
 ```diff
 +public class CacheService { ... }
 ```
-```
+````
 
 **Source:** `src/Armada.Core/Services/MissionHandoffService.cs`, method `TryHandoffToNextStageAsync`
 
@@ -506,7 +492,7 @@ Branch: armada/captain-1/msn_abc123
 
 ## 9. Architect Special Handling
 
-The Architect persona is special: instead of passing context to the next stage, its output can define multiple Worker missions.
+The Architect employee is special: instead of passing context to the next stage, its output can define multiple Worker missions.
 
 ### Stage output contracts
 
@@ -514,8 +500,8 @@ Every stage's output contract comes from one place, `StageOutputContract` (Armad
 the sections the Test Engineer, Linter, Usability Engineer and Product Manager report, the Judge's sections and
 accepted verdict lines (generated from `JudgeVerdictEnum`, including `SPEC_CONFLICT`), and the Architect's contract
 version 4 plan with a complete JSON example and a field table generated from the plan models. The mission instructions
-state it once, under `## Output Contract`, at the end of the file (since RS-6.11; RS-6.1 placed it after the persona
-prompt); persona templates (Current, Lean and Compact),
+state it once, under `## Output Contract`, at the end of the file (since RS-6.11; RS-6.1 placed it after the employee
+prompt); employee templates (Current, Lean and Compact),
 captain instructions and the runtime signals list no longer repeat it, and markers are shown on their own lines rather
 than in backticks. The launch prompt's one-line role summary and the format repair turn use the same source.
 
@@ -526,20 +512,20 @@ sentence states it twice; remove that sentence from the template to state it onc
 ### How the instructions file is composed
 
 Every launch kind (a first run, a rework round, an output repair rerun and a rescue) builds its instructions file the
-same way (`InstructionsComposer`, RS-6.11). The persona template is chosen first and its declared slots decide where the
+same way (`InstructionsComposer`, RS-6.11). The employee template is chosen first and its declared slots decide where the
 prior stage's handoff goes: a template that contains `{PreviousStageOutput}` (Judge, Test Engineer, Linter) carries the
 evidence, and the description's prior-stage section gets a note instead of a second copy; a template without the slot
 (for example an operator-edited one) gets the evidence in the description, or, when the description has no prior-stage
-section either, in a `## Prior Stage Output` section after the mission. The persona prompt is rendered once. Rework
+section either, in a `## Prior Stage Output` section after the mission. The employee prompt is rendered once. Rework
 sections, repair notes and rescue briefs no longer restate the completion line; they point at the Output Contract
 section, which closes the file. Rework sections persisted before 1.5.0 lose their old `### Output contract` block at
 launch.
 
 When the captain's served context is known (an inference endpoint with a context length), the whole file is held to a
 quarter of it, less the tool schemas the launch sends (for API endpoint captains, the built-in coding tools plus the
-persona's scoped Armada tools). Over budget, sections are replaced by a one-line note in this order: papercuts,
+employee's scoped Armada tools). Over budget, sections are replaced by a one-line note in this order: papercuts,
 model-context updates, skills, validation notes, git anchors, the repository's own instructions file, model context,
-style guide, project context, then playbooks. The persona prompt, the mission description with its acceptance criteria
+style guide, project context, then playbooks. The employee prompt, the mission description with its acceptance criteria
 and the handoff (which has its own budget), the mission mode, the rules, the progress signals and the output contract
 are never trimmed; if they alone exceed the budget the Admiral logs a warning. With an unknown context nothing is
 trimmed.
@@ -550,13 +536,13 @@ Built-in Architect prompts request `contractVersion: 4` in the `armada-plan` JSO
 
 Each criterion contains `id` (unique plan-wide), `requirementIds`, `decisionIndexes`, `scenario`, `expected`, `verification`, and `negativeCases`; use `negativeCasesNotApplicableReason` when no negative case applies. Every objective ID must be covered. With two or more missions, the last one must be `integration` with `waitForOtherMissions: true`; a change that fits one slice is a single `implementation` (or `investigation`) mission with no integration slice. Fan-out drops an integration slice that follows a single slice and owns no files (plans written to the older contract), because it would only rerun that slice's checks through a whole extra Worker, Test Engineer and Judge round. Invalid dependencies, duplicate IDs/titles, missing evidence fields or coverage, and missing integration barriers reject the plan before Worker fan-out. Mission details show the contract failure and remediation; dependents are cancelled. Criteria and commands are rendered into the persisted slice for all downstream stages. Optional mission-level `decisionIndexes` select the relevant top-level decisions by unique 1-based index; `[]` copies none, while omission preserves older plans by copying all decisions. Built-in prompts request scoped indexes. Out-of-range or duplicate indexes reject the plan. A full-plan mission/API reference remains in every slice, so omitted context is retrievable without copying the entire plan.
 
-Architects should split compound design decisions into separately verifiable rules, so one partial check cannot stand in for several requirements. In version 3, each criterion explicitly lists the one-based plan decisions it verifies in `decisionIndexes` (`[]` for a general check). These links must be unique, valid and within the slice's decision scope. Every top-level decision must have at least one named acceptance check somewhere in the plan; an orphan is rejected with its decision number and remediation. Persisted slice descriptions number decisions as D1, D2, etc. and show the links beside each criterion for every downstream role. Version 2 remains supported without these new requirements. Untouched previous built-in persona briefs upgrade automatically; operator-edited briefs are preserved.
+Architects should split compound design decisions into separately verifiable rules, so one partial check cannot stand in for several requirements. In version 3, each criterion explicitly lists the one-based plan decisions it verifies in `decisionIndexes` (`[]` for a general check). These links must be unique, valid and within the slice's decision scope. Every top-level decision must have at least one named acceptance check somewhere in the plan; an orphan is rejected with its decision number and remediation. Persisted slice descriptions number decisions as D1, D2, etc. and show the links beside each criterion for every downstream role. Version 2 remains supported without these new requirements. Untouched previous built-in employee briefs upgrade automatically; operator-edited briefs are preserved.
 
-This gate validates structure and declared traceability, not semantic correctness, completeness of the objective inventory, or whether an agent actually ran its tests. Independent review remains required. Legacy unversioned plans remain supported for customized templates; the `[ARMADA:MISSION]` marker format was removed. A malformed or rejected fenced plan does not fall back to loose prose or an older valid block; correct it before restarting the Architect.
+This gate validates structure and declared traceability, not semantic correctness, completeness of the objective inventory, or whether an agent actually ran its tests. Independent review remains required. Legacy unversioned plans remain supported for customized templates. A malformed or rejected fenced plan does not fall back to loose prose or an older valid block; correct it before restarting the Architect.
 
-FullPipeline rework repeats Worker → Usability Engineer → Test Engineer → Linter → Judge, retaining the actual original intervening stage sequence and routing/review settings. Recorder follows the replacement Judge. Judge routing excludes the Worker and intervening contributing captains on that slice, rather than checking only its immediate predecessor.
+FullPipeline rework repeats Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge, retaining the actual original intervening stage sequence and routing/review settings. Recorder follows the replacement Judge. Judge routing excludes the Worker and intervening contributing captains on that slice, rather than checking only its immediate predecessor.
 
-Dispatch offers **Wait for selected captain**. Its API field is `captainAssignments[].strictCaptain: true` with a `captainId`. Busy, unavailable, or deleted selected captains leave the mission pending; automatic escalation cannot substitute a different captain. If bounded rework would require escalation, the mission reports failure and remediation instead. Omitted/false preserves the existing preferred-captain fallback behavior. C# clients use the shared `CaptainAssignmentOverride.StrictCaptain`; dashboard and mobile use the same request shape.
+Dispatch offers **Wait for selected captain**. Its API field is `captainAssignments[].strictCaptain: true` with a `captainId`. Busy, unavailable, or deleted selected captains leave the mission pending; automatic tier-up cannot substitute a different captain. If bounded rework would require tier-up, the mission reports failure and remediation instead. Omitted/false preserves the existing preferred-captain fallback behavior. C# clients use the shared `CaptainAssignmentOverride.StrictCaptain`; dashboard and mobile use the same request shape.
 
 ### Contract version 4: hierarchy and owned paths
 
@@ -593,9 +579,8 @@ Customized templates can still emit an unversioned fenced `armada-plan` JSON blo
 - **It does not run when a slice failed.** A mission in another slice that ended Failed or LandingFailed cancels the integration and its stages (`DependencyFailed`, naming that mission), or marks them Blocked when `BlockDependentsOfFailedStages` is on. Restarting the failed mission brings the integration back; restarting the integration itself works once the slice is resolved.
 - **It leaves out a slice an operator cancelled.** That slice's commits are not merged, and the integration Worker is told the slice is out of scope. A stage cancelled because something it depended on failed is not a decision to drop it.
 
-A plan comes only from the submit tool or an `armada-plan` block. The legacy `[ARMADA:MISSION]` markers were removed
-(D-027 in [DEPRECATION.md](../archive/DEPRECATION.md#removed)): output that uses them has no plan, and gets the output repair
-turn like any missing plan. Numbered summary lines are never turned into missions.
+A plan comes only from the submit tool or an `armada-plan` block. Output with
+neither has no plan, and gets the output repair turn. Numbered summary lines are never turned into missions.
 
 ### Parsing
 
@@ -643,7 +628,7 @@ Result for an Architect that produces 2 mission definitions in a FullPipeline:
   +-- [Worker 2] "Add middleware"    --> [Usability Engineer 2] --> [Test Engineer 2] --> [Linter 2] --> [Judge 2] --> [Recorder 2]
 ```
 
-If the Architect produces no valid mission definitions, the Architect mission is marked `Failed` (failure kind `InvalidOutput`, reason "Architect produced no ```armada-plan plan block in output", or one naming the removed `[ARMADA:MISSION]` markers when the output used them) rather than handing its raw output to the Worker.
+If the Architect produces no valid mission definitions, the Architect mission is marked `Failed` (failure kind `InvalidOutput`, reason "Architect produced no ```armada-plan plan block in output") rather than handing its raw output to the Worker.
 
 **Source:** `src/Armada.Core/Services/ArchitectFanOutService.cs`, called from `MissionHandoffService.TryHandoffToNextStageAsync`
 
@@ -689,16 +674,16 @@ See [SCHEDULING.md](SCHEDULING.md#capacity) for how the hierarchy interacts with
 
 ## 10. Prompt Template Resolution
 
-Each persona references a prompt template by name. When `GenerateClaudeMdAsync` builds the mission instructions file (the file each runtime loads natively: `CLAUDE.md` for Claude Code, `AGENTS.override.md` for Codex and pi, `AGENTS.md` for OpenCode, `CURSOR.md`, `GEMINI.md`, `MUX.md`, and `ARMADA.md` for the API endpoint runtime, a Custom command and any runtime without a context file of its own; a generated file that hides the repository's `AGENTS.md` or `CLAUDE.md` carries it):
+Each employee references a prompt template by name. When `GenerateClaudeMdAsync` builds the mission instructions file (the file each runtime loads natively: `CLAUDE.md` for Claude Code, `AGENTS.override.md` for Codex and pi, `AGENTS.md` for OpenCode, `CURSOR.md`, `GEMINI.md`, `MUX.md`, and `ARMADA.md` for the API endpoint runtime, a Custom command and any runtime without a context file of its own; a generated file that hides the repository's `AGENTS.md` or `CLAUDE.md` carries it):
 
 ```
 1. Build template parameter dictionary from mission/vessel/captain context
-2. Resolve persona prompt: the persona's PromptTemplateName (looked up by the
-   mission's persona name, tenant first). When the persona is not found, or its
+2. Resolve employee prompt: the employee's PromptTemplateName (looked up by the
+   mission's employee name, tenant first). When the employee is not found, or its
    template does not exist (logged as a warning), use the conventional name
-   "persona.{persona name in snake_case}" (Worker -> persona.worker,
-   Test Engineer -> persona.test_engineer, SecurityAuditor -> persona.security_auditor).
-   A project profile's persona override can swap in a different template and
+   "employee.{employee name in snake_case}" (Worker -> employee.worker,
+   Test Engineer -> employee.test_engineer, Security Auditor -> employee.security_auditor).
+   A project profile's employee override can swap in a different template and
    append instructions; it wins over both.
    - IPromptTemplateService.RenderAsync checks DB first, then embedded defaults
 3. Resolve each section (rules, context conservation, etc.) via ResolveSectionAsync
@@ -711,9 +696,9 @@ Template resolution order:
 Database (user customization) -> Embedded Default (shipped with code) -> Hardcoded Fallback
 ```
 
-Mission prompts use the template named by the persona's `PromptTemplateName`, so a custom persona can point at any template. The conventional `persona.{snake_case}` name is the fallback when that template is missing.
+Mission prompts use the template named by the employee's `PromptTemplateName`, so a custom employee can point at any template. The conventional `employee.{snake_case}` name is the fallback when that template is missing.
 
-All built-in templates (27 in 1.0.0) are seeded into the database on startup via `PromptTemplateService.SeedDefaultsAsync()`. Users can edit them via dashboard, MCP, or REST without touching code.
+All built-in templates are seeded into the database on startup via `PromptTemplateService.SeedDefaultsAsync()`. Users can edit them via dashboard, MCP, or REST without touching code.
 
 **Source:** `src/Armada.Core/Services/MissionInstructionWriter.cs`, `src/Armada.Core/Services/PromptTemplateService.cs`
 
@@ -721,56 +706,25 @@ All built-in templates (27 in 1.0.0) are seeded into the database on startup via
 
 ## 11. Database Schema
 
-### New Tables (Migrations 19-23)
+The tables are the same on SQLite and PostgreSQL:
 
-```sql
--- Migration 19: Prompt templates
-CREATE TABLE prompt_templates (
-    id TEXT PRIMARY KEY, tenant_id TEXT, name TEXT NOT NULL,
-    description TEXT, category TEXT NOT NULL DEFAULT 'mission',
-    content TEXT NOT NULL, is_built_in INTEGER NOT NULL DEFAULT 0,
-    active INTEGER NOT NULL DEFAULT 1, created_utc TEXT NOT NULL,
-    last_update_utc TEXT NOT NULL
-);
-CREATE UNIQUE INDEX idx_prompt_templates_tenant_name ON prompt_templates(tenant_id, name);
+| Table | Holds |
+|---|---|
+| `prompt_templates` | Prompt templates |
+| `pipelines` | Pipelines |
+| `pipeline_stages` | Stages, with `employee_name`, `employee_id` and `duty` |
+| `pipeline_stage_captain_targets` | The captain target of a stage |
+| `employees` | Employees, with their manager, status and captain settings |
+| `employee_duties` | The duties of each employee |
+| `employee_captain_priorities`, `employee_ladder_rungs` | Captain matchers, in order |
+| `employee_revisions` | Every definition an employee has had |
+| `captain_allowed_duties` | The duties a captain is limited to |
 
--- Migration 20: Personas
-CREATE TABLE personas (
-    id TEXT PRIMARY KEY, tenant_id TEXT, name TEXT NOT NULL,
-    description TEXT, prompt_template_name TEXT NOT NULL,
-    is_built_in INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
-    created_utc TEXT NOT NULL, last_update_utc TEXT NOT NULL
-);
-CREATE UNIQUE INDEX idx_personas_tenant_name ON personas(tenant_id, name);
+`missions` has `employee_name`, `employee_id`, `duty` and `depends_on_mission_id`. `fleets` and `vessels` have
+`default_pipeline_id`. In 1.x the employees were rows of a `personas` table; [UPGRADING.md](UPGRADING.md#the-database-upgrade-to-20)
+says what the upgrade moves and drops.
 
--- Migration 21: Captain persona fields
-ALTER TABLE captains ADD COLUMN allowed_personas TEXT;
-ALTER TABLE captains ADD COLUMN preferred_persona TEXT;
-
--- Migration 22: Mission persona and dependency fields
-ALTER TABLE missions ADD COLUMN persona TEXT;
-ALTER TABLE missions ADD COLUMN depends_on_mission_id TEXT;
-
--- Migration 23: Pipelines, stages, and fleet/vessel defaults
-CREATE TABLE pipelines (
-    id TEXT PRIMARY KEY, tenant_id TEXT, name TEXT NOT NULL,
-    description TEXT, is_built_in INTEGER NOT NULL DEFAULT 0,
-    active INTEGER NOT NULL DEFAULT 1, created_utc TEXT NOT NULL,
-    last_update_utc TEXT NOT NULL
-);
-CREATE TABLE pipeline_stages (
-    id TEXT PRIMARY KEY, pipeline_id TEXT NOT NULL,
-    stage_order INTEGER NOT NULL, persona_name TEXT NOT NULL,
-    is_optional INTEGER NOT NULL DEFAULT 0, description TEXT,
-    FOREIGN KEY (pipeline_id) REFERENCES pipelines(id) ON DELETE CASCADE
-);
-ALTER TABLE fleets ADD COLUMN default_pipeline_id TEXT;
-ALTER TABLE vessels ADD COLUMN default_pipeline_id TEXT;
-```
-
-Later migrations added review gates (SQLite migration 32: `requires_review` and `review_deny_action` on `pipeline_stages` and `missions`, plus the mission review columns), `personas.default_captain_id`, and a `scope` column on personas, pipelines, and prompt templates.
-
-All migrations are implemented for SQLite and PostgreSQL. Standalone migration scripts are in `migrations/`.
+**Source:** the `*Schema.cs` classes in `src/Armada.Core/Database/`, and `TableQueries.cs` of each provider
 
 ### Indexes
 
@@ -778,15 +732,17 @@ All migrations are implemented for SQLite and PostgreSQL. Standalone migration s
 |-------|-------|---------|------|
 | `idx_prompt_templates_tenant_name` | prompt_templates | tenant_id, name | UNIQUE |
 | `idx_prompt_templates_category` | prompt_templates | category | |
-| `idx_personas_tenant_name` | personas | tenant_id, name | UNIQUE |
-| `idx_personas_prompt_template` | personas | prompt_template_name | |
-| `idx_captains_preferred_persona` | captains | preferred_persona | |
-| `idx_missions_persona` | missions | persona | |
+| `idx_employees_tenant_name` | employees | tenant_id, name | UNIQUE |
+| `idx_employees_tenant_parent` | employees | tenant_id, parent_employee_id | |
+| `idx_employees_tenant_status` | employees | tenant_id, status | |
+| `idx_employees_prompt_template` | employees | prompt_template_name | |
+| `idx_missions_employee_name` | missions | employee_name | |
+| `idx_missions_employee_created` | missions | employee_id, created_utc | |
 | `idx_missions_depends_on` | missions | depends_on_mission_id | |
 | `idx_pipelines_tenant_name` | pipelines | tenant_id, name | UNIQUE |
 | `idx_pipeline_stages_pipeline` | pipeline_stages | pipeline_id | |
 | `idx_pipeline_stages_order` | pipeline_stages | pipeline_id, stage_order | UNIQUE |
-| `idx_pipeline_stages_persona` | pipeline_stages | persona_name | |
+| `idx_pipeline_stages_employee_name` | pipeline_stages | employee_name | |
 | `idx_fleets_default_pipeline` | fleets | default_pipeline_id | |
 | `idx_vessels_default_pipeline` | vessels | default_pipeline_id | |
 
@@ -798,10 +754,11 @@ All migrations are implemented for SQLite and PostgreSQL. Standalone migration s
 
 | Tool | Description |
 |------|-------------|
-| `create_persona` | Create a custom persona |
-| `get_persona` | Get persona by name |
-| `update_persona` | Update persona properties |
-| `delete_persona` | Delete (blocked for built-in) |
+| `create_employee` | Create an employee |
+| `get_employee` | Get an employee by `employeeId` or `name` |
+| `update_employee` | Change an employee, by `employeeId` |
+| `retire_employee` | Take an employee out of service (blocked for built-in) |
+| `rollback_employee` | Restore an earlier revision |
 | `create_pipeline` | Create a pipeline with stages |
 | `get_pipeline` | Get pipeline by name (includes stages) |
 | `update_pipeline` | Update pipeline and stages |
@@ -811,21 +768,21 @@ All migrations are implemented for SQLite and PostgreSQL. Standalone migration s
 | `get_prompt_template` | Get template by name |
 | `update_prompt_template` | Update template content (creates the template if it does not exist) |
 | `reset_prompt_template` | Reset to built-in default |
-| `dispatch` | Now accepts `pipelineId` and `pipeline` params |
-| `enumerate` | Now supports `personas`, `prompt_templates`, `pipelines` entity types |
+| `dispatch` | Takes `pipelineId` or `pipeline` (a name) |
+| `enumerate` | Entity types `employees`, `employee_revisions`, `prompt_templates`, `pipelines` |
 
-The MCP `create_pipeline` and `update_pipeline` stage objects accept `personaName`, `isOptional`, `description`, `requiresReview`, and `reviewDenyAction` (`RetryStage` or `FailPipeline`), the same stage fields as the REST API, the dashboard, and the TUI.
+The MCP `create_pipeline` and `update_pipeline` stage objects accept `employeeName`, `isOptional`, `description`, `requiresReview`, and `reviewDenyAction` (`RetryStage` or `FailPipeline`), the same stage fields as the REST API, the dashboard, and the TUI.
 
 ### REST Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/v1/personas` | List personas |
-| POST | `/api/v1/personas/enumerate` | Paginated persona list |
-| POST | `/api/v1/personas` | Create persona |
-| GET | `/api/v1/personas/{name}` | Get by name |
-| PUT | `/api/v1/personas/{name}` | Update |
-| DELETE | `/api/v1/personas/{name}` | Delete |
+| POST | `/api/v1/employees` | Create employee |
+| POST | `/api/v1/employees/enumerate` | Paginated employee list |
+| GET | `/api/v1/employees/{id}` | Get by id |
+| GET | `/api/v1/employees/by-name/{name}` | Get by name |
+| PUT | `/api/v1/employees/{id}` | Update |
+| DELETE | `/api/v1/employees/{id}` | Retire |
 | GET | `/api/v1/pipelines` | List pipelines |
 | POST | `/api/v1/pipelines/enumerate` | Paginated pipeline list |
 | POST | `/api/v1/pipelines` | Create pipeline |
@@ -838,39 +795,38 @@ The MCP `create_pipeline` and `update_pipeline` stage objects accept `personaNam
 | GET | `/api/v1/prompt-templates/{name}` | Get by name |
 | PUT | `/api/v1/prompt-templates/{name}` | Update content |
 | POST | `/api/v1/prompt-templates/{name}/reset` | Reset to default |
-| POST | `/api/v1/voyages` | Now accepts `pipelineId` and `pipeline` |
+| POST | `/api/v1/voyages` | Takes `pipelineId` or `pipeline` (a name) |
 | POST | `/api/v1/missions/{id}/review/approve` | Approve a mission waiting at a review gate |
 | POST | `/api/v1/missions/{id}/review/deny` | Deny a mission waiting at a review gate |
 
 ### WebSocket Commands
 
-`get_persona`, `create_persona`, `update_persona`, `delete_persona`,
-`get_prompt_template`, `update_prompt_template`,
-`get_pipeline`, `create_pipeline`, `update_pipeline`, `delete_pipeline`
+Every route above has a command, such as `create_employee`, `enumerate_pipelines` or `reset_prompt_template`. See
+[WEBSOCKET_API.md](WEBSOCKET_API.md).
 
 ---
 
 ## 13. Dashboard Integration
 
-### New Pages
+### Pages
 
-- **Personas** (**Configuration > Personas**, `/configuration?tab=personas`; detail at `/personas/{name}`) -- List, create, edit, delete. Prompt template name is a dropdown.
-- **Pipelines** (**Configuration > Pipelines**, `/configuration?tab=pipelines`; detail at `/pipelines/{name}`) -- List, create, edit with up/down stage reordering. Persona name is a dropdown, and each stage has review-gate and deny-action settings; the stage chain shows `[review]` on gated stages.
+- **Employees** (**Organization > Employees**, `/organization?tab=employees`; detail at `/employees/{id}`) -- List, create, edit, retire. Prompt template name is a dropdown.
+- **Pipelines** (**Configuration > Pipelines**, `/configuration?tab=pipelines`; detail at `/pipelines/{name}`) -- List, create, edit with up/down stage reordering. Employee name is a dropdown, and each stage has review-gate and deny-action settings; the stage chain shows `[review]` on gated stages.
 - **Prompt Templates** (**Configuration > Prompts**, `/configuration?tab=prompts`) -- List with a category filter. Click to open the two-column editor.
 - **Prompt Template Editor** (`/prompt-templates/{name}`) -- Monospace editor + parameter reference panel with click-to-insert.
 
-### Updated Pages
+### Pipeline fields on other pages
 
 - **Vessel Detail** -- `Default Pipeline` dropdown (not a text field)
 - **Fleet Detail** -- `Default Pipeline` dropdown
-- **Captain Detail** -- `Allowed Personas` and `Preferred Persona` fields
-- **Mission Detail** -- `Persona` field, `Depends On` link to dependency mission, **Resolve Review** for a mission waiting at a review gate
+- **Captain Detail** -- the allowed duties
+- **Mission Detail** -- `Employee` field, `Depends On` link to dependency mission, **Resolve Review** for a mission waiting at a review gate
 - **Dispatch** -- Pipeline dropdown showing stage names
 - **Voyage Create** -- Pipeline dropdown
 
 ### Navigation
 
-Personas, Pipelines, and Prompts are tabs of the **Configuration** hub (sidebar section **CONFIGURATION**). The old `/personas`, `/pipelines`, and `/prompt-templates` URLs redirect to those tabs. The TUI uses the same routes.
+Employees is a tab of **Organization** (sidebar section **BUILD**); Pipelines and Prompts are tabs of the **Configuration** hub (sidebar section **CONFIGURATION**). The `/employees`, `/pipelines`, and `/prompt-templates` URLs redirect to those tabs. The TUI uses the same routes.
 
 ---
 
@@ -910,40 +866,41 @@ Assign captains to specific roles:
 ```jsonc
 // Opus captain for planning and review
 // update_captain
-{ "captainId": "cpt_opus", "preferredPersona": "Architect", "allowedPersonas": "[\"Architect\",\"Judge\"]" }
+{ "captainId": "cpt_opus", "allowedDuties": ["Plan", "Judge"] }
 
 // Sonnet captains for implementation and testing
 // update_captain
-{ "captainId": "cpt_sonnet", "allowedPersonas": "[\"Worker\",\"Test Engineer\"]" }
+{ "captainId": "cpt_sonnet", "allowedDuties": ["Build", "Test"] }
 ```
 
 ---
 
 ## 15. Extensibility
 
-### Creating a Custom Persona
+### Creating a Custom Employee
 
 1. **Create a prompt template** with instructions for the new role:
    ```jsonc
-   // update_prompt_template
-   { "name": "persona.security_auditor", "content": "You are a security auditor...", "description": "Security review" }
+   // create_prompt_template
+   { "name": "employee.security_auditor", "category": "employee", "content": "You are a security auditor...", "description": "Security review" }
    ```
 
-2. **Create the persona** referencing the template:
+2. **Create the employee** with the template and a duty. `Judge` makes its verdict count; without a duty it gets `General`
+   and reports freely ([DUTIES.md](DUTIES.md)):
    ```jsonc
-   // create_persona
-   { "name": "SecurityAuditor", "promptTemplateName": "persona.security_auditor" }
+   // create_employee
+   { "name": "Security Auditor", "duties": ["Judge"], "promptTemplateName": "employee.security_auditor" }
    ```
 
-3. **Create a pipeline** using the persona:
+3. **Create a pipeline** using the employee:
    ```jsonc
    // create_pipeline
    {
      "name": "SecureReview",
      "stages": [
-       { "personaName": "Worker" },
-       { "personaName": "SecurityAuditor" },
-       { "personaName": "Judge" }
+       { "employeeName": "Worker" },
+       { "employeeName": "Security Auditor" },
+       { "employeeName": "Judge" }
      ]
    }
    ```
@@ -960,7 +917,7 @@ Assign captains to specific roles:
 |------|---------|
 | `src/Armada.Core/Models/Pipeline.cs` | Pipeline model |
 | `src/Armada.Core/Models/PipelineStage.cs` | Stage model |
-| `src/Armada.Core/Models/Persona.cs` | Persona model |
+| `src/Armada.Core/Models/Employee.cs` | Employee model |
 | `src/Armada.Core/Models/PromptTemplate.cs` | Template model |
 | `src/Armada.Core/Services/AdmiralService.cs` | Dispatch + pipeline resolution |
 | `src/Armada.Core/Services/MissionService.cs` | `IMissionService` facade; forwards to the services below |
@@ -969,20 +926,24 @@ Assign captains to specific roles:
 | `src/Armada.Core/Services/MissionCaptainRouter.cs` | Captain routing: priorities, tier, context fit, Judge strength, ranking |
 | `src/Armada.Core/Services/MissionHandoffService.cs` | Stage handoff and dependent stages |
 | `src/Armada.Core/Services/ArchitectFanOutService.cs` | Architect plan parsing and fan-out |
-| `src/Armada.Core/Services/MissionEscalationService.cs` | Escalation choice along the persona's ladder |
-| `src/Armada.Core/Services/PromptTemplateService.cs` | Template resolution + 27 embedded defaults |
-| `src/Armada.Core/Services/MissionPromptBuilder.cs` | Persona template naming and prompt assembly |
-| `src/Armada.Core/Services/PersonaSeedService.cs` | Startup seeding of personas + pipelines |
-| `src/Armada.Server/Mcp/Tools/McpPersonaTools.cs` | Persona MCP tools |
+| `src/Armada.Core/Services/MissionTierUpService.cs` | Tier-up choice along the employee's ladder |
+| `src/Armada.Core/Services/PromptTemplateService.cs` | Template resolution and the embedded defaults |
+| `src/Armada.Core/Services/MissionPromptBuilder.cs` | Employee template naming and prompt assembly |
+| `src/Armada.Core/Services/DutyCatalog.cs` | What each duty owes |
+| `src/Armada.Core/Services/StageEmployeeResolver.cs` | Who does a stage |
+| `src/Armada.Core/Services/EmployeeSeedService.cs` | Startup seeding of employees |
+| `src/Armada.Core/Services/PipelineSeedService.cs` | Startup seeding of pipelines |
+| `src/Armada.Server/Mcp/Tools/McpEmployeeTools.cs` | Employee MCP tools |
 | `src/Armada.Server/Mcp/Tools/McpPipelineTools.cs` | Pipeline MCP tools |
 | `src/Armada.Server/Mcp/Tools/McpPromptTemplateTools.cs` | Template MCP tools |
-| `src/Armada.Server/Routes/PersonaRoutes.cs` | Persona REST endpoints |
+| `src/Armada.Server/Routes/EmployeeRoutes.cs` | Employee REST endpoints |
 | `src/Armada.Server/Routes/PipelineRoutes.cs` | Pipeline REST endpoints |
 | `src/Armada.Server/Routes/PromptTemplateRoutes.cs` | Template REST endpoints |
 | `src/Armada.Dashboard/src/pages/Pipelines.tsx` | Pipeline dashboard page |
-| `src/Armada.Dashboard/src/pages/Personas.tsx` | Persona dashboard page |
+| `src/Armada.Dashboard/src/pages/Employees.tsx` | Employee dashboard page |
 | `src/Armada.Dashboard/src/pages/PromptTemplates.tsx` | Template list page |
 | `src/Armada.Dashboard/src/pages/PromptTemplateDetail.tsx` | Template editor page |
-| `docs/PERSONAS.md` | Original implementation record |
-| `docs/PERSONAS_GUIDE.md` | User-facing guide |
+| `docs/EMPLOYEES.md` | What an employee is |
+| `docs/DUTIES.md` | The duties, and how to add one |
+| `docs/EMPLOYEES_GUIDE.md` | User-facing guide |
 | `docs/TESTING_PIPELINES.md` | End-to-end test examples |

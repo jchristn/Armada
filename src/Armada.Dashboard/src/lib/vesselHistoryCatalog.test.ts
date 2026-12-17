@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import pageSource from '../pages/VesselHistory.tsx?raw';
 import heatmapSource from '../components/vessels/history/CommitHeatmap.tsx?raw';
 import timelineSource from '../components/vessels/history/CommitTimeline.tsx?raw';

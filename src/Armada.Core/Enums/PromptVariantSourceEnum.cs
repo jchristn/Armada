@@ -4,7 +4,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// What chose a mission's persona prompt variant (<see cref="PromptVariantEnum"/>), in resolution order.
+    /// What chose a mission's employee prompt variant (<see cref="PromptVariantEnum"/>), in resolution order.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum PromptVariantSourceEnum
@@ -16,7 +16,7 @@ namespace Armada.Core.Enums
         Default = 0,
 
         /// <summary>
-        /// The voyage's captain override for the mission's persona.
+        /// The voyage's captain override for the mission's employee.
         /// </summary>
         [EnumMember(Value = "VoyageOverride")]
         VoyageOverride = 1,

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getVesselHealthSummary } from '../../../api/client';
+import { getVesselHealthSummary } from '@armada/client';
 import { useLocale } from '../../../context/LocaleContext';
-import type { VesselHealthSummary } from '../../../types/models';
+import type { VesselHealthSummary } from '@armada/client/types/models';
 import { HEALTH_KPI_LINKS } from '../../../lib/health/healthKpiLinks';
 import { formatCount } from '../../../lib/health/healthText';
 import './vesselHealth.css';

@@ -99,7 +99,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(5, owner.Limit(RecoveryCauseEnum.AdmiralRestart));
                 AssertEqual(settings.MaxNoOpRedispatchAttempts, owner.Limit(RecoveryCauseEnum.NoOp));
 
-                Mission mission = new Mission("per cause") { Status = MissionStatusEnum.InProgress, Persona = "Judge" };
+                Mission mission = new Mission("per cause") { Status = MissionStatusEnum.InProgress, EmployeeName = "Judge" };
                 foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>())
                 {
                     UnlandedWorkRecovery.Spend(mission, cause);
@@ -107,11 +107,11 @@ namespace Test.Shared.Suites.Services
                 }
                 UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.ModelTimeout);
                 WorkRecoveryVerdict verdict = owner.Decide(mission, RecoveryCauseEnum.ModelTimeout, LandingModeEnum.MergeAndPush, "first response over 300 s at 04:28, 04:31");
-                AssertEqual(WorkRecoveryActionEnum.Fail, verdict.Action, "a Judge does not escalate");
+                AssertEqual(WorkRecoveryActionEnum.Fail, verdict.Action, "a Judge does not tier up");
                 AssertEqual("Model timeouts used up (2 of 2: first response over 300 s at 04:28, 04:31). Process exits: 1 of 3. Admiral restarts: 1 of 5. Host losses: 1 of 1. No-op completions: 1 of 1.", verdict.Reason);
 
-                Mission worker = new Mission("worker") { Status = MissionStatusEnum.InProgress, Persona = "Worker", ModelTimeoutRecoveries = 2 };
-                AssertEqual(WorkRecoveryActionEnum.Escalate, owner.Decide(worker, RecoveryCauseEnum.ModelTimeout).Action, "a work stage escalates");
+                Mission worker = new Mission("worker") { Status = MissionStatusEnum.InProgress, EmployeeName = "Worker", ModelTimeoutRecoveries = 2 };
+                AssertEqual(WorkRecoveryActionEnum.TierUp, owner.Decide(worker, RecoveryCauseEnum.ModelTimeout).Action, "a work stage tiers up");
                 AssertEqual(WorkRecoveryActionEnum.Relaunch, owner.Decide(worker, RecoveryCauseEnum.AdmiralRestart).Action, "a restart still relaunches it");
             }));
 

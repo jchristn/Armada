@@ -1,4 +1,4 @@
-import type { AskToolCall } from '../types/models';
+import type { AskToolCall } from '@armada/client/types/models';
 import type { ToolEvent } from './toolEvents';
 
 // Display helpers for Ask Armada transcripts and approval cards, shared by the dashboard and the mobile app so

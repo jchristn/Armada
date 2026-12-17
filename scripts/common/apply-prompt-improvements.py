@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append canonical persona guidance through REST; default to a read-only preview."""
+"""Append canonical employee guidance through REST; default to a read-only preview."""
 import argparse
 import datetime
 import getpass
@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 REPO = Path(__file__).resolve().parents[2]
-ADDITIONS = REPO / 'src/Armada.Core/Prompts/persona-improvements.json'
+ADDITIONS = REPO / 'src/Armada.Core/Prompts/employee-improvements.json'
 MARKER = '## Evidence and execution contract'
 METADATA_KEYS = ('Scope', 'TenantId', 'UserId', 'Description', 'IsBuiltIn', 'Category', 'Active')
 

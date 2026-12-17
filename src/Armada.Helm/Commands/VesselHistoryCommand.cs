@@ -43,7 +43,7 @@ namespace Armada.Helm.Commands
                 if (byId != null) return byId;
             }
 
-            EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels?pageSize=1000").ConfigureAwait(false);
+            EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels?maxResults=1000").ConfigureAwait(false);
             List<Vessel> vessels = vesselResult?.Objects ?? new List<Vessel>();
             Vessel? match = EntityResolver.ResolveVessel(vessels, identifier);
             if (match != null) return match;

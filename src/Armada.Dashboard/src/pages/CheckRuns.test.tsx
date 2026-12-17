@@ -8,7 +8,7 @@ import {
   listWorkflowProfiles,
   previewWorkflowProfileForVessel,
   runCheck,
-} from '../api/client';
+} from '@armada/client';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -18,7 +18,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listCheckRuns: vi.fn(),
   listVessels: vi.fn(),
   listWorkflowProfiles: vi.fn(),
@@ -45,9 +45,6 @@ describe('CheckRuns', () => {
   beforeEach(() => {
     vi.mocked(listCheckRuns).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [
@@ -89,9 +86,6 @@ describe('CheckRuns', () => {
 
     vi.mocked(listVessels).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [
@@ -104,9 +98,6 @@ describe('CheckRuns', () => {
 
     vi.mocked(listWorkflowProfiles).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [

@@ -195,7 +195,7 @@ namespace Armada.Core.Services
                     }
                     catch (HostedModeRefusedException)
                     {
-                        // A login of the Admiral's own host on a hosted Admiral (1.8.0) is never checked there.
+                        // A login of the Admiral's own host on a hosted Admiral (2.0.0) is never checked there.
                         _Logging.Debug(_Header + "skipped runtime login " + login.Id + ": it is on the Admiral's host and this Admiral is hosted");
                         continue;
                     }
@@ -368,12 +368,12 @@ namespace Armada.Core.Services
             List<RuntimeLogin> logins = new List<RuntimeLogin>();
             RuntimeLoginFilter filter = new RuntimeLoginFilter { Active = true };
             ScopedEnumerationFilter everyTenant = new ScopedEnumerationFilter();
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending };
             for (int page = 1; page <= 100; page++)
             {
-                EnumerationQuery query = new EnumerationQuery { PageNumber = page, PageSize = 1000, Order = EnumerationOrderEnum.CreatedAscending };
                 EnumerationResult<RuntimeLogin> result = await _Database.RuntimeLogins.EnumeratePageAsync(query, filter, everyTenant, token).ConfigureAwait(false);
                 logins.AddRange(result.Objects);
-                if (result.Objects.Count == 0 || logins.Count >= result.TotalRecords) break;
+                if (!query.MoveNext(result)) break;
             }
 
             return logins;

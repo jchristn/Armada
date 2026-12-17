@@ -86,13 +86,15 @@ namespace Armada.Tui.Routing
                 new HubTab("workflow-profiles", "Workflow Profiles", "WorkflowProfilesScreen", "W6.1"),
                 new HubTab("project-profiles", "Project Profiles", "ProjectProfilesScreen", "W6.2"),
                 new HubTab("skills", "Skills", "SkillsScreen", "W6.3"),
-                new HubTab("personas", "Personas", "PersonasScreen", "W6.4"),
                 new HubTab("pipelines", "Pipelines", "PipelinesScreen", "W6.5"),
                 new HubTab("prompts", "Prompts", "PromptTemplatesScreen", "W6.6"),
                 new HubTab("playbooks", "Playbooks", "PlaybooksScreen", "W6.7"),
                 new HubTab("endpoints", "Endpoints", "EndpointsScreen", "W6.8"),
                 new HubTab("harbors", "Harbors", "HarborsScreen", "W6.9"),
                 new HubTab("memory", "Memory", "MemoryScreen", "W6.10"));
+            HubDefinition organization = new HubDefinition("tab",
+                new HubTab("chart", "Org Chart", "OrgTreeScreen", "AG-1.28"),
+                new HubTab("employees", "Employees", "EmployeesScreen", "W6.4"));
             HubDefinition delivery = new HubDefinition("tab",
                 new HubTab("deployments", "Deployments", "DeploymentsScreen", "W5.1"),
                 new HubTab("environments", "Environments", "EnvironmentsScreen", "W5.2"),
@@ -158,8 +160,10 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/merge-queue/:id", "Merge Entry", "MergeEntryScreen", "W3.10"));
             r.Add(Redirect("/jobs", TabLinks.JobsPath));
             r.Add(Hub("/configuration", "Configuration", configuration));
-            r.Add(Redirect("/personas", "/configuration?tab=personas"));
-            r.Add(Screen("/personas/:name", "Persona", "PersonaScreen", "W6.4"));
+            r.Add(Hub("/organization", "Organization", organization));
+            r.Add(Redirect("/employees", TabLinks.EmployeesPath));
+            r.Add(Screen("/employees/:id", "Employee", "EmployeeScreen", "W6.4"));
+            foreach (KeyValuePair<string, string> retired in RetiredAddresses.Paths) r.Add(Redirect(retired.Key, retired.Value));
             r.Add(Redirect("/pipelines", "/configuration?tab=pipelines"));
             r.Add(Screen("/pipelines/:name", "Pipeline", "PipelineScreen", "W6.5"));
             r.Add(Redirect("/prompt-templates", "/configuration?tab=prompts"));

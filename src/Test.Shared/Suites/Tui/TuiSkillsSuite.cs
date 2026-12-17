@@ -60,7 +60,7 @@ namespace Test.Shared.Suites.Tui
                     SkillsScreen screen = TuiEntityFixtures.Screen<SkillsScreen>(host);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 25, "first page");
                     host.Press(">");
-                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/skills", "pageNumber", "2");
+                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/skills", "skip", "25");
                     host.Press("<");
                     screen.Grid.SortBy("name", true);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count > 0 && screen.Grid.Rows[0].Name == "Skill 25", "sorted descending");

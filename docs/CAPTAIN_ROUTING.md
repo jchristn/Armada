@@ -1,10 +1,10 @@
-# Captain Routing and Persona Priorities
+# Captain Routing and Employee Priorities
 
-Armada assigns pending missions to available captains. Personas define the role and can also define an ordered hierarchy of captain classes. A role does not imply a provider, model, or deployment location: any persona can prefer Codex, Claude Code, Mux, or another runtime in any order.
+Armada assigns pending missions to available captains. Employees define the role and can also define an ordered hierarchy of captain classes. A role does not imply a provider, model, or deployment location: any employee can prefer Codex, Claude Code, Mux, or another runtime in any order.
 
 ## Define a hierarchy
 
-Set `captainPriorities` on a persona through REST, MCP, or its configuration editor. Each entry matches all its supplied fields. Array order establishes priority; entries need at least one matching field.
+Set `captainPriorities` on an employee through REST, MCP, or its configuration editor. Each entry matches all its supplied fields. Array order establishes priority; entries need at least one matching field.
 
 | Field | Meaning |
 |---|---|
@@ -13,7 +13,7 @@ Set `captainPriorities` on a persona through REST, MCP, or its configuration edi
 | `endpoint` | For `runtime: Mux`, an exact endpoint name ignoring case. For `runtime: ApiEndpoint`, the exact, case-sensitive managed inference endpoint ID (`mep_...`), matched against `Captain.ModelEndpointId`. Maximum 1024 characters. Other runtimes cannot set this field. |
 | `minimumTier` | Minimum effective Economy, Standard, or Premium tier; explicit captain tier overrides model classification (see Effective tier below) |
 
-For example, a persona can prefer Codex, then Claude Code, then a Mux endpoint. Reverse the entries to prefer Mux. Model and endpoint fields select already-configured captains; routing does not modify their launch configuration. Configure the Mux captain's model and `RuntimeOptionsJson.endpoint` separately.
+For example, an employee can prefer Codex, then Claude Code, then a Mux endpoint. Reverse the entries to prefer Mux. Model and endpoint fields select already-configured captains; routing does not modify their launch configuration. Configure the Mux captain's model and `RuntimeOptionsJson.endpoint` separately.
 
 ```json
 {
@@ -30,7 +30,7 @@ For example, a persona can prefer Codex, then Claude Code, then a Mux endpoint. 
 
 ## Select a specific API endpoint
 
-Create an Inference model endpoint under Configuration > Endpoints, then configure an API Endpoint captain with that endpoint (`ModelEndpointId`). In persona create/edit, the priority target picker lists each visible inference endpoint by name, provider, and model alongside the CLI harnesses. Select the endpoint directly. Embedding endpoints are excluded. Dashboard, mobile (including the create/edit form's Captain priorities action), and TUI editors preserve its ID when saving, reordering, or duplicating priorities.
+Create an Inference model endpoint under Configuration > Endpoints, then configure an API Endpoint captain with that endpoint (`ModelEndpointId`). In employee create/edit, the priority target picker lists each visible inference endpoint by name, provider, and model alongside the CLI harnesses. Select the endpoint directly. Embedding endpoints are excluded. Dashboard, mobile (including the create/edit form's Captain priorities action), and TUI editors preserve its ID when saving, reordering, or duplicating priorities.
 
 REST, MCP, and the TypeScript and .NET clients use the same contract:
 
@@ -40,20 +40,20 @@ REST, MCP, and the TypeScript and .NET clients use the same contract:
 
 This matches only captains bound to that endpoint, even if another endpoint uses the same provider and model. Renaming an endpoint does not change its identity. A deleted or unavailable endpoint remains an explicit criterion and follows the availability/exhaustion policy; it is never silently replaced by another API endpoint. Legacy `{ "runtime": "ApiEndpoint" }` entries still match any API captain. `Model` remains an optional constraint on the captain's explicit model override; it does not resolve the endpoint's default model. Routing selects configured captains and does not create a captain or change its launch configuration.
 
-The .NET SDK uses the shared `PersonaCaptainPriority` model:
+The .NET SDK uses the shared `EmployeeCaptainPriority` model:
 
 ```csharp
-persona.CaptainPriorities.Add(new PersonaCaptainPriority
+employee.CaptainPriorities.Add(new EmployeeCaptainPriority
 {
     Runtime = AgentRuntimeEnum.ApiEndpoint,
     Endpoint = inferenceEndpoint.Id
 });
-await client.Personas.UpdateAsync(persona.Name, persona);
+await client.Employees.UpdateAsync(employee.Id, new EmployeeUpdateRequest { CaptainPriorities = employee.CaptainPriorities });
 ```
 
 ## API endpoint captains in pipelines
 
-A persona priority selects a configured captain bound to a particular inference endpoint. The endpoint's `inferenceOptions` apply to every run of that captain, including pipeline stages and Harbor launches. The captain's explicit model override takes precedence over the endpoint's model; it does not override tool restrictions.
+An employee priority selects a configured captain bound to a particular inference endpoint. The endpoint's `inferenceOptions` apply to every run of that captain, including pipeline stages and Harbor launches. The captain's explicit model override takes precedence over the endpoint's model; it does not override tool restrictions.
 
 Pipeline missions prefer an eligible Harbor and run the API agent loop there, inside the mission's dock. Built-in file and process tools execute on that host against that worktree. Scoped MCP tools call their MCP server, normally the Admiral's mission-scoped Armada MCP service. Tool calls are executed by Armada, rather than by the inference provider. Interactive API captain sessions default to the Admiral unless the endpoint requires a Harbor.
 
@@ -76,7 +76,7 @@ Configure the endpoint in dashboard, mobile, or TUI create/edit, or use the REST
 | `streaming` | `false` | Compatibility form of `streamingMode` for clients before 1.5.0: reads true when the mode is `On`; writing true turns an `Automatic` mode `On`, and writing false changes nothing. A stored 1.4.0 `false` therefore reads as `Automatic`. |
 | `firstResponseTimeoutMs` | `null` | Optional deadline, 1000–1800000 ms, for the model to start responding (cold model load, long prompt evaluation). With streaming it applies to each call's first chunk; without streaming it extends each call's timeout. Null uses the request timeout. |
 | `toolOutputWindowPercent` | `null` | Optional share, 1–50 percent, of a known context window that one `read_file` or `run_process` result may fill (at about 3.2 characters per token). A longer read is paged with an offset to continue from, and longer process output is cut in the middle. The read maximum never drops below the default page of 200 lines and 24,000 characters, which does not change; process output keeps at least 8 KB per stream; both stop at 1 MB. Null uses 12 percent. With no known window (no `contextLength`) the fixed 1 MB read and 100 KB process caps apply, as does a Harbor older than 1.5.0. read_file refuses only files over 16 MB. |
-| `repeatedToolCallLimit` | `null` | Optional number, 2 to 20, of identical consecutive tool calls (same tool, same arguments) after which each further repeat gets a corrective note in its result. Twice as many ends the run as `degenerate_output`, a task failure that escalation can route to another captain. Null uses 3. A Harbor older than 1.5.0 runs without the guard. |
+| `repeatedToolCallLimit` | `null` | Optional number, 2 to 20, of identical consecutive tool calls (same tool, same arguments) after which each further repeat gets a corrective note in its result. Twice as many ends the run as `degenerate_output`, a task failure that tier-up can route to another captain. Null uses 3. A Harbor older than 1.5.0 runs without the guard. |
 
 Null generation values use provider defaults. These controls are for inference execution; embedding operations and health probes do not use the captain's generation limits. Existing endpoints retain their prior defaults after migration. Omitting `inferenceOptions` on update preserves the entire stored object. Supplying the object replaces it, with omitted members taking defaults. REST explicit null resets defaults; MCP callers reset by sending an object with the desired defaults. Blank allowlist text in the editors means all otherwise eligible tools; use Enable tool calls to turn all tools off.
 
@@ -144,30 +144,30 @@ records whether the window was configured, discovered, or measured.
 
 `priorityAvailability` defaults to `FallThrough`: Armada selects an eligible captain with a free slot from the first entry with an available match, trying lower entries when earlier ones are busy, missing, quarantined, or otherwise ineligible. `WaitForFirstPriority` considers only the first entry and waits for it, including when no configured captain matches. It never falls through and ignores the exhaustion setting.
 
-With `FallThrough`, `priorityExhaustion: Wait` keeps unmatched work Pending until a later scheduling tick. `UseEligibleCaptain` explicitly permits normal persona/tier routing after every entry is exhausted. Empty priorities preserve legacy behavior regardless of these policies.
+With `FallThrough`, `priorityExhaustion: Wait` keeps unmatched work Pending until a later scheduling tick. `UseEligibleCaptain` explicitly permits normal employee/tier routing after every entry is exhausted. Empty priorities preserve legacy behavior regardless of these policies.
 
 **Effective tier.** A captain's explicit `tier` is used as declared. Without one, the tier is its model profile's administrator-set tier (see [Tier from data](#tier-from-data)), and without that it comes from the model name: 8B parameters or fewer (`:7b`, `-3b`) and families such as Haiku, mini, nano, flash and gpt-oss are Economy; Opus, GPT-5 and later (including `gpt-6.1`), `o3` and `o4` as model names, and Gemini models with `-pro` are Premium; everything else, including an unknown model, is Standard. A Claude Code, Codex or Gemini captain with no model runs its vendor's default flagship model, so it meets any tier floor (`minimumTier`, a mission tier) but still ranks as Standard when dispatch prefers the cheapest captain that qualifies. No configuration is needed; set `tier` only to override the inference.
 
-All hierarchy candidates must satisfy mission ownership/tenant boundaries, AllowedPersonas, the mission's tier floor, and availability. Within a matched class, PreferredPersona breaks ties, followed by the fewest active missions and then stable captain ID order. Hierarchy choices are reevaluated on every assignment attempt and are not saved as RequestedCaptainId.
+All hierarchy candidates must satisfy mission ownership/tenant boundaries, AllowedDuties, the mission's tier floor, and availability. Within a matched class, the fewest active missions break ties, and then stable captain ID order. Hierarchy choices are reevaluated on every assignment attempt and are not saved as RequestedCaptainId.
 
 ### Matches now (1.6.0)
 
-`POST /api/v1/captain-selection/persona-priorities/preview` (MCP `preview_persona_priorities`, SDK
-`client.CaptainSelection.PreviewPersonaPrioritiesAsync`) answers, for each row of a persona's saved priorities or of an
+`POST /api/v1/captain-selection/employee-priorities/preview` (MCP `preview_employee_priorities`, SDK
+`client.CaptainSelection.PreviewEmployeePrioritiesAsync`) answers, for each row of an employee's saved priorities or of an
 unsaved list being edited, how many captains the row matches (`MatchCount`), how many of those pass the router's own
-eligibility rules now (`EligibleCount`: active, not quarantined, login signed in and active, envelope, tier and persona
+eligibility rules now (`EligibleCount`: active, not quarantined, login signed in and active, envelope, tier and employee
 fences and the availability policy) and how many could start work now (`FreeCount`: a free slot within the runtime,
 endpoint and login capacity limits). A row after the first under `WaitForFirstPriority` reports `Considered` false and
 no eligible captains, and `SelectedIndex` names the row dispatch would draw from. Editors show these counts instead of
-counting configured captains in the client. See [REST_API.md](REST_API.md#post-apiv1captain-selectionpersona-prioritiespreview).
+counting configured captains in the client. See [REST_API.md](REST_API.md#post-apiv1captain-selectionemployee-prioritiespreview).
 
 ## Captain slots
 
-Each captain has `MaxConcurrency` slots, one per running mission: 4 by default for ApiEndpoint and Mux captains and 1 for every other runtime (see [CAPTAINS.md](CAPTAINS.md#captain-capacity)). Routing considers only captains with a free slot that are active, `Idle` or `Working`, and not in an exclusive Planning, Refining or Analyzing session; a `Stopping`, `Stalled` or `Quarantined` captain takes no new missions while its running missions continue. Inside each routing bucket (requested captain, persona default, hierarchy entry, tier), captains whose PreferredPersona matches come first, then the captain with the fewest active missions, then (outside a hierarchy) the least recently updated, then captain ID. Equivalent work therefore spreads across captains instead of filling one captain's slots first. When every eligible captain is full, the mission waits with `CaptainConcurrencyLimit`; see [SCHEDULING.md](SCHEDULING.md#capacity).
+Each captain has `MaxConcurrency` slots, one per running mission: 4 by default for ApiEndpoint and Mux captains and 1 for every other runtime (see [CAPTAINS.md](CAPTAINS.md#captain-capacity)). Routing considers only captains with a free slot that are active, `Idle` or `Working`, and not in an exclusive Planning, Refining or Analyzing session; a `Stopping`, `Stalled` or `Quarantined` captain takes no new missions while its running missions continue. Inside each routing bucket (requested captain, employee default, hierarchy entry, tier), the captain with the fewest active missions, then (outside a hierarchy) the least recently updated, then captain ID. Equivalent work therefore spreads across captains instead of filling one captain's slots first. When every eligible captain is full, the mission waits with `CaptainConcurrencyLimit`; see [SCHEDULING.md](SCHEDULING.md#capacity).
 
-## Missions without a persona
+## Missions without an employee
 
-A mission dispatched without a persona (a plain dispatch with no pipeline, `create_mission`, a fleet action without a persona) is routed as a **Worker**: the Worker persona's captain priorities, AllowedPersonas fences, and the voyage's Worker or wildcard captain assignment apply to it. Its stored Persona stays empty.
+A mission dispatched without an employee (a plain dispatch with no pipeline, `create_mission`, a fleet action without an employee) is routed as a **Worker**: the Worker employee's captain priorities, AllowedDuties fences, and the voyage's Worker or wildcard captain assignment apply to it. Its stored Employee stays empty.
 
 ## When a captain cannot start
 
@@ -185,36 +185,36 @@ A 429 quarantines the captain only when the provider says the quota is gone: an 
 
 Each resume waits first, starting at `transientResumeDelaySeconds` (5) and doubling with jitter up to 60 seconds, so a struggling model server is not hit with an immediate retry. API captains also retry a failed inference call inside the run before giving up. When three runs in a row against one base URL fail at the endpoint level (transient errors or model unavailable), across all captains that use it, Armada stops giving missions to those captains for two minutes; the next clean run closes the breaker. The breaker, a mission's launch backoff, and the start of a transient outage are kept in the database, so restarting the Admiral does not reset them. `AgentSettings.MaxConcurrent` and the endpoint's `maxConcurrentMissions` limit how many missions run at once.
 
-## Checks and escalation between stages
+## Checks and tier-up between stages
 
-A captain of any runtime that finishes a work stage (any persona except Product Manager, Architect, Judge, and Recorder) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage persona's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the persona prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Before this release only Mux and API-endpoint stages were checked; set `verifyAllStageRuntimes` to false to restore that. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewPersona`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's Architect (else Product Manager), an idle alternative from Worker priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible worker. Tenant/user visibility, persona restrictions, quarantine, and minimum tier apply. This also works for Worker > Judge pipelines with no planning stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
+A captain of any runtime that finishes a work stage (any employee except Product Manager, Architect, Judge, and Recorder) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage employee's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the employee prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Before this release only Mux and API-endpoint stages were checked; set `verifyAllStageRuntimes` to false to restore that. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's Architect (else Product Manager), an idle alternative from Worker priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible worker. Tenant/user visibility, employee restrictions, quarantine, and minimum tier apply. This also works for Worker > Judge pipelines with no planning stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
 
-### Escalation ladder
+### Ladder
 
-A persona's `EscalationLadder` (RS-5.6) lists captain classes, lowest rung first, with the same matcher fields as
+An employee's `Ladder` (RS-5.6) lists captain classes, lowest rung first, with the same matcher fields as
 `CaptainPriorities`. When a work stage's captain cannot finish (its resumes are spent, or the model profile's
-`EscalateAfterResumes` is reached; an `Unclassified` exit past its resume; two unparsable tool calls in a row; two iteration-limit stops in a row; repeated
+`TierUpAfterResumes` is reached; an `Unclassified` exit past its resume; two unparsable tool calls in a row; two iteration-limit stops in a row; repeated
 no-op completions; Judge rejections past the rework budget; optionally an open endpoint breaker with
-`EscalateOnOpenEndpointBreaker`), the mission returns to Pending on the same branch, pinned to the first eligible
+`TierUpOnOpenEndpointBreaker`), the mission returns to Pending on the same branch, pinned to the first eligible
 captain on a rung above the failed captain's rung (rung 1 when the failed captain matches none). Idle captains are
-preferred within a rung; past the top rung there is no escalation. With an empty ladder, the hop must reach a captain
+preferred within a rung; past the top rung there is no tier-up. With an empty ladder, the hop must reach a captain
 with a strictly higher effective tier (the voyage planner, Worker priorities, the reviewer, then any eligible Worker, in
-that order). Every hop counts toward `MaxEscalations`; strict captain assignments, and Product Manager, Architect, Judge
-and Recorder stages, never escalate. Standalone missions escalate too. Migration 136 adds the ordered
-`persona_escalation_rungs` child table on both providers; the dashboard, mobile and terminal persona editors edit it
+that order). Every hop counts toward `MaxTierUps`; strict captain assignments, and Product Manager, Architect, Judge
+and Recorder stages, never tier up. Standalone missions tier up too. The rungs are
+stored in order in `employee_ladder_rungs`; the dashboard, mobile and terminal employee editors edit it
 with the same rung controls as the priorities.
 
-The escalated captain also gets the previous attempt's memory (RS-5.7) in the mission's escalation note: the failure
+The tiered-up captain also gets the previous attempt's memory (RS-5.7) in the mission's tier-up note: the failure
 kind (mission kind, runtime classification and exit code), the black box rule hint for that failure (the strongest
 specific rule the catalog matches; the catch-all rule is left out), the files changed on the branch since the dock
 started (up to 25 named), and the last 2000 characters of the previous output, redacted with the black box redactor.
 Parts that are not known are left out. The previous output is then cleared from the mission so it is not read as the
-escalated attempt's output.
+tiered-up attempt's output.
 
 Autonomous rescues (RS-5.8) reuse the same selector and memory: from the second rescue of an incident on, the rescue is
-pinned to the escalation choice with the captain of the failed rescue excluded, and every rescue brief carries the last
+pinned to the tier-up choice with the captain of the failed rescue excluded, and every rescue brief carries the last
 failed attempt's failure kind, rule hint and output tail. A rescue keeps the original mission's `CaptainTarget`
-(strict included) and its voyage: a strict target waits for a matching captain, and an escalation outside a strict
+(strict included) and its voyage: a strict target waits for a matching captain, and a tier-up outside a strict
 target is not taken. A rescue shares its voyage's slot; when that voyage has already settled (for example halted by
 the failure being rescued) it is not re-opened, the rescue still runs inside it, and it holds no voyage slot there.
 See [Delivery operations](DELIVERY_OPERATIONS.md).
@@ -230,17 +230,17 @@ example, no stronger captain is free). The decisions:
 |---|---|
 | Dock provisioning failure | Back to Pending with the launch backoff (30s, 60s, 2m, 4m, then every 5 minutes) and a `LaunchFailing` blocker naming the cause; fail once the same cause repeats `MaxIdenticalProvisionFailures` times (default 8, 0 retries forever) |
 | Agent exit, interrupted (negative exit code) | Redispatch while `MaxNoOpRedispatchAttempts` (at least 3) lasts, then fail |
-| Agent exit, transient or task failure | Escalate first if the endpoint breaker is open (opt-in), two tool calls in a row were unparsable, or the captain stopped at its iteration limit twice in a row; resume in place within `MaxResumes` (a task failure stops resuming at `EscalateAfterResumes`; a transient outage also resumes within its grace); escalate; fail |
-| Agent exit, Unclassified | Resume within `UnclassifiedResumes`, escalate, fail |
+| Agent exit, transient or task failure | Tier up first if the endpoint breaker is open (opt-in), two tool calls in a row were unparsable, or the captain stopped at its iteration limit twice in a row; resume in place within `MaxResumes` (a task failure stops resuming at `TierUpAfterResumes`; a transient outage also resumes within its grace); tier up; fail |
+| Agent exit, Unclassified | Resume within `UnclassifiedResumes`, tier up, fail |
 | Agent exit, usage limit, auth failure or crash | Fail (the captain may be quarantined) |
 | Process lost (health monitor) | Redispatch an interruption within the budget, else fail |
-| No-op or unfinished completion | Redispatch within `MaxNoOpRedispatchAttempts`, escalate, fail |
+| No-op or unfinished completion | Redispatch within `MaxNoOpRedispatchAttempts`, tier up, fail |
 | Broken output contract | One format-only turn that restates the stage's own output (accepted only when it adds nothing), then rerun within `OutputRepairAttempts` (never on review-gated stages), else fail |
-| Judge rejection | Rework within `JudgeReworkRounds`; past it, or on unchanged work, escalate one hop per round up to `MaxEscalations`; then stop |
+| Judge rejection | Rework within `JudgeReworkRounds`; past it, or on unchanged work, tier up one hop per round up to `MaxTierUps`; then stop |
 | Recovery incident | Wait for a rescue in flight; rescue within `MaxMissionRecoveryAttempts`; then notify `RecoveryExhausted` and leave it for a human |
 
 The Admiral logs each runtime-exit decision at debug level, for example `recovery for mission msn_x after TaskFailure:
-Resume, then Escalate, then Fail`.
+Resume, then TierUp, then Fail`.
 
 ## Admission order and typed blockers
 
@@ -282,7 +282,7 @@ Four rules use what Armada measures about each model (archive/RELIABILITY_SIMPLI
 A captain whose served context cannot hold the mission's prompt is not eligible. The served context is the
 endpoint's configured context, else the context its server reported (context discovery), else the model profile's
 served context; an unknown context never excludes a captain. The prompt is estimated from the parts the
-instructions file never trims: the mission description, the persona's output contract and a 2,048-token allowance for
+instructions file never trims: the mission description, the employee's output contract and a 2,048-token allowance for
 the role, rules and progress signals, plus the handoff's share of the context for a stage that reads an earlier
 stage. It must fit in 75 percent of the context; the rest is kept for tool output and the reply. The rule applies to
 requested and pinned captains too. When every available captain fails it, the blocker is `NoEligibleCaptain` with
@@ -297,7 +297,7 @@ outcomes and, when the data disagrees with the tier routing uses, records a sugg
 (`tiering.suggestedTier`, `suggestedReason`, `suggestedSamples`, `suggestedUtc`) and raises a `TierSuggestion` model
 alert in Needs You. Nothing changes until an administrator clicks Apply tier (`POST /api/v1/model-alerts/{id}/apply`
 with `action` `ApplyTier`) or dismisses it (`Ignore`, 7 days by default; a suggestion of another tier shows again at
-once). Only personas with at least `RoutingData.MinimumSamples` attempts count; a pooled score of 85 percent or more
+once). Only employees with at least `RoutingData.MinimumSamples` attempts count; a pooled score of 85 percent or more
 suggests Premium, 65 percent or more Standard, otherwise Economy.
 
 ### Ranking within a tier
@@ -308,33 +308,33 @@ candidates. In the 100-captain admission benchmark (`benchmarks/baselines/1.5.0/
 1.47 s and 1.76 s with it off: about 29% slower at the median and 74% slower at p95.
 
 With `RoutingData.RankByOutcomes` on (default off), captains of one routing bucket are ordered by their model's
-recorded results for the mission's persona: completion without failed checks, Judge PASS verdicts on the work, no-op
+recorded results for the mission's employee: completion without failed checks, Judge PASS verdicts on the work, no-op
 rate, tool-call validity and repair rate, each attempt weighted by age with a `RoutingData.HalfLifeDays` half-life
-(default 14). A model needs `RoutingData.MinimumSamples` attempts for the persona (default 20); captains without
-enough data follow the ranked ones in the 1.4.0 order (load, then last update). Persona captain priorities, the Judge
+(default 14). A model needs `RoutingData.MinimumSamples` attempts for the employee (default 20); captains without
+enough data follow the ranked ones in the 1.4.0 order (load, then last update). Employee captain priorities, the Judge
 strength rule and the Judge's preference for captains that did not author the reviewed work still come first. An
 assignment from a ranked bucket records a `mission.routing_ranked` event listing each captain's score and samples.
 
 ### Speed
 
-Armada observes how long each captain takes for each persona (1.7.0): the p50 and p95 of its most recent completed
-stages of that persona (`StageDurationObservationWindow`, default 50; evaluation runs and attempts that did not
-complete are left out). A captain needs 3 completed stages of a persona before its speed counts.
+Armada observes how long each captain takes for each employee (1.7.0): the p50 and p95 of its most recent completed
+stages of that employee (`StageDurationObservationWindow`, default 50; evaluation runs and attempts that did not
+complete are left out). A captain needs 3 completed stages of an employee before its speed counts.
 
 - **Tie-break.** Among captains of one routing bucket that are otherwise equal (same outcome score, same load), the one
-  with the lower p50 for the persona goes first. Speed is compared only when every captain in the bucket has a speed,
+  with the lower p50 for the employee goes first. Speed is compared only when every captain in the bucket has a speed,
   so a fleet without statistics routes exactly as in 1.6.0. Under an explicit usage strategy, speed breaks a tie after
   the login's headroom and load.
-- **`Fastest`.** A target, voyage assignment, stage, persona or the server can set the strategy `Fastest`: inside each
-  routing bucket the lowest p50 goes first, and captains without enough stages of the persona come after, in routing
+- **`Fastest`.** A target, voyage assignment, stage, employee or the server can set the strategy `Fastest`: inside each
+  routing bucket the lowest p50 goes first, and captains without enough stages of the employee come after, in routing
   order. Usage gates still apply under Enforce.
 - **Never overridden.** Speed only orders captains inside a bucket. A requested captain, a strict pin, a strict target,
-  persona priorities, the Judge rules and tiers keep their precedence.
+  employee priorities, the Judge rules and tiers keep their precedence.
 - **Explained.** When speed decided, the assignment records a `mission.routing_speed` event, for example
-  "gate-claude chosen over gate-qwen: p50 1.2 min vs. 38 min for TestEngineer", and the selection comparison shows each
+  "gate-claude chosen over gate-qwen: p50 1.2 min vs. 38 min for Test Engineer", and the selection comparison shows each
   candidate's stage p50 and the loss reason `SlowerStageDuration`.
-- **Slow captains.** The captain list shows a *slow* chip, and the captain page the speed per persona, when a captain's
-  p50 for a persona is more than 5 times the fleet median (the median of the ranked captains' p50, with at least two
+- **Slow captains.** The captain list shows a *slow* chip, and the captain page the speed per employee, when a captain's
+  p50 for an employee is more than 5 times the fleet median (the median of the ranked captains' p50, with at least two
   of them). `GET /api/v1/stage-speed`, `GET /api/v1/captains/{id}/stage-speed`, MCP `get_stage_speed` and
   `get_captain_stage_speed`.
 
@@ -355,11 +355,11 @@ runtime serves it) is excluded, not only the author's captain.
 
 ## Explicit overrides and legacy defaults
 
-An explicit mission RequestedCaptainId takes precedence, followed by the voyage's exact per-persona captain assignment, then its wildcard (`*`) assignment. Those choices retain legacy behavior: an available requested captain bypasses AllowedPersonas and tier checks; a busy or deleted one falls back through ordinary persona/tier routing. Ownership and quarantine checks still apply. These explicit overrides bypass the hierarchy.
+An explicit mission RequestedCaptainId takes precedence, followed by the voyage's exact per-employee captain assignment, then its wildcard (`*`) assignment. Those choices retain legacy behavior: an available requested captain bypasses AllowedDuties and tier checks; a busy or deleted one falls back through ordinary employee/tier routing. Ownership and quarantine checks still apply. These explicit overrides bypass the hierarchy.
 
-A nonempty hierarchy supersedes Persona.DefaultCaptainId. Without a hierarchy, the default captain remains a preference: it is tried first and can fall back by tier. Dispatch pickers leave the captain on automatic routing when priorities are configured, even if a legacy default remains stored. An operator can still select an explicit override.
+A nonempty hierarchy supersedes Employee.DefaultCaptainId. Without a hierarchy, the default captain remains a preference: it is tried first and can fall back by tier. Dispatch pickers leave the captain on automatic routing when priorities are configured, even if a legacy default remains stored. An operator can still select an explicit override.
 
-Pipelines and Architect-generated Worker missions resolve their personas through the same assignment path. Repeated stages using the same persona use the same hierarchy. Configure different personas when their routing should differ.
+Pipelines and Architect-generated Worker missions resolve their employees through the same assignment path. Repeated stages using the same employee use the same hierarchy. Configure different employees when their routing should differ.
 
 ## Captain targets and precedence (1.6.0)
 
@@ -371,36 +371,36 @@ is "lowest usage") and whether to wait for a match (`Strict`). A target can be s
 | Where | Field | Stored as |
 |-------|-------|-----------|
 | Mission dispatch | `CaptainTarget` on the mission or `MissionRequest` | typed `captain_target_*` columns on `missions` (migration 146) |
-| Voyage assignment for a persona | `LoginId`, `Runtime`, `Model`, `Strategy` on `CaptainAssignmentOverride` | `voyage_captain_assignments` rows (migration 149) |
+| Voyage assignment for an employee | `LoginId`, `Runtime`, `Model`, `Strategy` on `CaptainAssignmentOverride` | `voyage_captain_assignments` rows (migration 149) |
 | Pipeline stage | `CaptainTarget` on `PipelineStage` | `pipeline_stage_captain_targets` rows (migration 148), copied onto each stage mission when the voyage is created |
-| Persona | `CaptainId` and `LoginId` matchers on `CaptainPriorities` and `EscalationLadder` entries (AND with runtime, model, endpoint and tier); `SelectionStrategy` | columns on the priority and rung child tables and `personas` (migration 147) |
+| Employee | `CaptainId` and `LoginId` matchers on `CaptainPriorities` and `Ladder` entries (AND with runtime, model, endpoint and tier); `SelectionStrategy` | columns on `employee_captain_priorities`, `employee_ladder_rungs` and `employees` |
 
 One resolver, `CaptainTargetResolver`, turns a target into its candidate set and decides which layer routes a
 mission. The precedence, highest first:
 
-1. The mission's own target, or its requested captain (dispatch payload, escalation or rescue).
-2. The voyage assignment for the mission's persona (exact persona, then `*`).
+1. The mission's own target, or its requested captain (dispatch payload, tier-up or rescue).
+2. The voyage assignment for the mission's employee (exact employee, then `*`).
 3. The pipeline stage's target.
-4. The persona's captain priorities.
-5. The persona's default captain.
-6. The general buckets (persona preference, tier, eligible captains).
+4. The employee's captain priorities.
+5. The employee's default captain.
+6. Every other eligible captain, by tier when the mission asks for one.
 
 The strategy follows the same order: the first of the mission target, the voyage assignment and the stage target
-that names one wins, then the persona's `SelectionStrategy`, then the server's `UsageSelection.Strategy`.
+that names one wins, then the employee's `SelectionStrategy`, then the server's `UsageSelection.Strategy`.
 
 `RequestedCaptainId` and `Tier` keep working: a requested captain is a `Captain` target with tier fallback. When a
 dispatch sends both a target and a different `RequestedCaptainId`, the target wins and `POST /api/v1/missions`
 answers with an `X-Armada-Captain-Target` header that says so.
 
-A `Login` or `Runtime` target builds a `RequestedTarget` routing bucket ahead of the persona buckets, so usage
-ranking compares every matching captain together. A matching captain bypasses the persona and tier fences, as a
-requested captain does. A non-strict target falls back to the persona and general buckets when none of its captains
+A `Login` or `Runtime` target builds a `RequestedTarget` routing bucket ahead of the employee buckets, so usage
+ranking compares every matching captain together. A matching captain bypasses the employee and tier fences, as a
+requested captain does. A non-strict target falls back to the employee and general buckets when none of its captains
 is free; a `Strict` target waits, and every other captain is ineligible with `LoginMismatch` (login targets) or
 `TargetMismatch`. Judge rules still apply on top of a target: review authors are excluded when
 `ExcludeReviewAuthorsFromJudge` is on (otherwise they rank last within the target), and the Judge strength rule ranks
 captains that meet it first. When the only matching captain is the author, a strict target waits and a non-strict one
-falls back, and the candidate records the reason. Escalation pins its chosen captain on top of any target and records
-both the escalated-from captain and its login (`EscalatedFromCaptainId`, `EscalatedFromLoginId`).
+falls back, and the candidate records the reason. Tier-up pins its chosen captain on top of any target and records
+both the tiered-up-from captain and its login (`TieredUpFromCaptainId`, `TieredUpFromLoginId`).
 
 A captain bound to a login is ineligible while that login is signed out, expired, unreachable or missing
 (`LoginSignedOut`), inactive or drained (`LoginInactive`), on a connected Harbor that cannot run logins
@@ -448,10 +448,10 @@ that cannot be served waits Pending with `NoEligibleCaptain`, and its candidates
 ### Reroute when a stage runs over (1.7.0)
 
 When a stage overruns its stage budget, or misses its first response twice on one captain, and its overrun action is
-`RerouteThenEscalate` (the default), Armada moves it to another captain instead of waiting
+`RerouteThenTierUp` (the default), Armada moves it to another captain instead of waiting
 ([RECOVERY.md](RECOVERY.md#stage-time-budgets) has the budgets and how they resolve).
 
-- **Who is eligible.** The stage is routed again under the same rules as before: its captain target, the persona's
+- **Who is eligible.** The stage is routed again under the same rules as before: its captain target, the employee's
   priorities and the general buckets, with tiers, usage and speed ordering as usual. The only difference is that the
   slow captain is excluded for this stage; its selection candidate reports `StageRerouted` with the reason ("this
   stage was rerouted away from it (no first response in 300 s, 2 times)"). Every captain it was rerouted away from stays
@@ -460,20 +460,20 @@ When a stage overruns its stage budget, or misses its first response twice on on
   starts from the previous captain's commits, and its instructions say a previous attempt ran out of time. A reroute
   spends no recovery allowance and counts in `Mission.StageReroutes`.
 - **Strict pins are not rerouted.** A requested captain with `StrictCaptain`, or a strict target, keeps its meaning:
-  the stage is not moved to another captain. It escalates one tier only where the escalation ladder allows it (never
-  for a strict pin, review or planning personas), otherwise it is held for a person with an *Over budget* blocker. Use a
+  the stage is not moved to another captain. It moves up one tier only where the ladder allows it (never
+  for a strict pin, review or planning employees), otherwise it is held for a person with an *Over budget* blocker. Use a
   preference (strict off) for a captain you would rather move away from when it is slow.
-- **Nothing else eligible.** With no other captain eligible, the same escalate-or-hold rule applies.
+- **Nothing else eligible.** With no other captain eligible, the same tier-up-or-hold rule applies.
 - **Person's choice.** The blocker's *Extend budget* and *Choose captain* actions restart the held stage on its branch
   (`POST /api/v1/missions/{id}/restart` with `StageBudgetMinutes` or `RequestedCaptainId`); both clear the stage's
   exclusions, and a chosen captain becomes a strict Captain target.
 
 The events are `mission.stage_over_budget`, then `mission.stage_rerouted` (from and to captain) or
-`mission.stage_escalated_for_time`, each with the resolved settings and where they came from.
+`mission.stage_tiered_up_for_time`, each with the resolved settings and where they came from.
 
 ### Lowest usage per login
 
-An explicit strategy (from a mission, voyage, stage or persona) ranks by the freshest usage observation in any usage
+An explicit strategy (from a mission, voyage, stage or employee) ranks by the freshest usage observation in any usage
 selection mode except `Disabled`; the reserve and cooldown gates still apply only in `Enforce` (ML-0.9). Under
 `Observe` the ranked choice runs, and when nothing ranks as selectable the routed captain runs as before. With an
 explicit `MostRemainingAllowance` or `MostUsedAllowance`:
@@ -519,42 +519,42 @@ is still selectable, which is `work@example.net` until its weekly window crosses
 
 A Judge stage with the stage target `{ "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" }`
 runs on the Codex login with the most headroom, unless the voyage was created with an assignment for the Judge
-persona, which wins over the stage. A target on the mission itself, such as `{ "kind": "Login", "loginId": "rlg_..." }`
+employee, which wins over the stage. A target on the mission itself, such as `{ "kind": "Login", "loginId": "rlg_..." }`
 sent with the dispatch, beats both. A stage mission keeps its copied target with source `Stage`, so the stage never
 masquerades as a mission target.
 
-A persona whose `CaptainPriorities` are `[{ "loginId": "rlg_personal" }, { "loginId": "rlg_foundation" },
+An employee whose `CaptainPriorities` are `[{ "loginId": "rlg_personal" }, { "loginId": "rlg_foundation" },
 { "runtime": "ClaudeCode" }]` tries the personal login's captains first, then the foundation login's, then any Claude
-Code captain. The decision's routing bucket (`PersonaPriority1`, `PersonaPriority2`, `PersonaPriority3`) shows which
+Code captain. The decision's routing bucket (`EmployeePriority1`, `EmployeePriority2`, `EmployeePriority3`) shows which
 matcher won.
 
 ### Explained decisions
 
-Every captain selection decision records the target, its source (`Mission`, `Voyage`, `Stage`, `Persona`), the
+Every captain selection decision records the target, its source (`Mission`, `Voyage`, `Stage`, `Employee`), the
 effective strategy and its source (the same, or `Server`), the selected captain's login, band, remaining percent and
-the routing bucket it came from (for example `RequestedTarget` or `PersonaPriority2`: which matcher won). Each stored
+the routing bucket it came from (for example `RequestedTarget` or `EmployeePriority2`: which matcher won). Each stored
 candidate records its login and why it lost (`LossReasonCode`: `LessRemainingAllowance`, `MoreRemainingAllowance`,
 `UnknownUsageRankedLast`, `ApiKeyRankedAfterSubscription`, `MoreApiKeySpend`, `LowerRoutingPreference`, `TieBreak`,
 (1.7.0) `SlowerStageDuration`, or its blocking reason). A captain the mission would run on but whose slots are all in use reports `AtCapacity` (1.7.0;
 before 1.7.0 it was reported as excluded by routing) with `ActiveMissionCount`, `MaxConcurrency` and, in
 `NextReconsiderUtc`, the expected free slot: for each running mission, its start plus the captain's median stage
-duration for that persona (or over all its recent stages), the earliest of those. A captain that routing excludes
+duration for that employee (or over all its recent stages), the earliest of those. A captain that routing excludes
 still reports a routing reason even when it is full. The mission preview and a dispatch preview without a mission
-(`IMissionService.PreviewCaptainTargetAsync`, for a target and an optional persona) return the same fields and the
+(`IMissionService.PreviewCaptainTargetAsync`, for a target and an optional employee) return the same fields and the
 runner-up.
 
 ## Configuration and diagnostics
 
-The dashboard's persona create/edit forms include ordered matching fields, add/remove/move controls, and availability policies. Mobile persona detail opens the same structured controls from Captain priorities. The terminal forms support add, edit, delete, and Alt+Up/Down ordering. Duplication copies the hierarchy and its policies.
+The dashboard's employee create/edit forms include ordered matching fields, add/remove/move controls, and availability policies. Mobile employee detail opens the same structured controls from Captain priorities. The terminal forms support add, edit, delete, and Alt+Up/Down ordering. Duplication copies the hierarchy and its policies.
 
-Persona create accepts all routing fields. Partial REST/MCP updates preserve omitted routing fields; `captainPriorities: []` clears the hierarchy. Invalid classes or enum values are rejected. Legacy defaultCaptainId changes only when an update carries it, on every surface (REST, MCP, WebSocket): an omitted value keeps it, and an empty string clears it. REST and WebSocket also accept an explicit null; MCP tool arguments are schema-checked as strings, so MCP uses the empty string.
+Employee create accepts all routing fields. Partial REST/MCP updates preserve omitted routing fields; `captainPriorities: []` clears the hierarchy. Invalid classes or enum values are rejected. Legacy defaultCaptainId changes only when an update carries it, on every surface (REST, MCP, WebSocket): an omitted value keeps it, and an empty string clears it. REST and WebSocket also accept an explicit null; MCP tool arguments are schema-checked as strings, so MCP uses the empty string.
 
-A Pending mission's assignmentBlocker uses the hierarchy to decide whether any captain is eligible. Successful hierarchy assignment logs the persona, chosen captain ID, and matched priority number. No matches stay Pending rather than failing the pipeline. See [SCHEDULING.md](SCHEDULING.md) for other blockers.
+A Pending mission's assignmentBlocker uses the hierarchy to decide whether any captain is eligible. Successful hierarchy assignment logs the employee, chosen captain ID, and matched priority number. No matches stay Pending rather than failing the pipeline. See [SCHEDULING.md](SCHEDULING.md) for other blockers.
 
-Startup migration 83 adds priority_availability and priority_exhaustion columns to personas and an ordered persona_captain_priorities child table across SQLite and PostgreSQL. Parent and child writes are atomic; deleting a persona cascades to its priorities. Existing personas receive an empty hierarchy and retain their routing behavior.
+The priorities are stored in order in the table `employee_captain_priorities`, and the two policies on `employees`. An employee and its priorities are written in one transaction. The upgrade from 1.x moves the priorities and ladders of personas as they were.
 
 API captains reject empty terminal replies and require the standalone completion marker when the bootstrap prompt requires it. They request continuation up to twice within the endpoint's existing iteration budget; repeated incomplete replies become a recoverable task failure, not a successful stage or a captain crash. The final-result file is replaced even when the terminal text is empty. Ordinary Ask Armada replies do not require a mission marker. Each inference turn logs its iteration, finish reason, token usage when supplied, text length, and tool-call count without logging credentials or private reasoning. Update the Harbor as well as the Admiral to receive the runtime fixes.
 
-A rejected rework that leaves the same commit as a preceding Worker escalates early rather than spending another round on the same captain (read-only missions are exempt). Judge-driven rework is bounded to `JudgeReworkRounds` ordinary rounds (default 2) and then one escalated round per hop, up to `MaxEscalations` hops (default 2). By default (`ExcludeReviewAuthorsFromJudge` false) the following Judge prefers an idle captain that did not run an earlier stage of the chain it reviews, falls back to an author captain when no other eligible captain is idle, and honors a requested or persona default captain even when it is an author. With `ExcludeReviewAuthorsFromJudge` true, every captain that ran an earlier stage of the chain is excluded from the Judge's assignment, including explicit captain overrides; configure an independent eligible reviewer or that review will wait, and the assignment blocker says that the authors were excluded.
+A rejected rework that leaves the same commit as a preceding Worker tiers up early rather than spending another round on the same captain (read-only missions are exempt). Judge-driven rework is bounded to `JudgeReworkRounds` ordinary rounds (default 2) and then one round on a stronger captain per hop, up to `MaxTierUps` hops (default 2). By default (`ExcludeReviewAuthorsFromJudge` false) the following Judge prefers an idle captain that did not run an earlier stage of the chain it reviews, falls back to an author captain when no other eligible captain is idle, and honors a requested or employee default captain even when it is an author. With `ExcludeReviewAuthorsFromJudge` true, every captain that ran an earlier stage of the chain is excluded from the Judge's assignment, including explicit captain overrides; configure an independent eligible reviewer or that review will wait, and the assignment blocker says that the authors were excluded.
 
 Judges are instructed to restore dependencies in fresh worktrees and distinguish an unavailable check from a source defect. Built-in `run_process` uses Bash with `pipefail` on Unix when `/bin/bash` exists, so an upstream failure cannot be hidden by piping to `tail`; otherwise it uses `/bin/sh`. Use the tool's `timeout_ms` parameter rather than relying on an external GNU `timeout` executable on macOS. Direct executable argument vectors and Windows commands retain their existing behavior.

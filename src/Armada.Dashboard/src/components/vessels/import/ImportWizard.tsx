@@ -9,8 +9,8 @@ import {
   listCaptains,
   listFleets,
   listPipelines,
-} from '../../../api/client';
-import { listAll } from '../../../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Captain,
   Fleet,
@@ -19,7 +19,7 @@ import type {
   VesselImportFleetRecommendation,
   VesselImportHint,
   VesselImportItem,
-} from '../../../types/models';
+} from '@armada/client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import DialogShell from '../../shared/DialogShell';

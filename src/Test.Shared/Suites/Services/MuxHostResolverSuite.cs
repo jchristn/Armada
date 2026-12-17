@@ -127,7 +127,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             };
 
-            HarborHandshake handshake = new HarborHandshake { HarborId = harborId, Name = harborId, ProtocolVersion = "1.0" };
+            HarborHandshake handshake = new HarborHandshake { HarborId = harborId, Name = harborId, ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version };
             handshake.Capabilities.Add(new HarborCapability { Name = "Mux" });
             await manager.OnHandshakeAsync(handshake, "ten_m", userId, send).ConfigureAwait(false);
         }

@@ -189,6 +189,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
             if (page == null) throw new ArgumentNullException(nameof(page));
+            page.BindTo(query);
             StringBuilder where = new StringBuilder(" WHERE 1 = 1");
             if (query.TenantId != null) where.Append(" AND tenant_id = @tenant_id");
             if (query.UserId != null) where.Append(" AND user_id = @user_id");
@@ -205,7 +206,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM push_devices" + where + ";", bind, token).ConfigureAwait(false);
                 List<PushDevice> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM push_devices" + where + " ORDER BY created_utc ASC, id ASC" + SqliteCommandHelper.Page(page.Offset, page.PageSize) + ";",
+                    "SELECT * FROM push_devices" + where + " ORDER BY created_utc ASC, id ASC" + SqliteCommandHelper.Page(page.Offset, page.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
                 return EnumerationResult<PushDevice>.Create(page, rows, total);
             }

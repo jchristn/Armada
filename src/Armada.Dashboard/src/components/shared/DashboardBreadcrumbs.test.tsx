@@ -143,7 +143,7 @@ describe('Shared breadcrumb ancestry', () => {
     ['/docks', ['Dashboard', 'Captains', 'Docks']],
     ['/voyages', ['Dashboard', 'Missions', 'Voyages']],
     ['/merge-queue', ['Dashboard', 'Missions', 'Merge Queue']],
-    ['/personas', ['Dashboard', 'Configuration', 'Personas']],
+    ['/employees', ['Dashboard', 'Organization', 'Employees']],
     ['/deployments', ['Dashboard', 'Delivery', 'Deployments']],
     ['/events', ['Dashboard', 'Activity', 'Events']],
   ])('%s detail breadcrumbs link directly to their hub', (to, expected) => {
@@ -160,6 +160,7 @@ describe('Shared breadcrumb ancestry', () => {
   });
 
   it('keeps vessel ancestry on onboarding and history, including before data loads', () => {
+    expect(dashboardBreadcrumbs('/personas/Nobody').map(item => item.label)).toEqual(['Dashboard', 'Organization', 'Employees', 'Nobody']);
     const items = dashboardBreadcrumbs('/vessels/vsl_1/history');
     expect(items.map(item => item.label)).toEqual(['Dashboard', 'Vessels', 'vsl_1', 'History']);
     expect(items[2].to).toBe('/vessels/vsl_1');

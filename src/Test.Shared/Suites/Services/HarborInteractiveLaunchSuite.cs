@@ -407,7 +407,7 @@ namespace Test.Shared.Suites.Services
 
                 AskMessage reply = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!.Messages.Last();
                 AssertEqual("CodexJsonReply", reply.ContentText, "the final message is the reply");
-                EnumerationResult<AskMessageToolCall>? callPage = await s.Threads.EnumerateToolCallsAsync(owner, thread.Id, reply.Id, new EnumerationQuery { PageSize = 1000, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
+                EnumerationResult<AskMessageToolCall>? callPage = await s.Threads.EnumerateToolCallsAsync(owner, thread.Id, reply.Id, new EnumerationQuery { MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
                 List<AskMessageToolCall> replyCalls = callPage?.Objects ?? new List<AskMessageToolCall>();
                 AssertEqual(1, replyCalls.Count, "the command execution became a tool call");
                 AssertEqual("shell", replyCalls[0].ToolName);

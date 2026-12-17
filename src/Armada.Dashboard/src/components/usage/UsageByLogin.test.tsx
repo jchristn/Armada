@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountLimitsTable from './AccountLimitsTable';
 import CaptainUsageCell from './CaptainUsageCell';
 import { loginsOfCaptains, loginsOfUsage } from './useCaptainLogins';
-import { getUsageLatest, listRuntimeLoginCaptains, listRuntimeLogins } from '../../api/client';
-import type { Captain, EnumerationResult, RuntimeLogin, UsageSnapshotView } from '../../types/models';
+import { getUsageLatest, listRuntimeLoginCaptains, listRuntimeLogins } from '@armada/client';
+import type { Captain, EnumerationResult, RuntimeLogin, UsageSnapshotView } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({ getUsageLatest: vi.fn(), listRuntimeLogins: vi.fn(), listRuntimeLoginCaptains: vi.fn() }));
+vi.mock('@armada/client', () => ({ getUsageLatest: vi.fn(), listRuntimeLogins: vi.fn(), listRuntimeLoginCaptains: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {
@@ -21,7 +21,7 @@ vi.mock('../../context/LocaleContext', async () => {
 vi.mock('../../context/WebSocketContext', () => ({ useUsageRevision: () => 0 }));
 
 function page<T>(objects: T[]): EnumerationResult<T> {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, objects, totalMs: 1 };
+  return { success: true, totalRecords: objects.length, objects, totalMs: 1 };
 }
 const login = (id: string, accountEmail: string): RuntimeLogin => ({
   id, name: id, runtime: 'ClaudeCode', hostPlatform: 'MacOs', mode: 'ConfigDirectory', hasApiKey: false, accountEmail, status: 'SignedIn', active: true,

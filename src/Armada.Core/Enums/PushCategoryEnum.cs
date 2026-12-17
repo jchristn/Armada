@@ -65,10 +65,10 @@ namespace Armada.Core.Enums
         ModelAlert,
 
         /// <summary>
-        /// A mission moved to another captain up its persona escalation ladder.
+        /// A mission moved to another captain up its employee tier-up ladder.
         /// </summary>
-        [EnumMember(Value = "MissionEscalated")]
-        MissionEscalated,
+        [EnumMember(Value = "MissionTieredUp")]
+        MissionTieredUp,
 
         /// <summary>
         /// A failed mission used up its autonomous rescue budget and needs a human.

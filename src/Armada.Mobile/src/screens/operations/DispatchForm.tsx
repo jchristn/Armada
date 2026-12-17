@@ -1,17 +1,19 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createVoyage, getVesselReadiness, listCaptains, listPersonas, listPipelines, listVessels } from '@dashboard/api/client';
+import { createVoyage, getVesselReadiness, listCaptains, listPipelines, listVessels } from '@armada/client';
 import {
-  ALL_STEPS_PERSONA, buildDispatchVoyageRequest, dispatchPrefillNotice, effectiveStepPersonas, parseDispatchPriority,
-  pipelineStepPersonas, seedStepAssignments, type DispatchPrefillState, type StepAssignment,
+  ALL_STEPS_EMPLOYEE, buildDispatchVoyageRequest, dispatchPrefillNotice, effectiveStepEmployees, parseDispatchPriority,
+  pipelineStepEmployees, seedStepAssignments, type DispatchPrefillState, type StepAssignment,
 } from '@dashboard/lib/dispatchRequest';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
-import type { Captain, Persona, Pipeline, SelectedPlaybook, Vessel, VesselReadinessResult } from '@dashboard/types/models';
+import type { Captain, Employee, Pipeline, SelectedPlaybook, Vessel, VesselReadinessResult } from '@armada/client/types/models';
 import { AppText, Banner, Button, Screen, Section, SelectField, TextField } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
 import { useLocale } from '../../i18n/LocaleContext';
+import { EMPLOYEES_PATH } from '../../navigation/hubLinks';
+import { loadEmployees } from '../../resource/employees';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
 import { DEFAULT_RUN_APPROVALS, RunApprovalFields, validRunApprovalOptions } from '../../components/app/RunApprovalFields';
@@ -49,7 +51,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [captains, setCaptains] = useState<Captain[]>([]);
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [vesselId, setVesselId] = useState(prefill?.vesselId ?? '');
   const [selectedPipeline, setSelectedPipeline] = useState(prefill?.pipelineName ?? '');
   const [priority, setPriority] = useState(100);
@@ -75,16 +77,16 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
-      listVessels({ pageSize: 9999 }).catch(() => null),
-      listPipelines({ pageSize: 9999 }).catch(() => null),
-      listCaptains({ pageSize: 9999 }).catch(() => null),
-      listPersonas({ pageSize: 9999 }).catch(() => null),
+      listVessels({ maxResults: 9999 }).catch(() => null),
+      listPipelines({ maxResults: 9999 }).catch(() => null),
+      listCaptains({ maxResults: 9999 }).catch(() => null),
+      loadEmployees().catch(() => null),
     ]).then(([v, p, c, pr]) => {
       if (cancelled) return;
       if (v) setVessels(sortByName(v.objects));
       if (p) setPipelines(p.objects ?? []);
       if (c) setCaptains(c.objects ?? []);
-      if (pr) setPersonas(pr.objects ?? []);
+      if (pr) setEmployees(pr);
     });
     return () => { cancelled = true; };
   }, []);
@@ -99,10 +101,10 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
   }, [vesselId]);
 
   const pipeline = pipelines.find((p) => p.name === selectedPipeline) ?? null;
-  const stepPersonas = useMemo(() => pipelineStepPersonas(pipeline), [pipeline]);
-  const steps = useMemo(() => effectiveStepPersonas(stepPersonas), [stepPersonas]);
-  // Each step's choice, seeded from the persona's default captain the first time the step appears.
-  const effectiveAssignments = useMemo(() => seedStepAssignments(assignments, steps, personas), [assignments, steps, personas]);
+  const stepEmployees = useMemo(() => pipelineStepEmployees(pipeline), [pipeline]);
+  const steps = useMemo(() => effectiveStepEmployees(stepEmployees), [stepEmployees]);
+  // Each step's choice, seeded from the employee's default captain the first time the step appears.
+  const effectiveAssignments = useMemo(() => seedStepAssignments(assignments, steps, employees), [assignments, steps, employees]);
   const notice = dispatchPrefillNotice(prefill);
 
   const dispatch = async () => {
@@ -200,11 +202,11 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
             allowEmpty
             placeholder={t('Inherit (vessel, then fleet, then WorkerOnly)')}
             closeLabel={t('Close')}
-            options={pipelines.map((p) => ({ value: p.name, label: `${p.name} (${p.stages.map((s) => s.personaName).join(' -> ')})` }))}
+            options={pipelines.map((p) => ({ value: p.name, label: `${p.name} (${p.stages.map((s) => s.employeeName).join(' -> ')})` }))}
             disabled={dispatching}
             testID="dispatch-pipeline"
           />
-          <Button label={t('Manage pipelines')} variant="ghost" icon="git-branch-outline" onPress={() => router.push('/pipelines' as Href)} testID="dispatch-manage-pipelines" />
+          <Button label={t('Manage pipelines')} variant="ghost" icon="git-branch-outline" onPress={() => router.push('/configuration?tab=pipelines' as Href)} testID="dispatch-manage-pipelines" />
           <TextField
             label={t('Priority')}
             hint={t('Higher priority missions are assigned first (default 100)')}
@@ -227,7 +229,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
           />
           <OverlapPreviewPanel state={overlapPreview} testID="dispatch-overlap-preview" />
           <PlaybookPicker value={selectedPlaybooks} onChange={setSelectedPlaybooks} disabled={dispatching} testID="dispatch-playbooks" />
-          <Button label={t('Manage playbooks')} variant="ghost" icon="book-outline" onPress={() => router.push('/playbooks' as Href)} testID="dispatch-manage-playbooks" />
+          <Button label={t('Manage playbooks')} variant="ghost" icon="book-outline" onPress={() => router.push('/configuration?tab=playbooks' as Href)} testID="dispatch-manage-playbooks" />
         </View>
         <Section
           title={t('Who runs it')}
@@ -238,7 +240,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
               value={targetDraft}
               onChange={setTargetDraft}
               captains={captains}
-              persona={stepPersonas[0]}
+              employee={stepEmployees[0]}
               vesselId={vesselId || undefined}
               disabled={dispatching}
               showValidation={targetTried}
@@ -249,33 +251,33 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
         </Section>
         <Section
           title={t('Captain Assignments')}
-          footer={stepPersonas.length > 0
-            ? t('Pick a preferred captain per pipeline step. When it is busy, Armada falls back to an idle captain at or above the fallback tier. Defaults come from each persona.')
+          footer={stepEmployees.length > 0
+            ? t('Pick a preferred captain per pipeline step. When it is busy, Armada falls back to an idle captain at or above the fallback tier. Defaults come from each employee.')
             : t('No specific pipeline selected. This captain applies to every step of the mission; leave blank to let Armada auto-assign an idle captain.')}
         >
-          {steps.map((persona) => {
-            const assignment = effectiveAssignments[persona] ?? { captainId: null, fallbackTier: null };
-            const stepLabel = persona === ALL_STEPS_PERSONA ? t('All steps') : persona;
-            const key = persona === ALL_STEPS_PERSONA ? 'all' : persona;
+          {steps.map((employee) => {
+            const assignment = effectiveAssignments[employee] ?? { captainId: null, fallbackTier: null };
+            const stepLabel = employee === ALL_STEPS_EMPLOYEE ? t('All steps') : employee;
+            const key = employee === ALL_STEPS_EMPLOYEE ? 'all' : employee;
             return (
-              <View key={persona} style={styles.step} testID={`dispatch-step-${key}`}>
+              <View key={employee} style={styles.step} testID={`dispatch-step-${key}`}>
                 <AppText variant="label">{stepLabel}</AppText>
                 <CaptainPickerField
                   label={t('Preferred Captain')}
                   captains={captains}
                   value={assignment.captainId}
-                  onChange={(captainId) => setAssignments(() => ({ ...effectiveAssignments, [persona]: { ...assignment, captainId, strictCaptain: captainId ? assignment.strictCaptain : false } }))}
+                  onChange={(captainId) => setAssignments(() => ({ ...effectiveAssignments, [employee]: { ...assignment, captainId, strictCaptain: captainId ? assignment.strictCaptain : false } }))}
                   disabled={dispatching}
                   testID={`dispatch-captain-${key}`}
                 />
                 {assignment.captainId ? <SwitchField label={t('Wait for selected captain')} value={!!assignment.strictCaptain} disabled={dispatching}
-                  hint={t('Wait when busy; do not substitute another captain or automatically escalate.')}
-                  onChange={(strictCaptain) => setAssignments(() => ({ ...effectiveAssignments, [persona]: { ...assignment, strictCaptain } }))}
+                  hint={t('Wait when busy; do not substitute another captain or automatically tier up.')}
+                  onChange={(strictCaptain) => setAssignments(() => ({ ...effectiveAssignments, [employee]: { ...assignment, strictCaptain } }))}
                   testID={`dispatch-strict-${key}`} /> : null}
                 <FallbackTierField
                   label={t('Fallback Tier')}
                   value={assignment.fallbackTier}
-                  onChange={(fallbackTier) => setAssignments(() => ({ ...effectiveAssignments, [persona]: { ...assignment, fallbackTier } }))}
+                  onChange={(fallbackTier) => setAssignments(() => ({ ...effectiveAssignments, [employee]: { ...assignment, fallbackTier } }))}
                   disabled={dispatching || !!assignment.strictCaptain}
                   testID={`dispatch-tier-${key}`}
                 />
@@ -283,7 +285,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
             );
           })}
           <View style={styles.pad}>
-            <Button label={t('Manage persona defaults')} variant="ghost" icon="people-outline" onPress={() => router.push('/personas' as Href)} testID="dispatch-manage-personas" />
+            <Button label={t('Manage employee defaults')} variant="ghost" icon="people-outline" onPress={() => router.push(EMPLOYEES_PATH as Href)} testID="dispatch-manage-employees" />
           </View>
         </Section>
       </View>

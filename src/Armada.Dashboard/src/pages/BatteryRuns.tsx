@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from '../api/client';
-import type { BatteryRun } from '../types/reliability';
+import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { BatteryRun } from '@armada/client/types/reliability';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';
@@ -43,9 +44,9 @@ export default function BatteryRuns() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const page = await listBatteryRuns({ status: status || undefined, pageNumber, pageSize });
+      const page = await listBatteryRuns({ status: status || undefined, ...pageAt(pageNumber, pageSize) });
       setRuns(page.objects || []);
-      setTotalPages(page.totalPages || 1);
+      setTotalPages(pageCount(page.totalRecords, pageSize));
       setTotalRecords(page.totalRecords || 0);
       setError('');
     } catch (err: unknown) {

@@ -94,6 +94,11 @@ namespace Armada.Server.Routes
             if (duplicate != null) return Conflict(req, duplicate);
             if (ex is VesselCheckoutUnavailableException checkout) return CheckoutUnavailable(req, checkout);
             if (ex is CollectionLimitExceededException limit) return LimitExceeded(req, limit);
+            if (ex is PagingException paging)
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = paging.Message, Data = PagingErrorDetail.FromException(paging) };
+            }
             if (ex is TenantLimitExceededException tenantLimit)
             {
                 req.Http.Response.StatusCode = 409;
@@ -208,6 +213,7 @@ namespace Armada.Server.Routes
             }
 
             if (ex is CollectionLimitExceededException limit) return LimitExceeded(req, limit);
+            if (ex is PagingException) return ToResponse(req, ex);
             if (ex is ArgumentException argument && UniqueConstraintViolation.Translate(ex) == null)
             {
                 string? field = String.IsNullOrEmpty(argument.ParamName) || String.Equals(argument.ParamName, "request", StringComparison.Ordinal) ? null : argument.ParamName;
@@ -244,14 +250,14 @@ namespace Armada.Server.Routes
             }
             catch (TenantLimitExceededException tenantLimit)
             {
-                // A tenant over one of its entitlements (1.8.0) is a typed 409, never a 500.
+                // A tenant over one of its entitlements (2.0.0) is a typed 409, never a 500.
                 WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, tenantLimit.Message, tenantLimit);
                 conflict.Data = TenantLimitErrorDetail.FromException(tenantLimit);
                 throw conflict;
             }
             catch (HostedModeRefusedException hosted)
             {
-                // Work a hosted Admiral (1.8.0) will not run on its own host is a typed 409, never a 500.
+                // Work a hosted Admiral (2.0.0) will not run on its own host is a typed 409, never a 500.
                 WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, hosted.Message, hosted);
                 conflict.Data = HostedModeErrorDetail.FromException(hosted);
                 throw conflict;
@@ -261,6 +267,13 @@ namespace Armada.Server.Routes
                 // A collection over its limit escaping any API route is a typed 400, never a 500.
                 WebserverException badRequest = new WebserverException(ApiResultEnum.BadRequest, limit.Message, limit);
                 badRequest.Data = CollectionLimitErrorDetail.FromException(limit);
+                throw badRequest;
+            }
+            catch (PagingException paging)
+            {
+                // A refused continuation token or a mix of paging styles escaping any API route is a typed 400.
+                WebserverException badRequest = new WebserverException(ApiResultEnum.BadRequest, paging.Message, paging);
+                badRequest.Data = new PagingErrorDetail { Code = paging.Code };
                 throw badRequest;
             }
             catch (JsonException json)

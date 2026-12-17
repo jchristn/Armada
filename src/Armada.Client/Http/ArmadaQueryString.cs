@@ -7,6 +7,9 @@ namespace Armada.Client.Http
     using System.Reflection;
     using System.Text;
     using Armada.Client.Models;
+    using Armada.Core.Client;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Query-string and path helpers that reproduce the dashboard's URL building (<c>buildQuery</c>, the per-entity
@@ -51,7 +54,7 @@ namespace Armada.Client.Http
         }
 
         /// <summary>
-        /// Build <c>?pageNumber=..&amp;pageSize=..&amp;filters</c> from a page query (the dashboard's <c>buildQuery</c>).
+        /// Build <c>?maxResults=..&amp;skip=..&amp;filters</c> from a page query (the dashboard's <c>buildQuery</c>).
         /// </summary>
         /// <param name="query">Query, or null.</param>
         /// <returns>Query string including the leading <c>?</c>, or empty.</returns>
@@ -59,8 +62,8 @@ namespace Armada.Client.Http
         {
             if (query == null) return "";
             List<string> parts = new List<string>();
-            if (query.PageNumber.HasValue) parts.Add("pageNumber=" + query.PageNumber.Value.ToString(CultureInfo.InvariantCulture));
-            if (query.PageSize.HasValue) parts.Add("pageSize=" + query.PageSize.Value.ToString(CultureInfo.InvariantCulture));
+            bool paged = query.MaxResults.HasValue || query.Skip.HasValue || !String.IsNullOrEmpty(query.ContinuationToken) || query.Limit != CollectionLimits.DefaultPageSize;
+            if (paged) parts.AddRange(PagingArguments.Parts(query));
             foreach (KeyValuePair<string, string> kvp in query.Filters)
             {
                 if (String.IsNullOrEmpty(kvp.Value)) continue;
@@ -87,6 +90,7 @@ namespace Armada.Client.Http
             {
                 if (!property.CanRead || property.GetIndexParameters().Length > 0) continue;
                 if (property.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() != null) continue;
+                if (property.DeclaringType == typeof(PagedQuery)) continue;
 
                 object? value = property.GetValue(query);
                 if (value == null) continue;
@@ -99,6 +103,8 @@ namespace Armada.Client.Http
                 if (property.Name == "Route") parts.Add(name + "=" + EscapePath(text));
                 else parts.Add(Escape(name) + "=" + Escape(text));
             }
+
+            parts.AddRange(PagingArguments.Parts(query as PagedQuery));
 
             return parts.Count > 0 ? "?" + String.Join("&", parts) : "";
         }

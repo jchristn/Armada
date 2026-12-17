@@ -1,17 +1,18 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import listSource from './Evaluations.tsx?raw';
 import detailSource from './EvaluationDetail.tsx?raw';
 import Evaluations, { EVALUATIONS_PAGE_SIZE } from './Evaluations';
 import EvaluationDetail from './EvaluationDetail';
-import { evaluateCaptain, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from '../api/client';
+import { evaluateCaptain, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from '@armada/client';
+import { pageAt } from '@armada/client/paging';
 import { translateTemplate } from '../i18n/runtime';
 import type { I18nCatalog } from '../i18n/runtime';
-import type { Captain, EnumerationResult, ModelProbeRun, ModelProbeRunWithBattery } from '../types/models';
+import type { Captain, EnumerationResult, ModelProbeRun, ModelProbeRunWithBattery } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   evaluateCaptain: vi.fn(),
   getCaptain: vi.fn(),
   listBatteryPacks: vi.fn(),
@@ -44,8 +45,8 @@ function run(overrides: Partial<ModelProbeRun> = {}): ModelProbeRun {
   };
 }
 
-function page<T>(objects: T[], totalPages = 1): EnumerationResult<T> {
-  return { success: true, pageNumber: 1, pageSize: objects.length, totalPages, totalRecords: objects.length, objects, totalMs: 1 } as EnumerationResult<T>;
+function page<T>(objects: T[], totalRecords = objects.length): EnumerationResult<T> {
+  return { success: true, totalRecords, objects, totalMs: 1 } as EnumerationResult<T>;
 }
 
 function LocationProbe() {
@@ -80,7 +81,7 @@ describe('Evaluations list', () => {
     auth.isAdmin = false;
     auth.isTenantAdmin = true;
     vi.mocked(evaluateCaptain).mockReset().mockResolvedValue(run({ id: 'mpr_new', status: 'Queued' }));
-    vi.mocked(getCaptain).mockReset().mockImplementation(async id => ({ id, name: id === 'cpt_1' ? 'qwen-one' : 'claude-two', state: 'Idle', allowedPersonas: null }) as Captain);
+    vi.mocked(getCaptain).mockReset().mockImplementation(async id => ({ id, name: id === 'cpt_1' ? 'qwen-one' : 'claude-two', state: 'Idle', allowedDuties: [] }) as unknown as Captain);
     vi.mocked(listBatteryPacks).mockReset().mockResolvedValue(page([]));
     vi.mocked(listModelProbeRuns).mockReset().mockResolvedValue(page([
       run(),
@@ -95,7 +96,7 @@ describe('Evaluations list', () => {
   it('lists runs with started, target, model, depth, status and counts, each linking to its results page', async () => {
     renderList();
     const table = await screen.findByRole('table', { name: 'Evaluations' });
-    expect(listModelProbeRuns).toHaveBeenCalledWith({ captainId: null, pageNumber: 1, pageSize: EVALUATIONS_PAGE_SIZE });
+    expect(listModelProbeRuns).toHaveBeenCalledWith({ captainId: null, maxResults: EVALUATIONS_PAGE_SIZE });
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers).toEqual(['Started', 'Captain / endpoint', 'Model', 'Depth', 'Status', 'Passed', 'Failed', 'Could not run', 'View results']);
     const rows = within(table).getAllByRole('row').slice(1);
@@ -114,15 +115,15 @@ describe('Evaluations list', () => {
   it('filters by the captainId in the URL and changes the filter from the captain select', async () => {
     renderList('/evaluations?captainId=cpt_1');
     await screen.findByRole('table', { name: 'Evaluations' });
-    expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: 'cpt_1', pageNumber: 1, pageSize: EVALUATIONS_PAGE_SIZE });
+    expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: 'cpt_1', maxResults: EVALUATIONS_PAGE_SIZE });
     const select = screen.getByLabelText('Captain');
     await waitFor(() => expect(within(select).getByRole('option', { name: 'claude-two' })).toBeInTheDocument());
     expect(select).toHaveValue('cpt_1');
     await userEvent.selectOptions(select, 'cpt_2');
-    await waitFor(() => expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: 'cpt_2', pageNumber: 1, pageSize: EVALUATIONS_PAGE_SIZE }));
+    await waitFor(() => expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: 'cpt_2', maxResults: EVALUATIONS_PAGE_SIZE }));
     expect(screen.getByTestId('location')).toHaveTextContent('/evaluations?captainId=cpt_2');
     await userEvent.selectOptions(select, '');
-    await waitFor(() => expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: null, pageNumber: 1, pageSize: EVALUATIONS_PAGE_SIZE }));
+    await waitFor(() => expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: null, maxResults: EVALUATIONS_PAGE_SIZE }));
   });
 
   it('keeps an unknown captain id selectable when the captain list fails', async () => {
@@ -151,7 +152,7 @@ describe('Evaluations list', () => {
     await waitFor(() => expect(start).toBeEnabled());
     await userEvent.type(screen.getByLabelText('Run count'), '2');
     await userEvent.click(start);
-    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], personas: [], runCount: 2 });
+    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], employees: [], runCount: 2 });
     expect(await screen.findByText('detail page')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/evaluations/mpr_new');
   });
@@ -197,11 +198,11 @@ describe('Evaluations list', () => {
   });
 
   it('pages through runs', async () => {
-    vi.mocked(listModelProbeRuns).mockResolvedValue(page([run()], 3));
+    vi.mocked(listModelProbeRuns).mockResolvedValue(page([run()], 60));
     renderList();
     await screen.findByText('Page 1 of 3');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: null, pageNumber: 2, pageSize: EVALUATIONS_PAGE_SIZE }));
+    await waitFor(() => expect(listModelProbeRuns).toHaveBeenLastCalledWith({ captainId: null, ...pageAt(2, EVALUATIONS_PAGE_SIZE) }));
     expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
   });
 });
@@ -211,9 +212,9 @@ const FULL: ModelProbeRunWithBattery = run({
   results: [{ id: 'r1', runId: 'mpr_1', probe: 'AsciiFormat', outcome: 'Failed', summary: '2 em dashes', attempts: 1, tokensUsed: 10, durationMs: 5, createdUtc: '' }],
   batteryProgress: { status: 'Completed', totalTasks: 2, passedCount: 1, failedCount: 1, couldNotRunCount: 0, pendingEvaluationCount: 0 },
   report: {
-    runId: 'mpr_1', complete: true, batteryTokensUsed: 10, packs: ['csharp'], personas: ['Worker'], evaluatorCaptainName: 'claude-premium',
+    runId: 'mpr_1', complete: true, batteryTokensUsed: 10, packs: ['csharp'], employees: ['Worker'], evaluatorCaptainName: 'claude-premium',
     evaluatorExplicit: false, warnings: [], notes: [], probes: [], createdUtc: '',
-    personaOutcomes: [{ persona: 'Worker', totals: { key: 'w', label: 'Worker', passed: 1, failed: 1, couldNotRun: 0, pendingEvaluation: 0, graded: 2 }, tasks: [] }],
+    employeeOutcomes: [{ employeeName: 'Worker', totals: { key: 'w', label: 'Worker', passed: 1, failed: 1, couldNotRun: 0, pendingEvaluation: 0, graded: 2 }, tasks: [] }],
     narrative: { status: 'Accepted', strengths: [{ text: 'Follows the output contract', key: 'k', passed: 1, total: 1 }], weaknesses: [], observedProblems: [], subjectiveGrades: [] },
   },
 });
@@ -227,7 +228,7 @@ describe('Evaluation detail', () => {
     vi.mocked(getModelProbeRun).mockResolvedValue({
       ...FULL,
       batteryResults: [
-        { id: 'btr_1', runId: 'bat_1', packId: 'csharp', packVersion: 1, taskId: 't1', taskTitle: 'Fix the parser', persona: 'Worker', attempt: 1, outcome: 'Passed', summary: 'tests pass', missionId: 'msn_1', voyageId: 'vyg_1', durationMs: 1, createdUtc: '' },
+        { id: 'btr_1', runId: 'bat_1', packId: 'csharp', packVersion: 1, taskId: 't1', taskTitle: 'Fix the parser', employeeName: 'Worker', attempt: 1, outcome: 'Passed', summary: 'tests pass', missionId: 'msn_1', voyageId: 'vyg_1', durationMs: 1, createdUtc: '' },
         { id: 'btr_2', runId: 'bat_1', packId: 'csharp', packVersion: 1, taskId: 't2', attempt: 1, outcome: 'PendingEvaluation', durationMs: 1, createdUtc: '' },
       ],
     });
@@ -314,7 +315,7 @@ describe('Evaluation detail', () => {
     const user = userEvent.setup();
     const result = { id: 'task_1', runId: 'bat_1', packId: 'pack', packVersion: 1, taskId: 'task', attempt: 1, outcome: 'Passed', durationMs: 1, createdUtc: '', output: '<b>raw output</b>', details: { score: 7 } };
     vi.mocked(getModelProbeRun).mockImplementation(async (_id, _details, _results, number) => ({
-      ...FULL, batteryResults: number === 2 ? [] : [result], batteryResultsPage: page([], 2),
+      ...FULL, batteryResults: number === 2 ? [] : [result], batteryResultsPage: page([], 50),
     }));
     renderDetail();
     expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
@@ -345,7 +346,7 @@ describe('Evaluation detail', () => {
     expect(screen.queryByRole('table', { name: 'Battery results' })).not.toBeInTheDocument();
     view.unmount();
     vi.mocked(getModelProbeRun).mockResolvedValue({
-      ...FULL, batteryResultsPage: page([], 1),
+      ...FULL, batteryResultsPage: page([]),
       batteryResults: [{ id: 'empty', runId: 'bat_1', packId: 'pack', packVersion: 1, taskId: 'task', attempt: 1, outcome: 'Passed', durationMs: 0, createdUtc: '', details: {}, output: '' }],
     });
     renderDetail();
@@ -368,7 +369,7 @@ describe('Evaluation detail', () => {
       } else {
         secondPageCalls++;
       }
-      return { ...FULL, status: 'Running', batteryResultsPage: page([], 3) };
+      return { ...FULL, status: 'Running', batteryResultsPage: page([], 60) };
     });
     renderDetail();
     await screen.findByText('Page 1 of 3');

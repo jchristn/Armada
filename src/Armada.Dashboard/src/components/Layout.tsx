@@ -9,7 +9,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useNotifications } from '../context/NotificationContext';
-import { clearProxySessionInstance, getHealth, getProxySessionContext, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from '../api/client';
+import { clearProxySessionInstance, getHealth, getProxySessionContext, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from '@armada/client';
 import SetupWizard, { isSetupComplete, clearSetupComplete } from './SetupWizard';
 import LanguageSelector from './shared/LanguageSelector';
 import NotificationBell from './shared/NotificationBell';
@@ -88,9 +88,9 @@ export default function Layout() {
     async function evaluateWizardVisibility() {
       try {
         const [fleetResult, vesselResult, captainResult] = await Promise.all([
-          listFleets({ pageSize: 1 }),
-          listVessels({ pageSize: 1 }),
-          listCaptains({ pageSize: 1 }),
+          listFleets({ maxResults: 1 }),
+          listVessels({ maxResults: 1 }),
+          listCaptains({ maxResults: 1 }),
         ]);
 
         if (!mounted) return;

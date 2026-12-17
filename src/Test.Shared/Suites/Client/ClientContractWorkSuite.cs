@@ -78,7 +78,7 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(await c.Missions.GetInstructionsAsync(done.Id), "instructions");
                 AssertEqual(setup.Vessel.Id, (await c.Missions.GetLandingPreviewAsync(done.Id))?.VesselId, "landing preview");
                 await ClientContract.ExpectErrorAsync(() => c.Missions.GetGitHubPullRequestAsync(done.Id), "no pull request for a local merge");
-                await ClientContract.ExpectErrorAsync(() => c.Missions.EnumeratePullRequestReviewsAsync(done.Id, new EnumerationQuery { PageSize = 5 }), "no pull request reviews for a local merge");
+                await ClientContract.ExpectErrorAsync(() => c.Missions.EnumeratePullRequestReviewsAsync(done.Id, new EnumerationQuery { MaxResults = 5 }), "no pull request reviews for a local merge");
                 await ClientContract.ExpectErrorAsync(() => c.Missions.EnumeratePullRequestCommentsAsync(done.Id), "no pull request comments for a local merge");
                 await ClientContract.ExpectErrorAsync(() => c.Missions.EnumeratePullRequestChecksAsync(done.Id), "no pull request checks for a local merge");
                 await ClientContract.ExpectErrorAsync(() => c.Missions.RetryLandingAsync(done.Id), "a landed mission cannot retry landing", 400, 409);
@@ -212,7 +212,7 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(voyage.Id, statusDetail.Voyage?.Id, "status JSON voyage");
                 AssertTrue(statusDetail.TotalMissions > 0, "status JSON counts the missions");
                 AssertFalse(statusJson.Json.Contains("\"Missions\"", StringComparison.Ordinal), "status JSON embeds no mission list");
-                EnumerationResult<VoyageProgress>? active = await c.Voyages.EnumerateProgressAsync(new EnumerationQuery { PageSize = 1000 });
+                EnumerationResult<VoyageProgress>? active = await c.Voyages.EnumerateProgressAsync(new EnumerationQuery { MaxResults = 1000 });
                 AssertNotNull(active, "voyage progress page");
 
                 _Behavior.MissionsSucceed = false;
@@ -251,13 +251,13 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(0, captainFirst!.Samples, "a new captain has no samples");
                 CaptainStageSpeed? speed = await c.Captains.GetStageSpeedAsync(captain.Id);
                 AssertEqual(captain.Id, speed?.CaptainId, "captain stage speed");
-                AssertEqual(0, speed!.Personas.Count, "a new captain has no stage speed");
+                AssertEqual(0, speed!.Employees.Count, "a new captain has no stage speed");
                 StageSpeedReport? speedReport = await c.Captains.GetStageSpeedReportAsync();
                 AssertEqual(StageSpeedService.MinimumSamples, speedReport?.MinimumSamples, "stage speed report");
-                CaptainToolAccessResult? toolPage = await c.Captains.EnumerateToolsAsync(captain.Id, 2, 1, CaptainToolSourceKindEnum.McpServer);
+                CaptainToolAccessResult? toolPage = await c.Captains.EnumerateToolsAsync(captain.Id, new PagedQuery { MaxResults = 1, Skip = 1 }, CaptainToolSourceKindEnum.McpServer);
                 AssertNotNull(toolPage, "paged tools");
-                AssertEqual(2, toolPage!.Tools.PageNumber, "tools page number");
-                AssertEqual(1, toolPage.Tools.PageSize, "tools page size");
+                AssertEqual(1, toolPage!.Tools.Skip, "tools page number");
+                AssertEqual(1, toolPage.Tools.MaxResults, "tools page size");
                 AssertTrue(toolPage.Tools.Objects.All(t => t.SourceKind == CaptainToolSourceKindEnum.McpServer), "source kind filter");
                 try
                 {
@@ -282,7 +282,7 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("docks_and_merge_queue", "Docks list, get, delete; merge queue enqueue, get, process, process all, cancel, delete", async (c, fx) =>
             {
                 VesselSetup setup = await LiveServerSetup.CreateVesselAsync(c, "merge");
-                EnumerationResult<Dock>? docks = await c.Docks.ListAsync(new ArmadaPageQuery(1, 100));
+                EnumerationResult<Dock>? docks = await c.Docks.ListAsync(new ArmadaPageQuery(100));
                 Dock? dock = docks?.Objects.FirstOrDefault();
                 AssertNotNull(dock, "earlier missions left docks");
                 AssertEqual(dock!.Id, (await c.Docks.GetAsync(dock.Id))?.Id, "get dock");
@@ -314,7 +314,7 @@ namespace Test.Shared.Suites.Client
                 await c.MergeQueue.CancelAsync(second.Id);
                 MergeEntry third = (await c.MergeQueue.EnqueueAsync(new MergeEntry(branch, "main") { VesselId = setup.Vessel.Id }))!;
                 await c.MergeQueue.DeleteAsync(third.Id);
-                AssertNotNull(await c.MergeQueue.ListAsync(new ArmadaPageQuery(1, 50)), "list");
+                AssertNotNull(await c.MergeQueue.ListAsync(new ArmadaPageQuery(50)), "list");
             }));
 
             cases.Add(Case("signals_events_jobs_history", "Signals send, get, read, batch delete; event get and batch delete; job get and cancel; history; request history get and deletes", async (c, fx) =>
@@ -326,7 +326,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue((await c.Signals.GetAsync(sent.Id))?.Read == true, "read");
                 AssertEqual(1, (await c.Signals.DeleteBatchAsync(new List<string> { sent.Id }))?.Deleted ?? 0, "batch delete signals");
 
-                ArmadaEvent evt = (await c.Events.ListAsync(new ArmadaPageQuery(1, 10)))!.Objects.First();
+                ArmadaEvent evt = (await c.Events.ListAsync(new ArmadaPageQuery(10)))!.Objects.First();
                 AssertEqual(evt.Id, (await c.Events.GetAsync(evt.Id))?.Id, "GET /api/v1/events/{id}");
                 AssertEqual(1, (await c.Events.DeleteBatchAsync(new List<string> { evt.Id }))?.Deleted ?? 0, "batch delete events");
                 await ClientContract.ExpectErrorAsync(() => c.Events.GetAsync(evt.Id), "deleted event", 404, 404);
@@ -344,7 +344,7 @@ namespace Test.Shared.Suites.Client
                     AssertEqual(409, ex.StatusCode, "a finished job cannot be cancelled");
                 }
 
-                AssertNotNull(await c.History.ListTimelineAsync(new HistoricalTimelineQuery { PageSize = 5 }), "history (GET)");
+                AssertNotNull(await c.History.ListTimelineAsync(new HistoricalTimelineQuery { MaxResults = 5 }), "history (GET)");
 
                 await ClientContract.ExpectErrorAsync(() => c.Missions.GetAsync("msn_contract_missing_a"), "404 to record", 404, 404);
                 await ClientContract.ExpectErrorAsync(() => c.Missions.GetAsync("msn_contract_missing_b"), "404 to record", 404, 404);
@@ -352,7 +352,7 @@ namespace Test.Shared.Suites.Client
                 List<RequestHistoryEntry> missing = new List<RequestHistoryEntry>();
                 AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
                 {
-                    missing = (await c.RequestHistory.ListAsync(new RequestHistoryQuery { StatusCode = 404, PageSize = 100 }))?.Objects.Where(e => e.Route.Contains("msn_contract_missing_", StringComparison.Ordinal)).ToList() ?? new List<RequestHistoryEntry>();
+                    missing = (await c.RequestHistory.ListAsync(new RequestHistoryQuery { StatusCode = 404, MaxResults = 100 }))?.Objects.Where(e => e.Route.Contains("msn_contract_missing_", StringComparison.Ordinal)).ToList() ?? new List<RequestHistoryEntry>();
                     return missing.Count >= 3;
                 }, 15000), "requests recorded");
                 RequestHistoryEntry first = missing.First(e => e.Route.EndsWith("_a", StringComparison.Ordinal));
@@ -377,10 +377,10 @@ namespace Test.Shared.Suites.Client
             List<Mission> missions = new List<Mission>();
             for (int pageNumber = 1; pageNumber <= 100; pageNumber++)
             {
-                EnumerationResult<Mission>? page = await c.Missions.ListAsync(new ArmadaPageQuery(pageNumber, 100).With("voyageId", voyageId)).ConfigureAwait(false);
+                EnumerationResult<Mission>? page = await c.Missions.ListAsync(new ArmadaPageQuery(new PagedQuery { Skip = (pageNumber - 1) * 100, MaxResults = 100 }).With("voyageId", voyageId)).ConfigureAwait(false);
                 if (page == null || page.Objects.Count == 0) break;
                 missions.AddRange(page.Objects);
-                if (pageNumber >= page.TotalPages) break;
+                if (page.ContinuationToken == null) break;
             }
 
             return missions;

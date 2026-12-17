@@ -174,6 +174,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(threadId)) throw new ArgumentNullException(nameof(threadId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, threadId, state);
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
             {

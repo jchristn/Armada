@@ -4,10 +4,11 @@
  * logins a deleted login's captains can move to, the captains a login can bind, and the account-name mismatch
  * warning after sign-in.
  */
+import { pageAt } from '@armada/client/paging';
 import type {
   Captain, RuntimeLogin, RuntimeLoginAttentionReason, RuntimeLoginClosestToLimit, RuntimeLoginOverview, RuntimeLoginQuery, RuntimeLoginSort,
   RuntimeLoginStatus, RuntimeLoginSummary,
-} from '../types/models';
+} from '@armada/client/types/models';
 import type { LoginAttention } from './runtimeLogins';
 
 /** The filter bar. `host` is '' (any), 'admiral' (the Admiral host) or a Harbor id. */
@@ -45,7 +46,7 @@ export const ALL_LOGINS_MAX_PAGES = 10;
  * Rows always carry their compact usage summary (includeUsage), so the tab needs no per-row usage request.
  */
 export function loginListQuery(filters: LoginFilters, pageNumber: number, pageSize: number, sortField: LoginSortField, sortDir: 'asc' | 'desc'): RuntimeLoginQuery {
-  const query: RuntimeLoginQuery = { pageNumber, pageSize, includeUsage: true };
+  const query: RuntimeLoginQuery = { ...pageAt(pageNumber, pageSize), includeUsage: true };
   if (filters.runtime) query.runtime = filters.runtime;
   if (filters.host === 'admiral') query.admiralHostOnly = true;
   else if (filters.host) query.harborId = filters.host;

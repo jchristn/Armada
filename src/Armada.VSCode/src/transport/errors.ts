@@ -3,7 +3,7 @@
  * data.code, NetworkError, TimeoutError, RequestCancelledError) and for the host's own NotConnectedError.
  */
 
-import { ApiError, apiErrorCode, NetworkError, RequestCancelledError, TimeoutError } from '@dashboard/api/client';
+import { ApiError, apiErrorCode, NetworkError, RequestCancelledError, TimeoutError } from '@armada/client';
 import { runtimeLoginErrorText } from '@dashboard/lib/runtimeLogins';
 import { t } from '../i18n';
 

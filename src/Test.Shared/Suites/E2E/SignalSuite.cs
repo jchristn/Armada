@@ -111,7 +111,7 @@ namespace Test.Shared.Suites.E2E
                 // Enumerate with unreadOnly=true (default)
                 HttpResponseMessage response = await authClient.PostAsync(
                     "/api/v1/signals/enumerate",
-                    JsonHelper.ToJsonContent(new { ToCaptainId = recipientId, UnreadOnly = true, PageSize = 1000 }));
+                    JsonHelper.ToJsonContent(new { ToCaptainId = recipientId, UnreadOnly = true, MaxResults = 1000 }));
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 List<Signal> signals = (await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(response)).Objects;
@@ -149,7 +149,7 @@ namespace Test.Shared.Suites.E2E
                 // Enumerate with unreadOnly=false to get all signals
                 HttpResponseMessage response = await authClient.PostAsync(
                     "/api/v1/signals/enumerate",
-                    JsonHelper.ToJsonContent(new { ToCaptainId = recipientId, UnreadOnly = false, PageSize = 1000 }));
+                    JsonHelper.ToJsonContent(new { ToCaptainId = recipientId, UnreadOnly = false, MaxResults = 1000 }));
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 List<Signal> signals = (await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(response)).Objects;
@@ -167,7 +167,7 @@ namespace Test.Shared.Suites.E2E
 
             #region Signal-EnumerateRecent-Tests
 
-            cases.Add(CaseAsync("signal_enumerate_recent", "Signal_EnumerateRecent: signals/recent is retired (410); signals/enumerate pages newest first", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("signal_enumerate_recent", "Signal_EnumerateRecent: signals/recent is gone; signals/enumerate pages newest first", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
@@ -184,17 +184,14 @@ namespace Test.Shared.Suites.E2E
                 await Task.Delay(50);
                 await CreateSignalAsync(authClient, createdSignalIds, "Mail", "recent-5");
 
-                // The retired GET /api/v1/signals/recent answers 410 Gone and names its replacement.
                 HttpResponseMessage retired = await authClient.GetAsync("/api/v1/signals/recent?count=3");
-                AssertEqual((HttpStatusCode)410, retired.StatusCode, "signals/recent is retired");
-                string retiredBody = await retired.Content.ReadAsStringAsync();
-                AssertContains("/api/v1/signals/enumerate", retiredBody, "410 names the replacement");
+                AssertEqual(HttpStatusCode.NotFound, retired.StatusCode, "signals/recent is gone");
 
-                // The replacement returns one bounded page, newest first.
-                HttpResponseMessage response = await authClient.PostAsync("/api/v1/signals/enumerate", JsonHelper.ToJsonContent(new { PageSize = 3 }));
+                // signals/enumerate returns one bounded page, newest first.
+                HttpResponseMessage response = await authClient.PostAsync("/api/v1/signals/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 3 }));
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
                 EnumerationResult<Signal> page = await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(response);
-                AssertEqual(3, page.PageSize, "page size echoed");
+                AssertEqual(3, page.MaxResults, "page size echoed");
                 List<Signal> signals = page.Objects;
                 AssertTrue(signals.Count <= 3, "At most 3 signals in the page");
                 AssertTrue(page.TotalRecords >= 5, "Total counts every signal");
@@ -244,7 +241,7 @@ namespace Test.Shared.Suites.E2E
                 // Verify EnumerateByRecipient with unreadOnly=true no longer returns this signal
                 HttpResponseMessage recipientResponse = await authClient.PostAsync(
                     "/api/v1/signals/enumerate",
-                    JsonHelper.ToJsonContent(new { ToCaptainId = recipientId, UnreadOnly = true, PageSize = 1000 }));
+                    JsonHelper.ToJsonContent(new { ToCaptainId = recipientId, UnreadOnly = true, MaxResults = 1000 }));
                 AssertEqual(HttpStatusCode.OK, recipientResponse.StatusCode);
 
                 List<Signal> recipientSignals = (await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(recipientResponse)).Objects;
@@ -274,26 +271,25 @@ namespace Test.Shared.Suites.E2E
 
                 // Page 1 with size 5
                 HttpResponseMessage page1Response = await authClient.PostAsync("/api/v1/signals/enumerate",
-                    JsonHelper.ToJsonContent(new { PageSize = 5, PageNumber = 1 }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 5 }));
                 AssertEqual(HttpStatusCode.OK, page1Response.StatusCode);
 
                 EnumerationResult<Signal> page1 = await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(page1Response);
 
                 AssertEqual(5, page1.Objects.Count, "Page 1 should have 5 items");
-                AssertEqual(1, page1.PageNumber);
-                AssertEqual(5, page1.PageSize);
+                AssertEqual(0, page1.Skip);
+                AssertEqual(5, page1.MaxResults);
                 AssertTrue(page1.TotalRecords >= 12, "TotalRecords should be at least 12");
-                AssertTrue(page1.TotalPages >= 3, "TotalPages should be at least 3");
                 AssertTrue(page1.Success);
 
                 // Page 2 with size 5
                 HttpResponseMessage page2Response = await authClient.PostAsync("/api/v1/signals/enumerate",
-                    JsonHelper.ToJsonContent(new { PageSize = 5, PageNumber = 2 }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 5, Skip = 5 }));
 
                 EnumerationResult<Signal> page2 = await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(page2Response);
 
                 AssertEqual(5, page2.Objects.Count, "Page 2 should have 5 items");
-                AssertEqual(2, page2.PageNumber);
+                AssertEqual(5, page2.Skip);
 
                 // Verify page 1 and page 2 have different signal IDs
                 string firstIdPage1 = page1.Objects[0].Id;

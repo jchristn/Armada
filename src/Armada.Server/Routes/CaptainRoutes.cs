@@ -14,6 +14,8 @@ namespace Armada.Server.Routes
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Server.OpenApi;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// REST API routes for captain management.
@@ -48,7 +50,7 @@ namespace Armada.Server.Routes
         public RuntimeLoginAccessService? RuntimeLogins { get; set; }
 
         /// <summary>
-        /// Observed stage speed per captain and persona (R17-5.17), shared with routing so both read one cache. Null uses a
+        /// Observed stage speed per captain and employee (R17-5.17), shared with routing so both read one cache. Null uses a
         /// private instance.
         /// </summary>
         public StageSpeedService? StageSpeeds { get; set; }
@@ -192,6 +194,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate captains")
                 .WithDescription("Paginated enumeration of captains with optional filtering and sorting. LoginId returns only captains bound to that runtime login. Each captain bound to a login carries a Login summary (name, runtime, host, account email per RuntimeLogins.IdentityDisplay, status).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Captain>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Post<Captain>("/api/v1/captains", async (ApiRequest req) =>
@@ -202,6 +205,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 Captain captain = JsonSerializer.Deserialize<Captain>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Captain.");
                 captain.MaxConcurrency = captain.MaxConcurrencySpecified
@@ -211,11 +215,17 @@ namespace Armada.Server.Routes
                 captain.TenantId = ctx.TenantId;
                 captain.UserId = ctx.UserId;
                 EntityUpdateMerger.NormalizeCaptainRuntimeOptions(captain);
-                string? createUsageError = await CaptainUsageCaptureValidator.ValidateAsync(_database, captain, _settings?.HostedMode ?? false).ConfigureAwait(false);
+                string? createUsageError = await CaptainUsageCaptureValidator.ValidateAsync(_database, captain, _settings.HostedMode).ConfigureAwait(false);
                 if (createUsageError != null)
                 {
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = createUsageError };
+                }
+                Armada.Core.ApiSurface.RemovedNotice? captainRemovedOption = RemovedMuxConfigDirectory.Refusal(captain);
+                if (captainRemovedOption != null)
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = captainRemovedOption.ToMessage(), Data = captainRemovedOption };
                 }
                 try
                 {
@@ -319,13 +329,17 @@ namespace Armada.Server.Routes
                         ? await _database.Captains.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
                         : await _database.Captains.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (captain == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
-                return (object)await Speeds().ReadCaptainAsync(captain.TenantId, captain.Id).ConfigureAwait(false);
+                string? employee = QueryValueReader.Read(req.Query, "employee");
+                if (!TryReadDuty(req, out DutyEnum? duty)) return InvalidDuty(req);
+                return (object)await Speeds().ReadCaptainAsync(captain.TenantId, captain.Id, employee, duty).ConfigureAwait(false);
             },
             api => api
                 .WithTag("Captains")
                 .WithSummary("Observed stage speed of a captain")
-                .WithDescription("Returns the captain's observed stage duration per persona (p50, p95, samples) over its most recent completed stages (StageDurationObservationWindow, default 50), with the fleet median and a Slow flag when its p50 is more than 5 times the fleet median. Routing breaks ties by it and the Fastest strategy ranks by it.")
+                .WithDescription("Returns the captain's observed stage duration per employee (p50, p95, samples) over its most recent completed stages (StageDurationObservationWindow, default 50), with the fleet median and a Slow flag when its p50 is more than 5 times the fleet median. Routing breaks ties by it and the Fastest strategy ranks by it.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
+                .WithParameter(OpenApiParameterMetadata.Query("employee", "Employee ID or name", false))
+                .WithParameter(OpenApiParameterMetadata.Query("duty", "Duty, for example Build or Judge", false))
                 .WithResponse(200, OpenApiJson.For<CaptainStageSpeed>("Observed stage speed"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -338,12 +352,16 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
-                return (object)await Speeds().ReadAsync(ctx.IsAdmin ? null : ctx.TenantId).ConfigureAwait(false);
+                string? employee = QueryValueReader.Read(req.Query, "employee");
+                if (!TryReadDuty(req, out DutyEnum? duty)) return InvalidDuty(req);
+                return (object)await Speeds().ReadAsync(ctx.IsAdmin ? null : ctx.TenantId, employee, duty).ConfigureAwait(false);
             },
             api => api
                 .WithTag("Captains")
                 .WithSummary("Observed stage speed of every captain")
-                .WithDescription("Returns the observed stage duration per persona of every captain with completed stages in the caller's tenant (every tenant for an administrator): p50, p95, samples, the fleet median per persona and a Slow flag when a captain's p50 is more than 5 times it. The captain list shows the slow chip from it.")
+                .WithDescription("Returns the observed stage duration per employee of every captain with completed stages in the caller's tenant (every tenant for an administrator): p50, p95, samples, the fleet median per employee and a Slow flag when a captain's p50 is more than 5 times it. The captain list shows the slow chip from it.")
+                .WithParameter(OpenApiParameterMetadata.Query("employee", "Employee ID or name", false))
+                .WithParameter(OpenApiParameterMetadata.Query("duty", "Duty, for example Build or Judge", false))
                 .WithResponse(200, OpenApiJson.For<StageSpeedReport>("Observed stage speed"))
                 .WithSecurity("ApiKey"));
 
@@ -365,10 +383,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Captains")
                 .WithSummary("Describe captain tools")
-                .WithDescription("Returns the runtime-visible tool sources (Servers, at most 256) and tool counts for the selected captain, with runtime-specific availability notes, and one page of its named tools (Tools: an EnumerationResult ordered by source kind, source, and name). Querystring: pageNumber, pageSize (1 to 1000, default 10), sourceKind (McpServer, RuntimeBuiltIn, or Internal), refresh (true probes again; otherwise a snapshot from the last 60 seconds is reused so paging does not probe again).")
+                .WithDescription("Returns the runtime-visible tool sources (Servers, at most 256) and tool counts for the selected captain, with runtime-specific availability notes, and one page of its named tools (Tools: an EnumerationResult ordered by source kind, source, and name). Querystring: maxResults (1 to 1000, default 10), skip, continuationToken, sourceKind (McpServer, RuntimeBuiltIn, or Internal), refresh (true probes again; otherwise a snapshot from the last 60 seconds is reused so paging does not probe again).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page of Tools (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Tools per page, 1 to 1000 (default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("sourceKind", "Only tools of this source kind: McpServer, RuntimeBuiltIn, or Internal", false))
                 .WithParameter(OpenApiParameterMetadata.Query("refresh", "true to probe the runtime again instead of reusing the recent snapshot", false))
                 .WithResponse(200, OpenApiJson.For<CaptainToolAccessResult>("Captain runtime tool availability and one page of tools"))
@@ -396,7 +413,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Captains")
                 .WithSummary("Enumerate captain tools")
-                .WithDescription("The POST twin of GET /api/v1/captains/{id}/tools: the query (CaptainToolsQuery: PageNumber, PageSize 1 to 1000 default 10, SourceKind, Refresh) comes from the JSON body with querystring values applied on top.")
+                .WithDescription("The POST twin of GET /api/v1/captains/{id}/tools: the query (CaptainToolsQuery: MaxResults 1 to 1000 default 10, Skip, ContinuationToken, SourceKind, Refresh) comes from the JSON body with querystring values applied on top.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<CaptainToolsQuery>("Tools paging and filter", false))
                 .WithResponse(200, OpenApiJson.For<CaptainToolAccessResult>("Captain runtime tool availability and one page of tools"))
@@ -419,17 +436,24 @@ namespace Armada.Server.Routes
                         ? await _database.Captains.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
                         : await _database.Captains.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (existing == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 Captain updated = JsonSerializer.Deserialize<Captain>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Captain.");
-                // Only the fields the body carries change; an omitted field (for example AllowedPersonas from a form
-                // that does not edit personas) keeps its stored value. An explicit null still clears it.
+                // Only the fields the body carries change; an omitted field (for example AllowedDuties from a form
+                // that does not edit duties) keeps its stored value. An explicit null still clears it.
                 CaptainUpdateFieldPresence presence = CaptainUpdateFieldPresence.FromJson(req.Http.Request.DataAsString, _jsonOptions);
                 updated = EntityUpdateMerger.MergeCaptain(existing, updated, presence);
-                string? updateUsageError = await CaptainUsageCaptureValidator.ValidateAsync(_database, updated, _settings?.HostedMode ?? false).ConfigureAwait(false);
+                string? updateUsageError = await CaptainUsageCaptureValidator.ValidateAsync(_database, updated, _settings.HostedMode).ConfigureAwait(false);
                 if (updateUsageError != null)
                 {
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = updateUsageError };
+                }
+                Armada.Core.ApiSurface.RemovedNotice? updatedRemovedOption = RemovedMuxConfigDirectory.Refusal(updated);
+                if (updatedRemovedOption != null)
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = updatedRemovedOption.ToMessage(), Data = updatedRemovedOption };
                 }
                 try
                 {
@@ -486,7 +510,7 @@ namespace Armada.Server.Routes
                 if (uqCaptain == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
 
                 if (uqCaptain.State != CaptainStateEnum.Quarantined)
-                    return (object)new { Status = "not_quarantined", CaptainId = uqCaptain.Id };
+                    return (object)new CaptainNotQuarantined { Status = "not_quarantined", CaptainId = uqCaptain.Id };
 
                 uqCaptain.State = CaptainStateEnum.Idle;
                 uqCaptain.QuarantineUntilUtc = null;
@@ -496,7 +520,7 @@ namespace Armada.Server.Routes
                 return (object)uqCaptain;
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.ForEither<Captain, CaptainNotQuarantined>("The captain, or a note that it was not in quarantine"))
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
                 .WithTag("Captains")
                 .WithSummary("Lift a captain's quarantine")
@@ -536,7 +560,7 @@ namespace Armada.Server.Routes
                     }
 
                     PlanningSession stopped = await _planningSessions.StopAsync(planningSession).ConfigureAwait(false);
-                    return new { Status = "stopped", PlanningSessionId = stopped.Id };
+                    return new CaptainStopResult { Status = "stopped", PlanningSessionId = stopped.Id };
                 }
                 else if (captain.State == CaptainStateEnum.Refining)
                 {
@@ -555,7 +579,7 @@ namespace Armada.Server.Routes
                     }
 
                     ObjectiveRefinementSession stopped = await _objectiveRefinementSessions.StopAsync(refinementSession).ConfigureAwait(false);
-                    return new { Status = "stopped", ObjectiveRefinementSessionId = stopped.Id };
+                    return new CaptainStopResult { Status = "stopped", ObjectiveRefinementSessionId = stopped.Id };
                 }
 
                 // Recall invokes the owner-aware lifecycle and requires its stop confirmation before releasing state.
@@ -565,10 +589,10 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 409;
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = ex.Message };
                 }
-                return new { Status = "stopped" };
+                return new CaptainStopResult { Status = "stopped" };
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<CaptainStopResult>("The captain was stopped"))
                 .WithTag("Captains")
                 .WithSummary("Stop a captain")
                 .WithDescription("Stops a running captain through its owning lifecycle and recalls it to idle only after confirmed exit. An unconfirmed stop returns Conflict and retains its assignment.")
@@ -647,12 +671,12 @@ namespace Armada.Server.Routes
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.Conflict,
                         Message = "Some stops did not complete or confirm exit. Check the affected assignments and their owning hosts before retrying." };
                 }
-                return (object)new { Status = "all_stopped" };
+                return (object)new OperationStatus { Status = "all_stopped" };
             },
             api => api
                 .WithTag("Captains")
                 .WithSummary("Stop all captains")
-                .WithResponse(200, OpenApiResponseMetadata.Create("All accessible stops completed"))
+                .WithResponse(200, OpenApiJson.For<OperationStatus>("All accessible stops completed"))
                 .WithDescription("Attempts coordinated captain/session stops globally for an admin or within the caller tenant for a tenant admin. Returns Conflict if any stop fails instead of reporting all_stopped; unconfirmed captain stops retain their assignments.")
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("One or more stops did not complete or confirm exit"))
                 .WithSecurity("ApiKey"));
@@ -684,7 +708,7 @@ namespace Armada.Server.Routes
                 }
 
                 if (logPath == null)
-                    return (object)new { CaptainId = id, Log = "", Lines = 0, TotalLines = 0 };
+                    return (object)new CaptainLogPage { CaptainId = id, Log = "", Lines = 0, TotalLines = 0 };
 
                 try
                 {
@@ -710,29 +734,29 @@ namespace Armada.Server.Routes
                     if (formatted)
                     {
                         List<string> formattedLines = new List<string>();
-                        List<object> entries = new List<object>();
+                        List<CaptainLogEntry> entries = new List<CaptainLogEntry>();
                         foreach (string raw in slice)
                         {
                             Armada.Core.Services.FormattedLogLine fl = Armada.Core.Services.RuntimeLogFormatter.Format(raw, captain.Runtime);
                             if (fl.Dropped) continue;
                             formattedLines.Add(fl.Text);
-                            entries.Add(new { Text = fl.Text, IsToolCall = fl.IsToolCall, ToolName = fl.ToolName, Redacted = fl.Redacted, Truncated = fl.Truncated });
+                            entries.Add(new CaptainLogEntry { Text = fl.Text, IsToolCall = fl.IsToolCall, ToolName = fl.ToolName, Redacted = fl.Redacted, Truncated = fl.Truncated });
                         }
                         // Log preserves the joined text for existing consumers; Entries carries structured
                         // lines (tool name, redaction/truncation flags) so the dashboard can render chips.
-                        return (object)new { CaptainId = id, Log = String.Join("\n", formattedLines), Entries = entries, Lines = formattedLines.Count, TotalLines = totalLines };
+                        return (object)new CaptainLogPage { CaptainId = id, Log = String.Join("\n", formattedLines), Entries = entries, Lines = formattedLines.Count, TotalLines = totalLines };
                     }
 
                     string log = String.Join("\n", slice);
-                    return (object)new { CaptainId = id, Log = log, Lines = slice.Length, TotalLines = totalLines };
+                    return (object)new CaptainLogPage { CaptainId = id, Log = log, Lines = slice.Length, TotalLines = totalLines };
                 }
                 catch (IOException)
                 {
-                    return (object)new { CaptainId = id, Log = "", Lines = 0, TotalLines = 0 };
+                    return (object)new CaptainLogPage { CaptainId = id, Log = "", Lines = 0, TotalLines = 0 };
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<CaptainLogPage>("One page of the log"))
                 .WithTag("Captains")
                 .WithSummary("Get current log for a captain")
                 .WithDescription("Returns the current session log for a captain, resolved via the .current pointer file. Supports pagination via ?lines=N (default 50) and ?offset=N.")
@@ -794,7 +818,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<object>("Captain cannot be deleted while active"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Captain cannot be deleted while active"))
                 .WithSecurity("ApiKey"));
 
             app.Post<DeleteMultipleRequest>("/api/v1/captains/delete/multiple", async (ApiRequest req) =>
@@ -872,6 +896,22 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
+        }
+
+        private static bool TryReadDuty(ApiRequest req, out DutyEnum? duty)
+        {
+            string? value = QueryValueReader.Read(req.Query, "duty");
+            duty = null;
+            if (String.IsNullOrWhiteSpace(value)) return true;
+            if (!EnumNames.TryParse(value.Trim(), true, out DutyEnum parsed)) return false;
+            duty = parsed;
+            return true;
+        }
+
+        private static ApiErrorResponse InvalidDuty(ApiRequest req)
+        {
+            req.Http.Response.StatusCode = 400;
+            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "duty must be one of " + String.Join(", ", Enum.GetNames<DutyEnum>()) + "." };
         }
 
         private StageSpeedService Speeds()

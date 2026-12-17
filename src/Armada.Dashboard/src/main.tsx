@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { configureClient } from './api/client';
+import { configureClient } from '@armada/client';
 import { installDialogEnhancer } from './lib/dialogA11y';
 import { configurePageSizeStore } from './lib/pageSizePrefs';
 import { browserPlatform } from './platform/browserPlatform';

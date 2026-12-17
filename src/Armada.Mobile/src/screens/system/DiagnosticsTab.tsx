@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getDoctor } from '@dashboard/api/client';
-import type { DoctorCheck } from '@dashboard/types/models';
+import { getDoctor } from '@armada/client';
+import type { DoctorCheck } from '@armada/client/types/models';
 import { DetailBody } from '../../components/resource/DetailParts';
 import { StatRow } from '../../components/resource/ResourceList';
 import { ResourceRow } from '../../components/resource/ResourceRow';

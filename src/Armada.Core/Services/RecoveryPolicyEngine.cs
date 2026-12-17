@@ -6,7 +6,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// The one place that decides how a failure is recovered (RS-5.10): redispatch, resume in place, repair the output,
-    /// rework, escalate up the ladder, rescue, wait or fail, from the failure's site and kind, the attempts already spent
+    /// rework, tier up up the ladder, rescue, wait or fail, from the failure's site and kind, the attempts already spent
     /// and the recovery policy. It only decides; the Admiral, mission service and recovery coordinator carry the actions
     /// out. Pure and thread-safe.
     /// </summary>
@@ -34,7 +34,7 @@ namespace Armada.Core.Services
                     break;
                 case RecoverySiteEnum.NoOpCompletion:
                     if (facts.Redispatches < facts.RedispatchLimit) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Redispatch));
-                    else decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Escalate));
+                    else decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.TierUp));
                     break;
                 case RecoverySiteEnum.OutputContract:
                     // A person decides review-gated stages; never re-run behind their back.
@@ -68,28 +68,28 @@ namespace Armada.Core.Services
 
             // An endpoint whose breaker is open will not take this work soon (opt-in early fallback).
             if (facts.EndpointBreakerOpen && transient)
-                decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Escalate, "endpoint circuit breaker open"));
+                decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.TierUp, "endpoint circuit breaker open"));
 
             // A model that emits a tool call the server cannot parse twice in a row rarely recovers on a resume.
             if (facts.RepeatedMalformedToolCalls)
-                decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Escalate, "repeated malformed tool calls"));
+                decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.TierUp, "repeated malformed tool calls"));
 
             // A model that runs out of iterations twice in a row is not converging; a fresh budget rarely helps (RS-5.12).
             if (facts.RepeatedIterationLimit)
-                decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Escalate, "repeated iteration limit"));
+                decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.TierUp, "repeated iteration limit"));
 
             // Transient and task failures resume in place up to MaxResumes; a transient outage keeps resuming within its
-            // grace period. A task failure escalates after EscalateAfterResumes. An Unclassified exit gets its own, smaller
+            // grace period. A task failure tiers up after TierUpAfterResumes. An Unclassified exit gets its own, smaller
             // allowance so the budget is not spent on a cause nobody named.
             bool resumable = transient || kind == RuntimeFailureKindEnum.TaskFailure;
             bool unclassified = kind == RuntimeFailureKindEnum.Unclassified;
             bool unclassifiedResume = unclassified && facts.Resumes < policy.UnclassifiedResumes;
-            bool resumesLeft = facts.Resumes < policy.MaxResumes && (transient || facts.Resumes < policy.EscalateAfterResumes);
+            bool resumesLeft = facts.Resumes < policy.MaxResumes && (transient || facts.Resumes < policy.TierUpAfterResumes);
             if ((resumable && (resumesLeft || facts.WithinOutageGrace)) || unclassifiedResume)
                 decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Resume));
 
-            // The resumes are used up and the captain still cannot finish: the next rung of the escalation ladder.
-            if (resumable || unclassified) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Escalate));
+            // The resumes are used up and the captain still cannot finish: the next rung of the tier-up ladder.
+            if (resumable || unclassified) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.TierUp));
         }
 
         private static void DecideJudgeRejection(RecoveryFacts facts, RecoveryPolicy policy, RecoveryDecision decision)
@@ -103,29 +103,29 @@ namespace Armada.Core.Services
 
             // Unchanged rejected work, or the same affected case reported again, switches captain before the budget is spent.
             bool stagnant = (facts.ReworkSameCommit || facts.ReworkRepeatedCase != null) && !facts.WorkerReadOnly;
-            if (facts.Escalations == 0 && facts.ReworkRounds < policy.JudgeReworkRounds && !stagnant)
+            if (facts.TierUps == 0 && facts.ReworkRounds < policy.JudgeReworkRounds && !stagnant)
             {
                 decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Rework));
                 return;
             }
 
-            if (facts.Escalations >= facts.MaxEscalations)
+            if (facts.TierUps >= facts.MaxTierUps)
             {
                 decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Fail, "Automatic Judge rework limit reached after " + facts.ReworkRounds + " rework round(s)"
-                    + (facts.Escalations > 0
-                        ? ", including " + facts.Escalations + " escalation(s) (MaxEscalations " + facts.MaxEscalations + ")."
-                        : "; escalation is off (MaxEscalations 0).")));
+                    + (facts.TierUps > 0
+                        ? ", including " + facts.TierUps + " tier-up(s) (MaxTierUps " + facts.MaxTierUps + ")."
+                        : "; tier-up is off (MaxTierUps 0).")));
                 return;
             }
 
-            string trigger = facts.Escalations > 0
-                ? "The escalated Worker's attempt was rejected too (" + facts.Escalations + " of " + facts.MaxEscalations + " escalations)."
+            string trigger = facts.TierUps > 0
+                ? "The tiered up Worker's attempt was rejected too (" + facts.TierUps + " of " + facts.MaxTierUps + " tier-ups)."
                 : facts.ReworkRounds >= policy.JudgeReworkRounds
                 ? "Automatic Judge rework budget exhausted for this slice (" + facts.ReworkRounds + " of " + policy.JudgeReworkRounds + " rounds)."
                 : facts.ReworkSameCommit
                     ? "The Worker produced the same rejected commit after " + facts.ReworkRounds + " rework round(s)."
                     : "The Judge reported the same affected case (" + facts.ReworkRepeatedCase + ") after " + facts.ReworkRounds + " rework round(s).";
-            decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Escalate, trigger));
+            decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.TierUp, trigger));
         }
 
         private static bool Interrupted(RecoveryFacts facts)

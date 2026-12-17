@@ -1,15 +1,16 @@
 /*
- * The extension host's side of the shared dashboard API client (@dashboard/api/client, the same module the dashboard
- * and the mobile app use). This file points the shared client at one Admiral with the extension's credential and adds
+ * The extension host's side of the shared API client (@armada/client in sdk/typescript, the one the dashboard and the
+ * mobile app use). This file points the shared client at one Admiral with the extension's credential and adds
  * the few things the shared client does not have (README "Shared client gaps"). Every other call is imported from
- * @dashboard/api/client directly. No `vscode` import, so it is unit tested with a stubbed global fetch.
+ * @armada/client directly. No `vscode` import, so it is unit tested with a stubbed global fetch.
  */
 
-import { ApiError, camelizeKeys, configureClient, getBlackBox, getHealth, getMissionBlackBox, getVoyageBlackBox, listVessels, setAuthToken } from '@dashboard/api/client';
-import { fetchAllPages } from '@dashboard/api/paging';
+import { ApiError, camelizeKeys, configureClient, getBlackBox, getHealth, getMissionAttempts as readMissionAttempts, getMissionBlackBox, getVoyageBlackBox, listVessels, setAuthToken } from '@armada/client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
+import { fetchAllPages } from '@armada/client/paging';
 import { askPrefillPath } from '@dashboard/lib/askNavigation';
-import type { BlackBoxEntry } from '@dashboard/types/blackbox';
-import type { EnumerationResult, Vessel } from '@dashboard/types/models';
+import type { BlackBoxEntry } from '@armada/client/types/blackbox';
+import type { Duty, EnumerationResult, MissionAttemptHistory, PageParams, Vessel } from '@armada/client/types/models';
 
 /** How a credential is presented to the Admiral. */
 export type AuthHeaderMode = 'Bearer' | 'X-Api-Key' | 'X-Token';
@@ -51,71 +52,30 @@ export function useAdmiral(baseUrl: string | undefined, credential: HostCredenti
   setAuthToken(null);
 }
 
+/**
+ * The contract version of this extension's client. Every request and the live socket carry it, and the Admiral refuses
+ * another major. The shared client sets it on its own requests; the host's own fetches add it from here.
+ */
+export const CONTRACT_HEADERS: Readonly<Record<string, string>> = { [CONTRACT_HEADER]: CONTRACT_VERSION };
+
 let apiBase = '';
 let apiHeaders: Record<string, string> = {};
 
-/** One stage attempt of a mission (GET /api/v1/missions/{id}/attempts), oldest first. */
-export interface MissionAttempt {
-  outcomeId: string | null;
-  attempt: number;
-  reworkRound: number;
-  captainId: string | null;
-  captainName: string | null;
-  runtime: string | null;
-  model: string | null;
-  modelProvider: string | null;
-  modelEndpointId: string | null;
-  disposition: string | null;
-  failureKind: string | null;
-  failureReason: string | null;
-  runtimeFailureKind: string | null;
-  contractRepairKind: string | null;
-  isRepair: boolean;
-  escalated: boolean;
-  nextCaptainId: string | null;
-  judgeVerdict: string | null;
-  suspectedCause: string | null;
-  isEvaluation: boolean;
-  startedUtc: string | null;
-  endedUtc: string | null;
-  durationMs: number | null;
-}
-
-/** A mission's attempt history: its escalation and recovery counters and every stage attempt. */
-export interface MissionAttemptHistory {
-  missionId: string;
-  voyageId: string | null;
-  persona: string | null;
-  mode: string | null;
-  status: string | null;
-  captainId: string | null;
-  tier: string | null;
-  escalationCount: number;
-  escalatedFromCaptainId: string | null;
-  escalatedFromModel: string | null;
-  reworkEscalated: boolean;
-  redispatchAttempts: number;
-  outputRepairAttempts: number;
-  noOpRedispatchAttempts: number;
-  stallRecoveryAttempts: number;
-  attempts: MissionAttempt[];
-}
-
 /**
- * A mission's attempt history, or undefined when the Admiral does not serve the route (older than 1.5.0) or the
- * mission is out of scope. The shared client has no call for this route yet.
- * @throws Error for an empty id or when no Admiral is configured.
+ * A mission's attempt history, or undefined when the mission is out of scope or has no history.
+ * @throws Error for an empty id or when no Admiral is configured; ApiError for any other refusal.
  */
 export async function getMissionAttempts(id: string): Promise<MissionAttemptHistory | undefined> {
   const trimmed = id.trim();
   if (!trimmed) throw new Error('A mission id is required.');
   if (!apiBase) throw new Error('No Admiral is connected.');
-  const res = await fetch(`${apiBase}/api/v1/missions/${encodeURIComponent(trimmed)}/attempts`, { method: 'GET', headers: { Accept: 'application/json', ...apiHeaders } });
-  if (res.status === 404 || res.status === 405) return undefined;
-  if (!res.ok) throw new Error(`Attempt history failed (HTTP ${res.status}).`);
-  const body = (await res.json()) as Partial<MissionAttemptHistory> | null;
-  if (!body || typeof body !== 'object') return undefined;
-  return { ...(body as MissionAttemptHistory), attempts: Array.isArray(body.attempts) ? body.attempts : [] };
+  try {
+    const history = await readMissionAttempts(trimmed);
+    return { ...history, attempts: Array.isArray(history.attempts) ? history.attempts : [] };
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return undefined;
+    throw err;
+  }
 }
 
 /** Runtime login status (RuntimeLoginStatusEnum). */
@@ -189,9 +149,7 @@ export interface CaptainLoginSummary {
 }
 
 /** Filters of GET /api/v1/runtime-logins. */
-export interface RuntimeLoginQuery {
-  pageNumber?: number;
-  pageSize?: number;
+export interface RuntimeLoginQuery extends PageParams {
   runtime?: string;
   harborId?: string;
   admiralHostOnly?: boolean;
@@ -311,10 +269,13 @@ export interface CaptainTargetBody {
 /** POST /api/v1/captain-selection/preview body (CaptainTargetPreviewRequest). */
 export interface CaptainTargetPreviewRequest {
   target?: CaptainTargetBody | null;
-  persona?: string;
+  /** An employee's id or name; its priorities rank the candidates. */
+  employee?: string;
+  /** The duty of the work, when no employee says it. */
+  duty?: Duty;
   vesselId?: string;
   tier?: string;
-  pageSize?: number;
+  maxResults?: number;
 }
 
 /** One candidate row of a selection preview. */
@@ -356,8 +317,8 @@ export async function listRuntimeLogins(query: RuntimeLoginQuery = {}): Promise<
  * Every runtime login visible to the credential, read page by page (at most 10 pages).
  * @throws Error when no Admiral is configured; ApiError for a non-2xx response.
  */
-export async function listAllRuntimeLogins(query: Omit<RuntimeLoginQuery, 'pageNumber' | 'pageSize'> = {}): Promise<RuntimeLogin[]> {
-  const all = await fetchAllPages((pageNumber, pageSize) => listRuntimeLogins({ ...query, pageNumber, pageSize }), { maxPages: 10 });
+export async function listAllRuntimeLogins(query: Omit<RuntimeLoginQuery, keyof PageParams> = {}): Promise<RuntimeLogin[]> {
+  const all = await fetchAllPages((page) => listRuntimeLogins({ ...query, ...page }), { maxPages: 10 });
   return all.objects ?? [];
 }
 
@@ -447,8 +408,8 @@ export async function getRuntimeLoginUsage(id: string): Promise<RuntimeLoginUsag
  * One page of the captains bound to a login.
  * @throws Error for an empty id or when no Admiral is configured; ApiError for a non-2xx response.
  */
-export async function listRuntimeLoginCaptains(id: string, pageNumber = 1, pageSize = 25): Promise<EnumerationResult<Record<string, unknown>>> {
-  return pageOf(await hostRequest<Partial<EnumerationResult<Record<string, unknown>>>>('GET', `${loginPath(id)}/captains${queryString({ pageNumber, pageSize })}`));
+export async function listRuntimeLoginCaptains(id: string, page: PageParams = { maxResults: 25 }): Promise<EnumerationResult<Record<string, unknown>>> {
+  return pageOf(await hostRequest<Partial<EnumerationResult<Record<string, unknown>>>>('GET', `${loginPath(id)}/captains${queryString({ ...page })}`));
 }
 
 /**
@@ -494,7 +455,7 @@ export async function drainRuntimeLogin(id: string): Promise<RuntimeLoginDrainRe
 }
 
 /**
- * Who would run work for a captain target (and an optional persona, vessel and tier) right now, without a mission
+ * Who would run work for a captain target (and an optional employee, duty, vessel and tier) right now, without a mission
  * (POST /api/v1/captain-selection/preview). Read-only on the server: nothing is written, reserved or launched.
  * @throws Error when no Admiral is configured; ApiError (400 for an invalid target, 503 when selection is unavailable).
  */
@@ -528,10 +489,8 @@ function pageOf<T>(page: Partial<EnumerationResult<T>>): EnumerationResult<T> {
     success: page.success ?? true,
     objects,
     totalMs: page.totalMs ?? 0,
-    pageNumber: page.pageNumber ?? 1,
-    pageSize: page.pageSize ?? objects.length,
     totalRecords: page.totalRecords ?? objects.length,
-    totalPages: page.totalPages ?? 1,
+    continuationToken: page.continuationToken ?? null,
   };
 }
 
@@ -558,7 +517,7 @@ export function pascalizeKeys(value: unknown): unknown {
 
 async function hostRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
   if (!apiBase) throw new Error('No Admiral is connected.');
-  const headers: Record<string, string> = { Accept: 'application/json', ...apiHeaders };
+  const headers: Record<string, string> = { Accept: 'application/json', ...CONTRACT_HEADERS, ...apiHeaders };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${apiBase}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(pascalizeKeys(body)) });
   const text = await res.text();
@@ -604,7 +563,7 @@ export function getEntryForAnyId(id: string): Promise<BlackBoxEntry> {
 /** Every vessel visible to the credential (optionally one tenant's), read page by page. */
 export async function listAllVessels(tenantId?: string): Promise<Vessel[]> {
   const filters = tenantId ? { tenantId } : undefined;
-  const all = await fetchAllPages((pageNumber, pageSize) => listVessels({ pageNumber, pageSize, filters }), { maxPages: 10 });
+  const all = await fetchAllPages((page) => listVessels({ ...page, filters }), { maxPages: 10 });
   return all.objects ?? [];
 }
 

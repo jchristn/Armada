@@ -123,7 +123,7 @@ namespace Armada.Server
             bool generatedApiKey = false;
             bool generatedSessionKey = false;
 
-            // A hosted Admiral (1.8.0) has no API key: it is one shared secret that would bypass tenant identity.
+            // A hosted Admiral (2.0.0) has no API key: it is one shared secret that would bypass tenant identity.
             if (String.IsNullOrEmpty(_Components.Settings.ApiKey) && !_Components.Settings.HostedMode)
             {
                 _Components.Settings.ApiKey = "ak_" + Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
@@ -171,6 +171,7 @@ namespace Armada.Server
                 systemTenant.Name = ArmadaConstants.SystemTenantName;
                 systemTenant.IsProtected = true;
                 await _Components.Database.Tenants.CreateAsync(systemTenant).ConfigureAwait(false);
+                await _Components.EmployeeSeeds.SeedTenantAsync(systemTenant.Id).ConfigureAwait(false);
             }
 
             // Create system user if not exists
@@ -222,6 +223,20 @@ namespace Armada.Server
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
                 catch (Exception sweepEx) { _Components.Logging.Warn(_Header + "tenant housekeeping error: " + sweepEx.Message); }
+            }
+        }
+
+        internal async Task SocketCredentialLoopAsync(CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(ArmadaWebSocketHub.CredentialSweepInterval, token).ConfigureAwait(false);
+                    if (_Components.WebSocketHub != null) await _Components.WebSocketHub.SweepCredentialsAsync(token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
+                catch (Exception sweepEx) { _Components.Logging.Warn(_Header + "socket credential check error: " + sweepEx.Message); }
             }
         }
 
@@ -320,6 +335,13 @@ namespace Armada.Server
                         catch (Exception epEx) { _Components.Logging.Warn(_Header + "model endpoint health sweep error: " + epEx.Message); }
                     }
 
+                    // Employee track records: at the start, which fills in the history after an upgrade, and then about every 17 minutes.
+                    if (_Components.HealthCheckCycles % 100 == 1)
+                    {
+                        try { await new EmployeeTrackRecordService(_Components.Database).RefreshAllAsync(_Components.Settings.RoutingData.HalfLifeDays, token).ConfigureAwait(false); }
+                        catch (Exception trackRecordEx) when (!(trackRecordEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "employee track record error: " + trackRecordEx.Message); }
+                    }
+
                     // Run data expiry every 100 health check cycles (100 x HeartbeatIntervalSeconds plus loop time; about 17 minutes at the default 10 s)
                     if (_Components.HealthCheckCycles % 100 == 0)
                     {
@@ -330,7 +352,7 @@ namespace Armada.Server
                             catch (Exception expiryEx) when (!(expiryEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "data expiry error: " + expiryEx.Message); }
                         }
 
-                        // 1.8.0: a tenant whose plan keeps data for fewer days than the server gets its own pass.
+                        // 2.0.0: a tenant whose plan keeps data for fewer days than the server gets its own pass.
                         try { await new TenantRetentionPass(_Components.Database, _Components.Settings, _Components.Logging).RunAsync(token).ConfigureAwait(false); }
                         catch (Exception tenantExpiryEx) when (!(tenantExpiryEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "tenant retention error: " + tenantExpiryEx.Message); }
 

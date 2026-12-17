@@ -186,6 +186,27 @@ namespace Armada.Core.Harbor
         public HarborLaunchDisplay? Display { get; set; } = null;
 
         /// <summary>
+        /// The employee (emp_ prefix) the job works as; informational. Null when no employee is known.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The employee's name, shown in the Harbor's job list. Null when no employee is known.
+        /// </summary>
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// The duty the employee does in this job (for example "Implement" or "Judge"), kept as a string on the wire so a
+        /// Harbor that does not know a newer duty still accepts the launch. Null when none is known.
+        /// </summary>
+        public string? Duty { get; set; } = null;
+
+        /// <summary>
+        /// The revision of the employee the job was started with; informational. Null when none is known.
+        /// </summary>
+        public string? RevisionId { get; set; } = null;
+
+        /// <summary>
         /// The runtime login (rlg_ prefix) the captain runs as on this Harbor, or null to use the Harbor user's default login
         /// (1.5.0 behavior). Sent only to a Harbor that advertises <see cref="HarborCapabilityFlags.RuntimeLogins"/>; added in
         /// 1.6.0 additively, protocol 1.0. Never carries a token or key.

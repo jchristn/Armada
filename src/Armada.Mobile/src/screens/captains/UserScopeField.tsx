@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listUsers } from '@dashboard/api/client';
-import type { UserMaster } from '@dashboard/types/models';
+import { listUsers } from '@armada/client';
+import type { UserMaster } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
 import { useLocale } from '../../i18n/LocaleContext';

@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WeathertopSettings, { validateWeathertopDraft } from './WeathertopSettings';
-import { getUsagePricingStatus, refreshUsagePricing, updateSettings } from '../../api/client';
-import type { UsagePricingStatus } from '../../types/models';
+import { getUsagePricingStatus, refreshUsagePricing, updateSettings } from '@armada/client';
+import type { UsagePricingStatus } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   updateSettings: vi.fn(),
   getUsagePricingStatus: vi.fn(),
   refreshUsagePricing: vi.fn(),

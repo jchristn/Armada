@@ -24,7 +24,7 @@ vi.mock('../context/AuthContext', () => ({
 vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ darkMode: false, toggleTheme: vi.fn() }) }));
 vi.mock('../context/WebSocketContext', () => ({ useWebSocket: () => ({ connected: true, subscribe: () => () => {} }) }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ toasts: [], dismissToast: vi.fn() }) }));
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getHealth: () => new Promise(() => {}),
   listFleets: () => new Promise(() => {}),
   listVessels: () => new Promise(() => {}),

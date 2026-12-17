@@ -53,11 +53,11 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "reliability_tab_shows_rows_and_gate", "Reliability tab shows per model and persona rows and the latest gate report line", () =>
+            cases.Add(TuiCase.Sync(Suite, "reliability_tab_shows_rows_and_gate", "Reliability tab shows per model and employee rows and the latest gate report line", () =>
             {
                 StubHttpHandler stub = TuiFixtures.SignedInServer();
-                ReliabilitySummary summary = new ReliabilitySummary { TotalRecords = 1, TotalPages = 1 };
-                summary.Rows.Add(new ReliabilitySummaryRow { Model = "qwen3.8", Persona = "Worker", Attempts = 20, Completed = 17, Failed = 3, Repairs = 2, Escalations = 1, CompletionRate = 0.85 });
+                ReliabilitySummary summary = new ReliabilitySummary { TotalRecords = 1 };
+                summary.Rows.Add(new ReliabilitySummaryRow { Model = "qwen3.8", EmployeeName = "Worker", Attempts = 20, Completed = 17, Failed = 3, Repairs = 2, TierUps = 1, CompletionRate = 0.85 });
                 stub.Json("GET", "/api/v1/reliability/summary", ArmadaJson.Serialize(summary));
                 GateReport gate = new GateReport { Id = "gate-1", Passed = false, FinishedUtc = DateTime.UtcNow };
                 gate.Measures.Add(new GateMeasure { Id = "G1", Name = "Completion", Status = GateMeasureStatusEnum.Fail });

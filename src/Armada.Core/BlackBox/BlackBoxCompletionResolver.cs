@@ -115,7 +115,7 @@ namespace Armada.Core.BlackBox
             DateTime completedUtc = mission.CompletedUtc ?? mission.LastUpdateUtc;
 
             EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.EnumerateByMissionAsync(mission.Id, null,
-                new EnumerationQuery { PageSize = 100, Order = EnumerationOrderEnum.CreatedDescending }, token).ConfigureAwait(false);
+                new EnumerationQuery { MaxResults = 100, Order = EnumerationOrderEnum.CreatedDescending }, token).ConfigureAwait(false);
             int resolved = 0;
             foreach (BlackBoxEntry entry in page.Objects)
             {

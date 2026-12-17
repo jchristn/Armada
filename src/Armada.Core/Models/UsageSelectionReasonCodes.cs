@@ -175,7 +175,7 @@ namespace Armada.Core.Models
         public const string TieBreak = "TieBreak";
 
         /// <summary>
-        /// A selectable candidate lost to a captain with a lower observed stage duration for the persona: on a tie, or under
+        /// A selectable candidate lost to a captain with a lower observed stage duration for the employee: on a tie, or under
         /// the Fastest strategy (R17-5.18).
         /// </summary>
         public const string SlowerStageDuration = "SlowerStageDuration";

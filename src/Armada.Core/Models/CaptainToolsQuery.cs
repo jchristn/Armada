@@ -5,7 +5,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// Paging for a captain's tool inventory (GET /api/v1/captains/{id}/tools, POST .../tools/enumerate, MCP
-    /// get_captain_tools): the standard <see cref="EnumerationQuery"/> PageNumber and PageSize (1 to 1000, default 10) for
+    /// get_captain_tools): the standard <see cref="EnumerationQuery"/> paging (MaxResults 1 to 1000, default 10) for
     /// the Tools page, an optional source-kind filter, and whether to probe the runtime again instead of reusing the
     /// recent snapshot.
     /// </summary>

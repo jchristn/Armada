@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Text.Json;
     using Armada.Tui.Screens.Admin;
     using Test.Shared.Infrastructure;
     using Test.Shared.Suites.Tui.Bodies;
@@ -41,7 +42,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     ApiExplorerScreen screen = Screen(host);
                     AssertTrue(host.PumpUntil(() => screen.Selected != null), "operation selected");
                     AssertEqual(3, screen.Operations.Count, "operations");
-                    AssertEqual("getMission", screen.Selected!.Id, "first operation selected");
+                    AssertEqual("get:/api/v1/missions/{id}", screen.Selected!.Id, "first operation selected");
                     AssertEqual(3, screen.CategoryField.Options.Count, "All plus two categories");
                     string frame = host.Screen();
                     TuiScreenDump.Write("api-explorer", frame);
@@ -50,22 +51,22 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     TuiCase.Contains(frame, "Path Parameters (1)", "path section");
                     screen.CategoryField.Choose(screen.CategoryField.Options.First(o => o.Value == "Fleets"));
                     host.Pump();
-                    AssertEqual(1, screen.OperationField.Options.Count(o => o.Value == "listFleets"), "fleets op listed");
-                    AssertFalse(screen.OperationField.Options.Any(o => o.Value == "updateMission"), "missions op filtered out");
+                    AssertEqual(1, screen.OperationField.Options.Count(o => o.Value == "get:/api/v1/fleets"), "fleets op listed");
+                    AssertFalse(screen.OperationField.Options.Any(o => o.Value == "put:/api/v1/missions/{id}"), "missions op filtered out");
                     screen.CategoryField.Choose(screen.CategoryField.Options.First(o => o.Value == "All"));
                     screen.FilterField.Value = "update";
                     host.Pump();
-                    AssertTrue(screen.OperationField.Options.Any(o => o.Value == "updateMission"), "text filter keeps update");
-                    AssertFalse(screen.OperationField.Options.Any(o => o.Value == "listFleets"), "text filter drops fleets");
+                    AssertTrue(screen.OperationField.Options.Any(o => o.Value == "put:/api/v1/missions/{id}"), "text filter keeps update");
+                    AssertFalse(screen.OperationField.Options.Any(o => o.Value == "get:/api/v1/fleets"), "text filter drops fleets");
                 }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "build_request_and_snippets", "Path parameters, the example body, and the curl, fetch, and C# snippets", () =>
             {
-                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/api-explorer/updateMission", Stub()))
+                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/api-explorer/" + Uri.EscapeDataString("put:/api/v1/missions/{id}"), Stub()))
                 {
                     ApiExplorerScreen screen = Screen(host);
-                    AssertTrue(host.PumpUntil(() => screen.Selected != null && screen.Selected.Id == "updateMission"), "route operation selected");
+                    AssertTrue(host.PumpUntil(() => screen.Selected != null && screen.Selected.Id == "put:/api/v1/missions/{id}"), "route operation selected");
                     AssertNotNull(screen.BodyField, "example body field");
                     ApiExplorerExampleBody example = JsonHelper.Deserialize<ApiExplorerExampleBody>(screen.BodyField!.Value);
                     AssertEqual("New title", example.Title, "example body: " + screen.BodyField.Value);
@@ -136,6 +137,16 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertTrue(host.WaitForText("Mission not found"), "error body");
                     AssertFalse(screen.Sending, "done");
                 }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "example_of_nullable_and_recursive_schemas", "An example body is null where a property may be null, and ends for a schema that contains itself", () =>
+            {
+                ApiExplorerDocument document = ApiExplorerSpec.Parse("{\"components\":{\"schemas\":{\"Node\":{\"type\":\"object\",\"properties\":{"
+                    + "\"Name\":{\"type\":\"string\"},\"Note\":{\"type\":[\"string\",\"null\"]},"
+                    + "\"Parent\":{\"anyOf\":[{\"$ref\":\"#/components/schemas/Node\"},{\"type\":\"null\"}]},"
+                    + "\"Children\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Node\"}}}}}}}");
+                object? example = ApiExplorerSpec.Example(new ApiExplorerSchema { Ref = "#/components/schemas/Node" }, document, DateTime.UtcNow);
+                AssertEqual("{\"Name\":\"\",\"Note\":null,\"Parent\":null,\"Children\":[]}", JsonSerializer.Serialize(example), "example");
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI API Explorer", cases: cases);

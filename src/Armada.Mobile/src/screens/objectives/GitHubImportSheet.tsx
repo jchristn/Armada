@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { importObjectiveFromGitHub } from '@dashboard/api/client';
-import type { GitHubObjectiveSourceType, Objective, Vessel } from '@dashboard/types/models';
+import { importObjectiveFromGitHub } from '@armada/client';
+import type { GitHubObjectiveSourceType, Objective, Vessel } from '@armada/client/types/models';
 import { AppText, BottomSheet, Button, TextField } from '../../components/ui';
 import { SelectField } from '../../components/ui/SelectSheet';
 import { errorMessage } from '../../build/useLiveResource';

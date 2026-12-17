@@ -1,6 +1,8 @@
 import * as assert from 'assert';
+import * as http from 'http';
+import type { AddressInfo } from 'net';
 import { describe, it } from 'node:test';
-import type { SocketLike } from '@dashboard/lib/armadaSocket';
+import type { SocketLike } from '@armada/client/socket';
 import { BlackBoxEventData, BlackBoxLive, REFRESH_DEBOUNCE_MS } from '../../src/surfaces/blackbox/blackBoxLive';
 import { ArmadaEventBus, ArmadaEventMessage, LiveMode, RECONNECT_INITIAL_MS } from '../../src/transport/eventBus';
 
@@ -178,6 +180,23 @@ describe('ArmadaEventBus', () => {
     sub.dispose();
     sockets[0].message({ type: 'c.d' });
     assert.deepStrictEqual(seen, ['a.b']);
+  });
+
+  it('sends the contract version on the upgrade of the real socket', async () => {
+    const server = http.createServer();
+    const headers = new Promise<http.IncomingHttpHeaders>((resolve) => server.on('upgrade', (request, socket) => {
+      resolve(request.headers);
+      socket.destroy();
+    }));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const b = new ArmadaEventBus({ useWebSocket: true, pollIntervalMs: 60000 });
+    b.start({ baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, token: 't' });
+    try {
+      assert.strictEqual((await headers)['x-armada-contract'], '2.0');
+    } finally {
+      b.stop();
+      server.close();
+    }
   });
 
   it('parses events defensively', () => {

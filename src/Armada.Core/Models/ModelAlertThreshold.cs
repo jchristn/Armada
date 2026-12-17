@@ -1,7 +1,8 @@
 namespace Armada.Core.Models
 {
+
     /// <summary>
-    /// Alert thresholds of one persona (an override) or the built-in defaults (docs/MODEL_HETEROGENEITY.md, Alerts,
+    /// Alert thresholds of one employee (an override) or the built-in defaults (docs/MODEL_HETEROGENEITY.md, Alerts,
     /// Decision 13). In an override a null value keeps the default.
     /// </summary>
     public class ModelAlertThreshold
@@ -14,8 +15,8 @@ namespace Armada.Core.Models
         /// <summary>Default minimum missions before first-pass success is judged.</summary>
         public const int DefaultFirstPassMinMissions = 8;
 
-        /// <summary>Default escalations away in a row that raise an alert.</summary>
-        public const int DefaultEscalationsInARow = 3;
+        /// <summary>Default tier-ups away in a row that raise an alert.</summary>
+        public const int DefaultTierUpsInARow = 3;
 
         /// <summary>Default protocol repair ceiling: above 30% raises an alert.</summary>
         public const double DefaultProtocolRepairMaxRate = 0.3;
@@ -23,16 +24,16 @@ namespace Armada.Core.Models
         /// <summary>Default minimum attempts before the protocol repair rate is judged.</summary>
         public const int DefaultProtocolRepairMinAttempts = 8;
 
-        /// <summary>Default multiple of the persona median that raises a cost alert.</summary>
+        /// <summary>Default multiple of the employee median that raises a cost alert.</summary>
         public const double DefaultCostMedianMultiplier = 2.0;
 
         /// <summary>Default minimum accepted results on each side of the cost comparison.</summary>
         public const int DefaultCostMinAccepted = 5;
 
         /// <summary>
-        /// Persona the override applies to; null for the defaults.
+        /// Employee (name) the override applies to; null for the defaults.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
 
         /// <summary>
         /// First-pass success below this rate (0 to 1) raises an alert.
@@ -45,9 +46,9 @@ namespace Armada.Core.Models
         public int? FirstPassMinMissions { get; set; } = null;
 
         /// <summary>
-        /// Escalations away from the profile in a row (1 to 1000) that raise an alert.
+        /// Tier-ups away from the profile in a row (1 to 1000) that raise an alert.
         /// </summary>
-        public int? EscalationsInARow { get; set; } = null;
+        public int? TierUpsInARow { get; set; } = null;
 
         /// <summary>
         /// Protocol repair rate above this (0 to 1) raises an alert.
@@ -60,7 +61,7 @@ namespace Armada.Core.Models
         public int? ProtocolRepairMinAttempts { get; set; } = null;
 
         /// <summary>
-        /// Tokens per accepted result above this multiple (1 to 100) of the persona median across other profiles raises an
+        /// Tokens per accepted result above this multiple (1 to 100) of the employee median across other profiles raises an
         /// alert.
         /// </summary>
         public double? CostMedianMultiplier { get; set; } = null;
@@ -91,7 +92,7 @@ namespace Armada.Core.Models
             {
                 FirstPassMinRate = DefaultFirstPassMinRate,
                 FirstPassMinMissions = DefaultFirstPassMinMissions,
-                EscalationsInARow = DefaultEscalationsInARow,
+                TierUpsInARow = DefaultTierUpsInARow,
                 ProtocolRepairMaxRate = DefaultProtocolRepairMaxRate,
                 ProtocolRepairMinAttempts = DefaultProtocolRepairMinAttempts,
                 CostMedianMultiplier = DefaultCostMedianMultiplier,

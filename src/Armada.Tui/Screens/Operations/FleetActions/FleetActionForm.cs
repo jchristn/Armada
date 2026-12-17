@@ -11,7 +11,7 @@ namespace Armada.Tui.Screens.Operations
 
     /// <summary>
     /// The dashboard's FleetActionFormModal: create, edit, and duplicate a fleet action (name, description, kind,
-    /// command text or prompt template with pipeline, persona, and mission mode (Implementation, or the report-only
+    /// command text or prompt template with pipeline, employee, and mission mode (Implementation, or the report-only
     /// Audit and Research), the optional applicability check commands (POSIX and Windows), timeout 5-7200, concurrency
     /// 1-32, clean-tree check, and the template variable list with insert). Declared inputs are not edited here: an
     /// edit keeps them and a duplicate copies them. Kind switches the fields shown; validation matches the
@@ -59,8 +59,8 @@ namespace Armada.Tui.Screens.Operations
             prompt.Validator = v => v.Trim().Length == 0 ? "Prompt template is required." : null;
             SelectField<string> pipeline = screen.NewSelect("Pipeline", screen.Reference.PipelineOptions("Vessel default"));
             pipeline.SetValue("");
-            SelectField<string> persona = screen.NewSelect("Persona", screen.Reference.PersonaOptions("None"));
-            persona.SetValue("");
+            SelectField<string> employee = screen.NewSelect("Employee", screen.Reference.EmployeeOptions("None"));
+            employee.SetValue("");
             InputField timeout = new InputField();
             timeout.Validator = v => Int32.TryParse(v.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 5 && n <= 7200 ? null : "Timeout must be a whole number of seconds from 5 to 7200.";
             InputField concurrency = new InputField();
@@ -90,13 +90,13 @@ namespace Armada.Tui.Screens.Operations
                 kind.SetValue(source.Kind.ToString());
                 command.Text = source.CommandText ?? "";
                 prompt.Text = source.PromptTemplate ?? "";
-                if (!String.IsNullOrEmpty(source.Persona) && !persona.Options.Any(o => o.Value == source.Persona))
-                    persona.Options.Add(new SelectOption<string>(source.Persona!, source.Persona!));
+                if (!String.IsNullOrEmpty(source.EmployeeName) && !employee.Options.Any(o => o.Value == source.EmployeeName))
+                    employee.Options.Add(new SelectOption<string>(source.EmployeeName!, source.EmployeeName!));
                 pipeline.Options = screen.Reference.PipelineOptions("Vessel default");
                 if (!String.IsNullOrEmpty(source.PipelineId) && !pipeline.Options.Any(o => o.Value == source.PipelineId))
                     pipeline.Options.Add(new SelectOption<string>(source.PipelineId!, source.PipelineId!));
                 pipeline.SetValue(source.PipelineId ?? "");
-                persona.SetValue(source.Persona ?? "");
+                employee.SetValue(source.EmployeeName ?? "");
                 timeout.Value = (source.TimeoutSeconds > 0 ? source.TimeoutSeconds : defaultTimeout).ToString(CultureInfo.InvariantCulture);
                 concurrency.Value = (source.DefaultConcurrency > 0 ? source.DefaultConcurrency : 4).ToString(CultureInfo.InvariantCulture);
                 clean.Checked = source.RequiresCleanWorkingTree;
@@ -119,7 +119,7 @@ namespace Armada.Tui.Screens.Operations
             dialog.AddField("Prompt template", prompt, null, 8);
             dialog.AddField("Mission mode", missionMode, FleetActionLabels.MissionModeDescription(MissionModeEnum.Implementation));
             dialog.AddField("Pipeline", pipeline);
-            dialog.AddField("Persona", persona, "Stored with the action; not yet applied at dispatch. Use a pipeline to choose personas.");
+            dialog.AddField("Employee", employee, "Stored with the action; not yet applied at dispatch. Use a pipeline to choose employees.");
             dialog.AddField("Template variables", variables, "Variables are substituted per vessel in a single pass, without shell escaping. Names are case-insensitive. Any other {{name}} is rejected.");
             dialog.AddField("Applicability check", applicability, "Optional shell command run first in each working directory; a non-zero exit skips the vessel as Not applicable. Uses the same template variables.");
             dialog.AddField("Applicability (Windows)", applicabilityWindows, "Optional PowerShell variant for Windows hosts.");
@@ -135,7 +135,7 @@ namespace Armada.Tui.Screens.Operations
                 clean.Visible = isCommand;
                 prompt.Visible = !isCommand;
                 pipeline.Visible = !isCommand;
-                persona.Visible = !isCommand;
+                employee.Visible = !isCommand;
                 missionMode.Visible = !isCommand;
                 Armada.Tui.Widgets.FormRow? kindRow = dialog.Form.Rows.FirstOrDefault(r => ReferenceEquals(r.Field, kind));
                 if (kindRow != null) kindRow.Hint = FleetActionLabels.KindDescription(isCommand ? FleetActionKindEnum.Command : FleetActionKindEnum.Mission);
@@ -160,16 +160,16 @@ namespace Armada.Tui.Screens.Operations
                     if (!String.IsNullOrEmpty(current) && !pipeline.Options.Any(o => o.Value == current)) pipeline.Options.Add(new SelectOption<string>(current!, current!));
                     pipeline.SetValue(current ?? "");
                 }
-                else if (list == "personas")
+                else if (list == "employees")
                 {
-                    string? current = persona.Value;
-                    persona.Options = screen.Reference.PersonaOptions("None");
-                    if (!String.IsNullOrEmpty(current) && !persona.Options.Any(o => o.Value == current)) persona.Options.Add(new SelectOption<string>(current!, current!));
-                    persona.SetValue(current ?? "");
+                    string? current = employee.Value;
+                    employee.Options = screen.Reference.EmployeeOptions("None");
+                    if (!String.IsNullOrEmpty(current) && !employee.Options.Any(o => o.Value == current)) employee.Options.Add(new SelectOption<string>(current!, current!));
+                    employee.SetValue(current ?? "");
                 }
             };
             screen.Reference.Changed += arrived;
-            screen.Reference.Ensure(true, "pipelines", "personas");
+            screen.Reference.Ensure(true, "pipelines", "employees");
 
             dialog.Validate = () =>
             {
@@ -188,7 +188,7 @@ namespace Armada.Tui.Screens.Operations
                 payload.CommandText = isCommand ? command.Text : null;
                 payload.PromptTemplate = isCommand ? null : prompt.Text;
                 payload.PipelineId = !isCommand && !String.IsNullOrEmpty(pipeline.Value) ? pipeline.Value : clearValue;
-                payload.Persona = !isCommand && !String.IsNullOrEmpty(persona.Value) ? persona.Value : clearValue;
+                payload.Employee = !isCommand && !String.IsNullOrEmpty(employee.Value) ? employee.Value : clearValue;
                 payload.TimeoutSeconds = isCommand ? Int32.Parse(timeout.Value.Trim(), CultureInfo.InvariantCulture) : (int?)null;
                 payload.DefaultConcurrency = Int32.Parse(concurrency.Value.Trim(), CultureInfo.InvariantCulture);
                 payload.RequiresCleanWorkingTree = isCommand && clean.Checked;

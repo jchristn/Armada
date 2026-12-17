@@ -74,6 +74,9 @@ namespace Armada.Server
         /// <summary>Dock placement and launch executors (R17-3.2).</summary>
         internal AgentLaunchPlacement Placement { get; }
 
+        /// <summary>What a launched process is handed, and why (AG-1.18).</summary>
+        internal AgentLaunchPlanner LaunchPlanner { get; }
+
         /// <summary>Model reachability checks (R17-3.2).</summary>
         internal AgentModelValidator Models { get; }
 
@@ -165,8 +168,6 @@ namespace Armada.Server
         private Func<string, ModelEndpoint?>? _EndpointResolver;
         private MuxHostResolver _MuxHosts;
         private IAdmiralService _Admiral;
-        private IMessageTemplateService _TemplateService;
-        private IPromptTemplateService? _PromptTemplateService;
         private ArmadaWebSocketHub? _WebSocketHub;
         private Func<string, string, string?, string?, string?, string?, string?, string?, Task> _EmitEventAsync;
         private TimeSpan _ModelValidationTimeout = TimeSpan.FromSeconds(30);
@@ -293,11 +294,10 @@ namespace Armada.Server
             _HostProcessExecutor = new LocalHostProcessExecutor(_RuntimeFactory);
             _MuxHosts = new MuxHostResolver(_Settings, _Database, () => _HarborConnections, _Logging);
             _Admiral = admiral ?? throw new ArgumentNullException(nameof(admiral));
-            _TemplateService = templateService ?? throw new ArgumentNullException(nameof(templateService));
-            _PromptTemplateService = promptTemplateService;
             _WebSocketHub = webSocketHub;
             _EmitEventAsync = emitEventAsync ?? throw new ArgumentNullException(nameof(emitEventAsync));
             Placement = new AgentLaunchPlacement(this);
+            LaunchPlanner = new AgentLaunchPlanner(this, templateService, promptTemplateService);
             Models = new AgentModelValidator(this);
             Liveness = new AgentProcessLiveness(this);
         }
@@ -658,24 +658,7 @@ namespace Armada.Server
             {
                 vessel = await _Database.Vessels.ReadAsync(mission.VesselId).ConfigureAwait(false);
             }
-            Vessel launchVessel = vessel ?? new Vessel
-            {
-                Name = "Unknown Vessel",
-                DefaultBranch = dock.BranchName ?? mission.BranchName ?? "main"
-            };
-            string prompt = await MissionPromptBuilder.BuildLaunchPromptAsync(
-                mission,
-                launchVessel,
-                captain,
-                dock,
-                _PromptTemplateService).ConfigureAwait(false);
-
-            // Commit message guidance always applies; the Armada trailers are added only when commit metadata is on.
-            Dictionary<string, string> templateContext = _TemplateService.BuildContext(mission, captain, null, null, dock);
-            string commitInstructions = await _TemplateService.RenderCommitInstructionsAsync(_Settings.MessageTemplates, templateContext).ConfigureAwait(false);
-            if (!String.IsNullOrEmpty(commitInstructions))
-                prompt += "\n\n" + commitInstructions;
-            prompt = MissionPromptBuilder.AppendContractReminder(prompt, mission.Persona, (await ReadLaunchProfileAsync(captain).ConfigureAwait(false))?.Rendering);
+            string instructions = await LaunchPlanner.BuildInstructionsAsync(captain, mission, vessel, dock).ConfigureAwait(false);
 
             string missionLogDir = Path.Combine(_Settings.LogDirectory, "missions");
             string logFilePath = Path.Combine(missionLogDir, mission.Id + ".log");
@@ -698,139 +681,19 @@ namespace Armada.Server
             RuntimeLogin? launchLogin = null;
             try
             {
-                // O-20 / O-04: a mission-scoped MCP token binds the captain's Armada MCP connection to the mission's
-                // owner, so the captain no longer relies on the unauthenticated loopback identity.
-                string? missionToken = MintMissionToken(captain, mission);
-                // CLI tool permissions: vessel auto-approve override, then the captain's policy (or legacy autoApprove),
-                // then Permissions.MissionDefaultPolicy. Bypass maps to the runtime's bypass flag; ApproveInArmada routes
-                // Claude Code's and Mux's permission prompts to Armada (it needs the mission token; a Harbor launch falls back
-                // unless that Harbor advertises the prompt capability for the runtime).
-                RemoteAgentRuntime? remoteLaunch = runtime as RemoteAgentRuntime;
-                bool harborCanPrompt = remoteLaunch != null && _HarborConnections != null && _HarborConnections.CanPrompt(remoteLaunch.HarborId, captain.Runtime);
-                Voyage? approvalVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId).ConfigureAwait(false);
-                CliPermissionResolution permission = CliPermissionPolicyResolver.ResolveForMission(_Settings, captain, vessel, missionToken != null, remoteLaunch != null, harborCanPrompt, approvalVoyage?.ApprovalOptions);
-                Captain launchCaptain = CaptainRuntimeOptions.WithEffectiveAutoApprove(captain, permission.Effective == CliPermissionPolicyEnum.Bypass);
-                CliPermissionService? permissions = _CliPermissions;
-                Func<string, string, CancellationToken, Task<CliPermissionPromptOutcome>>? inProcessPrompt = null;
-                if (permissions != null)
+                AgentLaunchPlan plan = await LaunchPlanner.PlanAsync(new AgentLaunchContext
                 {
-                    CliPermissionPromptContext promptContext = new CliPermissionPromptContext
-                    {
-                        TenantId = mission.TenantId,
-                        UserId = mission.UserId,
-                        CaptainId = captain.Id,
-                        Runtime = captain.Runtime,
-                        MissionId = mission.Id,
-                        VoyageId = mission.VoyageId,
-                        VesselId = mission.VesselId,
-                        WorkingDirectory = dock.WorktreePath
-                    };
-                    inProcessPrompt = (tool, input, cancel) => permissions.PromptAsync(promptContext, tool, input, cancel);
-                }
-
-                CliPermissionLaunch.Apply(runtime, permission.Effective, approvalVoyage?.ApprovalOptions?.TimeoutSeconds ?? _Settings.Permissions.PromptTimeoutSeconds, inProcessPrompt);
-
-                WriteMissionLogNote(logFilePath, permission.Note);
-                _Logging.Info(_Header + "mission " + mission.Id + " " + permission.Note);
-                bool isolateLaunch = _Settings.IsolateCaptainLaunch;
-                Dictionary<string, string>? environment = null;
-                if (missionToken != null)
-                {
-                    environment = new Dictionary<string, string>
-                    {
-                        ["ARMADA_MCP_URL"] = Armada.Core.Services.ArmadaMcpConfigBuilder.GetMcpUrl(_Settings.McpPort, Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor(_Settings.Rest.Hostname)),
-                        [Armada.Core.Services.CaptainThreadMcpPlanner.TokenEnvironmentVariable] = missionToken
-                    };
-                }
-
-                if (runtime is BaseAgentRuntime hostedRuntime)
-                {
-                    // Stream the captain's structured output (Claude Code, Codex) so its activity is visible while it runs;
-                    // the runtime decodes it into the readable output text mode prints, so the final message is unchanged.
-                    hostedRuntime.StructuredProgress = true;
-
-                    // Isolated launches write an Armada MCP URL; it must use the host the MCP listener is bound with.
-                    hostedRuntime.McpHost = Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor(_Settings.Rest.Hostname);
-                    if (missionToken != null)
-                    {
-                        // With IsolateCaptainLaunch the existing isolation plan carries the token; otherwise the token is
-                        // bound per invocation (never by writing client files into the repository worktree).
-                        hostedRuntime.McpSessionToken = missionToken;
-                        hostedRuntime.McpTokenWithFullIsolation = _Settings.IsolateCaptainLaunch;
-                        hostedRuntime.McpAllowWorkingDirectoryFiles = false;
-                        isolateLaunch = true;
-                    }
-                }
-                else if (runtime is RemoteAgentRuntime remoteRuntime)
-                {
-                    // Tell the Harbor what it runs, for its job list and logs.
-                    remoteRuntime.JobKind = Armada.Core.Harbor.HarborJobKindEnum.Mission;
-                    remoteRuntime.MissionId = mission.Id;
-                    remoteRuntime.StructuredProgress = true;
-                    remoteRuntime.Display = await BuildMissionDisplayAsync(mission, captain, vessel, dock).ConfigureAwait(false);
-                    if (missionToken != null)
-                    {
-                        // The Harbor binds the token against the MCP URL it was given in the handshake.
-                        remoteRuntime.McpSessionToken = missionToken;
-                        environment = null;
-                    }
-
-                    // CliPermissionLaunch.Apply already carries every resolved policy, including Bypass and Refuse,
-                    // so the Harbor's API runtime enforces the policy reported in this mission's log.
-                }
-
-                // Tell the runtime explicitly whether this persona must end with the completion line (the API endpoint
-                // runtime reads it; a Harbor receives it in the launch environment).
-                if (Armada.Core.Services.CompletionLine.IsRequiredFor(mission.Persona))
-                {
-                    environment ??= new Dictionary<string, string>();
-                    environment[Armada.Core.Services.CompletionLine.RequiredEnvironmentVariable] = "1";
-                }
-
-                // Name the Armada MCP tools this persona is shown up front (the API endpoint runtime defers the rest of the
-                // catalog behind discovery). Exposure only: the mission token still decides what may be called. CLI
-                // runtimes load MCP schemas on their own and are not given a scope.
-                if (captain.Runtime == AgentRuntimeEnum.ApiEndpoint)
-                {
-                    environment ??= new Dictionary<string, string>();
-                    environment[Armada.Core.Services.PersonaToolScope.EnvironmentVariable] =
-                        Armada.Core.Services.PersonaToolScope.Format(Armada.Core.Services.PersonaToolScope.ForPersona(mission.Persona));
-
-                    // R17-4.3: the runtime honors the resolved first-response timeout (stage, persona, captain, endpoint,
-                    // server) rather than reading only the endpoint. Nothing set anywhere adds nothing, as in 1.6.0.
-                    Armada.Core.Models.StageTimeSettings stageTime = await new Armada.Core.Services.StageTimeLookup(_Database, _Settings, _Logging)
-                        .ResolveAsync(mission, captain).ConfigureAwait(false);
-                    if (stageTime.FirstResponseTimeoutMs.HasValue)
-                    {
-                        environment[Armada.Core.Services.StageTimeLookup.FirstResponseTimeoutEnvironmentVariable] =
-                            stageTime.FirstResponseTimeoutMs.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                        _Logging.Debug(_Header + "mission " + mission.Id + " stage time: " + stageTime);
-                    }
-                }
-
-                // RS-6.3: name the submit tool this stage calls, so the API endpoint runtime offers it natively (CLI runtimes see
-                // the MCP submit tools directly).
-                string? submitTool = Armada.Core.Services.StageSubmissionTools.ToolForPersona(mission.Persona);
-                if (submitTool != null && captain.Runtime == AgentRuntimeEnum.ApiEndpoint)
-                {
-                    environment ??= new Dictionary<string, string>();
-                    environment[Armada.Core.Services.StageSubmissionTools.ToolEnvironmentVariable] = submitTool;
-                    environment[Armada.Core.Services.StageSubmissionTools.PersonaEnvironmentVariable] = String.IsNullOrWhiteSpace(mission.Persona)
-                        ? Armada.Core.PersonaCatalog.Worker
-                        : Armada.Core.PersonaCatalog.NormalizeName(mission.Persona);
-                }
-
-                launchLogin = await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, CancellationToken.None).ConfigureAwait(false);
-                processId = await runtime.StartAsync(
-                    dock.WorktreePath ?? throw new InvalidOperationException("Dock worktree path is null"),
-                    prompt,
-                    environment,
-                    logFilePath: logFilePath,
-                    finalMessageFilePath: finalMessageFilePath,
-                    model: captain.Model,
-                    captain: launchCaptain,
-                    isolateLaunch: isolateLaunch,
-                    mcpPort: _Settings.McpPort).ConfigureAwait(false);
+                    Runtime = runtime,
+                    Captain = captain,
+                    Mission = mission,
+                    Dock = dock,
+                    Vessel = vessel,
+                    Instructions = instructions,
+                    LogFilePath = logFilePath,
+                    FinalMessageFilePath = finalMessageFilePath
+                }).ConfigureAwait(false);
+                launchLogin = plan.Login;
+                processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -949,48 +812,6 @@ namespace Armada.Server
             broadcast.Dispose();
             if (_ActivityBroadcasts.TryRemove(new KeyValuePair<string, LatestValueThrottle<RuntimeActivity>>(missionId, broadcast)))
                 MissionActivity.Clear(missionId);
-        }
-
-        /// <summary>
-        /// The display fields a Harbor shows for a mission launch: the mission, vessel, voyage and position, captain, stage,
-        /// and branch. A lookup that fails leaves its fields out; it never stops the launch.
-        /// </summary>
-        private async Task<Armada.Core.Harbor.HarborLaunchDisplay> BuildMissionDisplayAsync(Mission mission, Captain captain, Vessel? vessel, Dock dock)
-        {
-            Voyage? voyage = null;
-            List<MissionSummary>? voyageMissions = null;
-            if (!String.IsNullOrEmpty(mission.VoyageId))
-            {
-                try
-                {
-                    voyage = await _Database.Voyages.ReadAsync(mission.VoyageId!).ConfigureAwait(false);
-                    voyageMissions = await _Database.Missions.EnumerateSummariesByVoyageAsync(mission.VoyageId!).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _Logging.Debug(_Header + "could not read voyage " + mission.VoyageId + " for the launch display of mission " + mission.Id + ": " + ex.Message);
-                }
-            }
-
-            return HarborLaunchDisplayBuilder.ForMission(mission, captain, vessel, voyage, voyageMissions, dock.BranchName);
-        }
-
-        /// <summary>
-        /// Append an Armada note (for example the CLI tool permission policy and where to change it) to a mission log
-        /// before the captain starts, so a refused tool in the log has its explanation above it.
-        /// </summary>
-        private void WriteMissionLogNote(string logFilePath, string note)
-        {
-            if (String.IsNullOrEmpty(logFilePath) || String.IsNullOrEmpty(note)) return;
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(logFilePath)!);
-                File.AppendAllText(logFilePath, "[" + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss") + "] " + CliPermissionPolicyResolver.MissionLogNoteLabel + note + Environment.NewLine);
-            }
-            catch (Exception ex)
-            {
-                _Logging.Debug(_Header + "could not write the mission log note: " + ex.Message);
-            }
         }
 
         /// <summary>
@@ -1412,35 +1233,8 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Resolve the process executor for a launch. Prefers a connected, eligible Harbor (making Harbor the
-        /// default execution path); falls back to local in-process execution when no Harbor is connected, no
-        /// Harbor is eligible, or routing fails. A dock pinned to a Harbor relaunches on that Harbor when it is
-        /// available; otherwise it falls back to the Admiral host (the worktree is created on the Admiral) with a
-        /// warning. When requireHarborForLaunch is on, the launch is refused with
-        /// <see cref="HarborLaunchUnavailableException"/> instead of running on the Admiral host.
-        /// Docks are provisioned on the Admiral host, so before a launch goes to a Harbor the Harbor is asked whether
-        /// the dock's worktree exists there. A Harbor that does not have it never receives the launch: with the policy
-        /// off the launch runs on the Admiral host (where the dock is); with it on the launch is refused with
-        /// <see cref="HarborDockNotFoundException"/>, which fails the mission, because retrying cannot help.
-        /// </summary>
-        private async Task<ModelProfile?> ReadLaunchProfileAsync(Captain captain)
-        {
-            // Best effort: the launch prompt renders without the profile's rendering overrides when it cannot be read.
-            if (String.IsNullOrEmpty(captain.ModelProfileId)) return null;
-            try
-            {
-                return await _Database.ModelProfiles.ReadAsync(captain.ModelProfileId).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _Logging.Debug(_Header + "could not read model profile " + captain.ModelProfileId + " for the launch prompt: " + ex.Message);
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// Resolve the process executor for a stop. When the process id maps to a delegated Harbor job, stop
-        /// on that Harbor; otherwise stop the local process.
+        /// Record the exact start time of a local agent process, in memory and on the mission; any other launch clears an
+        /// earlier record.
         /// </summary>
         private async Task RecordProcessLaunchAsync(Armada.Runtimes.Interfaces.IAgentRuntime runtime, string missionId, int processId)
         {

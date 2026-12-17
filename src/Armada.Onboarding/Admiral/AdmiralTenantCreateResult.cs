@@ -1,7 +1,7 @@
 namespace Armada.Onboarding.Admiral
 {
     /// <summary>
-    /// TenantCreateResult (1.8.0): tenant fields plus owner and credential.
+    /// TenantCreateResult (2.0.0): tenant fields plus owner and credential.
     /// </summary>
     public class AdmiralTenantCreateResult : AdmiralTenant
     {

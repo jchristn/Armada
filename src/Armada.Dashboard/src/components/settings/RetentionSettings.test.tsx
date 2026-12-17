@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import catalogSource from '../../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 import componentSource from './RetentionSettings.tsx?raw';
 import RetentionSettings, { RETENTION_DEFAULTS, validateRetentionDraft } from './RetentionSettings';
-import { updateSettings } from '../../api/client';
+import { updateSettings } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   updateSettings: vi.fn(),
 }));
 

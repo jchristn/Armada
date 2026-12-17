@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { BriefLintFinding, MissionOverlapKind, MissionOverlapWarning } from '../../types/blackbox';
+import type { BriefLintFinding, MissionOverlapKind, MissionOverlapWarning } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { useDispatchPreview, type DispatchPreviewInput } from '../../lib/dispatchPreview';
 import LoadingIndicator from '../shared/LoadingIndicator';

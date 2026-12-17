@@ -85,7 +85,7 @@ namespace Armada.Tui.Screens.Admin
                     Dictionary<string, ApiExplorerMediaType> content = op.RequestBody?.Content ?? new Dictionary<string, ApiExplorerMediaType>();
                     string contentType = content.ContainsKey("application/json") ? "application/json" : content.Keys.FirstOrDefault() ?? "";
                     ApiExplorerOperation normalized = new ApiExplorerOperation();
-                    normalized.Id = !String.IsNullOrEmpty(op.OperationId) ? op.OperationId! : m.Key + ":" + path.Key;
+                    normalized.Id = m.Key + ":" + path.Key;
                     normalized.Method = m.Key;
                     normalized.Path = path.Key;
                     normalized.Summary = !String.IsNullOrEmpty(op.Summary) ? op.Summary! : m.Key.ToUpperInvariant() + " " + path.Key;
@@ -183,7 +183,8 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// An example value for a schema (example, default, or a typed placeholder), as a serializable tree.
+        /// An example value for a schema (example, default, or a typed placeholder; null where a property may be null), as
+        /// a serializable tree. A schema that contains itself stops at the first repeat.
         /// </summary>
         /// <param name="schema">Schema.</param>
         /// <param name="doc">Document.</param>
@@ -191,34 +192,7 @@ namespace Armada.Tui.Screens.Admin
         /// <returns>Value.</returns>
         public static object? Example(ApiExplorerSchema? schema, ApiExplorerDocument? doc, DateTime nowUtc)
         {
-            ApiExplorerSchema? resolved = Resolve(schema, doc);
-            if (resolved == null) return new Dictionary<string, object?>();
-            if (resolved.Example != null) return resolved.Example;
-            if (resolved.Default != null) return resolved.Default;
-            switch (TypeName(resolved))
-            {
-                case "object":
-                    Dictionary<string, object?> value = new Dictionary<string, object?>(StringComparer.Ordinal);
-                    foreach (KeyValuePair<string, ApiExplorerSchema> p in resolved.Properties ?? new Dictionary<string, ApiExplorerSchema>())
-                    {
-                        value[p.Key] = Example(p.Value, doc, nowUtc);
-                    }
-
-                    return value;
-                case "array":
-                    return resolved.Items != null ? new List<object?> { Example(resolved.Items, doc, nowUtc) } : new List<object?>();
-                case "integer":
-                case "number":
-                    return 0;
-                case "boolean":
-                    return false;
-                case "string":
-                    if (resolved.Enum != null && resolved.Enum.Count > 0) return resolved.Enum[0];
-                    if (resolved.Format == "date-time") return nowUtc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
-                    return "";
-                default:
-                    return new Dictionary<string, object?>();
-            }
+            return Example(schema, doc, nowUtc, new HashSet<string>(StringComparer.Ordinal));
         }
 
         /// <summary>
@@ -404,6 +378,49 @@ namespace Armada.Tui.Screens.Admin
         #endregion
 
         #region Private-Methods
+
+        /// <summary>Ancestors: the component names above this schema, so that a schema that contains itself ends.</summary>
+        private static object? Example(ApiExplorerSchema? schema, ApiExplorerDocument? doc, DateTime nowUtc, HashSet<string> ancestors)
+        {
+            HashSet<string> entered = new HashSet<string>(ancestors, StringComparer.Ordinal);
+            ApiExplorerSchema? resolved = Resolve(schema, doc, entered);
+            if (resolved == null) return new Dictionary<string, object?>();
+            if (resolved.Example != null) return resolved.Example;
+            if (resolved.Default != null) return resolved.Default;
+            switch (TypeName(resolved))
+            {
+                case "object":
+                    Dictionary<string, object?> value = new Dictionary<string, object?>(StringComparer.Ordinal);
+                    foreach (KeyValuePair<string, ApiExplorerSchema> p in resolved.Properties ?? new Dictionary<string, ApiExplorerSchema>())
+                    {
+                        value[p.Key] = AcceptsNull(p.Value) && p.Value.Example == null ? null : Example(p.Value, doc, nowUtc, entered);
+                    }
+
+                    return value;
+                case "array":
+                    string itemName = (resolved.Items?.Ref ?? "").Split('/').Last();
+                    if (resolved.Items == null || entered.Contains(itemName)) return new List<object?>();
+                    return new List<object?> { Example(resolved.Items, doc, nowUtc, entered) };
+                case "integer":
+                case "number":
+                    return 0;
+                case "boolean":
+                    return false;
+                case "string":
+                    if (resolved.Enum != null && resolved.Enum.Count > 0) return resolved.Enum[0];
+                    if (resolved.Format == "date-time") return nowUtc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+                    return "";
+                default:
+                    return new Dictionary<string, object?>();
+            }
+        }
+
+        /// <summary>OpenAPI 3.1 writes a nullable type as a type array, or as anyOf with a null choice.</summary>
+        private static bool AcceptsNull(ApiExplorerSchema schema)
+        {
+            return (schema.Type != null && schema.Type.Names.Contains("null"))
+                || (schema.AnyOf != null && schema.AnyOf.Any(choice => choice.Type != null && choice.Type.Names.Contains("null")));
+        }
 
         private static string Js(string value)
         {

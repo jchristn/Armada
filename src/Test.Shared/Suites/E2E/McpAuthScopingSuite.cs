@@ -151,7 +151,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement result = await CallToolAsync(_McpA!, sessionId, "enumerate", new
                 {
                     entityType = "fleets",
-                    pageSize = 100
+                    maxResults = 100
                 }).ConfigureAwait(false);
 
                 AssertToolResultValid(result);
@@ -167,7 +167,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement result = await CallToolAsync(_McpB!, sessionId, "enumerate", new
                 {
                     entityType = "fleets",
-                    pageSize = 100
+                    maxResults = 100
                 }).ConfigureAwait(false);
 
                 AssertToolResultValid(result);

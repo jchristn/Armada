@@ -10,6 +10,7 @@ namespace Armada.Client
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Models;
+    using Armada.Core.ApiSurface;
 
     /// <summary>
     /// HTTP, credential, JSON, error, and paging plumbing shared by every sub-client of one <see cref="ArmadaClient"/>.
@@ -40,6 +41,7 @@ namespace Armada.Client
 
         private readonly ArmadaClient _Owner;
         private readonly HttpClient _Http;
+        private readonly ArmadaContractHandler _Contract;
         private bool _Disposed = false;
         private TimeProvider _Time = TimeProvider.System;
 
@@ -57,7 +59,9 @@ namespace Armada.Client
         {
             _Owner = owner ?? throw new ArgumentNullException(nameof(owner));
             Options = options ?? throw new ArgumentNullException(nameof(options));
-            _Http = handler != null ? new HttpClient(handler, false) : new HttpClient();
+            _Contract = new ArmadaContractHandler(() => Options.BaseUrl, handler ?? new HttpClientHandler()) { CheckAdmiral = options.CheckContract ?? handler == null };
+            // A handler of the caller's stays the caller's to dispose.
+            _Http = new HttpClient(_Contract, handler == null);
             _Http.Timeout = Timeout.InfiniteTimeSpan;
         }
 
@@ -109,11 +113,11 @@ namespace Armada.Client
         /// </summary>
         internal async Task<List<T>?> EnumerateAllAsync<T>(string path, Dictionary<string, object?>? filters, CancellationToken token)
         {
-            return await ArmadaPaging.ReadAllAsync<T>((pageNumber, pageToken) =>
+            return await ArmadaPaging.ReadAllAsync<T, Armada.Core.Models.PagedQuery>(new Armada.Core.Models.PagedQuery(), (page, pageToken) =>
             {
                 Dictionary<string, object?> body = filters != null ? new Dictionary<string, object?>(filters) : new Dictionary<string, object?>();
-                body["PageNumber"] = pageNumber;
-                body["PageSize"] = 1000;
+                body["MaxResults"] = page.MaxResults;
+                body["ContinuationToken"] = page.ContinuationToken;
                 return PostAsync<Armada.Core.Models.EnumerationResult<T>>(path, body, null, pageToken);
             }, ArmadaPaging.DefaultMaxPages, token).ConfigureAwait(false);
         }
@@ -136,6 +140,11 @@ namespace Armada.Client
         internal async Task SendNoResultAsync(HttpMethod method, string path, object? body, ArmadaRequestOptions? options, CancellationToken token)
         {
             await SendJsonAsync<ArmadaRawJson>(method, path, body, method != HttpMethod.Get && method != HttpMethod.Delete, options, token).ConfigureAwait(false);
+        }
+
+        internal Task EnsureContractAsync(CancellationToken token)
+        {
+            return _Contract.EnsureAsync("GET", ArmadaContractHandler.HealthPath, token);
         }
 
         internal void RaiseUnauthorized(ArmadaApiException ex)
@@ -314,6 +323,12 @@ namespace Armada.Client
                 {
                     if (!String.IsNullOrEmpty(value)) serverRequestId = value;
                 }
+            }
+
+            if (String.Equals(code, ContractMismatchNotice.MismatchCode, StringComparison.Ordinal))
+            {
+                ContractMismatchNotice? notice = ContractMismatchNotice.Compare(data?.ClientContract, data?.AdmiralContract);
+                if (notice != null) return new ArmadaContractMismatchException(notice, serverRequestId ?? requestId, method, path);
             }
 
             return new ArmadaApiException(message, status, code, errorName, serverRequestId ?? requestId, method, path, text, data);

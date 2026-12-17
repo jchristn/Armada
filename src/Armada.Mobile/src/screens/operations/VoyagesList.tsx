@@ -1,6 +1,6 @@
-import { cancelVoyage, getVoyageStatus, listVoyages, purgeVoyage } from '@dashboard/api/client';
+import { cancelVoyage, getVoyageStatus, listVoyages, purgeVoyage } from '@armada/client';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
-import type { Voyage } from '@dashboard/types/models';
+import type { Voyage } from '@armada/client/types/models';
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -51,7 +51,7 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
   const [confirmElement, confirm] = useConfirm('voyages-confirm');
 
   const list = usePagedList(
-    (pageNumber, pageSize) => listVoyages({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listVoyages({ ...page, filters: userScope ? { userId: userScope } : undefined }),
     (v: Voyage) => v.id,
     [userScope],
     25,

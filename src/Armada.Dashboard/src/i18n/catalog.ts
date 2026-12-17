@@ -1,5 +1,8 @@
 import { usageSelectionMessages } from './usageSelectionMessages';
 import { storageMessages } from './storageMessages';
+import { PSEUDO_LOCALE, pseudoLocalize } from './pseudoLocale';
+
+export { PSEUDO_LOCALE };
 
 /**
  * The i18n catalog and translation logic shared by every Armada client (the dashboard and the mobile app). Pure:
@@ -29,6 +32,8 @@ export interface I18nCatalog {
   supportedLocales: LocaleMeta[];
   locales: Record<string, LocalePack>;
 }
+
+const PSEUDO_META: LocaleMeta = { code: PSEUDO_LOCALE, label: 'Pseudo-locale', nativeLabel: pseudoLocalize('Pseudo-locale'), dir: 'ltr' };
 
 const DEFAULT_LOCALES: LocaleMeta[] = [
   { code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr', aliases: ['en-US', 'en-GB', 'en-CA', 'en-AU'] },
@@ -64,12 +69,36 @@ function preserveWhitespace(original: string, translated: string): string {
   return `${leading}${translated.trim()}${trailing}`;
 }
 
+const knownMessages = new WeakMap<I18nCatalog, Set<string>>();
+
+/** Whether any locale of the catalog has the message. The pseudo-locale leaves other text alone, so it shows plainly. */
+function isCatalogMessage(value: string, catalog: I18nCatalog | null | undefined): boolean {
+  if (!catalog) return false;
+  let known = knownMessages.get(catalog);
+  if (!known) {
+    known = new Set<string>();
+    for (const pack of Object.values(catalog.locales)) {
+      for (const messages of [pack.terms, pack.phrases, pack.sections]) {
+        for (const key of Object.keys(messages ?? {})) known.add(key);
+      }
+    }
+    knownMessages.set(catalog, known);
+  }
+  return known.has(value);
+}
+
 function translateSingleToken(locale: string, value: string, catalog: I18nCatalog | null | undefined): string | null {
+  if (locale === PSEUDO_LOCALE) return isCatalogMessage(value, catalog) ? pseudoLocalize(value) : null;
   const translated = getPack(locale, catalog).terms?.[value];
   return translated ?? null;
 }
 
 function translateExactPhrase(locale: string, value: string, catalog: I18nCatalog | null | undefined): string | null {
+  if (locale === PSEUDO_LOCALE) {
+    const source = usageSelectionMessages[value] ?? storageMessages[value];
+    if (source) return pseudoLocalize(source);
+    return isCatalogMessage(value, catalog) ? pseudoLocalize(value) : null;
+  }
   const pack = getPack(locale, catalog);
   return pack.phrases?.[value] ?? pack.sections?.[value] ?? null;
 }
@@ -413,7 +442,7 @@ function applyDynamicPatterns(locale: string, text: string, catalog: I18nCatalog
     'Event',
     'Signal',
     'Pipeline',
-    'Persona',
+    'Employee',
     'Prompt Template',
     'Template',
     'Credential',
@@ -553,6 +582,7 @@ export function translateTemplate(
 export function normalizeLocale(locale: string | null | undefined, catalog: I18nCatalog | null | undefined): string {
   const source = (locale || '').trim();
   const normalizedSource = source || getCatalogOrFallback(catalog).defaultLocale;
+  if (normalizedSource.toLowerCase() === PSEUDO_LOCALE.toLowerCase()) return PSEUDO_LOCALE;
   const supported = getSupportedLocales(catalog);
   const exact = supported.find((item) => item.code.toLowerCase() === normalizedSource.toLowerCase());
   if (exact) return exact.code;
@@ -577,6 +607,7 @@ export function getSupportedLocales(catalog: I18nCatalog | null | undefined): Lo
 }
 
 export function getLocaleMeta(locale: string, catalog: I18nCatalog | null | undefined): LocaleMeta {
+  if (locale === PSEUDO_LOCALE) return PSEUDO_META;
   return getSupportedLocales(catalog).find((item) => item.code === locale) ?? DEFAULT_LOCALES[0];
 }
 

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { AskActionProposal } from '@dashboard/types/models';
+import type { AskActionProposal } from '@armada/client/types/models';
 import { prettyJson } from '@dashboard/lib/askFormat';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';

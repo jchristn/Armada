@@ -27,8 +27,8 @@ namespace Armada.Core.Enums
         /// <summary>Why earlier attempts stopped, for a captain resuming the work in the same dock.</summary>
         Resume,
 
-        /// <summary>Why the mission was escalated to a stronger captain.</summary>
-        Escalation,
+        /// <summary>Why the mission was tiered up to a stronger captain.</summary>
+        TierUp,
 
         /// <summary>Which sibling slices were merged into an integration mission's branch, and which were not.</summary>
         IntegrationMerge

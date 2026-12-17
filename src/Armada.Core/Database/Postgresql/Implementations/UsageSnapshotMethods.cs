@@ -169,9 +169,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<UsageSnapshot>> EnumerateAsync(UsageSnapshotQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
+            KeysetPage page = new KeysetPage("usage_snapshots", query, QueryBinding.Of(query), "captured_utc", false);
 
             List<string> conditions = new List<string>();
             Action<NpgsqlCommand> bind = cmd => { };
@@ -190,6 +188,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
             {
                 conditions.Add("harbor_id = @harbor_id");
                 bind += cmd => PostgresqlCommandHelper.Add(cmd, "@harbor_id", query.HarborId);
+            }
+            if (query.HostId != null)
+            {
+                conditions.Add("host_id = @host_id");
+                bind += cmd => PostgresqlCommandHelper.Add(cmd, "@host_id", query.HostId);
             }
             if (query.Runtime.HasValue)
             {
@@ -229,16 +232,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM usage_snapshots" + where + ";", bind, token).ConfigureAwait(false);
                 List<UsageSnapshot> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM usage_snapshots" + where + " ORDER BY captured_utc DESC, id DESC" + PostgresqlCommandHelper.Page(offset, pageSize) + ";",
-                    bind, FromReader, token).ConfigureAwait(false);
-
-                EnumerationResult<UsageSnapshot> result = new EnumerationResult<UsageSnapshot>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                    "SELECT * FROM usage_snapshots" + page.Where(where) + page.Tail + ";",
+                    cmd => { bind(cmd); PostgresqlCommandHelper.Bind(cmd, page.Parameters); }, FromReader, token).ConfigureAwait(false);
+                return page.Result(rows, total, row => row.CapturedUtc, row => row.Id);
             }
         }
 
@@ -342,9 +338,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<UsageLatestState>> EnumerateLatestStatesAsync(UsageLatestStateQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
 
             List<string> conditions = new List<string>();
             Action<NpgsqlCommand> bind = cmd => { };
@@ -386,16 +379,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM usage_latest_state" + where + ";", bind, token).ConfigureAwait(false);
                 List<UsageLatestState> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM usage_latest_state" + where + " ORDER BY account_key ASC, id ASC" + PostgresqlCommandHelper.Page(offset, pageSize) + ";",
+                    "SELECT * FROM usage_latest_state" + where + " ORDER BY account_key ASC, id ASC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, LatestStateFromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<UsageLatestState> result = new EnumerationResult<UsageLatestState>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<UsageLatestState>.Create(query, rows, total);
             }
         }
 

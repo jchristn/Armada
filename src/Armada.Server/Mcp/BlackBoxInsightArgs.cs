@@ -8,7 +8,7 @@ namespace Armada.Server.Mcp
     /// get_blackbox_timeline, get_voyage_blackbox_cascade, get_blackbox_recovery_stats). Each tool reads the fields it
     /// documents.
     /// </summary>
-    public class BlackBoxInsightArgs
+    public class BlackBoxInsightArgs : PagingArgs
     {
         /// <summary>Vessel (vsl_ prefix).</summary>
         public string? VesselId { get; set; } = null;
@@ -42,11 +42,5 @@ namespace Armada.Server.Mcp
 
         /// <summary>Order: CreatedAscending or CreatedDescending.</summary>
         public string? Order { get; set; } = null;
-
-        /// <summary>Page number.</summary>
-        public int? PageNumber { get; set; } = null;
-
-        /// <summary>Page size.</summary>
-        public int? PageSize { get; set; } = null;
     }
 }

@@ -78,10 +78,11 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(entryId)) throw new ArgumentNullException(nameof(entryId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(entryId);
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_notes WHERE entry_id = @entry_id",
                 "SELECT * FROM blackbox_notes WHERE entry_id = @entry_id ORDER BY created_utc " + direction + ", id " + direction,
-                cmd => _Sql.Add(cmd, "@entry_id", entryId), query.PageNumber, query.PageSize, FromReader, token);
+                cmd => _Sql.Add(cmd, "@entry_id", entryId), query, FromReader, token);
         }
 
         /// <inheritdoc />

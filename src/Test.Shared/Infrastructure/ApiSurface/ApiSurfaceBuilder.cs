@@ -132,6 +132,12 @@ namespace Test.Shared.Infrastructure.ApiSurface
             surface.EventEnvelopeFields = WebSocketSurface.EventEnvelopeFields.ToList();
             surface.CommandReplyFields = WebSocketSurface.CommandReplyFields.ToList();
             surface.Commands = WebSocketSurface.CommandActions.OrderBy(c => c, StringComparer.Ordinal).ToList();
+            surface.CommandRoutes = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (WebSocketCommandDescriptor command in WebSocketSurface.Commands)
+            {
+                if (command.Route != null) surface.CommandRoutes.Add(command.Name, command.Method + " " + command.Route);
+            }
+
             foreach (WebSocketEventDescriptor descriptor in WebSocketSurface.Events.OrderBy(e => e.Type, StringComparer.Ordinal))
             {
                 surface.Events.Add(new ApiWebSocketEvent

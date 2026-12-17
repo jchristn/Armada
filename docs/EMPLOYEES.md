@@ -1,0 +1,132 @@
+# Employees
+
+An employee is who does the work. It has a name, one or more duties, a prompt template, preferences about which captain
+runs it, and a place in the organization tree. A captain is the agent process that carries out the employee's work, so one
+captain can run many employees and one employee can run on many captains.
+
+For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each duty obliges a stage to do is in
+[DUTIES.md](DUTIES.md), the routes are in [REST_API.md](REST_API.md#employees), and how a captain is chosen is in
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
+
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `Id` | `emp_` prefix. It never changes, and neither renaming nor retiring frees it |
+| `TenantId`, `UserId`, `Scope` | Where the employee lives and who sees it. `TenantWide` is visible to the tenant, `UserSpecific` to one user |
+| `Name` | Unique in the tenant. A retired employee keeps its name |
+| `Title`, `Description` | Text for people |
+| `ParentEmployeeId` | The manager, or null for a root |
+| `OwnerUserId` | The person a root answers to |
+| `CreatedByUserId`, `CreatedByEmployeeId` | Who created it |
+| `Status` | `Active`, `Frozen` or `Retired`. Nothing in 2.0.0 sets `Frozen` |
+| `Shared` | Whether every manager may give it work. Only an administrator sets it, and only on a tenant-wide employee |
+| `HasOffice` | True for the executive |
+| `IsBuiltIn` | Shipped with Armada. It can be changed, but not renamed or retired |
+| `RuntimeKind`, `Exposure` | Reserved: `Local` and `None` on every employee. Create and update ignore them |
+| `Duties` | What it may be asked to do. None given means `General` |
+| `PromptTemplateName` | The instructions it works from |
+| `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `SelectionStrategy`, `Ladder` | Which captain runs it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) |
+| `FirstResponseTimeoutMs`, `StageBudgetMinutes`, `OverrunAction` | Time limits of its stages. Null inherits. See [OPERATIONS.md](OPERATIONS.md#stage-time) |
+| `CurrentRevisionId` | The active revision, `erv_` prefix |
+| `CreatedUtc`, `LastUpdateUtc` | Times |
+
+## The organization tree
+
+Every tenant has a built-in executive named Ask Armada, and the built-in employees report to it. An employee with no
+manager is a root and answers to a person instead. The tree may be five levels deep, and one manager may have 1,000 direct
+reports. A write that would break a limit, or put an employee below itself, is refused with a
+[code that names the reason](REST_API.md#employees).
+
+Retiring keeps the record, its revisions and its history. The direct reports move to the successor you name, otherwise to
+the retired employee's manager. A root that has reports cannot be retired without a successor.
+
+A captain that runs a mission cannot create, change or retire employees. The service refuses any caller that is a mission.
+
+## Revisions
+
+The description, prompt template, duties, captain settings and time limits are the employee's definition. Each change to
+them writes a revision (`erv_` prefix), numbered from 1, that holds the whole definition and the text of the prompt
+template at that moment. A change of name, title, scope, owner, manager or `Shared` writes none.
+
+A revision records its origin: `Person`, `PersonDirected` (a person asked for it in an Ask Armada conversation),
+`SelfInitiated`, `Manifest` or `Upgrade`. It also keeps the `Reason` and `Evidence` sent with the change.
+
+Templates can be shared. Editing or resetting one writes a revision for every employee that uses it. Rolling an employee
+back writes a new revision with the old definition and leaves the template alone, so an old prompt text has to be put back
+by editing the template.
+
+## Built-in employees
+
+At startup Armada makes sure that each tenant has these. They are tenant-wide, and all but the executive are shared.
+
+| Name | Duty | Prompt template |
+|---|---|---|
+| Ask Armada | `General` | `ask.system` |
+| Worker | `Build` | `employee.worker` |
+| Architect | `Plan` | `employee.architect` |
+| Product Manager | `Specify` | `employee.product_manager` |
+| Usability Engineer | `ReviewUsability` | `employee.usability_engineer` |
+| Judge | `Judge` | `employee.judge` |
+| Test Engineer | `Test` | `employee.test_engineer` |
+| Linter | `Lint` | `employee.linter` |
+| Recorder | `Record` | `employee.recorder` |
+
+When an employee of yours already has one of the names, the built-in one is created as `<name> (built-in)`. Work that gives
+the name `TestEngineer` still reaches Test Engineer.
+
+## Who does a stage
+
+A mission stores `EmployeeId`, `EmployeeName` (the name when it was assigned) and `Duty`. `StageEmployeeResolver` fills them
+when the work is created, and the first line that fits decides:
+
+1. The employee that the mission or the voyage names, by id or by name.
+2. If the name fits no employee but stands for a duty, the built-in employee of that duty. A name that stands for nothing is
+   kept, with no employee id.
+3. If the work names only a duty, the built-in employee of that duty.
+4. The employee of the pipeline stage.
+5. The built-in employee of the stage's duty.
+6. Nobody. Armada then treats the mission as `Build` and routes it like the Worker's.
+
+A retired employee takes no new work. Naming one is an error, and so is an unknown id or an employee that does not hold the
+duty asked for. A stage whose employee has been retired goes to the built-in employee of its duty.
+
+An employee with several duties does the one its name stands for when it holds that duty, otherwise the first in its list.
+
+## Track record
+
+Armada keeps counts per employee, duty, captain, model profile and revision in the table `employee_outcome_stats`: attempts,
+successes, no-op runs, valid tool calls, repairs, and how many reviews the work passed. Recent attempts weigh more, with the
+half-life from `RoutingData.HalfLifeDays`. The Admiral recomputes the table during maintenance. No route returns it yet; the
+reliability page and the scorecard read the stage outcomes themselves.
+
+## Template placeholders
+
+Mission prompt templates (`mission.*`, `employee.*` and the wrappers) are plain text in which `{Name}` is replaced. A
+placeholder that is not listed here stays in the text as written. `MissionPromptBuilder.BuildTemplateParams` and
+`MissionInstructionWriter` fill them.
+
+| Placeholder | Value |
+|---|---|
+| `{MissionId}`, `{MissionTitle}` | The mission's id and title |
+| `{MissionDescription}` | The description, or "No additional description provided." |
+| `{MissionEmployee}` | Name of the employee, `Worker` when the mission names nobody |
+| `{Duty}` | The duty, for example `Build` |
+| `{VoyageId}`, `{BranchName}` | The voyage's id and the branch |
+| `{EmployeePrompt}` | The rendered employee template. `mission.metadata` uses it |
+| `{MissionCommitInstruction}`, `{MissionPushInstruction}` | The lines on committing and pushing that fit the mission's mode |
+| `{PreviousStageOutput}` | What the stage before found and reported, cut to the reader's budget, with a pointer to the complete handoff |
+| `{Diff}` | The sections of the previous stage's diff that fit the same budget |
+| `{SelectedPlaybooksMarkdown}` | The selected playbooks |
+| `{WorkerEnvelope}` | The vessel's Worker envelope tightened by the mission's. Empty without one |
+| `{OwnedPaths}`, `{ConcurrentSiblingPaths}`, `{ParentSummary}` | Paths the mission owns, paths that missions running beside it own, and one line on what the parent finished |
+| `{MaxParallelMissionsPerVoyage}` | The vessel's limit, or "none (captain capacity still applies)" |
+| `{VesselId}`, `{VesselName}`, `{DefaultBranch}`, `{FleetId}` | The vessel and its fleet |
+| `{ProjectContext}`, `{StyleGuide}`, `{ModelContext}` | Text stored on the vessel. The last is empty unless model context is on |
+| `{CaptainId}`, `{CaptainName}`, `{CaptainInstructions}` | The captain |
+| `{ExistingClaudeMd}` | The repository's own instructions file. `mission.existing_instructions_wrapper` uses it |
+| `{Timestamp}` | UTC time in ISO 8601 |
+
+The budget for a handoff is one eighth of the captain's context when Armada knows it, and the server's default otherwise.
+Without a previous stage, `{Diff}` and `{PreviousStageOutput}` hold a short note that says so. Commit and pull request
+templates have placeholders of their own; see [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md).

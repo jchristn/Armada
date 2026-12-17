@@ -67,7 +67,7 @@ namespace Armada.Core.BlackBox.Enrichment
 
             int hours = _Settings.BlackBox.NearbySuccessWindowHours;
             EnumerationResult<BlackBoxSuccess> candidates = await _Database.BlackBoxSuccesses.EnumerateByVesselAsync(entry.VesselId!, entry.TenantId, null,
-                entry.CreatedUtc.AddHours(-hours), entry.CreatedUtc.AddHours(hours), new EnumerationQuery { PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxNearbyCandidates }, token).ConfigureAwait(false);
+                entry.CreatedUtc.AddHours(-hours), entry.CreatedUtc.AddHours(hours), new EnumerationQuery { MaxResults = BlackBoxInsightLimits.MaxNearbyCandidates }, token).ConfigureAwait(false);
             List<BlackBoxNearbySuccess> nearby = BlackBoxInsightService.Nearby(entry.CreatedUtc, files, candidates.Objects);
             BlackBoxRelated related = record.Related ?? new BlackBoxRelated();
             related.NearbySuccessTotal = nearby.Count;

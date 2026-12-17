@@ -183,7 +183,7 @@ namespace Armada.Core.Services
         /// One page of logins.
         /// </summary>
         /// <param name="tenantId">Caller's tenant, or null for every tenant.</param>
-        /// <param name="query">Paging (PageSize 1 to 1000, default 10), order direction and created-time window.</param>
+        /// <param name="query">Paging (MaxResults 1 to 1000, default 10), order direction and created-time window.</param>
         /// <param name="filter">Filters and sort field, or null for all logins by creation time.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
@@ -356,7 +356,7 @@ namespace Armada.Core.Services
 
             ScopedEnumerationFilter everyTenant = new ScopedEnumerationFilter();
             RuntimeLoginFilter onHarbor = new RuntimeLoginFilter { HarborId = harborId };
-            EnumerationQuery page = new EnumerationQuery { PageSize = 1000 };
+            EnumerationQuery page = new EnumerationQuery { MaxResults = 1000 };
             EnumerationResult<RuntimeLogin> logins = await _Database.RuntimeLogins.EnumeratePageAsync(page, onHarbor, everyTenant, token).ConfigureAwait(false);
             foreach (RuntimeLogin login in logins.Objects)
                 await RaiseAsync(new RuntimeLoginChange(login, RuntimeLoginChangeKindEnum.StatusChanged), token).ConfigureAwait(false);

@@ -46,19 +46,19 @@ namespace Test.Shared.Suites.Client
                 await ClientContract.ExpectErrorAsync(() => c.BlackBoxInsights.PreviewMissionOverlapAsync(id, new MissionOverlapPreviewRequest()), "empty preview", 400, 400);
                 await ClientContract.ExpectErrorAsync(() => c.BlackBoxInsights.PreviewMissionOverlapAsync("vsl_missing_insights", new MissionOverlapPreviewRequest { Title = "x" }), "unknown vessel", 404, 404);
 
-                VesselReservationPage? reservations = await c.BlackBoxInsights.ListVesselReservationsAsync(id, new EnumerationQuery { PageSize = 5 });
-                AssertEqual(id, reservations?.VesselId); AssertEqual(5, reservations!.PageSize, "page size sent");
+                VesselReservationPage? reservations = await c.BlackBoxInsights.ListVesselReservationsAsync(id, new EnumerationQuery { MaxResults = 5 });
+                AssertEqual(id, reservations?.VesselId); AssertEqual(5, reservations!.MaxResults, "page size sent");
 
                 BriefLintResult? lint = await c.BlackBoxInsights.LintMissionBriefAsync(new BriefLintRequest { Title = "Next", Description = "Do this after mission 2 lands.", VesselId = id });
                 AssertTrue(lint!.Findings.Any(f => f.RuleId == MissionBriefLinter.DependencyRule), "dependency flagged");
                 await ClientContract.ExpectErrorAsync(() => c.BlackBoxInsights.LintMissionBriefAsync(new BriefLintRequest()), "empty brief", 400, 400);
 
-                BlackBoxDoctorPage? doctor = await c.BlackBoxInsights.GetVesselDoctorAsync(id, new BlackBoxDoctorRequest { WindowDays = 14, PageSize = 3 });
-                AssertEqual(14, doctor?.WindowDays, "window sent"); AssertEqual(3, doctor!.PageSize);
+                BlackBoxDoctorPage? doctor = await c.BlackBoxInsights.GetVesselDoctorAsync(id, new BlackBoxDoctorRequest { WindowDays = 14, MaxResults = 3 });
+                AssertEqual(14, doctor?.WindowDays, "window sent"); AssertEqual(3, doctor!.MaxResults);
                 await ClientContract.ExpectErrorAsync(() => c.BlackBoxInsights.GetVesselDoctorAsync(id, new BlackBoxDoctorRequest { WindowDays = 400 }), "window over 365", 400, 400);
 
-                EnumerationResult<BlackBoxRecoveryStat>? stats = await c.BlackBoxInsights.GetRecoveryStatsAsync(new BlackBoxRecoveryStatsRequest { RuleId = "BBX-LAND-001", PageSize = 2 });
-                AssertEqual(2, stats?.PageSize, "stats page");
+                EnumerationResult<BlackBoxRecoveryStat>? stats = await c.BlackBoxInsights.GetRecoveryStatsAsync(new BlackBoxRecoveryStatsRequest { RuleId = "BBX-LAND-001", MaxResults = 2 });
+                AssertEqual(2, stats?.MaxResults, "stats page");
             }));
 
             cases.Add(Case("forensics", "Attempt diff, nearby successes, timeline and cascade over seeded entries; unknown ids are 404", async (c, fx) =>
@@ -84,13 +84,13 @@ namespace Test.Shared.Suites.Client
                 await ClientContract.ExpectErrorAsync(() => c.BlackBoxInsights.DiffEntriesAsync(first, first), "same entry", 400, 400);
                 await ClientContract.ExpectErrorAsync(() => c.BlackBoxInsights.DiffEntriesAsync(first, "bbx_missing"), "unknown entry", 404, 404);
 
-                EnumerationResult<BlackBoxNearbySuccess>? nearby = await c.BlackBoxInsights.ListNearbySuccessesAsync(first, new EnumerationQuery { PageSize = 4 });
-                AssertEqual(4, nearby?.PageSize, "nearby page");
+                EnumerationResult<BlackBoxNearbySuccess>? nearby = await c.BlackBoxInsights.ListNearbySuccessesAsync(first, new EnumerationQuery { MaxResults = 4 });
+                AssertEqual(4, nearby?.MaxResults, "nearby page");
                 BlackBoxTimelinePage? timeline = await c.BlackBoxInsights.GetTimelineAsync(first);
                 AssertEqual(first, timeline?.EntryId);
                 AssertTrue(timeline!.Objects.Any(i => i.Kind == "entry.captured"), "entry milestone");
                 for (int i = 1; i < timeline.Objects.Count; i++) AssertTrue(timeline.Objects[i - 1].TimestampUtc <= timeline.Objects[i].TimestampUtc, "oldest first by default");
-                BlackBoxTimelinePage? newest = await c.BlackBoxInsights.GetTimelineAsync(first, new EnumerationQuery { Order = EnumerationOrderEnum.CreatedDescending, PageSize = 1 });
+                BlackBoxTimelinePage? newest = await c.BlackBoxInsights.GetTimelineAsync(first, new EnumerationQuery { Order = EnumerationOrderEnum.CreatedDescending, MaxResults = 1 });
                 AssertEqual(1, newest!.Objects.Count, "order and size sent");
                 await ClientContract.ExpectErrorAsync(() => c.BlackBoxInsights.GetTimelineAsync("bbx_missing"), "unknown timeline", 404, 404);
 

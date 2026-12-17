@@ -1,17 +1,17 @@
 /**
  * Pure logic of the Dispatch page, shared by the dashboard and the mobile app: which pipeline steps get a captain
- * picker, how the per-step assignments are seeded from persona defaults, how a dispatch prefill (from a vessel,
+ * picker, how the per-step assignments are seeded from employee defaults, how a dispatch prefill (from a vessel,
  * planning session, workspace, incident, or backlog item) is described, and the createVoyage request it sends.
  */
 import type {
   CaptainAssignmentOverride,
   CaptainTarget,
   CaptainTier,
-  Persona,
+  Employee,
   Pipeline,
   SelectedPlaybook,
   VoyageCreateRequest,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 /** A captain choice for one pipeline step. */
 export interface StepAssignment {
@@ -38,32 +38,32 @@ export interface DispatchPrefillState {
 }
 
 /** The wildcard step: with no explicit pipeline one captain choice applies to every step. */
-export const ALL_STEPS_PERSONA = '*';
+export const ALL_STEPS_EMPLOYEE = '*';
 
-/** The distinct personas of a pipeline's stages, in stage order. */
-export function pipelineStepPersonas(pipeline: Pipeline | null | undefined): string[] {
+/** The distinct employees of a pipeline's stages, in stage order. */
+export function pipelineStepEmployees(pipeline: Pipeline | null | undefined): string[] {
   if (!pipeline) return [];
-  return Array.from(new Set(pipeline.stages.slice().sort((a, b) => a.order - b.order).map((s) => s.personaName)));
+  return Array.from(new Set(pipeline.stages.slice().sort((a, b) => a.order - b.order).map((s) => s.employeeName)));
 }
 
-/** The steps that get a captain picker: the pipeline's personas, or the single wildcard step. */
-export function effectiveStepPersonas(stepPersonas: string[]): string[] {
-  return stepPersonas.length > 0 ? stepPersonas : [ALL_STEPS_PERSONA];
+/** The steps that get a captain picker: the pipeline's employees, or the single wildcard step. */
+export function effectiveStepEmployees(stepEmployees: string[]): string[] {
+  return stepEmployees.length > 0 ? stepEmployees : [ALL_STEPS_EMPLOYEE];
 }
 
-/** Keeps existing step choices and seeds new steps with the persona's default captain. */
+/** Keeps existing step choices and seeds new steps with the employee's default captain. */
 export function seedStepAssignments(
   current: Record<string, StepAssignment>,
-  stepPersonas: string[],
-  personas: Persona[],
+  stepEmployees: string[],
+  employees: Employee[],
 ): Record<string, StepAssignment> {
   const next: Record<string, StepAssignment> = {};
-  for (const personaName of stepPersonas) {
-    if (current[personaName]) {
-      next[personaName] = current[personaName];
+  for (const employeeName of stepEmployees) {
+    if (current[employeeName]) {
+      next[employeeName] = current[employeeName];
     } else {
-      const persona = personas.find((p) => p.name === personaName);
-      next[personaName] = { captainId: persona?.captainPriorities?.length ? null : persona?.defaultCaptainId ?? null, fallbackTier: null };
+      const employee = employees.find((p) => p.name === employeeName);
+      next[employeeName] = { captainId: employee?.captainPriorities?.length ? null : employee?.defaultCaptainId ?? null, fallbackTier: null };
     }
   }
   return next;
@@ -88,7 +88,7 @@ export function dispatchPrefillNotice(prefill: DispatchPrefillState | null | und
 export function captainAssignmentOverrides(assignments: Record<string, StepAssignment>): CaptainAssignmentOverride[] {
   return Object.entries(assignments)
     .filter(([, assignment]) => assignment.captainId || assignment.fallbackTier)
-    .map(([persona, assignment]) => ({ persona, captainId: assignment.captainId, fallbackTier: assignment.fallbackTier, ...(assignment.captainId && assignment.strictCaptain ? { strictCaptain: true } : {}) }));
+    .map(([employeeName, assignment]) => ({ employeeName, captainId: assignment.captainId, fallbackTier: assignment.fallbackTier, ...(assignment.captainId && assignment.strictCaptain ? { strictCaptain: true } : {}) }));
 }
 
 export interface DispatchDraft {

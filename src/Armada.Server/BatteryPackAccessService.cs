@@ -9,6 +9,7 @@ namespace Armada.Server
     using System.Text.RegularExpressions;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// Battery pack authoring for administrators: read, create, edit, validate, and delete packs on disk. Packs a run
@@ -117,7 +118,7 @@ namespace Armada.Server
         }
 
         /// <summary>Delete the entire pack after checking for symlinks.</summary>
-        public object DeletePack(AuthContext caller, string? packId)
+        public BatteryPackDeleteResult DeletePack(AuthContext caller, string? packId)
         {
             RequirePackAdmin(caller);
             lock (_PackLock)
@@ -126,7 +127,7 @@ namespace Armada.Server
                 RequireIdlePack(directory);
                 Tree(directory);
                 Directory.Delete(directory, true);
-                return new { Deleted = true };
+                return new BatteryPackDeleteResult { Deleted = true };
             }
         }
 

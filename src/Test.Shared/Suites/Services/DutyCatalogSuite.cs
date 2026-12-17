@@ -1,0 +1,327 @@
+namespace Test.Shared.Suites.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Security.Cryptography;
+    using System.Text;
+    using System.Text.RegularExpressions;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// The duty catalog (AG-1.2, AG-1.3). Every duty has one row and every row has an expectation here. The expectations
+    /// were taken from 1.8.0 before behavior moved from employee names to duties, so a change to what a built-in employee
+    /// owes, sees or recovers as fails this suite.
+    /// </summary>
+    public sealed class DutyCatalogSuite : IArmadaTestSuite
+    {
+        #region Public-Methods
+
+        /// <summary>
+        /// Build the descriptor.
+        /// </summary>
+        /// <returns>The suite descriptor.</returns>
+        public TestSuiteDescriptor Build()
+        {
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+
+            cases.Add(Case("every_duty_has_a_row", "Every duty has exactly one catalog row", () =>
+            {
+                AssertEqual(String.Join(",", Enum.GetValues<DutyEnum>()), String.Join(",", DutyCatalog.Rows.Select(r => r.Duty)), "one row per duty, in order");
+                foreach (DutyDefinition row in DutyCatalog.Rows)
+                {
+                    AssertTrue(ReferenceEquals(row, DutyCatalog.For(row.Duty)), row.Duty + " resolves to its row");
+                    AssertTrue(row.ToolScope.Count > 0, row.Duty + " has a tool scope");
+                    AssertTrue(row.WorkspaceKinds.Count > 0, row.Duty + " accepts a workspace");
+                }
+                AssertThrows<ArgumentOutOfRangeException>(() => DutyCatalog.For((DutyEnum)999), "a duty without a row is refused");
+                AssertThrows<ArgumentOutOfRangeException>(() => DutyCatalog.BuiltInEmployeeName(DutyEnum.General), "General has no built-in employee");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("every_row_has_a_test", "Every catalog row has an expectation in this suite", () =>
+            {
+                foreach (DutyDefinition row in DutyCatalog.Rows)
+                    AssertEqual(1, _Expectations.Count(e => e.Duty == row.Duty), row.Duty + " needs one expectation in DutyCatalogSuite");
+                AssertEqual(DutyCatalog.Rows.Count, _Expectations.Count, "no expectation without a row");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("every_built_in_employee_is_seeded", "Every built-in employee of the catalog is in the seeded staff", () =>
+            {
+                List<DutyEnum> missing = DutyCatalog.Rows.Where(r => r.BuiltInEmployeeName != null && !EmployeeSeedService.Staff.Any(s => s.Duty == r.Duty)).Select(r => r.Duty).ToList();
+                AssertTrue(missing.Count == 0, "Add to EmployeeSeedService.Staff (docs/DUTIES.md, step 3): " + String.Join(", ", missing));
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("every_written_list_has_each_duty", "Every client, help text and document that lists the duties by hand has them all", () =>
+            {
+                List<string> missing = new List<string>();
+                foreach (KeyValuePair<string, string> place in _WrittenLists)
+                {
+                    string text = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), place.Key)).ReplaceLineEndings("\n");
+                    int start = text.IndexOf(place.Value, StringComparison.Ordinal);
+                    AssertTrue(start >= 0, place.Key + " no longer holds '" + place.Value + "'; correct _WrittenLists in DutyCatalogSuite");
+                    int end = text.IndexOf(place.Key.StartsWith("docs/", StringComparison.Ordinal) ? "\n\n" : "\n", start, StringComparison.Ordinal);
+                    string list = end < 0 ? text.Substring(start) : text.Substring(start, end - start);
+                    foreach (DutyEnum duty in Enum.GetValues<DutyEnum>())
+                        if (!Regex.IsMatch(list, "\\b" + duty + "\\b")) missing.Add(duty + " in " + place.Key + ", at '" + place.Value + "'");
+                }
+                AssertTrue(missing.Count == 0, "Add (docs/DUTIES.md, step 5):\n" + String.Join("\n", missing));
+                return Task.CompletedTask;
+            }));
+
+            foreach (DutyExpectation expectation in _Expectations)
+            {
+                DutyExpectation e = expectation;
+                cases.Add(Case("equals_1_8_0_" + e.Duty.ToString().ToLowerInvariant(), e.Duty + " behaves as " + (e.Duty <= DutyEnum.Record ? "the " + e.EmployeeName + " employee did in 1.8.0" : "its expectation says"), async () =>
+                {
+                    DutyDefinition row = DutyCatalog.For(e.Duty);
+
+                    // Only the names of 1.x imply a duty: the upgrade reads them, and a persona with any other name is custom.
+                    bool named = e.Duty <= DutyEnum.Record;
+                    AssertEqual(named ? e.Duty : DutyEnum.General, DutyResolver.OfName(e.EmployeeName), "the duty the name implies");
+                    if (e.Duty != DutyEnum.General) AssertEqual(e.EmployeeName, row.BuiltInEmployeeName, "built-in employee");
+
+                    AssertEqual(e.ContractSha256, Sha256(StageOutputContract.For(e.Duty)), "output contract: " + StageOutputContract.For(e.Duty));
+                    AssertEqual(e.Sections, String.Join("|", StageOutputContract.RequiredSections(e.Duty)), "required sections");
+                    AssertEqual(e.RoleSummarySha256, Sha256(StageOutputContract.RoleSummary(e.Duty)), "role summary: " + StageOutputContract.RoleSummary(e.Duty));
+                    string fallback = await MissionPromptBuilder.RenderEmployeePromptBodyAsync(e.Duty, null, new Dictionary<string, string>(), null).ConfigureAwait(false);
+                    AssertEqual(e.FallbackPromptSha256, Sha256(fallback), "fallback prompt: " + fallback);
+                    AssertEqual(e.Template, MissionPromptBuilder.GetEmployeeTemplateName(e.Duty, e.EmployeeName), "prompt template");
+                    AssertEqual(e.Template, MissionPromptBuilder.GetEmployeeTemplateName(e.EmployeeName), "the template convention agrees");
+
+                    string tools = "get_handoff_artifact,search_memory,mission_status,update_vessel_context" + (e.OwnTools.Length > 0 ? "," + e.OwnTools : String.Empty);
+                    AssertEqual(tools, String.Join(",", DutyToolScope.ForDuty(e.Duty)), "tool scope");
+                    AssertEqual(e.Submits, StageSubmissionTools.KindFor(e.Duty), "submission kind");
+
+                    AssertEqual(e.Recovery, RecoveryDecisionTable.KindOf(e.Duty), "recovery kind");
+                    AssertEqual(e.Verifies, row.Verifies, "verifies");
+                    AssertEqual(e.ReviewsOrPlans, row.ReviewsOrPlans, "reviews or plans");
+                    AssertEqual(e.CanReportBlocked, VerifierContract.Applies(e.Duty), "can report blocked");
+                    AssertEqual(e.EndsWithCompletionLine, CompletionLine.IsRequiredFor(e.Duty), "completion line");
+                    AssertEqual(e.ProvenByRepository, OutputRepairService.IsRepositoryWorkStage(new Mission { EmployeeName = e.EmployeeName, Duty = named ? null : e.Duty }), "proven by the repository");
+                    AssertEqual(e.ReadsByReference, MissionInstructionWriter.UsesReferences(e.Duty, new HandoffReader { CanReadFiles = true }, true), "reads by reference");
+
+                    AssertEqual(e.EnvelopeSha256, Sha256(WorkerEnvelopeRules.PromptSection(new WorkerEnvelope { MaxFiles = 3 }, e.Duty)), "envelope section");
+                    AssertEqual(e.HasFileLimit, WorkerEnvelopeRules.FileLimitSection(3, null, e.Duty).Length > 0, "file limit");
+                    WorkerEnvelopeRules.EnsurePromptSection("prompt", e.Duty, "section", out bool appended);
+                    AssertEqual(!e.HasFileLimit, appended, "a plan or verdict prompt always carries the envelope");
+
+                    AssertEqual("Dock", String.Join(",", row.WorkspaceKinds), "1.8.0 runs every mission in a dock");
+                    AssertEqual(DutyRunKindEnum.Mission, row.RunsAs, "runs as a mission");
+                }));
+            }
+
+            cases.Add(Case("blank_name_is_general_or_build", "A mission without an employee has no contract, and submits and is checked as Build", () =>
+            {
+                foreach (string? blank in new string?[] { null, String.Empty, "  " })
+                {
+                    Mission mission = new Mission { EmployeeName = blank };
+                    AssertEqual(DutyEnum.General, DutyResolver.Of(mission), "no one is named");
+                    AssertEqual(DutyEnum.Build, DutyResolver.OfOrBuild(mission), "counted as Build");
+                    AssertTrue(OutputRepairService.IsRepositoryWorkStage(mission), "judged by its repository");
+                }
+                AssertEqual(DutyEnum.General, DutyResolver.OfOrBuild(new Mission { EmployeeName = "Security Reviewer" }), "a custom employee is never Build");
+                AssertEqual("employee.worker", MissionPromptBuilder.GetEmployeeTemplateName(DutyEnum.General, null), "its template is the Worker's");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("names_resolve_once", "Names resolve without regard to case or the old TestEngineer spelling, from every record that carries one", () =>
+            {
+                AssertEqual(DutyEnum.Test, LegacyPersonaDuties.DutyFor("TestEngineer"), "old spelling");
+                AssertEqual(DutyEnum.Judge, LegacyPersonaDuties.DutyFor(" judge "), "case and spaces");
+                AssertEqual(DutyEnum.General, LegacyPersonaDuties.DutyFor("Judge2"), "a name that only starts like a built-in one is custom");
+                AssertEqual(DutyEnum.Plan, DutyResolver.Of(new PipelineStage(1, "Architect")), "pipeline stage");
+                AssertEqual(DutyEnum.Record, DutyResolver.Of(new StageOutcome { EmployeeName = "Recorder" }), "stage outcome");
+                AssertEqual(DutyEnum.Lint, DutyResolver.Of(new MissionSummary { EmployeeName = "Linter" }), "mission summary");
+                return Task.CompletedTask;
+            }));
+
+            return new TestSuiteDescriptor(
+                suiteId: "Services.DutyCatalog",
+                displayName: "Duty Catalog",
+                cases: cases);
+        }
+
+        #endregion
+
+        #region Private-Members
+
+        // File and the text its list of duties starts with. A list in code is one line; one in a document ends at an empty line.
+        private static readonly IReadOnlyList<KeyValuePair<string, string>> _WrittenLists = new List<KeyValuePair<string, string>>
+        {
+            new KeyValuePair<string, string>("sdk/typescript/src/types/models.ts", "export type Duty ="),
+            new KeyValuePair<string, string>("src/Armada.Dashboard/src/lib/duties.ts", "export const DUTIES:"),
+            new KeyValuePair<string, string>("src/Armada.VSCode/src/surfaces/organization/organizationText.ts", "  dutiesHint:"),
+            new KeyValuePair<string, string>("src/Armada.Helm/Commands/MissionCreateSettings.cs", "[Description(\"Kind of work the mission is:"),
+            new KeyValuePair<string, string>("src/Armada.Helm/Commands/VoyageCreateSettings.cs", "[Description(\"Kind of work every mission is:"),
+            new KeyValuePair<string, string>("docs/DUTIES.md", "| Duty | Built-in employee |"),
+            new KeyValuePair<string, string>("docs/EMPLOYEES.md", "| Name | Duty | Prompt template |"),
+            new KeyValuePair<string, string>("docs/REST_API.md", "| `Duties` | `General`"),
+            new KeyValuePair<string, string>("docs/TELEMETRY.md", "The `duty` label says")
+        };
+
+        private static readonly IReadOnlyList<DutyExpectation> _Expectations = new List<DutyExpectation>
+        {
+            new DutyExpectation
+            {
+                Duty = DutyEnum.General,
+                EmployeeName = "Custom Reviewer",
+                ContractSha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                RoleSummarySha256 = "06d19228fcc3f49a515883ce03ea011744b3f5cce6d51650f0b4eb069d0c0f3b",
+                FallbackPromptSha256 = "d3c2364d395403de80ff4cdfe4ac34e4ca2dc7a83f6e5f88eebc99db489a6b4a",
+                Recovery = RecoveryDutyKindEnum.Work,
+                Template = "employee.custom_reviewer"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Plan,
+                EmployeeName = "Architect",
+                ContractSha256 = "9a5caa55188ffabd580499f008920da44713f186f6cebe852c51d3246167af8d",
+                RoleSummarySha256 = "c672fa657446f27879eb33805f37dffcda37b4ddd2639ef6bfb2c4c117325a43",
+                FallbackPromptSha256 = "2453bd7519485336c23540ac5518d7eba30d2e48400940ed7d8109bf32bdb12a",
+                EnvelopeSha256 = "d46b783a2df1725c127f6b1c55f23ec709488f4ad732402bab048c1bbef80cff",
+                OwnTools = "voyage_status,armada_submit_plan",
+                Submits = StageSubmissionKindEnum.Plan,
+                Recovery = RecoveryDutyKindEnum.Planning,
+                Template = "employee.architect",
+                ReviewsOrPlans = true,
+                EndsWithCompletionLine = false,
+                HasFileLimit = false
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Specify,
+                EmployeeName = "Product Manager",
+                ContractSha256 = "7b78418a8b2aa1463e403eee678c02e4ee1e874201af9431e0659ddca12fc86c",
+                Sections = "Product Vision|Use Cases|Experience Requirements|Validation|Future Readiness",
+                RoleSummarySha256 = "1d02e2fff790427a9178a54687007e92c323ccb6278b900e3343a016c650700c",
+                FallbackPromptSha256 = "2378aed8051180cd63346201ad9901616e124c9a41155f651ee58319c5b2787a",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Recovery = RecoveryDutyKindEnum.Planning,
+                Template = "employee.product_manager",
+                ReviewsOrPlans = true
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Build,
+                EmployeeName = "Worker",
+                ContractSha256 = "b45ac7dfb2c32010d266fe01cbd7a9ef46e4d311c14c13336df72a24796d8a82",
+                RoleSummarySha256 = "6e38852ccb1c52a3aeef6985b11e42c3a476287ec4d87c00eab300b1a952d0a2",
+                FallbackPromptSha256 = "61bdb024b8c8a42f67a7c3cb593b47610eff78b42e194b47f880528987217f52",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Recovery = RecoveryDutyKindEnum.Work,
+                Template = "employee.worker",
+                ProvenByRepository = true,
+                ReadsByReference = true
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Test,
+                EmployeeName = "Test Engineer",
+                ContractSha256 = "5229f08994f660deabdc42e04e0cc898fd13f40ae9eac1a6fffd74a587c804d4",
+                Sections = "Coverage Added|Negative Paths|Residual Risks",
+                RoleSummarySha256 = "6f6603e7e7ebba0bb5acc141c3addc9c75e0fa875fd5f3cc0a49d6e40195e1eb",
+                FallbackPromptSha256 = "219a75919d345e431ce43c5e04ba667f1e5760b94ca8a31f905a611970319696",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Recovery = RecoveryDutyKindEnum.Work,
+                Template = "employee.test_engineer",
+                CanReportBlocked = true,
+                ProvenByRepository = true,
+                ReadsByReference = true
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Lint,
+                EmployeeName = "Linter",
+                ContractSha256 = "51b1ad9957f8d304ac0260a922e3d80c068cb1b34b120fe37913487743f4df29",
+                Sections = "Code Style|Code Correctness|Documentation|Fixes Applied|Residual Issues",
+                RoleSummarySha256 = "b1b60dcccf7e41708a9a750afa954d81754939daa447529428aeb5b0af97f3fe",
+                FallbackPromptSha256 = "d47d8050b00f92194c1877631874372386787a84019277b0f2cdcd36e4805d90",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Recovery = RecoveryDutyKindEnum.Work,
+                Template = "employee.linter",
+                CanReportBlocked = true
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.ReviewUsability,
+                EmployeeName = "Usability Engineer",
+                ContractSha256 = "fad1509df4d488576c4ce81044764818d81ac420ecfc42104e9cef8b3711d29b",
+                Sections = "Usability|Consistency|Edge Cases|Residual Risks",
+                RoleSummarySha256 = "1237c337b217e871c9d151288b65b61a3add3089bfeea0face3223d74f096731",
+                FallbackPromptSha256 = "a461f9fd7fa0e37b2697f3a5487d2168fc7242ab73b90a6588365b49b03f859b",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Recovery = RecoveryDutyKindEnum.Work,
+                Template = "employee.usability_engineer",
+                CanReportBlocked = true
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Judge,
+                EmployeeName = "Judge",
+                ContractSha256 = "eb87290975cba687b6f3914e79c90eb8e055e56b90662a594c923a7a79dc3896",
+                Sections = "Correctness|Blast Radius|Source Fidelity|Verdict",
+                RoleSummarySha256 = "b7eaab2ad3114891a04659b77566ffdddcbc1938c9706292849d6093b2d9ab2d",
+                FallbackPromptSha256 = "2cc68f929631924e2162ed9d33b7973e9dc7e8bc92525fff9fe60c6f1ad1f21b",
+                EnvelopeSha256 = "ca1df97514626eba0a9d105adaa8250eda249fffb2b904aa7c850e71e5ecd056",
+                OwnTools = "get_mission_log,armada_submit_verdict",
+                Submits = StageSubmissionKindEnum.Verdict,
+                Recovery = RecoveryDutyKindEnum.Review,
+                Template = "employee.judge",
+                Verifies = true,
+                ReviewsOrPlans = true,
+                EndsWithCompletionLine = false,
+                ReadsByReference = true,
+                HasFileLimit = false
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Record,
+                EmployeeName = "Recorder",
+                ContractSha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                RoleSummarySha256 = "06d19228fcc3f49a515883ce03ea011744b3f5cce6d51650f0b4eb069d0c0f3b",
+                FallbackPromptSha256 = "d3c2364d395403de80ff4cdfe4ac34e4ca2dc7a83f6e5f88eebc99db489a6b4a",
+                OwnTools = "voyage_status,get_mission_log,create_memory,update_memory,delete_memory",
+                Recovery = RecoveryDutyKindEnum.Planning,
+                Template = "employee.recorder",
+                ReviewsOrPlans = true,
+                EndsWithCompletionLine = false
+            }
+        };
+
+        #endregion
+
+        #region Private-Methods
+
+        private static string Sha256(string text)
+        {
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+        }
+
+        private static TestCaseDescriptor Case(string caseId, string displayName, Func<Task> body)
+        {
+            return new TestCaseDescriptor(
+                suiteId: "Services.DutyCatalog",
+                caseId: caseId,
+                displayName: displayName,
+                executeAsync: (System.Threading.CancellationToken _) => body());
+        }
+
+        #endregion
+    }
+}

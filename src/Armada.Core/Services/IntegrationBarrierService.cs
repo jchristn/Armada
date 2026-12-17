@@ -55,7 +55,7 @@ namespace Armada.Core.Services
 
         internal async Task<IntegrationBarrierState> EvaluateIntegrationBarrierAsync(Mission mission, CancellationToken token)
         {
-            if (mission == null || String.IsNullOrEmpty(mission.VoyageId) || !PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Worker))
+            if (mission == null || String.IsNullOrEmpty(mission.VoyageId) || DutyResolver.Of(mission) != DutyEnum.Build)
                 return new IntegrationBarrierState();
             // Structured flag only (set from the architect plan's waitForOtherMissions, or once from the legacy
             // marker-format description when the architect output was parsed). Description wording is never read here.

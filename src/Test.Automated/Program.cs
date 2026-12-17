@@ -19,10 +19,14 @@ namespace Test.Automated
     /// server. SQLite (the default) needs no connection arguments.
     ///
     /// <c>--generate-api-surface &lt;dir&gt;</c> runs no tests: it boots a throwaway in-process Admiral and rewrites
-    /// api-surface-1.0.json and API_SURFACE_1.0.md in the directory (scripts/common/generate-api-surface.sh).
+    /// api-surface-2.0.json and API_SURFACE_2.0.md in the directory (scripts/common/generate-api-surface.sh).
     ///
     /// <c>--generate-blackbox-schema &lt;dir&gt;</c> runs no tests: it writes blackbox-record.schema.json, generated from
     /// the black box models, into the directory (scripts/common/generate-blackbox-schema.sh).
+    ///
+    /// <c>--generate-openapi &lt;file&gt;</c> runs no tests: it writes the OpenAPI document of a throwaway Admiral
+    /// (scripts/common/generate-python-sdk.sh). <c>--serve-admiral &lt;file&gt;</c> starts a throwaway Admiral, writes how to
+    /// reach it to the file, and runs until standard input ends (the tests of sdk/python).
     /// </summary>
     public static class Program
     {
@@ -37,6 +41,8 @@ namespace Test.Automated
             string? resultsPath = null;
             string? surfaceDirectory = null;
             string? blackBoxSchemaDirectory = null;
+            string? openApiPath = null;
+            string? admiralInfoPath = null;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -72,6 +78,12 @@ namespace Test.Automated
                     case "--generate-blackbox-schema":
                         if (next != null) blackBoxSchemaDirectory = next;
                         break;
+                    case "--generate-openapi":
+                        if (next != null) openApiPath = next;
+                        break;
+                    case "--serve-admiral":
+                        if (next != null) admiralInfoPath = next;
+                        break;
                     case "--db-name":
                         if (next != null) Environment.SetEnvironmentVariable("ARMADA_TEST_DB_NAME", next);
                         break;
@@ -86,6 +98,19 @@ namespace Test.Automated
                 string schemaPath = System.IO.Path.Combine(blackBoxSchemaDirectory, "blackbox-record.schema.json");
                 System.IO.File.WriteAllText(schemaPath, Armada.Core.BlackBox.BlackBoxSchemaGenerator.GenerateJson());
                 Console.WriteLine("Black box schema written to " + System.IO.Path.GetFullPath(schemaPath));
+                return 0;
+            }
+
+            if (openApiPath != null)
+            {
+                await Test.Shared.Infrastructure.ThrowawayAdmiral.WriteOpenApiDocumentAsync(openApiPath).ConfigureAwait(false);
+                Console.WriteLine("OpenAPI document written to " + System.IO.Path.GetFullPath(openApiPath));
+                return 0;
+            }
+
+            if (admiralInfoPath != null)
+            {
+                await Test.Shared.Infrastructure.ThrowawayAdmiral.ServeAsync(admiralInfoPath, Console.In).ConfigureAwait(false);
                 return 0;
             }
 

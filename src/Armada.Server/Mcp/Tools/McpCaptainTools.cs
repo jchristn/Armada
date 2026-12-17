@@ -88,37 +88,44 @@ namespace Armada.Server.Mcp.Tools
                 StageSpeedService speeds = new StageSpeedService(database, settings);
                 register(
                     "get_captain_stage_speed",
-                    "Observed stage duration of a captain per persona (p50, p95, samples) over its most recent completed stages (default 50), with the fleet median and a slow flag (p50 more than 5 times the fleet median). Routing breaks ties by it and the Fastest strategy ranks by it.",
+                    "Observed stage duration of a captain per employee (p50, p95, samples) over its most recent completed stages (default 50), with the fleet median and a slow flag (p50 more than 5 times the fleet median). Routing breaks ties by it and the Fastest strategy ranks by it.",
                     new
                     {
                         type = "object",
                         properties = new
                         {
-                            captainId = new { type = "string", description = "Captain ID (cpt_ prefix)" }
+                            captainId = new { type = "string", description = "Captain ID (cpt_ prefix)" },
+                            employee = new { type = "string", description = "Employee ID or name" },
+                            duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty" }
                         },
                         required = new[] { "captainId" }
                     },
                     async (args) =>
                     {
                         AuthContext caller = McpToolHelpers.ResolveCallerContext();
-                        CaptainIdArgs request = JsonSerializer.Deserialize<CaptainIdArgs>(args!.Value, _JsonOptions)!;
+                        StageSpeedArgs request = JsonSerializer.Deserialize<StageSpeedArgs>(args!.Value, _JsonOptions)!;
                         Captain? captain = await McpCallerScope.ReadCaptainAsync(database, caller, request.CaptainId).ConfigureAwait(false);
                         if (captain == null) return (object)McpToolError.NotFound("Captain not found");
-                        return (object)await speeds.ReadCaptainAsync(captain.TenantId, captain.Id).ConfigureAwait(false);
+                        return (object)await speeds.ReadCaptainAsync(captain.TenantId, captain.Id, request.Employee, request.Duty).ConfigureAwait(false);
                     });
 
                 register(
                     "get_stage_speed",
-                    "Observed stage duration per persona of every captain with completed stages in the caller's tenant: p50, p95, samples, the fleet median and which captains are slow.",
+                    "Observed stage duration per employee of every captain with completed stages in the caller's tenant: p50, p95, samples, the fleet median and which captains are slow.",
                     new
                     {
                         type = "object",
-                        properties = new { }
+                        properties = new
+                        {
+                            employee = new { type = "string", description = "Employee ID or name" },
+                            duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty" }
+                        }
                     },
                     async (args) =>
                     {
                         AuthContext caller = McpToolHelpers.ResolveCallerContext();
-                        return (object)await speeds.ReadAsync(caller.IsAdmin ? null : caller.TenantId).ConfigureAwait(false);
+                        StageSpeedArgs request = args.HasValue ? JsonSerializer.Deserialize<StageSpeedArgs>(args.Value, _JsonOptions)! : new StageSpeedArgs();
+                        return (object)await speeds.ReadAsync(caller.IsAdmin ? null : caller.TenantId, request.Employee, request.Duty).ConfigureAwait(false);
                     });
             }
 
@@ -155,15 +162,16 @@ namespace Armada.Server.Mcp.Tools
             {
                 register(
                     "get_captain_tools",
-                    "Describe the runtime-visible tool sources (at most 256) and tool counts of a specific captain, with one page of its named tools (Tools: pageNumber, pageSize 1 to 1000 default 10, ordered by source kind, source, and name). A snapshot from the last 60 seconds is reused for paging unless refresh is true.",
+                    "Describe the runtime-visible tool sources (at most 256) and tool counts of a specific captain, with one page of its named tools (Tools, ordered by source kind, source, and name). A snapshot from the last 60 seconds is reused for paging unless refresh is true.",
                     new
                     {
                         type = "object",
                         properties = new
                         {
                             captainId = new { type = "string", description = "Captain ID (cpt_ prefix)" },
-                            pageNumber = new { type = "integer", description = "One-based page of tools (default 1)" },
-                            pageSize = new { type = "integer", description = "Tools per page, 1 to 1000 (default 10)" },
+                            maxResults = McpPagingSchema.MaxResults(),
+                            skip = McpPagingSchema.Skip,
+                            continuationToken = McpPagingSchema.ContinuationToken,
                             sourceKind = new { type = "string", description = "Only tools of this source kind: McpServer, RuntimeBuiltIn, or Internal" },
                             refresh = new { type = "boolean", description = "true to probe the runtime again instead of reusing the recent snapshot" }
                         },
@@ -176,10 +184,9 @@ namespace Armada.Server.Mcp.Tools
                         string captainId = request.CaptainId;
                         CaptainToolsQuery query = new CaptainToolsQuery
                         {
-                            PageNumber = request.PageNumber ?? 1,
-                            PageSize = request.PageSize ?? 10,
                             Refresh = request.Refresh ?? false
                         };
+                        request.ApplyTo(query);
                         if (!String.IsNullOrWhiteSpace(request.SourceKind))
                         {
                             if (!EnumNames.TryParse(request.SourceKind.Trim(), true, out CaptainToolSourceKindEnum kind))
@@ -205,13 +212,11 @@ namespace Armada.Server.Mcp.Tools
                         runtime = new { type = "string", description = "Agent runtime: " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() },
                         systemInstructions = new { type = "string", description = "System instructions for this captain -- injected into every mission prompt to specialize behavior" },
                         model = new { type = "string", description = "AI model identifier; null means runtime default" },
-                        modelEndpointId = new { type = "string", description = "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; persona priorities with runtime ApiEndpoint and this endpoint select it" },
+                        modelEndpointId = new { type = "string", description = "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; employee priorities with runtime ApiEndpoint and this endpoint select it" },
                         reasoningEffort = new { type = "string", description = "Reasoning effort: " + McpToolHelpers.EnumNames<ReasoningEffortEnum>() + ". Translated per runtime (Claude thinking budget, Codex reasoning effort, Mux --effort). Ignored by runtimes without a control." },
                         tier = new { type = "string", description = "Capability tier for dispatch routing: Economy, Standard, or Premium. Empty auto-classifies from the model name." },
                         loginId = new { type = "string", description = "Runtime login (rlg_ prefix) the captain runs as; its runtime and host must match the captain's. Omit for the host default login" },
-                        allowedPersonas = new { type = "string", description = "JSON array of persona names this captain can fill, e.g. [\"Worker\",\"Judge\"]. Null means any persona." },
-                        preferredPersona = new { type = "string", description = "Preferred persona for dispatch routing priority" },
-                        muxConfigDirectory = new { type = "string", description = "Optional Mux config directory override" },
+                        allowedDuties = new { type = "array", items = new { type = "string", @enum = Enum.GetNames<DutyEnum>() }, description = "Duties this captain may take. Empty means every duty" },
                         muxEndpoint = new { type = "string", description = "Named Mux endpoint for this captain" },
                         muxBaseUrl = new { type = "string", description = "Optional Mux base URL override" },
                         muxAdapterType = new { type = "string", description = "Optional Mux adapter type override" },
@@ -220,7 +225,7 @@ namespace Armada.Server.Mcp.Tools
                         muxSystemPromptPath = new { type = "string", description = "Optional Mux system prompt file path" },
                         muxApprovalPolicy = new { type = "string", description = "Optional Mux approval policy override" },
                         maxConcurrency = new { type = "integer", description = "Maximum simultaneous missions, 1..256 and bounded by the server ceiling. Defaults: CLI 1, ApiEndpoint/Mux 4. Lowering does not stop existing work." },
-                        firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or persona setting wins over it; it wins over the endpoint and server" },
+                        firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or employee setting wins over it; it wins over the endpoint and server" },
                         stageBudgetMinutes = new { type = "integer", description = "Run-time budget for stages this captain runs, in minutes, 1 to 1440; 0 clears it" },
                         overrunAction = new { type = "string", description = "What happens when a stage on this captain overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; an empty string clears it" },
                         active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." },
@@ -241,8 +246,7 @@ namespace Armada.Server.Mcp.Tools
                     captain.SystemInstructions = request.SystemInstructions;
                     captain.Model = String.IsNullOrWhiteSpace(request.Model) ? null : request.Model;
                     captain.ModelEndpointId = String.IsNullOrWhiteSpace(request.ModelEndpointId) ? null : request.ModelEndpointId;
-                    captain.AllowedPersonas = request.AllowedPersonas;
-                    captain.PreferredPersona = request.PreferredPersona;
+                    captain.AllowedDuties = request.AllowedDuties ?? new List<DutyEnum>();
                     captain.ReasoningEffort = ParseReasoningEffort(request.ReasoningEffort);
                     captain.Tier = ParseTier(request.Tier);
                     captain.LoginId = request.LoginId;
@@ -293,9 +297,7 @@ namespace Armada.Server.Mcp.Tools
                         reasoningEffort = new { type = "string", description = "Reasoning effort: " + McpToolHelpers.EnumNames<ReasoningEffortEnum>() + ". Empty string clears it. Translated per runtime (Claude thinking budget, Codex reasoning effort, Mux --effort)." },
                         tier = new { type = "string", description = "Capability tier: Economy, Standard, or Premium. Empty string clears it (auto-classify from model)." },
                         loginId = new { type = "string", description = "Runtime login (rlg_ prefix) the captain runs as. Empty string returns it to the host default login; omit to keep" },
-                        allowedPersonas = new { type = "string", description = "JSON array of persona names this captain can fill, e.g. [\"Worker\",\"Judge\"]. Null means any persona." },
-                        preferredPersona = new { type = "string", description = "Preferred persona for dispatch routing priority" },
-                        muxConfigDirectory = new { type = "string", description = "Optional Mux config directory override; empty string clears it" },
+                        allowedDuties = new { type = "array", items = new { type = "string", @enum = Enum.GetNames<DutyEnum>() }, description = "Duties this captain may take. Empty means every duty" },
                         muxEndpoint = new { type = "string", description = "Named Mux endpoint; empty string clears it" },
                         muxBaseUrl = new { type = "string", description = "Optional Mux base URL override; empty string clears it" },
                         muxAdapterType = new { type = "string", description = "Optional Mux adapter type override; empty string clears it" },
@@ -304,7 +306,7 @@ namespace Armada.Server.Mcp.Tools
                         muxSystemPromptPath = new { type = "string", description = "Optional Mux system prompt file path; empty string clears it" },
                         muxApprovalPolicy = new { type = "string", description = "Optional Mux approval policy override; empty string clears it" },
                         maxConcurrency = new { type = "integer", description = "Maximum simultaneous missions, 1..256 and bounded by the server ceiling. Defaults: CLI 1, ApiEndpoint/Mux 4. Lowering does not stop existing work." },
-                        firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or persona setting wins over it; it wins over the endpoint and server" },
+                        firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or employee setting wins over it; it wins over the endpoint and server" },
                         stageBudgetMinutes = new { type = "integer", description = "Run-time budget for stages this captain runs, in minutes, 1 to 1440; 0 clears it" },
                         overrunAction = new { type = "string", description = "What happens when a stage on this captain overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; an empty string clears it" },
                         active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." },
@@ -335,16 +337,16 @@ namespace Armada.Server.Mcp.Tools
                         captain.Model = String.IsNullOrWhiteSpace(request.Model) ? null : request.Model;
                     if (request.ModelEndpointId != null)
                         captain.ModelEndpointId = String.IsNullOrWhiteSpace(request.ModelEndpointId) ? null : request.ModelEndpointId;
-                    if (request.AllowedPersonas != null)
-                        captain.AllowedPersonas = request.AllowedPersonas;
-                    if (request.PreferredPersona != null)
-                        captain.PreferredPersona = request.PreferredPersona;
+                    if (request.AllowedDuties != null)
+                        captain.AllowedDuties = request.AllowedDuties;
                     if (request.ReasoningEffort != null)
                         captain.ReasoningEffort = ParseReasoningEffort(request.ReasoningEffort);
                     if (request.Tier != null)
                         captain.Tier = ParseTier(request.Tier);
                     if (request.LoginId != null)
                         captain.LoginId = request.LoginId;
+                    Armada.Core.ApiSurface.RemovedNotice? removedOption = RemovedMuxConfigDirectory.Refusal(captain);
+                    if (removedOption != null) return (object)McpToolError.Removed(removedOption);
                     bool? existingAutoApprove = CaptainRuntimeOptions.GetExplicitAutoApprove(captain.RuntimeOptionsJson);
                     try
                     {
@@ -634,7 +636,6 @@ namespace Armada.Server.Mcp.Tools
 
             MuxCaptainOptions options = new MuxCaptainOptions
             {
-                ConfigDirectory = request.MuxConfigDirectory,
                 Endpoint = request.MuxEndpoint,
                 BaseUrl = request.MuxBaseUrl,
                 AdapterType = request.MuxAdapterType,
@@ -657,7 +658,6 @@ namespace Armada.Server.Mcp.Tools
 
             MuxCaptainOptions options = GetExistingMuxOptions(existingCaptain);
 
-            if (request.MuxConfigDirectory != null) options.ConfigDirectory = request.MuxConfigDirectory;
             if (request.MuxEndpoint != null) options.Endpoint = request.MuxEndpoint;
             if (request.MuxBaseUrl != null) options.BaseUrl = request.MuxBaseUrl;
             if (request.MuxAdapterType != null) options.AdapterType = request.MuxAdapterType;

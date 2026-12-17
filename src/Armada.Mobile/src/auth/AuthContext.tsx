@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { ApiError, configureClient, setAuthToken, setOnUnauthorized, whoami } from '@dashboard/api/client';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import { ApiError, configureClient, setAuthToken, setOnUnauthorized, whoami } from '@armada/client';
+import type { ContractProblem } from '@armada/client/contract';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import {
   addPasswordSkip,
   createProfile,
@@ -17,6 +18,7 @@ import {
 } from '../profiles/profileStore';
 import type { SavedSignInInfo, ServerProfile, ServerProfileDraft, SignInMethod } from '../profiles/types';
 import { sessionFor, storedSessionFor, type ServerSession } from '../api/serverSession';
+import { applyContract, contractMode, readServerContract } from '../contract/serverContract';
 import {
   createProxyClient,
   hasUsableInstance,
@@ -103,6 +105,11 @@ interface PendingOffer {
 
 export interface AuthState {
   status: AuthStatus;
+  /**
+   * How the active Admiral's contract differs from this app's, or null when they work together (or the Admiral has not
+   * said). Read again on every sign-in, restore and return to the foreground while they differ.
+   */
+  contract: ContractProblem | null;
   profiles: ServerProfile[];
   activeProfile: ServerProfile | null;
   sessionToken: string | null;
@@ -224,6 +231,7 @@ const defaultProxyClientFactory = (baseUrl: string) => createProxyClient(baseUrl
 export function AuthProvider({ children, now = Date.now, hooks, proxyClientFactory = defaultProxyClientFactory }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [profileState, setProfileState] = useState<ProfileState>({ profiles: [], activeId: null });
+  const [contract, setContract] = useState<ContractProblem | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [user, setUser] = useState<WhoAmIResult | null>(null);
   const [skips, setSkips] = useState<string[]>([]);
@@ -270,6 +278,25 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     setProxyTokenState(token);
     configureClient({ headers: proxySessionHeaders(token) });
   }, []);
+
+  const contractRef = useRef<ContractProblem | null>(null);
+  const contractSeqRef = useRef(0);
+  const changeContract = useCallback((problem: ContractProblem | null) => {
+    contractRef.current = problem;
+    applyContract(problem);
+    setContract(problem);
+  }, []);
+  /** Forget what the previous server spoke; an answer still under way for it is dropped. */
+  const resetContract = useCallback(() => {
+    contractSeqRef.current += 1;
+    changeContract(null);
+  }, [changeContract]);
+  /** Read the active Admiral's contract, before the first call that depends on it. */
+  const checkContract = useCallback(async () => {
+    const seq = ++contractSeqRef.current;
+    const problem = await readServerContract();
+    if (seq === contractSeqRef.current && problem !== undefined) changeContract(problem);
+  }, [changeContract]);
 
   const setSession = useCallback((token: string | null) => {
     sessionTokenRef.current = token;
@@ -318,13 +345,14 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
   const enterAdmiral = useCallback(async (profile: ServerProfile) => {
     const token = await readToken(profile.id);
     if (!token) {
+      void checkContract();
       setProxyStage(profile.kind === 'Proxy' ? 'admiral' : null);
       setStatus('signedOut');
       return;
     }
     setAuthToken(token);
     try {
-      const me = await whoami();
+      const [me] = await Promise.all([whoami(), checkContract()]);
       setSession(token);
       setUser(me);
       setProxyStage(null);
@@ -345,7 +373,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
         setStatus('unreachable');
       }
     }
-  }, [setSession]);
+  }, [checkContract, setSession]);
 
   /**
    * Resume the stored Admiral session after a proxy sign-in or instance pick. The proxy password is shared, so it
@@ -416,6 +444,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
   const restore = useCallback(async (profile: ServerProfile | null, skipLock: boolean) => {
     clearSession();
     clearOffer();
+    resetContract();
     setProxyStage(null);
     setProxyToken(null);
     setProxyExpired(false);
@@ -431,6 +460,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     }
     const token = await readToken(profile.id);
     if (!token) {
+      void checkContract();
       setStatus('signedOut');
       return;
     }
@@ -439,7 +469,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       return;
     }
     await enterAdmiral(profile);
-  }, [clearOffer, clearSession, enterAdmiral, restoreProxy, setProxyToken]);
+  }, [checkContract, clearOffer, clearSession, enterAdmiral, resetContract, restoreProxy, setProxyToken]);
 
   /** End the Admiral session of the active profile. `serverReachable` false: the token was rejected already. */
   const endAdmiralSession = useCallback(async (serverReachable: boolean) => {
@@ -532,6 +562,8 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       if (next !== 'active') return;
       const since = backgroundSinceRef.current;
       backgroundSinceRef.current = null;
+      // The server may have been updated in the meantime.
+      if (contractMode(contractRef.current)) void checkContract();
       const profile = activeProfileRef.current;
       if (since === null || now() - since < LOCK_AFTER_BACKGROUND_MS) return;
       // A long absence ends any earlier biometric check, whatever the state.
@@ -544,7 +576,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       }
     });
     return () => sub.remove();
-  }, [clearSession, now]);
+  }, [checkContract, clearSession, now]);
 
   const login = useCallback(async (token: string, details: SignInDetails, remember?: PasswordToRemember) => {
     const profile = activeProfileRef.current;
@@ -554,7 +586,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     setAuthToken(token);
     let me: WhoAmIResult;
     try {
-      me = await whoami();
+      [me] = await Promise.all([whoami(), checkContract()]);
     } catch (err) {
       setAuthToken(null);
       throw err;
@@ -596,7 +628,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     // The user just proved who they are with a password or key: no biometric prompt on top in this foreground.
     lockSatisfiedRef.current = profile.id;
     setStatus('signedIn');
-  }, [addToOffer, persist, setSession]);
+  }, [addToOffer, checkContract, persist, setSession]);
 
   const readSavedPassword = useCallback(async (prompt: string): Promise<SavedCredentialRead<SavedAdmiralCredentials>> => {
     const profile = activeProfileRef.current;
@@ -859,6 +891,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
 
   const value = useMemo<AuthState>(() => ({
     status,
+    contract,
     profiles: profileState.profiles,
     activeProfile,
     sessionToken,
@@ -894,7 +927,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     proxySelectInstance,
     proxyChangeInstance,
     proxySignOut,
-  }), [status, profileState.profiles, activeProfile, sessionToken, user, isAuthenticated, isAdmin, isTenantAdmin,
+  }), [status, contract, profileState.profiles, activeProfile, sessionToken, user, isAuthenticated, isAdmin, isTenantAdmin,
     passwordChangeSkipped, skipPasswordChange, login, logout, signedOutByUser, readSavedPassword, readSavedProxyPassword,
     forgetSavedPassword, updateSavedPassword, savePasswordOffer, acceptSavePasswordOffer, declineSavePasswordOffer, refresh, unlock, retry, saveProfile, deleteProfile, selectProfile,
     proxyStage, proxyToken, proxyExpired, requestHeaders, proxySignIn, proxyListInstances, proxySelectInstance,

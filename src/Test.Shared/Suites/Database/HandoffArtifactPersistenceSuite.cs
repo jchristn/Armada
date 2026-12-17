@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("vyg_full", read.VoyageId);
                 AssertEqual("vsl_full", read.VesselId);
                 AssertEqual("sto_full", read.StageOutcomeId);
-                AssertEqual("Judge", read.Persona);
+                AssertEqual("Judge", read.EmployeeName);
                 AssertEqual("cpt_full", read.CaptainId);
                 AssertEqual("Full captain", read.CaptainName);
                 AssertEqual(3, read.Attempt);
@@ -138,15 +138,14 @@ namespace Test.Shared.Suites.Database
 
                 AssertEqual(newer.Id, (await db.HandoffArtifacts.ReadLatestByMissionAsync("msn_a").ConfigureAwait(false))!.Id, "newest of the mission");
 
-                EnumerationResult<HandoffArtifact> page = await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MissionId = "msn_a", PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<HandoffArtifact> page = await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MissionId = "msn_a", MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(2, (int)page.TotalRecords, "two for the mission");
-                AssertEqual(2, page.TotalPages, "two pages");
                 AssertEqual(newer.Id, page.Objects.Single().Id, "newest first");
-                EnumerationResult<HandoffArtifact> second = await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MissionId = "msn_a", PageSize = 1, PageNumber = 2 }).ConfigureAwait(false);
+                EnumerationResult<HandoffArtifact> second = await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MissionId = "msn_a", MaxResults = 1, Skip = 1 }).ConfigureAwait(false);
                 AssertEqual(older.Id, second.Objects.Single().Id, "second page");
                 AssertEqual(1, (int)(await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { TenantId = "ten_other" }).ConfigureAwait(false)).TotalRecords, "tenant filter");
                 AssertEqual(1, (int)(await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { VoyageId = "vyg_other" }).ConfigureAwait(false)).TotalRecords, "voyage filter");
-                AssertEqual(3, (int)(await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { PageSize = 0, PageNumber = 0 }).ConfigureAwait(false)).TotalRecords, "clamped paging");
+                AssertEqual(3, (int)(await db.HandoffArtifacts.EnumerateAsync(new HandoffArtifactQuery { MaxResults = 0, Skip = 0 }).ConfigureAwait(false)).TotalRecords, "clamped paging");
 
                 newer.StageOutcomeId = "sto_linked";
                 newer.TenantId = "ten_changed";
@@ -200,7 +199,7 @@ namespace Test.Shared.Suites.Database
                 VoyageId = "vyg_full",
                 VesselId = "vsl_full",
                 StageOutcomeId = "sto_full",
-                Persona = "Judge",
+                EmployeeName = "Judge",
                 CaptainId = "cpt_full",
                 CaptainName = "Full captain",
                 Attempt = 3,

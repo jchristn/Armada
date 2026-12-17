@@ -1,9 +1,11 @@
 namespace Armada.Server.Mcp
 {
+    using Armada.Core.Enums;
+
     /// <summary>
     /// Arguments of get_reliability_summary.
     /// </summary>
-    public class ReliabilitySummaryArgs
+    public class ReliabilitySummaryArgs : PagingArgs
     {
         /// <summary>
         /// Tenant filter (global admins only).
@@ -16,9 +18,14 @@ namespace Armada.Server.Mcp
         public string? Model { get; set; } = null;
 
         /// <summary>
-        /// Persona filter.
+        /// Employee filter.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Vessel filter.
@@ -49,15 +56,5 @@ namespace Armada.Server.Mcp
         /// Sort descending.
         /// </summary>
         public bool? Descending { get; set; } = null;
-
-        /// <summary>
-        /// Page number.
-        /// </summary>
-        public int? PageNumber { get; set; } = null;
-
-        /// <summary>
-        /// Page size.
-        /// </summary>
-        public int? PageSize { get; set; } = null;
     }
 }

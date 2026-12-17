@@ -3,7 +3,7 @@ import { formatToolMs, formatTurnDuration, prettyJson, toolCallsToEvents, toolRe
 import { askCaptainAccess, instructionsDocUrl } from './askCaptain';
 import { entityTypeLabel } from './askWork';
 import { inboxActionLabel, isApprovalKind, splitInbox } from './inboxKinds';
-import type { CaptainToolAccessResult, InboxItem } from '../types/models';
+import type { CaptainToolAccessResult, InboxItem } from '@armada/client/types/models';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) =>
   text.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(params?.[k] ?? ''));

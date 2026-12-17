@@ -131,8 +131,7 @@ namespace Armada.Tui.Screens.Delivery
         protected override async Task<GridPage<DeploymentEnvironment>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
             DeploymentEnvironmentQuery q = new DeploymentEnvironmentQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             q.Search = EntityUi.Blank(Filter("search"));
             q.VesselId = EntityUi.Blank(Filter("vesselId"));
             if (Enum.TryParse<EnvironmentKindEnum>(Filter("kind"), true, out EnvironmentKindEnum kind)) q.Kind = kind;

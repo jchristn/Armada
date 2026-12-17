@@ -1,7 +1,8 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listVoyages, cancelVoyage, purgeVoyage, getVoyageStatus } from '../api/client';
-import type { Voyage } from '../types/models';
+import { listVoyages, cancelVoyage, purgeVoyage, getVoyageStatus } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { Voyage } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
@@ -70,9 +71,9 @@ export default function Voyages() {
     const request = beginListRequest();
     try {
       setLoading(true);
-      const result = await listVoyages({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined });
+      const result = await listVoyages({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
       if (!request.isCurrent()) return;
-      const decision = reconcileServerPage(pageNumber, result.totalPages);
+      const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
         setPageNumber(decision.pageNumber);
         return;

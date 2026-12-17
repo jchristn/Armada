@@ -159,7 +159,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.InProgress, (await fixture.ReadMissionAsync().ConfigureAwait(false)).Status, "the mission resumes normally");
             }));
 
-            cases.Add(CaseAsync("grace_elapsed_escalates_with_backoff", "After HarborDisconnectGraceMinutes the captain is handed to stall recovery: one stop_unconfirmed, attempts advance, retries back off", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("grace_elapsed_tiers up_with_backoff", "After HarborDisconnectGraceMinutes the captain is handed to stall recovery: one stop_unconfirmed, attempts advance, retries back off", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 ArmadaSettings settings = CreateSettings();

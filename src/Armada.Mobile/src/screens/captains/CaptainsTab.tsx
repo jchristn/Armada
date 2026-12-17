@@ -1,10 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteCaptain, getStageSpeed, getUsageLatest, listCaptains } from '@dashboard/api/client';
+import { deleteCaptain, getStageSpeed, getUsageLatest, listCaptains } from '@armada/client';
 import { slowCaptainMap } from '@dashboard/lib/stageSpeed';
 import { canCaptainStartPlanning } from '@dashboard/lib/captains';
-import type { Captain } from '@dashboard/types/models';
+import type { Captain } from '@armada/client/types/models';
 import { ListPane } from '../../build/ListPane';
 import { MasterDetail, useSelection } from '../../build/MasterDetail';
 import { useLiveResource } from '../../build/useLiveResource';
@@ -12,7 +12,7 @@ import { statusTone } from '../../components/ask/statusTone';
 import { AppText, BottomSheet, Button, ConfirmDialog, ListRow, Pager, StatusBadge, SwipeRow, type IconName } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/legacyRedirects';
+import { planningHref } from '../../navigation/hubLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
@@ -88,12 +88,12 @@ export function CaptainsTab() {
   const selection = useSelection(useCallback((id: string) => `/captains/${id}`, []));
 
   const resource = useLiveResource(
-    async () => (await listCaptains({ pageSize: 9999, filters: userScope ? { userId: userScope } : undefined })).objects ?? [],
+    async () => (await listCaptains({ maxResults: 9999, filters: userScope ? { userId: userScope } : undefined })).objects ?? [],
     [userScope],
     { live: ['captain.'] },
   );
   const captains = useMemo(() => resource.data ?? [], [resource.data]);
-  // Captains that are slow for a persona (R17-5.20); a failed read marks none.
+  // Captains that are slow for an employee (R17-5.20); a failed read marks none.
   const stageSpeed = useLiveResource(() => Promise.resolve().then(() => getStageSpeed()).catch(() => null), [], { live: ['captain.'] });
   const slowCaptains = useMemo(() => slowCaptainMap(stageSpeed.data), [stageSpeed.data]);
   const rows = useMemo(() => filterCaptains(captains, filters), [captains, filters]);
@@ -101,7 +101,7 @@ export function CaptainsTab() {
   useEffect(() => setUsagePage(0), [filters.search, filters.runtime, filters.state, userScope]);
   const visibleRows = rows.slice(usagePage * 25, (usagePage + 1) * 25);
   const visibleIds = visibleRows.map((c) => c.id).join(",");
-  const usage = useLiveResource(() => visibleIds ? getUsageLatest({ captainIds: visibleIds, pageSize: 100 }) : Promise.resolve(null), [visibleIds], { live: ["usage."] });
+  const usage = useLiveResource(() => visibleIds ? getUsageLatest({ captainIds: visibleIds, maxResults: 100 }) : Promise.resolve(null), [visibleIds], { live: ["usage."] });
   const runtimes = useMemo(() => Array.from(new Set(captains.map((c) => c.runtime).filter(Boolean))).sort(), [captains]);
 
   const actions = useCaptainActions('list', (action, captain) => {

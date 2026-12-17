@@ -24,7 +24,7 @@ namespace Armada.Core.Models
         public StageTimeSourceEnum StageBudgetSource { get; set; } = StageTimeSourceEnum.None;
 
         /// <summary>The overrun action.</summary>
-        public StageOverrunActionEnum OverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenEscalate;
+        public StageOverrunActionEnum OverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenTierUp;
 
         /// <summary>Where the overrun action came from.</summary>
         public StageTimeSourceEnum OverrunActionSource { get; set; } = StageTimeSourceEnum.Server;
@@ -38,7 +38,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Describe the settings with their sources, for events and logs, for example
-        /// "first response 300000 ms (Captain), budget 20 min (Stage), on overrun RerouteThenEscalate (Server)".
+        /// "first response 300000 ms (Captain), budget 20 min (Stage), on overrun RerouteThenTierUp (Server)".
         /// </summary>
         /// <returns>The description.</returns>
         public override string ToString()

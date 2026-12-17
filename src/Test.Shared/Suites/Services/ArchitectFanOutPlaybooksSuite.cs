@@ -66,7 +66,7 @@ namespace Test.Shared.Suites.Services
             Voyage voyage = await db.Voyages.CreateAsync(new Voyage("fanout playbooks") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
             Mission architect = await db.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan it")
             {
-                VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Architect", Status = MissionStatusEnum.InProgress,
+                VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.InProgress,
                 CaptainId = captain.Id, BranchName = "armada/fanout-pb/architect"
             }).ConfigureAwait(false);
             Dock dock = new Dock(vessel.Id) { CaptainId = captain.Id, BranchName = architect.BranchName, Active = true };
@@ -78,8 +78,8 @@ namespace Test.Shared.Suites.Services
             captain.Assignment = architect;
             await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
 
-            Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", DependsOnMissionId = architect.Id }).ConfigureAwait(false);
-            Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
+            Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = architect.Id }).ConfigureAwait(false);
+            Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
             List<MissionPlaybookSnapshot> snapshot = new List<MissionPlaybookSnapshot>
             {
                 new MissionPlaybookSnapshot { FileName = "STYLE.md", Content = "Use explicit types.", DeliveryMode = PlaybookDeliveryModeEnum.InlineFullContent }
@@ -90,8 +90,8 @@ namespace Test.Shared.Suites.Services
             await missions.HandleCompletionAsync(captain, architect.Id).ConfigureAwait(false);
 
             List<Mission> all = await db.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-            List<Mission> slices = all.Where(m => m.Persona == "Worker").ToList();
-            List<Mission> judges = all.Where(m => m.Persona == "Judge").ToList();
+            List<Mission> slices = all.Where(m => m.EmployeeName == "Worker").ToList();
+            List<Mission> judges = all.Where(m => m.EmployeeName == "Judge").ToList();
             AssertEqual(3, slices.Count, "three Worker slices");
             AssertEqual(3, judges.Count, "one Judge per slice");
             foreach (Mission stage in slices.Concat(judges))

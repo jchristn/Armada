@@ -3,12 +3,13 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
     /// Builds the mechanical counts of a Full Evaluate report (docs/MODEL_HETEROGENEITY.md, Evaluate (Full)): one count per
-    /// Quick probe, and per persona the battery outcomes in total and per task. These counts are the source of truth; the
+    /// Quick probe, and per employee the battery outcomes in total and per task. These counts are the source of truth; the
     /// evaluator's narrative may only cite them.
     /// </summary>
     public static class ModelEvaluationReportBuilder
@@ -26,13 +27,13 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Key of a persona total.
+        /// Key of an employee total.
         /// </summary>
-        /// <param name="persona">Persona.</param>
+        /// <param name="employee">Employee.</param>
         /// <returns>Key.</returns>
-        public static string PersonaKey(string persona)
+        public static string EmployeeKey(string employee)
         {
-            return "persona:" + persona;
+            return "employee:" + employee;
         }
 
         /// <summary>
@@ -47,8 +48,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Fill the report's probe counts and per-persona outcomes. Personas listed in the report with no battery result
-        /// still get an (empty) outcome, so a persona that could not be scored shows as zero of zero, not missing.
+        /// Fill the report's probe counts and per-employee outcomes. Employees listed in the report with no battery result
+        /// still get an (empty) outcome, so an employee that could not be scored shows as zero of zero, not missing.
         /// </summary>
         /// <param name="report">Report to fill.</param>
         /// <param name="probes">Quick probe results.</param>
@@ -72,12 +73,12 @@ namespace Armada.Core.Services
                 })
                 .ToList();
 
-            Dictionary<string, ModelEvaluationPersonaOutcome> byPersona = new Dictionary<string, ModelEvaluationPersonaOutcome>(StringComparer.OrdinalIgnoreCase);
-            foreach (string persona in report.Personas) Outcome(byPersona, persona);
+            Dictionary<string, ModelEvaluationEmployeeOutcome> byEmployee = new Dictionary<string, ModelEvaluationEmployeeOutcome>(StringComparer.OrdinalIgnoreCase);
+            foreach (string employee in report.Employees) Outcome(byEmployee, employee);
 
             foreach (BatteryTaskResult result in battery.OrderBy(r => r.PackId, StringComparer.Ordinal).ThenBy(r => r.TaskId, StringComparer.Ordinal).ThenBy(r => r.Attempt))
             {
-                ModelEvaluationPersonaOutcome outcome = Outcome(byPersona, PersonaCatalog.NormalizeName(result.Persona));
+                ModelEvaluationEmployeeOutcome outcome = Outcome(byEmployee, LegacyPersonaDuties.NormalizeName(result.EmployeeName));
                 string key = TaskKey(result.PackId, result.TaskId);
                 ModelEvaluationCount? task = outcome.Tasks.FirstOrDefault(t => String.Equals(t.Key, key, StringComparison.Ordinal));
                 if (task == null)
@@ -86,7 +87,7 @@ namespace Armada.Core.Services
                     {
                         Key = key,
                         Label = result.PackId + ": " + (String.IsNullOrWhiteSpace(result.TaskTitle) ? result.TaskId : result.TaskTitle),
-                        Persona = outcome.Persona
+                        EmployeeName = outcome.EmployeeName
                     };
                     outcome.Tasks.Add(task);
                 }
@@ -95,11 +96,11 @@ namespace Armada.Core.Services
                 Add(outcome.Totals, result.Outcome);
             }
 
-            report.PersonaOutcomes = byPersona.Values.OrderBy(o => o.Persona, StringComparer.Ordinal).ToList();
+            report.EmployeeOutcomes = byEmployee.Values.OrderBy(o => o.EmployeeName, StringComparer.Ordinal).ToList();
         }
 
         /// <summary>
-        /// Every count in the report by key (probes, persona totals and tasks).
+        /// Every count in the report by key (probes, employee totals and tasks).
         /// </summary>
         /// <param name="report">Report.</param>
         /// <returns>Counts by key.</returns>
@@ -109,7 +110,7 @@ namespace Armada.Core.Services
             if (report == null) throw new ArgumentNullException(nameof(report));
             Dictionary<string, ModelEvaluationCount> counts = new Dictionary<string, ModelEvaluationCount>(StringComparer.Ordinal);
             foreach (ModelEvaluationCount probe in report.Probes) counts[probe.Key] = probe;
-            foreach (ModelEvaluationPersonaOutcome outcome in report.PersonaOutcomes)
+            foreach (ModelEvaluationEmployeeOutcome outcome in report.EmployeeOutcomes)
             {
                 counts[outcome.Totals.Key] = outcome.Totals;
                 foreach (ModelEvaluationCount task in outcome.Tasks) counts[task.Key] = task;
@@ -122,17 +123,17 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static ModelEvaluationPersonaOutcome Outcome(Dictionary<string, ModelEvaluationPersonaOutcome> byPersona, string persona)
+        private static ModelEvaluationEmployeeOutcome Outcome(Dictionary<string, ModelEvaluationEmployeeOutcome> byEmployee, string employee)
         {
-            string name = String.IsNullOrWhiteSpace(persona) ? "Worker" : persona.Trim();
-            if (!byPersona.TryGetValue(name, out ModelEvaluationPersonaOutcome? outcome))
+            string name = String.IsNullOrWhiteSpace(employee) ? "Worker" : employee.Trim();
+            if (!byEmployee.TryGetValue(name, out ModelEvaluationEmployeeOutcome? outcome))
             {
-                outcome = new ModelEvaluationPersonaOutcome
+                outcome = new ModelEvaluationEmployeeOutcome
                 {
-                    Persona = name,
-                    Totals = new ModelEvaluationCount { Key = PersonaKey(name), Label = name + " (all tasks)", Persona = name }
+                    EmployeeName = name,
+                    Totals = new ModelEvaluationCount { Key = EmployeeKey(name), Label = name + " (all tasks)", EmployeeName = name }
                 };
-                byPersona[name] = outcome;
+                byEmployee[name] = outcome;
             }
 
             return outcome;

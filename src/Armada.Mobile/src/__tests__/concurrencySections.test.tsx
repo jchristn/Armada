@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { MissionSummary, VesselConcurrency, VoyageTree } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { MissionSummary, VesselConcurrency, VoyageTree } from '@armada/client/types/models';
 import { MissionChildrenSection, MissionWaitsSection } from '../screens/operations/mission/MissionWaitsSection';
 import { VoyageTreeSection } from '../screens/operations/voyage/VoyageTreeSection';
 import { VesselConcurrencySection } from '../screens/vessels/VesselConcurrencySection';
@@ -9,7 +9,7 @@ import { mockRouter } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
-jest.mock('@dashboard/api/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
 const api = client as jest.Mocked<typeof client>;
 
 function summary(id: string, title: string, extra: Partial<MissionSummary> = {}): MissionSummary {

@@ -20,7 +20,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 TuiCase.Sync(suite, "view_and_cooldown", "Limits render scoped accounts and thresholds; capture cooldown expires while mounted", () =>
                 {
                     StubHttpHandler stub = TuiFixtures.SignedInServer();
-                    stub.Json("GET", "/api/v1/usage/latest", "{\"Objects\":[{\"HostId\":\"quota-host\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_usage\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":95}]}],\"TotalPages\":1}");
+                    stub.Json("GET", "/api/v1/usage/latest", "{\"Objects\":[{\"HostId\":\"quota-host\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_usage\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":95}]}]}");
                     stub.On("POST", "/api/v1/captains/cpt_usage/usage/capture", body => StubHttpHandler.Response(System.Net.HttpStatusCode.TooManyRequests,
                         "{\"Message\":\"Cooldown\",\"Data\":{\"NextEligibleUtc\":\"" + DateTime.UtcNow.AddMilliseconds(250).ToString("O") + "\"}}"));
                     using TuiTestHost host = TuiCase.SignedIn(140, 44, "/activity?source=limits&captainId=cpt_usage", stub);

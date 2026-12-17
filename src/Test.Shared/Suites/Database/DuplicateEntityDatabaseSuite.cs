@@ -71,13 +71,13 @@ namespace Test.Shared.Suites.Database
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
-                AssertTrue(db.Personas is DuplicateEntityTranslationProxy, "entity accessors are wrapped");
-                IPersonaMethods raw = (IPersonaMethods)((DuplicateEntityTranslationProxy)(object)db.Personas).GetTarget();
+                AssertTrue(db.Employees is DuplicateEntityTranslationProxy, "entity accessors are wrapped");
+                IEmployeeMethods raw = (IEmployeeMethods)((DuplicateEntityTranslationProxy)(object)db.Employees).GetTarget();
 
                 string name = "dup-raw-" + Suffix();
-                await raw.CreateAsync(NewPersona(name)).ConfigureAwait(false);
+                await raw.CreateAsync(NewEmployee(name)).ConfigureAwait(false);
                 Exception? providerError = null;
-                try { await raw.CreateAsync(NewPersona(name)).ConfigureAwait(false); }
+                try { await raw.CreateAsync(NewEmployee(name)).ConfigureAwait(false); }
                 catch (Exception ex) { providerError = ex; }
                 AssertNotNull(providerError, "the unwrapped provider rejects the duplicate");
                 AssertFalse(providerError is DuplicateEntityException, "the unwrapped provider throws its own exception");
@@ -89,7 +89,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(McpToolErrorCodeEnum.Conflict, mcp.ErrorCode, "MCP category");
                 AssertEqual(DuplicateEntityException.ErrorCode, mcp.Code, "MCP code");
                 AssertNoProviderText(mcp.Error, "MCP message");
-                WebSocketCommandError ws = WebSocketCommandError.FromException("create_persona", providerError);
+                WebSocketCommandError ws = WebSocketCommandError.FromException("create_employee", providerError);
                 AssertEqual(WebSocketCommandErrorCodeEnum.Conflict, ws.Code, "WebSocket code");
                 AssertNoProviderText(ws.Error, "WebSocket message");
             }));
@@ -100,9 +100,9 @@ namespace Test.Shared.Suites.Database
                 DatabaseDriver db = testDb.Driver;
                 string s = Suffix();
 
-                string personaName = "dup-persona-" + s;
-                await db.Personas.CreateAsync(NewPersona(personaName)).ConfigureAwait(false);
-                AssertEqual("Persona", (await ExpectDuplicateAsync(() => db.Personas.CreateAsync(NewPersona(personaName)), "persona name").ConfigureAwait(false)).EntityType, "persona");
+                string employeeName = "dup-employee-" + s;
+                await db.Employees.CreateAsync(NewEmployee(employeeName)).ConfigureAwait(false);
+                AssertEqual("Employee", (await ExpectDuplicateAsync(() => db.Employees.CreateAsync(NewEmployee(employeeName)), "employee name").ConfigureAwait(false)).EntityType, "employee");
 
                 string pipelineName = "dup-pipeline-" + s;
                 await db.Pipelines.CreateAsync(NewPipeline(pipelineName)).ConfigureAwait(false);
@@ -178,7 +178,7 @@ namespace Test.Shared.Suites.Database
                     {
                         try
                         {
-                            await db.Personas.CreateAsync(NewPersona(name)).ConfigureAwait(false);
+                            await db.Employees.CreateAsync(NewEmployee(name)).ConfigureAwait(false);
                             return (Exception?)null;
                         }
                         catch (Exception ex)
@@ -218,9 +218,9 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("A captain named '" + captain.Name + "' already exists.",
                     (await ExpectDuplicateAsync(() => DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(db, NewCaptain(captain.Name)), "captain").ConfigureAwait(false)).Message, "captain message");
 
-                Persona persona = await db.Personas.CreateAsync(NewPersona("guard-persona-" + s)).ConfigureAwait(false);
-                AssertEqual("A persona named '" + persona.Name + "' already exists.",
-                    (await ExpectDuplicateAsync(() => DuplicateEntityGuard.EnsurePersonaNameAvailableAsync(db, NewPersona(persona.Name)), "persona").ConfigureAwait(false)).Message, "persona message");
+                Employee employee = await db.Employees.CreateAsync(NewEmployee("guard-employee-" + s)).ConfigureAwait(false);
+                AssertEqual("An employee named '" + employee.Name + "' already exists.",
+                    (await ExpectDuplicateAsync(() => DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(db, NewEmployee(employee.Name)), "employee").ConfigureAwait(false)).Message, "employee message");
 
                 Pipeline pipeline = await db.Pipelines.CreateAsync(NewPipeline("guard-pipeline-" + s)).ConfigureAwait(false);
                 AssertEqual("A pipeline named '" + pipeline.Name + "' already exists.",
@@ -264,12 +264,12 @@ namespace Test.Shared.Suites.Database
                 Vessel vessel = await db.Vessels.CreateAsync(NewVessel("own-vessel-" + s)).ConfigureAwait(false);
                 await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(db, vessel).ConfigureAwait(false);
 
-                Persona persona = await db.Personas.CreateAsync(NewPersona("own-persona-" + s)).ConfigureAwait(false);
-                await DuplicateEntityGuard.EnsurePersonaNameAvailableAsync(db, persona).ConfigureAwait(false);
-                Persona otherPersona = NewPersona(persona.Name);
-                otherPersona.TenantId = other.Id;
-                await DuplicateEntityGuard.EnsurePersonaNameAvailableAsync(db, otherPersona).ConfigureAwait(false);
-                await db.Personas.CreateAsync(otherPersona).ConfigureAwait(false);
+                Employee employee = await db.Employees.CreateAsync(NewEmployee("own-employee-" + s)).ConfigureAwait(false);
+                await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(db, employee).ConfigureAwait(false);
+                Employee otherEmployee = NewEmployee(employee.Name);
+                otherEmployee.TenantId = other.Id;
+                await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(db, otherEmployee).ConfigureAwait(false);
+                await db.Employees.CreateAsync(otherEmployee).ConfigureAwait(false);
 
                 Playbook playbook = await db.Playbooks.CreateAsync(NewPlaybook("own-" + s + ".md")).ConfigureAwait(false);
                 await DuplicateEntityGuard.EnsurePlaybookFileNameAvailableAsync(db, playbook).ConfigureAwait(false);
@@ -315,11 +315,11 @@ namespace Test.Shared.Suites.Database
             return captain;
         }
 
-        private static Persona NewPersona(string name)
+        private static Employee NewEmployee(string name)
         {
-            Persona persona = new Persona(name, "persona.worker");
-            persona.TenantId = Constants.DefaultTenantId;
-            return persona;
+            Employee employee = new Employee(name, "employee.worker");
+            employee.TenantId = Constants.DefaultTenantId;
+            return employee;
         }
 
         private static Pipeline NewPipeline(string name)

@@ -15,7 +15,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// BlackBoxConfigurationResolver: each effective value with its source, in the precedence the landing handler and
-    /// settings use (voyage, vessel, global, default), workflow profile commands, captain and persona values, the 64 value
+    /// settings use (voyage, vessel, global, default), workflow profile commands, captain and employee values, the 64 value
     /// bound, merging, and the enrichment step that completes capture's configuration.
     /// </summary>
     public sealed class BlackBoxConfigurationSuite : IArmadaTestSuite
@@ -32,7 +32,7 @@ namespace Test.Shared.Suites.Services
                 ArmadaSettings g = new ArmadaSettings { LandingMode = LandingModeEnum.LocalMerge, AutoMergePullRequests = true };
                 Vessel vessel = new Vessel("v", "https://example.invalid/v.git") { LandingMode = LandingModeEnum.PullRequest, MaxParallelVoyages = 2, MaxParallelMissionsPerVoyage = 3, TestCommand = "make test" };
                 Voyage voyage = new Voyage("voy") { LandingMode = LandingModeEnum.MergeQueue, AutoMergePullRequests = false };
-                Mission mission = new Mission("m", "d") { RequiresReview = true, DependsOnMissionId = "msn_dep", Persona = "Worker" };
+                Mission mission = new Mission("m", "d") { RequiresReview = true, DependsOnMissionId = "msn_dep", EmployeeName = "Worker" };
                 Captain captain = new Captain("c", AgentRuntimeEnum.Codex) { Model = "gpt-5" };
 
                 AssertValue(Resolve(g, mission, voyage, vessel, captain), "LandingMode", "MergeQueue", BlackBoxConfigSourceEnum.Voyage);
@@ -58,20 +58,20 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("profile_persona_and_bounds", "Workflow profile commands and persona priorities are recorded with their sources; vessel intent overrides beat the profile for Test and Lint; merge keeps capture's values; at most 64 values", TestTags.Positive, () =>
+            cases.Add(Case("profile_employee_and_bounds", "Workflow profile commands and employee priorities are recorded with their sources; vessel intent overrides beat the profile for Test and Lint; merge keeps capture's values; at most 64 values", TestTags.Positive, () =>
             {
                 ArmadaSettings g = new ArmadaSettings();
                 Vessel vessel = new Vessel("v", "https://example.invalid/v.git") { LintCommand = "eslint ." };
                 WorkflowProfile profile = new WorkflowProfile { Name = "dotnet", BuildCommand = "dotnet build", UnitTestCommand = "dotnet test", LintCommand = "dotnet format --verify-no-changes" };
-                Persona persona = new Persona("Worker", "persona.worker");
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus" });
-                BlackBoxConfiguration c = BlackBoxConfigurationResolver.Resolve(new BlackBoxConfigurationInputs { Settings = g, Vessel = vessel, WorkflowProfile = profile, Persona = persona, Mission = new Mission("m", "d") });
+                Employee employee = new Employee("Worker", "employee.worker");
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus" });
+                BlackBoxConfiguration c = BlackBoxConfigurationResolver.Resolve(new BlackBoxConfigurationInputs { Settings = g, Vessel = vessel, WorkflowProfile = profile, Employee = employee, Mission = new Mission("m", "d") });
                 AssertValue(c, "WorkflowProfile", "dotnet", BlackBoxConfigSourceEnum.WorkflowProfile);
                 AssertValue(c, "BuildCommand", "dotnet build", BlackBoxConfigSourceEnum.WorkflowProfile);
                 AssertValue(c, "TestCommand", "dotnet test", BlackBoxConfigSourceEnum.WorkflowProfile);
                 AssertValue(c, "LintCommand", "eslint .", BlackBoxConfigSourceEnum.Vessel);
-                AssertValue(c, "CaptainPriorities", "ClaudeCode opus", BlackBoxConfigSourceEnum.Persona);
-                AssertNotNull(c.Values.FirstOrDefault(v => v.Setting == "PriorityExhaustion" && v.Source == BlackBoxConfigSourceEnum.Persona), "persona policy");
+                AssertValue(c, "CaptainPriorities", "ClaudeCode opus", BlackBoxConfigSourceEnum.Employee);
+                AssertNotNull(c.Values.FirstOrDefault(v => v.Setting == "PriorityExhaustion" && v.Source == BlackBoxConfigSourceEnum.Employee), "employee policy");
 
                 BlackBoxConfiguration captured = new BlackBoxConfiguration();
                 captured.Values.Add(new BlackBoxConfigValue { Setting = "LandingMode", Value = "LocalMerge", Source = BlackBoxConfigSourceEnum.Vessel });
@@ -86,28 +86,28 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("capture_and_enrichment", "Capture records the resolved configuration; enrichment adds the workflow profile and persona without overwriting capture's values", TestTags.Positive, async () =>
+            cases.Add(Case("capture_and_enrichment", "Capture records the resolved configuration; enrichment adds the workflow profile and employee without overwriting capture's values", TestTags.Positive, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 ArmadaSettings settings = BlackBoxTestKit.Settings();
                 settings.LandingMode = LandingModeEnum.LocalMerge;
                 using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver, settings);
                 Vessel vessel = await t.Driver.Vessels.CreateAsync(new Vessel("bb-config-" + Guid.NewGuid().ToString("N").Substring(0, 6), "https://example.invalid/c.git") { LandingMode = LandingModeEnum.PullRequest }).ConfigureAwait(false);
-                Persona persona = new Persona("BbConfigPersona" + Guid.NewGuid().ToString("N").Substring(0, 6), "persona.worker");
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                persona = await t.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                Employee employee = new Employee("BbConfigEmployee" + Guid.NewGuid().ToString("N").Substring(0, 6), "employee.worker");
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                employee = await t.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                 Mission mission = await BlackBoxTestKit.FailedMissionAsync(t.Driver).ConfigureAwait(false);
                 mission.VesselId = vessel.Id;
-                mission.Persona = persona.Name;
+                mission.EmployeeName = employee.Name;
                 mission = await t.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                 string id = (await bb.Capture.RecordMissionFailureAsync(mission, MissionStatusEnum.InProgress, BlackBoxStepEnum.ScopeViolation).ConfigureAwait(false))!;
                 BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!;
                 BlackBoxRecord captured = await bb.Pipeline.LoadRecordAsync(entry).ConfigureAwait(false);
                 AssertValue(captured.Configuration!, "LandingMode", "PullRequest", BlackBoxConfigSourceEnum.Vessel);
-                AssertNull(captured.Configuration!.Values.FirstOrDefault(v => v.Setting == "CaptainPriorities"), "capture does not read the persona");
+                AssertNull(captured.Configuration!.Values.FirstOrDefault(v => v.Setting == "CaptainPriorities"), "capture does not read the employee");
                 await bb.Pipeline.ProcessAsync(id).ConfigureAwait(false);
                 BlackBoxRecord enriched = await bb.Pipeline.LoadRecordAsync((await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!).ConfigureAwait(false);
-                AssertValue(enriched.Configuration!, "CaptainPriorities", "Codex", BlackBoxConfigSourceEnum.Persona);
+                AssertValue(enriched.Configuration!, "CaptainPriorities", "Codex", BlackBoxConfigSourceEnum.Employee);
                 AssertValue(enriched.Configuration!, "LandingMode", "PullRequest", BlackBoxConfigSourceEnum.Vessel);
                 AssertEqual(1, enriched.Configuration!.Values.Count(v => v.Setting == "LandingMode"), "no duplicates");
             }));

@@ -11,7 +11,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Estimates when a captain whose mission slots are all in use will next have one free (R17-1.4): for each mission it
-    /// is running, its start plus the captain's median stage duration (for that persona when the captain has enough
+    /// is running, its start plus the captain's median stage duration (for that employee when the captain has enough
     /// samples of it, otherwise over all its recent stages), and the earliest of those. Read-only and best effort: no
     /// samples means no estimate. Results are cached per captain for <see cref="CacheSeconds"/>.
     /// Thread safety: every member is safe to call from any thread.
@@ -35,17 +35,17 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Samples of one persona needed before the persona's own median is used instead of the captain's overall median.
+        /// Samples of one employee needed before the employee's own median is used instead of the captain's overall median.
         /// Default 3, minimum 1, maximum 100.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside 1 to 100.</exception>
-        public int MinimumPersonaSamples
+        public int MinimumEmployeeSamples
         {
-            get { return _MinimumPersonaSamples; }
+            get { return _MinimumEmployeeSamples; }
             set
             {
-                if (value < 1 || value > 100) throw new ArgumentOutOfRangeException(nameof(MinimumPersonaSamples), value, "MinimumPersonaSamples must be between 1 and 100.");
-                _MinimumPersonaSamples = value;
+                if (value < 1 || value > 100) throw new ArgumentOutOfRangeException(nameof(MinimumEmployeeSamples), value, "MinimumEmployeeSamples must be between 1 and 100.");
+                _MinimumEmployeeSamples = value;
             }
         }
 
@@ -71,7 +71,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly ConcurrentDictionary<string, CaptainFreeSlotEstimate> _Cache = new ConcurrentDictionary<string, CaptainFreeSlotEstimate>(StringComparer.Ordinal);
         private int _SampleSize = 50;
-        private int _MinimumPersonaSamples = 3;
+        private int _MinimumEmployeeSamples = 3;
         private int _CacheSeconds = 30;
 
         #endregion
@@ -118,7 +118,7 @@ namespace Armada.Core.Services
                 if (summary != null) running.Add(summary);
             }
 
-            DateTime? free = Estimate(samples, running, _MinimumPersonaSamples);
+            DateTime? free = Estimate(samples, running, _MinimumEmployeeSamples);
             if (_CacheSeconds > 0)
                 _Cache[captain.Id] = new CaptainFreeSlotEstimate { Signature = signature, ComputedUtc = nowUtc, FreeUtc = free };
             return Clamp(free, nowUtc);
@@ -126,14 +126,14 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// The pure estimate: for each running mission with a start time, start plus the median duration of the samples
-        /// of its persona (when there are at least minimumPersonaSamples of them) or of all samples; the earliest.
+        /// of its employee (when there are at least minimumEmployeeSamples of them) or of all samples; the earliest.
         /// </summary>
         /// <param name="samples">The captain's recent completed stages.</param>
         /// <param name="running">The missions the captain is running.</param>
-        /// <param name="minimumPersonaSamples">Samples of one persona needed to use its own median.</param>
+        /// <param name="minimumEmployeeSamples">Samples of one employee needed to use its own median.</param>
         /// <returns>The earliest expected end, or null.</returns>
         /// <exception cref="ArgumentNullException">Thrown when samples or running is null.</exception>
-        public static DateTime? Estimate(IReadOnlyList<MissionDurationSample> samples, IReadOnlyList<MissionSummary> running, int minimumPersonaSamples)
+        public static DateTime? Estimate(IReadOnlyList<MissionDurationSample> samples, IReadOnlyList<MissionSummary> running, int minimumEmployeeSamples)
         {
             ArgumentNullException.ThrowIfNull(samples);
             ArgumentNullException.ThrowIfNull(running);
@@ -143,9 +143,9 @@ namespace Armada.Core.Services
             foreach (MissionSummary mission in running)
             {
                 if (!mission.StartedUtc.HasValue) continue;
-                List<TimeSpan> own = samples.Where(s => !String.IsNullOrEmpty(mission.Persona)
-                    && String.Equals(s.Persona, mission.Persona, StringComparison.OrdinalIgnoreCase)).Select(s => s.Duration).ToList();
-                TimeSpan typical = own.Count >= minimumPersonaSamples ? Median(own) : overall;
+                List<TimeSpan> own = samples.Where(s => !String.IsNullOrEmpty(mission.EmployeeName)
+                    && String.Equals(s.EmployeeName, mission.EmployeeName, StringComparison.OrdinalIgnoreCase)).Select(s => s.Duration).ToList();
+                TimeSpan typical = own.Count >= minimumEmployeeSamples ? Median(own) : overall;
                 DateTime end = mission.StartedUtc.Value + typical;
                 if (!earliest.HasValue || end < earliest.Value) earliest = end;
             }

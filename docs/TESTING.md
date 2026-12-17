@@ -31,11 +31,11 @@ suite is 348 tests.
 Database-backed tests run against SQLite in-process by default. The PostgreSQL
 driver is exercised by the same descriptors through `--db-*` (see [Multi-Database Testing](#multi-database-testing)).
 
-## Persona priorities (1.1.0)
+## Employee priorities (1.1.0)
 
 At the 1.1.0 release (when Armada still targeted net8.0 as well), the complete console suites passed on net8.0 and net10.0: 4,494 passed, zero failures, and nine provider/baseline-dependent skips out of 4,503 descriptors. Dashboard Vitest passes 751 tests; mobile Jest passes 1,201. The priority/routing/persistence subset also runs unchanged against SQLite, PostgreSQL, MySQL, and SQL Server, with 52 passing descriptors per provider, including the tenant-fence regression. The xUnit/NUnit adapters execute the same routing descriptors.
 
-`Services.PersonaCaptainPriority` covers ordered matching, model/endpoint/tier constraints, validation, availability/exhaustion policies, and relational round-trips. `Services.CaptainRouting` covers assignment, legacy and explicit override precedence, persona/tier fences, quarantine, ownership, and tenant isolation. `Services.PipelineDispatch` covers Architect-generated Workers; `E2E.PersonaPriorityApi` and `E2E.McpTool` cover configuration round-trips, rejected updates, and clearing. Client tests cover structured editing, ordering, duplication, localization, and default-picker behavior.
+`Services.EmployeeCaptainPriority` covers ordered matching, model/endpoint/tier constraints, validation, availability/exhaustion policies, and relational round-trips. `Services.CaptainRouting` covers assignment, legacy and explicit override precedence, employee/tier fences, quarantine, ownership, and tenant isolation. `Services.PipelineDispatch` covers Architect-generated Workers; `E2E.EmployeePriorityApi` and `E2E.McpTool` cover configuration round-trips, rejected updates, and clearing. Client tests cover structured editing, ordering, duplication, localization, and default-picker behavior.
 
 ```bash
 # Match the deterministic Unicode rendering expected by the terminal tests when your shell sets NO_COLOR.
@@ -43,13 +43,13 @@ env -u NO_COLOR dotnet run --project src/Test.Automated --framework net10.0
 
 # Focused routing and configuration checks
 env -u NO_COLOR dotnet run --project src/Test.Automated --framework net10.0 -- \
-  --suites Services.PersonaCaptainPriority,Services.CaptainRouting,Services.PipelineDispatch,E2E.PersonaPriorityApi
+  --suites Services.EmployeeCaptainPriority,Services.CaptainRouting,Services.PipelineDispatch,E2E.EmployeePriorityApi
 
 # Upgrade the current committed baseline to this checkout on each database provider.
 env -u NO_COLOR bash scripts/common/run-upgrade-test.sh --from-ref HEAD --providers all --framework net10.0
 ```
 
-The upgrade command is meaningful while HEAD is the older baseline and the feature changes remain in the working tree. After committing the feature, pass the prior release commit or tag explicitly. Migration 83 preserves legacy persona defaults and creates empty priorities with FallThrough/Wait defaults; the upgrade descriptors also save and reread a new hierarchy after migration.
+The upgrade command is meaningful while HEAD is the older baseline and the feature changes remain in the working tree. After committing the feature, pass the prior release commit or tag explicitly, or leave `--from-ref` out for v1.7.0, the oldest release 2.0.0 upgrades from. Migration 83 preserves legacy employee defaults and creates empty priorities with FallThrough/Wait defaults; the upgrade descriptors also save and reread a new hierarchy after migration.
 
 ## Runtime logins (1.6.0)
 
@@ -70,7 +70,7 @@ non-ASCII in the path), `Services.RuntimeLoginImport` and `Services.RuntimeLogin
 `Services.UsagePerLogin` and `Services.ClaudeLoginRenewer`. Routing: `Services.CaptainTarget`,
 `Services.CaptainRoutingTargets`, `Services.PipelineStageTargets` and `Services.UsageSelectionPolicy`, which carry the
 gate A3, A4 and A8 scenarios with seeded usage. Surfaces: `E2E.RuntimeLogin`, `E2E.RuntimeLoginEvents`,
-`E2E.McpTenantIsolation`, `E2E.PersonaSurfaceParity`, `Client.Contract.RuntimeLogins`, `Services.RuntimeLoginTelemetry`
+`E2E.McpTenantIsolation`, `E2E.EmployeeSurfaceParity`, `Client.Contract.RuntimeLogins`, `Services.RuntimeLoginTelemetry`
 and `Services.RuntimeLoginWiring`. `Services.SourceGuards` adds two rules: every `runtime.StartAsync` call site binds
 the captain's login (`every_launch_binds_runtime_login`), and every switch over `AgentRuntimeEnum` has an Antigravity
 arm.
@@ -98,6 +98,8 @@ redacted summary is committed. The CLI facts the fakes were recorded from, and t
 | `src/Test.Automated` | Console runner (`Touchstone.Cli`) that executes every discovered suite and prints per-test results; the primary way to run the full suite. |
 | `src/Test.Xunit` | Runs the shared descriptors through the xUnit adapter (VSTest / IDE integration). |
 | `src/Test.Nunit` | Runs the shared descriptors through the NUnit adapter (VSTest / IDE integration). |
+| `sdk/typescript` Vitest suite | The TypeScript client: requests, paging, errors, the contract check and the event socket (`npm test`). |
+| `sdk/python` pytest suite | The Python client: every group of calls against a throwaway Admiral, paging, errors, the contract check, the socket, the generator's own checks and the README examples (see [its README](../sdk/python/README.md#work-on-it)). |
 | `Armada.Dashboard` Vitest suite | React component and page smoke tests (`npm run test:run`). |
 
 ## How It Works
@@ -150,7 +152,9 @@ expected.
 | `--db-user <user>` | Server username; sets `ARMADA_TEST_DB_USER` |
 | `--db-pass <password>` | Server password; sets `ARMADA_TEST_DB_PASS` |
 | `--db-name <name>` | Base database name (default `armada_test`); each test derives a uniquely suffixed database from it; sets `ARMADA_TEST_DB_NAME` |
-| `--generate-api-surface <dir>` | Run no tests: boot a throwaway Admiral and rewrite `api-surface-1.0.json` and `API_SURFACE_1.0.md` in `<dir>` (used by `scripts/common/generate-api-surface.sh`) |
+| `--generate-api-surface <dir>` | Run no tests: boot a throwaway Admiral and rewrite `api-surface-2.0.json` and `API_SURFACE_2.0.md` in `<dir>` (used by `scripts/common/generate-api-surface.sh`) |
+| `--generate-openapi <file>` | Run no tests: boot a throwaway Admiral and write the OpenAPI document it serves (used by `scripts/common/generate-python-sdk.sh`) |
+| `--serve-admiral <file>` | Run no tests: boot a throwaway Admiral with one vessel, write its URL and key to `<file>`, and keep it running until standard input ends (used by the tests of `sdk/python`) |
 
 The xUnit and NUnit adapters take no arguments; set the `ARMADA_TEST_*` environment variables instead.
 
@@ -228,7 +232,7 @@ Results must not depend on the machine running the tests:
 ## API Contract Test
 
 `E2E.ApiContract` compares the live public surface (REST, MCP, WebSocket, CLI, settings) to the frozen baseline in
-`docs/api-surface-1.0.json` and fails on removals and incompatible changes, printing a diff. After an intended addition,
+`docs/api-surface-2.0.json` and fails on removals and incompatible changes, printing a diff. After an intended addition,
 regenerate the baseline and its Markdown view and commit them with the change:
 
 ```bash
@@ -237,6 +241,12 @@ scripts/common/generate-api-surface.sh
 ```
 
 See [COMPATIBILITY.md](COMPATIBILITY.md).
+
+The Python client is generated from the same Admiral. After a route or one of its types changed, regenerate it too:
+
+```bash
+scripts/common/generate-python-sdk.sh           # --check changes nothing and fails when the committed code is not current
+```
 
 ## Open-model simulator
 
@@ -325,7 +335,7 @@ measured measure passed, 1 when one failed and 2 for a usage or setup error.
 4. Run just your suite with `ARMADA_TEST_SUITES=<suite id> dotnet run --project src/Test.Automated --framework net10.0`,
    then the full suite.
 
-## Persona prompt and handoff evaluations
+## Employee prompt and handoff evaluations
 
 `python3 -m unittest discover -s scripts/common/tests` validates additive deployment safety and the paired evaluation harness without contacting a deployment or model. Backend prompt suites cover default seeding/upgrades, customization preservation, rendering/reset, and Architect fan-out payload retention.
 

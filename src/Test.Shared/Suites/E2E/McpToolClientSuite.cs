@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Runtimes;
@@ -70,7 +71,7 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("persona_tool_scopes_name_real_tools", "Every persona tool scope names advertised tools and costs far fewer schema tokens than the catalog", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_tool_scopes_name_real_tools", "Every employee tool scope names advertised tools and costs far fewer schema tokens than the catalog", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
 
@@ -80,12 +81,12 @@ namespace Test.Shared.Suites.E2E
                     List<McpRemoteTool> tools = await client.ListToolsAsync().ConfigureAwait(false);
                     List<PolyPrompt.Models.ToolDefinition> catalog = tools.Select(ToDefinition).ToList();
                     long catalogTokens = ApiContextCompactor.EstimateToolTokens(catalog);
-                    foreach (string persona in new[] { PersonaCatalog.Worker, PersonaCatalog.Architect, PersonaCatalog.Judge, PersonaCatalog.Recorder })
+                    foreach (string employee in new[] { LegacyPersonaDuties.Worker, LegacyPersonaDuties.Architect, LegacyPersonaDuties.Judge, LegacyPersonaDuties.Recorder })
                     {
-                        List<string> scope = PersonaToolScope.ForPersona(persona);
-                        foreach (string name in scope) AssertTrue(HasTool(tools, name), persona + " scope names " + name + ", which the MCP server must advertise");
+                        List<string> scope = DutyToolScope.ForDuty(DutyResolver.OfName(employee));
+                        foreach (string name in scope) AssertTrue(HasTool(tools, name), employee + " scope names " + name + ", which the MCP server must advertise");
                         long scopedTokens = ApiContextCompactor.EstimateToolTokens(catalog.Where(t => scope.Contains(t.Name)).ToList());
-                        AssertTrue(scopedTokens * 10 < catalogTokens, persona + " scope costs about " + scopedTokens + " schema tokens against " + catalogTokens + " for " + catalog.Count + " tools");
+                        AssertTrue(scopedTokens * 10 < catalogTokens, employee + " scope costs about " + scopedTokens + " schema tokens against " + catalogTokens + " for " + catalog.Count + " tools");
                     }
                 }
             }));
@@ -106,7 +107,7 @@ namespace Test.Shared.Suites.E2E
                     Fleet fleet = JsonHelper.Deserialize<Fleet>(createResult);
                     AssertNotNull(fleet.Id, "Created fleet id");
 
-                    string enumResult = await client.CallToolAsync("enumerate", "{\"entityType\":\"fleets\",\"pageSize\":100}").ConfigureAwait(false);
+                    string enumResult = await client.CallToolAsync("enumerate", "{\"entityType\":\"fleets\",\"maxResults\":100}").ConfigureAwait(false);
                     AssertTrue(EnumerateContainsId(enumResult, fleet.Id), "Expected the created fleet " + fleet.Id + " to be visible via enumerate.");
                 }
             }));

@@ -7,6 +7,7 @@ namespace Armada.Client
     using System.Threading.Tasks;
     using Armada.Client.Http;
     using Armada.Client.Models;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -204,16 +205,15 @@ namespace Armada.Client
         /// GET /api/v1/runtime-logins/{id}/captains: one page of the captains bound to the login, ordered by name.
         /// </summary>
         /// <param name="id">Login id.</param>
-        /// <param name="pageNumber">One-based page (default 1).</param>
-        /// <param name="pageSize">Page size 1 to 1000 (default 25).</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page; each captain carries its Login summary.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("listRuntimeLoginCaptains")]
-        public Task<EnumerationResult<Captain>?> GetCaptainsAsync(string id, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        public Task<EnumerationResult<Captain>?> GetCaptainsAsync(string id, PagedQuery? page = null, CancellationToken token = default)
         {
-            string query = "?pageNumber=" + pageNumber.ToString(CultureInfo.InvariantCulture) + "&pageSize=" + pageSize.ToString(CultureInfo.InvariantCulture);
+            string query = PagingArguments.Querystring(page ?? new PagedQuery(25));
             return _Transport.GetAsync<EnumerationResult<Captain>>(Item(id) + "/captains" + query, null, token);
         }
 
@@ -221,7 +221,7 @@ namespace Armada.Client
         /// POST /api/v1/runtime-logins/{id}/captains/enumerate: the POST form of <see cref="GetCaptainsAsync"/>.
         /// </summary>
         /// <param name="id">Login id.</param>
-        /// <param name="query">Paging (PageNumber, PageSize 1 to 1000), or null for the first page of 25.</param>
+        /// <param name="query">Paging (MaxResults 1 to 1000), or null for the first page of 25.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page; each captain carries its Login summary.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
@@ -229,7 +229,7 @@ namespace Armada.Client
         [DashboardExport("enumerateRuntimeLoginCaptains")]
         public Task<EnumerationResult<Captain>?> EnumerateCaptainsAsync(string id, EnumerationQuery? query = null, CancellationToken token = default)
         {
-            return _Transport.PostAsync<EnumerationResult<Captain>>(Item(id) + "/captains/enumerate", query ?? new EnumerationQuery { PageSize = 25 }, null, token);
+            return _Transport.PostAsync<EnumerationResult<Captain>>(Item(id) + "/captains/enumerate", query ?? new EnumerationQuery { MaxResults = 25 }, null, token);
         }
 
         /// <summary>
@@ -323,8 +323,6 @@ namespace Armada.Client
         {
             List<KeyValuePair<string, string?>> pairs = new List<KeyValuePair<string, string?>>
             {
-                new KeyValuePair<string, string?>("pageNumber", query.PageNumber.ToString(CultureInfo.InvariantCulture)),
-                new KeyValuePair<string, string?>("pageSize", query.PageSize.ToString(CultureInfo.InvariantCulture)),
                 new KeyValuePair<string, string?>("order", query.Order.ToString()),
                 new KeyValuePair<string, string?>("createdAfter", query.CreatedAfter?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)),
                 new KeyValuePair<string, string?>("createdBefore", query.CreatedBefore?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)),
@@ -338,6 +336,7 @@ namespace Armada.Client
                 new KeyValuePair<string, string?>("sortBy", query.SortBy.ToString()),
                 new KeyValuePair<string, string?>("includeUsage", query.IncludeUsage ? "true" : null)
             };
+            pairs.AddRange(PagingArguments.Of(query));
             return ArmadaQueryString.FromPairs(pairs);
         }
 

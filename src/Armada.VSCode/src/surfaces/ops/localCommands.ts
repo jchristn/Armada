@@ -9,8 +9,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { changePassword, configureClient, downloadBackup, restoreBackup, searchBlackBox } from '@dashboard/api/client';
-import type { InboxItem } from '@dashboard/types/models';
+import { changePassword, configureClient, downloadBackup, restoreBackup, searchBlackBox } from '@armada/client';
+import type { InboxItem } from '@armada/client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { harborDirectory, isHarborRunning } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
@@ -177,7 +177,7 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
     connection.requireActive();
     const query = await vscode.window.showInputBox({ title: 'Search the black box', prompt: 'Words to find in failure records (messages, files, commands)', ignoreFocusOut: true });
     if (!query?.trim()) return;
-    const result = await searchBlackBox({ query: query.trim(), pageNumber: 1, pageSize: 100 } as never);
+    const result = await searchBlackBox({ query: query.trim(), maxResults: 100 } as never);
     const entries = result.objects ?? [];
     if (!entries.length) {
       void vscode.window.showInformationMessage(`Armada: no black box entries match "${query.trim()}".`);

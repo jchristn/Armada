@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// REST regressions for names with spaces in the path, partial captain and persona updates that keep omitted
+    /// REST regressions for names with spaces in the path, partial captain and employee updates that keep omitted
     /// fields, and the RequireHarborForLaunch server setting.
     /// </summary>
     public sealed class PartialUpdateApiSuite : IArmadaTestSuite
@@ -29,9 +29,10 @@ namespace Test.Shared.Suites.E2E
         {
             return new TestSuiteDescriptor("E2E.PartialUpdateApi", "Named routes and partial updates", new List<TestCaseDescriptor>
             {
-                Case("persona_name_with_space_get_put_delete", "A persona named with a space can be read, updated and deleted", PersonaNameWithSpaceAsync),
-                Case("persona_put_keeps_omitted_default_captain", "Persona PUT without DefaultCaptainId keeps it; explicit null clears it", PersonaDefaultCaptainAsync),
-                Case("captain_put_keeps_omitted_fields", "Captain PUT keeps personas and other fields the body omits", CaptainPartialUpdateAsync),
+                Case("employee_name_with_space_get_put_delete", "An employee named with a space can be read by name, updated and retired", EmployeeNameWithSpaceAsync),
+                Case("employee_put_keeps_omitted_default_captain", "Employee PUT without DefaultCaptainId keeps it; explicit null clears it", EmployeeDefaultCaptainAsync),
+                Case("captain_put_keeps_omitted_fields", "Captain PUT keeps employees and other fields the body omits", CaptainPartialUpdateAsync),
+                Case("mission_employee_update_is_the_same_over_rest_and_mcp", "Mission PUT and MCP update_mission change the employee and duty alike, refuse the same ones, and a body sent back unchanged asks for nothing", MissionEmployeeUpdateAsync),
                 Case("captain_merge_keeps_omitted_model_endpoint", "Captain merge keeps ModelEndpointId when the body omits it", CaptainMergeModelEndpointAsync),
                 Case("settings_require_harbor_for_launch_roundtrip", "RequireHarborForLaunch is returned by GET and changed by PUT settings", RequireHarborSettingAsync),
                 Case("settings_stage_check_timeout_roundtrip", "StageCheckTimeoutMinutes is returned by GET, changed by PUT, and refused outside 1 to 240", StageCheckTimeoutSettingAsync),
@@ -47,20 +48,21 @@ namespace Test.Shared.Suites.E2E
             return new TestCaseDescriptor("E2E.PartialUpdateApi", id, name, body);
         }
 
-        private async Task PersonaNameWithSpaceAsync(CancellationToken token)
+        private async Task EmployeeNameWithSpaceAsync(CancellationToken token)
         {
             E2EServerFixture fixture = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
             HttpClient client = fixture.AuthClient;
-            string name = "Spaced Persona " + Guid.NewGuid().ToString("N").Substring(0, 8);
-            string path = "/api/v1/personas/" + Uri.EscapeDataString(name);
-            using (StringContent content = JsonHelper.ToJsonContent(new { Name = name, PromptTemplateName = "persona.worker", Description = "before" }))
-            using (HttpResponseMessage created = await client.PostAsync("/api/v1/personas", content, token).ConfigureAwait(false))
+            string name = "Spaced Employee " + Guid.NewGuid().ToString("N").Substring(0, 8);
+            string path = "";
+            using (StringContent content = JsonHelper.ToJsonContent(new { Name = name, PromptTemplateName = "employee.worker", Description = "before" }))
+            using (HttpResponseMessage created = await client.PostAsync("/api/v1/employees", content, token).ConfigureAwait(false))
                 AssertEqual(HttpStatusCode.Created, created.StatusCode, await created.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+            path = await EmployeeStore.PathOfAsync(client, name, token).ConfigureAwait(false);
 
             using (HttpResponseMessage get = await client.GetAsync(path, token).ConfigureAwait(false))
             {
                 AssertEqual(HttpStatusCode.OK, get.StatusCode, "GET " + path);
-                Persona read = await JsonHelper.DeserializeAsync<Persona>(get).ConfigureAwait(false);
+                Employee read = await JsonHelper.DeserializeAsync<Employee>(get).ConfigureAwait(false);
                 AssertEqual(name, read.Name);
             }
 
@@ -68,41 +70,41 @@ namespace Test.Shared.Suites.E2E
             using (HttpResponseMessage put = await client.PutAsync(path, content, token).ConfigureAwait(false))
             {
                 AssertEqual(HttpStatusCode.OK, put.StatusCode, "PUT " + path);
-                Persona updated = await JsonHelper.DeserializeAsync<Persona>(put).ConfigureAwait(false);
+                Employee updated = await JsonHelper.DeserializeAsync<Employee>(put).ConfigureAwait(false);
                 AssertEqual("after", updated.Description);
             }
 
             using (HttpResponseMessage deleted = await client.DeleteAsync(path, token).ConfigureAwait(false))
                 AssertTrue(deleted.IsSuccessStatusCode, "DELETE " + path + " returned " + (int)deleted.StatusCode);
-            using (HttpResponseMessage gone = await client.GetAsync(path, token).ConfigureAwait(false))
-                AssertEqual(HttpStatusCode.NotFound, gone.StatusCode);
+            AssertEqual(EmployeeStatusEnum.Retired, (await ReadEmployeeAsync(client, path, token).ConfigureAwait(false)).Status, "a retired employee keeps its record");
         }
 
-        private async Task PersonaDefaultCaptainAsync(CancellationToken token)
+        private async Task EmployeeDefaultCaptainAsync(CancellationToken token)
         {
             E2EServerFixture fixture = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
             HttpClient client = fixture.AuthClient;
             Captain captain = await CreateCaptainAsync(client, new { Name = "default-cpt-" + Guid.NewGuid().ToString("N").Substring(0, 8), Runtime = "ClaudeCode" }, token).ConfigureAwait(false);
-            string name = "Default Captain Persona " + Guid.NewGuid().ToString("N").Substring(0, 8);
-            string path = "/api/v1/personas/" + Uri.EscapeDataString(name);
+            string name = "Default Captain Employee " + Guid.NewGuid().ToString("N").Substring(0, 8);
+            string path = "/api/v1/employees/none";
             try
             {
-                using (StringContent content = JsonHelper.ToJsonContent(new { Name = name, PromptTemplateName = "persona.worker", DefaultCaptainId = captain.Id }))
-                using (HttpResponseMessage created = await client.PostAsync("/api/v1/personas", content, token).ConfigureAwait(false))
+                using (StringContent content = JsonHelper.ToJsonContent(new { Name = name, PromptTemplateName = "employee.worker", DefaultCaptainId = captain.Id }))
+                using (HttpResponseMessage created = await client.PostAsync("/api/v1/employees", content, token).ConfigureAwait(false))
                     AssertEqual(HttpStatusCode.Created, created.StatusCode, await created.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                path = await EmployeeStore.PathOfAsync(client, name, token).ConfigureAwait(false);
 
-                // The Personas list editor sends name, description, template, scope and routing, not the default captain.
-                using (StringContent content = JsonHelper.ToJsonContent(new { Description = "list edit", PromptTemplateName = "persona.worker" }))
+                // The Employees list editor sends name, description, template, scope and routing, not the default captain.
+                using (StringContent content = JsonHelper.ToJsonContent(new { Description = "list edit", PromptTemplateName = "employee.worker" }))
                 using (HttpResponseMessage put = await client.PutAsync(path, content, token).ConfigureAwait(false))
                     AssertEqual(HttpStatusCode.OK, put.StatusCode);
-                Persona kept = await ReadPersonaAsync(client, path, token).ConfigureAwait(false);
+                Employee kept = await ReadEmployeeAsync(client, path, token).ConfigureAwait(false);
                 AssertEqual(captain.Id, kept.DefaultCaptainId, "an omitted DefaultCaptainId is kept");
                 AssertEqual("list edit", kept.Description);
 
                 using (StringContent content = RawJson("{\"defaultCaptainId\":null}"))
                 using (HttpResponseMessage put = await client.PutAsync(path, content, token).ConfigureAwait(false))
                     AssertEqual(HttpStatusCode.OK, put.StatusCode);
-                Persona cleared = await ReadPersonaAsync(client, path, token).ConfigureAwait(false);
+                Employee cleared = await ReadEmployeeAsync(client, path, token).ConfigureAwait(false);
                 AssertNull(cleared.DefaultCaptainId, "an explicit null clears DefaultCaptainId");
             }
             finally
@@ -121,35 +123,32 @@ namespace Test.Shared.Suites.E2E
                 Name = "partial-cpt-" + Guid.NewGuid().ToString("N").Substring(0, 8),
                 Runtime = "Codex",
                 SystemInstructions = "be brief",
-                AllowedPersonas = "[\"Worker\",\"Judge\"]",
-                PreferredPersona = "Worker",
+                AllowedDuties = new[] { "Build", "Judge" },
                 Tier = "Premium",
                 ReasoningEffort = "High"
             }, token).ConfigureAwait(false);
             string path = "/api/v1/captains/" + captain.Id;
             try
             {
-                // The Captains list editor did not carry the persona fields.
+                // The Captains list editor did not carry the employee fields.
                 string renamed = captain.Name + "-renamed";
                 using (StringContent content = JsonHelper.ToJsonContent(new { Name = renamed, Runtime = "Codex" }))
                 using (HttpResponseMessage put = await client.PutAsync(path, content, token).ConfigureAwait(false))
                     AssertEqual(HttpStatusCode.OK, put.StatusCode, await put.Content.ReadAsStringAsync(token).ConfigureAwait(false));
                 Captain kept = await ReadCaptainAsync(client, path, token).ConfigureAwait(false);
                 AssertEqual(renamed, kept.Name);
-                AssertEqual("[\"Worker\",\"Judge\"]", kept.AllowedPersonas, "omitted AllowedPersonas is kept");
-                AssertEqual("Worker", kept.PreferredPersona, "omitted PreferredPersona is kept");
+                AssertEqual("Build,Judge", String.Join(",", kept.AllowedDuties), "omitted AllowedDuties is kept");
                 AssertEqual("be brief", kept.SystemInstructions, "omitted SystemInstructions is kept");
                 AssertEqual(CaptainTierEnum.Premium, kept.Tier, "omitted Tier is kept");
                 AssertEqual(ReasoningEffortEnum.High, kept.ReasoningEffort, "omitted ReasoningEffort is kept");
 
                 // An explicit null still clears a field; other omitted fields stay.
-                using (StringContent content = RawJson("{\"allowedPersonas\":null,\"systemInstructions\":null}"))
+                using (StringContent content = RawJson("{\"allowedDuties\":null,\"systemInstructions\":null}"))
                 using (HttpResponseMessage put = await client.PutAsync(path, content, token).ConfigureAwait(false))
                     AssertEqual(HttpStatusCode.OK, put.StatusCode, await put.Content.ReadAsStringAsync(token).ConfigureAwait(false));
                 Captain cleared = await ReadCaptainAsync(client, path, token).ConfigureAwait(false);
-                AssertNull(cleared.AllowedPersonas, "explicit null clears AllowedPersonas");
+                AssertEqual(0, cleared.AllowedDuties.Count, "explicit null clears AllowedDuties");
                 AssertNull(cleared.SystemInstructions, "explicit null clears SystemInstructions");
-                AssertEqual("Worker", cleared.PreferredPersona);
                 AssertEqual(renamed, cleared.Name);
                 AssertEqual(AgentRuntimeEnum.Codex, cleared.Runtime, "omitted Runtime is kept");
             }
@@ -159,16 +158,118 @@ namespace Test.Shared.Suites.E2E
             }
         }
 
+        private async Task MissionEmployeeUpdateAsync(CancellationToken token)
+        {
+            E2EServerFixture fixture = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            HttpClient client = fixture.AuthClient;
+            string suffix = Guid.NewGuid().ToString("N").Substring(0, 8);
+            string name = "Mission Reviewer " + suffix;
+            using (StringContent content = JsonHelper.ToJsonContent(new { Name = name, PromptTemplateName = "employee.judge", Duties = new[] { "Judge", "Test" } }))
+            using (HttpResponseMessage created = await client.PostAsync("/api/v1/employees", content, token).ConfigureAwait(false))
+                AssertEqual(HttpStatusCode.Created, created.StatusCode, await created.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+            string employeePath = await EmployeeStore.PathOfAsync(client, name, token).ConfigureAwait(false);
+            string employeeId = employeePath.Substring(employeePath.LastIndexOf('/') + 1);
+
+            // The same caller on both surfaces, so both see the same tenant.
+            using HttpClient tools = new HttpClient { BaseAddress = fixture.McpClient.BaseAddress };
+            tools.DefaultRequestHeaders.Add("X-Api-Key", fixture.ApiKey);
+
+            // The word the removal notice gives for persona works on a mission body too.
+            Mission rest = await SendMissionAsync(client, HttpMethod.Post, "/api/v1/missions", new { Title = "rest " + suffix, Description = "d", employee = "Worker" }, token).ConfigureAwait(false);
+            AssertEqual("Worker", rest.EmployeeName, "employee on create");
+            Mission mcp = await SendMissionAsync(client, HttpMethod.Post, "/api/v1/missions", new { Title = "mcp " + suffix, Description = "d", EmployeeName = "Worker" }, token).ConfigureAwait(false);
+            string path = "/api/v1/missions/" + rest.Id;
+
+            foreach (object change in new object[]
+            {
+                new { title = "by name", employee = name },
+                new { title = "by duty", duty = "Build" },
+                new { title = "by id and duty", employee = employeeId, duty = "Test" },
+                new { title = "neither" }
+            })
+            {
+                Dictionary<string, object?> arguments = JsonHelper.Deserialize<Dictionary<string, object?>>(JsonHelper.Serialize(change));
+                rest = await SendMissionAsync(client, HttpMethod.Put, path, arguments, token).ConfigureAwait(false);
+                arguments["missionId"] = mcp.Id;
+                string answer = await McpTestCalls.CallToolAsync(tools, "update_mission", arguments).ConfigureAwait(false);
+                mcp = await ReadMissionAsync(client, "/api/v1/missions/" + mcp.Id, token).ConfigureAwait(false);
+                AssertEqual(mcp.Title, rest.Title, answer);
+                AssertEqual(mcp.EmployeeId, rest.EmployeeId, rest.Title + " employee id");
+                AssertEqual(mcp.EmployeeName, rest.EmployeeName, rest.Title + " employee name");
+                AssertEqual(mcp.Duty, rest.Duty, rest.Title + " duty");
+            }
+
+            AssertEqual(employeeId, rest.EmployeeId, "the last change named the employee");
+            AssertEqual(DutyEnum.Test, rest.Duty, "and the duty");
+
+            await MissionEmployeeRefusedAsync(client, tools, path, mcp.Id, new Dictionary<string, object?> { ["employee"] = "Nobody " + suffix }, "was not found", token).ConfigureAwait(false);
+            await MissionEmployeeRefusedAsync(client, tools, path, mcp.Id, new Dictionary<string, object?> { ["employee"] = name, ["duty"] = "Build" }, "does not have the duty Build", token).ConfigureAwait(false);
+
+            // The record's own names work, and the name counts when only it changed.
+            rest.EmployeeName = "Judge";
+            rest.Duty = DutyEnum.Judge;
+            rest = await SendMissionAsync(client, HttpMethod.Put, path, rest, token).ConfigureAwait(false);
+            AssertEqual("Judge", rest.EmployeeName, "EmployeeName changed beside the stored EmployeeId");
+            rest.EmployeeId = employeeId;
+            rest = await SendMissionAsync(client, HttpMethod.Put, path, rest, token).ConfigureAwait(false);
+            AssertEqual(name, rest.EmployeeName, "EmployeeId changed beside the stored EmployeeName");
+
+            // Retired since: the stored record can still be sent back, and asking for the employee is refused.
+            using (HttpResponseMessage retired = await client.DeleteAsync(employeePath, token).ConfigureAwait(false))
+                AssertTrue(retired.IsSuccessStatusCode, await retired.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+            rest.Title = "edited after " + suffix;
+            rest = await SendMissionAsync(client, HttpMethod.Put, path, rest, token).ConfigureAwait(false);
+            AssertEqual(employeeId, rest.EmployeeId, "a retired employee keeps the work it has");
+            await MissionEmployeeRefusedAsync(client, tools, path, mcp.Id, new Dictionary<string, object?> { ["employee"] = name }, "is retired", token).ConfigureAwait(false);
+
+            rest.VesselId = "vsl_missing";
+            using (StringContent content = JsonHelper.ToJsonContent(rest))
+            using (HttpResponseMessage refused = await client.PutAsync(path, content, token).ConfigureAwait(false))
+                AssertEqual(HttpStatusCode.NotFound, refused.StatusCode, "a vessel the caller cannot see");
+        }
+
+        private static async Task MissionEmployeeRefusedAsync(HttpClient client, HttpClient tools, string path, string mcpMissionId, Dictionary<string, object?> arguments, string reason, CancellationToken token)
+        {
+            Mission before = await ReadMissionAsync(client, path, token).ConfigureAwait(false);
+            using (StringContent content = JsonHelper.ToJsonContent(arguments))
+            using (HttpResponseMessage refused = await client.PutAsync(path, content, token).ConfigureAwait(false))
+            {
+                string body = await refused.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.BadRequest, refused.StatusCode, body);
+                AssertContains(reason, body, "REST");
+            }
+
+            Mission after = await ReadMissionAsync(client, path, token).ConfigureAwait(false);
+            AssertEqual(before.Title + before.EmployeeId + before.Duty, after.Title + after.EmployeeId + after.Duty, "a refused update changes nothing");
+            arguments["missionId"] = mcpMissionId;
+            AssertContains(reason, await McpTestCalls.CallToolAsync(tools, "update_mission", arguments).ConfigureAwait(false), "MCP");
+        }
+
+        private static async Task<Mission> SendMissionAsync(HttpClient client, HttpMethod method, string path, object body, CancellationToken token)
+        {
+            using HttpRequestMessage request = new HttpRequestMessage(method, path) { Content = JsonHelper.ToJsonContent(body) };
+            using HttpResponseMessage response = await client.SendAsync(request, token).ConfigureAwait(false);
+            string text = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertTrue(response.IsSuccessStatusCode, method + " " + path + ": " + text);
+            return JsonHelper.Deserialize<Mission>(text);
+        }
+
+        private static async Task<Mission> ReadMissionAsync(HttpClient client, string path, CancellationToken token)
+        {
+            using HttpResponseMessage response = await client.GetAsync(path, token).ConfigureAwait(false);
+            return JsonHelper.Deserialize<Mission>(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        }
+
         private Task CaptainMergeModelEndpointAsync(CancellationToken token)
         {
             JsonSerializerOptions options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
-            Captain existing = new Captain { Name = "api-cpt", Runtime = AgentRuntimeEnum.ApiEndpoint, ModelEndpointId = "mep_keep", AllowedPersonas = "[\"Worker\"]" };
+            Captain existing = new Captain { Name = "api-cpt", Runtime = AgentRuntimeEnum.ApiEndpoint, ModelEndpointId = "mep_keep", AllowedDuties = new List<DutyEnum> { DutyEnum.Build } };
 
             string omitted = "{\"name\":\"api-cpt\",\"runtime\":\"ApiEndpoint\",\"model\":\"m\"}";
             Captain merged = EntityUpdateMerger.MergeCaptain(existing, JsonSerializer.Deserialize<Captain>(omitted, options)!, CaptainUpdateFieldPresence.FromJson(omitted, options));
             AssertEqual("mep_keep", merged.ModelEndpointId, "omitted ModelEndpointId is kept");
-            AssertEqual("[\"Worker\"]", merged.AllowedPersonas);
+            AssertEqual(DutyEnum.Build, merged.AllowedDuties.Single());
             AssertEqual("m", merged.Model);
 
             string cleared = "{\"modelEndpointId\":null}";
@@ -178,7 +279,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(AgentRuntimeEnum.ApiEndpoint, clearedMerge.Runtime, "omitted Runtime is kept");
 
             Captain replaced = EntityUpdateMerger.MergeCaptain(existing, new Captain { Name = "api-cpt", Runtime = AgentRuntimeEnum.ApiEndpoint });
-            AssertNull(replaced.AllowedPersonas, "the two-argument overload keeps full-replacement semantics");
+            AssertEqual(0, replaced.AllowedDuties.Count, "the two-argument overload keeps full-replacement semantics");
             return Task.CompletedTask;
         }
 
@@ -272,12 +373,12 @@ namespace Test.Shared.Suites.E2E
             }
         }
 
-        private static async Task<Persona> ReadPersonaAsync(HttpClient client, string path, CancellationToken token)
+        private static async Task<Employee> ReadEmployeeAsync(HttpClient client, string path, CancellationToken token)
         {
             using (HttpResponseMessage get = await client.GetAsync(path, token).ConfigureAwait(false))
             {
                 AssertEqual(HttpStatusCode.OK, get.StatusCode, "GET " + path);
-                return await JsonHelper.DeserializeAsync<Persona>(get).ConfigureAwait(false);
+                return await JsonHelper.DeserializeAsync<Employee>(get).ConfigureAwait(false);
             }
         }
 

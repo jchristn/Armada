@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AskThread } from '@dashboard/types/models';
+import type { AskThread } from '@armada/client/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';

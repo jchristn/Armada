@@ -1,18 +1,18 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import catalogSource from '../../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 import panelSource from './UsageCostPanel.tsx?raw';
 import settingsSource from '../settings/WeathertopSettings.tsx?raw';
 import drilldownSource from './UsageMissionDrilldown.tsx?raw';
 import UsageCostPanel from './UsageCostPanel';
 import UsageMissionDrilldown from './UsageMissionDrilldown';
-import { getUsageMissions } from '../../api/client';
+import { getUsageMissions } from '@armada/client';
 import { API_EQUIVALENT_LABEL, API_EQUIVALENT_TOOLTIP, formatUsd, isValidWeathertopUrl } from '../../lib/usageCost';
 import type { I18nCatalog } from '../../i18n/runtime';
-import type { TokenUsageSummaryResult, UsageCost, UsageMissionResult, UsageMissionRow } from '../../types/models';
+import type { TokenUsageSummaryResult, UsageCost, UsageMissionResult, UsageMissionRow } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({ getUsageMissions: vi.fn() }));
+vi.mock('@armada/client', () => ({ getUsageMissions: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {
@@ -123,7 +123,7 @@ describe('UsageMissionDrilldown with pricing', () => {
 
   it('shows the displayed cost with its basis and the page total', async () => {
     const page: UsageMissionResult = {
-      success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 2, totalMs: 1,
+      success: true, totalRecords: 2, totalMs: 1,
       coverage: { unattributedRecords: 0, excludedUnattributedRecords: 0, nonMissionRecords: 0, missionRecords: 2, knownCostRecords: 1, seriesTruncated: false, warning: null },
       pricing: { source: 'Weathertop', sourceUrl: 'https://weathertop.info', state: 'Ready', retrievedUtc: '2026-11-28T10:00:00Z', asOf: null },
       objects: [

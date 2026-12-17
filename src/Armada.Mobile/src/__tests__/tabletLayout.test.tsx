@@ -25,7 +25,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { keyboardOverlap } from '../components/ui/KeyboardAvoidingPane';
 import { renderWithProviders } from '../test/render';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 jest.mock('expo-router', () => ({ ...require('../test/routerMock').routerMockFactory(), usePathname: () => '/ask' }));
 
 // The window drives every layout decision. Tests change it the way the platform does (rotation, Split View, Stage

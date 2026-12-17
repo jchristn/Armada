@@ -62,15 +62,7 @@ namespace Armada.Core.Services
             }
 
             EnumerationResult<Playbook> playbooks = await _Database.Runbooks.EnumerateAsync(query, token).ConfigureAwait(false);
-            return new EnumerationResult<Runbook>
-            {
-                PageNumber = playbooks.PageNumber,
-                PageSize = playbooks.PageSize,
-                TotalRecords = playbooks.TotalRecords,
-                TotalPages = playbooks.TotalPages,
-                Objects = playbooks.Objects.Select(ParseRunbook).ToList(),
-                TotalMs = 0
-            };
+            return EnumerationResult<Runbook>.Mapped(playbooks, playbooks.Objects.Select(ParseRunbook).ToList());
         }
 
         /// <summary>
@@ -305,27 +297,6 @@ namespace Armada.Core.Services
             }
         }
 
-        /// <summary>
-        /// One-time import of runbook executions recorded before the runbook_executions table existed: when the table
-        /// is empty, the latest runbook-execution.snapshot event of each execution becomes its row (a newer snapshot
-        /// wins; equal timestamps fall back to the larger event id). Later calls do nothing.
-        /// </summary>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>Number of executions imported.</returns>
-        public async Task<int> ImportLegacyExecutionSnapshotsAsync(CancellationToken token = default)
-        {
-            if (await _Database.RunbookExecutions.CountAsync(token).ConfigureAwait(false) > 0) return 0;
-            AuthContext system = new AuthContext { IsAuthenticated = true, IsAdmin = true, AuthMethod = "system" };
-            List<RunbookExecution> executions = await ReadLatestExecutionSnapshotsAsync(system, token).ConfigureAwait(false);
-            foreach (RunbookExecution execution in executions)
-            {
-                if (await _Database.RunbookExecutions.ReadAsync(execution.Id, null, token).ConfigureAwait(false) == null)
-                    await _Database.RunbookExecutions.CreateAsync(execution, token).ConfigureAwait(false);
-            }
-
-            return executions.Count;
-        }
-
         private async Task<Playbook?> ReadPlaybookAsync(AuthContext auth, string id, CancellationToken token)
         {
             if (auth.IsAdmin)
@@ -423,82 +394,24 @@ namespace Armada.Core.Services
             return playbook;
         }
 
-        private async Task<List<RunbookExecution>> ReadLatestExecutionSnapshotsAsync(AuthContext auth, CancellationToken token)
-        {
-            List<ArmadaEvent> snapshots = await ReadExecutionSnapshotEventsAsync(auth, null, token).ConfigureAwait(false);
-            Dictionary<string, ArmadaEvent> latestByExecutionId = new Dictionary<string, ArmadaEvent>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (ArmadaEvent snapshot in snapshots)
-            {
-                if (String.IsNullOrWhiteSpace(snapshot.EntityId))
-                    continue;
-
-                if (!latestByExecutionId.TryGetValue(snapshot.EntityId, out ArmadaEvent? existing)
-                    || IsSnapshotNewer(snapshot, existing))
-                {
-                    latestByExecutionId[snapshot.EntityId] = snapshot;
-                }
-            }
-
-            List<RunbookExecution> executions = new List<RunbookExecution>();
-            foreach (ArmadaEvent snapshot in latestByExecutionId.Values)
-            {
-                RunbookExecution? execution = DeserializeExecution(snapshot);
-                if (execution != null)
-                    executions.Add(execution);
-            }
-
-            return executions;
-        }
-
         private async Task<List<ArmadaEvent>> ReadExecutionSnapshotEventsAsync(
             AuthContext auth,
-            string? executionId,
+            string executionId,
             CancellationToken token)
         {
-            if (!String.IsNullOrWhiteSpace(executionId))
+            if (auth.IsAdmin)
+                return await _Database.Events.EnumerateByEntityAsync("runbook-execution", executionId, 500, token).ConfigureAwait(false);
+            if (auth.IsTenantAdmin)
+                return await _Database.Events.EnumerateByEntityAsync(auth.TenantId!, "runbook-execution", executionId, 500, token).ConfigureAwait(false);
+            return (await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, new EnumerationQuery
             {
-                if (auth.IsAdmin)
-                    return await _Database.Events.EnumerateByEntityAsync("runbook-execution", executionId, 500, token).ConfigureAwait(false);
-                if (auth.IsTenantAdmin)
-                    return await _Database.Events.EnumerateByEntityAsync(auth.TenantId!, "runbook-execution", executionId, 500, token).ConfigureAwait(false);
-                return (await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, new EnumerationQuery
-                {
-                    PageNumber = 1,
-                    PageSize = 500
-                }, token).ConfigureAwait(false)).Objects
-                    .Where(item =>
-                        String.Equals(item.EntityType, "runbook-execution", StringComparison.OrdinalIgnoreCase)
-                        && String.Equals(item.EntityId, executionId, StringComparison.OrdinalIgnoreCase)
-                        && String.Equals(item.EventType, "runbook-execution.snapshot", StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-            }
-
-            EnumerationQuery query = new EnumerationQuery
-            {
-                PageNumber = 1,
-                PageSize = 500,
-                EventType = "runbook-execution.snapshot"
-            };
-
-            List<ArmadaEvent> results = new List<ArmadaEvent>();
-            while (true)
-            {
-                EnumerationResult<ArmadaEvent> page;
-                if (auth.IsAdmin)
-                    page = await _Database.Events.EnumerateAsync(query, token).ConfigureAwait(false);
-                else if (auth.IsTenantAdmin)
-                    page = await _Database.Events.EnumerateAsync(auth.TenantId!, query, token).ConfigureAwait(false);
-                else
-                    page = await _Database.Events.EnumerateAsync(auth.TenantId!, auth.UserId!, query, token).ConfigureAwait(false);
-
-                results.AddRange(page.Objects.Where(item => String.Equals(item.EntityType, "runbook-execution", StringComparison.OrdinalIgnoreCase)));
-                if (page.Objects.Count < query.PageSize)
-                    break;
-                query.PageNumber += 1;
-            }
-
-            return results;
+                MaxResults = 500
+            }, token).ConfigureAwait(false)).Objects
+                .Where(item =>
+                    String.Equals(item.EntityType, "runbook-execution", StringComparison.OrdinalIgnoreCase)
+                    && String.Equals(item.EntityId, executionId, StringComparison.OrdinalIgnoreCase)
+                    && String.Equals(item.EventType, "runbook-execution.snapshot", StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
         private async Task WriteExecutionSnapshotAsync(AuthContext auth, RunbookExecution execution, CancellationToken token)
@@ -524,33 +437,6 @@ namespace Armada.Core.Services
                 await _Database.Events.DeleteAsync(auth.TenantId!, id, token).ConfigureAwait(false);
             else
                 await _Database.Events.DeleteAsync(auth.TenantId!, auth.UserId!, id, token).ConfigureAwait(false);
-        }
-
-        private static RunbookExecution? DeserializeExecution(ArmadaEvent snapshot)
-        {
-            if (String.IsNullOrWhiteSpace(snapshot.Payload))
-                return null;
-
-            RunbookExecution? execution = JsonSerializer.Deserialize<RunbookExecution>(snapshot.Payload, _JsonOptions);
-            if (execution == null)
-                return null;
-
-            execution.TenantId = execution.TenantId ?? snapshot.TenantId;
-            execution.UserId = execution.UserId ?? snapshot.UserId;
-            execution.LastUpdateUtc = execution.LastUpdateUtc == default ? snapshot.CreatedUtc : execution.LastUpdateUtc;
-            return execution;
-        }
-
-        private static bool IsSnapshotNewer(ArmadaEvent candidate, ArmadaEvent existing)
-        {
-            if (candidate.CreatedUtc > existing.CreatedUtc)
-                return true;
-            if (candidate.CreatedUtc < existing.CreatedUtc)
-                return false;
-
-            string candidateId = candidate.Id ?? String.Empty;
-            string existingId = existing.Id ?? String.Empty;
-            return StringComparer.Ordinal.Compare(candidateId, existingId) > 0;
         }
 
         // Same rule as ParseMetadataDocument: the marker must be the first characters.

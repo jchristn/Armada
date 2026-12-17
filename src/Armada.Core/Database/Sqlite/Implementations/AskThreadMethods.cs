@@ -176,6 +176,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
             if (request == null) request = new AskThreadEnumerateRequest();
+            request.BindTo(tenantId, userId);
 
             List<string> conditions = new List<string> { "tenant_id = @tenant_id", "user_id = @user_id" };
             if (!request.IncludeArchived) conditions.Add("archived = @archived");
@@ -191,23 +192,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
             };
 
             string where = " WHERE " + String.Join(" AND ", conditions);
-            int offset = (request.PageNumber - 1) * request.PageSize;
 
             using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM ask_threads" + where + ";", bind, token).ConfigureAwait(false);
                 List<AskThread> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM ask_threads" + where + " ORDER BY pinned DESC, COALESCE(last_message_utc, created_utc) DESC, id DESC" + SqliteCommandHelper.Page(offset, request.PageSize) + ";",
+                    "SELECT * FROM ask_threads" + where + " ORDER BY pinned DESC, COALESCE(last_message_utc, created_utc) DESC, id DESC" + SqliteCommandHelper.Page(request.Offset, request.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<AskThread> result = new EnumerationResult<AskThread>();
-                result.PageNumber = request.PageNumber;
-                result.PageSize = request.PageSize;
-                result.TotalRecords = total;
-                result.TotalPages = total == 0 ? 0 : (int)((total + request.PageSize - 1) / request.PageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<AskThread>.Create(request, rows, total);
             }
         }
 

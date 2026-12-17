@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { describe, it } from 'node:test';
-import { enumerateBlackBox } from '@dashboard/api/client';
+import { enumerateBlackBox } from '@armada/client';
 import { describeError, hasStatus, needsConnection, NotConnectedError } from '../../src/transport/errors';
 import {
   credentialHeaders,
@@ -8,18 +8,20 @@ import {
   dashboardPageUrl,
   getEntryForAnyId,
   getMissionAttempts,
+  listAllRuntimeLogins,
   listAllVessels,
   normalizeBaseUrl,
   readHealth,
   useAdmiral,
 } from '../../src/transport/hostClient';
+import { probeHealth } from '../../src/connection/connectionManager';
 import { BASE, MockFetch, page, useMock } from '../fakes/fetch';
 import { serverEntry } from '../fakes/fixtures';
 
 async function errorFrom(mock: MockFetch): Promise<unknown> {
   useMock(mock);
   try {
-    await enumerateBlackBox({ pageNumber: 1, pageSize: 1 });
+    await enumerateBlackBox({ maxResults: 1 });
   } catch (err) {
     return err;
   }
@@ -28,17 +30,27 @@ async function errorFrom(mock: MockFetch): Promise<unknown> {
 
 describe('host client', () => {
   it('reads a mission attempt history with the credential, and treats a missing route as no history', async () => {
-    const mock = new MockFetch().on('GET', '/api/v1/missions/msn_1/attempts', { json: { missionId: 'msn_1', tier: 'Mid', escalationCount: 1, attempts: [{ attempt: 1, disposition: 'Escalated' }] } });
+    const mock = new MockFetch().on('GET', '/api/v1/missions/msn_1/attempts', { json: { MissionId: 'msn_1', Tier: 'Mid', TierUpCount: 1, Attempts: [{ Attempt: 1, Disposition: 'TieredUp', TieredUp: true }] } });
     useMock(mock, { secret: 'tok-1', header: 'Bearer' });
     const history = await getMissionAttempts('msn_1');
     assert.strictEqual(history?.tier, 'Mid');
-    assert.strictEqual(history?.attempts.length, 1);
+    assert.strictEqual(history?.tierUpCount, 1, 'the server\'s PascalCase names are read');
+    assert.deepStrictEqual(history?.attempts, [{ attempt: 1, disposition: 'TieredUp', tieredUp: true }]);
     assert.strictEqual(mock.requests[0].headers.Authorization, 'Bearer tok-1');
     mock.on('GET', '/api/v1/missions/msn_2/attempts', { status: 404, json: {} });
     assert.strictEqual(await getMissionAttempts('msn_2'), undefined);
-    mock.on('GET', '/api/v1/missions/msn_3/attempts', { json: { missionId: 'msn_3' } });
+    mock.on('GET', '/api/v1/missions/msn_3/attempts', { json: { MissionId: 'msn_3' } });
     assert.deepStrictEqual((await getMissionAttempts('msn_3'))?.attempts, []);
     await assert.rejects(getMissionAttempts(' '));
+  });
+
+  it('sends the contract version with the shared client\'s requests and with its own', async () => {
+    const mock = new MockFetch().on('POST', '/api/v1/blackbox/enumerate', { json: page([]) }).on('GET', '/api/v1/runtime-logins', { json: page([]) }).on('GET', '/api/v1/status/health', { json: {} });
+    useMock(mock);
+    await enumerateBlackBox({});
+    await listAllRuntimeLogins();
+    await probeHealth(BASE);
+    assert.deepStrictEqual(mock.requests.map((r) => r.headers['X-Armada-Contract']), ['2.0', '2.0', '2.0']);
   });
 
   it('sends a bearer token, or the settings API key as X-Api-Key, with every shared-client request', async () => {
@@ -64,9 +76,9 @@ describe('host client', () => {
   });
 
   it('narrows the health response, including the contract version', async () => {
-    const mock = new MockFetch().on('GET', '/api/v1/status/health', { json: { Status: 'healthy', Version: '1.3.0', ContractVersion: '1.0', Ports: { Admiral: 7890, Mcp: 7891 } } });
+    const mock = new MockFetch().on('GET', '/api/v1/status/health', { json: { Status: 'healthy', Version: '1.3.0', ContractVersion: '2.0', Ports: { Admiral: 7890, Mcp: 7891 } } });
     useMock(mock);
-    assert.deepStrictEqual(await readHealth(), { status: 'healthy', version: '1.3.0', contractVersion: '1.0', admiralPort: 7890, mcpPort: 7891 });
+    assert.deepStrictEqual(await readHealth(), { status: 'healthy', version: '1.3.0', contractVersion: '2.0', admiralPort: 7890, mcpPort: 7891 });
     mock.on('GET', '/api/v1/status/health', { json: { Status: 'healthy' } });
     assert.deepStrictEqual(await readHealth(), { status: 'healthy', version: null, contractVersion: null, admiralPort: null, mcpPort: null });
   });
@@ -83,8 +95,8 @@ describe('host client', () => {
 
   it('lists every vessel page by page with the tenant filter', async () => {
     const mock = new MockFetch().on('GET', '/api/v1/vessels', (req) => {
-      const pageNumber = Number(req.query.get('pageNumber'));
-      return { json: { ...page([{ Id: `vsl_${pageNumber}`, Name: `v${pageNumber}` }]), PageNumber: pageNumber, TotalPages: 2, TotalRecords: 2 } };
+      const pageNumber = req.query.get('continuationToken') === 'page_2' ? 2 : 1;
+      return { json: { ...page([{ Id: `vsl_${pageNumber}`, Name: `v${pageNumber}` }]), TotalRecords: 2, ContinuationToken: pageNumber === 1 ? 'page_2' : null } };
     });
     useMock(mock);
     const vessels = await listAllVessels('ten_1');

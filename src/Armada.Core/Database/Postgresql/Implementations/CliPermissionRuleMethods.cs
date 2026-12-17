@@ -130,11 +130,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
         }
 
         /// <inheritdoc />
-        public async Task<EnumerationResult<CliPermissionRule>> EnumeratePageAsync(CliPermissionRuleQuery query, int pageNumber, int pageSize, CancellationToken token = default)
+        public async Task<EnumerationResult<CliPermissionRule>> EnumeratePageAsync(CliPermissionRuleQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            pageNumber = Math.Max(1, pageNumber);
-            pageSize = Math.Clamp(pageSize, 1, 1000);
             StringBuilder where = new StringBuilder(" WHERE 1 = 1");
             if (query.TenantId != null) where.Append(" AND (tenant_id = @tenant_id OR tenant_id IS NULL)");
             if (query.Scope.HasValue) where.Append(" AND scope = @scope");
@@ -153,16 +151,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM cli_permission_rules" + where + ";", bind, token).ConfigureAwait(false);
                 List<CliPermissionRule> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM cli_permission_rules" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page((pageNumber - 1) * pageSize, pageSize) + ";",
+                    "SELECT * FROM cli_permission_rules" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<CliPermissionRule> result = new EnumerationResult<CliPermissionRule>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<CliPermissionRule>.Create(query, rows, total);
             }
         }
 

@@ -102,7 +102,7 @@ namespace Armada.Server.Routes
                     AuthContext credCtx = await _authenticationService.AuthenticateWithCredentialsAsync(authReq.TenantId, authReq.Email, authReq.Password).ConfigureAwait(false);
                     if (credCtx.BlockedTenantState != null)
                     {
-                        // The password was right; the account's tenant is suspended or pending deletion (1.8.0).
+                        // The password was right; the account's tenant is suspended or pending deletion (2.0.0).
                         req.Http.Response.StatusCode = 403;
                         return (object)new AuthenticateResult
                         {
@@ -125,7 +125,7 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 401;
                 return (object)new AuthenticateResult { Success = false };
             },
-            api => api.WithTag("Authentication").WithSummary("Authenticate and get session token"));
+            api => api.WithTag("Authentication").WithSummary("Authenticate and get session token").WithRequestBody(OpenApiJson.BodyFor<AuthenticateRequest>("Email, password and tenant; leave the body out to authenticate by header", false)).WithResponse(200, OpenApiJson.For<AuthenticateResult>("Signed in; Token is the session token")).WithResponse(401, OpenApiJson.For<AuthenticateResult>("Not signed in (Success is false)")).WithResponse(403, OpenApiJson.For<AuthenticateResult>("The password must be changed first")));
 
             // WhoAmI
             app.Get("/api/v1/whoami", async (ApiRequest req) =>
@@ -154,7 +154,7 @@ namespace Armada.Server.Routes
 
                 return (object)whoami;
             },
-            api => api.WithTag("Authentication").WithSummary("Get current identity"));
+            api => api.WithTag("Authentication").WithSummary("Get current identity").WithResponse(200, OpenApiJson.For<WhoAmIResult>("The caller")));
 
             // Self-service password change (required for the seeded admin before its session can use the API)
             app.Put<PasswordChangeRequest>("/api/v1/account/password", async (ApiRequest req) =>
@@ -235,25 +235,20 @@ namespace Armada.Server.Routes
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Email is required" };
                 }
 
-                if (int.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int lookupPageNumber)) lookupReq.PageNumber = lookupPageNumber;
-                if (int.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int lookupPageSize)) lookupReq.PageSize = lookupPageSize;
+                lookupReq.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
 
                 // Paged and counted in the database: one page of the active tenants where the email exists.
-                EnumerationQuery page = new EnumerationQuery { PageNumber = lookupReq.PageNumber, PageSize = lookupReq.PageSize };
+                EnumerationQuery page = new EnumerationQuery();
+                page.CopyPagingFrom(lookupReq);
                 EnumerationResult<TenantListEntry> tenants = await _database.Users.EnumerateTenantsByEmailAsync(lookupReq.Email.ToLowerInvariant(), page).ConfigureAwait(false);
-                return (object)new TenantLookupResult
-                {
-                    Tenants = tenants.Objects,
-                    PageNumber = tenants.PageNumber,
-                    PageSize = tenants.PageSize,
-                    TotalPages = tenants.TotalPages,
-                    TotalRecords = tenants.TotalRecords
-                };
+                TenantLookupResult lookup = new TenantLookupResult();
+                lookup.Tenants = lookup.TakePage(tenants);
+                return (object)lookup;
             },
             api => api
                 .WithTag("Authentication")
                 .WithSummary("Look up tenants by email")
-                .WithDescription("Unauthenticated and rate-limited. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, with PageNumber, PageSize, TotalPages and TotalRecords. Paging comes from the body (PageNumber, PageSize 1 to 1000, default 10) or the querystring, which overrides it.")
+                .WithDescription("Unauthenticated and rate-limited. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, with ContinuationToken and TotalRecords. Paging comes from the body (MaxResults 1 to 1000, default 10, Skip or ContinuationToken) or the querystring, which overrides it.")
                 .WithRequestBody(OpenApiJson.BodyFor<TenantLookupRequest>("Email and paging", false))
                 .WithResponse(200, OpenApiJson.For<TenantLookupResult>("One page of tenants"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
@@ -326,7 +321,7 @@ namespace Armada.Server.Routes
                     Credential = newCred
                 };
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithTag("Authentication").WithSummary("Self-register a new user").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state")));
+            api => api.WithTag("Authentication").WithSummary("Self-register a new user").WithRequestBody(OpenApiJson.BodyFor<OnboardingRequest>("Tenant, email and password", true)).WithResponse(200, OpenApiJson.For<OnboardingResult>("Registered; Credential holds the bearer token")).WithResponse(400, OpenApiJson.For<OnboardingResult>("Not registered; ErrorMessage says why")).WithResponse(403, OpenApiJson.For<OnboardingResult>("Self-registration is disabled")).WithResponse(409, OpenApiJson.For<OnboardingResult>("The email is taken or a tenant limit was reached")));
         }
 
         /// <summary>

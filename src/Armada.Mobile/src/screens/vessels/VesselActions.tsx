@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { createVessel, deleteVessel } from '@dashboard/api/client';
-import type { Fleet, Pipeline, Vessel } from '@dashboard/types/models';
+import { createVessel, deleteVessel } from '@armada/client';
+import type { Fleet, Pipeline, Vessel } from '@armada/client/types/models';
 import { buildVesselDuplicatePayload } from '@dashboard/lib/duplicates';
 import { errorMessage } from '../../build/useLiveResource';
 import { StyleSheet, View } from 'react-native';

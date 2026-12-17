@@ -86,9 +86,9 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Choose a captain for a mission of the given required tier from the supplied idle, already
-        /// persona-eligible captains. Returns null if no idle captain can handle the required tier.
+        /// employee-eligible captains. Returns null if no idle captain can handle the required tier.
         /// </summary>
-        /// <param name="eligibleIdleCaptains">Idle captains already filtered by persona.</param>
+        /// <param name="eligibleIdleCaptains">Idle captains already filtered by employee.</param>
         /// <param name="requiredTier">The mission's required tier; null means Standard.</param>
         /// <returns>The chosen captain, or null.</returns>
         public static Captain? Select(IReadOnlyList<Captain> eligibleIdleCaptains, CaptainTierEnum? requiredTier)

@@ -171,7 +171,7 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(status.ActiveVoyages >= 1);
 
                 // The voyages themselves come from the paged progress enumeration, with the same total.
-                HttpResponseMessage page = await authClient.PostAsync("/api/v1/voyages/progress/enumerate", new StringContent("{\"PageSize\":1000}", System.Text.Encoding.UTF8, "application/json"));
+                HttpResponseMessage page = await authClient.PostAsync("/api/v1/voyages/progress/enumerate", new StringContent("{\"MaxResults\":1000}", System.Text.Encoding.UTF8, "application/json"));
                 EnumerationResult<VoyageProgress> progress = await JsonHelper.DeserializeAsync<EnumerationResult<VoyageProgress>>(page);
                 AssertEqual((long)status.ActiveVoyages, progress.TotalRecords, "progress enumeration total matches the status count");
                 AssertTrue(progress.Objects.Exists(p => p.Voyage != null && p.Voyage.Title == "Voyage Array Check"), "the new voyage is listed");

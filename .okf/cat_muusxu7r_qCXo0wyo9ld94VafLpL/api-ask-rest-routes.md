@@ -11,10 +11,10 @@ version: "1"
 salience: "0.5"
 ---
 src/Armada.Server/Routes/AskRoutes.cs; all Authenticated and owner-scoped (another user's thread -> 404); frozen in docs/API_SURFACE_1.0.md.
-- POST /api/v1/ask/threads/enumerate {PageNumber, PageSize, Search, IncludeArchived} -> EnumerationResult<AskThread> (pinned first, then LastMessageUtc desc)
+- POST /api/v1/ask/threads/enumerate {MaxResults, Skip, ContinuationToken, Search, IncludeArchived} -> EnumerationResult<AskThread> (pinned first, then LastMessageUtc desc)
 - POST /api/v1/ask/threads {Title?, CaptainId?, AutoApprove?} -> 201 AskThread
 - GET /api/v1/ask/threads/{id} -> AskThreadDetail {Thread, TrackedWork[], PendingProposals[]}; PUT {Title?, CaptainId?, AutoApprove?, Pinned?, Archived?}; DELETE -> 204 (deletes messages, tool calls, proposals, tracked work; not the work)
-- POST .../messages/enumerate {BeforeSequence?, PageSize} -> AskMessagePage {Messages (with ToolCalls, Proposal, TrackedWork), HasMore}
+- POST .../messages/enumerate {BeforeSequence?, MaxResults, ContinuationToken?} -> AskMessagePage {Messages (with ToolCalls, Proposal, TrackedWork), HasMore}
 - POST .../messages {Content, ShowThinking?} -> 202 AskMessageSendResponse {MessageId, TurnId}; stream over WebSocket ask.*
 - POST .../cancel (stop running turn), .../summarize (202; Summary message + SummaryText), .../read (UnreadCount = 0)
 - POST .../actions {ToolName, Arguments} -> AskActionProposal (quick action, executed; same tool names/args as MCP)

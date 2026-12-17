@@ -25,7 +25,7 @@ namespace Armada.Core.Services
         public Task<WorkspaceTreeResult> GetTreeAsync(Vessel vessel, string? path = null, EnumerationQuery? page = null, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            WorkspaceTreeResult result = WorkspaceFileEngine.GetTree(GetWorkspaceRoot(vessel), path, page ?? new EnumerationQuery());
+            WorkspaceTreeResult result = WorkspaceFileEngine.GetTree(GetWorkspaceRoot(vessel), path, Bound(page, vessel, "tree:" + path));
             result.VesselId = vessel.Id;
             return Task.FromResult(result);
         }
@@ -34,7 +34,7 @@ namespace Armada.Core.Services
         public async Task<WorkspaceTreeResult> GetTreeAsync(VesselHost host, string? path = null, EnumerationQuery? page = null, CancellationToken token = default)
         {
             if (host == null) throw new ArgumentNullException(nameof(host));
-            WorkspaceTreeResult result = await host.Files.GetTreeAsync(path, page ?? new EnumerationQuery(), token).ConfigureAwait(false);
+            WorkspaceTreeResult result = await host.Files.GetTreeAsync(path, Bound(page, host.Vessel, "tree:" + path), token).ConfigureAwait(false);
             result.VesselId = host.Vessel.Id;
             return result;
         }
@@ -150,7 +150,7 @@ namespace Armada.Core.Services
         {
             token.ThrowIfCancellationRequested();
             WorkspaceChangesResult changes = await GetChangesAsync(GetWorkspaceRoot(vessel), new LocalHostCommandExecutor(), token).ConfigureAwait(false);
-            return PageChanges(changes, page ?? new EnumerationQuery());
+            return PageChanges(changes, Bound(page, vessel, "changes"));
         }
 
         /// <inheritdoc />
@@ -158,7 +158,7 @@ namespace Armada.Core.Services
         {
             if (host == null) throw new ArgumentNullException(nameof(host));
             WorkspaceChangesResult changes = await GetChangesAsync(host.WorkingDirectory, host.Commands, token).ConfigureAwait(false);
-            return PageChanges(changes, page ?? new EnumerationQuery());
+            return PageChanges(changes, Bound(page, host.Vessel, "changes"));
         }
 
         /// <inheritdoc />
@@ -386,14 +386,16 @@ namespace Armada.Core.Services
             };
         }
 
+        private static EnumerationQuery Bound(EnumerationQuery? page, Vessel vessel, string list)
+        {
+            page ??= new EnumerationQuery();
+            page.BindTo(vessel.Id, list);
+            return page;
+        }
+
         private static WorkspaceChangesResult PageChanges(WorkspaceChangesResult changes, EnumerationQuery page)
         {
-            List<WorkspaceChangeEntry> all = changes.Changes ?? new List<WorkspaceChangeEntry>();
-            changes.TotalRecords = all.Count;
-            changes.PageNumber = page.PageNumber;
-            changes.PageSize = page.PageSize;
-            changes.TotalPages = (int)Math.Ceiling((double)all.Count / page.PageSize);
-            changes.Changes = all.Skip(page.Offset).Take(page.PageSize).ToList();
+            changes.Changes = changes.TakePage(EnumerationResult<WorkspaceChangeEntry>.Page(page, changes.Changes ?? new List<WorkspaceChangeEntry>()));
             return changes;
         }
 

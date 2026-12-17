@@ -192,8 +192,7 @@ namespace Armada.Tui.Screens.Admin
         {
             // One page of the newest RequestLimit requests (the route pages; there is no unpaged list).
             CliPermissionRequestEnumerateRequest query = new CliPermissionRequestEnumerateRequest();
-            query.PageNumber = 1;
-            query.PageSize = RequestLimit;
+            query.MaxResults = RequestLimit;
             if (Enum.TryParse<CliPermissionRequestStatusEnum>(StatusFilter.Value ?? "", false, out CliPermissionRequestStatusEnum status)) query.Status = status.ToString();
             string? highlight = HighlightId;
             if (_Items.Count == 0) Grid.SetLoading();

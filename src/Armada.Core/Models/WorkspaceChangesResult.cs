@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     /// order. git status has no paging of its own, so the whole status is read and the page is cut from it;
     /// TotalRecords is exact.
     /// </summary>
-    public class WorkspaceChangesResult
+    public class WorkspaceChangesResult : PagedReply
     {
         /// <summary>
         /// Current branch name, if available.
@@ -30,29 +30,9 @@ namespace Armada.Core.Models
         public int CommitsBehind { get; set; }
 
         /// <summary>
-        /// Page number of <see cref="Changes"/> (1-based).
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size used for <see cref="Changes"/> (1 to 1000).
-        /// </summary>
-        public int PageSize { get; set; } = CollectionLimits.DefaultPageSize;
-
-        /// <summary>
-        /// Number of pages.
-        /// </summary>
-        public int TotalPages { get; set; } = 0;
-
-        /// <summary>
-        /// Number of changed files in total, across every page.
-        /// </summary>
-        public long TotalRecords { get; set; } = 0;
-
-        /// <summary>
         /// One page of changed files.
         /// </summary>
-        [CollectionBound(CollectionLimits.MaxPageSize, Reason = "One page; PageNumber, PageSize, TotalPages, TotalRecords describe the rest")]
+        [CollectionBound(CollectionLimits.MaxPageSize, Reason = "One page; MaxResults, Skip, ContinuationToken, TotalRecords describe the rest")]
         public List<WorkspaceChangeEntry> Changes { get; set; } = new List<WorkspaceChangeEntry>();
 
         /// <summary>

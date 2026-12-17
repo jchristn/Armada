@@ -96,28 +96,28 @@ namespace Test.Shared.Suites.Services
         private static Task CapabilityAsync(CancellationToken ct)
         {
             HandoffReader cli = HandoffReaderResolver.Resolve(new Captain("cc", AgentRuntimeEnum.ClaudeCode), null);
-            foreach (string persona in new[] { PersonaCatalog.Worker, PersonaCatalog.TestEngineer, PersonaCatalog.Judge })
-                AssertTrue(MissionInstructionWriter.UsesReferences(persona, cli, true), persona + " on a CLI captain uses references");
-            AssertTrue(MissionInstructionWriter.UsesReferences(null, cli, true), "no persona is a Worker");
-            AssertFalse(MissionInstructionWriter.UsesReferences(PersonaCatalog.Architect, cli, true), "an Architect keeps the packed prompt");
-            AssertFalse(MissionInstructionWriter.UsesReferences(PersonaCatalog.TestEngineer, cli, false), "the setting off restores 1.6.0");
+            foreach (string employee in new[] { LegacyPersonaDuties.Worker, LegacyPersonaDuties.TestEngineer, LegacyPersonaDuties.Judge })
+                AssertTrue(MissionInstructionWriter.UsesReferences(DutyResolver.OfName(employee), cli, true), employee + " on a CLI captain uses references");
+            AssertTrue(MissionInstructionWriter.UsesReferences(DutyResolver.OfNameOrBuild(null), cli, true), "no employee is a Worker");
+            AssertFalse(MissionInstructionWriter.UsesReferences(DutyEnum.Plan, cli, true), "an Architect keeps the packed prompt");
+            AssertFalse(MissionInstructionWriter.UsesReferences(DutyEnum.Test, cli, false), "the setting off restores 1.6.0");
 
             ModelEndpoint noTools = new ModelEndpoint { Name = "no-tools", Model = "m", InferenceOptions = new InferenceOptions { ToolsEnabled = false } };
             HandoffReader blind = HandoffReaderResolver.Resolve(new Captain("api", AgentRuntimeEnum.ApiEndpoint), noTools);
-            AssertFalse(MissionInstructionWriter.UsesReferences(PersonaCatalog.TestEngineer, blind, true), "an API captain without tools keeps the packed prompt");
+            AssertFalse(MissionInstructionWriter.UsesReferences(DutyEnum.Test, blind, true), "an API captain without tools keeps the packed prompt");
             ModelEndpoint tools = new ModelEndpoint { Name = "tools", Model = "m", InferenceOptions = new InferenceOptions { ToolsEnabled = true, ContextLength = 131072 } };
-            AssertTrue(MissionInstructionWriter.UsesReferences(PersonaCatalog.TestEngineer, HandoffReaderResolver.Resolve(new Captain("api", AgentRuntimeEnum.ApiEndpoint), tools), true), "an API captain with file tools uses references");
-            AssertTrue(MissionInstructionWriter.UsesReferences(PersonaCatalog.Judge, HandoffReaderResolver.Resolve(new Captain("mux", AgentRuntimeEnum.Mux), tools), true), "a Mux captain with file tools uses references");
+            AssertTrue(MissionInstructionWriter.UsesReferences(DutyEnum.Test, HandoffReaderResolver.Resolve(new Captain("api", AgentRuntimeEnum.ApiEndpoint), tools), true), "an API captain with file tools uses references");
+            AssertTrue(MissionInstructionWriter.UsesReferences(DutyEnum.Judge, HandoffReaderResolver.Resolve(new Captain("mux", AgentRuntimeEnum.Mux), tools), true), "a Mux captain with file tools uses references");
             return Task.CompletedTask;
         }
 
         private static Task RenderingAsync(CancellationToken ct)
         {
-            HandoffArtifact prior = new HandoffArtifact { MissionId = "msn_worker", Persona = PersonaCatalog.Worker, Verdict = "COMPLETE", Diff = WorkerDiffSample(), Output = new string('o', 20000) };
+            HandoffArtifact prior = new HandoffArtifact { MissionId = "msn_worker", EmployeeName = LegacyPersonaDuties.Worker, Verdict = "COMPLETE", Diff = WorkerDiffSample(), Output = new string('o', 20000) };
             prior.RequiredActions.Add("Cover the unknown-code path");
             prior.Findings.Add(new HandoffFinding { Number = 1, Severity = HandoffFindingSeverityEnum.Blocking, File = "tally/orders.py", Summary = "Tax is charged before the discount" });
             prior.Findings.Add(new HandoffFinding { Number = 2, Severity = HandoffFindingSeverityEnum.NonBlocking, Summary = "Resolved already", Resolved = true });
-            HandoffArtifact plan = new HandoffArtifact { MissionId = "msn_arch", Persona = PersonaCatalog.Architect, Verdict = "PLANNED" };
+            HandoffArtifact plan = new HandoffArtifact { MissionId = "msn_arch", EmployeeName = LegacyPersonaDuties.Architect, Verdict = "PLANNED" };
             HandoffReference reference = new HandoffReference
             {
                 Prior = prior,
@@ -283,7 +283,7 @@ namespace Test.Shared.Suites.Services
                 Mission worker = new Mission("Add discount codes [Worker]", "Add discount codes to tally.");
                 worker.VesselId = h.Vessel.Id;
                 worker.VoyageId = voyage.Id;
-                worker.Persona = PersonaCatalog.Worker;
+                worker.EmployeeName = LegacyPersonaDuties.Worker;
                 worker.Status = MissionStatusEnum.Complete;
                 worker.BranchName = "armada/discounts";
                 worker.DiffSnapshot = h.Diff;
@@ -313,7 +313,7 @@ namespace Test.Shared.Suites.Services
                 Mission te = new Mission("Add discount codes [Test Engineer]", "Write tests for the discount-codes change.\n\n## Prior stage output\n\n" + PipelineHandoffContext.ArtifactPlaceholder + "\n");
                 te.VesselId = Vessel.Id;
                 te.VoyageId = Worker.VoyageId;
-                te.Persona = PersonaCatalog.TestEngineer;
+                te.EmployeeName = LegacyPersonaDuties.TestEngineer;
                 te.DependsOnMissionId = Worker.Id;
                 te.BranchName = Worker.BranchName;
                 te.CaptainId = captain.Id;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getHealth, listRuntimeLogins } from '../api/client';
+import { getHealth, listRuntimeLogins } from '@armada/client';
 import { loginAttention } from './runtimeLogins';
 import { loginAttentionFromHealth, type LoginAttentionCounts } from './dashboardStatus';
 
@@ -32,7 +32,7 @@ export function useRuntimeLoginAttention(refreshSignal = 0): LoginAttentionCount
       const health = await getHealth().catch(() => null);
       const fromHealth = loginAttentionFromHealth(health);
       if (fromHealth) { setCounts(fromHealth); return; }
-      const page = await listRuntimeLogins({ pageNumber: 1, pageSize: LOGIN_ATTENTION_FALLBACK_PAGE });
+      const page = await listRuntimeLogins({ maxResults: LOGIN_ATTENTION_FALLBACK_PAGE });
       setCounts(countLoginAttention(page?.objects ?? []));
     } catch {
       setCounts(null);

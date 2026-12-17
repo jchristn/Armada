@@ -52,11 +52,11 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<HandoffArtifact> page = await GetAsync<EnumerationResult<HandoffArtifact>>(clientA, "/api/v1/missions/" + a.Mission.Id + "/handoff-artifacts").ConfigureAwait(false);
                 AssertEqual(2, (int)page.TotalRecords, "both attempts listed");
                 AssertEqual(a.Second.Id, page.Objects[0].Id, "newest first");
-                AssertEqual(25, page.PageSize, "default page size");
+                AssertEqual(25, page.MaxResults, "default page size");
                 AssertTrue(page.Objects.All(o => o.Output == null && o.Diff == null), "list leaves out output and diff");
                 AssertEqual(a.Second.OutputLength, page.Objects[0].OutputLength, "output length kept");
                 AssertEqual(2, page.Objects[0].Findings.Count, "findings listed");
-                EnumerationResult<HandoffArtifact> paged = await GetAsync<EnumerationResult<HandoffArtifact>>(clientA, "/api/v1/missions/" + a.Mission.Id + "/handoff-artifacts?pageNumber=2&pageSize=1").ConfigureAwait(false);
+                EnumerationResult<HandoffArtifact> paged = await GetAsync<EnumerationResult<HandoffArtifact>>(clientA, "/api/v1/missions/" + a.Mission.Id + "/handoff-artifacts?maxResults=1&skip=1").ConfigureAwait(false);
                 AssertEqual(a.First.Id, paged.Objects.Single().Id, "second page");
 
                 HandoffArtifact read = await GetAsync<HandoffArtifact>(clientA, "/api/v1/handoff-artifacts/" + a.Second.Id).ConfigureAwait(false);
@@ -70,7 +70,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.NotFound, await clientB.GetAsync("/api/v1/missions/" + a.Mission.Id + "/handoff-artifacts").ConfigureAwait(false), "B cannot list A's mission");
                 AssertStatusCode(HttpStatusCode.NotFound, await clientA.GetAsync("/api/v1/handoff-artifacts/hoa_missing").ConfigureAwait(false), "missing artifact");
                 AssertStatusCode(HttpStatusCode.NotFound, await clientA.GetAsync("/api/v1/missions/msn_missing/handoff-artifacts").ConfigureAwait(false), "missing mission");
-                AssertStatusCode(HttpStatusCode.BadRequest, await clientA.GetAsync("/api/v1/missions/" + a.Mission.Id + "/handoff-artifacts?pageSize=ten").ConfigureAwait(false), "invalid page size");
+                AssertStatusCode(HttpStatusCode.BadRequest, await clientA.GetAsync("/api/v1/missions/" + a.Mission.Id + "/handoff-artifacts?maxResults=ten").ConfigureAwait(false), "invalid page size");
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/handoff-artifacts/" + a.Second.Id).ConfigureAwait(false), "unauthenticated");
 
                 Seeded empty = await SeedAsync(fx, userA.TenantId, false).ConfigureAwait(false);
@@ -100,7 +100,7 @@ namespace Test.Shared.Suites.E2E
                     HandoffArtifact read = await OkAsync<HandoffArtifact>(clientA, "get_handoff_artifact", new { artifactId = a.Second.Id }).ConfigureAwait(false);
                     AssertEqual(a.Second.Output, read.Output, "full output");
                     AssertEqual(HandoffArtifact.CurrentSchemaVersion, read.SchemaVersion, "schema version");
-                    EnumerationResult<HandoffArtifact> listed = await OkAsync<EnumerationResult<HandoffArtifact>>(clientA, "list_handoff_artifacts", new { missionId = a.Mission.Id, pageSize = 1 }).ConfigureAwait(false);
+                    EnumerationResult<HandoffArtifact> listed = await OkAsync<EnumerationResult<HandoffArtifact>>(clientA, "list_handoff_artifacts", new { missionId = a.Mission.Id, maxResults = 1 }).ConfigureAwait(false);
                     AssertEqual(2, (int)listed.TotalRecords, "two attempts");
                     AssertEqual(a.Second.Id, listed.Objects.Single().Id, "newest first");
                     AssertNull(listed.Objects.Single().Output, "list leaves out output");
@@ -129,7 +129,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Mission mission = new Mission("[Judge] Review", "Review the parser change");
                 mission.TenantId = tenantId;
-                mission.Persona = "Judge";
+                mission.EmployeeName = "Judge";
                 mission = await db.Missions.CreateAsync(mission).ConfigureAwait(false);
                 Seeded seeded = new Seeded { Mission = mission };
                 if (!withArtifacts) return seeded;
@@ -146,7 +146,7 @@ namespace Test.Shared.Suites.E2E
             {
                 TenantId = mission.TenantId,
                 MissionId = mission.Id,
-                Persona = "Judge",
+                EmployeeName = "Judge",
                 Verdict = "NEEDS_REVISION",
                 Output = "## Affected Case\nFile: src/Parser.cs:12\n[ARMADA:VERDICT] NEEDS_REVISION",
                 Diff = "diff --git a/src/Parser.cs b/src/Parser.cs\n+x\n",

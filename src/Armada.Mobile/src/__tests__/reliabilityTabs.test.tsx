@@ -1,22 +1,22 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { ConcurrencyMetrics } from '@dashboard/types/models';
-import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryRow } from '@dashboard/types/reliability';
-import catalog from '../../../Armada.Server/wwwroot/i18n/armada.json';
+import * as client from '@armada/client';
+import type { ConcurrencyMetrics } from '@armada/client/types/models';
+import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryRow } from '@armada/client/types/reliability';
+import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
 import { ConcurrencyTab, concurrencyWindow, groupTotals } from '../screens/activity/ConcurrencyTab';
 import { BatteryRunsTab, batteryRunTone, isBatteryRunOpen } from '../screens/captains/BatteryRunsTab';
 import { completionTone, ReliabilityTab, reliabilityRowKey, summaryPage } from '../screens/captains/ReliabilityTab';
 import { mockRouter } from '../test/routerMock';
 import { page, renderW4, resetW4 } from '../test/w4';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as unknown as Record<string, jest.Mock>;
 
 function row(over: Partial<ReliabilitySummaryRow> = {}): ReliabilitySummaryRow {
   return {
-    model: 'qwen3.8', persona: 'Worker', attempts: 20, completed: 18, failed: 2, unclassified: 1, repairs: 3, escalations: 1,
+    model: 'qwen3.8', employeeName: 'Worker', attempts: 20, completed: 18, failed: 2, unclassified: 1, repairs: 3, tierUps: 1,
     completionRate: 0.9, unclassifiedRate: 0.05, failureKinds: { Timeout: 2 }, runtimeFailureKinds: {}, medianDurationMs: 60000, ...over,
   } as ReliabilitySummaryRow;
 }
@@ -24,7 +24,7 @@ function row(over: Partial<ReliabilitySummaryRow> = {}): ReliabilitySummaryRow {
 function summary(rows: ReliabilitySummaryRow[]): ReliabilitySummary {
   return {
     fromUtc: '2026-11-12T00:00:00Z', toUtc: '2026-11-26T00:00:00Z', outcomesRead: 20, truncated: false,
-    totals: row({ model: '', persona: '' }), pageNumber: 1, pageSize: 50, totalRecords: rows.length, totalPages: 1, rows,
+    totals: row({ model: '', employeeName: '' }), totalRecords: rows.length, rows,
   };
 }
 
@@ -50,8 +50,8 @@ beforeEach(async () => {
 describe('reliability helpers', () => {
   it('maps the summary to a page and keys rows', () => {
     const s = summary([row()]);
-    expect(summaryPage(s)).toEqual({ objects: s.rows, totalRecords: 1, totalPages: 1, pageNumber: 1 });
-    expect(reliabilityRowKey({ model: 'm', persona: 'p' })).toBe('m|p');
+    expect(summaryPage(s)).toEqual({ objects: s.rows, totalRecords: 1 });
+    expect(reliabilityRowKey({ model: 'm', employeeName: 'p' })).toBe('m|p');
   });
 
   it('tones completion rates', () => {

@@ -7,9 +7,9 @@ import {
   deleteDock,
   listCaptains,
   listVessels,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { Dock, Captain, Vessel } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Dock, Captain, Vessel } from '@armada/client/types/models';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';
@@ -75,7 +75,7 @@ export default function DockDetail() {
         setConfirmAction(null);
         if (!(await deletion.run({ kind: 'dock', action: () => deleteDock(id!), errorMessage: (err) => apiErrorMessage(err, t('Delete failed.')) }))) return;
         pushToast('warning', t('Dock {{id}} deleted.', { id: id ?? '' }));
-        navigate('/docks');
+        navigate('/captains?tab=docks');
       }
     });
   }
@@ -84,7 +84,7 @@ export default function DockDetail() {
     return (
       <div>
         <ErrorModal error={error} onClose={() => setError('')} />
-        <button className="btn-sm" onClick={() => navigate('/docks')}>&larr; {t('Back to Docks')}</button>
+        <button className="btn-sm" onClick={() => navigate('/captains?tab=docks')}>&larr; {t('Back to Docks')}</button>
       </div>
     );
   }
@@ -95,7 +95,7 @@ export default function DockDetail() {
     <div>
       {/* Breadcrumb */}
       <Breadcrumbs items={[
-        { label: t('Docks'), to: '/docks', title: t('Back to the list of all docks.') },
+        { label: t('Docks'), to: '/captains?tab=docks', title: t('Back to the list of all docks.') },
         { label: dock.id },
       ]} />
 

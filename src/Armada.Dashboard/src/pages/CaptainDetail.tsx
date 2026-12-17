@@ -16,12 +16,14 @@ import {
   deleteCaptain,
   setCaptainCliPermissionPolicy,
   enumerateModelEndpoints,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { CliPermissionPolicy, FirstResponseObservation, ModelEndpoint } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import DutyBadges from '../components/employees/DutyBadges';
+import DutyPicker from '../components/employees/DutyPicker';
+import type { CliPermissionPolicy, Duty, FirstResponseObservation, ModelEndpoint } from '@armada/client/types/models';
 import StageTimeFields from '../components/shared/StageTimeFields';
 import type { StageTimeForm } from '../lib/stageTime';
-import type { Captain, Mission, MissionSummary, LogResult, FormattedLogEntry, CaptainToolAccessResult } from '../types/models';
+import type { Captain, Mission, MissionSummary, LogResult, FormattedLogEntry, CaptainToolAccessResult } from '@armada/client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import MuxRuntimeFields from '../components/captains/MuxRuntimeFields';
 import CaptainToolViewer from '../components/captains/CaptainToolViewer';
@@ -53,8 +55,7 @@ import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { captainLoginHostFilter } from '../lib/loginsTab';
 
 
-const ALLOWED_PERSONAS_TOOLTIP = 'Personas this captain may take on, as a JSON array of persona names, for example ["Worker", "Judge"]. Blank lets it fill any persona.';
-const PREFERRED_PERSONA_TOOLTIP = 'A persona name, for example Worker. When several captains could take a mission, dispatch prefers this captain for work of this persona. Blank means no preference.';
+const ALLOWED_DUTIES_TIP = 'The duties this captain may work on. A duty is the kind of work a stage asks for. With none chosen it takes any work.';
 const LOG_READABLE_TOOLTIP = 'On: show the log as entries with tool calls named, secrets redacted and noise removed. Off: show the raw log text.';
 const RUNTIMES = ['ClaudeCode', 'Codex', 'Gemini', 'Cursor', 'Mux', 'OpenCode', 'Pi', 'Antigravity', 'ApiEndpoint', 'Custom'];
 type CaptainDetailFormState = {
@@ -65,8 +66,7 @@ type CaptainDetailFormState = {
   modelEndpointId: string;
   reasoningEffort: string;
   tier: string;
-  allowedPersonas: string;
-  preferredPersona: string;
+  allowedDuties: Duty[];
   active?: boolean;
   maxConcurrency?: string;
   autoApprove: boolean;
@@ -101,7 +101,7 @@ export default function CaptainDetail() {
   const [inferenceEndpoints, setInferenceEndpoints] = useState<ModelEndpoint[]>([]);
   const loginOptions = useRuntimeLoginOptions(showForm);
   const [loginError, setLoginError] = useState('');
-  const [form, setForm] = useState<CaptainDetailFormState>({ name: '', runtime: 'ClaudeCode', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', allowedPersonas: '', preferredPersona: '', autoApprove: true, cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM });
+  const [form, setForm] = useState<CaptainDetailFormState>({ name: '', runtime: 'ClaudeCode', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', allowedDuties: [], autoApprove: true, cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM });
 
   // Log viewer
   const [logText, setLogText] = useState<string | null>(null);
@@ -154,7 +154,7 @@ export default function CaptainDetail() {
         setCurrentMission(null);
       }
       try {
-        const mResult = await listMissionSummaries({ pageSize: 100, filters: { captainId: routeId } });
+        const mResult = await listMissionSummaries({ maxResults: 100, filters: { captainId: routeId } });
         if (!current()) return;
         setMissions(mResult.objects || []);
       } catch {
@@ -189,7 +189,7 @@ export default function CaptainDetail() {
     if (!captain) return;
     // withEndpoint keeps an API-endpoint captain's inference endpoint (the form edits it below).
     setLoginError('');
-    setForm(captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true, withLogin: true, withStageTime: true, defaultRuntime: 'ClaudeCode' }) as CaptainDetailFormState);
+    setForm(captainFormFromCaptain(captain, { withEndpoint: true, withDuties: true, withLogin: true, withStageTime: true, defaultRuntime: 'ClaudeCode' }) as CaptainDetailFormState);
     setShowForm(true);
     // The observed first response is a hint for the timeout field (display only); a failed read shows no hint.
     setFirstResponse(null);
@@ -332,7 +332,7 @@ export default function CaptainDetail() {
 
     try {
       // Probe once (refresh) for the summary and sources; the viewer then reads each tool section a page at a time.
-      const result = await getCaptainTools(captain.id, { refresh: true, pageSize: 1 });
+      const result = await getCaptainTools(captain.id, { refresh: true, maxResults: 1 });
       setToolViewer({
         open: true,
         loading: false,
@@ -352,8 +352,8 @@ export default function CaptainDetail() {
   function getActionItems() {
     if (!captain) return [];
     const items: { label: string; danger?: boolean; title?: string; onClick: () => void }[] = [
-      { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions, personas and instructions.', onClick: openEdit },
-      { label: 'Duplicate', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, personas and runtime options, then open it.', onClick: () => void handleDuplicate() },
+      { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions, employees and instructions.', onClick: openEdit },
+      { label: 'Duplicate', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate() },
       { label: 'View Tools', title: 'Show the MCP servers and tools this captain\'s runtime can reach, checked live where Armada can.', onClick: () => void handleViewTools() },
       { label: 'View Log', title: 'Show this captain\'s agent output log below the details.', onClick: handleViewLog },
       { label: 'View JSON', title: 'Show this captain\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Captain: {{name}}', { name: captain.name }), data: captain }) },
@@ -499,17 +499,11 @@ export default function CaptainDetail() {
             <MuxRuntimeFields
               runtime={form.runtime}
               form={form}
+              loginId={form.loginId}
               onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
               t={t}
             />
-            <label title={t(ALLOWED_PERSONAS_TOOLTIP)}>
-              {t('Allowed Personas (JSON array)')}
-              <textarea value={form.allowedPersonas} onChange={e => setForm({ ...form, allowedPersonas: e.target.value })} title={t(ALLOWED_PERSONAS_TOOLTIP)} rows={2} placeholder={t('["Worker", "Judge"]')} />
-            </label>
-            <label title={t(PREFERRED_PERSONA_TOOLTIP)}>
-              {t('Preferred Persona')}
-              <input value={form.preferredPersona} onChange={e => setForm({ ...form, preferredPersona: e.target.value })} title={t(PREFERRED_PERSONA_TOOLTIP)} placeholder={t('e.g., Worker')} />
-            </label>
+            <DutyPicker value={form.allowedDuties} onChange={allowedDuties => setForm({ ...form, allowedDuties })} legend={t('Allowed duties')} help={t(ALLOWED_DUTIES_TIP)} />
             <div className="modal-actions">
               <button type="submit" className="btn btn-primary" title={t('Save changes to this captain. They apply to its next agent launch, not to a mission it is already running.')}>{t('Save')}</button>
               <button type="button" className="btn" onClick={() => setShowForm(false)}>{t('Cancel')}</button>
@@ -556,10 +550,6 @@ export default function CaptainDetail() {
             <span>{muxOptions?.endpoint || <span className="text-dim">{t('Not configured')}</span>}</span>
           </div>
           <div className="detail-field">
-            <span className="detail-label" title={t('The mux config directory used at launch (--config-dir). Mux default means MUX_CONFIG_DIR, then ~/.mux.')}>{t('Mux Config Directory')}</span>
-            <span className="mono">{muxOptions?.configDirectory || <span className="text-dim">{t('Mux default')}</span>}</span>
-          </div>
-          <div className="detail-field">
             <span className="detail-label" title={t('Adapter type override (--adapter-type). Endpoint default means the saved endpoint\'s adapter is used.')}>{t('Mux Adapter')}</span>
             <span>{muxOptions?.adapterType || <span className="text-dim">{t('Endpoint default')}</span>}</span>
           </div>
@@ -590,16 +580,12 @@ export default function CaptainDetail() {
       )}
       <div className="detail-grid">
         <div className="detail-field">
-          <span className="detail-label" title={t('Personas (roles such as Worker or Judge) this captain may take on. Any means it can fill every persona.')}>{t('Allowed Personas')}</span>
-          <span>{captain.allowedPersonas || <span className="text-dim">{t('Any (no restriction)')}</span>}</span>
+          <span className="detail-label" title={t(ALLOWED_DUTIES_TIP)}>{t('Allowed duties')}</span>
+          <DutyBadges duties={captain.allowedDuties} empty={t('Any (no restriction)')} />
         </div>
         <div className="detail-field">
           <span className="detail-label" title={t('Model override passed to the runtime. Runtime default means the runtime picks its own model.')}>{t('Model')}</span>
           <span>{captain.model || <span className="text-dim">{t('Runtime default')}</span>}</span>
-        </div>
-        <div className="detail-field">
-          <span className="detail-label" title={t('The persona dispatch prefers to give this captain when several captains could take the work. None means no preference.')}>{t('Preferred Persona')}</span>
-          <span>{captain.preferredPersona || <span className="text-dim">{t('None')}</span>}</span>
         </div>
         <div className="detail-field">
           <span className="detail-label" title={t('Idle is free for work, Working is on a mission, Planning, Refining and Analyzing are reserved, Stalled has gone silent, Quarantined is skipped by dispatch for a while.')}>{t('State')}</span>

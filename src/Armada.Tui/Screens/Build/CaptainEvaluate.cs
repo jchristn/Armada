@@ -17,7 +17,7 @@ namespace Armada.Tui.Screens.Build
     /// <summary>
     /// The captain Evaluate view (the dashboard's Evaluate dialog and report): a form for the depth (Quick or Full, Full
     /// by default), the evaluator captain (optional; idle captains, labeled when one shares the evaluated captain's model
-    /// family), the battery packs (none means the server default), the personas (none means all the captain is allowed)
+    /// family), the battery packs (none means the server default), the employees (none means all the captain is allowed)
     /// and the run count; then a viewer that polls the run's status every few seconds until it finishes and shows the
     /// probe results and the Full report. <c>c</c> cancels a running evaluation. Advisory only.
     /// </summary>
@@ -57,9 +57,9 @@ namespace Armada.Tui.Screens.Build
             screen.Call(async (c, t) =>
             {
                 ArmadaPageQuery query = new ArmadaPageQuery();
-                query.PageSize = 1000;
+                query.MaxResults = 1000;
                 EnumerationResult<Captain>? captains = await c.Captains.ListAsync(query, t).ConfigureAwait(false);
-                EnumerationResult<BatteryPackInfo>? packs = await c.Battery.ListPacksAsync(1, 1000, t).ConfigureAwait(false);
+                EnumerationResult<BatteryPackInfo>? packs = await c.Battery.ListPacksAsync(new PagedQuery { MaxResults = 1000 }, t).ConfigureAwait(false);
                 return new KeyValuePair<List<Captain>, List<BatteryPackInfo>>(captains?.Objects ?? new List<Captain>(), packs?.Objects ?? new List<BatteryPackInfo>());
             }, data => ShowForm(screen, captain, IdleEvaluators(captain, data.Key), data.Value), "Failed to load evaluation options.");
         }
@@ -100,7 +100,7 @@ namespace Armada.Tui.Screens.Build
             List<KeyValuePair<string, OpsCheckField>> packChecks = packs.Where(p => p.Valid)
                 .Select(p => new KeyValuePair<string, OpsCheckField>(p.Id, new OpsCheckField(String.IsNullOrEmpty(p.Name) ? p.Id : p.Name + " (" + p.Id + ")")))
                 .ToList();
-            List<KeyValuePair<string, OpsCheckField>> personaChecks = PersonaOptions(captain, packs)
+            List<KeyValuePair<string, OpsCheckField>> employeeChecks = EmployeeOptions(captain, packs)
                 .Select(p => new KeyValuePair<string, OpsCheckField>(p, new OpsCheckField(p)))
                 .ToList();
             InputField runCount = new InputField();
@@ -111,8 +111,8 @@ namespace Armada.Tui.Screens.Build
             if (packChecks.Count == 0) dialog.Notes.Add(screen.Tr("No battery packs are installed."));
             for (int i = 0; i < packChecks.Count; i++)
                 dialog.AddField(i == 0 ? "Battery packs" : "", packChecks[i].Value, i == 0 ? "None selected: the packs matching your repositories' languages." : null);
-            for (int i = 0; i < personaChecks.Count; i++)
-                dialog.AddField(i == 0 ? "Personas" : "", personaChecks[i].Value, i == 0 ? "None selected: every persona the captain is allowed." : null);
+            for (int i = 0; i < employeeChecks.Count; i++)
+                dialog.AddField(i == 0 ? "Employees" : "", employeeChecks[i].Value, i == 0 ? "None selected: every employee the captain is allowed." : null);
             dialog.AddField("Run count", runCount, "Runs of each battery task, 1 to 10 (empty: 3).");
 
             evaluator.ValueChanged += (s, e) =>
@@ -136,7 +136,7 @@ namespace Armada.Tui.Screens.Build
                     depth.Value,
                     evaluator.Value,
                     packChecks.Where(p => p.Value.Checked).Select(p => p.Key),
-                    personaChecks.Where(p => p.Value.Checked).Select(p => p.Key),
+                    employeeChecks.Where(p => p.Value.Checked).Select(p => p.Key),
                     runCount.Value,
                     out error);
                 screen.Call((c, t) => c.ModelProbes.EvaluateCaptainWithRequestAsync(captain.Id, request, t), run =>
@@ -222,16 +222,16 @@ namespace Armada.Tui.Screens.Build
 
         /// <summary>
         /// Build the Evaluate request from the form values. Quick sends only the depth; Full sends the evaluator, packs and
-        /// personas (each omitted when empty, so the server applies its default) and the run count (omitted when blank).
+        /// employees (each omitted when empty, so the server applies its default) and the run count (omitted when blank).
         /// </summary>
         /// <param name="depth">Depth choice (<see cref="DepthQuick"/> or <see cref="DepthFull"/>; anything else is Full).</param>
         /// <param name="evaluatorId">Evaluator captain id, or empty for automatic.</param>
         /// <param name="packs">Selected pack ids.</param>
-        /// <param name="personas">Selected personas.</param>
+        /// <param name="employees">Selected employees.</param>
         /// <param name="runCount">Run count text, or blank for the default.</param>
         /// <param name="error">English error for an invalid run count, or null.</param>
         /// <returns>The request.</returns>
-        public static EvaluateCaptainRequest Build(string? depth, string? evaluatorId, IEnumerable<string>? packs, IEnumerable<string>? personas, string? runCount, out string? error)
+        public static EvaluateCaptainRequest Build(string? depth, string? evaluatorId, IEnumerable<string>? packs, IEnumerable<string>? employees, string? runCount, out string? error)
         {
             error = null;
             EvaluateCaptainRequest request = new EvaluateCaptainRequest();
@@ -244,9 +244,9 @@ namespace Armada.Tui.Screens.Build
             request.Depth = ModelProbeDepthEnum.Full;
             request.EvaluatorCaptainId = String.IsNullOrWhiteSpace(evaluatorId) ? null : evaluatorId.Trim();
             List<string> packList = (packs ?? Enumerable.Empty<string>()).Where(p => !String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.Ordinal).ToList();
-            List<string> personaList = (personas ?? Enumerable.Empty<string>()).Where(p => !String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            List<string> employeeList = (employees ?? Enumerable.Empty<string>()).Where(p => !String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             request.Packs = packList.Count > 0 ? packList : null;
-            request.Personas = personaList.Count > 0 ? personaList : null;
+            request.Employees = employeeList.Count > 0 ? employeeList : null;
             string text = (runCount ?? "").Trim();
             if (text.Length > 0)
             {
@@ -274,20 +274,18 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
-        /// The personas the form offers: the captain's allowed personas when it lists any, else every persona of the
-        /// valid packs' tasks, sorted.
+        /// The employees the form offers: those of the valid packs' tasks whose duty the captain may take, sorted.
         /// </summary>
         /// <param name="captain">Evaluated captain.</param>
         /// <param name="packs">Installed packs.</param>
-        /// <returns>Persona names.</returns>
-        public static List<string> PersonaOptions(Captain captain, IEnumerable<BatteryPackInfo>? packs)
+        /// <returns>Employee names.</returns>
+        public static List<string> EmployeeOptions(Captain captain, IEnumerable<BatteryPackInfo>? packs)
         {
-            List<string> allowed = AllowedPersonas(captain?.AllowedPersonas);
-            if (allowed.Count > 0) return allowed;
+            List<DutyEnum> allowed = captain?.AllowedDuties ?? new List<DutyEnum>();
             return (packs ?? Enumerable.Empty<BatteryPackInfo>())
                 .Where(p => p.Valid)
-                .SelectMany(p => p.Tasks.Select(t => t.Persona ?? ""))
-                .Where(p => p.Length > 0)
+                .SelectMany(p => p.Tasks.Select(t => t.EmployeeName ?? ""))
+                .Where(p => p.Length > 0 && (allowed.Count == 0 || allowed.Contains(DutyResolver.OfName(p))))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(p => p, StringComparer.Ordinal)
                 .ToList();
@@ -333,7 +331,7 @@ namespace Armada.Tui.Screens.Build
 
         /// <summary>
         /// Build the run document: status and counts, the failure reason, the probe results and, for Full, the report
-        /// (completeness, evaluator, warnings, per-persona counts and the narrative).
+        /// (completeness, evaluator, warnings, per-employee counts and the narrative).
         /// </summary>
         /// <param name="doc">Document.</param>
         /// <param name="captainName">Evaluated captain's name.</param>
@@ -385,12 +383,12 @@ namespace Armada.Tui.Screens.Build
             if (!String.IsNullOrEmpty(report.EvaluatorCaptainName))
                 doc.Text(doc.Loc.T("Evaluator: {{name}}", LocalizationArgs.Of("name", report.EvaluatorCaptainName)), doc.Theme.Muted);
             foreach (string warning in report.Warnings) doc.Text(warning, doc.Theme.Warning);
-            foreach (ModelEvaluationPersonaOutcome outcome in report.PersonaOutcomes)
+            foreach (ModelEvaluationEmployeeOutcome outcome in report.EmployeeOutcomes)
             {
-                Dictionary<string, object?> args = LocalizationArgs.Of("persona", outcome.Persona, "passed", outcome.Totals.Passed, "graded", outcome.Totals.Graded);
+                Dictionary<string, object?> args = LocalizationArgs.Of("employee", outcome.EmployeeName, "passed", outcome.Totals.Passed, "graded", outcome.Totals.Graded);
                 args["pending"] = outcome.Totals.PendingEvaluation;
                 args["couldNotRun"] = outcome.Totals.CouldNotRun;
-                doc.Text(doc.Loc.T("{{persona}}: {{passed}} of {{graded}} passed, {{pending}} pending, {{couldNotRun}} could not run", args));
+                doc.Text(doc.Loc.T("{{employee}}: {{passed}} of {{graded}} passed, {{pending}} pending, {{couldNotRun}} could not run", args));
             }
 
             ModelEvaluationNarrative narrative = report.Narrative;
@@ -423,20 +421,6 @@ namespace Armada.Tui.Screens.Build
         {
             if (candidate == null || evaluator == null) return false;
             return String.Equals(ModelFamily.Of(candidate, null), ModelFamily.Of(evaluator, null), StringComparison.Ordinal);
-        }
-
-        private static List<string> AllowedPersonas(string? value)
-        {
-            if (String.IsNullOrWhiteSpace(value)) return new List<string>();
-            try
-            {
-                List<string>? parsed = JsonSerializer.Deserialize<List<string>>(value);
-                return (parsed ?? new List<string>()).Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            }
-            catch (JsonException)
-            {
-                return new List<string>();
-            }
         }
 
         #endregion

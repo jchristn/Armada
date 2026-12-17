@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// Mechanical counts for one item of a Full Evaluate report: a probe, a battery task or a persona. Passed of Graded
+    /// Mechanical counts for one item of a Full Evaluate report: a probe, a battery task or an employee. Passed of Graded
     /// is what a narrative may cite; CouldNotRun and PendingEvaluation are never counted against the model.
     /// </summary>
     public class ModelEvaluationCount
@@ -10,7 +10,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Stable key the evaluator cites, for example "probe:OutputContract", "task:csharp/coordinated-edit" or
-        /// "persona:Worker".
+        /// "employee:Worker".
         /// </summary>
         public string Key { get; set; } = "";
 
@@ -20,9 +20,9 @@ namespace Armada.Core.Models
         public string Label { get; set; } = "";
 
         /// <summary>
-        /// Persona the item tests, or null for probes that test no single persona.
+        /// Employee the item tests, or null for probes that test no single employee.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Attempts that passed.

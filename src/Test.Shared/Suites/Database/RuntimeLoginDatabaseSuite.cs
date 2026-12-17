@@ -227,14 +227,13 @@ namespace Test.Shared.Suites.Database
                 AssertIds(await Page(db, new RuntimeLoginFilter { AccountEmail = "personal@example.COM" }, tenant).ConfigureAwait(false), "account email", a.Id);
                 AssertIds(await Page(db, new RuntimeLoginFilter { Active = false }, tenant).ConfigureAwait(false), "inactive", c.Id);
 
-                EnumerationQuery byName = new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, PageSize = 2, PageNumber = 1 };
+                EnumerationQuery byName = new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, MaxResults = 2 };
                 EnumerationResult<RuntimeLogin> first = await db.RuntimeLogins.EnumeratePageAsync(byName, new RuntimeLoginFilter { SortBy = RuntimeLoginSortEnum.Name }, tenant).ConfigureAwait(false);
                 AssertEqual(3L, first.TotalRecords, "total");
-                AssertEqual(2, first.TotalPages, "pages");
                 AssertEqual(2, first.Objects.Count, "page size");
                 AssertEqual(c.Id, first.Objects[0].Id, "first by name");
                 AssertEqual(b.Id, first.Objects[1].Id, "second by name");
-                byName.PageNumber = 2;
+                byName.Skip = 2;
                 EnumerationResult<RuntimeLogin> second = await db.RuntimeLogins.EnumeratePageAsync(byName, new RuntimeLoginFilter { SortBy = RuntimeLoginSortEnum.Name }, tenant).ConfigureAwait(false);
                 AssertEqual(1, second.Objects.Count, "last page");
                 AssertEqual(a.Id, second.Objects[0].Id, "third by name");
@@ -256,16 +255,16 @@ namespace Test.Shared.Suites.Database
                 RuntimeLoginFilter byExpiry = new RuntimeLoginFilter { SortBy = RuntimeLoginSortEnum.LoginExpiresUtc };
                 List<string> unknownAscending = new[] { never.Id, unknown.Id }.OrderBy(id => id, StringComparer.Ordinal).ToList();
 
-                EnumerationResult<RuntimeLogin> ascending = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, PageSize = 10 }, byExpiry, tenant).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> ascending = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, MaxResults = 10 }, byExpiry, tenant).ConfigureAwait(false);
                 AssertEqual(String.Join(",", new[] { soon.Id, later.Id }.Concat(unknownAscending)), String.Join(",", ascending.Objects.Select(l => l.Id)), "ascending: soonest first, unknown last by id");
-                EnumerationResult<RuntimeLogin> descending = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedDescending, PageSize = 10 }, byExpiry, tenant).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> descending = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedDescending, MaxResults = 10 }, byExpiry, tenant).ConfigureAwait(false);
                 List<string> unknownDescending = Enumerable.Reverse(unknownAscending).ToList();
                 AssertEqual(String.Join(",", new[] { later.Id, soon.Id }.Concat(unknownDescending)), String.Join(",", descending.Objects.Select(l => l.Id)), "descending: latest first, unknown still last");
 
                 List<string> paged = new List<string>();
                 for (int pageNumber = 1; pageNumber <= 4; pageNumber++)
                 {
-                    EnumerationResult<RuntimeLogin> page = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, PageSize = 1, PageNumber = pageNumber }, byExpiry, tenant).ConfigureAwait(false);
+                    EnumerationResult<RuntimeLogin> page = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, MaxResults = 1, Skip = pageNumber - 1 }, byExpiry, tenant).ConfigureAwait(false);
                     AssertEqual(4L, page.TotalRecords, "total");
                     paged.AddRange(page.Objects.Select(l => l.Id));
                 }
@@ -387,7 +386,7 @@ namespace Test.Shared.Suites.Database
 
         private static async Task<EnumerationResult<RuntimeLogin>> Page(DatabaseDriver db, RuntimeLoginFilter filter, ScopedEnumerationFilter scope)
         {
-            return await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { PageSize = 100 }, filter, scope).ConfigureAwait(false);
+            return await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { MaxResults = 100 }, filter, scope).ConfigureAwait(false);
         }
 
         private static void AssertIds(EnumerationResult<RuntimeLogin> page, string label, params string[] expected)

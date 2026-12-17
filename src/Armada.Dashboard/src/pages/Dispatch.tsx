@@ -2,9 +2,10 @@ import RunApprovalFields, { DEFAULT_RUN_APPROVALS } from '../components/shared/R
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
-import { listVessels, listPipelines, listCaptains, listPersonas, createVoyage, getVesselReadiness } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Vessel, Pipeline, SelectedPlaybook, VesselReadinessResult, Captain, Persona, MissionMode } from '../types/models';
+import { listVessels, listPipelines, listCaptains, createVoyage, getVesselReadiness } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import { listWorkingEmployees } from '../lib/employees';
+import type { Vessel, Pipeline, SelectedPlaybook, VesselReadinessResult, Captain, Employee, MissionMode } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import PlaybookSelector from '../components/shared/PlaybookSelector';
@@ -20,10 +21,10 @@ import { sortByName } from '../lib/sortByName';
 import {
   buildDispatchVoyageRequest,
   dispatchPrefillNotice,
-  effectiveStepPersonas,
+  effectiveStepEmployees,
   hasDispatchPrefill,
   parseDispatchPriority,
-  pipelineStepPersonas,
+  pipelineStepEmployees,
   seedStepAssignments,
   type DispatchPrefillState,
   type StepAssignment,
@@ -42,7 +43,7 @@ export default function Dispatch() {
   const [listsLoading, setListsLoading] = useState(true);
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [captains, setCaptains] = useState<Captain[]>([]);
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedPipeline, setSelectedPipeline] = useState('');
   const [stepAssignments, setStepAssignments] = useState<Record<string, StepAssignment>>({});
   const [voyageTitle, setVoyageTitle] = useState('');
@@ -67,29 +68,29 @@ export default function Dispatch() {
       listAll(listVessels).catch(() => null),
       listAll(listPipelines).catch(() => null),
       listAll(listCaptains).catch(() => null),
-      listAll(listPersonas).catch(() => null),
+      listWorkingEmployees().catch(() => null),
     ]).then(([vRes, pRes, cRes, prRes]) => {
       if (vRes) setVessels(sortByName(vRes.objects));
       if (pRes) setPipelines(pRes.objects);
       if (cRes) setCaptains(cRes.objects);
-      if (prRes) setPersonas(prRes.objects);
+      if (prRes) setEmployees(prRes);
     }).finally(() => setListsLoading(false));
   }, []);
 
-  // The distinct personas (steps) of the selected pipeline, in stage order, de-duplicated.
+  // The distinct employees (steps) of the selected pipeline, in stage order, de-duplicated.
   const selectedPipelineObj = pipelines.find((p) => p.name === selectedPipeline) ?? null;
-  const stepPersonas: string[] = pipelineStepPersonas(selectedPipelineObj);
+  const stepEmployees: string[] = pipelineStepEmployees(selectedPipelineObj);
 
   // With a specific pipeline, offer a captain per step. With "Inherit" (no explicit pipeline) the resolved
   // stages are not known at dispatch time, so offer a single wildcard ("*") picker that applies to every
   // step -- letting an operator pin a captain (e.g. an API-endpoint captain) regardless of pipeline.
-  const effectivePersonas: string[] = effectiveStepPersonas(stepPersonas);
+  const effectiveEmployees: string[] = effectiveStepEmployees(stepEmployees);
 
-  // Seed each step's preferred captain from that persona's default whenever the pipeline (or personas) change.
+  // Seed each step's preferred captain from that employee's default whenever the pipeline (or employees) change.
   useEffect(() => {
-    setStepAssignments((current) => seedStepAssignments(current, effectivePersonas, personas));
+    setStepAssignments((current) => seedStepAssignments(current, effectiveEmployees, employees));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPipeline, personas]);
+  }, [selectedPipeline, employees]);
 
   useEffect(() => {
     if (prefillAppliedRef.current) return;
@@ -244,18 +245,18 @@ export default function Dispatch() {
             </div>
             <div className="form-group">
               <div className="form-label-row">
-                <label title={t('Sequence of persona stages the work runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}>{t('Pipeline')}</label>
-                <Link to="/pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
+                <label title={t('Sequence of employee stages the work runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}>{t('Pipeline')}</label>
+                <Link to="/configuration?tab=pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
               </div>
               <select aria-label={t('Pipeline')}
-                title={t('Sequence of persona stages the work runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}
+                title={t('Sequence of employee stages the work runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}
                 value={selectedPipeline}
                 onChange={(e) => setSelectedPipeline(e.target.value)}
               >
                 <option value="">{t('Inherit (vessel, then fleet, then WorkerOnly)')}</option>
                 {pipelines.map((p) => (
                   <option key={p.id} value={p.name}>
-                    {p.name} ({p.stages.map((s) => s.personaName).join(' -> ')})
+                    {p.name} ({p.stages.map((s) => s.employeeName).join(' -> ')})
                   </option>
                 ))}
               </select>
@@ -318,7 +319,7 @@ Armada will dispatch this request as a voyage on the selected vessel.`)}
               value={targetDraft}
               onChange={setTargetDraft}
               captains={captains}
-              persona={stepPersonas[0]}
+              employee={stepEmployees[0]}
               vesselId={vesselId || undefined}
               disabled={dispatching}
               showValidation={targetTried}
@@ -330,51 +331,51 @@ Armada will dispatch this request as a voyage on the selected vessel.`)}
             )}
           </div>
 
-          {effectivePersonas.length > 0 && (
+          {effectiveEmployees.length > 0 && (
             <div className="form-group">
               <div className="form-label-row">
-                <label title={t('Optional: pick which captain should run each pipeline step. Blank leaves the choice to normal routing by persona and tier.')}>{t('Captain Assignments')}</label>
+                <label title={t('Optional: pick which captain should run each pipeline step. Blank leaves the choice to normal routing by employee and tier.')}>{t('Captain Assignments')}</label>
                 <span style={{ display: 'inline-flex', gap: '0.75rem' }}>
                   <Link to="/captains" className="form-label-link" title={t('Open Captains to add captains or change their runtime, model and limits.')}>{t('Manage captains')}</Link>
-                  <Link to="/personas" className="form-label-link" title={t('Open Personas to change the default captain and fallback tier each persona uses.')}>{t('Manage persona defaults')}</Link>
+                  <Link to="/organization?tab=employees" className="form-label-link" title={t('Open Employees to change the default captain and fallback tier each employee uses.')}>{t('Manage employee defaults')}</Link>
                 </span>
               </div>
               <p className="text-dim" style={{ fontSize: '0.8rem', margin: '0 0 0.5rem' }}>
-                {stepPersonas.length > 0
-                  ? t('A captain chosen for a step overrides the persona\'s captain priorities. When it is busy, the step falls back to another idle captain at or above the fallback tier (Auto: the chosen captain\'s own tier).')
-                  : t('No specific pipeline selected. A captain chosen here runs every step and overrides the persona\'s captain priorities; when it is busy, another idle captain at or above the fallback tier (Auto: its own tier) is used. Leave on Auto for normal routing.')}
+                {stepEmployees.length > 0
+                  ? t('A captain chosen for a step overrides the employee\'s captain priorities. When it is busy, the step falls back to another idle captain at or above the fallback tier (Auto: the chosen captain\'s own tier).')
+                  : t('No specific pipeline selected. A captain chosen here runs every step and overrides the employee\'s captain priorities; when it is busy, another idle captain at or above the fallback tier (Auto: its own tier) is used. Leave on Auto for normal routing.')}
               </p>
               <div className="card" style={{ padding: '0.5rem 0.85rem' }}>
                 <div className="captain-assignment-row" style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-dim)' }}>
-                  <span title={t('Pipeline step, named by the persona that runs it.')}>{t('Step')}</span>
-                  <span title={t('Captain to use for this step; choosing one overrides the persona\'s captain priorities. Auto uses normal routing.')}>{t('Preferred Captain')}</span>
+                  <span title={t('Pipeline step, named by the employee that runs it.')}>{t('Step')}</span>
+                  <span title={t('Captain to use for this step; choosing one overrides the employee\'s captain priorities. Auto uses normal routing.')}>{t('Preferred Captain')}</span>
                   <span title={t('When the chosen captain is busy, the step uses another idle captain at this tier or higher. Auto means the chosen captain\'s own tier.')}>{t('Fallback Tier')}</span>
                 </div>
-                {effectivePersonas.map((persona) => {
-                  const assignment = stepAssignments[persona] ?? { captainId: null, fallbackTier: null };
+                {effectiveEmployees.map((employee) => {
+                  const assignment = stepAssignments[employee] ?? { captainId: null, fallbackTier: null };
                   return (
-                    <div className="captain-assignment-row" key={persona}>
-                      <span>{persona === '*' ? t('All steps') : persona}</span>
+                    <div className="captain-assignment-row" key={employee}>
+                      <span>{employee === '*' ? t('All steps') : employee}</span>
                       <div>
                         <CaptainPicker
                           captains={captains}
                           value={assignment.captainId}
-                          onChange={(captainId) => setStepAssignments((cur) => ({ ...cur, [persona]: { ...assignment, captainId, strictCaptain: captainId ? assignment.strictCaptain : false } }))}
+                          onChange={(captainId) => setStepAssignments((cur) => ({ ...cur, [employee]: { ...assignment, captainId, strictCaptain: captainId ? assignment.strictCaptain : false } }))}
                           disabled={dispatching}
-                          ariaLabel={t('Preferred captain for {{persona}}', { persona })}
-                          title={t('Captain to use for this step; choosing one overrides the persona\'s captain priorities. Auto uses normal routing.')}
+                          ariaLabel={t('Preferred captain for {{employee}}', { employee })}
+                          title={t('Captain to use for this step; choosing one overrides the employee\'s captain priorities. Auto uses normal routing.')}
                         />
-                        {assignment.captainId ? <label title={t('Wait when busy; do not substitute another captain or automatically escalate.')} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12 }}>
+                        {assignment.captainId ? <label title={t('Wait when busy; do not substitute another captain or move to a stronger one.')} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12 }}>
                           <input type="checkbox" checked={!!assignment.strictCaptain} disabled={dispatching}
-                            onChange={(event) => setStepAssignments((cur) => ({ ...cur, [persona]: { ...assignment, strictCaptain: event.target.checked } }))} />
+                            onChange={(event) => setStepAssignments((cur) => ({ ...cur, [employee]: { ...assignment, strictCaptain: event.target.checked } }))} />
                           {t('Wait for selected captain')}
                         </label> : null}
                       </div>
                       <FallbackTierSelect
                         value={assignment.fallbackTier}
-                        onChange={(fallbackTier) => setStepAssignments((cur) => ({ ...cur, [persona]: { ...assignment, fallbackTier } }))}
+                        onChange={(fallbackTier) => setStepAssignments((cur) => ({ ...cur, [employee]: { ...assignment, fallbackTier } }))}
                         disabled={dispatching || !!assignment.strictCaptain}
-                        ariaLabel={t('Fallback tier for {{persona}}', { persona })}
+                        ariaLabel={t('Fallback tier for {{employee}}', { employee })}
                         title={t('When the chosen captain is busy, the step uses another idle captain at this tier or higher. Auto means the chosen captain\'s own tier.')}
                       />
                     </div>

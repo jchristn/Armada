@@ -59,10 +59,10 @@ as `armada_*_total` series:
 | `armada_captains_stalls_total`          | Captain stalls detected                             |
 | `armada_captains_recoveries_total`      | Captain auto-recovery attempts                      |
 | `armada_missions_failed_total`          | Missions that reached Failed                        |
-| `armada_stage_outcomes_total` | One per stage attempt; labels `persona`, `runtime`, `model`, `disposition`, `failure_kind`, `runtime_failure_kind`, `contract_repair`. Rates by model and persona show which models fail, need repairs, or get escalated |
-| `armada_stage_attempts_duration_seconds` | Stage attempt duration histogram; labels `persona`, `runtime`, `model`, `disposition`. Recorded when the attempt's duration is known |
-| `armada_stage_repairs_total`            | Repairs applied to stage attempts; labels `persona`, `runtime`, `model`, `kind` (a contract repair kind, or `Rerun` for an output-repair relaunch) |
-| `armada_stage_escalations_total`        | Stage attempts escalated to another captain; labels `persona`, `runtime`, `model` (escalated from), `failure_kind` |
+| `armada_stage_outcomes_total` | One per stage attempt; labels `duty`, `runtime`, `model`, `disposition`, `failure_kind`, `runtime_failure_kind`, `contract_repair`. Rates by model and duty show which models fail, need repairs, or tier up |
+| `armada_stage_attempts_duration_seconds` | Stage attempt duration histogram; labels `duty`, `runtime`, `model`, `disposition`. Recorded when the attempt's duration is known |
+| `armada_stage_repairs_total`            | Repairs applied to stage attempts; labels `duty`, `runtime`, `model`, `kind` (a contract repair kind, or `Rerun` for an output-repair relaunch) |
+| `armada_stage_tier_ups_total`        | Stage attempts moved up to another captain; labels `duty`, `runtime`, `model` (moved up from), `failure_kind` |
 | `armada_missions_runtime_exceeded_total`| Missions force-failed for exceeding the max runtime |
 | `armada_reviews_overdue_total`          | Reviews released after going overdue                |
 | `armada_handoffs_redriven_total`        | Dangling pipeline handoffs re-driven                |
@@ -73,7 +73,11 @@ as `armada_*_total` series:
 | `armada_health_evaluations_total`       | Vessel health evaluations, one per vessel; label `outcome` (Succeeded, Failed, Cancelled) |
 | `armada_vessel_import_items_total`      | Vessel import items processed; label `outcome` (Created, SkippedExisting, SkippedNotSelected, Failed) |
 
-The stage metrics label persona and model by name. A name longer than 64 characters or containing whitespace is reported as `Other`, and no mission, captain or tenant identifier is ever a label.
+The `duty` label says what the employee does in the stage: `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`,
+`Judge`, `Record`, or `General` for an employee with no other duty. It replaced the `persona` label in 2.0.0; see
+[UPGRADING.md](UPGRADING.md#the-persona-metric-label-is-now-duty). The stage metrics label the model by name. A model name
+longer than 64 characters or containing whitespace is reported as `Other`. No employee name and no mission, captain,
+employee or tenant identifier is ever a label.
 
 Concurrency overrun monitoring runs after slot reconciliation on each health tick. Gates are `captain` (reserved mission slots), `vessel_voyages` (sticky occupied groups), `voyage_missions` (the busiest running group on a vessel), `global`, `runtime` and `endpoint`. Causes are `limit_lowered` for an observed reduction draining without growth, `unexpected` for an overrun/growth unexplained by observed limit changes, and `unknown` for startup or ambiguous ordering between samples. Initial over-capacity observations are not proof of an admission bug. The counter increments only when an overrun's count, limit or cause changes, not on every tick; it is not a current-overrun gauge. Filter `cause="unexpected"` for unexplained observations and inspect Activity > Events for entity context. IDs and names never appear in metric labels. Events do not expose mission/voyage IDs from shared resources. Runtime settings use the strictest positive duplicate setting, and endpoint aliases share usage by normalized base URL, matching admission. Aliases with different configured limits remain unknown because their shared usage may be legitimate. Aggregate events are admin-only. Global occupancy uses one SQL count of Assigned/InProgress, without loading artifacts. Wait-time metrics are described under "Mission wait time" below.
 
@@ -98,8 +102,8 @@ waiting missions). See
 
 | Prometheus series | Type | Labels | Meaning |
 |---|---|---|---|
-| `armada_missions_slot_wait_seconds` | histogram | `gate_last`, `persona` | Assignment minus `ReadyUtc`; `gate_last` is the last capacity gate, or `None` |
-| `armada_missions_queue_seconds` | histogram | `persona` | Time Pending before assignment (from creation, or from the first wait after a re-pend) |
+| `armada_missions_slot_wait_seconds` | histogram | `gate_last`, `duty` | Assignment minus `ReadyUtc`; `gate_last` is the last capacity gate, or `None` |
+| `armada_missions_queue_seconds` | histogram | `duty` | Time Pending before assignment (from creation, or from the first wait after a re-pend) |
 | `armada_missions_gate_wait_seconds` | histogram | `gate` | One observation per closed interval |
 | `armada_admission_lock_wait_seconds` | histogram | `lock` (`vessel`, `capacity`) | Time to acquire an admission lock |
 | `armada_admission_lock_timeouts_total` | counter | `gate` (`vessel`, `capacity`) | Admission lock waits that timed out |
@@ -111,9 +115,9 @@ waiting missions). See
 | `armada_vessels_unlimited` | gauge | none | Vessels with no voyage limit |
 
 Wait histograms use buckets of 1, 5, 15, 30, 60, 120, 300, 600, 1800, 3600 and 7200 seconds. Gauges read a snapshot the
-concurrency monitor refreshes each health tick; scraping never queries the database. `persona` is the mission's
-persona name (`none` when unset). Per-vessel, per-captain and per-mission waits are served by the REST API, not
-Prometheus labels.
+concurrency monitor refreshes each health tick; scraping never queries the database. `duty` is the
+duty of the mission's employee, as for the stage metrics above. A mission that names no employee counts as `Build`.
+Per-vessel, per-captain and per-mission waits are served by the REST API, not Prometheus labels.
 
 Example alerts:
 
@@ -131,12 +135,61 @@ Example alerts:
 
 Two histograms cover the slow paths: `armada_fleet_action_target_duration_seconds` (label `kind`) and
 `armada_health_criterion_duration_seconds` (label `criterion`). Labels stay low-cardinality on purpose:
-vessel IDs, paths, and commands never appear in metric labels. Health evaluations also emit spans from the
+vessel IDs, paths, and shell commands never appear in metric labels. Health evaluations also emit spans from the
 `Armada` activity source, one root span per evaluation job with a `stage:<Criterion>` child per
 criterion.
 
 The pipeline also subscribes to the `Watson` (web server), `Microsoft.AspNetCore.Hosting`, and `System.Net.Http`
 meters, so whichever of those emit are exported alongside these.
+
+### Organization
+
+Added in 2.0.0. The numbers cover every tenant. The health check counts the employees at most once a minute, in three
+queries that return groups and not rows per employee, and a scrape reads the last count.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_employees_count` | gauge | `status` (`Active`, `Frozen`, `Retired`), `kind` | Employees. All twelve combinations are reported, also when they are 0 |
+| `armada_org_depth` | gauge | none | Levels below the root in the deepest organization. 0 means that nobody has a manager |
+| `armada_org_span` | histogram | none | Direct reports per manager. Each count adds one value for every manager |
+
+`kind` is the first of these that fits: `executive` (has an office), `remote` (runs in another system), `manager` (someone
+reports to it) and `contributor`. Retired employees count in `armada_employees_count` only.
+
+Every count adds the managers again to `armada_org_span`, so its totals grow with time. Read it over a window. This is the
+median number of direct reports:
+
+```promql
+histogram_quantile(0.5, sum by (le) (rate(armada_org_span_bucket[15m])))
+```
+
+No bundled dashboard shows these three yet. Employee names never appear in a metric; the organization chart is in the
+product.
+
+### WebSocket commands
+
+Added in 2.0.0. Clients run commands over the socket, and each command calls the REST route it maps to.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_websocket_commands_total` | counter | `command`, `outcome` | Commands answered, or dropped because the socket closed |
+| `armada_websocket_commands_duration_seconds` | histogram | `command`, `outcome` | Time from reading the command to its reply, with the route's own time in it |
+
+`command` is a name from the [command list](WEBSOCKET_API.md). An unknown name, a removed one and a message that cannot be
+read all count as `Other`, so a client cannot add label values. `outcome` is one of four:
+
+| `outcome` | When |
+|---|---|
+| `Succeeded` | The reply was `command.result` |
+| `Refused` | The request was at fault: an unknown command, a bad argument, no permission, no such entity, a conflict or too many requests |
+| `Failed` | The server was at fault: an internal error, a timeout or something that was not available |
+| `Cancelled` | The socket closed before the reply was ready |
+
+No bundled dashboard shows these two yet. This is the rate of failed commands:
+
+```promql
+sum by (command) (rate(armada_websocket_commands_total{outcome="Failed"}[5m]))
+```
 
 ## Docker stack
 
@@ -167,7 +220,7 @@ Config files live under `docker/armada/observability/`:
 - `loki-config.yaml` -- single-binary Loki config
 - `grafana/provisioning/` -- datasource and dashboard providers
 - `grafana/dashboards/armada-reliability.json` -- the reliability dashboard
-- `grafana/dashboards/armada-pipeline-reliability.json` -- pipeline reliability per model and persona: completion rate, failure kinds, runtime failure kinds, repairs, escalations, dispatch latency and attempt duration (filter by model and persona)
+- `grafana/dashboards/armada-pipeline-reliability.json` -- pipeline reliability per model and duty: completion rate, failure kinds, runtime failure kinds, repairs, tier-ups, dispatch latency and attempt duration (filter by model and duty)
 - `grafana/dashboards/armada-fleet-operations.json` -- fleet actions, vessel health, and vessel import
 - `grafana/dashboards/armada-usage.json` -- usage capture operations
 - `grafana/dashboards/armada-captain-selection.json` -- captain selection, admission and reservations

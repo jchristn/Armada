@@ -5,7 +5,7 @@ namespace Armada.Server
     using Armada.Runtimes.Logins;
 
     /// <summary>
-    /// Hands the hosted-mode policy (1.8.0) and the outbound URL guard to the Admiral's services, so that on an Admiral
+    /// Hands the hosted-mode policy (2.0.0) and the outbound URL guard to the Admiral's services, so that on an Admiral
     /// shared by unrelated tenants none of them runs a command or reads a file on the Admiral's host for a tenant, or
     /// sends a request to an internal address. Off hosted mode every service behaves as before: the policy allows the
     /// Admiral's host and the guard passes every URL through unchanged.

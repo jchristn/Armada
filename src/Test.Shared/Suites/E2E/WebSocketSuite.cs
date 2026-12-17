@@ -76,7 +76,7 @@ namespace Test.Shared.Suites.E2E
                     false)));
 
             cases.Add(CaseAsync("slow_client_does_not_block_command_reply", "SlowClient_DoesNotBlockCommandReply", TestTags.Positive, () =>
-                AssertSlowCommandSendDoesNotBlockAsync("{\"route\":\"command\",\"action\":\"list_fleets\"}", "Forbidden", false)));
+                AssertSlowCommandSendDoesNotBlockAsync("{\"route\":\"command\",\"action\":\"list_fleets\"}", "command.error", false)));
 
             cases.Add(CaseAsync("slow_client_does_not_block_unknown_route_error", "SlowClient_DoesNotBlockUnknownRouteError", TestTags.Positive, () =>
                 AssertSlowCommandSendDoesNotBlockAsync("{\"route\":\"other\"}", "Unknown route", false)));
@@ -457,7 +457,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(before.UserId, after.UserId);
             }));
 
-            cases.Add(CaseAsync("create_fleet_undeserializable_data_returns_invalid_argument", "CreateFleet_UndeserializableData_ReturnsInvalidArgument", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("create_fleet_undeserializable_data_returns_bad_request", "CreateFleet_UndeserializableData_ReturnsBadRequest", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 int restPort = fx.RestPort;
@@ -466,7 +466,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement resp = await WsCommandAsync(restPort, "create_fleet", new { data = "not-a-fleet" }).ConfigureAwait(false);
                 E2eWebSocketFrame frame = E2eWebSocketFrame.Parse(resp.GetRawText())!;
                 AssertEqual("command.error", frame.Type);
-                AssertEqual(WebSocketCommandErrorCodeEnum.InvalidArgument, frame.Code);
+                AssertEqual(WebSocketCommandErrorCodeEnum.BadRequest, frame.Code);
             }));
 
             cases.Add(CaseAsync("delete_fleet_existing_fleet_returns_deleted", "DeleteFleet_ExistingFleet_ReturnsDeleted", TestTags.Positive, async () =>
@@ -478,8 +478,8 @@ namespace Test.Shared.Suites.E2E
                 string fleetId = await CreateFleetViaRestAsync(authClient, "ws-del-fleet").ConfigureAwait(false);
                 JsonElement resp = await WsCommandAsync(restPort, "delete_fleet", new { id = fleetId }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
-                DeleteFleetResponse data = DeserializeData<DeleteFleetResponse>(resp);
-                AssertEqual("deleted", data.Status);
+                AssertEqual(204, resp.GetProperty("statusCode").GetInt32(), "the route answers a delete with no body");
+                AssertEqual(JsonValueKind.Null, resp.GetProperty("data").ValueKind, "so the command has no data");
             }));
 
             cases.Add(CaseAsync("list_fleets_after_create_returns_fleet", "ListFleets_AfterCreate_ReturnsFleet", TestTags.Positive, async () =>
@@ -503,9 +503,9 @@ namespace Test.Shared.Suites.E2E
                 await CreateFleetViaRestAsync(authClient, "ws-page-2").ConfigureAwait(false);
                 await CreateFleetViaRestAsync(authClient, "ws-page-3").ConfigureAwait(false);
 
-                JsonElement resp = await WsCommandAsync(restPort, "list_fleets", new { query = new { pageSize = 2, pageNumber = 1 } }).ConfigureAwait(false);
+                JsonElement resp = await WsCommandAsync(restPort, "list_fleets", new { query = new { maxResults = 2 } }).ConfigureAwait(false);
                 EnumerationResult<Fleet> data = DeserializeData<EnumerationResult<Fleet>>(resp);
-                AssertEqual(2, data.PageSize);
+                AssertEqual(2, data.MaxResults);
                 AssertEqual(2, data.Objects.Count);
             }));
 
@@ -531,7 +531,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStartsWith("vsl_", data.Id);
             }));
 
-            cases.Add(CaseAsync("create_vessel_over_config_limit_returns_invalid_argument", "CreateVessel_ConfigListOverLimit_ReturnsInvalidArgumentAndCreatesNothing", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("create_vessel_over_config_limit_returns_bad_request", "CreateVessel_ConfigListOverLimit_ReturnsBadRequestAndCreatesNothing", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 int restPort = fx.RestPort;
@@ -541,10 +541,10 @@ namespace Test.Shared.Suites.E2E
                 JsonElement resp = await WsCommandAsync(restPort, "create_vessel", new { data = new { Name = name, RepoUrl = TestRepoHelper.GetLocalBareRepoUrl(), ProtectedBranchPatterns = patterns } }).ConfigureAwait(false);
                 E2eWebSocketFrame frame = E2eWebSocketFrame.Parse(resp.GetRawText())!;
                 AssertEqual("command.error", frame.Type);
-                AssertEqual(WebSocketCommandErrorCodeEnum.InvalidArgument, frame.Code);
+                AssertEqual(WebSocketCommandErrorCodeEnum.BadRequest, frame.Code);
                 AssertContains("ProtectedBranchPatterns", resp.GetRawText(), "the error names the list");
 
-                EnumerationResult<Vessel> page = await GetViaRestAsync<EnumerationResult<Vessel>>(fx.AuthClient, "/api/v1/vessels?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<Vessel> page = await GetViaRestAsync<EnumerationResult<Vessel>>(fx.AuthClient, "/api/v1/vessels?maxResults=1000").ConfigureAwait(false);
                 AssertFalse(page.Objects.Any(v => v.Name == name), "nothing was created");
             }));
 
@@ -656,11 +656,11 @@ namespace Test.Shared.Suites.E2E
                 string vesselId = await CreateVesselViaRestAsync(authClient, "ws-del-vessel").ConfigureAwait(false);
                 JsonElement resp = await WsCommandAsync(restPort, "delete_vessel", new { id = vesselId }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
-                DeleteVesselResponse data = DeserializeData<DeleteVesselResponse>(resp);
-                AssertEqual("deleted", data.Status);
+                AssertEqual(204, resp.GetProperty("statusCode").GetInt32(), "the route answers a delete with no body");
+                AssertEqual(JsonValueKind.Null, resp.GetProperty("data").ValueKind, "so the command has no data");
             }));
 
-            cases.Add(CaseAsync("delete_vessel_stops_captain_and_cancels_review_missions", "DeleteVessel_StopsCaptainAndCancelsReviewMissions", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("delete_vessel_stops_captain_and_removes_missions", "DeleteVessel_StopsCaptainAndRemovesMissions", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
@@ -696,14 +696,15 @@ namespace Test.Shared.Suites.E2E
                 JsonElement deleteResponse = await WsCommandAsync(restPort, "delete_vessel", new { id = vesselId }).ConfigureAwait(false);
                 AssertEqual("command.result", deleteResponse.GetProperty("type").GetString());
 
-                Mission cancelledActive = await GetViaRestAsync<Mission>(authClient, "/api/v1/missions/" + activeMission.Id).ConfigureAwait(false);
                 Captain stoppedCaptain = await GetViaRestAsync<Captain>(authClient, "/api/v1/captains/" + captainId).ConfigureAwait(false);
-                Mission cancelledReview = await GetViaRestAsync<Mission>(authClient, "/api/v1/missions/" + reviewMissionId).ConfigureAwait(false);
-                AssertEqual(MissionStatusEnum.Cancelled, cancelledActive.Status);
                 AssertEqual(CaptainStateEnum.Idle, stoppedCaptain.State);
                 AssertEqual(0, stoppedCaptain.ActiveMissionCount);
                 AssertNull(stoppedCaptain.ProcessId);
-                AssertEqual(MissionStatusEnum.Cancelled, cancelledReview.Status);
+                foreach (string goneId in new[] { activeMission.Id, reviewMissionId })
+                {
+                    using (HttpResponseMessage gone = await authClient.GetAsync("/api/v1/missions/" + goneId).ConfigureAwait(false))
+                        AssertEqual(System.Net.HttpStatusCode.NotFound, gone.StatusCode, "the route removes the vessel's missions");
+                }
             }));
 
             // Voyage Tests
@@ -1056,19 +1057,17 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(data.CompletedUtc);
             }));
 
-            cases.Add(CaseAsync("transition_mission_status_review_to_complete_returns_conflict", "TransitionMissionStatus_ReviewToComplete_ReturnsConflict", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("transition_mission_status_review_to_complete_follows_the_route", "TransitionMissionStatus_ReviewToComplete_FollowsTheRoute", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                int restPort = fx.RestPort;
 
+                // The route lets an operator complete a read-only mission at a review gate, and the command does what the
+                // route does.
                 string missionId = await CreateMissionViaRestAsync(fx.AuthClient, "ws-review-complete").ConfigureAwait(false);
                 await SeedMissionAsync(fx, missionId, MissionStatusEnum.Review, MissionModeEnum.Research).ConfigureAwait(false);
-
-                // Review -> Complete is legal in the state machine, but the gate is passed only through approve/deny review.
-                JsonElement resp = await WsCommandAsync(restPort, "transition_mission_status", new { id = missionId, status = "Complete" }).ConfigureAwait(false);
-                AssertWsConflict(resp);
-                AssertContains("waiting at a review gate", resp.GetProperty("error").GetString()!);
-                AssertEqual(MissionStatusEnum.Review, await ReadMissionStatusAsync(fx, missionId).ConfigureAwait(false));
+                JsonElement resp = await WsCommandAsync(fx.RestPort, "transition_mission_status", new { id = missionId, status = "Complete" }).ConfigureAwait(false);
+                AssertEqual("command.result", resp.GetProperty("type").GetString(), resp.GetRawText());
+                AssertEqual(MissionStatusEnum.Complete, await ReadMissionStatusAsync(fx, missionId).ConfigureAwait(false));
             }));
 
             cases.Add(CaseAsync("transition_mission_status_review_cancel_still_allowed", "TransitionMissionStatus_Review_CancelStillAllowed", TestTags.Positive, async () =>
@@ -1149,7 +1148,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateMissionViaRestAsync(authClient, "ws-page-m2").ConfigureAwait(false);
                 await CreateMissionViaRestAsync(authClient, "ws-page-m3").ConfigureAwait(false);
 
-                JsonElement resp = await WsCommandAsync(restPort, "list_missions", new { query = new { pageSize = 2 } }).ConfigureAwait(false);
+                JsonElement resp = await WsCommandAsync(restPort, "list_missions", new { query = new { maxResults = 2 } }).ConfigureAwait(false);
                 EnumerationResult<Mission> data = DeserializeData<EnumerationResult<Mission>>(resp);
                 AssertEqual(2, data.Objects.Count);
             }));
@@ -1164,7 +1163,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateMissionViaRestAsync(authClient, "ws-page-summary-m2").ConfigureAwait(false);
                 await CreateMissionViaRestAsync(authClient, "ws-page-summary-m3").ConfigureAwait(false);
 
-                JsonElement resp = await WsCommandAsync(restPort, "list_missions_summary", new { query = new { pageSize = 2 } }).ConfigureAwait(false);
+                JsonElement resp = await WsCommandAsync(restPort, "list_missions_summary", new { query = new { maxResults = 2 } }).ConfigureAwait(false);
                 EnumerationResult<MissionSummary> data = DeserializeData<EnumerationResult<MissionSummary>>(resp);
                 AssertEqual(2, data.Objects.Count);
             }));
@@ -1198,8 +1197,7 @@ namespace Test.Shared.Suites.E2E
                     TenantId = owner.TenantId,
                     UserId = owner.UserId,
                     SystemInstructions = "Keep changes small.",
-                    AllowedPersonas = "Worker,Judge",
-                    PreferredPersona = "Worker",
+                    AllowedDuties = new List<DutyEnum> { DutyEnum.Build, DutyEnum.Judge },
                     ReasoningEffort = ReasoningEffortEnum.High,
                     Tier = CaptainTierEnum.Premium,
                     RuntimeOptionsJson = "{\"autoApprove\":true}",
@@ -1232,13 +1230,12 @@ namespace Test.Shared.Suites.E2E
                     Captain stored = DeserializeData<Captain>(readResponse);
 
                     AssertEqual(captainId, created.Id);
-                    AssertEqual(owner.TenantId, stored.TenantId);
-                    AssertEqual(owner.UserId, stored.UserId);
+                    AssertEqual(Armada.Core.Constants.SystemTenantId, stored.TenantId, "the caller owns the captain, whatever the body says");
+                    AssertEqual(Armada.Core.Constants.SystemUserId, stored.UserId);
                     AssertEqual(captainName, stored.Name);
                     AssertEqual(AgentRuntimeEnum.ClaudeCode, stored.Runtime);
                     AssertEqual("Keep changes small.", stored.SystemInstructions);
-                    AssertEqual("Worker,Judge", stored.AllowedPersonas);
-                    AssertEqual("Worker", stored.PreferredPersona);
+                    AssertEqual("Build,Judge", String.Join(",", stored.AllowedDuties));
                     AssertEqual((ReasoningEffortEnum?)ReasoningEffortEnum.High, stored.ReasoningEffort);
                     AssertEqual((CaptainTierEnum?)CaptainTierEnum.Premium, stored.Tier);
                     AssertEqual("{\"autoApprove\":true}", stored.RuntimeOptionsJson);
@@ -1367,8 +1364,8 @@ namespace Test.Shared.Suites.E2E
                 string captainId = await CreateCaptainViaRestAsync(authClient, "ws-del-captain").ConfigureAwait(false);
                 JsonElement resp = await WsCommandAsync(restPort, "delete_captain", new { id = captainId }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
-                DeleteCaptainResponse data = DeserializeData<DeleteCaptainResponse>(resp);
-                AssertEqual("deleted", data.Status);
+                AssertEqual(204, resp.GetProperty("statusCode").GetInt32(), "the route answers a delete with no body");
+                AssertEqual(JsonValueKind.Null, resp.GetProperty("data").ValueKind, "so the command has no data");
             }));
 
             cases.Add(CaseAsync("delete_captain_non_existent_returns_error", "DeleteCaptain_NonExistent_ReturnsError", TestTags.Negative, async () =>
@@ -1472,12 +1469,12 @@ namespace Test.Shared.Suites.E2E
                 for (int i = 0; i < 3; i++)
                     await WsCommandAsync(restPort, "enqueue_merge", new { data = new { BranchName = "feature/ws-page-" + i, TargetBranch = "main" } }).ConfigureAwait(false);
 
-                JsonElement first = await WsCommandAsync(restPort, "list_merge_queue", new { query = new { pageNumber = 1, pageSize = 2 } }).ConfigureAwait(false);
+                JsonElement first = await WsCommandAsync(restPort, "list_merge_queue", new { query = new { maxResults = 2 } }).ConfigureAwait(false);
                 EnumerationResult<MergeEntry> page = DeserializeData<EnumerationResult<MergeEntry>>(first);
                 AssertEqual(2, page.Objects.Count, "one bounded page");
                 AssertTrue(page.TotalRecords >= 3, "exact total from the database: " + page.TotalRecords);
-                AssertEqual((int)Math.Ceiling(page.TotalRecords / 2.0), page.TotalPages, "pages");
-                JsonElement past = await WsCommandAsync(restPort, "enumerate", new { entityType = "merge_queue", query = new { pageNumber = 100000, pageSize = 2 } }).ConfigureAwait(false);
+                AssertEqual((int)Math.Ceiling(page.TotalRecords / 2.0), PageCount.Of(page), "pages");
+                JsonElement past = await WsCommandAsync(restPort, "enumerate", new { entityType = "merge_queue", query = new { skip = 199998, maxResults = 2 } }).ConfigureAwait(false);
                 EnumerationResult<MergeEntry> empty = DeserializeData<EnumerationResult<MergeEntry>>(past);
                 AssertEqual(0, empty.Objects.Count, "past the end is empty");
                 AssertEqual(page.TotalRecords, empty.TotalRecords, "with the same total");
@@ -1531,8 +1528,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "cancel_merge", new { id = mergeId }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
-                CancelMergeResponse data = DeserializeData<CancelMergeResponse>(resp);
-                AssertEqual("cancelled", data.Status);
+                AssertEqual(204, resp.GetProperty("statusCode").GetInt32(), "the route answers with no body");
             }));
 
             cases.Add(CaseAsync("process_merge_queue_returns_processed", "ProcessMergeQueue_ReturnsProcessed", TestTags.Positive, async () =>
@@ -1572,32 +1568,32 @@ namespace Test.Shared.Suites.E2E
 
             cases.Add(CaseAsync("get_mission_diff_harbor_worktree_returns_harbor_diff", "GetMissionDiff_HarborWorktree_ReturnsHarborDiff", TestTags.Positive, async () =>
             {
-                await AssertHarborMissionDiffAsync(HarborDiffProbe.LiveHarbor).ConfigureAwait(false);
+                await AssertHarborMissionDiffAsync(this, HarborDiffProbe.LiveHarbor).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("get_mission_diff_saved_file_precedes_harbor_worktree", "GetMissionDiff_SavedFile_PrecedesHarborWorktree", TestTags.Positive, async () =>
             {
-                await AssertHarborMissionDiffAsync(HarborDiffProbe.SavedFile).ConfigureAwait(false);
+                await AssertHarborMissionDiffAsync(this, HarborDiffProbe.SavedFile).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("get_mission_diff_snapshot_precedes_harbor_worktree", "GetMissionDiff_Snapshot_PrecedesHarborWorktree", TestTags.Positive, async () =>
             {
-                await AssertHarborMissionDiffAsync(HarborDiffProbe.Snapshot).ConfigureAwait(false);
+                await AssertHarborMissionDiffAsync(this, HarborDiffProbe.Snapshot).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("get_mission_diff_local_worktree_returns_local_diff", "GetMissionDiff_LocalWorktree_ReturnsLocalDiff", TestTags.Positive, async () =>
             {
-                await AssertHarborMissionDiffAsync(HarborDiffProbe.LocalDock).ConfigureAwait(false);
+                await AssertHarborMissionDiffAsync(this, HarborDiffProbe.LocalDock).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("get_mission_diff_missing_harbor_worktree_returns_unavailable", "GetMissionDiff_MissingHarborWorktree_ReturnsUnavailable", TestTags.Negative, async () =>
             {
-                await AssertHarborMissionDiffAsync(HarborDiffProbe.MissingHarborWorktree).ConfigureAwait(false);
+                await AssertHarborMissionDiffAsync(this, HarborDiffProbe.MissingHarborWorktree).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("get_mission_diff_disconnected_harbor_returns_unavailable", "GetMissionDiff_DisconnectedHarbor_ReturnsUnavailable", TestTags.Negative, async () =>
             {
-                await AssertHarborMissionDiffAsync(HarborDiffProbe.DisconnectedHarbor).ConfigureAwait(false);
+                await AssertHarborMissionDiffAsync(this, HarborDiffProbe.DisconnectedHarbor).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("get_mission_log_non_existent_returns_error", "GetMissionLog_NonExistent_ReturnsError", TestTags.Negative, async () =>
@@ -1655,7 +1651,7 @@ namespace Test.Shared.Suites.E2E
                 int restPort = fx.RestPort;
 
                 await CreateFleetViaRestAsync(authClient, "ws-enum-fleet").ConfigureAwait(false);
-                JsonElement resp = await WsCommandAsync(restPort, "enumerate", new { entityType = "fleets", query = new { pageSize = 10, pageNumber = 1 } }).ConfigureAwait(false);
+                JsonElement resp = await WsCommandAsync(restPort, "enumerate", new { entityType = "fleets", query = new { maxResults = 10 } }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
                 AssertEqual("enumerate", resp.GetProperty("action").GetString());
                 EnumerationResult<Fleet> data = DeserializeData<EnumerationResult<Fleet>>(resp);
@@ -1739,7 +1735,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 int restPort = fx.RestPort;
 
-                JsonElement resp = await WsCommandAsync(restPort, "enumerate", new { entityType = "fleets", query = new { pageSize = 5, pageNumber = 1 } }).ConfigureAwait(false);
+                JsonElement resp = await WsCommandAsync(restPort, "enumerate", new { entityType = "fleets", query = new { maxResults = 5 } }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
             }));
 
@@ -1841,8 +1837,8 @@ namespace Test.Shared.Suites.E2E
                 // Delete
                 JsonElement deleteResp = await WsCommandAsync(restPort, "delete_fleet", new { id = fleetId }).ConfigureAwait(false);
                 AssertEqual("command.result", deleteResp.GetProperty("type").GetString());
-                DeleteFleetResponse deleted = DeserializeData<DeleteFleetResponse>(deleteResp);
-                AssertEqual("deleted", deleted.Status);
+                AssertEqual(204, deleteResp.GetProperty("statusCode").GetInt32(), "the route answers a delete with no body");
+                AssertEqual(JsonValueKind.Null, deleteResp.GetProperty("data").ValueKind, "so the command has no data");
 
                 // Verify deleted
                 JsonElement verifyResp = await WsCommandAsync(restPort, "get_fleet", new { id = fleetId }).ConfigureAwait(false);
@@ -1953,7 +1949,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(System.Net.HttpStatusCode.Created, created.StatusCode, "create login");
                 RuntimeLogin login = await JsonHelper.DeserializeAsync<RuntimeLogin>(created).ConfigureAwait(false);
 
-                JsonElement list = await WsCommandAsync(restPort, "list_runtime_logins", new { query = new { pageSize = 1000 } }).ConfigureAwait(false);
+                JsonElement list = await WsCommandAsync(restPort, "list_runtime_logins", new { query = new { maxResults = 1000 } }).ConfigureAwait(false);
                 AssertEqual("command.result", list.GetProperty("type").GetString());
                 EnumerationResult<RuntimeLogin> page = DeserializeData<EnumerationResult<RuntimeLogin>>(list);
                 AssertTrue(page.Objects.Any(l => l.Id == login.Id), "list_runtime_logins includes the login");
@@ -1964,7 +1960,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement missing = await WsCommandAsync(restPort, "get_runtime_login", new { id = "rlg_missing" }).ConfigureAwait(false);
                 AssertEqual("command.error", missing.GetProperty("type").GetString());
-                AssertEqual("Runtime login not found", missing.GetProperty("error").GetString());
+                AssertEqual("Runtime login rlg_missing was not found.", missing.GetProperty("error").GetString());
 
                 JsonElement verify = await WsCommandAsync(restPort, "verify_runtime_login", new { id = login.Id }).ConfigureAwait(false);
                 if (fx.Server.RuntimeLoginAccess?.Operations == null)
@@ -2232,7 +2228,7 @@ namespace Test.Shared.Suites.E2E
         }
 
         /// <summary>
-        /// A mission diff read through the WebSocket command handler.
+        /// A mission diff read through the WebSocket command.
         /// </summary>
         private sealed class MissionDiffReply
         {
@@ -2390,9 +2386,9 @@ namespace Test.Shared.Suites.E2E
             }
         }
 
-        private static async Task AssertHarborMissionDiffAsync(HarborDiffProbe probe)
+        private static async Task AssertHarborMissionDiffAsync(object suiteKey, HarborDiffProbe probe)
         {
-            const string HarborId = "hbr_ws_diff";
+            string HarborId = "hbr_ws_diff_" + probe.ToString().ToLowerInvariant();
             const string Marker = "harbor-diff-marker";
             const string SavedText = "saved-diff-text\n";
             const string SnapshotText = "snapshot-diff-text";
@@ -2400,20 +2396,15 @@ namespace Test.Shared.Suites.E2E
             string repo = Path.Combine(root, "harbor-repo");
             string absent = Path.Combine(root, "not-on-admiral");
             string missing = Path.Combine(root, "missing-on-harbor");
-            using (TestDatabase database = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+            E2EServerFixture fx = await E2EServerFixture.AcquireAsync(suiteKey).ConfigureAwait(false);
+            Armada.Core.Database.DatabaseDriver database = fx.Server.Components.Database;
+            ArmadaSettings settings = fx.Server.Components.Settings;
+            HarborConnectionManager manager = fx.Server.Components.HarborConnectionManager!;
+            try
             {
                 await CreateFeatureRepositoryAsync(repo, Marker).ConfigureAwait(false);
                 AssertFalse(Directory.Exists(absent), "the Harbor worktree path is absent on the Admiral machine");
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
-                ArmadaSettings settings = new ArmadaSettings();
-                settings.LogDirectory = Path.Combine(root, "logs");
-                Directory.CreateDirectory(settings.LogDirectory);
-
-                GitService localGit = new GitService(logging);
-                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(database.Driver, logging), logging, null);
-                DockHostResolver hosts = new DockHostResolver(localGit, logging, manager);
                 if (probe != HarborDiffProbe.DisconnectedHarbor)
                 {
                     HarborPathLoopback loopback = new HarborPathLoopback(manager, HarborId, absent, repo);
@@ -2430,14 +2421,9 @@ namespace Test.Shared.Suites.E2E
                     await manager.OnHandshakeAsync(handshake, null, null, loopback.Send).ConfigureAwait(false);
                 }
 
-                DockService docks = new DockService(logging, database.Driver, settings, localGit);
-                CaptainService captains = new CaptainService(logging, database.Driver, settings, localGit, docks);
-                MissionService missions = new MissionService(logging, database.Driver, settings, docks, captains, git: localGit);
-                missions.DockHosts = hosts;
-
-                Vessel vessel = new Vessel("app", repo);
+                Vessel vessel = new Vessel("ws-diff-" + probe, repo);
                 vessel.DefaultBranch = "main";
-                vessel = await database.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
+                vessel = await database.Vessels.CreateAsync(vessel).ConfigureAwait(false);
 
                 bool local = probe == HarborDiffProbe.LocalDock;
                 string worktree = local ? repo : (probe == HarborDiffProbe.MissingHarborWorktree ? missing : absent);
@@ -2450,14 +2436,15 @@ namespace Test.Shared.Suites.E2E
                     dock.HarborId = HarborId;
                     dock.RepositoryPath = repo;
                 }
-                dock = await database.Driver.Docks.CreateAsync(dock).ConfigureAwait(false);
+                dock = await database.Docks.CreateAsync(dock).ConfigureAwait(false);
 
                 Mission mission = new Mission("Harbor diff", "Read the mission diff");
+                mission.Status = MissionStatusEnum.Complete;
                 mission.VesselId = vessel.Id;
                 mission.DockId = dock.Id;
                 mission.BranchName = "feature";
                 if (probe == HarborDiffProbe.Snapshot) mission.DiffSnapshot = SnapshotText;
-                mission = await database.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
+                mission = await database.Missions.CreateAsync(mission).ConfigureAwait(false);
 
                 if (probe == HarborDiffProbe.SavedFile)
                 {
@@ -2466,22 +2453,7 @@ namespace Test.Shared.Suites.E2E
                     await File.WriteAllTextAsync(Path.Combine(savedDirectory, mission.Id + ".diff"), SavedText).ConfigureAwait(false);
                 }
 
-                WebSocketCommandHandler handler = new WebSocketCommandHandler(
-                    null!,
-                    database.Driver,
-                    null!,
-                    settings,
-                    localGit,
-                    null,
-                    new JsonSerializerOptions(),
-                    (_, _) => { },
-                    (_, _) => { });
-                handler.Missions = missions;
-
-                WebSocketCommand command = new WebSocketCommand();
-                command.Action = "get_mission_diff";
-                command.Id = mission.Id;
-                object result = await handler.HandleCommandAsync("get_mission_diff", command, "{}").ConfigureAwait(false);
+                JsonElement result = await WsCommandAsync(fx.RestPort, "get_mission_diff", new { id = mission.Id }).ConfigureAwait(false);
                 MissionDiffReply reply = ReadMissionDiffReply(result);
 
                 if (probe == HarborDiffProbe.LiveHarbor || probe == HarborDiffProbe.LocalDock)
@@ -2502,18 +2474,20 @@ namespace Test.Shared.Suites.E2E
                 else if (probe == HarborDiffProbe.MissingHarborWorktree)
                 {
                     AssertEqual("command.error", reply.Type, "missing Harbor worktree");
-                    AssertEqual("Unavailable", reply.Code, "missing Harbor worktree code");
+                    AssertEqual("NotFound", reply.Code, "missing Harbor worktree code");
                     AssertEqual("No diff available: the worktree is not accessible on its owning host and no saved diff exists", reply.Error, "missing Harbor worktree message");
                 }
                 else
                 {
                     AssertEqual("command.error", reply.Type, "disconnected Harbor");
-                    AssertEqual("Unavailable", reply.Code, "disconnected Harbor code");
+                    AssertEqual("ServiceUnavailable", reply.Code, "disconnected Harbor code");
                     AssertEqual("The mission worktree is on Harbor " + HarborId + ". Connect that Harbor, ensure it supports mission docks, and try again; its diff is currently unavailable.", reply.Error, "disconnected Harbor message");
                 }
             }
-
-            TestTemp.TryDelete(root);
+            finally
+            {
+                TestTemp.TryDelete(root);
+            }
         }
 
         private static async Task CreateFeatureRepositoryAsync(string repo, string marker)
@@ -2529,25 +2503,15 @@ namespace Test.Shared.Suites.E2E
             await HarborDockGitFixture.CommitFileAsync(repo, "note.txt", marker + "\n", "Feature work").ConfigureAwait(false);
         }
 
-        private static MissionDiffReply ReadMissionDiffReply(object result)
+        private static MissionDiffReply ReadMissionDiffReply(JsonElement root)
         {
-            JsonSerializerOptions options = new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                Converters = { new JsonStringEnumConverter() }
-            };
-            string json = JsonSerializer.Serialize(result, options);
-            using (JsonDocument document = JsonDocument.Parse(json))
-            {
-                JsonElement root = document.RootElement;
-                MissionDiffReply reply = new MissionDiffReply();
-                reply.Type = root.GetProperty("type").GetString() ?? "";
-                if (root.TryGetProperty("error", out JsonElement error)) reply.Error = error.GetString() ?? "";
-                if (root.TryGetProperty("code", out JsonElement code)) reply.Code = code.ValueKind == JsonValueKind.String ? (code.GetString() ?? "") : code.GetRawText();
-                if (root.TryGetProperty("data", out JsonElement data) && data.ValueKind == JsonValueKind.Object && data.TryGetProperty("diff", out JsonElement diff))
-                    reply.Diff = diff.GetString() ?? "";
-                return reply;
-            }
+            MissionDiffReply reply = new MissionDiffReply();
+            reply.Type = root.GetProperty("type").GetString() ?? "";
+            if (root.TryGetProperty("error", out JsonElement error)) reply.Error = error.GetString() ?? "";
+            if (root.TryGetProperty("code", out JsonElement code)) reply.Code = code.ValueKind == JsonValueKind.String ? (code.GetString() ?? "") : code.GetRawText();
+            if (root.TryGetProperty("data", out JsonElement data) && data.ValueKind == JsonValueKind.Object && data.TryGetProperty("diff", out JsonElement diff))
+                reply.Diff = diff.GetString() ?? "";
+            return reply;
         }
 
         private static async Task AssertSlowClientDoesNotBlockAsync(
@@ -2731,12 +2695,7 @@ namespace Test.Shared.Suites.E2E
             {
                 LoggingModule logging = new LoggingModule();
                 logging.Settings.EnableConsole = false;
-                IdleDatabaseDriver database = new IdleDatabaseDriver();
-                ArmadaWebSocketHub hub = new ArmadaWebSocketHub(
-                    logging,
-                    SlowClientAdmiralProxy.Create(failStatus),
-                    database,
-                    new RecordingMergeQueueService());
+                ArmadaWebSocketHub hub = new ArmadaWebSocketHub(logging, SlowClientAdmiralProxy.Create(failStatus));
                 ConcurrentDictionary<Guid, WebSocketClientState> clients = hub.Clients;
                 return new DeliveryHarness(hub, clients);
             }

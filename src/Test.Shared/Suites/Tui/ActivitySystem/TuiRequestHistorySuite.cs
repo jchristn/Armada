@@ -176,7 +176,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     host.Press("r");
                     AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is ApiExplorerScreen), "explorer opened");
                     ApiExplorerScreen explorer = (ApiExplorerScreen)host.Tui.Shell.Screen!;
-                    AssertTrue(host.PumpUntil(() => explorer.Selected != null && explorer.Selected.Id == "updateMission"), "operation matched");
+                    AssertTrue(host.PumpUntil(() => explorer.Selected != null && explorer.Selected.Id == "put:/api/v1/missions/{id}"), "operation matched");
                     AssertEqual("msn_1", explorer.PathFields["id"].Value, "path value");
                     AssertTrue(explorer.BodyField != null && explorer.BodyField.Value.Contains("Renamed"), "body prefilled");
                     AssertEqual("trace-1", explorer.HeaderFields["X-Trace"].Value, "captured header");
@@ -200,7 +200,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 + "{\"Id\":\"req_1\",\"Method\":\"PUT\",\"Route\":\"/api/v1/missions/msn_1\",\"RouteTemplate\":\"/api/v1/missions/{id}\",\"PrincipalDisplay\":\"admin@armada\",\"AuthMethod\":\"Bearer\",\"StatusCode\":200,\"DurationMs\":12.5,\"RequestSizeBytes\":120,\"ResponseSizeBytes\":2048,\"IsSuccess\":true,\"CreatedUtc\":\"" + now + "\"},"
                 + "{\"Id\":\"req_2\",\"Method\":\"GET\",\"Route\":\"/api/v1/fleets\",\"PrincipalDisplay\":null,\"StatusCode\":500,\"DurationMs\":3,\"RequestSizeBytes\":0,\"ResponseSizeBytes\":80,\"IsSuccess\":false,\"CreatedUtc\":\"" + now + "\"},"
                 + "{\"Id\":\"req_3\",\"Method\":\"GET\",\"Route\":\"/api/v1/status/health\",\"StatusCode\":200,\"DurationMs\":1,\"IsSuccess\":true,\"CreatedUtc\":\"" + now + "\"}"
-                + "],\"TotalRecords\":3,\"TotalPages\":1}");
+                + "],\"TotalRecords\":3}");
             DateTime bucket = new DateTime((DateTime.UtcNow.Ticks / TimeSpan.FromMinutes(15).Ticks) * TimeSpan.FromMinutes(15).Ticks, DateTimeKind.Utc);
             stub.Json("GET", "/api/v1/request-history/summary", "{\"TotalCount\":3,\"SuccessCount\":2,\"FailureCount\":1,\"SuccessRate\":66.666,\"AverageDurationMs\":12.5,\"BucketMinutes\":15,\"Buckets\":[{\"BucketStartUtc\":\"" + bucket.ToString("o") + "\",\"BucketEndUtc\":\"" + bucket.AddMinutes(15).ToString("o") + "\",\"TotalCount\":3,\"SuccessCount\":2,\"FailureCount\":1,\"AverageDurationMs\":12.5}]}");
             stub.Json("GET", "/api/v1/request-history/req_1", "{\"Entry\":{\"Id\":\"req_1\",\"Method\":\"PUT\",\"Route\":\"/api/v1/missions/msn_1\",\"RouteTemplate\":\"/api/v1/missions/{id}\",\"PrincipalDisplay\":\"admin@armada\",\"AuthMethod\":\"Bearer\",\"StatusCode\":200,\"DurationMs\":12.5,\"RequestSizeBytes\":120,\"ResponseSizeBytes\":2048,\"IsSuccess\":true,\"CreatedUtc\":\"" + now + "\"},"

@@ -2,9 +2,10 @@ namespace Armada.Core.Services
 {
     using System;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
-    /// Names of the submit tools and which persona submits what (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2). The same names are
+    /// Names of the submit tools and which employee submits what (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2). The same names are
     /// used by the MCP tools and by the native tools of the API endpoint runtime.
     /// </summary>
     public static class StageSubmissionTools
@@ -20,7 +21,7 @@ namespace Armada.Core.Services
         public const string SubmitVerdict = "armada_submit_verdict";
 
         /// <summary>
-        /// Tool every other contract persona submits its result with.
+        /// Tool every other contract employee submits its result with.
         /// </summary>
         public const string SubmitResult = "armada_submit_result";
 
@@ -31,33 +32,20 @@ namespace Armada.Core.Services
         public const string ToolEnvironmentVariable = "ARMADA_SUBMIT_TOOL";
 
         /// <summary>
-        /// Environment variable that carries the stage's persona next to <see cref="ToolEnvironmentVariable"/>, so a native
-        /// submit tool checks the same persona contract the Admiral does.
+        /// Environment variable that carries the stage's duty (<see cref="DutyEnum"/>) next to <see cref="ToolEnvironmentVariable"/>, so a native
+        /// submit tool checks the same contract the Admiral does.
         /// </summary>
-        public const string PersonaEnvironmentVariable = "ARMADA_SUBMIT_PERSONA";
+        public const string DutyEnvironmentVariable = "ARMADA_SUBMIT_DUTY";
 
         /// <summary>
-        /// What a persona submits, or null for a persona without a contract (the Recorder and unknown personas).
+        /// What a duty submits (<see cref="DutyDefinition.OutputContract"/>), or null for a duty without a contract.
         /// </summary>
-        /// <param name="persona">Persona name.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>The kind, or null.</returns>
-        public static StageSubmissionKindEnum? KindFor(string? persona)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static StageSubmissionKindEnum? KindFor(DutyEnum duty)
         {
-            switch (String.IsNullOrWhiteSpace(persona) ? PersonaCatalog.Worker : PersonaCatalog.NormalizeName(persona))
-            {
-                case PersonaCatalog.Architect:
-                    return StageSubmissionKindEnum.Plan;
-                case PersonaCatalog.Judge:
-                    return StageSubmissionKindEnum.Verdict;
-                case PersonaCatalog.Worker:
-                case PersonaCatalog.ProductManager:
-                case PersonaCatalog.TestEngineer:
-                case PersonaCatalog.Linter:
-                case PersonaCatalog.UsabilityEngineer:
-                    return StageSubmissionKindEnum.Result;
-                default:
-                    return null;
-            }
+            return DutyCatalog.For(duty).OutputContract;
         }
 
         /// <summary>
@@ -78,13 +66,14 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The submit tool a persona calls, or null for a persona without one.
+        /// The submit tool a duty calls, or null for a duty without one.
         /// </summary>
-        /// <param name="persona">Persona name.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>Tool name, or null.</returns>
-        public static string? ToolForPersona(string? persona)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static string? ToolForDuty(DutyEnum duty)
         {
-            StageSubmissionKindEnum? kind = KindFor(persona);
+            StageSubmissionKindEnum? kind = KindFor(duty);
             return kind.HasValue ? ToolFor(kind.Value) : null;
         }
 

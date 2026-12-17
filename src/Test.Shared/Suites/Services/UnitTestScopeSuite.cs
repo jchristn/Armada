@@ -20,9 +20,9 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Full and abbreviated unit-test commands on workflow profiles: the <c>[ARMADA:UNIT-TESTS]</c> directive parser and
-    /// its precedence (mission description over persona prompt over the Full default), command selection and fallbacks,
+    /// its precedence (mission description over employee prompt over the Full default), command selection and fallbacks,
     /// the AbbreviatedUnitTest check type in previews, resolution and validation, persistence of the new column, and the
-    /// stage check choosing the command from the mission description or the persona's prompt template.
+    /// stage check choosing the command from the mission description or the employee's prompt template.
     /// </summary>
     public sealed class UnitTestScopeSuite : IArmadaTestSuite
     {
@@ -57,7 +57,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(CaseAsync("directive_precedence", "The mission description beats the persona prompt, which beats the Full default", TestTags.Positive, () =>
+            cases.Add(CaseAsync("directive_precedence", "The mission description beats the employee prompt, which beats the Full default", TestTags.Positive, () =>
             {
                 AssertEqual(UnitTestScopeEnum.Full, UnitTestScopeDirective.Resolve(null, null));
                 AssertEqual(UnitTestScopeEnum.Full, UnitTestScopeDirective.Resolve("no directive", "no directive"));
@@ -170,7 +170,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(UnitTestScopeEnum.Abbreviated, result.UnitTestScope);
             }));
 
-            cases.Add(CaseAsync("stage_check_honors_persona_prompt", "A directive in the persona's prompt template selects the abbreviated command", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("stage_check_honors_employee_prompt", "A directive in the employee's prompt template selects the abbreviated command", TestTags.Positive, async () =>
             {
                 using ScopeFixture fx = await ScopeFixture.CreateAsync("Do it", "You are a test engineer.\n[ARMADA:UNIT-TESTS] abbreviated").ConfigureAwait(false);
                 StageCheckResult result = await fx.Missions.CheckStageWorkAsync(fx.Mission, fx.Captain).ConfigureAwait(false);
@@ -178,7 +178,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(UnitTestScopeEnum.Abbreviated, result.UnitTestScope);
             }));
 
-            cases.Add(CaseAsync("stage_check_description_overrides_persona", "The mission description's directive wins over the persona prompt's", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("stage_check_description_overrides_employee", "The mission description's directive wins over the employee prompt's", TestTags.Negative, async () =>
             {
                 using ScopeFixture fx = await ScopeFixture.CreateAsync("[ARMADA:UNIT-TESTS] full", "[ARMADA:UNIT-TESTS] abbreviated").ConfigureAwait(false);
                 StageCheckResult result = await fx.Missions.CheckStageWorkAsync(fx.Mission, fx.Captain).ConfigureAwait(false);
@@ -238,7 +238,7 @@ namespace Test.Shared.Suites.Services
             public Mission Mission { get; private set; } = null!;
             public Captain Captain { get; private set; } = null!;
 
-            public static async Task<ScopeFixture> CreateAsync(string description, string? personaPrompt, bool includeAbbreviated = true, string? abbreviatedCommand = null)
+            public static async Task<ScopeFixture> CreateAsync(string description, string? employeePrompt, bool includeAbbreviated = true, string? abbreviatedCommand = null)
             {
                 ScopeFixture fx = new ScopeFixture();
                 fx.Db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -279,17 +279,17 @@ namespace Test.Shared.Suites.Services
                 Directory.CreateDirectory(metadata);
                 File.WriteAllText(Path.Combine(metadata, dock.Id + ".start"), start + "\n");
 
-                string personaName = "Worker";
-                if (personaPrompt != null)
+                string employeeName = "Worker";
+                if (employeePrompt != null)
                 {
-                    personaName = "Scope Tester " + Guid.NewGuid().ToString("N").Substring(0, 6);
-                    string templateName = "persona.scope_tester_" + Guid.NewGuid().ToString("N").Substring(0, 6);
-                    await db.PromptTemplates.CreateAsync(new PromptTemplate(templateName, personaPrompt)).ConfigureAwait(false);
-                    await db.Personas.CreateAsync(new Persona(personaName, templateName)).ConfigureAwait(false);
+                    employeeName = "Scope Tester " + Guid.NewGuid().ToString("N").Substring(0, 6);
+                    string templateName = "employee.scope_tester_" + Guid.NewGuid().ToString("N").Substring(0, 6);
+                    await db.PromptTemplates.CreateAsync(new PromptTemplate(templateName, employeePrompt)).ConfigureAwait(false);
+                    await db.Employees.CreateAsync(new Employee(employeeName, templateName)).ConfigureAwait(false);
                 }
 
                 fx.Captain = await db.Captains.CreateAsync(new Captain("frontier", AgentRuntimeEnum.ClaudeCode) { State = CaptainStateEnum.Working }).ConfigureAwait(false);
-                fx.Mission = await db.Missions.CreateAsync(new Mission("Work", description) { VesselId = vessel.Id, DockId = dock.Id, Persona = personaName, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
+                fx.Mission = await db.Missions.CreateAsync(new Mission("Work", description) { VesselId = vessel.Id, DockId = dock.Id, EmployeeName = employeeName, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
                 return fx;
             }
 

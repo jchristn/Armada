@@ -16,6 +16,11 @@ namespace Armada.Core.Enums
         UnprocessableEntity,
 
         /// <summary>
+        /// 410: the route was removed in a major release. Data names the replacement.
+        /// </summary>
+        Removed,
+
+        /// <summary>
         /// 501: the operation is not supported here (for example a planning or refinement session on a runtime that
         /// does not support it, or model context building on a server without it).
         /// </summary>

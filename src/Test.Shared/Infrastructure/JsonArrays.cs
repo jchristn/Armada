@@ -99,7 +99,7 @@ namespace Test.Shared.Infrastructure
         private static bool IsPage(List<string> names)
         {
             HashSet<string> set = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
-            return set.Contains("PageNumber") && set.Contains("PageSize") && set.Contains("TotalRecords");
+            return set.Contains("MaxResults") && set.Contains("ContinuationToken") && set.Contains("TotalRecords");
         }
 
         #endregion

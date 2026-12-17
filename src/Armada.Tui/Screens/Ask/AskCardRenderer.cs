@@ -440,7 +440,7 @@ namespace Armada.Tui.Screens.Ask
                 first = first.Append(StyledText.From("   " + (m.CaptainName ?? m.CaptainId), theme.Muted));
             rows.Add(Fit(first, width));
             List<string> facts = new List<string>();
-            string? stage = !String.IsNullOrEmpty(m.PipelineStage) ? m.PipelineStage : m.Persona;
+            string? stage = !String.IsNullOrEmpty(m.PipelineStage) ? m.PipelineStage : m.EmployeeName;
             if (!String.IsNullOrEmpty(stage)) facts.Add(loc.T("Stage") + ": " + stage);
             if (!String.IsNullOrEmpty(m.CheckRunStatus)) facts.Add(loc.T("Checks") + ": " + loc.T(m.CheckRunStatus!));
             string? merge = m.MergeQueueStatus ?? m.MergeStatus;

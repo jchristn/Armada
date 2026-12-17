@@ -2,7 +2,6 @@ namespace Armada.Server.Mcp.Tools
 {
     using System;
     using System.Collections.Generic;
-    using System.Globalization;
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -45,7 +44,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "evaluate_captain",
-                "Start an Evaluate. Quick (default): mechanical probes (output contract, served context, ASCII and format rules, tool calling, speed, determinism) through the captain's own runtime, or through the API endpoint runtime for a model endpoint. Full (only when asked): the Quick probes plus a fixture battery run (packs default to those matching the tenant's repository languages; personas default to all the captain is allowed), then an evaluator captain (default: highest-tier idle captain of a different model family; same family only when no other is idle, with a warning) grades the subjective attempts and writes strengths and weaknesses citing the mechanical counts; a narrative that does not parse or cites wrong counts is rejected with the reason and the mechanical report kept. A complete Full report becomes an advisory model profile revision; nothing changes routing, persona captain lists or prompts. Give exactly one of captainId or modelEndpointId. Returns the queued run at once; poll get_model_probe_run, stop with cancel_model_probe_run. Evaluating a captain, or any Full Evaluate, needs a global admin or a tenant admin; a Quick Evaluate of an endpoint needs read access to it.",
+                "Start an Evaluate. Quick (default): mechanical probes (output contract, served context, ASCII and format rules, tool calling, speed, determinism) through the captain's own runtime, or through the API endpoint runtime for a model endpoint. Full (only when asked): the Quick probes plus a fixture battery run (packs default to those matching the tenant's repository languages; employees default to all the captain is allowed), then an evaluator captain (default: highest-tier idle captain of a different model family; same family only when no other is idle, with a warning) grades the subjective attempts and writes strengths and weaknesses citing the mechanical counts; a narrative that does not parse or cites wrong counts is rejected with the reason and the mechanical report kept. A complete Full report becomes an advisory model profile revision; nothing changes routing, employee captain lists or prompts. Give exactly one of captainId or modelEndpointId. Returns the queued run at once; poll get_model_probe_run, stop with cancel_model_probe_run. Evaluating a captain, or any Full Evaluate, needs a global admin or a tenant admin; a Quick Evaluate of an endpoint needs read access to it.",
                 new
                 {
                     type = "object",
@@ -56,7 +55,7 @@ namespace Armada.Server.Mcp.Tools
                         depth = new { type = "string", description = "Quick (default) or Full" },
                         evaluatorCaptainId = new { type = "string", description = "Full only: evaluator captain (cpt_ prefix); default the highest-tier idle captain of a different model family" },
                         packs = new { type = "array", items = new { type = "string" }, description = "Full only: battery packs to run; default the packs matching the languages of the tenant's repositories" },
-                        personas = new { type = "array", items = new { type = "string" }, description = "Full only: personas to score; default all the captain is allowed" },
+                        employees = new { type = "array", items = new { type = "string" }, description = "Full only: employees to score; default all the captain is allowed" },
                         runCount = new { type = "integer", description = "Full only: runs of each battery task (1-10, default 3)" }
                     }
                 },
@@ -77,7 +76,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         EvaluatorCaptainId = request.EvaluatorCaptainId,
                         Packs = request.Packs,
-                        Personas = request.Personas,
+                        Employees = request.Employees,
                         RunCount = request.RunCount
                     };
 
@@ -104,7 +103,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_model_probe_runs",
-                "List Evaluate runs, newest first, one page at a time, without their per-probe results. A global admin sees every tenant; everyone else sees their own tenant. Returns an enumeration result (objects, totalRecords, totalPages).",
+                "List Evaluate runs, newest first, one page at a time, without their per-probe results. A global admin sees every tenant; everyone else sees their own tenant. Returns an enumeration result (objects, totalRecords, maxResults, skip, continuationToken).",
                 new
                 {
                     type = "object",
@@ -113,8 +112,9 @@ namespace Armada.Server.Mcp.Tools
                         captainId = new { type = "string", description = "Captain filter (cpt_ prefix)" },
                         modelEndpointId = new { type = "string", description = "Model endpoint filter (mep_ prefix)" },
                         status = new { type = "string", description = "Queued, Running, Completed, Failed, or Cancelled" },
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-1000, default 25)" }
+                        maxResults = McpPagingSchema.MaxResults(25),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -126,11 +126,10 @@ namespace Armada.Server.Mcp.Tools
                     {
                         ["captainId"] = request.CaptainId,
                         ["modelEndpointId"] = request.ModelEndpointId,
-                        ["status"] = request.Status,
-                        ["pageNumber"] = request.PageNumber?.ToString(CultureInfo.InvariantCulture),
-                        ["pageSize"] = (request.PageSize ?? 25).ToString(CultureInfo.InvariantCulture)
+                        ["status"] = request.Status
                     };
                     ModelProbeRunQuery query = ModelProbeRoutes.ParseQuery(key => values.TryGetValue(key, out string? v) ? v : null);
+                    request.ApplyTo(query, 25);
                     return (object)await service.ListRunsAsync(caller, query).ConfigureAwait(false);
                 });
 

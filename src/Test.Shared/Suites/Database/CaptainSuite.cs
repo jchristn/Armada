@@ -180,25 +180,23 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageNumber = 1;
-                    query.PageSize = 2;
+                    query.MaxResults = 2;
 
                     EnumerationResult<Captain> page1 = await db.Captains.EnumerateAsync(query);
                     AssertEqual(2, page1.Objects.Count);
                     AssertEqual(5, (int)page1.TotalRecords);
-                    AssertEqual(3, page1.TotalPages);
-                    AssertEqual(1, page1.PageNumber);
-                    AssertEqual(2, page1.PageSize);
+                    AssertEqual(0, page1.Skip);
+                    AssertEqual(2, page1.MaxResults);
 
-                    query.PageNumber = 2;
+                    query.Skip = 2;
                     EnumerationResult<Captain> page2 = await db.Captains.EnumerateAsync(query);
                     AssertEqual(2, page2.Objects.Count);
-                    AssertEqual(2, page2.PageNumber);
+                    AssertEqual(2, page2.Skip);
 
-                    query.PageNumber = 3;
+                    query.Skip = 4;
                     EnumerationResult<Captain> page3 = await db.Captains.EnumerateAsync(query);
                     AssertEqual(1, page3.Objects.Count);
-                    AssertEqual(3, page3.PageNumber);
+                    AssertEqual(4, page3.Skip);
                 }
             }));
 

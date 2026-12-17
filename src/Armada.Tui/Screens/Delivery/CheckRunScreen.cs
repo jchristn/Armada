@@ -101,7 +101,7 @@ namespace Armada.Tui.Screens.Delivery
             Task<WorkflowProfile?> profile = String.IsNullOrEmpty(run.WorkflowProfileId) ? Task.FromResult<WorkflowProfile?>(null) : Safe(() => Context.Client.WorkflowProfiles.GetAsync(run.WorkflowProfileId!, token));
             Task<EnumerationResult<CheckRun>?> related = String.IsNullOrEmpty(run.VesselId)
                 ? Task.FromResult<EnumerationResult<CheckRun>?>(null)
-                : Safe(() => Context.Client.CheckRuns.ListAsync(new ArmadaPageQuery(1, 1000).With("vesselId", run.VesselId).With("type", run.Type.ToString()), token));
+                : Safe(() => Context.Client.CheckRuns.ListAsync(new ArmadaPageQuery(1000).With("vesselId", run.VesselId).With("type", run.Type.ToString()), token));
             await Task.WhenAll(vessel, profile, related).ConfigureAwait(false);
             _Vessel = vessel.Result;
             _Profile = profile.Result;

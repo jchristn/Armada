@@ -15,7 +15,7 @@ namespace Armada.Server
     {
         #region Public-Methods
 
-        /// <summary>Clear server-derived concurrency metadata supplied by an external mission creator.</summary>
+        /// <summary>Clear server-derived metadata supplied by an external mission creator: concurrency, employee and revision.</summary>
         public static void ResetMissionConcurrencyMetadata(Mission mission)
         {
             mission.RescueOfMissionId = null;
@@ -25,6 +25,8 @@ namespace Armada.Server
             mission.Depth = 0;
             mission.OwnedPathsJson = null;
             mission.ReadsPathsJson = null;
+            mission.EmployeeId = null;
+            mission.RevisionId = null;
         }
 
         /// <summary>
@@ -76,7 +78,8 @@ namespace Armada.Server
         /// <summary>
         /// Apply a mission update body: only the metadata fields (title, description, priority, vessel, voyage, branch,
         /// pull request URL, parent mission) are copied onto the stored record. Status, captain, dock, process, commit,
-        /// diff, tenant, owner, and timestamps are preserved.
+        /// diff, tenant, owner, and timestamps are preserved. The employee and duty are checked first, by
+        /// <see cref="MissionEmployeeFields"/> and the stage employee resolver.
         /// </summary>
         /// <param name="existing">Stored mission; it is modified in place.</param>
         /// <param name="incoming">Client-supplied update body.</param>
@@ -99,7 +102,7 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Apply a captain replacement body: the body supplies the configuration fields (name, runtime, model, persona
+        /// Apply a captain replacement body: the body supplies the configuration fields (name, runtime, model, employee
         /// and runtime options); id, tenant, owner, operational state (state, active mission identities, exclusive session, process,
         /// recovery attempts, quarantine, heartbeats), and creation time come from the stored record. Runtime options
         /// are normalized for the runtime as on create.
@@ -115,7 +118,7 @@ namespace Armada.Server
 
         /// <summary>
         /// Apply a partial captain update body: each configuration field (name, runtime, model, inference endpoint,
-        /// system instructions, personas, reasoning effort, tier, runtime options) the body carries replaces the
+        /// system instructions, employees, reasoning effort, tier, runtime options) the body carries replaces the
         /// stored value, including an explicit null that clears it; each field the body omits keeps the stored value.
         /// Server-owned fields are preserved as in <see cref="MergeCaptain(Captain, Captain)"/>.
         /// </summary>
@@ -141,8 +144,7 @@ namespace Armada.Server
             if (!presence.Has(nameof(Captain.ModelEndpointId))) incoming.ModelEndpointId = existing.ModelEndpointId;
             if (!presence.Has(nameof(Captain.LoginId))) incoming.LoginId = existing.LoginId;
             if (!presence.Has(nameof(Captain.SystemInstructions))) incoming.SystemInstructions = existing.SystemInstructions;
-            if (!presence.Has(nameof(Captain.AllowedPersonas))) incoming.AllowedPersonas = existing.AllowedPersonas;
-            if (!presence.Has(nameof(Captain.PreferredPersona))) incoming.PreferredPersona = existing.PreferredPersona;
+            if (!presence.Has(nameof(Captain.AllowedDuties))) incoming.AllowedDuties = existing.AllowedDuties;
             if (!presence.Has(nameof(Captain.ReasoningEffort))) incoming.ReasoningEffort = existing.ReasoningEffort;
             if (!presence.Has(nameof(Captain.Tier))) incoming.Tier = existing.Tier;
             if (!presence.Has(nameof(Captain.RuntimeOptionsJson))) incoming.RuntimeOptionsJson = existing.RuntimeOptionsJson;
@@ -187,7 +189,7 @@ namespace Armada.Server
         /// <summary>
         /// Reset the server-owned operational state of a captain a client asked to create, so it starts idle: no
         /// state, execution slots, session, process, recovery count, quarantine, heartbeat or model profile carried over
-        /// from the request, and server creation timestamps. Configuration fields (name, runtime, model, personas,
+        /// from the request, and server creation timestamps. Configuration fields (name, runtime, model, employees,
         /// tier, runtime options, CLI permission policy, concurrency, usage capture, Active) and the optional id are kept.
         /// </summary>
         /// <param name="captain">Captain to reset in place.</param>
@@ -239,6 +241,7 @@ namespace Armada.Server
                 !String.IsNullOrWhiteSpace(existing.RuntimeOptionsJson))
             {
                 captain.RuntimeOptionsJson = existing.RuntimeOptionsJson;
+                RemovedMuxConfigDirectory.DropWhenBound(captain);
                 return;
             }
 
@@ -246,6 +249,8 @@ namespace Armada.Server
             {
                 captain.RuntimeOptionsJson = null;
             }
+
+            RemovedMuxConfigDirectory.DropWhenBound(captain);
         }
 
         #endregion

@@ -7,11 +7,14 @@ import { useNotifications } from '../context/NotificationContext';
 import {
   getMission, listMissionSummaries, createMission, updateMission, deleteMission, purgeMission,
   restartMission, retryMissionLanding, transitionMission, getMissionDiff, getMissionLog,
-  listVessels, listCaptains, listVoyages, listPersonas, apiErrorMessage,
-} from '../api/client';
-import { listAll } from '../api/paging';
+  listVessels, listCaptains, listVoyages, apiErrorMessage,
+} from '@armada/client';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
+import { DutySelect, EmployeeSelect } from '../components/employees/EmployeeSelect';
+import { DUTY_EXPLANATION } from '../lib/duties';
+import { listWorkingEmployees } from '../lib/employees';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
-import type { Mission, MissionSummary, Vessel, Captain, Voyage, MissionMode } from '../types/models';
+import type { Mission, MissionSummary, Vessel, Captain, Voyage, MissionMode, Duty, Employee } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import LoadingValue from '../components/shared/LoadingValue';
@@ -40,7 +43,7 @@ type SortField = 'title' | 'status' | 'priority' | 'createdUtc' | 'startedUtc' |
 
 const MISSION_STATUSES = MISSION_LIST_STATUSES;
 
-const MISSION_PERSONA_TIP = 'Persona (role) the mission runs as, which decides its instructions and which captains can take it. Default runs it as a Worker.';
+const MISSION_EMPLOYEE_TIP = 'Employee (role) the mission runs as, which decides its instructions and which captains can take it. Default runs it as a Worker.';
 
 export default function Missions() {
   const navigate = useNavigate();
@@ -69,8 +72,8 @@ export default function Missions() {
   // Modal
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState<{ title: string; description: string; vesselId: string; priority: number; mode: MissionMode; persona: string }>({ title: '', description: '', vesselId: '', priority: 100, mode: 'Implementation', persona: '' });
-  const [personaNames, setPersonaNames] = useState<string[]>([]);
+  const [formData, setFormData] = useState<{ title: string; description: string; vesselId: string; priority: number; mode: MissionMode; employee: string; duty: Duty | null }>({ title: '', description: '', vesselId: '', priority: 100, mode: 'Implementation', employee: '', duty: null });
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
   // JSON viewer
   const [jsonData, setJsonData] = useState<{ open: boolean; title: string; data: unknown }>({ open: false, title: '', data: null });
@@ -123,9 +126,9 @@ export default function Missions() {
       const filters: Record<string, string> = {};
       if (statusFilter) filters.status = statusFilter;
       if (userScope) filters.userId = userScope;
-      const result = await listMissionSummaries({ pageNumber, pageSize, filters });
+      const result = await listMissionSummaries({ ...pageAt(pageNumber, pageSize), filters });
       if (!request.isCurrent()) return;
-      const decision = reconcileServerPage(pageNumber, result.totalPages);
+      const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
         setPageNumber(decision.pageNumber);
         return;
@@ -143,7 +146,7 @@ export default function Missions() {
 
   useEffect(() => {
     listAll(listVessels).then(r => setVessels(r.objects || [])).catch(() => {}).finally(() => setLookupsLoaded(l => ({ ...l, vessels: true })));
-    listAll(listPersonas).then(r => setPersonaNames([...new Set((r.objects || []).map(p => p.name))].sort())).catch(() => {});
+    listWorkingEmployees().then(all => setEmployees([...all].sort((a, b) => a.name.localeCompare(b.name)))).catch(() => {});
     listAll(listCaptains).then(r => setCaptains(r.objects || [])).catch(() => {}).finally(() => setLookupsLoaded(l => ({ ...l, captains: true })));
     listAll(listVoyages).then(r => setVoyages(r.objects || [])).catch(() => {}).finally(() => setLookupsLoaded(l => ({ ...l, voyages: true })));
   }, []);
@@ -199,7 +202,7 @@ export default function Missions() {
   // Create
   function openCreate() {
     setDuplicateSource(null);
-    setFormData({ title: '', description: '', vesselId: '', priority: 100, mode: 'Implementation', persona: '' });
+    setFormData({ title: '', description: '', vesselId: '', priority: 100, mode: 'Implementation', employee: '', duty: null });
     setShowForm(true);
   }
 
@@ -207,7 +210,7 @@ export default function Missions() {
     try {
       const mission = await getMission(summary.id);
       setDuplicateSource(mission);
-      setFormData({ title: duplicateDisplayName(mission.title), description: mission.description || '', vesselId: mission.vesselId || '', priority: mission.priority, mode: mission.mode || 'Implementation', persona: mission.persona || '' });
+      setFormData({ title: duplicateDisplayName(mission.title), description: mission.description || '', vesselId: mission.vesselId || '', priority: mission.priority, mode: mission.mode || 'Implementation', employee: mission.employeeName || '', duty: mission.duty ?? null });
       setShowForm(true);
     } catch (error) { setError(apiErrorMessage(error, t('Duplicate failed.'))); }
   }
@@ -218,8 +221,9 @@ export default function Missions() {
     e.preventDefault();
     if (saving) return;
     setSaving(true);
+    const { employee, duty, ...mission } = formData;
     try {
-      const created = await createMission({ ...(duplicateSource ? buildMissionDuplicatePayload(duplicateSource) : {}), ...formData, persona: formData.persona || null });
+      const created = await createMission({ ...(duplicateSource ? buildMissionDuplicatePayload(duplicateSource) : {}), ...mission, employeeName: employee || null, duty: employee ? duty : null });
       setShowForm(false);
       setCreatedWarnings(dispatchWarningsFrom(created));
       pushToast('success', t('Mission "{{title}}" created.', { title: formData.title }));
@@ -484,12 +488,15 @@ export default function Missions() {
               </select>
             </label>
             <DispatchPreview compact vesselId={formData.vesselId} title={formData.title} description={formData.description} enabled={!saving} />
-            <label title={t(MISSION_PERSONA_TIP)}>{t('Persona')}
-              <select value={formData.persona} onChange={e => setFormData({ ...formData, persona: e.target.value })} title={t(MISSION_PERSONA_TIP)}>
-                <option value="">{t('Default (Worker)')}</option>
-                {personaNames.map(name => <option key={name} value={name}>{name}</option>)}
-              </select>
+            <label title={t(MISSION_EMPLOYEE_TIP)}>{t('Employee')}
+              <EmployeeSelect employees={employees} value={formData.employee} emptyLabel={t('Default (Worker)')} title={t(MISSION_EMPLOYEE_TIP)}
+                onChange={name => setFormData({ ...formData, employee: name, duty: null })} />
             </label>
+            {formData.employee && (
+              <label title={t(DUTY_EXPLANATION)}>{t('Duty')}
+                <DutySelect employee={employees.find(e => e.name === formData.employee)} value={formData.duty} onChange={duty => setFormData({ ...formData, duty })} />
+              </label>
+            )}
             <label title={t('Implementation changes code and lands a diff (an empty diff fails). Audit and Research are read-only and produce a written report instead.')}>{t('Mode')}
               <select value={formData.mode} onChange={e => setFormData({ ...formData, mode: e.target.value as MissionMode })} title={t('Implementation changes code and lands a diff (an empty diff fails). Audit and Research are read-only and produce a written report instead.')}>
                 <option value="Implementation">{t('Implementation')}</option>

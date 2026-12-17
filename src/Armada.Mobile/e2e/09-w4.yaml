@@ -1,5 +1,5 @@
 # Signed in (state kept from 01; 05 approved the seeded deployment "Release 2.3"): the W4 screens on a phone.
-# Delivery: the deployment in the Deployments tab and its detail. Configuration: edit the Architect persona's
+# Delivery: the deployment in the Deployments tab and its detail. Organization: edit the Architect employee's
 # description. Activity: the API Requests source and a request's detail. Settings: change the Default Landing Mode
 # and save it, then back up through the share sheet.
 appId: ${APP_ID}
@@ -45,7 +45,7 @@ name: 09-w4
 - takeScreenshot: w4-deployment-detail
 - tapOn:
     id: "tab-work"
-# Configuration: edit a persona.
+# Organization: edit an employee.
 - tapOn:
     id: "tab-more"
 - extendedWaitUntil:
@@ -53,53 +53,42 @@ name: 09-w4
       id: "more-menu"
     timeout: 10000
 - tapOn:
-    id: "nav-/configuration"
+    id: "nav-/organization"
 - extendedWaitUntil:
     visible:
-      id: "configuration-tab-workflow-profiles"
+      id: "organization-tab-employees"
     timeout: 10000
-# The tab strip scrolls sideways; bring the Personas tab into view.
-- repeat:
-    times: 4
-    while:
-      notVisible:
-        id: "configuration-tab-personas"
-    commands:
-      - swipe:
-          from:
-            id: "configuration-tabs"
-          direction: LEFT
 - tapOn:
-    id: "configuration-tab-personas"
+    id: "organization-tab-employees"
 - extendedWaitUntil:
     visible:
-      id: "persona-row-Architect"
+      id: "employee-row-Architect"
     timeout: 15000
 - tapOn:
-    id: "persona-row-Architect"
+    id: "employee-row-Architect"
 - extendedWaitUntil:
     visible:
-      id: "persona-edit"
+      id: "employee-edit"
     timeout: 10000
 - tapOn:
-    id: "persona-edit"
+    id: "employee-edit"
 - tapOn:
-    id: "persona-form-description"
+    id: "employee-form-description"
 - eraseText: 400
 - inputText: "Edited from the mobile E2E flow"
 # On Android this is a back press: it must close only the keyboard, not the sheet with the edit in it.
 - hideKeyboard
 - assertVisible:
-    id: "persona-form-description"
+    id: "employee-form-description"
 # Save sits in the form sheet's footer, reachable without scrolling.
 - assertVisible:
-    id: "persona-form-footer"
+    id: "employee-form-footer"
 - tapOn:
-    id: "persona-form-submit"
+    id: "employee-form-submit"
 - extendedWaitUntil:
     visible: ".*Edited from the mobile E2E flow.*"
     timeout: 10000
-- takeScreenshot: w4-persona-edited
+- takeScreenshot: w4-employee-edited
 - tapOn:
     id: "tab-more"
 # Activity: API requests and one request's detail. Activity lives under the Work tab now, not More, so open it by link.

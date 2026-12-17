@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createIncident, deleteIncident, listIncidents } from '@dashboard/api/client';
-import type { Incident } from '@dashboard/types/models';
+import { createIncident, deleteIncident, listIncidents } from '@armada/client';
+import type { Incident } from '@armada/client/types/models';
 import { INCIDENT_SEVERITIES, INCIDENT_STATUSES } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';

@@ -1,5 +1,5 @@
-import type { BlackBoxEntry, BlackBoxProposedChange, BlackBoxResilience, BlackBoxSeverity } from '../types/blackbox';
-import type { Vessel } from '../types/models';
+import type { BlackBoxEntry, BlackBoxProposedChange, BlackBoxResilience, BlackBoxSeverity } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 import type { DispatchPrefillState } from './dispatchRequest';
 
 /** Names and repository URLs that identify the vessel holding Armada's own source. */

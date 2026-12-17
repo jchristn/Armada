@@ -1,6 +1,6 @@
-import { cancelVoyage, createMission, getMission, getVoyage, getVoyageBlockers, listMissions, purgeVoyage } from '@dashboard/api/client';
+import { cancelVoyage, createMission, getMission, getVoyage, getVoyageBlockers, listMissions, purgeVoyage } from '@armada/client';
 import { BLOCKER_REASON_LABEL, blockersByMission } from '@dashboard/lib/voyageBlockers';
-import { listAll } from '@dashboard/api/paging';
+import { listAll } from '@armada/client/paging';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
 import {
   formatDeliveryMode,
@@ -15,7 +15,7 @@ import { describeCaptainTarget } from '@dashboard/lib/captainTarget';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { useLoginLookup } from '../../data/useLoginLookup';
 import { assignmentPath, assignmentText } from './voyage/voyageAssignments';
-import type { Mission, MissionPlaybookSnapshot, Voyage, VoyageBlockerReport, VoyageProgress } from '@dashboard/types/models';
+import type { EnumerationResult, Mission, MissionPlaybookSnapshot, Voyage, VoyageBlockerReport, VoyageProgress } from '@armada/client/types/models';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
@@ -60,11 +60,13 @@ export async function loadVoyageData(id: string, pages = 1): Promise<VoyageData>
   const missions: Mission[] = [];
   let totalMissions = parts.detail?.totalMissions ?? 0;
   try {
-    for (let pageNumber = 1; pageNumber <= pages; pageNumber++) {
-      const result = await listMissions({ pageNumber, pageSize: VOYAGE_MISSION_PAGE_SIZE, filters: { voyageId: id, order: 'CreatedAscending' } });
+    let continuationToken: string | null | undefined;
+    for (let read = 0; read < pages; read++) {
+      const result: EnumerationResult<Mission> | null = await listMissions({ maxResults: VOYAGE_MISSION_PAGE_SIZE, continuationToken, filters: { voyageId: id, order: 'CreatedAscending' } });
       missions.push(...(result?.objects ?? []));
       totalMissions = result?.totalRecords ?? totalMissions;
-      if (!result || pageNumber >= result.totalPages) break;
+      continuationToken = result?.continuationToken;
+      if (!continuationToken) break;
     }
   } catch {
     // The voyage stays readable when its missions cannot be listed.
@@ -273,7 +275,7 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
       </Section>
 
       {overrides.length > 0 || voyage.captainTarget ? (
-        <Section title={t('Captain Assignments')} footer={t('Who this voyage asked to run its work, by persona. Strict assignments wait for their match; the others fall back to the usual routing when it is busy.')}>
+        <Section title={t('Captain Assignments')} footer={t('Who this voyage asked to run its work, by employee. Strict assignments wait for their match; the others fall back to the usual routing when it is busy.')}>
           {voyage.captainTarget ? (
             <KeyValueRow label={t('Every mission')} value={describeCaptainTarget(voyage.captainTarget, t, targetNames)} testID="voyage-default-target" />
           ) : null}
@@ -281,8 +283,8 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
             const path = assignmentPath(o);
             return (
               <KeyValueRow
-                key={`${o.persona}-${i}`}
-                label={o.persona}
+                key={`${o.employeeName}-${i}`}
+                label={o.employeeName}
                 value={assignmentText(o, t, targetNames)}
                 onPress={path ? () => router.push(path as Href) : undefined}
                 testID={`voyage-assignment-${i}`}

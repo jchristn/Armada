@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getVoyageBlackBoxCascade } from '../../api/client';
-import type { BlackBoxCascadeEdgeKind, BlackBoxCascadeGraph } from '../../types/blackbox';
+import { getVoyageBlackBoxCascade } from '@armada/client';
+import type { BlackBoxCascadeEdgeKind, BlackBoxCascadeGraph } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { CASCADE_NODE_HEIGHT, CASCADE_NODE_WIDTH, cascadeStatusClass, layoutCascade } from '../../lib/cascadeLayout';
 import { EmptyState, ErrorState, LoadingState } from '../shared/StateBlocks';

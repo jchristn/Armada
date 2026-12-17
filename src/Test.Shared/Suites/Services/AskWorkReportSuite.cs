@@ -396,7 +396,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<List<AskMessage>> MessagesAsync(AskTestHarness h, AuthContext owner, string threadId)
         {
-            AskMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, threadId, new AskMessageEnumerateRequest { PageSize = 200 }).ConfigureAwait(false))!;
+            AskMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, threadId, new AskMessageEnumerateRequest { MaxResults = 200 }).ConfigureAwait(false))!;
             return page.Messages;
         }
 

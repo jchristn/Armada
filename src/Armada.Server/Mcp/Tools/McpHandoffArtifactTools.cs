@@ -55,15 +55,16 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_handoff_artifacts",
-                "List the handoff artifacts of a mission (one per stage attempt), newest first, one page at a time. Output and diff text are left out (their lengths stay); use get_handoff_artifact for them. Returns an enumeration result (objects, totalRecords, totalPages).",
+                "List the handoff artifacts of a mission (one per stage attempt), newest first, one page at a time. Output and diff text are left out (their lengths stay); use get_handoff_artifact for them. Returns an enumeration result (objects, totalRecords, maxResults, skip, continuationToken).",
                 new
                 {
                     type = "object",
                     properties = new
                     {
                         missionId = new { type = "string", description = "Mission ID (msn_ prefix)" },
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-1000, default 25)" }
+                        maxResults = McpPagingSchema.MaxResults(25),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "missionId" }
                 },
@@ -72,7 +73,7 @@ namespace Armada.Server.Mcp.Tools
                     if (service == null) return (object)McpToolError.Unavailable(UnavailableMessage);
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     HandoffArtifactListArgs request = Read<HandoffArtifactListArgs>(args);
-                    return (object)await service.ListByMissionAsync(caller, request.MissionId, request.PageNumber, request.PageSize).ConfigureAwait(false);
+                    return (object)await service.ListByMissionAsync(caller, request.MissionId, request.ApplyTo(new PagedQuery(25))).ConfigureAwait(false);
                 });
         }
 

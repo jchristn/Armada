@@ -12,7 +12,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// <c>GET /api/v1/jobs</c> paging and filtering: with status/pageSize the route returns one enumeration page, an
+    /// <c>GET /api/v1/jobs</c> paging and filtering: with status/maxResults the route returns one enumeration page, an
     /// unknown status is a 400, and without parameters the legacy full list is unchanged.
     /// </summary>
     public sealed class JobApiSuite : IArmadaTestSuite
@@ -33,14 +33,14 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("active_jobs_page", "status and pageSize return one page of matching jobs", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("active_jobs_page", "status and maxResults return one page of matching jobs", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                HttpResponseMessage response = await fx.AuthClient.GetAsync("/api/v1/jobs?status=Queued,Running&pageSize=2").ConfigureAwait(false);
+                HttpResponseMessage response = await fx.AuthClient.GetAsync("/api/v1/jobs?status=Queued,Running&maxResults=2").ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, response);
                 EnumerationResult<Job> page = await JsonHelper.DeserializeAsync<EnumerationResult<Job>>(response).ConfigureAwait(false);
-                AssertEqual(2, page.PageSize);
-                AssertEqual(1, page.PageNumber);
+                AssertEqual(2, page.MaxResults);
+                AssertEqual(0, page.Skip);
                 AssertTrue(page.Objects.TrueForAll(j => j.Status == Armada.Core.Enums.JobStatusEnum.Queued || j.Status == Armada.Core.Enums.JobStatusEnum.Running), "only active jobs");
                 AssertTrue(page.Objects.Count <= 2);
             }));
@@ -62,8 +62,8 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(System.Text.Json.JsonTokenType.StartArray, top.Find(p => p.Name == "Objects")?.ValueToken, "Objects array (PascalCase)");
                 AssertEqual(System.Text.Json.JsonTokenType.Number, top.Find(p => p.Name == "TotalRecords")?.ValueToken, "TotalRecords number (PascalCase)");
                 EnumerationResult<Job> page = JsonHelper.Deserialize<EnumerationResult<Job>>(body);
-                AssertEqual(1, page.PageNumber, "first page");
-                AssertEqual(100, page.PageSize, "bounded default page size");
+                AssertEqual(0, page.Skip, "first page");
+                AssertEqual(100, page.MaxResults, "bounded default page size");
                 AssertTrue(page.Objects.Count <= 100, "never more than one page of jobs");
                 AssertTrue(page.TotalRecords >= page.Objects.Count, "total counts every job");
             }));

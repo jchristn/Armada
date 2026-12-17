@@ -261,7 +261,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 }
 
                 string whereClause = conditions.Count > 0 ? " WHERE " + string.Join(" AND ", conditions) : "";
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("signals", query, QueryBinding.Of(query), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
 
                 // Count
                 long totalCount = 0;
@@ -278,10 +278,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "SELECT * FROM signals" + whereClause +
-                        " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM signals" + page.Where(whereClause) + page.Tail + ";";
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
+                    foreach (QueryParameter p in page.Parameters) cmd.Parameters.AddWithValue(p.Name, p.Value is DateTime time ? ToIso8601(time) : p.Value!);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -289,7 +288,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     }
                 }
 
-                return EnumerationResult<Signal>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 
@@ -406,7 +405,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 }
 
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("signals", query, QueryBinding.Of(query, new string?[] { tenantId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
 
                 // Count
                 long totalCount = 0;
@@ -423,10 +422,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "SELECT * FROM signals" + whereClause +
-                        " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM signals" + page.Where(whereClause) + page.Tail + ";";
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
+                    foreach (QueryParameter p in page.Parameters) cmd.Parameters.AddWithValue(p.Name, p.Value is DateTime time ? ToIso8601(time) : p.Value!);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -434,7 +432,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     }
                 }
 
-                return EnumerationResult<Signal>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 
@@ -603,7 +601,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 }
 
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("signals", query, QueryBinding.Of(query, new string?[] { tenantId, userId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
 
                 // Count
                 long totalCount = 0;
@@ -620,10 +618,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "SELECT * FROM signals" + whereClause +
-                        " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM signals" + page.Where(whereClause) + page.Tail + ";";
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
+                    foreach (QueryParameter p in page.Parameters) cmd.Parameters.AddWithValue(p.Name, p.Value is DateTime time ? ToIso8601(time) : p.Value!);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -631,7 +628,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     }
                 }
 
-                return EnumerationResult<Signal>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 

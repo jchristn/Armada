@@ -24,21 +24,13 @@ namespace Test.Shared.Suites.E2E
                     using HttpResponseMessage created = await rest.PostAsync("/api/v1/vessels", JsonHelper.ToJsonContent(new { Name="contract", RepoUrl="https://example.invalid/repo", Active=false }), ct);
                     AssertStatusCode(HttpStatusCode.Created, created);
                     Vessel vessel = await JsonHelper.DeserializeAsync<Vessel>(created);
-                    foreach (HttpMethod method in new[] { HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch })
-                    {
-                        using HttpRequestMessage request = new(method, "/api/v1/vessels" + (method==HttpMethod.Post ? "" : "/"+vessel.Id+(method==HttpMethod.Patch ? "/context" : "")));
-                        request.Content = JsonHelper.ToJsonContent(new { Name="old input", RepoUrl="https://example.invalid/repo", allowConcurrentMissions=true });
-                        using HttpResponseMessage rejected = await rest.SendAsync(request, ct);
-                        AssertStatusCode(HttpStatusCode.BadRequest, rejected);
-                        AssertContains("MaxParallelVoyages", await rejected.Content.ReadAsStringAsync(ct));
-                    }
                     using McpToolClient mcp = new(fx.McpUrl+"/mcp", null, new Dictionary<string,string> { ["X-Api-Key"]=fx.ApiKey });
                     await mcp.InitializeAsync();
-                    // Each tool gets only the arguments it declares: an undeclared one is refused before the handler runs (UT-12).
+                    // A removed argument is refused before the handler runs, with its replacement.
                     Armada.Runtimes.Mcp.McpToolCallResult added = await mcp.CallToolResultAsync("add_vessel", JsonHelper.Serialize(new { fleetId="flt_fixture", name="old input", repoUrl="https://example.invalid/repo", allowConcurrentMissions=true }));
-                    AssertContains("MaxParallelVoyages", added.Text);
+                    AssertContains("maxParallelVoyages", added.Text); AssertContains("\"Removed\"", added.Text);
                     Armada.Runtimes.Mcp.McpToolCallResult updated = await mcp.CallToolResultAsync("update_vessel", JsonHelper.Serialize(new { vesselId=vessel.Id, name="old input", repoUrl="https://example.invalid/repo", allowConcurrentMissions=true }));
-                    AssertContains("MaxParallelVoyages", updated.Text);
+                    AssertContains("maxParallelVoyages", updated.Text); AssertContains("\"Removed\"", updated.Text);
                 }),
                 new(suite, "mission_metadata_is_server_owned", "Mission creation cannot forge hierarchy provenance or assignment timestamps", async ct =>
                 {
@@ -91,7 +83,7 @@ namespace Test.Shared.Suites.E2E
                     using HttpResponseMessage waits = await rest.GetAsync("/api/v1/missions/" + child.Id + "/waits", ct);
                     AssertStatusCode(HttpStatusCode.OK, waits);
                     EnumerationResult<MissionWaitInterval> waitPage = await JsonHelper.DeserializeAsync<EnumerationResult<MissionWaitInterval>>(waits);
-                    AssertEqual(100, waitPage.PageSize, "waits default to 100 per page");
+                    AssertEqual(100, waitPage.MaxResults, "waits default to 100 per page");
                     using HttpResponseMessage concurrency = await rest.GetAsync("/api/v1/vessels/" + vessel.Id + "/concurrency", ct);
                     AssertStatusCode(HttpStatusCode.OK, concurrency);
                     VesselConcurrency report = await JsonHelper.DeserializeAsync<VesselConcurrency>(concurrency);

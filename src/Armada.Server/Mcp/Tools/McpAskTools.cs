@@ -76,16 +76,16 @@ namespace Armada.Server.Mcp.Tools
                     {
                         search = new { type = "string", description = "Text to match in conversation titles" },
                         includeArchived = new { type = "boolean", description = "Include archived conversations (default false)" },
-                        pageNumber = new { type = "integer", description = "Page number, 1-based (default 1)" },
-                        pageSize = new { type = "integer", description = "Results per page (default 25)" }
+                        maxResults = McpPagingSchema.MaxResults(25),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
                 {
                     AskToolArgs a = Parse(args);
                     AskThreadEnumerateRequest request = new AskThreadEnumerateRequest { Search = a.Search, IncludeArchived = a.IncludeArchived ?? false };
-                    if (a.PageNumber.HasValue) request.PageNumber = a.PageNumber.Value;
-                    if (a.PageSize.HasValue) request.PageSize = a.PageSize.Value;
+                    a.ApplyTo(request);
                     return (object)await threads.EnumerateThreadsAsync(McpToolHelpers.ResolveCallerContext(), request).ConfigureAwait(false);
                 });
 
@@ -124,7 +124,7 @@ namespace Armada.Server.Mcp.Tools
                         AskThreadCreateRequest request = new AskThreadCreateRequest { Title = a.Title, CaptainId = a.CaptainId, AutoApprove = a.AutoApprove, HarborId = a.HarborId, WorkingDirectory = a.WorkingDirectory };
                         return (object)await threads.CreateThreadAsync(McpToolHelpers.ResolveCallerContext(), request).ConfigureAwait(false);
                     }
-                    catch (ArgumentException ex)
+                    catch (ArgumentException ex) when (!(ex is PagingException))
                     {
                         return (object)FromArgumentException(ex);
                     }
@@ -179,7 +179,7 @@ namespace Armada.Server.Mcp.Tools
                         AskThread? thread = await threads.UpdateThreadAsync(McpToolHelpers.ResolveCallerContext(), a.ThreadId, request).ConfigureAwait(false);
                         return thread == null ? (object)McpToolError.NotFound("Ask conversation not found") : thread;
                     }
-                    catch (ArgumentException ex)
+                    catch (ArgumentException ex) when (!(ex is PagingException))
                     {
                         return (object)FromArgumentException(ex);
                     }
@@ -232,7 +232,8 @@ namespace Armada.Server.Mcp.Tools
                     {
                         threadId,
                         beforeSequence = new { type = "integer", description = "Return messages before this sequence number" },
-                        pageSize = new { type = "integer", description = "Messages per page, 1 to 200 (default 50)" }
+                        maxResults = new { type = "integer", minimum = 1, maximum = 200, description = "Messages to return (default 50)" },
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "threadId" }
                 },
@@ -240,8 +241,7 @@ namespace Armada.Server.Mcp.Tools
                 {
                     AskToolArgs a = Parse(args);
                     if (String.IsNullOrWhiteSpace(a.ThreadId)) return (object)McpToolError.InvalidArgument("threadId is required.");
-                    AskMessageEnumerateRequest request = new AskMessageEnumerateRequest { BeforeSequence = a.BeforeSequence };
-                    if (a.PageSize.HasValue) request.PageSize = a.PageSize.Value;
+                    AskMessageEnumerateRequest request = new AskMessageEnumerateRequest { BeforeSequence = a.BeforeSequence, MaxResults = a.MaxResults, ContinuationToken = a.ContinuationToken };
                     AskMessagePage? page = await threads.EnumerateMessagesAsync(McpToolHelpers.ResolveCallerContext(), a.ThreadId, request).ConfigureAwait(false);
                     return page == null ? (object)McpToolError.NotFound("Ask conversation not found") : page;
                 });
@@ -275,7 +275,7 @@ namespace Armada.Server.Mcp.Tools
                     DateTime deadline = DateTime.UtcNow.AddSeconds(wait);
                     while (turns.ActiveTurnId(a.ThreadId) != null && DateTime.UtcNow < deadline)
                         await Task.Delay(1000).ConfigureAwait(false);
-                    AskMessagePage? page = await threads.EnumerateMessagesAsync(caller, a.ThreadId, new AskMessageEnumerateRequest { PageSize = 10 }).ConfigureAwait(false);
+                    AskMessagePage? page = await threads.EnumerateMessagesAsync(caller, a.ThreadId, new AskMessageEnumerateRequest { MaxResults = 10 }).ConfigureAwait(false);
                     return (object)new { completed = turns.ActiveTurnId(a.ThreadId) == null, turn = start.Response, recentMessages = page };
                 });
 
@@ -406,8 +406,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         threadId,
                         status = new { type = "string", description = "Optional state filter: Active, Succeeded, Failed, Cancelled" },
-                        pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Items per page, 1 to 1000 (default 10)" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken,
                         order = new { type = "string", description = "CreatedDescending (newest first, default) or CreatedAscending" }
                     },
                     required = new[] { "threadId" }
@@ -431,8 +432,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         threadId,
                         workId = new { type = "string", description = "Tracked work ID (atw_ prefix)" },
-                        pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Rows per page, 1 to 1000 (default 10)" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken,
                         order = new { type = "string", description = "CreatedDescending (newest first, default) or CreatedAscending" }
                     },
                     required = new[] { "threadId", "workId" }
@@ -454,8 +456,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         threadId,
                         workId = new { type = "string", description = "Tracked work ID (atw_ prefix)" },
-                        pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Rows per page, 1 to 1000 (default 10)" }
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     },
                     required = new[] { "threadId", "workId" }
                 },
@@ -476,8 +479,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         threadId,
                         status = new { type = "string", description = "Optional status filter, for example Pending" },
-                        pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Proposals per page, 1 to 1000 (default 10)" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken,
                         order = new { type = "string", description = "CreatedDescending (newest first, default) or CreatedAscending" }
                     },
                     required = new[] { "threadId" }
@@ -501,8 +505,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         threadId,
                         messageId = new { type = "string", description = "Message ID (amg_ prefix); omit for the running turn" },
-                        pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Calls per page, 1 to 1000 (default 10)" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken,
                         order = new { type = "string", description = "CreatedDescending (newest first, default) or CreatedAscending" }
                     },
                     required = new[] { "threadId" }
@@ -532,8 +537,7 @@ namespace Armada.Server.Mcp.Tools
         private static EnumerationQuery ToQuery(AskToolArgs a)
         {
             EnumerationQuery query = new EnumerationQuery();
-            if (a.PageNumber.HasValue) query.PageNumber = a.PageNumber.Value;
-            if (a.PageSize.HasValue) query.PageSize = a.PageSize.Value;
+            a.ApplyTo(query);
             if (!String.IsNullOrWhiteSpace(a.Order) && Enum.TryParse<EnumerationOrderEnum>(a.Order, true, out EnumerationOrderEnum order)) query.Order = order;
             return query;
         }

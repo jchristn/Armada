@@ -385,7 +385,7 @@ namespace Armada.Helm.Commands
                     else if (hasExistingDeployedDashboard)
                         AnsiConsole.MarkupLine("[gold1]Dashboard build skipped because local dashboard tools are unavailable. Keeping the existing deployed React dashboard.[/]");
                     else
-                        AnsiConsole.MarkupLine("[gold1]Dashboard build skipped because local dashboard tools are unavailable. React dashboard unavailable; server will fall back to the legacy embedded dashboard.[/]");
+                        AnsiConsole.MarkupLine("[gold1]Dashboard build skipped because local dashboard tools are unavailable. The server will run without a dashboard, and /dashboard will say how to build it.[/]");
                     return;
                 }
 
@@ -420,7 +420,7 @@ namespace Armada.Helm.Commands
                     else if (hasExistingDeployedDashboard)
                         AnsiConsole.MarkupLine("[gold1]Dashboard build failed. Keeping the existing deployed React dashboard.[/]");
                     else
-                        AnsiConsole.MarkupLine("[gold1]Dashboard build failed. React dashboard unavailable; server will fall back to the legacy embedded dashboard.[/]");
+                        AnsiConsole.MarkupLine("[gold1]Dashboard build failed. The server will run without a dashboard, and /dashboard will say how to build it.[/]");
 
                     if (!string.IsNullOrEmpty(tscStderr))
                         AnsiConsole.MarkupLine($"[dim]{Markup.Escape(tscStderr.Trim())}[/]");
@@ -460,7 +460,7 @@ namespace Armada.Helm.Commands
                     else if (hasExistingDeployedDashboard)
                         AnsiConsole.MarkupLine("[gold1]Dashboard build failed. Keeping the existing deployed React dashboard.[/]");
                     else
-                        AnsiConsole.MarkupLine("[gold1]Dashboard build failed. React dashboard unavailable; server will fall back to the legacy embedded dashboard.[/]");
+                        AnsiConsole.MarkupLine("[gold1]Dashboard build failed. The server will run without a dashboard, and /dashboard will say how to build it.[/]");
 
                     if (!string.IsNullOrEmpty(viteStderr))
                         AnsiConsole.MarkupLine($"[dim]{Markup.Escape(viteStderr.Trim())}[/]");

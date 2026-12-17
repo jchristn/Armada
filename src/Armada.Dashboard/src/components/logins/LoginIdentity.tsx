@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { RuntimeLogin, RuntimeLoginSummary } from '../../types/models';
+import type { RuntimeLogin, RuntimeLoginSummary } from '@armada/client/types/models';
 import { loginIdentity, loginSecondary } from '../../lib/runtimeLogins';
 import CopyButton from '../shared/CopyButton';
 import './RuntimeLogins.css';

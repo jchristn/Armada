@@ -22,7 +22,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Worker eligibility envelope (docs/MODEL_HETEROGENEITY.md, 3.3, Phase 6.1): validation and tighten-versus-loosen
-    /// rules, eligibility from the model profile, dispatch enforcement for the Worker stage, escalation to a stronger
+    /// rules, eligibility from the model profile, dispatch enforcement for the Worker stage, tier-up to a stronger
     /// compatible captain, the decision events, the prompt placeholder and persistence. No envelope keeps routing unchanged.
     /// </summary>
     public sealed class WorkerEnvelopeSuite : IArmadaTestSuite
@@ -148,33 +148,33 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("rs8_2_file_limit_section", "RS-8.2: a profile's MaxFilesPerMission gives writing personas a file limit (the smaller of profile and envelope); the Architect and Judge get none", TestTags.Positive, () =>
+            cases.Add(Case("rs8_2_file_limit_section", "RS-8.2: a profile's MaxFilesPerMission gives writing employees a file limit (the smaller of profile and envelope); the Architect and Judge get none", TestTags.Positive, () =>
             {
-                AssertEqual("", WorkerEnvelopeRules.FileLimitSection(null, new WorkerEnvelope { MaxFiles = 2 }, "Worker"), "no profile limit: no section (the envelope alone is unchanged)");
-                string section = WorkerEnvelopeRules.FileLimitSection(3, null, "Worker");
+                AssertEqual("", WorkerEnvelopeRules.FileLimitSection(null, new WorkerEnvelope { MaxFiles = 2 }, DutyEnum.Build), "no profile limit: no section (the envelope alone is unchanged)");
+                string section = WorkerEnvelopeRules.FileLimitSection(3, null, DutyEnum.Build);
                 AssertContains("## File Limit", section);
                 AssertContains("Change at most 3 files in this mission.", section);
                 AssertContains("report BLOCKED", section);
-                string tighter = WorkerEnvelopeRules.FileLimitSection(5, new WorkerEnvelope { MaxFiles = 1 }, "Test Engineer");
+                string tighter = WorkerEnvelopeRules.FileLimitSection(5, new WorkerEnvelope { MaxFiles = 1 }, DutyEnum.Test);
                 AssertContains("Change at most 1 file in this mission.", tighter, "the smaller envelope limit applies");
                 AssertContains("the Worker envelope to 1 file", tighter);
-                AssertContains("Change at most 2 files", WorkerEnvelopeRules.FileLimitSection(2, new WorkerEnvelope { MaxFiles = 4 }, null), "a looser envelope keeps the profile limit");
-                AssertEqual("", WorkerEnvelopeRules.FileLimitSection(3, null, "Architect"), "the Architect writes no change");
-                AssertEqual("", WorkerEnvelopeRules.FileLimitSection(3, null, "Judge"), "the Judge writes no change");
+                AssertContains("Change at most 2 files", WorkerEnvelopeRules.FileLimitSection(2, new WorkerEnvelope { MaxFiles = 4 }, DutyEnum.General), "a looser envelope keeps the profile limit");
+                AssertEqual("", WorkerEnvelopeRules.FileLimitSection(3, null, DutyEnum.Plan), "the Architect writes no change");
+                AssertEqual("", WorkerEnvelopeRules.FileLimitSection(3, null, DutyEnum.Judge), "the Judge writes no change");
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("rs8_2_contract_reminder", "RS-8.2: RepeatContractAtEnd true repeats the role summary contract at the end of the launch prompt; false, null and personas without a contract leave it unchanged", TestTags.Positive, () =>
+            cases.Add(Case("rs8_2_contract_reminder", "RS-8.2: RepeatContractAtEnd true repeats the role summary contract at the end of the launch prompt; false, null and employees without a contract leave it unchanged", TestTags.Positive, () =>
             {
                 string prompt = "Role: x. Read CLAUDE.md.\n\nCommit guidance.";
-                string repeated = MissionPromptBuilder.AppendContractReminder(prompt, "Worker", new ModelProfileRendering { RepeatContractAtEnd = true });
+                string repeated = MissionPromptBuilder.AppendContractReminder(prompt, DutyEnum.Build, new ModelProfileRendering { RepeatContractAtEnd = true });
                 AssertTrue(repeated.StartsWith(prompt, StringComparison.Ordinal), "the prompt is kept");
-                AssertTrue(repeated.EndsWith("Output contract, repeated: " + StageOutputContract.RoleSummary("Worker"), StringComparison.Ordinal), "the contract summary closes the prompt");
+                AssertTrue(repeated.EndsWith("Output contract, repeated: " + StageOutputContract.RoleSummary(DutyEnum.Build), StringComparison.Ordinal), "the contract summary closes the prompt");
                 AssertContains(StageOutputContract.ResultCompleteLine, repeated);
-                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, "Worker", new ModelProfileRendering { RepeatContractAtEnd = false }), "false: unchanged");
-                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, "Worker", new ModelProfileRendering()), "null: unchanged");
-                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, "Worker", null), "no profile: unchanged");
-                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, "Recorder", new ModelProfileRendering { RepeatContractAtEnd = true }), "a persona without a contract: unchanged");
+                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, DutyEnum.Build, new ModelProfileRendering { RepeatContractAtEnd = false }), "false: unchanged");
+                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, DutyEnum.Build, new ModelProfileRendering()), "null: unchanged");
+                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, DutyEnum.Build, null), "no profile: unchanged");
+                AssertEqual(prompt, MissionPromptBuilder.AppendContractReminder(prompt, DutyEnum.Record, new ModelProfileRendering { RepeatContractAtEnd = true }), "an employee without a contract: unchanged");
                 return Task.CompletedTask;
             }));
 
@@ -198,13 +198,13 @@ namespace Test.Shared.Suites.Services
                     Captain captain = new Captain("limit-captain") { Runtime = AgentRuntimeEnum.ClaudeCode, ModelProfileId = profile.Id };
                     Vessel vessel = new Vessel("limit-vessel", "https://github.com/test/repo.git");
 
-                    string worker = await GenerateInstructionsAsync(missions, new Mission("Change widgets", "do it") { Persona = "Worker" }, vessel, captain).ConfigureAwait(false);
+                    string worker = await GenerateInstructionsAsync(missions, new Mission("Change widgets", "do it") { EmployeeName = "Worker" }, vessel, captain).ConfigureAwait(false);
                     AssertContains("## File Limit", worker);
                     AssertContains("Change at most 2 files in this mission.", worker);
-                    string judge = await GenerateInstructionsAsync(missions, new Mission("Review widgets", "review it") { Persona = "Judge" }, vessel, captain).ConfigureAwait(false);
+                    string judge = await GenerateInstructionsAsync(missions, new Mission("Review widgets", "review it") { EmployeeName = "Judge" }, vessel, captain).ConfigureAwait(false);
                     AssertFalse(judge.Contains("## File Limit", StringComparison.Ordinal), "the Judge gets no file limit");
                     Captain noProfile = new Captain("plain-captain") { Runtime = AgentRuntimeEnum.ClaudeCode };
-                    string plain = await GenerateInstructionsAsync(missions, new Mission("Change widgets", "do it") { Persona = "Worker" }, vessel, noProfile).ConfigureAwait(false);
+                    string plain = await GenerateInstructionsAsync(missions, new Mission("Change widgets", "do it") { EmployeeName = "Worker" }, vessel, noProfile).ConfigureAwait(false);
                     AssertFalse(plain.Contains("## File Limit", StringComparison.Ordinal), "no profile: no file limit");
                 }
             }));
@@ -212,7 +212,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("prompt_placeholder_for_architect_and_judge", "The {WorkerEnvelope} placeholder is empty without an envelope and gives the Architect and Judge a generated description", TestTags.Positive, () =>
             {
                 Vessel vessel = new Vessel("prompt-vessel", "https://github.com/test/repo.git");
-                Mission architect = new Mission("plan", "plan it") { Persona = "Architect" };
+                Mission architect = new Mission("plan", "plan it") { EmployeeName = "Architect" };
                 AssertTrue(MissionPromptBuilder.TemplateParameterNames.Contains("WorkerEnvelope"), "the placeholder is listed");
                 AssertEqual("", MissionPromptBuilder.BuildTemplateParams(architect, vessel, null, null, null, null)["WorkerEnvelope"], "no envelope renders nothing");
 
@@ -222,8 +222,8 @@ namespace Test.Shared.Suites.Services
                 AssertContains("at most 3 files changed; at most 6 steps; Worker served context at least 32,768 tokens; Worker must have tool calls", architectText, "the generated description");
                 AssertContains("never loosen", architectText, "the Architect is told it may only tighten");
 
-                Mission worker = new Mission("work", "do it") { Persona = "Worker", WorkerEnvelope = new WorkerEnvelope { MaxFiles = 2 } };
-                Mission judge = new Mission("review", "review it") { Persona = "Judge" };
+                Mission worker = new Mission("work", "do it") { EmployeeName = "Worker", WorkerEnvelope = new WorkerEnvelope { MaxFiles = 2 } };
+                Mission judge = new Mission("review", "review it") { EmployeeName = "Judge" };
                 string judgeText = MissionPromptBuilder.BuildTemplateParams(judge, vessel, null, null, worker, null)["WorkerEnvelope"];
                 AssertContains("at most 2 files changed", judgeText, "the Judge sees the Worker stage's tightened envelope");
                 AssertContains("say which limit", judgeText, "the Judge is told to make findings actionable");
@@ -238,14 +238,14 @@ namespace Test.Shared.Suites.Services
                     LoggingModule logging = new LoggingModule();
                     logging.Settings.EnableConsole = false;
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
-                    string[] names = { "persona.architect", "persona.judge", "persona.architect.lean", "persona.judge.lean", "persona.architect.compact", "persona.judge.compact" };
+                    string[] names = { "employee.architect", "employee.judge", "employee.architect.lean", "employee.judge.lean", "employee.architect.compact", "employee.judge.compact" };
                     foreach (string name in names)
                         AssertContains("{WorkerEnvelope}", templates.GetEmbeddedDefault(name) ?? "", name + " carries the placeholder");
-                    AssertFalse((templates.GetEmbeddedDefault("persona.worker") ?? "").Contains("{WorkerEnvelope}"), "the Worker template is unchanged");
+                    AssertFalse((templates.GetEmbeddedDefault("employee.worker") ?? "").Contains("{WorkerEnvelope}"), "the Worker template is unchanged");
 
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    PromptTemplate architect = (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.architect").ConfigureAwait(false))!;
-                    PromptTemplate judge = (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.judge").ConfigureAwait(false))!;
+                    PromptTemplate architect = (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.architect").ConfigureAwait(false))!;
+                    PromptTemplate judge = (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.judge").ConfigureAwait(false))!;
                     AssertContains("{WorkerEnvelope}", architect.Content, "seeded with the placeholder");
                     architect.Content = architect.Content.Replace("{WorkerEnvelope}", "");
                     await testDb.Driver.PromptTemplates.UpdateAsync(architect).ConfigureAwait(false);
@@ -253,8 +253,8 @@ namespace Test.Shared.Suites.Services
                     await testDb.Driver.PromptTemplates.UpdateAsync(judge).ConfigureAwait(false);
 
                     await new PromptTemplateService(testDb.Driver, logging).SeedDefaultsAsync().ConfigureAwait(false);
-                    AssertContains("{WorkerEnvelope}", (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.architect").ConfigureAwait(false))!.Content, "an untouched pre-envelope copy is upgraded");
-                    AssertEqual("an operator's own judge prompt", (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.judge").ConfigureAwait(false))!.Content, "an edited template is kept");
+                    AssertContains("{WorkerEnvelope}", (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.architect").ConfigureAwait(false))!.Content, "an untouched pre-envelope copy is upgraded");
+                    AssertEqual("an operator's own judge prompt", (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.judge").ConfigureAwait(false))!.Content, "an edited template is kept");
                 }
             }));
 
@@ -348,42 +348,42 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(Case("escalates_to_stronger_compatible_captain", "When no idle captain routing would use meets the envelope, a stronger compatible captain is assigned instead of waiting", TestTags.Positive, async () =>
+            cases.Add(Case("tiers up_to_stronger_compatible_captain", "When no idle captain routing would use meets the envelope, a stronger compatible captain is assigned instead of waiting", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     Harness harness = await BuildHarnessAsync(testDb.Driver, new WorkerEnvelope { MinServedContextTokens = 32768 }).ConfigureAwait(false);
                     ModelProfile good = await AddProfileAsync(testDb.Driver, "good", 131072, true, true).ConfigureAwait(false);
                     ModelProfile small = await AddProfileAsync(testDb.Driver, "small", 4096, true, true).ConfigureAwait(false);
-                    // The Worker persona prefers the Codex captain and waits when it is busy (no general fallback).
-                    Persona persona = new Persona("Worker", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    await testDb.Driver.Personas.CreateAsync(persona).ConfigureAwait(false);
+                    // The Worker employee prefers the Codex captain and waits when it is busy (no general fallback).
+                    Employee employee = new Employee("Worker", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    await testDb.Driver.Employees.CreateAsync(employee).ConfigureAwait(false);
                     Captain preferred = await AddCaptainAsync(testDb.Driver, "preferred-busy", CaptainStateEnum.Working, CaptainTierEnum.Economy, good.Id, AgentRuntimeEnum.Codex).ConfigureAwait(false);
                     Captain sameTier = await AddCaptainAsync(testDb.Driver, "same-tier", CaptainStateEnum.Idle, CaptainTierEnum.Economy, good.Id).ConfigureAwait(false);
                     Captain tooSmall = await AddCaptainAsync(testDb.Driver, "premium-small", CaptainStateEnum.Idle, CaptainTierEnum.Premium, small.Id).ConfigureAwait(false);
                     Captain premium = await AddCaptainAsync(testDb.Driver, "premium-good", CaptainStateEnum.Idle, CaptainTierEnum.Premium, good.Id).ConfigureAwait(false);
                     Captain standard = await AddCaptainAsync(testDb.Driver, "standard-good", CaptainStateEnum.Idle, CaptainTierEnum.Standard, good.Id).ConfigureAwait(false);
                     Captain judgeOnly = await AddCaptainAsync(testDb.Driver, "standard-judge-only", CaptainStateEnum.Idle, CaptainTierEnum.Standard, good.Id).ConfigureAwait(false);
-                    judgeOnly.AllowedPersonas = "[\"Judge\"]";
+                    judgeOnly.AllowedDuties = new List<DutyEnum> { DutyEnum.Judge };
                     await testDb.Driver.Captains.UpdateAsync(judgeOnly).ConfigureAwait(false);
                     Mission mission = await AddMissionAsync(testDb.Driver, harness.Vessel, null).ConfigureAwait(false);
 
                     MissionAssignmentBlocker? blocker = await harness.Missions.GetAssignmentBlockerAsync(mission).ConfigureAwait(false);
-                    AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, blocker!.Reason, "the blocker agrees escalation can assign");
+                    AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, blocker!.Reason, "the blocker agrees tier-up can assign");
 
-                    AssertTrue(await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false), "escalated instead of waiting");
+                    AssertTrue(await harness.Missions.TryAssignAsync(mission, harness.Vessel).ConfigureAwait(false), "tiered up instead of waiting");
                     Mission read = (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
                     AssertEqual(standard.Id, read.CaptainId, "the lowest tier above the busy preferred captain that meets the envelope and may run Worker");
-                    AssertNull(read.RequestedCaptainId, "escalation does not pin a captain");
+                    AssertNull(read.RequestedCaptainId, "tier-up does not pin a captain");
 
                     List<WorkerEnvelopeDecision> decisions = await EnvelopeEventsAsync(testDb.Driver, mission.Id).ConfigureAwait(false);
                     AssertEqual(1, decisions.Count, "one decision event");
-                    AssertEqual(WorkerEnvelopeOutcomeEnum.Escalated, decisions[0].Outcome, "escalated");
-                    AssertEqual(CaptainTierEnum.Standard, decisions[0].CaptainTier, "escalated tier recorded");
+                    AssertEqual(WorkerEnvelopeOutcomeEnum.TieredUp, decisions[0].Outcome, "tiered up");
+                    AssertEqual(CaptainTierEnum.Standard, decisions[0].CaptainTier, "tiered up tier recorded");
                     AssertEqual(CaptainTierEnum.Economy, decisions[0].BaselineTier, "baseline is the busy preferred captain's tier");
                     AssertTrue(decisions[0].Excluded.Any(e => e.CaptainId == tooSmall.Id), "the incompatible premium captain is listed as excluded");
-                    AssertContains("escalated to standard-good", decisions[0].Summary, "summary names the captain");
+                    AssertContains("tiered up to standard-good", decisions[0].Summary, "summary names the captain");
                     AssertTrue(sameTier.Id != read.CaptainId && premium.Id != read.CaptainId && preferred.Id != read.CaptainId, "not a lateral or the strongest captain");
                 }
             }));
@@ -587,14 +587,14 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("customized_template_missing_placeholder", "A customized Architect/Judge template without {WorkerEnvelope} gets the section appended and one warning; no change with the placeholder or without an envelope", TestTags.Positive, async () =>
             {
-                string section = WorkerEnvelopeRules.PromptSection(new WorkerEnvelope { MaxFiles = 3 }, "Architect");
-                string appendedPrompt = WorkerEnvelopeRules.EnsurePromptSection("custom architect prompt\n", "Architect", section, out bool appended);
+                string section = WorkerEnvelopeRules.PromptSection(new WorkerEnvelope { MaxFiles = 3 }, DutyEnum.Plan);
+                string appendedPrompt = WorkerEnvelopeRules.EnsurePromptSection("custom architect prompt\n", DutyEnum.Plan, section, out bool appended);
                 AssertTrue(appended, "missing section is appended");
                 AssertEqual("custom architect prompt" + section, appendedPrompt, "appended after the template");
-                AssertFalse(WorkerEnvelopeRules.EnsurePromptSection("x" + section + " more", "Architect", section, out bool _).EndsWith(section + section), "an existing section is not duplicated");
-                WorkerEnvelopeRules.EnsurePromptSection("worker prompt", "Worker", section, out bool workerAppended);
+                AssertFalse(WorkerEnvelopeRules.EnsurePromptSection("x" + section + " more", DutyEnum.Plan, section, out bool _).EndsWith(section + section), "an existing section is not duplicated");
+                WorkerEnvelopeRules.EnsurePromptSection("worker prompt", DutyEnum.Build, section, out bool workerAppended);
                 AssertFalse(workerAppended, "Worker prompts are untouched");
-                AssertEqual("judge prompt", WorkerEnvelopeRules.EnsurePromptSection("judge prompt", "Judge", "", out bool _), "no envelope changes nothing");
+                AssertEqual("judge prompt", WorkerEnvelopeRules.EnsurePromptSection("judge prompt", DutyEnum.Judge, "", out bool _), "no envelope changes nothing");
 
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
@@ -608,7 +608,7 @@ namespace Test.Shared.Suites.Services
                     };
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    PromptTemplate architectTemplate = (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.architect").ConfigureAwait(false))!;
+                    PromptTemplate architectTemplate = (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.architect").ConfigureAwait(false))!;
                     architectTemplate.Content = "An operator's own Architect prompt for {MissionTitle}.";
                     await testDb.Driver.PromptTemplates.UpdateAsync(architectTemplate).ConfigureAwait(false);
 
@@ -623,7 +623,7 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = new Vessel("tpl-vessel", "https://github.com/test/repo.git");
                     vessel.WorkerEnvelope = new WorkerEnvelope { MaxFiles = 3, MaxSteps = 6 };
                     Captain captain = new Captain("tpl-captain") { Runtime = AgentRuntimeEnum.ClaudeCode };
-                    Mission architect = new Mission("Plan the widgets", "plan it") { Persona = "Architect" };
+                    Mission architect = new Mission("Plan the widgets", "plan it") { EmployeeName = "Architect" };
 
                     string customized = await GenerateInstructionsAsync(missions, architect, vessel, captain).ConfigureAwait(false);
                     AssertContains("An operator's own Architect prompt for Plan the widgets.", customized, "the customized template is used as is");
@@ -632,10 +632,10 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(customized.IndexOf("## Worker Eligibility Envelope", StringComparison.Ordinal) > customized.IndexOf("An operator's own Architect prompt", StringComparison.Ordinal), "after the template");
                     await GenerateInstructionsAsync(missions, architect, vessel, captain).ConfigureAwait(false);
                     AssertEqual(1, warnings.Count, "warned once for the template: " + String.Join(" | ", warnings));
-                    AssertContains("persona.architect", warnings[0], "the warning names the template");
-                    AssertEqual("An operator's own Architect prompt for {MissionTitle}.", (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.architect").ConfigureAwait(false))!.Content, "the stored template is not rewritten");
+                    AssertContains("employee.architect", warnings[0], "the warning names the template");
+                    AssertEqual("An operator's own Architect prompt for {MissionTitle}.", (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.architect").ConfigureAwait(false))!.Content, "the stored template is not rewritten");
 
-                    Mission judge = new Mission("Review the widgets", "review it") { Persona = "Judge" };
+                    Mission judge = new Mission("Review the widgets", "review it") { EmployeeName = "Judge" };
                     string builtIn = await GenerateInstructionsAsync(missions, judge, vessel, captain).ConfigureAwait(false);
                     AssertEqual(1, CountOf(builtIn, "## Worker Eligibility Envelope"), "a template with the placeholder renders the section once");
                     AssertEqual(1, warnings.Count, "no warning when the placeholder exists");
@@ -736,11 +736,11 @@ namespace Test.Shared.Suites.Services
             return captain;
         }
 
-        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string? requestedCaptainId, string persona = "Worker")
+        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string? requestedCaptainId, string employee = "Worker")
         {
-            Mission mission = new Mission("envelope " + persona, "do the work");
+            Mission mission = new Mission("envelope " + employee, "do the work");
             mission.VesselId = vessel.Id;
-            mission.Persona = persona;
+            mission.EmployeeName = employee;
             mission.RequestedCaptainId = requestedCaptainId;
             mission.Status = MissionStatusEnum.Pending;
             return await db.Missions.CreateAsync(mission).ConfigureAwait(false);

@@ -7,7 +7,7 @@ import {
   sendObjectiveRefinementMessage,
   stopObjectiveRefinementSession,
   summarizeObjectiveRefinementSession,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import type {
   Objective,
   ObjectiveRefinementMessage,
@@ -17,7 +17,7 @@ import type {
   ObjectiveRefinementSessionView,
   ObjectiveRefinementSummaryResponse,
   WebSocketMessage,
-} from '@dashboard/types/models';
+} from '@armada/client/types/models';
 import {
   getLatestAssistantRefinementMessage,
   removeRefinementSession,
@@ -80,7 +80,7 @@ export function useRefinement(objectiveId: string | null, requestedSessionId: st
 
   const loadSessions = useCallback(async (preferred?: string) => {
     if (!objectiveId) return;
-    const page = await listBacklogRefinementSessions(objectiveId, { pageNumber: 1, pageSize: SESSION_PAGE_SIZE });
+    const page = await listBacklogRefinementSessions(objectiveId, { maxResults: SESSION_PAGE_SIZE });
     const list = page?.objects ?? [];
     setSessions(list);
     setSessionsTotal(page?.totalRecords ?? list.length);
@@ -235,9 +235,10 @@ export function useRefinement(objectiveId: string | null, requestedSessionId: st
     setDetail((current) => (current && current.session.id === next.session.id ? { ...current, messages: next.messages, messageCount: next.messageCount } : current));
   }, [detail]);
 
+  // Sessions come and go while the list is open, so the next page starts after the rows held now; ids merge away repeats.
   const loadMoreSessions = useCallback(async () => {
     if (!objectiveId) return;
-    const page = await listBacklogRefinementSessions(objectiveId, { pageNumber: Math.floor(sessions.length / SESSION_PAGE_SIZE) + 1, pageSize: SESSION_PAGE_SIZE });
+    const page = await listBacklogRefinementSessions(objectiveId, { maxResults: SESSION_PAGE_SIZE, skip: sessions.length });
     setSessions((current) => {
       let merged = current;
       for (const s of page?.objects ?? []) if (!merged.some((x) => x.id === s.id)) merged = [...merged, s];

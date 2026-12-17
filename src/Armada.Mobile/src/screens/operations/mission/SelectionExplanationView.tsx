@@ -1,7 +1,7 @@
 import { describeCaptainTarget, STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
 import { LOGIN_STATUS_TEXT, loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { routingBucketLabel, selectionBandText, targetSourceText } from '@dashboard/lib/usageSelection';
-import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from '@dashboard/types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from '@armada/client/types/models';
 import { KeyValueRow } from '../../../components/ui';
 import type { Translate } from '../../../i18n/LocaleContext';
 import { useLocale } from '../../../i18n/LocaleContext';

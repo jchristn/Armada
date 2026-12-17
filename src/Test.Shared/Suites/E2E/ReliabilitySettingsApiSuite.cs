@@ -47,7 +47,7 @@ namespace Test.Shared.Suites.E2E
                         AssertFalse(before.RoutingData!.RankByOutcomes, "ranking off by default");
                         AssertFalse(before.RoutingData.SuggestTiers, "tier suggestions off by default");
 
-                        using (HttpResponseMessage bad = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { TimeoutScaleReferenceTokensPerSecond = 5000, MaxEscalations = 2 }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage bad = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { TimeoutScaleReferenceTokensPerSecond = 5000, MaxTierUps = 2 }), ct).ConfigureAwait(false))
                             AssertStatusCode(HttpStatusCode.BadRequest, bad, "out-of-range rate");
                         AssertEqual(30, server.Settings.TimeoutScaleReferenceTokensPerSecond, "refused PUT changes nothing");
                         using (HttpResponseMessage badLean = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { PromptVariantLeanMaxContextTokens = -1 }), ct).ConfigureAwait(false))
@@ -61,8 +61,8 @@ namespace Test.Shared.Suites.E2E
                             MergeQueueBatchSize = 4,
                             UnclassifiedResumeLimit = 2,
                             JudgeReworkRounds = 3,
-                            MaxEscalations = 9,
-                            EscalateOnOpenEndpointBreaker = true,
+                            MaxTierUps = 9,
+                            TierUpOnOpenEndpointBreaker = true,
                             RoutingData = new { RankByOutcomes = true, SuggestTiers = true, MinimumSamples = 1, HalfLifeDays = 30 }
                         }), ct).ConfigureAwait(false);
                         AssertStatusCode(HttpStatusCode.OK, put, "PUT settings");
@@ -72,8 +72,8 @@ namespace Test.Shared.Suites.E2E
                         AssertEqual((int?)65536, after.PromptVariantLeanMaxContextTokens, "omitted value unchanged");
                         AssertEqual((int?)10, after.MergeQueueRequeueLimit, "requeue clamped to 10");
                         AssertEqual((int?)4, after.MergeQueueBatchSize, "batch updated");
-                        AssertEqual((int?)5, after.MaxEscalations, "escalations clamped to 5");
-                        AssertEqual((bool?)true, after.EscalateOnOpenEndpointBreaker, "breaker escalation on");
+                        AssertEqual((int?)5, after.MaxTierUps, "tier-ups clamped to 5");
+                        AssertEqual((bool?)true, after.TierUpOnOpenEndpointBreaker, "breaker tier-up on");
                         AssertTrue(after.RoutingData!.RankByOutcomes, "ranking on");
                         AssertEqual(5, after.RoutingData.MinimumSamples, "minimum samples clamped to 5");
                         AssertEqual(16384, server.Settings.PromptVariantCompactMaxContextTokens, "applied live");

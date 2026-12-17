@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.Tui
                     ChecksScreen screen = TuiEntityFixtures.Screen<ChecksScreen>(host);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 25, "first page");
                     host.Press(">");
-                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/check-runs", "pageNumber", "2");
+                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/check-runs", "skip", "25");
                     host.Press("<");
                     screen.Grid.SortBy("created", true);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count > 0 && screen.Grid.Rows[0].Id == "chk_25", "sorted by created descending");

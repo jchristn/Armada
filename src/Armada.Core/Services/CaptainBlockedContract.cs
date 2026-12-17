@@ -5,7 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
 
     /// <summary>
-    /// A captain of any persona that cannot proceed because of an external prerequisite (for example work another mission
+    /// A captain of any employee that cannot proceed because of an external prerequisite (for example work another mission
     /// has not landed yet) or a contradictory brief reports it with the standalone <see cref="VerifierContract.BlockedMarker"/>
     /// line, or with an <c>[ARMADA:MESSAGE] BLOCKED: ...</c> line, plus the reason. Outside the verifier stages (whose
     /// BLOCKED sends the work back to the Worker, see <see cref="VerifierContract"/>), such a run with no work on its branch
@@ -46,9 +46,17 @@ namespace Armada.Core.Services
         public const string FailureReasonPrefix = "Captain reported BLOCKED: ";
 
         /// <summary>
-        /// The runtime-signal line that documents the blocked outcome for every persona (mission.progress_signals).
+        /// The runtime-signal line that documents the blocked outcome for every employee (mission.progress_signals).
         /// </summary>
         public const string SignalLine =
+            "- `" + VerifierContract.BlockedMarker + "` -- any employee that cannot proceed (an external prerequisite such as work another mission has not landed, "
+            + "or a contradictory brief): end with this standalone line instead of a result or verdict line, then one paragraph giving the reason, and change no files for that work. "
+            + "A verifier that found a product defect adds an `## Affected Case` section.\n";
+
+        /// <summary>
+        /// The blocked line as 1.7.0 and 1.8.0 shipped it, which named personas. Kept so an untouched copy is recognized.
+        /// </summary>
+        public const string SignalLineBefore20 =
             "- `" + VerifierContract.BlockedMarker + "` -- any persona that cannot proceed (an external prerequisite such as work another mission has not landed, "
             + "or a contradictory brief): end with this standalone line instead of a result or verdict line, then one paragraph giving the reason, and change no files for that work. "
             + "A verifier that found a product defect adds an `## Affected Case` section.\n";

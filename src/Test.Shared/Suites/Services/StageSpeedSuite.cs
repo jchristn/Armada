@@ -18,7 +18,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Route by speed (R17-5.17 to R17-5.21): the observed stage duration per captain and persona, the tie-break among
+    /// Route by speed (R17-5.17 to R17-5.21): the observed stage duration per captain and employee, the tie-break among
     /// otherwise equal captains, the Fastest strategy, strict pins left alone, the 1.6.0 order without statistics, and the
     /// explanation when speed decided.
     /// </summary>
@@ -41,7 +41,7 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(Case("compute_percentiles_fleet_median_slow", "p50 and p95 by nearest rank, ranked from 3 samples, the fleet median over ranked captains, slow above 5 times it, personas without case", TestTags.Positive, () =>
+            cases.Add(Case("compute_percentiles_fleet_median_slow", "p50 and p95 by nearest rank, ranked from 3 samples, the fleet median over ranked captains, slow above 5 times it, employees without case", TestTags.Positive, () =>
             {
                 List<StageDurationSample> samples = new List<StageDurationSample>();
                 samples.AddRange(Durations("cpt_fast", "Worker", 60000, 60000, 72000, 90000));
@@ -58,13 +58,13 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(80000L, fast.FleetMedianMs, "median of the ranked p50s 60000, 80000 and 2400000");
                 AssertFalse(fast.Slow);
                 AssertTrue(Find(report, "cpt_slow", "Worker").Slow, "2400000 is more than 5 times 80000");
-                AssertTrue(report.Captains.Single(c => c.CaptainId == "cpt_slow").Slow, "the captain is slow for a persona");
+                AssertTrue(report.Captains.Single(c => c.CaptainId == "cpt_slow").Slow, "the captain is slow for an employee");
                 StageDurationObservation fresh = Find(report, "cpt_new", "Worker");
                 AssertFalse(fresh.Ranked, "one sample is not enough to rank");
                 AssertFalse(fresh.Slow);
 
                 Dictionary<string, long> ranked = StageSpeedService.RankedP50(report, "WORKER");
-                AssertEqual(3, ranked.Count, "only ranked captains, persona without case");
+                AssertEqual(3, ranked.Count, "only ranked captains, employee without case");
                 AssertFalse(ranked.ContainsKey("cpt_new"));
                 AssertEqual(0, StageSpeedService.Compute(new List<StageDurationSample>(), 50, DateTime.UtcNow).Captains.Count);
                 AssertEqual("45 s", StageSpeedService.Describe(45000));
@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("one_ranked_captain_has_no_fleet_median", "With a single ranked captain for a persona there is no fleet median and nobody is slow", TestTags.Negative, () =>
+            cases.Add(Case("one_ranked_captain_has_no_fleet_median", "With a single ranked captain for an employee there is no fleet median and nobody is slow", TestTags.Negative, () =>
             {
                 StageSpeedReport report = StageSpeedService.Compute(Durations("cpt_only", "Judge", 5000000, 6000000, 7000000), 50, DateTime.UtcNow);
                 StageDurationObservation only = Find(report, "cpt_only", "Judge");
@@ -83,7 +83,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("read_recent_durations_filters", "The duration read keeps completed, non-evaluation stages, the newest window per captain and persona, and filters by tenant", TestTags.Positive, async () =>
+            cases.Add(Case("read_recent_durations_filters", "The duration read keeps completed, non-evaluation stages, the newest window per captain and employee, and filters by tenant", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
@@ -95,7 +95,7 @@ namespace Test.Shared.Suites.Services
 
                 List<StageDurationSample> all = await db.StageOutcomes.ReadRecentStageDurationsAsync(null, 5).ConfigureAwait(false);
                 List<StageDurationSample> window = all.Where(s => s.CaptainId == "cpt_window").ToList();
-                AssertEqual(5, window.Count, "the window per captain and persona");
+                AssertEqual(5, window.Count, "the window per captain and employee");
                 AssertEqual(5000L, window.Max(s => s.DurationMs), "the newest five, not the failed or evaluation stages");
                 AssertTrue(all.Any(s => s.CaptainId == "cpt_tenant"), "every tenant without a filter");
                 List<StageDurationSample> tenant = await db.StageOutcomes.ReadRecentStageDurationsAsync("ten_speed", 5).ConfigureAwait(false);
@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("cpt_tenant", tenant[0].CaptainId);
             }));
 
-            cases.Add(Case("tie_break_prefers_faster", "Among otherwise equal captains the faster one for the persona takes the stage, and the decision is recorded", TestTags.Positive, async () =>
+            cases.Add(Case("tie_break_prefers_faster", "Among otherwise equal captains the faster one for the employee takes the stage, and the decision is recorded", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = await BuildAsync(testDb.Driver).ConfigureAwait(false);
@@ -209,17 +209,17 @@ namespace Test.Shared.Suites.Services
                 executeAsync: (CancellationToken ct) => body(), tags: new List<string> { tag });
         }
 
-        private static List<StageDurationSample> Durations(string captainId, string persona, params long[] durations)
+        private static List<StageDurationSample> Durations(string captainId, string employee, params long[] durations)
         {
-            return durations.Select(d => new StageDurationSample { CaptainId = captainId, Persona = persona, DurationMs = d }).ToList();
+            return durations.Select(d => new StageDurationSample { CaptainId = captainId, EmployeeName = employee, DurationMs = d }).ToList();
         }
 
-        private static StageDurationObservation Find(StageSpeedReport report, string captainId, string persona)
+        private static StageDurationObservation Find(StageSpeedReport report, string captainId, string employee)
         {
-            return report.Captains.Single(c => c.CaptainId == captainId).Personas.Single(p => String.Equals(p.Persona, persona, StringComparison.OrdinalIgnoreCase));
+            return report.Captains.Single(c => c.CaptainId == captainId).Employees.Single(p => String.Equals(p.EmployeeName, employee, StringComparison.OrdinalIgnoreCase));
         }
 
-        private static async Task SeedAsync(DatabaseDriver db, string captainId, string persona, long durationMs, DateTime endedUtc,
+        private static async Task SeedAsync(DatabaseDriver db, string captainId, string employee, long durationMs, DateTime endedUtc,
             StageDispositionEnum disposition = StageDispositionEnum.Completed, bool evaluation = false, string? tenantId = null)
         {
             StageOutcome outcome = new StageOutcome
@@ -227,7 +227,7 @@ namespace Test.Shared.Suites.Services
                 TenantId = tenantId,
                 MissionId = "msn_speed_" + Guid.NewGuid().ToString("N").Substring(0, 12),
                 CaptainId = captainId,
-                Persona = persona,
+                EmployeeName = employee,
                 Disposition = disposition,
                 IsEvaluation = evaluation,
                 StartedUtc = endedUtc.AddMilliseconds(-durationMs),
@@ -237,11 +237,11 @@ namespace Test.Shared.Suites.Services
             await db.StageOutcomes.CreateAsync(outcome).ConfigureAwait(false);
         }
 
-        private static async Task SeedManyAsync(DatabaseDriver db, string captainId, string persona, long durationMs)
+        private static async Task SeedManyAsync(DatabaseDriver db, string captainId, string employee, long durationMs)
         {
             DateTime now = DateTime.UtcNow;
             for (int i = 0; i < StageSpeedService.MinimumSamples; i++)
-                await SeedAsync(db, captainId, persona, durationMs, now.AddMinutes(-i - 1)).ConfigureAwait(false);
+                await SeedAsync(db, captainId, employee, durationMs, now.AddMinutes(-i - 1)).ConfigureAwait(false);
         }
 
         private static LoggingModule Quiet()
@@ -279,11 +279,11 @@ namespace Test.Shared.Suites.Services
             return await db.Captains.UpdateAsync(captain).ConfigureAwait(false);
         }
 
-        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string persona, CaptainTarget? target)
+        private static async Task<Mission> AddMissionAsync(DatabaseDriver db, Vessel vessel, string employee, CaptainTarget? target)
         {
-            Mission mission = new Mission("speed " + persona, "route by speed");
+            Mission mission = new Mission("speed " + employee, "route by speed");
             mission.VesselId = vessel.Id;
-            mission.Persona = persona;
+            mission.EmployeeName = employee;
             mission.CaptainTarget = target;
             mission.Status = MissionStatusEnum.Pending;
             return await db.Missions.CreateAsync(mission).ConfigureAwait(false);

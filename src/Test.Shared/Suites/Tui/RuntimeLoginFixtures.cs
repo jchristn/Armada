@@ -47,7 +47,7 @@ namespace Test.Shared.Suites.Tui
         /// </summary>
         internal static string Captains()
         {
-            return "{\"Success\":true,\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":4,\"Objects\":[" +
+            return "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":4,\"Objects\":[" +
                 "{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\"}," +
                 "{\"Id\":\"cpt_a\",\"Name\":\"claude-a\",\"Runtime\":\"ClaudeCode\",\"State\":\"Working\",\"LoginId\":\"rlg_foundation\"}," +
                 "{\"Id\":\"cpt_b\",\"Name\":\"claude-b\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_foundation\"}," +
@@ -59,7 +59,7 @@ namespace Test.Shared.Suites.Tui
         /// </summary>
         internal static string List()
         {
-            return "{\"Success\":true,\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":4,\"Objects\":[" +
+            return "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":4,\"Objects\":[" +
                 Login("rlg_personal", "personal", "ClaudeCode", "personal@example.com", "SignedIn", usage: Summary(38, 12)) + "," +
                 Login("rlg_foundation", "foundation", "ClaudeCode", "foundation@example.org", "SignedIn", usage: Summary(81, 64)) + "," +
                 Login("rlg_work", "work", "ClaudeCode", "work@example.net", "SignedOut", "hbr_mac") + "," +
@@ -81,8 +81,8 @@ namespace Test.Shared.Suites.Tui
             stub.Json("GET", "/api/v1/runtime-logins/rlg_codexa/usage", "{\"LoginId\":\"rlg_codexa\",\"CaptainIds\":[],\"Snapshots\":[]}");
             stub.Json("GET", "/api/v1/runtime-logins/rlg_personal", Login("rlg_personal", "personal", "ClaudeCode", "personal@example.com", "SignedIn"));
             stub.Json("GET", "/api/v1/runtime-logins/rlg_work", Login("rlg_work", "work", "ClaudeCode", "work@example.net", "SignedOut", "hbr_mac"));
-            stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\"}]}");
-            stub.Json("GET", "/api/v1/runtime-logins/rlg_work/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
+            stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/captains", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\"}]}");
+            stub.Json("GET", "/api/v1/runtime-logins/rlg_work/captains", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":0,\"Objects\":[]}");
             string signIn = "{\"LoginId\":\"rlg_work\",\"HostPlatform\":\"MacOs\",\"ConfigDirectory\":\"" + TestLoginPaths.HostForm("work") + "\",\"Commands\":[{\"Shell\":\"Posix\",\"Command\":\"CLAUDE_CONFIG_DIR=~/.armada/logins/work claude\"}],\"Notes\":[\"Sign in as work@example.net in the browser.\"],\"CanOpenTerminal\":false}";
             stub.Json("GET", "/api/v1/runtime-logins/rlg_work/sign-in", signIn);
             stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/sign-in", signIn.Replace("rlg_work", "rlg_personal").Replace("logins/work", "logins/personal"));

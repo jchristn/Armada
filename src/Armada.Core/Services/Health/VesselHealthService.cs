@@ -165,7 +165,7 @@ namespace Armada.Core.Services.Health
 
             detail.Health = health;
             detail.Findings = await _Database.VesselHealthFindings.ReadByVesselAsync(tenantId, vesselId, token).ConfigureAwait(false);
-            EnumerationResult<VesselDependency> dependencyCount = await _Database.VesselDependencies.EnumerateByVesselAsync(tenantId, vesselId, new EnumerationQuery { PageSize = 1 }, token).ConfigureAwait(false);
+            EnumerationResult<VesselDependency> dependencyCount = await _Database.VesselDependencies.EnumerateByVesselAsync(tenantId, vesselId, new EnumerationQuery { MaxResults = 1 }, token).ConfigureAwait(false);
             detail.DependencyCount = dependencyCount.TotalRecords;
             detail.Overrides = await _Database.VesselHealthOverrides.ReadByVesselAsync(tenantId, vesselId, token).ConfigureAwait(false);
             return detail;
@@ -423,7 +423,7 @@ namespace Armada.Core.Services.Health
             JobQuery query = new JobQuery();
             query.TenantId = tenantId;
             query.Kind = JobKindEnum.Report;
-            query.PageSize = 200;
+            query.MaxResults = 200;
             List<Job> jobs = (await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false)).Objects;
             Job? latest = jobs
                 .Where(j => j.Kind == JobKindEnum.Report && String.Equals(j.Name, JobName, StringComparison.Ordinal))
@@ -441,7 +441,7 @@ namespace Armada.Core.Services.Health
             query.Kind = JobKindEnum.Report;
             query.Statuses.Add(JobStatusEnum.Queued);
             query.Statuses.Add(JobStatusEnum.Running);
-            query.PageSize = 1000;
+            query.MaxResults = 1000;
             List<Job> jobs = (await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false)).Objects;
             foreach (Job job in jobs)
             {

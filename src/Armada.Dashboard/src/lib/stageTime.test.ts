@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { observedFirstResponseHint, stageTimeFormError, stageTimeFormFrom, stageTimePayload, emptyStageTimeForm } from './stageTime';
 import { buildPipelineStagesPayload, emptyStageForm, pipelineStagesError, stageFormFromStage } from './pipelineStageTargets';
 import { buildCaptainCreatePayload, buildCaptainPayload, captainFormError, captainFormFromCaptain } from './captainForm';
-import type { Captain, PipelineStage } from '../types/models';
+import type { Captain, PipelineStage } from '@armada/client/types/models';
 
 describe('stage time form', () => {
   it('reads stored values as seconds and minutes and writes them back as milliseconds', () => {
@@ -33,7 +33,7 @@ describe('stage time form', () => {
 });
 
 describe('stage time on pipeline stages', () => {
-  const stage = (extra: Partial<PipelineStage> = {}): PipelineStage => ({ id: 's1', pipelineId: 'ppl_1', order: 1, personaName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', ...extra });
+  const stage = (extra: Partial<PipelineStage> = {}): PipelineStage => ({ id: 's1', pipelineId: 'ppl_1', order: 1, employeeName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', ...extra });
 
   it('round-trips a stage budget through the form and payload', () => {
     const payload = buildPipelineStagesPayload([stageFormFromStage(stage({ stageBudgetMinutes: 30, overrunAction: 'Fail' }))]);
@@ -41,7 +41,7 @@ describe('stage time on pipeline stages', () => {
   });
 
   it('names the stage whose stage time is invalid', () => {
-    const bad = { ...emptyStageForm(), personaName: 'Judge', stageTime: { ...emptyStageTimeForm(), stageBudgetMinutes: '0' } };
+    const bad = { ...emptyStageForm(), employeeName: 'Judge', stageTime: { ...emptyStageTimeForm(), stageBudgetMinutes: '0' } };
     expect(pipelineStagesError([emptyStageForm(), bad])).toEqual({ index: 2, message: expect.stringMatching(/1 to 1440/) });
   });
 });

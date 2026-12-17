@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Armada: dashboard not built</title>
+<style>
+  body { max-width: 42rem; margin: 10vh auto; padding: 0 1.25rem; font: 1rem/1.55 system-ui, sans-serif; }
+  h1 { font-size: 1.5rem; }
+  pre { padding: .75rem 1rem; overflow-x: auto; border: 1px solid GrayText; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+<h1>The dashboard is not built</h1>
+<p>The Admiral is running, but it has no dashboard to serve. The REST API, the MCP server, the CLI and the TUI work without it.</p>
+<p>To build and deploy the dashboard, install Node.js and run this in the Armada repository.</p>
+<p>macOS and Linux:</p>
+<pre><code>scripts/common/deploy-dashboard.sh</code></pre>
+<p>Windows:</p>
+<pre><code>scripts\windows\deploy-dashboard.bat</code></pre>
+<p>Then reload this page. If it still says the same, restart the Admiral.</p>
+<p>The scripts deploy to <code>.armada/dashboard</code> in your home directory. If the Admiral uses another data directory, set <code>dashboardPath</code> in its <code>settings.json</code> to the built folder, <code>src/Armada.Dashboard/dist</code>, and restart it.</p>
+<p>The installers and Docker images include the dashboard. If you used one of those, install it again.</p>
+</main>
+</body>
+</html>

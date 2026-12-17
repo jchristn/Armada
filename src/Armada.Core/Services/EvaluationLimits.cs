@@ -16,7 +16,7 @@ namespace Armada.Core.Services
         public const int MaxSubjectiveGrades = 500;
 
         /// <summary>
-        /// Most counts in one list of a report (probes, tasks, personas).
+        /// Most counts in one list of a report (probes, tasks, employees).
         /// </summary>
         public const int MaxCounts = 1000;
 

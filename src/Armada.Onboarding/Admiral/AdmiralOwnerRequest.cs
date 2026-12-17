@@ -1,7 +1,7 @@
 namespace Armada.Onboarding.Admiral
 {
     /// <summary>
-    /// Owner of a new tenant (POST /api/v1/tenants, 1.8.0).
+    /// Owner of a new tenant (POST /api/v1/tenants, 2.0.0).
     /// </summary>
     public class AdmiralOwnerRequest
     {

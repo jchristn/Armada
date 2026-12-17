@@ -122,9 +122,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<BatteryRun>> EnumerateAsync(BatteryRunQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
 
             List<string> conditions = new List<string>();
             if (query.TenantId != null) conditions.Add("tenant_id = @tenant_id");
@@ -145,16 +142,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM battery_runs" + where + ";", bind, token).ConfigureAwait(false);
                 List<BatteryRun> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM battery_runs" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(offset, pageSize) + ";",
+                    "SELECT * FROM battery_runs" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<BatteryRun> result = new EnumerationResult<BatteryRun>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<BatteryRun>.Create(query, rows, total);
             }
         }
 

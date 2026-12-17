@@ -1,4 +1,4 @@
-import type { ClientPlatformAdapter, DownloadedFile } from '../api/client';
+import type { ClientPlatformAdapter, DownloadedFile } from '@armada/client';
 
 /**
  * Browser implementation of the API client's platform adapter: a downloaded file is saved through a temporary

@@ -24,7 +24,7 @@ namespace Test.Shared.Suites.Tui
                     StorageSnapshot snapshot = new StorageSnapshot { HostCount = 1 };
                     EnumerationResult<StorageHostReport> hosts = new EnumerationResult<StorageHostReport>
                     {
-                        PageNumber = 1, PageSize = 100, TotalPages = 1, TotalRecords = 1,
+                        MaxResults = 100, TotalRecords = 1,
                         Objects = new List<StorageHostReport>
                         {
                             new StorageHostReport { HostId = "admiral", Name = "Test host", MeasuredUtc = DateTime.UtcNow, Locations = new List<StorageLocation> { new StorageLocation { Path = "/data/missions", Category = "Logs/missions", Bytes = 42, Status = "Complete" } } }

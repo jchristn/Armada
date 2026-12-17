@@ -143,6 +143,7 @@ namespace Armada.Tui.Services
             string source = (locale ?? "").Trim();
             string fallback = _Catalog != null && !String.IsNullOrEmpty(_Catalog.DefaultLocale) ? _Catalog.DefaultLocale : "en";
             if (source.Length == 0) return fallback;
+            if (String.Equals(source, PseudoLocale.Code, StringComparison.OrdinalIgnoreCase)) return PseudoLocale.Code;
             foreach (I18nLocaleMeta meta in SupportedLocales)
             {
                 if (String.Equals(meta.Code, source, StringComparison.OrdinalIgnoreCase)) return meta.Code;
@@ -243,6 +244,12 @@ namespace Armada.Tui.Services
             bool selectionKey = text.StartsWith("usageSelection.", StringComparison.Ordinal);
             if (_Locale == "en") return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : text;
             I18nCatalog? catalog = _Catalog;
+            if (_Locale == PseudoLocale.Code)
+            {
+                if (selectionKey) return PseudoLocale.Write(Armada.Core.Services.UsageSelectionText.Get(text));
+                return IsCatalogMessage(catalog, text.Trim()) ? Preserve(text, PseudoLocale.Write(text)) : text;
+            }
+
             if (catalog == null || !catalog.Locales.TryGetValue(_Locale, out I18nLocalePack? pack) || pack == null) return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : text;
             string trimmed = text.Trim();
             if (trimmed.Length == 0) return text;
@@ -254,6 +261,14 @@ namespace Armada.Tui.Services
                 return Preserve(text, term);
 
             return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : text;
+        }
+
+        private static bool IsCatalogMessage(I18nCatalog? catalog, string text)
+        {
+            if (catalog == null) return false;
+            return catalog.Locales.Values.Any(pack => (pack.Phrases != null && pack.Phrases.ContainsKey(text))
+                || (pack.Sections != null && pack.Sections.ContainsKey(text))
+                || (pack.Terms != null && pack.Terms.ContainsKey(text)));
         }
 
         private static string Preserve(string original, string translated)

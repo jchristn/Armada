@@ -131,8 +131,7 @@ namespace Test.Shared.Suites.Services
                     EnumerationResult<RunbookExecution> executions = await service.EnumerateExecutionsAsync(auth, new RunbookExecutionQuery
                     {
                         RunbookId = plain.Id,
-                        PageNumber = 1,
-                        PageSize = 100
+                        MaxResults = 100
                     }).ConfigureAwait(false);
                     AssertEqual(0, executions.Objects.Count, "no execution is stored");
                     Playbook? stored = await ReadStoredAsync(database, plain.Id).ConfigureAwait(false);
@@ -191,8 +190,7 @@ namespace Test.Shared.Suites.Services
                     EnumerationResult<RunbookExecution> executions = await service.EnumerateExecutionsAsync(auth, new RunbookExecutionQuery
                     {
                         RunbookId = padded.Id,
-                        PageNumber = 1,
-                        PageSize = 100
+                        MaxResults = 100
                     }).ConfigureAwait(false);
                     AssertEqual(0, executions.Objects.Count, "no execution is stored");
                 }
@@ -325,8 +323,7 @@ namespace Test.Shared.Suites.Services
         {
             return new RunbookQuery
             {
-                PageNumber = 1,
-                PageSize = 100
+                MaxResults = 100
             };
         }
 

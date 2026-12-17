@@ -303,7 +303,7 @@ namespace Armada.Tui.Screens.Operations
             _Screen.Call(async (c, t) =>
             {
                 ArmadaPageQuery q = new ArmadaPageQuery();
-                q.PageSize = 1000;
+                q.MaxResults = 1000;
                 EnumerationResult<Vessel>? v = await c.Vessels.ListAsync(q, t).ConfigureAwait(false);
                 EnumerationResult<Fleet>? f = await c.Fleets.ListAsync(q, t).ConfigureAwait(false);
                 return new KeyValuePair<List<Vessel>, List<Fleet>>(v?.Objects ?? new List<Vessel>(), f?.Objects ?? new List<Fleet>());
@@ -391,7 +391,7 @@ namespace Armada.Tui.Screens.Operations
         private void LoadActions()
         {
             _ActionsLoading = true;
-            _Screen.Call((c, t) => c.FleetActions.EnumerateAsync(new FleetActionEnumerateQuery { PageNumber = 1, PageSize = 500 }, t), result =>
+            _Screen.Call((c, t) => c.FleetActions.EnumerateAsync(new FleetActionEnumerateQuery { MaxResults = 500 }, t), result =>
             {
                 List<FleetAction> all = result?.Objects ?? new List<FleetAction>();
                 Actions = all;

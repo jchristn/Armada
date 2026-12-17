@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import type { Severity } from '@dashboard/lib/notificationSeverity';
 import {
   MAX_NOTIFICATIONS,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import pageSource from '../pages/AskArmada.tsx?raw';
 import threadListSource from '../components/ask/AskThreadList.tsx?raw';
 import headerSource from '../components/ask/AskConversationHeader.tsx?raw';

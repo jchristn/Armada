@@ -1,4 +1,4 @@
-import type { AskBlackBoxCard, AskBlackBoxDigest, AskBlackBoxFollowUp } from '../types/models';
+import type { AskBlackBoxCard, AskBlackBoxDigest, AskBlackBoxFollowUp } from '@armada/client/types/models';
 
 /**
  * Ask Armada black box helpers (MISSION_BLACKBOX_PLAN.md 10.3), shared by the dashboard and the mobile app: the

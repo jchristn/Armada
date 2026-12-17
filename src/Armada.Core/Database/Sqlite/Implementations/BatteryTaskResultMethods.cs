@@ -22,11 +22,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO battery_task_results
-            (id, run_id, tenant_id, pack_id, pack_version, task_id, task_title, persona, grader, attempt, outcome, score,
+            (id, run_id, tenant_id, pack_id, pack_version, task_id, task_title, employee_name, employee_id, grader, attempt, outcome, score,
              summary, reason, details_json, output, vessel_id, voyage_id, mission_id, mission_status, fixture_commit,
              duration_ms, created_utc, completed_utc)
             VALUES
-            (@id, @run_id, @tenant_id, @pack_id, @pack_version, @task_id, @task_title, @persona, @grader, @attempt, @outcome, @score,
+            (@id, @run_id, @tenant_id, @pack_id, @pack_version, @task_id, @task_title, @employee_name, @employee_id, @grader, @attempt, @outcome, @score,
              @summary, @reason, @details_json, @output, @vessel_id, @voyage_id, @mission_id, @mission_status, @fixture_commit,
              @duration_ms, @created_utc, @completed_utc);";
 
@@ -84,9 +84,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (String.IsNullOrEmpty(runId)) throw new ArgumentNullException(nameof(runId));
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
+            query.BindTo(runId);
 
             string where = " WHERE run_id = @run_id" + (String.IsNullOrWhiteSpace(query.Status) ? String.Empty : " AND outcome = @outcome");
             Action<SqliteCommand> bind = cmd =>
@@ -101,16 +99,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM battery_task_results" + where + ";", bind, token).ConfigureAwait(false);
                 List<BatteryTaskResult> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM battery_task_results" + where + " ORDER BY created_utc " + direction + ", id " + direction + SqliteCommandHelper.Page(offset, pageSize) + ";",
+                    "SELECT * FROM battery_task_results" + where + " ORDER BY created_utc " + direction + ", id " + direction + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<BatteryTaskResult> result = new EnumerationResult<BatteryTaskResult>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<BatteryTaskResult>.Create(query, rows, total);
             }
         }
 
@@ -167,7 +159,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@pack_version", result.PackVersion);
             SqliteCommandHelper.Add(cmd, "@task_id", result.TaskId ?? String.Empty);
             SqliteCommandHelper.Add(cmd, "@task_title", result.TaskTitle);
-            SqliteCommandHelper.Add(cmd, "@persona", result.Persona);
+            SqliteCommandHelper.Add(cmd, "@employee_name", result.EmployeeName);
+            EmployeeColumns.AddId(cmd, result.EmployeeId);
             SqliteCommandHelper.Add(cmd, "@grader", result.Grader.ToString());
             SqliteCommandHelper.Add(cmd, "@attempt", result.Attempt);
             SqliteCommandHelper.Add(cmd, "@outcome", result.Outcome.ToString());
@@ -196,7 +189,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             result.PackVersion = SqliteCommandHelper.ReadInt(reader["pack_version"], 0);
             result.TaskId = SqliteCommandHelper.ReadString(reader["task_id"]) ?? String.Empty;
             result.TaskTitle = SqliteCommandHelper.ReadString(reader["task_title"]);
-            result.Persona = SqliteCommandHelper.ReadString(reader["persona"]);
+            result.EmployeeName = SqliteCommandHelper.ReadString(reader["employee_name"]);
+            result.EmployeeId = EmployeeColumns.ReadId(reader);
             result.Grader = SqliteCommandHelper.ReadEnum(reader["grader"], BatteryGraderTypeEnum.Command);
             result.Attempt = SqliteCommandHelper.ReadInt(reader["attempt"], 1);
             result.Outcome = SqliteCommandHelper.ReadEnum(reader["outcome"], BatteryTaskOutcomeEnum.Failed);

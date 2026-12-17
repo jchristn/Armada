@@ -25,7 +25,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         /// <param name="query">Page number and size.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page with exact totals.</returns>
-        internal static async Task<EnumerationResult<T>> ReadAsync<T>(SqliteConnection conn, string fromWhere, string orderBy, Action<SqliteCommand>? bind, Func<SqliteDataReader, T> map, EnumerationQuery query, CancellationToken token)
+        internal static async Task<EnumerationResult<T>> ReadAsync<T>(SqliteConnection conn, string fromWhere, string orderBy, Action<SqliteCommand>? bind, Func<SqliteDataReader, T> map, PagedQuery query, CancellationToken token)
         {
             if (conn == null) throw new ArgumentNullException(nameof(conn));
             if (query == null) throw new ArgumentNullException(nameof(query));
@@ -34,7 +34,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (total > query.Offset)
             {
                 rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * " + fromWhere + " ORDER BY " + orderBy + SqliteCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * " + fromWhere + " ORDER BY " + orderBy + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, map, token).ConfigureAwait(false);
             }
 

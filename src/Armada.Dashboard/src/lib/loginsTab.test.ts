@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RuntimeLogin } from '../types/models';
+import type { RuntimeLogin } from '@armada/client/types/models';
 import {
   accountMismatch, canBindCaptain, captainLaunchHost, emptyLoginFilters, isEmailLike, loginListQuery, mapWithConcurrency, replacementLogins,
 } from './loginsTab';
@@ -16,14 +16,14 @@ function login(over: Partial<RuntimeLogin> = {}): RuntimeLogin {
 
 describe('login list query', () => {
   it('sends nothing but paging and the default sort with no filters', () => {
-    expect(loginListQuery(emptyLoginFilters(), 1, 25, 'name', 'asc')).toEqual({ pageNumber: 1, pageSize: 25, includeUsage: true, sortBy: 'Name', order: 'CreatedAscending' });
+    expect(loginListQuery(emptyLoginFilters(), 1, 25, 'name', 'asc')).toEqual({ maxResults: 25, includeUsage: true, sortBy: 'Name', order: 'CreatedAscending' });
   });
 
   it('maps every filter, the Admiral host and a Harbor', () => {
     const filters = { runtime: 'Codex', host: 'admiral', status: 'SignedOut' as const, name: ' work ', accountEmail: ' codex-a@example.com ' };
     expect(loginListQuery(filters, 2, 10, 'lastVerifiedUtc', 'desc')).toEqual({
       includeUsage: true,
-      pageNumber: 2, pageSize: 10, runtime: 'Codex', admiralHostOnly: true, status: 'SignedOut', name: 'work', accountEmail: 'codex-a@example.com',
+      maxResults: 10, skip: 10, runtime: 'Codex', admiralHostOnly: true, status: 'SignedOut', name: 'work', accountEmail: 'codex-a@example.com',
       sortBy: 'LastVerifiedUtc', order: 'CreatedDescending',
     });
     expect(loginListQuery({ ...emptyLoginFilters(), host: 'hbr_1' }, 1, 25, 'createdUtc', 'desc')).toMatchObject({ harborId: 'hbr_1', sortBy: 'CreatedUtc' });
@@ -48,7 +48,7 @@ describe('page helpers', () => {
   });
 
   it('sorts by usage and expiry on the server', () => {
-    expect(loginListQuery(emptyLoginFilters(), 2, 25, 'usage', 'asc')).toMatchObject({ pageNumber: 2, pageSize: 25, sortBy: 'Usage', order: 'CreatedAscending' });
+    expect(loginListQuery(emptyLoginFilters(), 2, 25, 'usage', 'asc')).toMatchObject({ maxResults: 25, skip: 25, sortBy: 'Usage', order: 'CreatedAscending' });
     expect(loginListQuery(emptyLoginFilters(), 1, 25, 'expiry', 'desc')).toMatchObject({ sortBy: 'LoginExpiresUtc', order: 'CreatedDescending' });
   });
 

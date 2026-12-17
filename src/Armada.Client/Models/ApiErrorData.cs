@@ -29,6 +29,31 @@ namespace Armada.Client.Models
         /// </summary>
         public string? RequestId { get; set; } = null;
 
+        /// <summary>
+        /// What replaced a removed route (<see cref="Code"/> is Removed), or null.
+        /// </summary>
+        public string? Replacement { get; set; } = null;
+
+        /// <summary>
+        /// Release that removed it, or null.
+        /// </summary>
+        public string? RemovedIn { get; set; } = null;
+
+        /// <summary>
+        /// Link to the upgrade guide, or null.
+        /// </summary>
+        public string? Link { get; set; } = null;
+
+        /// <summary>
+        /// Contract version of the client, when the code is ContractMismatch.
+        /// </summary>
+        public string? ClientContract { get; set; } = null;
+
+        /// <summary>
+        /// Contract version of the Admiral, when the code is ContractMismatch.
+        /// </summary>
+        public string? AdmiralContract { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

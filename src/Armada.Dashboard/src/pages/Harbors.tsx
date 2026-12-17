@@ -7,8 +7,8 @@ import {
   deleteHarbor,
   enableHarbor,
   disableHarbor,
-} from '../api/client';
-import type { Harbor } from '../types/models';
+} from '@armada/client';
+import type { Harbor } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';

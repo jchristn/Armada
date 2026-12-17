@@ -223,7 +223,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Queue time p95 by persona (s)",
+      "title": "Queue time p95 by duty (s)",
       "datasource": {
         "type": "prometheus",
         "uid": "armada-prometheus"
@@ -236,8 +236,8 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, persona) (rate(armada_missions_queue_seconds_bucket[15m])))",
-          "legendFormat": "{{persona}}",
+          "expr": "histogram_quantile(0.95, sum by (le, duty) (rate(armada_missions_queue_seconds_bucket[15m])))",
+          "legendFormat": "{{duty}}",
           "refId": "A"
         }
       ]

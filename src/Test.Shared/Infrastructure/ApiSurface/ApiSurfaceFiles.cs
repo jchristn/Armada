@@ -8,8 +8,9 @@ namespace Test.Shared.Infrastructure.ApiSurface
     using System.Threading.Tasks;
 
     /// <summary>
-    /// Reads and writes the API surface files (docs/api-surface-1.0.json and docs/API_SURFACE_1.0.md) and regenerates
-    /// them from a fresh in-process Admiral (scripts/common/generate-api-surface.sh).
+    /// Reads and writes the API surface files (docs/api-surface-2.0.json and docs/API_SURFACE_2.0.md), regenerates
+    /// them from a fresh in-process Admiral (scripts/common/generate-api-surface.sh), and reads the frozen
+    /// 1.0 surface, which is never written again.
     /// </summary>
     public static class ApiSurfaceFiles
     {
@@ -18,12 +19,22 @@ namespace Test.Shared.Infrastructure.ApiSurface
         /// <summary>
         /// File name of the machine-readable surface.
         /// </summary>
-        public const string JsonFileName = "api-surface-1.0.json";
+        public const string JsonFileName = "api-surface-2.0.json";
 
         /// <summary>
         /// File name of the human-readable surface.
         /// </summary>
-        public const string MarkdownFileName = "API_SURFACE_1.0.md";
+        public const string MarkdownFileName = "API_SURFACE_2.0.md";
+
+        /// <summary>
+        /// File name of the machine-readable 1.0 surface, frozen when 2.0.0 began.
+        /// </summary>
+        public const string FrozenJsonFileName = "api-surface-1.0.json";
+
+        /// <summary>
+        /// File name of the human-readable 1.0 surface.
+        /// </summary>
+        public const string FrozenMarkdownFileName = "API_SURFACE_1.0.md";
 
         #endregion
 
@@ -82,14 +93,21 @@ namespace Test.Shared.Infrastructure.ApiSurface
         }
 
         /// <summary>
-        /// Load the frozen baseline from docs/.
+        /// Load the current surface file from docs/.
         /// </summary>
         /// <returns>Baseline surface.</returns>
         public static ApiSurfaceDocument LoadBaseline()
         {
-            string path = Path.Combine(FindRepositoryRoot(), "docs", JsonFileName);
-            if (!File.Exists(path)) throw new FileNotFoundException("API surface baseline not found; run scripts/common/generate-api-surface.sh", path);
-            return FromJson(File.ReadAllText(path));
+            return Load(JsonFileName);
+        }
+
+        /// <summary>
+        /// Load the frozen 1.0 surface from docs/.
+        /// </summary>
+        /// <returns>The 1.0 surface.</returns>
+        public static ApiSurfaceDocument LoadFrozen()
+        {
+            return Load(FrozenJsonFileName);
         }
 
         /// <summary>
@@ -105,7 +123,21 @@ namespace Test.Shared.Infrastructure.ApiSurface
             ApiSurfaceDocument document = ApiSurfaceBuilder.Build(fixture.Server);
             File.WriteAllText(Path.Combine(outputDirectory, JsonFileName), ToJson(document), new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(outputDirectory, MarkdownFileName), ApiSurfaceMarkdown.Render(document), new UTF8Encoding(false));
+            string reference = Path.Combine(outputDirectory, WebSocketCommandMarkdown.FileName);
+            if (File.Exists(reference))
+                File.WriteAllText(reference, WebSocketCommandMarkdown.Apply(File.ReadAllText(reference), document.Rest), new UTF8Encoding(false));
             return document;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static ApiSurfaceDocument Load(string fileName)
+        {
+            string path = Path.Combine(FindRepositoryRoot(), "docs", fileName);
+            if (!File.Exists(path)) throw new FileNotFoundException("API surface file not found; run scripts/common/generate-api-surface.sh", path);
+            return FromJson(File.ReadAllText(path));
         }
 
         #endregion

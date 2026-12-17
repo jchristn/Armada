@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
+import * as client from '@armada/client';
 import type {
   Fleet,
   LandingPreviewResult,
@@ -9,7 +9,7 @@ import type {
   VesselCommit,
   VesselCommitActivity,
   VesselReadinessResult,
-} from '@dashboard/types/models';
+} from '@armada/client/types/models';
 import { ToastHost } from '../components/app/ToastHost';
 import { VesselHistoryScreen } from '../screens/vessels/history/VesselHistoryScreen';
 import { VesselDetailView } from '../screens/vessels/VesselDetailView';
@@ -19,7 +19,7 @@ import { syncParts, vesselLinks } from '../screens/vessels/vesselLinks';
 import { BuildProviders, deliver, buildSockets, page } from '../test/buildFixtures';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 // The swipe container has no gesture runtime under Jest; render rows directly (SwipeRow keeps its actions as
 // accessibility actions, which the tests use).
@@ -94,7 +94,7 @@ beforeEach(() => {
   mockTablet = false;
   api.listVessels.mockResolvedValue(page([WEB, API]));
   api.listFleets.mockResolvedValue(page([FLEET]));
-  api.listPipelines.mockResolvedValue(page([{ id: 'ppl_1', name: 'Reviewed', stages: [{ personaName: 'Worker' }] } as Pipeline]));
+  api.listPipelines.mockResolvedValue(page([{ id: 'ppl_1', name: 'Reviewed', stages: [{ employeeName: 'Worker' }] } as Pipeline]));
   api.getVesselGitStatus.mockResolvedValue({ vesselId: 'vsl_1', commitsAhead: 2, commitsBehind: 0 });
   api.getVesselBranchCount.mockResolvedValue(3);
   api.getVesselBranches.mockResolvedValue({ vesselId: 'vsl_1', defaultBranch: 'main', branchCount: 3, branches: [

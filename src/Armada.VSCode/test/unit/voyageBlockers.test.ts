@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { describe, it } from 'node:test';
-import type { VoyageProgress } from '@dashboard/types/models';
+import type { VoyageProgress } from '@armada/client/types/models';
 import { voyageBlockerLines } from '../../src/surfaces/ops/opsTrees';
 
 function progress(blockers: VoyageProgress['blockers']): VoyageProgress {
@@ -15,7 +15,7 @@ describe('voyage tree tooltip blockers (R17-6.5)', () => {
     const lines = voyageBlockerLines(progress({
       voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: 'main', mainReason: 'HeldForReview', runningMissions: 0, blockerCount: 3,
       computedUtc: '2026-12-03T00:00:00Z',
-      blockers: [{ reason: 'HeldForReview', missionId: 'msn_1', missionTitle: 'A', persona: null, missionStatus: 'Review', detailCode: null, captainId: null,
+      blockers: [{ reason: 'HeldForReview', missionId: 'msn_1', missionTitle: 'A', employeeName: null, missionStatus: 'Review', detailCode: null, captainId: null,
         sinceUtc: '2026-12-03T00:00:00Z', estimatedClearUtc: null, summary: 'Stage A is held for review.', actions: [] }],
     }));
     assert.strictEqual(lines.length, 2);

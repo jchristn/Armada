@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// One evaluated (profile, revision group, persona, vessel scope) and the result of every rule.
+    /// One evaluated (profile, revision group, employee, vessel scope) and the result of every rule.
     /// </summary>
     public class ModelAlertTarget
     {
@@ -29,9 +29,9 @@ namespace Armada.Core.Models
         public string RevisionGroup { get; set; } = "";
 
         /// <summary>
-        /// Persona.
+        /// Employee.
         /// </summary>
-        public string Persona { get; set; } = "";
+        public string EmployeeName { get; set; } = "";
 
         /// <summary>
         /// Vessel, or null for every vessel.

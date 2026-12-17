@@ -1,9 +1,9 @@
 import { describeCaptainTarget, type TargetNameLookups } from '@dashboard/lib/captainTarget';
-import type { CaptainAssignmentOverride, CaptainTarget } from '@dashboard/types/models';
+import type { CaptainAssignmentOverride, CaptainTarget } from '@armada/client/types/models';
 import type { Translate } from '../../../i18n/LocaleContext';
 
 /**
- * Pure: a voyage's per-persona assignment (a `voyage_captain_assignments` row, or a legacy JSON entry) as the captain
+ * Pure: a voyage's per-employee assignment (a `voyage_captain_assignments` row, or a legacy JSON entry) as the captain
  * target it asks for: a login, a runtime (with model and strategy), or a captain; null when it names none.
  */
 export function assignmentTarget(a: CaptainAssignmentOverride): CaptainTarget | null {

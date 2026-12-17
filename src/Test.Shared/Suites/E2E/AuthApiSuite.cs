@@ -422,13 +422,13 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/tenants?pageSize=1&pageNumber=1").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/tenants?maxResults=1").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<TenantMetadata> result = await JsonHelper.DeserializeAsync<EnumerationResult<TenantMetadata>>(response).ConfigureAwait(false);
                 AssertTrue(result.Success, "Expected Success to be true");
-                AssertEqual(1, result.PageSize, "Expected PageSize to be 1");
-                AssertEqual(1, result.PageNumber, "Expected PageNumber to be 1");
+                AssertEqual(1, result.MaxResults, "Expected MaxResults to be 1");
+                AssertEqual(0, result.Skip, "Expected Skip to be 0");
                 Assert(result.Objects.Count <= 1, "Expected at most 1 tenant per page");
             }));
 
@@ -572,11 +572,11 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/users?pageSize=1&pageNumber=1").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/users?maxResults=1").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<UserMaster> result = await JsonHelper.DeserializeAsync<EnumerationResult<UserMaster>>(response).ConfigureAwait(false);
-                AssertEqual(1, result.PageSize, "Expected PageSize to be 1");
+                AssertEqual(1, result.MaxResults, "Expected MaxResults to be 1");
                 Assert(result.Objects.Count <= 1, "Expected at most 1 user per page");
             }));
 

@@ -1,10 +1,10 @@
+import { pageCount } from '@armada/client/paging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** The paging fields every insight page carries (EnumerationResult and its subclasses). */
 export interface PagedInsightResult<T> {
   objects?: T[];
   totalRecords?: number;
-  totalPages?: number;
 }
 
 export interface PagedInsightState<T, P extends PagedInsightResult<T>> {
@@ -74,7 +74,7 @@ export function usePagedInsight<T, P extends PagedInsightResult<T>>(
     result,
     rows: result?.objects ?? [],
     totalRecords: result?.totalRecords ?? 0,
-    totalPages: Math.max(1, result?.totalPages ?? 1),
+    totalPages: pageCount(result?.totalRecords, pageSize),
     loading,
     error,
     reload,

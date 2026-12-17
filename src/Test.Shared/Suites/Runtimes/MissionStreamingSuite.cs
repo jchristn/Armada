@@ -452,7 +452,7 @@ namespace Test.Shared.Suites.Runtimes
 
             cases.Add(Case("launch_display_builder_positions_and_questions", "Display fields name the mission's place in its voyage by creation order, and an Ask turn's question by its first line, cut to the limit", TestTags.Positive, () =>
             {
-                Mission mission = new Mission("Second", "d") { VoyageId = "vyg_p", Persona = "Implement", BranchName = "armada/two" };
+                Mission mission = new Mission("Second", "d") { VoyageId = "vyg_p", EmployeeName = "Implement", BranchName = "armada/two" };
                 Captain captain = new Captain("ada", AgentRuntimeEnum.ClaudeCode) { Model = "claude-sonnet-4" };
                 Voyage voyage = new Voyage("API hardening") { Id = "vyg_p" };
                 DateTime t = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);

@@ -22,7 +22,7 @@ const idFollowedBy: Record<string, string[]> = {
   'pages/Incidents.tsx': ['title'],
   'pages/Missions.tsx': ['title'],
   'pages/Objectives.tsx': ['title'],
-  'pages/Personas.tsx': ['name'],
+  'pages/Employees.tsx': ['name'],
   'pages/Pipelines.tsx': ['name'],
   'pages/Playbooks.tsx': ['fileName'],
   'pages/ProjectProfiles.tsx': ['name'],

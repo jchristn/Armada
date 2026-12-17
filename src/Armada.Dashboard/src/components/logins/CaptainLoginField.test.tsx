@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CaptainLoginField from './CaptainLoginField';
 import { captainLoginGroups, otherHostLogins } from '../../lib/captainLogins';
-import type { RuntimeLogin } from '../../types/models';
+import type { RuntimeLogin } from '@armada/client/types/models';
 
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');

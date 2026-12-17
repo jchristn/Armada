@@ -81,9 +81,10 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public Task<EnumerationResult<CaptainSelectionExecutionEvent>> EnumerateExecutionEventsAsync(string tenantId, string decisionId, string? ownerUserId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        public Task<EnumerationResult<CaptainSelectionExecutionEvent>> EnumerateExecutionEventsAsync(string tenantId, string decisionId, string? ownerUserId = null, PagedQuery? page = null, CancellationToken token = default)
         {
-            Required(tenantId, nameof(tenantId)); Required(decisionId, nameof(decisionId)); Paging(pageNumber, pageSize);
+            Required(tenantId, nameof(tenantId)); Required(decisionId, nameof(decisionId)); page ??= new PagedQuery(25);
+            page.BindTo(tenantId, decisionId, ownerUserId);
             return _Connector.RunAsync(async connection =>
             {
                 string where = " FROM captain_selection_execution_events e JOIN captain_selection_decisions d ON d.id=e.decision_id AND d.tenant_id=e.tenant_id WHERE e.tenant_id=@tenant AND e.decision_id=@id" + (ownerUserId == null ? "" : " AND d.user_id=@owner");
@@ -91,11 +92,11 @@ namespace Armada.Core.Database
                 Add(command, "@tenant", tenantId); Add(command, "@id", decisionId); if (ownerUserId != null) Add(command, "@owner", ownerUserId);
                 long count = Convert.ToInt64(await command.ExecuteScalarAsync(token).ConfigureAwait(false), CultureInfo.InvariantCulture);
                 command.CommandText = "SELECT e.*" + where + " ORDER BY e.occurred_utc,e.id" + PageSql(connection);
-                Add(command, "@skip", (pageNumber - 1) * pageSize); Add(command, "@take", pageSize);
+                Add(command, "@skip", page.Offset); Add(command, "@take", page.Limit);
                 List<CaptainSelectionExecutionEvent> rows = new List<CaptainSelectionExecutionEvent>();
                 using DbDataReader reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await reader.ReadAsync(token).ConfigureAwait(false)) rows.Add(MapCaptainSelectionExecutionEvent(reader));
-                return EnumerationResult<CaptainSelectionExecutionEvent>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, rows, count);
+                return EnumerationResult<CaptainSelectionExecutionEvent>.Create(page, rows, count);
             }, token);
         }
     }

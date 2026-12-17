@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   deleteMergeEntry, enqueueMerge, listMergeQueue, processAllMergeQueue, processMergeEntry, cancelMergeEntry,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import { buildEnqueueMergeRequest, emptyEnqueueMergeForm, type EnqueueMergeForm } from '@dashboard/lib/mergeQueueForm';
-import type { MergeEntry } from '@dashboard/types/models';
+import type { MergeEntry } from '@armada/client/types/models';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
@@ -63,7 +63,7 @@ export function MergeQueueList({ onSelect, selectedId }: OperationsListProps) {
   const selection = useSelectionMode();
 
   const list = usePagedList(
-    (pageNumber, pageSize) => listMergeQueue({ pageNumber, pageSize, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listMergeQueue({ ...page, filters: userScope ? { userId: userScope } : undefined }),
     (e: MergeEntry) => e.id,
     [userScope],
     25,

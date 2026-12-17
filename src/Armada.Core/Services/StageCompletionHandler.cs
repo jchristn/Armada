@@ -139,7 +139,7 @@ namespace Armada.Core.Services
             {
                 MissionId = mission.Id,
                 EventType = StageCheckEvents.EventType,
-                PageSize = 1,
+                MaxResults = 1,
                 Order = EnumerationOrderEnum.CreatedDescending
             }, token).ConfigureAwait(false);
             StageCheckResult? lastCheck = StageCheckEvents.Read(checks.Objects.FirstOrDefault());
@@ -309,7 +309,7 @@ namespace Armada.Core.Services
                 await _Context.OutputRepairService.RecordWorkStageRepairsAsync(mission, captain, dock, leftoverCommitted, token).ConfigureAwait(false);
 
             string? judgeBlockReason = null;
-            if (!failedForScopeViolation && PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge))
+            if (!failedForScopeViolation && DutyResolver.Of(mission) == DutyEnum.Judge)
             {
                 // Only the structured [ARMADA:VERDICT] protocol line counts; a missing or conflicting verdict is no
                 // verdict, which blocks landing. A single unambiguous verdict in a nearby non-canonical form is repaired
@@ -441,12 +441,12 @@ namespace Armada.Core.Services
             // A verifier stage that found a product defect it may not fix sends the work back to the Worker now, as a Judge's
             // NEEDS_REVISION does, instead of passing a known blocker down the chain (HF-25).
             if (!failedForScopeViolation && mission.Status == MissionStatusEnum.WorkProduced
-                && VerifierContract.Applies(mission.Persona) && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission)))
+                && VerifierContract.Applies(DutyResolver.Of(mission)) && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission)))
             {
                 string? reworkUnavailableReason = null;
                 // RS-6.4: a block without an affected case first gets a format-only turn that restates it from the stage's
                 // own output; only when that is rejected does the stage run again.
-                string verifierProblem = mission.Persona + " reported " + VerifierContract.BlockedMarker + " without a concrete affected case; a block must cite a real affected file, line, or scenario";
+                string verifierProblem = mission.EmployeeName + " reported " + VerifierContract.BlockedMarker + " without a concrete affected case; a block must cite a real affected file, line, or scenario";
                 bool verifierCaseShown = JudgeContract.ExhibitsAffectedCase(StageSubmissionText.EffectiveOutput(mission))
                     || (!mission.RequiresReview && await _Context.OutputRepairService.TryFormatRepairVerifierBlockAsync(mission, captain, verifierProblem, token).ConfigureAwait(false));
                 if (!verifierCaseShown)
@@ -462,21 +462,21 @@ namespace Armada.Core.Services
                 else if (!mission.RequiresReview
                     && await _Context.MissionReworkService.TryScheduleReworkAsync(mission, token, reason => reworkUnavailableReason = reason).ConfigureAwait(false))
                 {
-                    _Logging.Info(_Header + mission.Persona + " mission " + mission.Id + " reported a blocking defect; sent back to the Worker for rework");
+                    _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect; sent back to the Worker for rework");
                 }
                 else
                 {
                     mission.CompletedUtc = DateTime.UtcNow;
-                    mission.FailureReason = mission.Persona + " reported a blocking defect (see its Affected Case)."
+                    mission.FailureReason = mission.EmployeeName + " reported a blocking defect (see its Affected Case)."
                         + (reworkUnavailableReason == null ? String.Empty : "\n" + reworkUnavailableReason)
-                        + "\nRemediation: read the stage's affected case, then restart this mission (restart_mission " + mission.Id + "): the restart sends the work back to its Worker for one more rework round on the preserved branch, followed by a fresh " + mission.Persona + " check; it does not re-run this stage on the unchanged product code. Unverified work has not been approved for landing.";
+                        + "\nRemediation: read the stage's affected case, then restart this mission (restart_mission " + mission.Id + "): the restart sends the work back to its Worker for one more rework round on the preserved branch, followed by a fresh " + mission.EmployeeName + " check; it does not re-run this stage on the unchanged product code. Unverified work has not been approved for landing.";
                     mission.FailureKind = MissionFailureKindEnum.JudgeRejected;
                     await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false);
-                    _Logging.Warn(_Header + mission.Persona + " mission " + mission.Id + " reported a blocking defect and no rework could be scheduled");
+                    _Logging.Warn(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect and no rework could be scheduled");
                     await _Context.MissionFailureCapture.RecordFailureAsync(mission, MissionStatusEnum.WorkProduced, BlackBoxStepEnum.JudgeRejected, dock, context =>
                     {
                         context.Captain = captain;
-                        context.Note = mission.Persona + " reported " + VerifierContract.BlockedMarker + "; no rework could be scheduled.";
+                        context.Note = mission.EmployeeName + " reported " + VerifierContract.BlockedMarker + "; no rework could be scheduled.";
                     }, token).ConfigureAwait(false);
                 }
             }
@@ -587,7 +587,7 @@ namespace Armada.Core.Services
                     if ((landingVoyage?.LandingMode ?? landingVessel?.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush) == LandingModeEnum.MergeQueue)
                     {
                         EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(
-                            new EnumerationQuery { MissionId = mission.Id, PageSize = 1 }, token).ConfigureAwait(false);
+                            new EnumerationQuery { MissionId = mission.Id, MaxResults = 1 }, token).ConfigureAwait(false);
                         if (entries.Objects.Count == 0)
                             throw new MergeQueueEntryNotFoundException(mission.Id);
                     }
@@ -626,7 +626,7 @@ namespace Armada.Core.Services
             string? completionDockId = dock?.Id;
             bool cleanupArchitectBranch =
                 preparedDownstreamStages &&
-                PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect);
+                DutyResolver.Of(mission) == DutyEnum.Plan;
             bool retainDockForReview =
                 awaitingManualReview &&
                 !hasDependentPipelineStages &&
@@ -1008,8 +1008,8 @@ namespace Armada.Core.Services
             // commit is known, the files changed since that commit are the work signal. When it is unknown, or Git cannot
             // answer, the stored diff is the evidence as before; the check always runs. The stored diff itself is left
             // unchanged for landing display.
-            bool workStage = OutputRepairService.IsRepositoryWorkStage(mission.Persona)
-                && !(PersonaCatalog.Matches(mission.Persona, PersonaCatalog.TestEngineer) && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission)));
+            bool workStage = OutputRepairService.IsRepositoryWorkStage(mission)
+                && !(DutyResolver.Of(mission) == DutyEnum.Test && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission)));
             string? startCommit = dock == null ? null : _Context.MissionScopeGuard.TryReadDockStartCommit(dock, mission);
             string? changeEvidence = mission.DiffSnapshot;
             if (dock != null && !String.IsNullOrWhiteSpace(startCommit))
@@ -1042,7 +1042,7 @@ namespace Armada.Core.Services
                 catch (Exception ex) { _Logging.Warn(_Header + "no-op reclaim error for mission " + mission.Id + ": " + ex.ToString()); }
             }
 
-            // RS-5.10: re-dispatch while the budget lasts, then escalate, then fail.
+            // RS-5.10: re-dispatch while the budget lasts, then tier up, then fail.
             int maxAttempts = _Settings.MaxNoOpRedispatchAttempts;
             RecoveryDecision noOpDecision = RecoveryPolicyEngine.Decide(new RecoveryFacts(RecoverySiteEnum.NoOpCompletion)
             {
@@ -1080,12 +1080,12 @@ namespace Armada.Core.Services
                 return true;
             }
 
-            // Retries exhausted. RS-5.6: a repeated no-op or unfinished run escalates to the next captain on the ladder,
+            // Retries exhausted. RS-5.6: a repeated no-op or unfinished run tiers up to the next captain on the ladder,
             // which gets its own re-dispatches; past the last hop it fails to the operator inbox.
             string? noOpCaptainId = mission.CaptainId;
             Captain? noOpCaptain = String.IsNullOrEmpty(noOpCaptainId) ? null : await _Database.Captains.ReadAsync(noOpCaptainId!, token).ConfigureAwait(false);
-            EscalationChoice? noOpEscalation = noOpCaptain == null || !noOpDecision.Includes(RecoveryActionEnum.Escalate) ? null : await _Context.MissionEscalationService.ChooseEscalationAsync(mission, noOpCaptainId, token).ConfigureAwait(false);
-            if (noOpCaptain != null && noOpEscalation != null)
+            TierUpChoice? noOpTierUp = noOpCaptain == null || !noOpDecision.Includes(RecoveryActionEnum.TierUp) ? null : await _Context.MissionTierUpService.ChooseTierUpAsync(mission, noOpCaptainId, token).ConfigureAwait(false);
+            if (noOpCaptain != null && noOpTierUp != null)
             {
                 int spent = mission.NoOpRedispatchAttempts;
                 mission.NoOpRedispatchAttempts = 0;
@@ -1094,8 +1094,8 @@ namespace Armada.Core.Services
                 mission.TotalRuntimeMs = null;
                 string noOpReason = (unfinished ? "it repeatedly ended its run without a commit, a diff or the completion line" : "it repeatedly completed with no changes")
                     + " after " + spent + " re-dispatch attempt(s)";
-                EscalationMemory noOpMemory = new EscalationMemory(noOpReason, unfinished ? BlackBoxStepEnum.Unfinished : BlackBoxStepEnum.NoOp, MissionFailureKindEnum.NoOp);
-                if (!await _Context.MissionEscalationService.ApplyEscalationAsync(mission, noOpCaptain, noOpEscalation, noOpMemory, token).ConfigureAwait(false)) return true;
+                TierUpMemory noOpMemory = new TierUpMemory(noOpReason, unfinished ? BlackBoxStepEnum.Unfinished : BlackBoxStepEnum.NoOp, MissionFailureKindEnum.NoOp);
+                if (!await _Context.MissionTierUpService.ApplyTierUpAsync(mission, noOpCaptain, noOpTierUp, noOpMemory, token).ConfigureAwait(false)) return true;
                 if (!String.IsNullOrEmpty(mission.VesselId))
                 {
                     Vessel? vessel = await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
@@ -1161,7 +1161,7 @@ namespace Armada.Core.Services
 
         private async Task<bool> TryFailCaptainBlockedAsync(Mission mission, Dock? dock, CancellationToken token)
         {
-            if (VerifierContract.Applies(mission.Persona)) return false;
+            if (VerifierContract.Applies(DutyResolver.Of(mission))) return false;
             string? output = StageSubmissionText.EffectiveOutput(mission);
             if (!CaptainBlockedContract.IsReported(output) || CaptainBlockedContract.HasCompletionOrVerdict(output)) return false;
 
@@ -1201,7 +1201,7 @@ namespace Armada.Core.Services
                 {
                     MissionId = mission.Id,
                     CaptainId = captainId,
-                    Persona = mission.Persona,
+                    EmployeeName = mission.EmployeeName,
                     Reason = CaptainBlockedContract.ExtractReason(output)
                 });
                 await _Database.Events.CreateAsync(blockedEvent, token).ConfigureAwait(false);

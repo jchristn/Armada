@@ -111,6 +111,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<SqliteParameter> parameters = new List<SqliteParameter>();
                 ApplyQueryFilters(query, conditions, parameters);
                 string whereClause = conditions.Count > 0 ? " WHERE " + string.Join(" AND ", conditions) : string.Empty;
+                KeysetPage page = new KeysetPage("token_usage", query, QueryBinding.Of(query), "created_utc", false);
 
                 long totalCount;
                 using (SqliteCommand cmd = conn.CreateCommand())
@@ -123,11 +124,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<TokenUsageRecord> results = new List<TokenUsageRecord>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    int pageSize = query.PageSize <= 0 ? 25 : query.PageSize;
-                    int offset = query.PageNumber <= 1 ? 0 : (query.PageNumber - 1) * pageSize;
-                    cmd.CommandText = "SELECT * FROM token_usage" + whereClause
-                        + " ORDER BY created_utc DESC LIMIT " + pageSize + " OFFSET " + offset + ";";
+                    cmd.CommandText = "SELECT * FROM token_usage" + page.Where(whereClause) + page.Tail + ";";
                     foreach (SqliteParameter parameter in parameters) cmd.Parameters.Add(CloneParameter(parameter));
+                    SqliteCommandHelper.Bind(cmd, page.Parameters);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -135,10 +134,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     }
                 }
 
-                return EnumerationResult<TokenUsageRecord>.Create(
-                    new EnumerationQuery { PageNumber = query.PageNumber, PageSize = query.PageSize <= 0 ? 25 : query.PageSize },
-                    results,
-                    totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 

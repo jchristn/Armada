@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bucketBars, niceMax, waitGroupOf, WAIT_GROUPS } from './concurrencyCharts';
-import type { ConcurrencyMetrics } from '../types/models';
+import type { ConcurrencyMetrics } from '@armada/client/types/models';
 
 describe('concurrency chart helpers', () => {
   it('groups every gate and keeps a fixed order of four groups', () => {

@@ -33,9 +33,9 @@ namespace Armada.Core.Models
         #region Public-Methods
 
         /// <summary>
-        /// The request filters as a <see cref="CliPermissionRequestQuery"/>.
+        /// The request filters and paging as a <see cref="CliPermissionRequestQuery"/>.
         /// </summary>
-        /// <returns>The filters.</returns>
+        /// <returns>The filters and paging.</returns>
         /// <exception cref="ArgumentException">Status is not a CliPermissionRequestStatusEnum name.</exception>
         public CliPermissionRequestQuery ToFilter()
         {
@@ -47,6 +47,7 @@ namespace Armada.Core.Models
                 ThreadId = Blank(ThreadId)
             };
 
+            filter.CopyPagingFrom(this);
             string? status = Blank(Status);
             if (status != null)
             {

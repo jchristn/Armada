@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CliPermissionPolicy } from '../../types/models';
+import type { CliPermissionPolicy } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import { bypassWarning, policyLabel } from '../../lib/cliPermissions';

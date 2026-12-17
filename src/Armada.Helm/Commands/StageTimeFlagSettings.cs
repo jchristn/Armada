@@ -4,7 +4,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
 
     /// <summary>
-    /// The stage time flags (1.7.0) shared by <c>captain add</c>, <c>captain update</c>, <c>persona stage-time</c> and
+    /// The stage time flags (1.7.0) shared by <c>captain add</c>, <c>captain update</c>, <c>employee stage-time</c> and
     /// <c>pipeline stage-time</c>. An omitted flag keeps the stored value; <c>inherit</c> clears it.
     /// </summary>
     public class StageTimeFlagSettings : BaseSettings
@@ -24,7 +24,7 @@ namespace Armada.Helm.Commands
         public string? StageBudget { get; set; }
 
         /// <summary>
-        /// Overrun action: reroute (RerouteThenEscalate), warn (WarnOnly), fail (Fail), or inherit.
+        /// Overrun action: reroute (RerouteThenTierUp), warn (WarnOnly), fail (Fail), or inherit.
         /// </summary>
         [Description("On overrun: reroute, warn or fail, or inherit to clear")]
         [CommandOption("--overrun-action <ACTION>")]

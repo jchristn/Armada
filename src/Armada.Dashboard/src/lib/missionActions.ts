@@ -3,7 +3,7 @@
  * lists filter and transition to, which actions a status allows (land, retry landing, resolve review, mark
  * complete), the landing readiness pill, runtime formatting, and the assignment-blocker titles. Pure: no React.
  */
-import type { LandingPreviewResult, Mission, MissionAssignmentBlockerReason, MissionSummary } from '../types/models';
+import type { LandingPreviewResult, Mission, MissionAssignmentBlockerReason, MissionSummary } from '@armada/client/types/models';
 
 /** Statuses offered by the Missions list's status filter and row Transition Status modal. */
 export const MISSION_LIST_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'Verifying', 'WorkProduced', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];

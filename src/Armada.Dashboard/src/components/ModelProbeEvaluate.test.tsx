@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import componentSource from './ModelProbeEvaluate.tsx?raw';
 import detailsSource from './evaluations/ModelProbeRunDetails.tsx?raw';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -8,12 +8,12 @@ import dialogSource from './ModelEvaluateDialog.tsx?raw';
 import captainDetailSource from '../pages/CaptainDetail.tsx?raw';
 import endpointsSource from '../pages/Endpoints.tsx?raw';
 import ModelProbeEvaluate from './ModelProbeEvaluate';
-import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from '../api/client';
+import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import type { I18nCatalog } from '../i18n/runtime';
-import type { BatteryPackInfo, Captain, EnumerationResult, ModelProbeRun } from '../types/models';
+import type { Duty, BatteryPackInfo, Captain, EnumerationResult, ModelProbeRun } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listModelProbeRuns: vi.fn(),
   cancelModelProbeRun: vi.fn(),
   evaluateCaptain: vi.fn(),
@@ -60,12 +60,12 @@ const COMPLETED = run({
 const FULL = run({
   depth: 'Full', status: 'Completed', passedCount: 5, failedCount: 1,
   report: {
-    runId: 'mpr_1', complete: true, batteryTokensUsed: 1000, packs: ['csharp'], personas: ['Worker'],
+    runId: 'mpr_1', complete: true, batteryTokensUsed: 1000, packs: ['csharp'], employees: ['Worker'],
     evaluatorCaptainId: 'cpt_eval', evaluatorCaptainName: 'claude-premium', evaluatorExplicit: false,
     warnings: ['The evaluator is of the same model family (qwen) as the candidate.'], notes: [], probes: [],
-    personaOutcomes: [{
-      persona: 'Worker',
-      totals: { key: 'persona:Worker', label: 'Worker', passed: 3, failed: 3, couldNotRun: 1, pendingEvaluation: 0, graded: 6 },
+    employeeOutcomes: [{
+      employeeName: 'Worker',
+      totals: { key: 'employee:Worker', label: 'Worker', passed: 3, failed: 3, couldNotRun: 1, pendingEvaluation: 0, graded: 6 },
       tasks: [],
     }],
     narrative: {
@@ -80,18 +80,18 @@ const FULL = run({
 
 function captain(overrides: Partial<Captain> = {}): Captain {
   return {
-    id: 'cpt_1', name: 'qwen-worker', runtime: 'Mux', model: 'qwen3:32b', allowedPersonas: null, state: 'Idle',
+    id: 'cpt_1', name: 'qwen-worker', runtime: 'Mux', model: 'qwen3:32b', allowedDuties: [], state: 'Idle',
     ...overrides,
   } as Captain;
 }
 
 function page<T>(objects: T[]): EnumerationResult<T> {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, objects, totalMs: 1 };
+  return { success: true, totalRecords: objects.length, objects, totalMs: 1 };
 }
 
 const PACKS: BatteryPackInfo[] = [
-  { id: 'csharp', name: 'C#', version: 1, valid: true, errors: [], taskCount: 2, tasks: [{ id: 'add', persona: 'Worker' }, { id: 'review', persona: 'Judge' }] },
-  { id: 'python', name: null, version: 1, valid: true, errors: [], taskCount: 1, tasks: [{ id: 'plan', persona: 'Architect' }] },
+  { id: 'csharp', name: 'C#', version: 1, valid: true, errors: [], taskCount: 2, tasks: [{ id: 'add', employeeName: 'Worker' }, { id: 'review', employeeName: 'Judge' }] },
+  { id: 'python', name: null, version: 1, valid: true, errors: [], taskCount: 1, tasks: [{ id: 'plan', employeeName: 'Architect' }] },
   { id: 'broken', name: null, version: 1, valid: false, errors: ['manifest missing'], taskCount: 0, tasks: [] },
 ];
 
@@ -186,7 +186,7 @@ describe('ModelProbeEvaluate', () => {
     vi.mocked(getModelProbeRun).mockResolvedValueOnce(running).mockResolvedValue(COMPLETED);
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" pollMs={100} />, { wrapper: MemoryRouter });
     await waitFor(() => expect(screen.getByText(/Fixture battery/)).toBeInTheDocument());
-    expect(listModelProbeRuns).toHaveBeenCalledWith({ captainId: 'cpt_1', pageSize: 10 });
+    expect(listModelProbeRuns).toHaveBeenCalledWith({ captainId: 'cpt_1', maxResults: 10 });
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '250');
     expect(screen.getByText('Tasks: 6 / 10')).toBeInTheDocument();
     expect(screen.getByText(/vendor CLI hides/)).toBeInTheDocument();
@@ -297,7 +297,7 @@ describe('ModelProbeEvaluate', () => {
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" />, { wrapper: MemoryRouter });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument());
     expect(getModelProbeRun).toHaveBeenCalledWith('mpr_active', true);
-    expect(listModelProbeRuns).toHaveBeenCalledWith({ captainId: 'cpt_1', status: 'Running', pageSize: 1 });
+    expect(listModelProbeRuns).toHaveBeenCalledWith({ captainId: 'cpt_1', status: 'Running', maxResults: 1 });
   });
 
   it('starts a Quick run, disables the button while polling, and shows the finished counts and probes', async () => {
@@ -346,14 +346,14 @@ describe('ModelProbeEvaluate', () => {
     expect(screen.queryByTestId('model-probe-counts')).toBeNull();
   });
 
-  it('starts a Full Evaluate and shows the report: counts per persona, evaluator, warnings and the accepted narrative', async () => {
+  it('starts a Full Evaluate and shows the report: counts per employee, evaluator, warnings and the accepted narrative', async () => {
     vi.mocked(evaluateCaptain).mockResolvedValue(run({ depth: 'Full' }));
     vi.mocked(getModelProbeRun).mockResolvedValue(FULL);
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" pollMs={5} />, { wrapper: MemoryRouter });
 
     await openDialog();
     await userEvent.click(screen.getByRole('button', { name: 'Start evaluation' }));
-    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], personas: [], runCount: null });
+    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], employees: [], runCount: null });
     expect(screen.queryByRole('dialog')).toBeNull();
     const report = await screen.findByTestId('model-evaluation-report');
     expect(report).toHaveTextContent('Report complete');
@@ -402,7 +402,7 @@ describe('ModelProbeEvaluate', () => {
     expect(vi.mocked(getModelProbeRun).mock.calls.length).toBe(calls);
   });
 
-  it('the dialog submits the chosen depth, evaluator, packs, personas and run count, and notes a same-family evaluator', async () => {
+  it('the dialog submits the chosen depth, evaluator, packs, employees and run count, and notes a same-family evaluator', async () => {
     vi.mocked(evaluateCaptain).mockResolvedValue(run({ depth: 'Full', status: 'Running' }));
     vi.mocked(getModelProbeRun).mockResolvedValue(run({ depth: 'Full', status: 'Running' }));
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" pollMs={5} />, { wrapper: MemoryRouter });
@@ -423,12 +423,12 @@ describe('ModelProbeEvaluate', () => {
     await userEvent.selectOptions(select, 'cpt_claude');
     expect(screen.queryByTestId('model-evaluate-family-note')).toBeNull();
 
-    // Invalid packs cannot be picked; personas follow the selected packs when the captain allows all.
+    // Invalid packs cannot be picked; employees follow the selected packs when the captain allows all.
     expect(screen.getByRole('option', { name: /broken/ })).toBeDisabled();
     expect(screen.getByRole('option', { name: 'Architect' })).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Battery pack 1' }), 'csharp');
     expect(screen.queryByRole('option', { name: 'Architect' })).toBeNull();
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Persona 1' }), 'Judge');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Employee 1' }), 'Judge');
 
     const count = screen.getByLabelText('Run count');
     await userEvent.type(count, '11');
@@ -437,15 +437,15 @@ describe('ModelProbeEvaluate', () => {
     await userEvent.clear(count);
     await userEvent.type(count, '2');
     await userEvent.click(screen.getByRole('button', { name: 'Start evaluation' }));
-    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: 'cpt_claude', packs: ['csharp'], personas: ['Judge'], runCount: 2 });
+    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: 'cpt_claude', packs: ['csharp'], employees: ['Judge'], runCount: 2 });
   });
 
-  it('adds and removes pack and persona dropdown rows without duplicate choices or blank submissions', async () => {
+  it('adds and removes pack and employee dropdown rows without duplicate choices or blank submissions', async () => {
     vi.mocked(evaluateCaptain).mockResolvedValue(run({ depth: 'Full', status: 'Running' }));
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" pollMs={5} />, { wrapper: MemoryRouter });
     await openDialog();
     expect(screen.getAllByRole('combobox', { name: /Battery pack/ })).toHaveLength(1);
-    expect(screen.getAllByRole('combobox', { name: /Persona/ })).toHaveLength(1);
+    expect(screen.getAllByRole('combobox', { name: /Employee/ })).toHaveLength(1);
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Battery pack 1' }), 'csharp');
     await userEvent.click(screen.getByRole('button', { name: 'Add Battery pack' }));
     const secondPack = screen.getByRole('combobox', { name: 'Battery pack 2' });
@@ -455,41 +455,41 @@ describe('ModelProbeEvaluate', () => {
     expect(screen.getByRole('combobox', { name: 'Battery pack 1' })).toHaveValue('python');
     await userEvent.click(screen.getByRole('button', { name: 'Remove Battery pack 1' }));
     expect(screen.getByRole('combobox', { name: 'Battery pack 1' })).toHaveValue('');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Persona 1' }), 'Worker');
-    await userEvent.click(screen.getByRole('button', { name: 'Add Persona' }));
-    const secondPersona = screen.getByRole('combobox', { name: 'Persona 2' });
-    expect(within(secondPersona).getByRole('option', { name: 'Worker' })).toBeDisabled();
-    await userEvent.selectOptions(secondPersona, 'Judge');
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Persona 1' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Add Persona' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Employee 1' }), 'Worker');
+    await userEvent.click(screen.getByRole('button', { name: 'Add Employee' }));
+    const secondEmployee = screen.getByRole('combobox', { name: 'Employee 2' });
+    expect(within(secondEmployee).getByRole('option', { name: 'Worker' })).toBeDisabled();
+    await userEvent.selectOptions(secondEmployee, 'Judge');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Employee 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add Employee' }));
     await userEvent.click(screen.getByRole('button', { name: 'Start evaluation' }));
-    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], personas: ['Judge'], runCount: null });
+    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], employees: ['Judge'], runCount: null });
   });
 
   it.each([
-    { name: 'all installed packs', allowed: null, pack: null, expected: ['Architect', 'Judge', 'Worker'] },
-    { name: 'selected packs', allowed: null, pack: 'csharp', expected: ['Judge', 'Worker'] },
-    { name: 'captain restrictions', allowed: '["Worker","Judge"]', pack: null, expected: ['Worker', 'Judge'] },
-  ])('All selects and submits every available persona respecting $name', async ({ allowed, pack, expected }) => {
-    vi.mocked(getCaptain).mockResolvedValue(captain({ allowedPersonas: allowed }));
+    { name: 'all installed packs', allowed: [] as Duty[], pack: null, expected: ['Architect', 'Judge', 'Worker'] },
+    { name: 'selected packs', allowed: [] as Duty[], pack: 'csharp', expected: ['Judge', 'Worker'] },
+    { name: 'captain restrictions', allowed: ['Build', 'Judge'] as Duty[], pack: null, expected: ['Judge', 'Worker'] },
+  ])('All selects and submits every available employee respecting $name', async ({ allowed, pack, expected }) => {
+    vi.mocked(getCaptain).mockResolvedValue(captain({ allowedDuties: allowed }));
     vi.mocked(evaluateCaptain).mockResolvedValue(run({ depth: 'Full', status: 'Running' }));
     vi.mocked(getModelProbeRun).mockResolvedValue(run({ depth: 'Full', status: 'Running' }));
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" pollMs={5} />, { wrapper: MemoryRouter });
     await openDialog();
     if (pack) await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Battery pack 1' }), pack);
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
-    const selected = screen.getAllByRole('combobox', { name: /^Persona / }) as HTMLSelectElement[];
+    const selected = screen.getAllByRole('combobox', { name: /^Employee / }) as HTMLSelectElement[];
     expect(selected.map(select => select.value)).toEqual(expected);
     // Repeating All replaces the selection, rather than appending duplicate rows.
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
-    expect(screen.getAllByRole('combobox', { name: /^Persona / })).toHaveLength(expected.length);
+    expect(screen.getAllByRole('combobox', { name: /^Employee / })).toHaveLength(expected.length);
     await userEvent.click(screen.getByRole('button', { name: 'Start evaluation' }));
     expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', {
-      evaluatorCaptainId: null, packs: pack ? [pack] : [], personas: expected, runCount: null,
+      evaluatorCaptainId: null, packs: pack ? [pack] : [], employees: expected, runCount: null,
     });
   });
 
-  it('disables All for Quick evaluations and when no personas are available', async () => {
+  it('disables All for Quick evaluations and when no employees are available', async () => {
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" />, { wrapper: MemoryRouter });
     await openDialog();
     const all = screen.getByRole('button', { name: 'All' });
@@ -504,8 +504,8 @@ describe('ModelProbeEvaluate', () => {
     expect(screen.getByRole('button', { name: 'All' })).toBeDisabled();
   });
 
-  it('the dialog offers only the allowed personas, starts Quick without options, and keeps open on a start error', async () => {
-    vi.mocked(getCaptain).mockResolvedValue(captain({ allowedPersonas: '["Worker","Judge"]' }));
+  it('the dialog offers only the allowed employees, starts Quick without options, and keeps open on a start error', async () => {
+    vi.mocked(getCaptain).mockResolvedValue(captain({ allowedDuties: ['Build', 'Judge'] }));
     vi.mocked(evaluateCaptain).mockRejectedValueOnce(new Error('No battery packs are installed.')).mockResolvedValue(run());
     vi.mocked(getModelProbeRun).mockResolvedValue(COMPLETED);
     render(<ModelProbeEvaluate target="captain" targetId="cpt_1" pollMs={5} />, { wrapper: MemoryRouter });

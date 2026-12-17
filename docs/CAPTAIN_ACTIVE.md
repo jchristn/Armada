@@ -14,7 +14,7 @@ State and provide create/edit controls. The .NET client reuses the Core Captain
 model; mobile reuses the Dashboard model and form payload builder, so neither
 requires another serialization model or endpoint.
 
-Automatic, persona, tier, envelope and recovery selection excludes disabled
+Automatic, employee, tier, envelope and recovery selection excludes disabled
 captains. Explicit dispatch assignments are rejected before creating the voyage;
 a queued mission whose requested captain is later disabled waits instead of
 silently choosing another captain. Both database claim/reservation overloads
@@ -37,7 +37,7 @@ The full suite is left to Armada's post-stage integration gate.
 - `dotnet build src/Armada.Tui -f net10.0 --nologo -v quiet`: passed; one transient
   shared-output copy retry while another build was running.
 - `dotnet build src/Test.Automated -f net10.0 --nologo -v quiet`: passed without warnings.
-- `dotnet run --project src/Test.Automated -f net10.0 -- --suites Models.Captain,Database.Captain,Database.SchemaMigration,Database.MigrationHygiene,Services.CaptainService,Services.CaptainRouting,Services.CaptainTier,Services.PersonaCaptainPriority,Services.MissionAssignmentBlocker,Services.WorkerEnvelope,Services.AskTurnCoordinator,Services.AskThreadService,Services.ModelProbe,Services.HelmRemoteTarget,Services.PlanningSession,Services.ObjectiveRefinement,E2E.Captain,E2E.ApiContract,Client.RouteSurface,Tui.Parity`: 387 passed, zero failed/skipped.
+- `dotnet run --project src/Test.Automated -f net10.0 -- --suites Models.Captain,Database.Captain,Database.SchemaMigration,Database.MigrationHygiene,Services.CaptainService,Services.CaptainRouting,Services.CaptainTier,Services.EmployeeCaptainPriority,Services.MissionAssignmentBlocker,Services.WorkerEnvelope,Services.AskTurnCoordinator,Services.AskThreadService,Services.ModelProbe,Services.HelmRemoteTarget,Services.PlanningSession,Services.ObjectiveRefinement,E2E.Captain,E2E.ApiContract,Client.RouteSurface,Tui.Parity`: 387 passed, zero failed/skipped.
 - `dotnet run --project src/Test.Automated -f net10.0 --no-build -- --suites Database.Captain,Database.MigrationHygiene --db-type PROVIDER --db-host 127.0.0.1 --db-port PORT --db-user USER --db-pass PASSWORD --db-name armada_test`:
   39/39 passed separately on postgres:17, mysql:8.4 and
   mcr.microsoft.com/mssql/server:2022-latest, using disposable containers and
@@ -58,7 +58,7 @@ The full suite is left to Armada's post-stage integration gate.
 Named regressions cover omitted/default JSON, false serialization, migration of
 populated rows, REST/MCP create/read/update, omitted update preservation, explicit
 CLI true/false parsing, stale operational snapshots, atomic claim rejection,
-explicit assignment with an active fallback available, persona/tier reactivation,
+explicit assignment with an active fallback available, employee/tier reactivation,
 recovery preserving held work, and disabling during a known in-flight Ask request
 before rejecting the next turn and summary. Dashboard contracts pin both native
 checkbox labels, inline row direction, intrinsic input width, and disabled picker

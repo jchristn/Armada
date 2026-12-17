@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared parser for src/Armada.Dashboard/src/api/client.ts.
+"""Shared parser for the TypeScript client, sdk/typescript/src/api/client.ts (@armada/client).
 
 Lists every exported server-calling function with its parameter list, verb, path template, generic type, and the
 section ("area") header it lives under. Used by generate-client-methods.py and generate-parity-manifest.py.
@@ -8,12 +8,12 @@ import re
 import os
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-CLIENT_TS = os.path.join(ROOT, "src", "Armada.Dashboard", "src", "api", "client.ts")
+CLIENT_TS = os.path.join(ROOT, "sdk", "typescript", "src", "api", "client.ts")
 
 # Exports of client.ts that do not call the server.
 NON_SERVER_EXPORTS = {
     "ApiError", "apiErrorCode", "apiErrorMessage", "isApiStatus", "setAuthToken", "setOnUnauthorized", "camelizeKeys", "encodeBrowsePath",
-    "configureClient", "getClientBaseUrl", "BULK_DELETE_CHUNK", "CLEANUP_KEY_CHUNK", "MAX_WORKSPACE_PAGES", "deleteInChunks",
+    "configureClient", "getClientBaseUrl", "BULK_DELETE_CHUNK", "CLEANUP_KEY_CHUNK", "MAX_WORKSPACE_PAGES", "deleteInChunks", "resetContractCheck",
 }
 
 

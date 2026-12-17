@@ -7,9 +7,6 @@ namespace Armada.Core.Models
     /// <summary>Bounded usage chart and completion drilldown query. TenantId must be supplied by the server.</summary>
     public class UsageQuery : UsageSnapshotQuery
     {
-        /// <summary>HostId filter or query option.</summary>
-        public string? HostId { get; set; } = null;
-
         /// <summary>Window filter or query option.</summary>
         public string? Window { get; set; } = null;
 
@@ -31,5 +28,12 @@ namespace Armada.Core.Models
         /// <summary>SortDirection filter or query option.</summary>
         public string SortDirection { get; set; } = "descending";
 
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        public UsageQuery()
+        {
+            SetMaxPageSize(100);
+        }
     }
 }

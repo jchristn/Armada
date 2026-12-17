@@ -18,31 +18,31 @@ import {
   listCaptains,
   listFleets,
   listMissionSummaries,
-  listPersonas,
+  enumerateEmployees,
   listPipelines,
   listVessels,
   enumerateFleetActionRuns,
   enumerateVoyageProgress,
-} from '../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 
 // Shared-table migration checks for detail pages and Home: each table renders through DataTable (column chooser,
 // identity columns locked) and keeps secondary values off a second line.
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   createCaptain: vi.fn(), getCaptain: vi.fn(), getCaptainTools: vi.fn(), getCaptainLog: vi.fn(), stopCaptain: vi.fn(),
   unquarantineCaptain: vi.fn(), recallCaptain: vi.fn(), getMission: vi.fn(), listMissionSummaries: vi.fn(),
   updateCaptain: vi.fn(), deleteCaptain: vi.fn(), setCaptainCliPermissionPolicy: vi.fn(),
   deleteCheckRun: vi.fn(), getCheckRun: vi.fn(), getVessel: vi.fn(), getWorkflowProfile: vi.fn(), listCheckRuns: vi.fn(), retryCheckRun: vi.fn(),
   getDoctor: vi.fn(),
   getFleet: vi.fn(), listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), createFleet: vi.fn(), updateFleet: vi.fn(), deleteFleet: vi.fn(),
-  createPipeline: vi.fn(), getPipeline: vi.fn(), updatePipeline: vi.fn(), deletePipeline: vi.fn(), listPersonas: vi.fn(), createVoyage: vi.fn(),
+  createPipeline: vi.fn(), getPipeline: vi.fn(), updatePipeline: vi.fn(), deletePipeline: vi.fn(), enumerateEmployees: vi.fn(), createVoyage: vi.fn(),
   getStatus: vi.fn(), listCaptains: vi.fn(), listSignals: vi.fn(), deleteMission: vi.fn(), restartMission: vi.fn(), enumerateFleetActionRuns: vi.fn(),
   enumerateVoyageProgress: vi.fn(),
-  getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, totalPages: 0, pageNumber: 1, pageSize: 25, success: true, totalMs: 0 })),
+  getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, success: true, totalMs: 0 })),
   getUsageSeries: vi.fn(() => Promise.reject(new Error('not used'))),
   captureCaptainUsage: vi.fn(),
-  listRuntimeLogins: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, totalPages: 0, pageNumber: 1, pageSize: 1000, success: true, totalMs: 0 })),
+  listRuntimeLogins: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, success: true, totalMs: 0 })),
 }));
 
 const localeValue = {
@@ -60,7 +60,7 @@ vi.mock('../components/vessels/health/HealthKpiCards', () => ({ default: () => n
 vi.mock('../components/captains/CaptainToolViewer', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 function renderAt(path: string, route: string, element: ReactElement) {
@@ -93,7 +93,7 @@ beforeEach(() => {
   vi.mocked(listFleets).mockResolvedValue(page([]) as never);
   vi.mocked(listPipelines).mockResolvedValue(page([]) as never);
   vi.mocked(listCaptains).mockResolvedValue(page([]) as never);
-  vi.mocked(listPersonas).mockResolvedValue(page([]) as never);
+  vi.mocked(enumerateEmployees).mockResolvedValue(page([]) as never);
   vi.mocked(listMissionSummaries).mockResolvedValue(page([mission]) as never);
 });
 
@@ -130,23 +130,23 @@ describe('FleetDetail completeness', () => {
     const vessel = (n: number) => ({ id: `vsl_${n}`, fleetId: 'flt_9', name: `repo-${n}`, repoUrl: 'https://example.com/r.git', defaultBranch: 'main' });
     vi.mocked(listVessels).mockReset();
     vi.mocked(listVessels)
-      .mockResolvedValueOnce({ success: true, pageNumber: 1, pageSize: 2, totalPages: 2, totalRecords: 3, totalMs: 1, objects: [vessel(1), vessel(2)] } as never)
-      .mockResolvedValueOnce({ success: true, pageNumber: 2, pageSize: 2, totalPages: 2, totalRecords: 3, totalMs: 1, objects: [vessel(3)] } as never);
+      .mockResolvedValueOnce({ success: true, continuationToken: 'page_2', totalRecords: 3, totalMs: 1, objects: [vessel(1), vessel(2)] } as never)
+      .mockResolvedValueOnce({ success: true, totalRecords: 3, totalMs: 1, objects: [vessel(3)] } as never);
     renderAt('/fleets/flt_9', '/fleets/:id', <FleetDetail />);
     await screen.findByText('repo-3');
     expect(getFleet).toHaveBeenCalledWith('flt_9');
-    expect(listVessels).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 1, filters: { fleetId: 'flt_9' } }));
-    expect(listVessels).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2, filters: { fleetId: 'flt_9' } }));
+    expect(listVessels).toHaveBeenCalledWith(expect.objectContaining({ filters: { fleetId: 'flt_9' } }));
+    expect(listVessels).toHaveBeenCalledWith(expect.objectContaining({ continuationToken: 'page_2', filters: { fleetId: 'flt_9' } }));
     expect(screen.getByText('repo-1')).toBeInTheDocument();
   });
 });
 
 describe('PipelineDetail stages table', () => {
-  it('locks Order and Persona Name and clamps long descriptions with a tooltip', async () => {
+  it('locks Order and Employee Name and clamps long descriptions with a tooltip', async () => {
     const description = 'Reviews the change for correctness, security and style before it lands on the default branch.';
     vi.mocked(getPipeline).mockResolvedValue({
       id: 'ppl_1', name: 'Reviewed', description: null, isBuiltIn: false, active: true, stages: [
-        { id: 'pps_1', order: 1, personaName: 'Worker', isOptional: false, requiresReview: false, reviewDenyAction: null, description },
+        { id: 'pps_1', order: 1, employeeName: 'Worker', isOptional: false, requiresReview: false, reviewDenyAction: null, description },
       ],
     } as never);
     renderAt('/pipelines/Reviewed', '/pipelines/:name', <PipelineDetail />);
@@ -155,7 +155,7 @@ describe('PipelineDetail stages table', () => {
     expect(text.closest('td')).toHaveAttribute('title', description);
     const menu = await openChooser('pipeline-detail-stages');
     expect(within(menu).getByRole('menuitemcheckbox', { name: /Order/ })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitemcheckbox', { name: /Persona Name/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitemcheckbox', { name: /Employee Name/ })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -229,7 +229,7 @@ describe('Dashboard (home) recent missions filters', () => {
     const select = await screen.findByRole('combobox', { name: 'All Vessels' });
     await within(select).findByRole('option', { name: 'old-repo' });
     fireEvent.change(select, { target: { value: 'vsl_9' } });
-    await waitFor(() => expect(listMissionSummaries).toHaveBeenCalledWith({ pageSize: 10, filters: { status: '', vesselId: 'vsl_9', captainId: '' } }));
+    await waitFor(() => expect(listMissionSummaries).toHaveBeenCalledWith({ maxResults: 10, filters: { status: '', vesselId: 'vsl_9', captainId: '' } }));
   });
 });
 
@@ -237,14 +237,14 @@ describe('Dashboard (home) recent missions filters', () => {
 
 it('pipeline stage Duplicate opens an editable stage copy and cancel performs no write', async () => {
   vi.clearAllMocks();
-  vi.mocked(listPersonas).mockResolvedValue(page([{ name: 'Worker' }]) as never);
-  vi.mocked(getPipeline).mockResolvedValue({ id: 'ppl_1', name: 'Reviewed', stages: [{ id: 's1', order: 1, personaName: 'Worker', description: 'Repeatable work', isOptional: false, requiresReview: true, reviewDenyAction: 'FailPipeline' }] } as never);
+  vi.mocked(enumerateEmployees).mockResolvedValue(page([{ name: 'Worker' }]) as never);
+  vi.mocked(getPipeline).mockResolvedValue({ id: 'ppl_1', name: 'Reviewed', stages: [{ id: 's1', order: 1, employeeName: 'Worker', description: 'Repeatable work', isOptional: false, requiresReview: true, reviewDenyAction: 'FailPipeline' }] } as never);
   renderAt('/pipelines/Reviewed', '/pipelines/:name', <PipelineDetail />);
   await screen.findByText('Repeatable work');
   const table = document.querySelector('[data-table="pipeline-detail-stages"]') as HTMLElement;
   fireEvent.click(within(table).getByRole('button', { name: 'Actions' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
-  expect(screen.getAllByRole('combobox', { name: 'Select persona...' })).toHaveLength(2);
+  expect(screen.getAllByRole('combobox', { name: 'Select employee...' })).toHaveLength(2);
   expect(screen.getAllByRole('checkbox', { name: /review/i }).filter(el => (el as HTMLInputElement).checked)).toHaveLength(2);
   expect(updatePipeline).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

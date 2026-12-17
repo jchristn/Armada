@@ -1,6 +1,7 @@
 namespace Armada.Server.Mcp
 {
     using System.Collections.Generic;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -29,9 +30,14 @@ namespace Armada.Server.Mcp
         public string? VoyageId { get; set; }
 
         /// <summary>
-        /// Persona for this mission (e.g. Worker, Architect, Judge, Test Engineer).
+        /// Employee for this mission (e.g. Worker, Architect, Judge, Test Engineer).
         /// </summary>
-        public string? Persona { get; set; }
+        public string? Employee { get; set; }
+
+        /// <summary>
+        /// Duty the work has. Null is the first duty of the employee named. With no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Execution mode: Implementation (default write mission), Audit, or Research (read-only modes that

@@ -406,7 +406,7 @@ namespace Armada.Tui.Screens.Delivery
         {
             try
             {
-                return await ArmadaPaging.ReadAllAsync<RunbookExecution>((p, ct) => Context.Client.Runbooks.ListExecutionsAsync(new RunbookExecutionQuery { RunbookId = runbookId, PageNumber = p, PageSize = EntityLookups.PageSize }, ct), 20, token).ConfigureAwait(false);
+                return await ArmadaPaging.ReadAllAsync(new RunbookExecutionQuery { RunbookId = runbookId }, (q, ct) => Context.Client.Runbooks.ListExecutionsAsync(q, ct), 20, token).ConfigureAwait(false);
             }
             catch (ArmadaApiException)
             {

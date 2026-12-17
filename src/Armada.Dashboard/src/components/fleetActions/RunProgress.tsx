@@ -1,4 +1,4 @@
-import type { FleetActionRun } from '../../types/models';
+import type { FleetActionRun } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { runProgress } from '../../lib/fleetActionForm';
 

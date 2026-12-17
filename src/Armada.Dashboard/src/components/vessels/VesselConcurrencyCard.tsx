@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getVesselConcurrency } from '../../api/client';
-import type { SlotWaitStatistics, VesselConcurrency } from '../../types/models';
+import { getVesselConcurrency } from '@armada/client';
+import type { SlotWaitStatistics, VesselConcurrency } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import RefreshButton from '../shared/RefreshButton';
 import { formatWaitDuration, waitDetailText, waitGateLabel } from '../../lib/missionWaits';

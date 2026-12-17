@@ -54,7 +54,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// <see cref="ReadOllamaAsync(ModelEndpoint, string?, CancellationToken)"/> through an outbound URL guard: on a
-        /// hosted Admiral (1.8.0) a base URL the guard refuses is not called (null), and the request goes through the
+        /// hosted Admiral (2.0.0) a base URL the guard refuses is not called (null), and the request goes through the
         /// guard's transport.
         /// </summary>
         /// <param name="endpoint">Ollama endpoint.</param>

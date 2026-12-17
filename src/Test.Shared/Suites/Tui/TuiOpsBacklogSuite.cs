@@ -140,7 +140,7 @@ namespace Test.Shared.Suites.Tui
             string items = "[" + Objective("obj_a", "Fix login", 1, "Draft", "Inbox", "") + ","
                 + Objective("obj_b", "Plan billing", 2, "Scoped", "ReadyForPlanning", "") + ","
                 + Objective("obj_c", "Ship exports", 3, "Blocked", "ReadyForDispatch", "\"obj_a\"") + "]";
-            stub.Json("GET", "/api/v1/backlog", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":9999,\"TotalPages\":1,\"TotalRecords\":3,\"Objects\":" + items + "}");
+            stub.Json("GET", "/api/v1/backlog", "{\"Success\":true,\"MaxResults\":9999,\"TotalRecords\":3,\"Objects\":" + items + "}");
             stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"Objects\":[{\"Id\":\"vsl_demo\",\"Name\":\"DemoRepo\",\"FleetId\":\"flt_1\",\"DefaultBranch\":\"main\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/fleets", "{\"Success\":true,\"Objects\":[{\"Id\":\"flt_1\",\"Name\":\"Core\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/users", "{\"Success\":true,\"Objects\":[],\"TotalRecords\":0}");

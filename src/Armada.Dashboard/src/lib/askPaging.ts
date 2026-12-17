@@ -12,17 +12,17 @@ import {
   enumerateAskWork,
   enumerateAskWorkMissions,
   enumerateAskWorkTargets,
-  getAskThread,
   listCliPermissionRequests,
-} from '../api/client';
+  getAskThread,
+} from '@armada/client';
+import { readPages, type PageParams } from '@armada/client/paging';
 import type {
   AskMessage,
   AskThreadView,
   AskToolCall,
   AskWorkSnapshot,
-  CliPermissionRequest,
   EnumerationResult,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 /** Rows requested per page. */
 export const ASK_PAGE_SIZE = 100;
@@ -31,16 +31,10 @@ export const WORK_ROW_PAGE_SIZE = 100;
 /** Pages read at most for one collection; a guard against a server that never reports its last page. */
 const MAX_PAGES = 1000;
 
-/** Every item of a paged enumeration, read one bounded page at a time until the last page. */
-export async function readAllPages<T>(readPage: (pageNumber: number) => Promise<EnumerationResult<T> | null | undefined>): Promise<T[]> {
-  const all: T[] = [];
-  for (let pageNumber = 1; pageNumber <= MAX_PAGES; pageNumber++) {
-    const page = await readPage(pageNumber);
-    const objects = page?.objects ?? [];
-    all.push(...objects);
-    if (objects.length === 0 || pageNumber >= (page?.totalPages ?? 0)) break;
-  }
-  return all;
+/** Every item of a paged enumeration, read ASK_PAGE_SIZE at a time until no continuation token comes back. */
+export async function readAllPages<T>(readPage: (page: PageParams) => Promise<EnumerationResult<T> | null | undefined>): Promise<T[]> {
+  const pages = await readPages(readPage, { maxResults: ASK_PAGE_SIZE, maxPages: MAX_PAGES });
+  return pages.flatMap((page) => page?.objects ?? []);
 }
 
 /** A thread's detail with its tracked work, pending proposals, pending CLI permission requests, and the running
@@ -50,29 +44,26 @@ export async function loadAskThreadView(threadId: string): Promise<AskThreadView
   const view: AskThreadView = { ...detail };
   const tasks: Promise<void>[] = [];
   if ((detail.trackedWorkCount ?? 0) > 0) {
-    tasks.push(readAllPages((pageNumber) => enumerateAskWork(threadId, { pageNumber, pageSize: ASK_PAGE_SIZE }))
+    tasks.push(readAllPages((page) => enumerateAskWork(threadId, page))
       .then((work) => { view.trackedWork = work; }));
   } else {
     view.trackedWork = [];
   }
   if ((detail.pendingProposalCount ?? 0) > 0) {
-    tasks.push(readAllPages((pageNumber) => enumerateAskProposals(threadId, { pageNumber, pageSize: ASK_PAGE_SIZE, order: 'CreatedAscending', status: 'Pending' }))
+    tasks.push(readAllPages((page) => enumerateAskProposals(threadId, { ...page, order: 'CreatedAscending', status: 'Pending' }))
       .then((proposals) => { view.pendingProposals = proposals; }));
   } else {
     view.pendingProposals = [];
   }
   if ((detail.pendingCliPermissionCount ?? 0) > 0) {
-    tasks.push(readAllPages<CliPermissionRequest>(async (pageNumber) => {
-      const objects = await listCliPermissionRequests({ threadId, status: 'Pending', pageNumber, limit: ASK_PAGE_SIZE });
-      const totalPages = Math.ceil((detail.pendingCliPermissionCount ?? 0) / ASK_PAGE_SIZE);
-      return { success: true, pageNumber, pageSize: ASK_PAGE_SIZE, totalPages, totalRecords: detail.pendingCliPermissionCount ?? 0, objects, totalMs: 0 };
-    }).then((requests) => { view.pendingCliPermissions = requests; }));
+    tasks.push(readAllPages((page) => listCliPermissionRequests({ threadId, status: 'Pending', ...page }))
+      .then((requests) => { view.pendingCliPermissions = requests; }));
   } else {
     view.pendingCliPermissions = [];
   }
   if (detail.activeTurn && (detail.activeTurn.toolCallCount ?? 0) > 0) {
     const turn = detail.activeTurn;
-    tasks.push(readAllPages((pageNumber) => enumerateAskTurnToolCalls(threadId, { pageNumber, pageSize: ASK_PAGE_SIZE, order: 'CreatedAscending' }))
+    tasks.push(readAllPages((page) => enumerateAskTurnToolCalls(threadId, { ...page, order: 'CreatedAscending' }))
       .then((calls) => { view.activeTurn = { ...turn, toolCalls: calls }; }));
   }
   await Promise.all(tasks);
@@ -81,7 +72,7 @@ export async function loadAskThreadView(threadId: string): Promise<AskThreadView
 
 /** Every tool call of one message, in the order they were made. */
 export function loadToolCalls(threadId: string, messageId: string): Promise<AskToolCall[]> {
-  return readAllPages((pageNumber) => enumerateAskToolCalls(threadId, messageId, { pageNumber, pageSize: ASK_PAGE_SIZE, order: 'CreatedAscending' }));
+  return readAllPages((page) => enumerateAskToolCalls(threadId, messageId, { ...page, order: 'CreatedAscending' }));
 }
 
 /** The messages with their tool calls attached (read only for messages whose toolCallCount is not zero). */
@@ -101,13 +92,13 @@ export async function withWorkRows(threadId: string, workId: string, snapshot: A
   const type = String(snapshot.entityType);
   try {
     if (type === 'FleetActionRun') {
-      const page = await enumerateAskWorkTargets(threadId, workId, { pageNumber: 1, pageSize: WORK_ROW_PAGE_SIZE });
+      const page = await enumerateAskWorkTargets(threadId, workId, { maxResults: WORK_ROW_PAGE_SIZE });
       return { ...snapshot, targets: page?.objects ?? [], rowTotal: page?.totalRecords ?? 0 };
     }
     // A black box card has no rows; empty lists mark it loaded so it is not fetched again.
     if (type === 'BlackBox') return { ...snapshot, missions: [], targets: [] };
     if (type === 'Voyage' || type === 'Mission') {
-      const page = await enumerateAskWorkMissions(threadId, workId, { pageNumber: 1, pageSize: WORK_ROW_PAGE_SIZE, order: 'CreatedAscending' });
+      const page = await enumerateAskWorkMissions(threadId, workId, { maxResults: WORK_ROW_PAGE_SIZE, order: 'CreatedAscending' });
       return { ...snapshot, missions: page?.objects ?? [], rowTotal: page?.totalRecords ?? 0 };
     }
   } catch {

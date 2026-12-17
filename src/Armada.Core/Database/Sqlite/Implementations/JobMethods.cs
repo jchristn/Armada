@@ -247,7 +247,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             List<Job> page = await EnumerateInternalAsync("SELECT * FROM jobs" + where + " ORDER BY created_utc DESC, id DESC LIMIT @page_size OFFSET @offset;", cmd =>
             {
                 foreach (KeyValuePair<string, object> parameter in parameters) cmd.Parameters.AddWithValue(parameter.Key, parameter.Value);
-                cmd.Parameters.AddWithValue("@page_size", query.PageSize);
+                cmd.Parameters.AddWithValue("@page_size", query.Limit);
                 cmd.Parameters.AddWithValue("@offset", query.Offset);
             }, token).ConfigureAwait(false);
             return query.ToResult(page, total);

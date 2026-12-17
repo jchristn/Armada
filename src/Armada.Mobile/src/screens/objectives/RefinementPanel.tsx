@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { Objective, Pipeline } from '@dashboard/types/models';
+import type { Objective, Pipeline } from '@armada/client/types/models';
 import { ActionRow, InfoRow, useActionRunner } from '../../build/fields';
 import { Markdown } from '../../components/ask/Markdown';
 import { statusTone } from '../../components/ask/statusTone';

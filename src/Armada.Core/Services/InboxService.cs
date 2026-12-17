@@ -51,7 +51,7 @@ namespace Armada.Core.Services
         private readonly string _Header = "[InboxService] ";
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
-        // Pending CLI permission requests come from a query capped at 1000 (CliPermissionRequestQuery.Limit). They expire
+        // Pending CLI permission requests come from a query capped at 1000 (PagedQuery.MaxResults). They expire
         // within minutes, so that many waiting at once means something else is wrong; every other category is complete.
         private const int _MaxPendingCliPermissions = 1000;
         private int _AskProposalExpiryMinutes = 0;
@@ -116,7 +116,7 @@ namespace Armada.Core.Services
         /// <see cref="KindOrder"/>, newest first within a kind. TotalRecords is the exact count across kinds.
         /// </summary>
         /// <param name="auth">Caller authentication context, used to scope inbox items to the caller.</param>
-        /// <param name="query">Paging query (page number and size).</param>
+        /// <param name="query">Paging query.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of inbox items.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
@@ -140,7 +140,7 @@ namespace Armada.Core.Services
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (kinds == null) throw new ArgumentNullException(nameof(kinds));
-            EnumerationQuery probe = new EnumerationQuery { PageNumber = 1, PageSize = CollectionLimits.MinPageSize };
+            PagedQuery probe = new PagedQuery { MaxResults = CollectionLimits.MinPageSize };
             EnumerationResult<InboxItem> page = await SectionedPaging.PageAsync(probe, BuildSections(auth, new HashSet<string>(kinds, StringComparer.Ordinal)), token).ConfigureAwait(false);
             return page.TotalRecords;
         }
@@ -207,9 +207,10 @@ namespace Armada.Core.Services
 
         private PagedSection<InboxItem> MissionSection(AuthContext auth, string kind, MissionStatusEnum status, Func<Mission, CancellationToken, Task<InboxItem>> map, MissionFailureKindEnum? excludeFailureKind = null)
         {
-            return Guarded(kind, async (pageNumber, pageSize, token) =>
+            return Guarded(kind, async (window, token) =>
             {
-                EnumerationQuery query = new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize, Status = status.ToString(), ExcludeFailureKind = excludeFailureKind };
+                EnumerationQuery query = new EnumerationQuery { Status = status.ToString(), ExcludeFailureKind = excludeFailureKind };
+                query.CopyPagingFrom(window);
                 EnumerationResult<Mission> page = await EnumerationScope.EnumerateScopedAsync(auth, query,
                     q => _Database.Missions.EnumerateAsync(q, token),
                     (t, q) => _Database.Missions.EnumerateAsync(t, q, token),
@@ -222,9 +223,10 @@ namespace Armada.Core.Services
 
         private PagedSection<InboxItem> MergeFailedSection(AuthContext auth)
         {
-            return Guarded(InboxItemKinds.MergeFailed, async (pageNumber, pageSize, token) =>
+            return Guarded(InboxItemKinds.MergeFailed, async (window, token) =>
             {
-                EnumerationQuery query = new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize, Status = MergeStatusEnum.Failed.ToString() };
+                EnumerationQuery query = new EnumerationQuery { Status = MergeStatusEnum.Failed.ToString() };
+                query.CopyPagingFrom(window);
                 EnumerationResult<MergeEntry> page = await EnumerationScope.EnumerateScopedAsync(auth, query,
                     q => _Database.MergeEntries.EnumerateAsync(q, token),
                     (t, q) => _Database.MergeEntries.EnumerateAsync(t, q, token),
@@ -252,9 +254,10 @@ namespace Armada.Core.Services
 
         private PagedSection<InboxItem> DeploymentSection(AuthContext auth, string kind, DeploymentStatusEnum status)
         {
-            return Guarded(kind + ":" + status, async (pageNumber, pageSize, token) =>
+            return Guarded(kind + ":" + status, async (window, token) =>
             {
-                DeploymentQuery query = new DeploymentQuery { Status = status, PageNumber = pageNumber, PageSize = pageSize };
+                DeploymentQuery query = new DeploymentQuery { Status = status };
+                query.CopyPagingFrom(window);
                 if (!auth.IsAdmin)
                 {
                     query.TenantId = auth.TenantId;
@@ -263,21 +266,22 @@ namespace Armada.Core.Services
 
                 EnumerationResult<Deployment> page = await _Database.Deployments.EnumerateAsync(query, token).ConfigureAwait(false);
                 List<InboxItem> items = page.Objects.Select(d => status == DeploymentStatusEnum.PendingApproval ? DeploymentApprovalItem(d) : DeploymentFailedItem(d)).ToList();
-                return EnumerationResult<InboxItem>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, items, page.TotalRecords);
+                return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
         }
 
         private PagedSection<InboxItem> BackgroundJobSection(AuthContext auth)
         {
-            return Guarded(InboxItemKinds.BackgroundJobFailed, async (pageNumber, pageSize, token) =>
+            return Guarded(InboxItemKinds.BackgroundJobFailed, async (window, token) =>
             {
-                JobQuery query = new JobQuery { PageNumber = pageNumber, PageSize = pageSize, NeedsAttentionOnly = true };
+                JobQuery query = new JobQuery { NeedsAttentionOnly = true };
+                query.CopyPagingFrom(window);
                 if (!auth.IsAdmin)
                 {
                     query.TenantId = auth.TenantId;
                     if (!auth.IsTenantAdmin) query.UserId = auth.UserId;
                     if (String.IsNullOrEmpty(query.TenantId) || (!auth.IsTenantAdmin && String.IsNullOrEmpty(query.UserId)))
-                        return EnumerationResult<InboxItem>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, new List<InboxItem>(), 0);
+                        return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
                 }
                 EnumerationResult<Job> page = await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false);
                 List<InboxItem> items = page.Objects.Select(job => new InboxItem
@@ -288,7 +292,7 @@ namespace Armada.Core.Services
                     Detail = (job.ErrorReason ?? "The task could not finish.") + " Open the related view to investigate and retry. A new attempt replaces this item.",
                     Href = JobActivity.Href(job)
                 }).ToList();
-                return EnumerationResult<InboxItem>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, items, page.TotalRecords);
+                return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
         }
 
@@ -297,17 +301,16 @@ namespace Armada.Core.Services
 
         private PagedSection<InboxItem> SelectionBlockedSection(AuthContext auth)
         {
-            return Guarded(InboxItemKinds.SelectionBlocked, async (pageNumber, pageSize, token) =>
+            return Guarded(InboxItemKinds.SelectionBlocked, async (window, token) =>
             {
-                EnumerationQuery paging = new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize };
                 string? tenant = auth.IsAdmin ? null : auth.TenantId;
                 string? user = auth.IsAdmin || auth.IsTenantAdmin ? null : auth.UserId;
                 if (!auth.IsAdmin && (String.IsNullOrEmpty(tenant) || (!auth.IsTenantAdmin && String.IsNullOrEmpty(user))))
-                    return EnumerationResult<InboxItem>.Create(paging, new List<InboxItem>(), 0);
+                    return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
                 EnumerationResult<CaptainSelectionWaitingItem> page = await _Database.CaptainSelections.EnumerateActionableWaitsAsync(tenant, user,
-                    UsageSelectionReasonCodes.OperatorActionable, DateTime.UtcNow.AddMinutes(-SelectionBlockedMinutes), pageNumber, pageSize, token).ConfigureAwait(false);
+                    UsageSelectionReasonCodes.OperatorActionable, DateTime.UtcNow.AddMinutes(-SelectionBlockedMinutes), window, token).ConfigureAwait(false);
                 List<InboxItem> items = page.Objects.Select(SelectionBlockedItem).ToList();
-                return EnumerationResult<InboxItem>.Create(paging, items, page.TotalRecords);
+                return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
         }
 
@@ -329,20 +332,18 @@ namespace Armada.Core.Services
         private PagedSection<InboxItem> ModelAlertSection(AuthContext auth)
         {
             // Model alerts are advisory and only an admin can apply their suggested actions, so only admins see them.
-            return Guarded(InboxItemKinds.ModelAlert, async (pageNumber, pageSize, token) =>
+            return Guarded(InboxItemKinds.ModelAlert, async (window, token) =>
             {
-                EnumerationQuery paging = new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize };
                 if (!auth.IsAdmin && !(auth.IsTenantAdmin && !String.IsNullOrEmpty(auth.TenantId)))
-                    return EnumerationResult<InboxItem>.Create(paging, new List<InboxItem>(), 0);
+                    return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
                 DateTime now = DateTime.UtcNow;
                 ModelAlertQuery query = new ModelAlertQuery
                 {
                     TenantId = auth.IsAdmin ? null : auth.TenantId,
                     Status = ModelAlertStatusEnum.Open,
-                    NotIgnoredAtUtc = now,
-                    PageNumber = pageNumber,
-                    PageSize = pageSize
+                    NotIgnoredAtUtc = now
                 };
+                query.CopyPagingFrom(window);
                 EnumerationResult<ModelAlert> page = await _Database.ModelAlerts.EnumerateAsync(query, token).ConfigureAwait(false);
                 ModelAlertActionPlanner planner = new ModelAlertActionPlanner(_Database);
                 int ignoreDays = _Settings?.ModelAlerts.DefaultIgnoreDays ?? 7;
@@ -352,7 +353,7 @@ namespace Armada.Core.Services
                     alert.SuggestedActions = (await planner.PlanAsync(alert, auth, ignoreDays, token).ConfigureAwait(false)).Actions;
                     items.Add(ModelAlertItem(alert));
                 }
-                return EnumerationResult<InboxItem>.Create(paging, items, page.TotalRecords);
+                return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
         }
 
@@ -375,26 +376,26 @@ namespace Armada.Core.Services
         private PagedSection<InboxItem> MemorySection(string kind, Func<CancellationToken, Task<List<InboxItem>>> load)
         {
             List<InboxItem>? loaded = null;
-            return Guarded(kind, async (pageNumber, pageSize, token) =>
+            return Guarded(kind, async (window, token) =>
             {
                 loaded ??= await load(token).ConfigureAwait(false);
-                return EnumerationResult<InboxItem>.Page(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, loaded);
+                return EnumerationResult<InboxItem>.Page(window, loaded);
             });
         }
 
         private PagedSection<InboxItem> Guarded(string name, PageFetchDelegate<InboxItem> fetch)
         {
             // One failing source leaves its kind out of the inbox (with a warning) instead of failing the whole read.
-            return new PagedSection<InboxItem>(name, async (pageNumber, pageSize, token) =>
+            return new PagedSection<InboxItem>(name, async (window, token) =>
             {
                 try
                 {
-                    return await fetch(pageNumber, pageSize, token).ConfigureAwait(false);
+                    return await fetch(window, token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
                 {
                     _Logging.Warn(_Header + "error reading inbox source " + name + ": " + ex.ToString());
-                    return EnumerationResult<InboxItem>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, new List<InboxItem>(), 0);
+                    return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
                 }
             });
         }
@@ -572,7 +573,7 @@ namespace Armada.Core.Services
         private async Task<List<CliPermissionRequest>> PendingCliPermissionsAsync(AuthContext auth, CancellationToken token)
         {
             if (CliPermissionAccess.IsCaptainSession(auth)) return new List<CliPermissionRequest>();
-            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, Limit = _MaxPendingCliPermissions };
+            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, MaxResults = _MaxPendingCliPermissions };
             if (!auth.IsAdmin)
             {
                 query.TenantId = auth.TenantId;

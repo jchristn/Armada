@@ -1,10 +1,10 @@
-import type { PipelineStage } from '@dashboard/types/models';
+import type { PipelineStage } from '@armada/client/types/models';
 import { bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import type { Translate } from '../../i18n/LocaleContext';
 
 /** A stage as the pipeline forms edit it (no ids or order; order is the list position). */
 export interface StageEntry {
-  personaName: string;
+  employeeName: string;
   isOptional: boolean;
   description: string;
   requiresReview: boolean;
@@ -13,7 +13,7 @@ export interface StageEntry {
 
 export function stageEntries(stages: PipelineStage[]): StageEntry[] {
   return [...(stages ?? [])].sort((a, b) => a.order - b.order).map((s) => ({
-    personaName: s.personaName,
+    employeeName: s.employeeName,
     isOptional: s.isOptional,
     description: s.description ?? '',
     requiresReview: s.requiresReview,
@@ -21,11 +21,11 @@ export function stageEntries(stages: PipelineStage[]): StageEntry[] {
   }));
 }
 
-/** The stages payload the dashboard sends: blank personas dropped, order renumbered from 1. */
+/** The stages payload the dashboard sends: blank employees dropped, order renumbered from 1. */
 export function stagesPayload(stages: StageEntry[]): Partial<PipelineStage>[] {
   return stages
-    .filter((s) => s.personaName.trim() !== '')
-    .map((s, i) => ({ personaName: s.personaName.trim(), isOptional: s.isOptional, description: s.description || null, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1 }));
+    .filter((s) => s.employeeName.trim() !== '')
+    .map((s, i) => ({ employeeName: s.employeeName.trim(), isOptional: s.isOptional, description: s.description || null, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1 }));
 }
 
 /** Moves a stage up (-1) or down (+1); out-of-range moves return the list unchanged. */
@@ -40,16 +40,16 @@ export function moveStage(stages: StageEntry[], index: number, direction: number
 }
 
 export function blankStage(): StageEntry {
-  return { personaName: '', isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage' };
+  return { employeeName: '', isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage' };
 }
 
 export function stageValues(s: StageEntry): FormValues {
-  return { personaName: s.personaName, description: s.description, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction };
+  return { employeeName: s.employeeName, description: s.description, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction };
 }
 
 export function stageFromValues(v: FormValues): StageEntry {
   return {
-    personaName: str(v, 'personaName'),
+    employeeName: str(v, 'employeeName'),
     description: str(v, 'description'),
     isOptional: bool(v, 'isOptional'),
     requiresReview: bool(v, 'requiresReview'),
@@ -57,9 +57,9 @@ export function stageFromValues(v: FormValues): StageEntry {
   };
 }
 
-export function stageFields(t: Translate, personaNames: string[], values: FormValues): FormField[] {
+export function stageFields(t: Translate, employeeNames: string[], values: FormValues): FormField[] {
   return [
-    { kind: 'select', key: 'personaName', label: t('Persona Name'), required: true, placeholder: t('Select persona...'), options: [{ value: '', label: t('Select persona...') }, ...personaNames.map((n) => ({ value: n, label: n }))] },
+    { kind: 'select', key: 'employeeName', label: t('Employee Name'), required: true, placeholder: t('Select employee...'), options: [{ value: '', label: t('Select employee...') }, ...employeeNames.map((n) => ({ value: n, label: n }))] },
     { kind: 'multiline', key: 'description', label: t('Description') },
     { kind: 'switch', key: 'isOptional', label: t('Optional') },
     { kind: 'switch', key: 'requiresReview', label: t('Review gate') },

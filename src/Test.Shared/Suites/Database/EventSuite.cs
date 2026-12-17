@@ -281,37 +281,35 @@ namespace Test.Shared.Suites.Database
 
                     // Page 1 of size 5
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageNumber = 1;
-                    query.PageSize = 5;
+                    query.MaxResults = 5;
                     query.Order = EnumerationOrderEnum.CreatedDescending;
 
                     EnumerationResult<ArmadaEvent> page1 = await db.Events.EnumerateAsync(query);
                     AssertTrue(page1.Success);
                     AssertEqual(5, page1.Objects.Count);
-                    AssertEqual(1, page1.PageNumber);
-                    AssertEqual(5, page1.PageSize);
+                    AssertEqual(0, page1.Skip);
+                    AssertEqual(5, page1.MaxResults);
                     AssertEqual(15, (int)page1.TotalRecords);
-                    AssertEqual(3, page1.TotalPages);
 
                     // Page 2
                     EnumerationQuery query2 = new EnumerationQuery();
-                    query2.PageNumber = 2;
-                    query2.PageSize = 5;
+                    query2.Skip = 5;
+                    query2.MaxResults = 5;
                     query2.Order = EnumerationOrderEnum.CreatedDescending;
 
                     EnumerationResult<ArmadaEvent> page2 = await db.Events.EnumerateAsync(query2);
                     AssertEqual(5, page2.Objects.Count);
-                    AssertEqual(2, page2.PageNumber);
+                    AssertEqual(5, page2.Skip);
 
                     // Page 3
                     EnumerationQuery query3 = new EnumerationQuery();
-                    query3.PageNumber = 3;
-                    query3.PageSize = 5;
+                    query3.Skip = 10;
+                    query3.MaxResults = 5;
                     query3.Order = EnumerationOrderEnum.CreatedDescending;
 
                     EnumerationResult<ArmadaEvent> page3 = await db.Events.EnumerateAsync(query3);
                     AssertEqual(5, page3.Objects.Count);
-                    AssertEqual(3, page3.PageNumber);
+                    AssertEqual(10, page3.Skip);
 
                     // Verify no duplicates across pages
                     List<string> allIds = new List<string>();
@@ -323,8 +321,7 @@ namespace Test.Shared.Suites.Database
 
                     // Filter by event type with pagination
                     EnumerationQuery typeQuery = new EnumerationQuery();
-                    typeQuery.PageNumber = 1;
-                    typeQuery.PageSize = 100;
+                    typeQuery.MaxResults = 100;
                     typeQuery.EventType = "mission.created";
 
                     EnumerationResult<ArmadaEvent> typeResult = await db.Events.EnumerateAsync(typeQuery);
@@ -336,8 +333,7 @@ namespace Test.Shared.Suites.Database
 
                     // Filter by captain with pagination
                     EnumerationQuery captainQuery = new EnumerationQuery();
-                    captainQuery.PageNumber = 1;
-                    captainQuery.PageSize = 10;
+                    captainQuery.MaxResults = 10;
                     captainQuery.CaptainId = "cpt_pag";
 
                     EnumerationResult<ArmadaEvent> captainResult = await db.Events.EnumerateAsync(captainQuery);
@@ -345,8 +341,8 @@ namespace Test.Shared.Suites.Database
 
                     // Empty page (beyond total)
                     EnumerationQuery emptyQuery = new EnumerationQuery();
-                    emptyQuery.PageNumber = 10;
-                    emptyQuery.PageSize = 5;
+                    emptyQuery.Skip = 45;
+                    emptyQuery.MaxResults = 5;
 
                     EnumerationResult<ArmadaEvent> emptyPage = await db.Events.EnumerateAsync(emptyQuery);
                     AssertEqual(0, emptyPage.Objects.Count);

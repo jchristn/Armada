@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/backlog?pageSize=100").ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/backlog?maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<Objective> result = await JsonHelper.DeserializeAsync<EnumerationResult<Objective>>(response).ConfigureAwait(false);
@@ -285,7 +285,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/backlog?pageSize=100").ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/backlog?maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<Objective> result = await JsonHelper.DeserializeAsync<EnumerationResult<Objective>>(response).ConfigureAwait(false);
@@ -341,7 +341,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/backlog/" + _ObjectiveAId + "/refinement-sessions/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/backlog/" + _ObjectiveAId + "/refinement-sessions/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 List<ObjectiveRefinementSession> sessions = (await JsonHelper.DeserializeAsync<EnumerationResult<ObjectiveRefinementSession>>(response).ConfigureAwait(false)).Objects;
@@ -352,7 +352,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientB!.PostAsync("/api/v1/backlog/" + _ObjectiveAId + "/refinement-sessions/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientB!.PostAsync("/api/v1/backlog/" + _ObjectiveAId + "/refinement-sessions/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
             }));
 
@@ -895,7 +895,7 @@ namespace Test.Shared.Suites.E2E
 
         private static HttpClient CreateBearerClient(string baseUrl, string bearerToken)
         {
-            HttpClient client = new HttpClient();
+            HttpClient client = new HttpClient(new Infrastructure.OpenApi.OpenApiAnswerHandler());
             client.BaseAddress = new Uri(baseUrl);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
             return client;

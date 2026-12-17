@@ -18,12 +18,12 @@ import {
   getBlackBoxTimeline,
   diffBlackBoxEntries,
   listBlackBoxNearbySuccesses,
-} from '../../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { WebSocketMessage } from '../../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { blackBoxAttemptsFixture, blackBoxEntryFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   addBlackBoxNote: vi.fn(),
   applyBlackBoxRecommendation: vi.fn(),
   downloadBlackBox: vi.fn(),

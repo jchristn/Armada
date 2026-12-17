@@ -233,7 +233,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(30, sequences.Distinct().Count(), "unique");
                 AssertEqual(String.Join(",", Enumerable.Range(1, 30)), String.Join(",", sequences), "gap-free and increasing");
 
-                AskMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new AskMessageEnumerateRequest { PageSize = 10 }).ConfigureAwait(false))!;
+                AskMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new AskMessageEnumerateRequest { MaxResults = 10 }).ConfigureAwait(false))!;
                 AssertEqual(10, page.Messages.Count, "newest page");
                 AssertEqual(21, page.Messages.First().Sequence, "newest page starts at 21");
                 AssertTrue(page.HasMore, "has more");

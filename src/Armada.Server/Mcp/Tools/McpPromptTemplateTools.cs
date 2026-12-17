@@ -30,6 +30,7 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="templateService">Prompt template service for resolve and reset operations.</param>
         public static void Register(RegisterToolDelegate register, DatabaseDriver database, IPromptTemplateService templateService)
         {
+            EmployeeService employees = new EmployeeService(database, new OrganizationTreeService(database));
             register(
                 "list_prompt_templates",
                 "List prompt templates (lightweight, paginated), optionally filtered by category. Returns metadata only -- name, category, description, active flag, and a contentLength hint -- not the template body. Fetch a single template's full content with get_prompt_template.",
@@ -38,9 +39,10 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        category = new { type = "string", description = "Optional category filter (for example 'persona' or 'mission')" },
-                        pageNumber = new { type = "integer", description = "1-based page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Results per page (default 10, min 1, max 1000; out-of-range values are normalized)" }
+                        category = new { type = "string", description = "Optional category filter (for example 'employee' or 'mission')" },
+                        maxResults = McpPagingSchema.MaxResults(),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -60,14 +62,13 @@ namespace Armada.Server.Mcp.Tools
                         Category = String.IsNullOrWhiteSpace(request.Category) ? null : request.Category,
                         OrderByCategoryAndName = true
                     };
-                    if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-                    if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+                    request.ApplyTo(query);
 
                     EnumerationResult<PromptTemplate> page = await database.PromptTemplates.EnumerateVisibleAsync(query).ConfigureAwait(false);
-                    int pageNumber = page.PageNumber;
-                    int pageSize = page.PageSize;
+                    int? maxResults = page.MaxResults;
+                    int? skip = page.Skip;
+                    string? continuationToken = page.ContinuationToken;
                     long totalRecords = page.TotalRecords;
-                    int totalPages = page.TotalPages;
 
                     List<object> objects = page.Objects
                         .Select(template => (object)new
@@ -85,9 +86,9 @@ namespace Armada.Server.Mcp.Tools
                     return (object)new
                     {
                         success = true,
-                        pageNumber,
-                        pageSize,
-                        totalPages,
+                        maxResults,
+                        skip,
+                        continuationToken,
                         totalRecords,
                         objects
                     };
@@ -101,8 +102,8 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        name = new { type = "string", description = "Template name (e.g. 'persona.worker.copy')" },
-                        category = new { type = "string", description = "Template category such as 'persona' or 'mission'" },
+                        name = new { type = "string", description = "Template name (e.g. 'employee.worker.copy')" },
+                        category = new { type = "string", description = "Template category such as 'employee' or 'mission'" },
                         content = new { type = "string", description = "Template content with {Placeholder} parameters" },
                         description = new { type = "string", description = "Human-readable description of the template" },
                         active = new { type = "boolean", description = "Whether the template should be active" },
@@ -130,6 +131,7 @@ namespace Armada.Server.Mcp.Tools
                     if (request.Active.HasValue) template.Active = request.Active.Value;
 
                     PromptTemplate created = await database.PromptTemplates.CreateAsync(template).ConfigureAwait(false);
+                    await employees.RecordTemplateTextAsync(caller, created.Name).ConfigureAwait(false);
                     return (object)created;
                 });
 
@@ -141,7 +143,7 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        name = new { type = "string", description = "Template name (e.g. 'mission.rules', 'persona.worker')" }
+                        name = new { type = "string", description = "Template name (e.g. 'mission.rules', 'employee.worker')" }
                     },
                     required = new[] { "name" }
                 },
@@ -171,7 +173,7 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        name = new { type = "string", description = "Template name (e.g. 'mission.rules', 'persona.worker')" },
+                        name = new { type = "string", description = "Template name (e.g. 'mission.rules', 'employee.worker')" },
                         content = new { type = "string", description = "Template content with {Placeholder} parameters" },
                         description = new { type = "string", description = "Human-readable description of the template" }
                     },
@@ -202,6 +204,7 @@ namespace Armada.Server.Mcp.Tools
                             existing.Description = request.Description;
                         existing.LastUpdateUtc = DateTime.UtcNow;
                         PromptTemplate updated = await database.PromptTemplates.UpdateAsync(existing).ConfigureAwait(false);
+                        await employees.RecordTemplateTextAsync(caller, updated.Name).ConfigureAwait(false);
                         return (object)updated;
                     }
                     else
@@ -213,6 +216,7 @@ namespace Armada.Server.Mcp.Tools
                         if (request.Description != null)
                             template.Description = request.Description;
                         PromptTemplate created = await database.PromptTemplates.CreateAsync(template).ConfigureAwait(false);
+                        await employees.RecordTemplateTextAsync(caller, created.Name).ConfigureAwait(false);
                         return (object)created;
                     }
                 });
@@ -225,7 +229,7 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        name = new { type = "string", description = "Template name to reset (e.g. 'mission.rules', 'persona.worker')" }
+                        name = new { type = "string", description = "Template name to reset (e.g. 'mission.rules', 'employee.worker')" }
                     },
                     required = new[] { "name" }
                 },
@@ -241,6 +245,7 @@ namespace Armada.Server.Mcp.Tools
                         return (object)McpToolError.Forbidden("You may only reset your own prompt templates; a tenant-wide template requires a tenant admin.");
                     PromptTemplate? template = await templateService.ResetToDefaultAsync(name).ConfigureAwait(false);
                     if (template == null) return (object)McpToolError.NotFound("No embedded default exists for template: " + name);
+                    await employees.RecordTemplateTextAsync(caller, template.Name).ConfigureAwait(false);
                     return (object)template;
                 });
         }

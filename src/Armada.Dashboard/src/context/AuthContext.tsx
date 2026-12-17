@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
-import type { WhoAmIResult } from '../types/models';
-import { setAuthToken, setOnUnauthorized, whoami } from '../api/client';
+import type { WhoAmIResult } from '@armada/client/types/models';
+import { setAuthToken, setOnUnauthorized, whoami } from '@armada/client';
 
 const SESSION_STORAGE_KEY = 'armada_session_token';
 const PASSWORD_CHANGE_SKIP_KEY_PREFIX = 'armada_password_change_skipped:';

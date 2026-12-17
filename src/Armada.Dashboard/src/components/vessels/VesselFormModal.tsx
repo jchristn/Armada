@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { createVessel, updateVessel, apiErrorMessage } from '../../api/client';
-import type { Fleet, Pipeline, Vessel } from '../../types/models';
+import { createVessel, updateVessel, apiErrorMessage } from '@armada/client';
+import type { Fleet, Pipeline, Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
   buildVesselPayload,
@@ -48,7 +48,7 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
     landingMode: t('How finished mission work reaches the repo: local merge, merge and push, pull request, merge queue, or manual. Default uses the voyage or global setting.'),
     branchCleanup: t('What happens to a mission branch after it lands. Local Only deletes it from the bare clone; Local and Remote also deletes it on the remote; None keeps it. Default is the global setting (Local Only).'),
     autoApprove: t('Whether CLI captains run here with their auto-approve (permission bypass) flags. Use captain setting keeps each captain as configured; On or Off overrides every captain on this vessel.'),
-    pipeline: t('Persona pipeline used when a dispatch to this vessel does not name one, e.g. Architect then Worker then Judge. None falls back to the fleet default, then a single Worker stage.'),
+    pipeline: t('Employee pipeline used when a dispatch to this vessel does not name one, e.g. Architect then Worker then Judge. None falls back to the fleet default, then a single Worker stage.'),
     serialize: t('When a new mission overlaps an active mission on this vessel (shared files or a reserved hotspot directory), dispatch chains it after that mission so it starts once that one lands. Off (the default) dispatches it right away with an overlap warning. A dependency you set yourself is never replaced.'),
     concurrent: t('Let several missions be active on this vessel at once, each in its own worktree. Off (the default) runs one mission at a time, which avoids merge conflicts between missions.'),
     modelContext: t('Ask captains to record what they learn about this repo (build quirks, test patterns, architecture) into Model Context, which is fed to future missions. On by default.'),
@@ -180,7 +180,7 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
             <select title={tip.pipeline} value={form.defaultPipelineId} onChange={e => setForm({ ...form, defaultPipelineId: e.target.value })}>
               <option value="">{t('None (WorkerOnly)')}</option>
               {pipelines.map(p => (
-                <option key={p.id} value={p.id}>{p.name} ({(p.stages || []).map(s => s.personaName).join(' -> ')})</option>
+                <option key={p.id} value={p.id}>{p.name} ({(p.stages || []).map(s => s.employeeName).join(' -> ')})</option>
               ))}
             </select>
           </label>

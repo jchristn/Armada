@@ -116,7 +116,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "titles_translated", "Every delete progress title and the message are translated in every locale", () =>
             {
                 string root = ApiSurfaceFiles.FindRepositoryRoot();
-                string path = Path.Combine(root, "src", "Armada.Server", "wwwroot", "i18n", "armada.json");
+                string path = Path.Combine(root, "src", "Armada.Core", "Resources", "i18n", "armada.json");
                 I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(path)) ?? throw new AssertionException("catalog");
                 AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
                 HashSet<string> titles = new HashSet<string>(StringComparer.Ordinal);

@@ -31,7 +31,7 @@ namespace Armada.Core.Models
         public string? TenantId { get; set; } = null;
 
         /// <summary>
-        /// (profile, persona) pairs with recent production attempts.
+        /// (profile, employee) pairs with recent production attempts.
         /// </summary>
         public int Pairs { get; set; } = 0;
 

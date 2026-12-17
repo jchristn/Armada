@@ -35,6 +35,11 @@ namespace Armada.Client.Models
         public string? Version { get; set; } = null;
 
         /// <summary>
+        /// Version (major.minor) of the client contract the server speaks, or null from a server before 2.0.0.
+        /// </summary>
+        public string? ContractVersion { get; set; } = null;
+
+        /// <summary>
         /// Ports.
         /// </summary>
         public Armada.Core.Models.HealthPorts? Ports { get; set; } = null;

@@ -20,8 +20,8 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Typed persistence of captain targets (migrations 146 to 149) on every provider the run uses: pipeline stage
-    /// targets and their copy onto stage missions, mission target columns, persona captain and login matchers and the
-    /// persona strategy, and voyage captain assignment rows with the backfill from the 1.5.0 JSON column (ML-5.2 to ML-5.5).
+    /// targets and their copy onto stage missions, mission target columns, employee captain and login matchers and the
+    /// employee strategy, and voyage captain assignment rows with the backfill from the 1.5.0 JSON column (ML-5.2 to ML-5.5).
     /// </summary>
     public sealed class PipelineStageTargetsSuite : IArmadaTestSuite
     {
@@ -79,8 +79,8 @@ namespace Test.Shared.Suites.Services
                     Missions = new List<MissionDescription> { described } };
                 Voyage voyage = await scope.Admiral.CreateVoyageAsync(admin, request, token).ConfigureAwait(false);
                 List<Mission> missions = await db.Driver.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false);
-                Mission worker = missions.Single(m => m.Persona == "Worker");
-                Mission judge = missions.Single(m => m.Persona == "Judge");
+                Mission worker = missions.Single(m => m.EmployeeName == "Worker");
+                Mission judge = missions.Single(m => m.EmployeeName == "Judge");
                 AssertEqual(workerLogin.Id, worker.CaptainTarget!.LoginId, "the dispatch target goes to the first stage");
                 AssertEqual(CaptainTargetSourceEnum.Mission, worker.CaptainTargetSource);
                 AssertNull(worker.RequestedCaptainId, "the target wins over RequestedCaptainId");
@@ -92,14 +92,14 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<ArgumentException>(() => scope.Admiral.CreateVoyageAsync(admin, invalid, token)).ConfigureAwait(false);
             }));
 
-            cases.Add(CaseAsync("mission_target_columns_roundtrip", "A mission's target and escalated-from login persist in typed columns, never in the description", async token =>
+            cases.Add(CaseAsync("mission_target_columns_roundtrip", "A mission's target and tiered up-from login persist in typed columns, never in the description", async token =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Mission mission = new Mission("typed", "plain description")
                 {
                     CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", Strategy = CaptainSelectionStrategyEnum.MostUsedAllowance, Strict = true },
                     CaptainTargetSource = CaptainTargetSourceEnum.Stage,
-                    EscalatedFromLoginId = "rlg_failed"
+                    TieredUpFromLoginId = "rlg_failed"
                 };
                 await db.Driver.Missions.CreateAsync(mission, token).ConfigureAwait(false);
                 Mission read = (await db.Driver.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false))!;
@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(CaptainSelectionStrategyEnum.MostUsedAllowance, read.CaptainTarget.Strategy);
                 AssertTrue(read.CaptainTarget.Strict);
                 AssertEqual(CaptainTargetSourceEnum.Stage, read.CaptainTargetSource);
-                AssertEqual("rlg_failed", read.EscalatedFromLoginId);
+                AssertEqual("rlg_failed", read.TieredUpFromLoginId);
                 read.CaptainTarget = null;
                 await db.Driver.Missions.UpdateAsync(read, token).ConfigureAwait(false);
                 Mission cleared = (await db.Driver.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false))!;
@@ -119,36 +119,36 @@ namespace Test.Shared.Suites.Services
                 AssertNull((await db.Driver.Missions.ReadAsync(legacy.Id, token).ConfigureAwait(false))!.CaptainTarget, "a mission without a target reads as 1.5.0");
             }));
 
-            cases.Add(CaseAsync("persona_login_matchers_roundtrip", "Persona captain and login matchers, ladder rungs and the selection strategy persist", async token =>
+            cases.Add(CaseAsync("employee_login_matchers_roundtrip", "Employee captain and login matchers, ladder rungs and the selection strategy persist", async token =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                Persona persona = new Persona("LoginRole", "persona.worker") { SelectionStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance };
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_a" });
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { CaptainId = "cpt_b", Runtime = AgentRuntimeEnum.ClaudeCode });
-                persona.EscalationLadder.Add(new PersonaCaptainPriority { LoginId = "rlg_strong", MinimumTier = CaptainTierEnum.Premium });
-                await db.Driver.Personas.CreateAsync(persona, token).ConfigureAwait(false);
-                Persona read = (await db.Driver.Personas.ReadAsync(persona.Id, token).ConfigureAwait(false))!;
+                Employee employee = new Employee("LoginRole", "employee.worker") { SelectionStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance };
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { LoginId = "rlg_a" });
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { CaptainId = "cpt_b", Runtime = AgentRuntimeEnum.ClaudeCode });
+                employee.Ladder.Add(new EmployeeCaptainPriority { LoginId = "rlg_strong", MinimumTier = CaptainTierEnum.Premium });
+                await db.Driver.Employees.CreateAsync(employee, token).ConfigureAwait(false);
+                Employee read = (await db.Driver.Employees.ReadAsync(employee.Id, token).ConfigureAwait(false))!;
                 AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, read.SelectionStrategy);
                 AssertEqual("rlg_a", read.CaptainPriorities[0].LoginId);
                 AssertEqual("cpt_b", read.CaptainPriorities[1].CaptainId);
                 AssertEqual(AgentRuntimeEnum.ClaudeCode, read.CaptainPriorities[1].Runtime);
-                AssertEqual("rlg_strong", read.EscalationLadder[0].LoginId);
+                AssertEqual("rlg_strong", read.Ladder[0].LoginId);
                 read.SelectionStrategy = null;
                 read.CaptainPriorities[0].LoginId = "rlg_c";
-                await db.Driver.Personas.UpdateAsync(read, token).ConfigureAwait(false);
-                Persona updated = (await db.Driver.Personas.ReadAsync(persona.Id, token).ConfigureAwait(false))!;
+                await db.Driver.Employees.UpdateAsync(read, token).ConfigureAwait(false);
+                Employee updated = (await db.Driver.Employees.ReadAsync(employee.Id, token).ConfigureAwait(false))!;
                 AssertNull(updated.SelectionStrategy, "null keeps the server setting");
                 AssertEqual("rlg_c", updated.CaptainPriorities[0].LoginId);
-                Persona legacy = await db.Driver.Personas.CreateAsync(new Persona("LegacyRole", "persona.worker"), token).ConfigureAwait(false);
-                AssertNull((await db.Driver.Personas.ReadAsync(legacy.Id, token).ConfigureAwait(false))!.SelectionStrategy);
+                Employee legacy = await db.Driver.Employees.CreateAsync(new Employee("LegacyRole", "employee.worker"), token).ConfigureAwait(false);
+                AssertNull((await db.Driver.Employees.ReadAsync(legacy.Id, token).ConfigureAwait(false))!.SelectionStrategy);
             }));
 
-            cases.Add(CaseAsync("voyage_assignment_rows_and_json_fallback", "Voyage assignments are rows; a 1.5.0 voyage's JSON still routes and backfills", async token =>
+            cases.Add(CaseAsync("voyage_assignment_rows_and_backfill", "Voyage assignments are rows; migration 149 makes rows from the JSON column of a 1.5.0 voyage", async token =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Voyage voyage = new Voyage("rows");
-                voyage.CaptainAssignments.Add(new CaptainAssignmentOverride { Persona = "Worker", Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance });
-                voyage.CaptainAssignments.Add(new CaptainAssignmentOverride { Persona = "Judge", LoginId = "rlg_judge", StrictCaptain = true, FallbackTier = CaptainTierEnum.Premium, PromptVariant = PromptVariantEnum.Lean });
+                voyage.CaptainAssignments.Add(new CaptainAssignmentOverride { EmployeeName = "Worker", Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance });
+                voyage.CaptainAssignments.Add(new CaptainAssignmentOverride { EmployeeName = "Judge", LoginId = "rlg_judge", StrictCaptain = true, FallbackTier = CaptainTierEnum.Premium, PromptVariant = PromptVariantEnum.Lean });
                 await db.Driver.Voyages.CreateAsync(voyage, token).ConfigureAwait(false);
                 List<CaptainAssignmentOverride> rows = await db.Driver.Voyages.ReadCaptainAssignmentsAsync(voyage.Id, token).ConfigureAwait(false);
                 AssertEqual(2, rows.Count);
@@ -159,30 +159,42 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(rows[1].StrictCaptain);
                 AssertEqual(CaptainTierEnum.Premium, rows[1].FallbackTier);
                 AssertEqual(PromptVariantEnum.Lean, rows[1].PromptVariant);
-                AssertNull((await db.Driver.Voyages.ReadAsync(voyage.Id, token).ConfigureAwait(false))!.CaptainOverridesJson, "the JSON column is not written");
 
-                Voyage legacy = await db.Driver.Voyages.CreateAsync(new Voyage("legacy")
-                {
-                    CaptainOverridesJson = "[{\"Persona\":\"Worker\",\"CaptainId\":\"cpt_old\",\"FallbackTier\":\"Standard\",\"StrictCaptain\":true},{\"Persona\":\"*\",\"CaptainId\":null}]"
-                }, token).ConfigureAwait(false);
                 MissionService missions = new MissionService(Logging(), db.Driver, new ArmadaSettings(), new DockService(Logging(), db.Driver, new ArmadaSettings(), new StubGitService()),
                     new CaptainService(Logging(), db.Driver, new ArmadaSettings(), new StubGitService(), new DockService(Logging(), db.Driver, new ArmadaSettings(), new StubGitService())));
-                List<CaptainAssignmentOverride> fallback = await missions.Context.MissionCaptainRouter.ReadVoyageCaptainOverridesAsync(legacy.Id, token).ConfigureAwait(false);
-                AssertEqual("cpt_old", fallback[0].CaptainId, "routing reads the JSON of a voyage without rows");
+                AssertEqual("rlg_judge", (await missions.Context.MissionCaptainRouter.ReadVoyageCaptainOverridesAsync(voyage.Id, token).ConfigureAwait(false))[1].LoginId, "routing reads the rows");
+                Voyage legacy = await db.Driver.Voyages.CreateAsync(new Voyage("legacy"), token).ConfigureAwait(false);
 
                 if (db.Driver is SqliteDatabaseDriver)
                 {
                     using SqliteConnection connection = new SqliteConnection(db.ConnectionString);
                     await connection.OpenAsync(token).ConfigureAwait(false);
+
+                    // 2.0 drops the column; the backfill of 1.6 runs against a database that still has it.
+                    using (SqliteCommand column = connection.CreateCommand())
+                    {
+                        column.CommandText = "ALTER TABLE voyages ADD COLUMN captain_overrides_json TEXT;";
+                        await column.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
+                    using (SqliteCommand old = connection.CreateCommand())
+                    {
+                        old.CommandText = "UPDATE voyages SET captain_overrides_json = @json WHERE id = @id;";
+                        old.Parameters.AddWithValue("@json", "[{\"Persona\":\"Worker\",\"CaptainId\":\"cpt_old\",\"FallbackTier\":\"Standard\",\"StrictCaptain\":true},{\"Persona\":\"*\",\"CaptainId\":null}]");
+                        old.Parameters.AddWithValue("@id", legacy.Id);
+                        await old.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
+                    // The backfill writes the column name of 1.6; migration 164 renames it later.
                     using SqliteCommand backfill = connection.CreateCommand();
-                    backfill.CommandText = VoyageCaptainAssignmentsSchema.Migration(DatabaseTypeEnum.Sqlite).Statements[1];
+                    backfill.CommandText = "ALTER TABLE voyage_captain_assignments RENAME COLUMN employee_name TO persona;"
+                        + VoyageCaptainAssignmentsSchema.Migration(DatabaseTypeEnum.Sqlite).Statements[1]
+                        + "ALTER TABLE voyage_captain_assignments RENAME COLUMN persona TO employee_name;";
                     await backfill.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     List<CaptainAssignmentOverride> backfilled = await db.Driver.Voyages.ReadCaptainAssignmentsAsync(legacy.Id, token).ConfigureAwait(false);
                     AssertEqual(2, backfilled.Count, "migration 149 backfills the JSON rows");
                     AssertEqual("cpt_old", backfilled[0].CaptainId);
                     AssertEqual(CaptainTierEnum.Standard, backfilled[0].FallbackTier);
                     AssertTrue(backfilled[0].StrictCaptain);
-                    AssertEqual("*", backfilled[1].Persona);
+                    AssertEqual("*", backfilled[1].EmployeeName);
                     AssertEqual(2, (await db.Driver.Voyages.ReadCaptainAssignmentsAsync(voyage.Id, token).ConfigureAwait(false)).Count, "voyages that have rows are left alone");
                 }
             }));

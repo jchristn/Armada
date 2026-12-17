@@ -1,8 +1,18 @@
 import { readFileSync } from 'node:fs';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { BlackBoxRedirect, CliPermissionsRedirect, PlanningRedirect, LegacyPageRedirect } from './LegacyNavRedirects';
+import { LegacyPageRedirect, PersonaRedirect, PlanningRedirect } from './LegacyNavRedirects';
+import { getEmployeeByName } from '@armada/client';
+import { translateTemplate } from '../i18n/runtime';
 import { blackBoxHref, cliPermissionsHref, planningHref } from '../lib/navTargets';
+
+const { ApiError } = vi.hoisted(() => ({
+  ApiError: class extends Error { constructor(message: string, public status: number) { super(message); } },
+}));
+vi.mock('@armada/client', () => ({ ApiError, getEmployeeByName: vi.fn() }));
+
+const localeValue = { t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params) };
+vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 
 function Probe() {
   const location = useLocation();
@@ -14,36 +24,33 @@ function Probe() {
   );
 }
 
-function renderAt(entry: string | { pathname: string; search?: string; hash?: string; state?: unknown }) {
+function renderAt(entry: Entry) {
   cleanup();
+  renderPage(entry);
+  return screen.getByTestId('location').textContent;
+}
+
+type Entry = string | { pathname: string; search?: string; hash?: string; state?: unknown };
+
+function renderPage(entry: Entry) {
   render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
-        <Route path="/cli-permissions" element={<CliPermissionsRedirect />} />
         <Route path="/planning" element={<PlanningRedirect />} />
         <Route path="/planning/:id" element={<PlanningRedirect />} />
         <Route path="/events" element={<LegacyPageRedirect to="/activity?source=events" />} />
         <Route path="/activity" element={<Probe />} />
-        <Route path="/server" element={<Probe />} />
         <Route path="/dispatch" element={<Probe />} />
-        <Route path="/blackbox" element={<BlackBoxRedirect />} />
-        <Route path="/missions" element={<Probe />} />
+        <Route path="/organization" element={<Probe />} />
+        <Route path="/employees/:id" element={<Probe />} />
+        <Route path="/personas" element={<LegacyPageRedirect to="/organization?tab=employees" />} />
+        <Route path="/personas/:name" element={<PersonaRedirect />} />
       </Routes>
     </MemoryRouter>,
   );
-  return screen.getByTestId('location').textContent;
 }
 
-describe('legacy nav redirects (v1.2.0 consolidation)', () => {
-  it('/cli-permissions lands on the Settings tab', () => {
-    expect(renderAt('/cli-permissions')).toBe('/server?tab=cli-permissions');
-  });
-
-  it('/cli-permissions keeps the request deep link and maps the old tab to section', () => {
-    expect(renderAt('/cli-permissions?request=cpr_1')).toBe('/server?tab=cli-permissions&request=cpr_1');
-    expect(renderAt('/cli-permissions?tab=rules&request=cpr_2')).toBe('/server?tab=cli-permissions&section=rules&request=cpr_2');
-  });
-
+describe('redirects kept in 2.x', () => {
   it('/planning lands on the Dispatch Planning tab and keeps the router state of handoffs', () => {
     expect(renderAt({ pathname: '/planning', state: { fromWorkspace: true, vesselId: 'vsl_1' } })).toBe('/dispatch?tab=planning');
     expect(screen.getByTestId('state').textContent).toBe(JSON.stringify({ fromWorkspace: true, vesselId: 'vsl_1' }));
@@ -54,10 +61,28 @@ describe('legacy nav redirects (v1.2.0 consolidation)', () => {
     expect(renderAt('/planning/psn_7?from=workspace')).toBe('/dispatch?tab=planning&session=psn_7&from=workspace');
   });
 
-  it('/blackbox lands on the Missions Black Box tab; the old tab becomes bbtab and filters are kept', () => {
-    expect(renderAt('/blackbox')).toBe('/missions?tab=blackbox');
-    expect(renderAt('/blackbox?tab=entries&fingerprint=fp_1')).toBe('/missions?tab=blackbox&bbtab=entries&fingerprint=fp_1');
-    expect(renderAt('/blackbox?vesselId=vsl_1&triage=ArmadaDefect')).toBe('/missions?tab=blackbox&vesselId=vsl_1&triage=ArmadaDefect');
+  it('/personas lands on the employee list', () => {
+    expect(renderAt('/personas')).toBe('/organization?tab=employees');
+  });
+
+  it('/personas/:name lands on the page of the employee with that name', async () => {
+    vi.mocked(getEmployeeByName).mockResolvedValue({ id: 'emp_1' } as never);
+    cleanup();
+    renderPage('/personas/Test%20Engineer');
+    expect(await screen.findByTestId('location')).toHaveTextContent('/employees/emp_1');
+    expect(getEmployeeByName).toHaveBeenCalledWith('Test Engineer');
+  });
+
+  it('/personas/:name says so when no employee has the name, and offers a retry when the lookup failed', async () => {
+    vi.mocked(getEmployeeByName).mockRejectedValue(new ApiError('gone', 404));
+    renderPage('/personas/Nobody');
+    expect(await screen.findByText(/no employee is called Nobody/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Employees' })).toHaveAttribute('href', '/organization?tab=employees');
+    vi.mocked(getEmployeeByName).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ id: 'emp_2' } as never);
+    cleanup();
+    renderPage('/personas/Worker');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('location')).toHaveTextContent('/employees/emp_2');
   });
 
   it('keeps list filters, hashes and router state when opening a retired collection URL', () => {
@@ -75,17 +100,9 @@ describe('legacy nav redirects (v1.2.0 consolidation)', () => {
     expect(blackBoxHref('entries', { path: 'src/a b', vesselId: null, tab: 'x' })).toBe('/missions?tab=blackbox&bbtab=entries&path=src%2Fa+b');
   });
 
-  it('AppRoutes.tsx redirects every folded route instead of rendering the old pages (no 404s)', () => {
+  it('AppRoutes.tsx keeps only the redirects of the retired-address table', () => {
     const app = readFileSync('./src/AppRoutes.tsx', 'utf8');
-    expect(app).toContain('<Route path="jobs" element={<LegacyPageRedirect to="/activity?source=events" />} />');
-    expect(app).toContain('<Route path="storage" element={<LegacyPageRedirect to="/server?tab=storage" />} />');
-    expect(app).toContain('<Route path="cli-permissions" element={<CliPermissionsRedirect />} />');
-    expect(app).toContain('<Route path="planning" element={<PlanningRedirect />} />');
-    expect(app).toContain('<Route path="planning/:id" element={<PlanningRedirect />} />');
-    expect(app).toContain('<Route path="blackbox" element={<BlackBoxRedirect />} />');
-    expect(app).toContain('<Route path="blackbox/:id" element={<BlackBoxEntry />} />');
-    for (const page of ['Jobs', 'Storage', 'Planning', 'CliPermissions', 'BlackBox']) {
-      expect(app).not.toContain(`import('./pages/${page}')`);
-    }
+    const redirects = [...app.matchAll(/<Route path="([^"]+)" element=\{<\w*Redirect/g)].map((match) => match[1]);
+    expect(redirects.sort()).toEqual(['personas', 'personas/:name', 'planning', 'planning/:id', 'signals']);
   });
 });

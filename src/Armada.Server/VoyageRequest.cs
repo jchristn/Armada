@@ -70,8 +70,8 @@ namespace Armada.Server
         public string? ObjectiveId { get; set; } = null;
 
         /// <summary>
-        /// Optional per-persona captain overrides for this voyage. Each entry binds a pipeline step
-        /// (persona) to a preferred captain and a fallback tier, applied to every mission of that persona in
+        /// Optional per-employee captain overrides for this voyage. Each entry binds a pipeline step
+        /// (employee) to a preferred captain and a fallback tier, applied to every mission of that employee in
         /// the voyage (including fan-out missions). Persisted to the voyage and resolved at assignment time.
         /// </summary>
         public List<CaptainAssignmentOverride>? CaptainAssignments { get; set; } = null;

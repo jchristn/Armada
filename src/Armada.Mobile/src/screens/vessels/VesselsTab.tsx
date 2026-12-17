@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteVessel, listFleets, listPipelines, listUsers, listVessels } from '@dashboard/api/client';
-import type { Fleet, Pipeline, UserMaster, Vessel } from '@dashboard/types/models';
+import { deleteVessel, listFleets, listPipelines, listUsers, listVessels } from '@armada/client';
+import type { Fleet, Pipeline, UserMaster, Vessel } from '@armada/client/types/models';
 import { findLandingMode, getLandingModes } from '@dashboard/lib/vesselForm';
 import { useResourceTable } from '@dashboard/lib/useResourceTable';
 import { useVesselSyncStatus } from '@dashboard/lib/useVesselSyncStatus';
@@ -63,9 +63,9 @@ export function VesselsTab() {
 
   const data = useLiveResource<VesselsData>(async () => {
     const [v, f, p] = await Promise.all([
-      listVessels({ pageSize: 9999, filters: userScope ? { userId: userScope } : undefined }),
-      listFleets({ pageSize: 9999 }),
-      listPipelines({ pageSize: 9999 }),
+      listVessels({ maxResults: 9999, filters: userScope ? { userId: userScope } : undefined }),
+      listFleets({ maxResults: 9999 }),
+      listPipelines({ maxResults: 9999 }),
     ]);
     return { vessels: v.objects, fleets: f.objects, pipelines: p.objects };
   }, [userScope]);

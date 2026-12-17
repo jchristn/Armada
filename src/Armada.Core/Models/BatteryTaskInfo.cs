@@ -27,9 +27,9 @@ namespace Armada.Core.Models
         public string? Title { get; set; } = null;
 
         /// <summary>
-        /// Persona it tests.
+        /// Employee it tests.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Grader type.

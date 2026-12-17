@@ -272,10 +272,10 @@ namespace Test.Shared.Suites.Services
             SizeProbeResult? second = await h.Context.ArchitectSizingService.EnsureProbeAsync(architect, null, TestTemp.NewDirectory("not_a_repo"), ct);
             AssertEqual(first.CreatedUtc, second!.CreatedUtc, "the stored probe is reused");
 
-            Mission other = await h.Db.Missions.CreateAsync(new Mission("[Architect] other", "Fix tally/orders.py") { Persona = "Architect", VoyageId = h.Voyage.Id }, ct);
+            Mission other = await h.Db.Missions.CreateAsync(new Mission("[Architect] other", "Fix tally/orders.py") { EmployeeName = "Architect", VoyageId = h.Voyage.Id }, ct);
             AssertNull(await h.Context.ArchitectSizingService.EnsureProbeAsync(other, null, TestTemp.NewDirectory("not_a_repo"), ct), "a probe that cannot run leaves the plan uncapped");
             AssertNull(await h.Db.Missions.ReadSizeProbeAsync(other.Id, ct), "nothing stored");
-            Mission worker = await h.Db.Missions.CreateAsync(new Mission("[Worker] w") { Persona = "Worker" }, ct);
+            Mission worker = await h.Db.Missions.CreateAsync(new Mission("[Worker] w") { EmployeeName = "Worker" }, ct);
             AssertNull(await h.Context.ArchitectSizingService.EnsureProbeAsync(worker, null, repo, ct), "only Architects are probed");
         }
 
@@ -356,7 +356,7 @@ namespace Test.Shared.Suites.Services
                 h.Voyage = await db.Voyages.CreateAsync(new Voyage(label) { Status = VoyageStatusEnum.InProgress }, ct);
                 h.Architect = await db.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan it")
                 {
-                    VesselId = vessel.Id, VoyageId = h.Voyage.Id, Persona = "Architect", Status = MissionStatusEnum.InProgress,
+                    VesselId = vessel.Id, VoyageId = h.Voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.InProgress,
                     CaptainId = h.Captain.Id, BranchName = "armada/" + label + "/architect"
                 }, ct);
                 Dock dock = new Dock(vessel.Id) { CaptainId = h.Captain.Id, BranchName = h.Architect.BranchName, Active = true };
@@ -367,8 +367,8 @@ namespace Test.Shared.Suites.Services
                 await db.Missions.UpdateAsync(h.Architect, ct);
                 h.Captain.Assignment = h.Architect;
                 await CaptainAssignmentFixture.UpdateAsync(db, h.Captain);
-                Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = h.Voyage.Id, Persona = "Worker", DependsOnMissionId = h.Architect.Id }, ct);
-                await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = h.Voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id }, ct);
+                Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = h.Voyage.Id, EmployeeName = "Worker", DependsOnMissionId = h.Architect.Id }, ct);
+                await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = h.Voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id }, ct);
                 return h;
             }
 
@@ -401,7 +401,7 @@ namespace Test.Shared.Suites.Services
             public async Task<List<Mission>> WorkersAsync(CancellationToken ct)
             {
                 List<Mission> all = await Db.Missions.EnumerateByVoyageAsync(Voyage.Id, ct);
-                return all.Where(m => m.Persona == "Worker").ToList();
+                return all.Where(m => m.EmployeeName == "Worker").ToList();
             }
 
             public void Dispose()

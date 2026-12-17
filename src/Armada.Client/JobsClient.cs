@@ -42,7 +42,7 @@ namespace Armada.Client
         public Task<EnumerationResult<Job>?> ListAsync(CancellationToken token = default)
         {
             // One page of 100 (the route always pages).
-            return _Transport.GetAsync<EnumerationResult<Job>>("/api/v1/jobs?pageNumber=1&pageSize=100", null, token);
+            return _Transport.GetAsync<EnumerationResult<Job>>("/api/v1/jobs?maxResults=100", null, token);
         }
 
         /// <summary>

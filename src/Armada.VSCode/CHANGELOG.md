@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0 (unreleased)
+
+- **Contract 2.0**: this version connects to a 2.x Admiral only. It refuses a 1.x Admiral, including one that reports no
+  contract version, and says to update Armada or install version 1.8.0 of the extension. Every request, the live socket
+  and the API Explorer send the version in `X-Armada-Contract`.
+- **Organization view**: every employee under its manager, with its duties (the kinds of work it may be given), updated
+  live. New commands: New Employee, Open Employee, Edit Employee, Employee Actions, Retire Employee and Refresh
+  Organization.
+- **Employees replace personas**: the record kind has the employee's duties, manager, revisions and rollback, everyone
+  below it, and previews of its captain priorities and prompt. An employee is retired and never deleted. No command id
+  left the extension.
+- **Manage**: a new Organization hub (Org Chart, Employees) above Vessels; Configuration no longer lists Personas.
+- **Tier-ups**: the mission view says tier-up where it said escalation, and names the employee and the duty.
+- **Fixed**: the compact mission view reads the attempt history in the names the Admiral sends, so attempts show.
+
 ## 1.7.0 (2026-12-03)
 
 - **Why a voyage is not finished**: the Voyages tree tooltip names the main blocker (for example a stage held over its

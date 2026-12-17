@@ -214,11 +214,11 @@ namespace Test.Shared.Infrastructure
             int pageNumber = 1;
             while (true)
             {
-                EnumerationQuery query = new EnumerationQuery { PageNumber = pageNumber, PageSize = 1000, Order = EnumerationOrderEnum.CreatedAscending };
+                EnumerationQuery query = new EnumerationQuery { Skip = (pageNumber - 1) * 1000, MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending };
                 EnumerationResult<AskMessageToolCall>? page = await Threads.EnumerateToolCallsAsync(owner, message.ThreadId, message.Id, query).ConfigureAwait(false);
                 if (page == null || page.Objects.Count == 0) break;
                 all.AddRange(page.Objects);
-                if (pageNumber >= page.TotalPages) break;
+                if (page.ContinuationToken == null) break;
                 pageNumber++;
             }
 

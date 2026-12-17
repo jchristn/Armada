@@ -64,9 +64,14 @@ namespace Armada.Core.Models
         public string? PipelineId { get; set; } = null;
 
         /// <summary>
-        /// Optional persona name (Mission kind). Stored with the action and run snapshot. An empty string clears it on update.
+        /// Optional employee name (Mission kind). Stored with the action and run snapshot. An empty string clears it on update.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty the work has. Null is the first duty of the employee named. With no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Per-target timeout in seconds (Command kind). Defaults to FleetActions.DefaultTimeoutSeconds; clamped 5 to 7200.

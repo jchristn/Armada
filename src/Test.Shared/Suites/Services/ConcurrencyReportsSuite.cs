@@ -102,7 +102,7 @@ namespace Test.Shared.Suites.Services
 
             async Task<string> Ids(EnumerationQuery query)
             {
-                query.VoyageId = voyage.Id; query.PageSize = 50; query.Order = EnumerationOrderEnum.CreatedAscending;
+                query.VoyageId = voyage.Id; query.MaxResults = 50; query.Order = EnumerationOrderEnum.CreatedAscending;
                 EnumerationResult<Mission> full = await db.Missions.EnumerateAsync(query).ConfigureAwait(false);
                 EnumerationResult<MissionSummary> summaries = await db.Missions.EnumerateSummariesAsync(query).ConfigureAwait(false);
                 string fullIds = String.Join(",", full.Objects.Select(m => m.Title));
@@ -287,7 +287,7 @@ namespace Test.Shared.Suites.Services
             await db.Captains.CreateAsync(new Captain("wide-other") { TenantId = tenant.Id, UserId = other.Id, MaxConcurrency = 3 }).ConfigureAwait(false);
 
             string Names(EnumerationResult<Captain> page) => String.Join(",", page.Objects.Select(c => c.Name).OrderBy(n => n, StringComparer.Ordinal));
-            EnumerationQuery Query(int slots) => new EnumerationQuery { MaxConcurrency = slots, PageSize = 50 };
+            EnumerationQuery Query(int slots) => new EnumerationQuery { MaxConcurrency = slots, MaxResults = 50 };
             AssertEqual("wide-other,wide-own", Names(await db.Captains.EnumerateAsync(Query(3)).ConfigureAwait(false)));
             AssertEqual("serial", Names(await db.Captains.EnumerateAsync(Query(1)).ConfigureAwait(false)));
             EnumerationResult<Captain> tenantPage = await db.Captains.EnumerateAsync(tenant.Id, Query(3)).ConfigureAwait(false);

@@ -5,7 +5,7 @@ namespace Armada.Server
     /// <summary>
     /// Optional fields of a <c>POST /api/v1/tenants</c> body beyond <see cref="Armada.Core.Models.TenantMetadata"/>.
     /// </summary>
-    public class TenantCreateRequest
+    public class TenantCreateRequest : TenantMetadata
     {
         /// <summary>
         /// Password for the tenant's seeded admin account (<c>admin@armada</c>). When omitted the server generates a
@@ -16,17 +16,17 @@ namespace Armada.Server
         public string? AdminPassword { get; set; }
 
         /// <summary>
-        /// The tenant's first user, created as tenant admin instead of the seeded <c>admin@armada</c> (1.8.0).
+        /// The tenant's first user, created as tenant admin instead of the seeded <c>admin@armada</c> (2.0.0).
         /// </summary>
         public TenantOwnerRequest? Owner { get; set; }
 
         /// <summary>
-        /// With <see cref="Owner"/>, also create the owner's first credential and return its bearer token once (1.8.0).
+        /// With <see cref="Owner"/>, also create the owner's first credential and return its bearer token once (2.0.0).
         /// </summary>
         public bool CreateCredential { get; set; }
 
         /// <summary>
-        /// Name of that credential (1.8.0); defaults to "Credential for &lt;email&gt;".
+        /// Name of that credential (2.0.0); defaults to "Credential for &lt;email&gt;".
         /// </summary>
         public string? CredentialName { get; set; }
     }

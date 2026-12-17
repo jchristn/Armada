@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { BlackBoxEntrySummary } from '@dashboard/types/blackbox';
+import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import { entryKind, entryLabel, formatAge, isOpen } from '../../util/format';
 import { BlackBoxStore } from './blackBoxStore';
 

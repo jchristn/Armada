@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useTheme } from '../context/ThemeContext';
-import { lookupTenants, authenticate, ApiError } from '../api/client';
+import { lookupTenants, authenticate, ApiError } from '@armada/client';
 import { lookupAllTenants } from '../lib/tenantLookup';
-import type { TenantListEntry } from '../types/models';
+import type { TenantListEntry } from '@armada/client/types/models';
 import LanguageSelector from './shared/LanguageSelector';
 
 type Step = 'email' | 'tenant' | 'password';

@@ -20,19 +20,19 @@ namespace Armada.Core.Database.Postgresql.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO handoff_artifacts
-            (id, tenant_id, user_id, mission_id, voyage_id, vessel_id, stage_outcome_id, attempt_id, persona, captain_id, captain_name,
+            (id, tenant_id, user_id, mission_id, voyage_id, vessel_id, stage_outcome_id, attempt_id, employee_name, employee_id, captain_id, captain_name,
              attempt, rework_round, schema_version, verdict, branch_name, commit_hash, findings_json, acceptance_criteria_json,
              required_actions_json, check_results_json, commit_references_json, completion_lines_json, output, output_length,
              output_complete, diff, diff_length, diff_complete, diff_pointer, created_utc, last_update_utc)
             VALUES
-            (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @stage_outcome_id, @attempt_id, @persona, @captain_id, @captain_name,
+            (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @stage_outcome_id, @attempt_id, @employee_name, @employee_id, @captain_id, @captain_name,
              @attempt, @rework_round, @schema_version, @verdict, @branch_name, @commit_hash, @findings_json, @acceptance_criteria_json,
              @required_actions_json, @check_results_json, @commit_references_json, @completion_lines_json, @output, @output_length,
              @output_complete, @diff, @diff_length, @diff_complete, @diff_pointer, @created_utc, @last_update_utc);";
 
         private static readonly string _Update = @"UPDATE handoff_artifacts SET
             user_id = @user_id, mission_id = @mission_id, voyage_id = @voyage_id, vessel_id = @vessel_id,
-            stage_outcome_id = @stage_outcome_id, attempt_id = @attempt_id, persona = @persona, captain_id = @captain_id, captain_name = @captain_name,
+            stage_outcome_id = @stage_outcome_id, attempt_id = @attempt_id, employee_name = @employee_name, employee_id = @employee_id, captain_id = @captain_id, captain_name = @captain_name,
             attempt = @attempt, rework_round = @rework_round, schema_version = @schema_version, verdict = @verdict,
             branch_name = @branch_name, commit_hash = @commit_hash, findings_json = @findings_json,
             acceptance_criteria_json = @acceptance_criteria_json, required_actions_json = @required_actions_json,
@@ -146,9 +146,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<HandoffArtifact>> EnumerateAsync(HandoffArtifactQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
 
             List<string> conditions = new List<string>();
             if (query.TenantId != null) conditions.Add("tenant_id = @tenant_id");
@@ -169,16 +166,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM handoff_artifacts" + where + ";", bind, token).ConfigureAwait(false);
                 List<HandoffArtifact> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM handoff_artifacts" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(offset, pageSize) + ";",
+                    "SELECT * FROM handoff_artifacts" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<HandoffArtifact> result = new EnumerationResult<HandoffArtifact>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<HandoffArtifact>.Create(query, rows, total);
             }
         }
 
@@ -214,7 +205,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@vessel_id", artifact.VesselId);
             PostgresqlCommandHelper.Add(cmd, "@stage_outcome_id", artifact.StageOutcomeId);
             PostgresqlCommandHelper.Add(cmd, "@attempt_id", artifact.AttemptId);
-            PostgresqlCommandHelper.Add(cmd, "@persona", artifact.Persona);
+            PostgresqlCommandHelper.Add(cmd, "@employee_name", artifact.EmployeeName);
+            EmployeeColumns.AddId(cmd, artifact.EmployeeId);
             PostgresqlCommandHelper.Add(cmd, "@captain_id", artifact.CaptainId);
             PostgresqlCommandHelper.Add(cmd, "@captain_name", artifact.CaptainName);
             PostgresqlCommandHelper.Add(cmd, "@attempt", artifact.Attempt);
@@ -250,7 +242,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             artifact.VesselId = PostgresqlCommandHelper.ReadString(reader["vessel_id"]);
             artifact.StageOutcomeId = PostgresqlCommandHelper.ReadString(reader["stage_outcome_id"]);
             artifact.AttemptId = PostgresqlCommandHelper.ReadString(reader["attempt_id"]);
-            artifact.Persona = PostgresqlCommandHelper.ReadString(reader["persona"]);
+            artifact.EmployeeName = PostgresqlCommandHelper.ReadString(reader["employee_name"]);
+            artifact.EmployeeId = EmployeeColumns.ReadId(reader);
             artifact.CaptainId = PostgresqlCommandHelper.ReadString(reader["captain_id"]);
             artifact.CaptainName = PostgresqlCommandHelper.ReadString(reader["captain_name"]);
             artifact.Attempt = PostgresqlCommandHelper.ReadInt(reader["attempt"], 1);

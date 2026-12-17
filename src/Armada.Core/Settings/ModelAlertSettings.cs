@@ -4,7 +4,7 @@ namespace Armada.Core.Settings
 
     /// <summary>
     /// Model alert settings (docs/MODEL_HETEROGENEITY.md, Alerts): the periodic evaluation pass, the optional push, and
-    /// the thresholds. Alerts are advisory and never change captains, personas, templates or routing. All values apply
+    /// the thresholds. Alerts are advisory and never change captains, employees, templates or routing. All values apply
     /// live.
     /// </summary>
     public class ModelAlertSettings
@@ -47,7 +47,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Thresholds: defaults and per-persona overrides. Never null.
+        /// Thresholds: defaults and per-employee overrides. Never null.
         /// </summary>
         public ModelAlertThresholds Thresholds
         {

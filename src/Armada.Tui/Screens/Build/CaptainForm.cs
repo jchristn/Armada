@@ -13,6 +13,7 @@ namespace Armada.Tui.Screens.Build
     using Armada.Core.Services;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -24,8 +25,7 @@ namespace Armada.Tui.Screens.Build
     /// directory, endpoint with discovery and refresh, base URL, adapter type, temperature, max tokens, system prompt
     /// path, approval policy), the runtime login picker (ML-8.5: "Host default login" first, then the logins of the
     /// chosen harness on the captain's host, which is its credential Harbor or the Admiral), and system instructions;
-    /// the captain page adds allowed personas (JSON array) and the
-    /// preferred persona. Runtime options are written the way <c>lib/mux.ts</c> and <c>lib/captainApproval.ts</c>
+    /// the captain page adds the allowed duties. Runtime options are written the way <c>lib/mux.ts</c> and <c>lib/captainApproval.ts</c>
     /// write them. Edits send the full record so fields the form does not show are kept.
     /// </summary>
     public static class CaptainForm
@@ -117,8 +117,7 @@ namespace Armada.Tui.Screens.Build
             copy.FirstResponseTimeoutMs = captain.FirstResponseTimeoutMs;
             copy.StageBudgetMinutes = captain.StageBudgetMinutes;
             copy.OverrunAction = captain.OverrunAction;
-            copy.AllowedPersonas = captain.AllowedPersonas;
-            copy.PreferredPersona = captain.PreferredPersona;
+            copy.AllowedDuties = captain.AllowedDuties;
             copy.RuntimeOptionsJson = captain.RuntimeOptionsJson;
             return copy;
         }
@@ -128,7 +127,7 @@ namespace Armada.Tui.Screens.Build
         /// </summary>
         /// <param name="screen">Owning screen.</param>
         /// <param name="editing">Captain to edit, or null to create.</param>
-        /// <param name="detail">True for the captain page's form (adds allowed and preferred personas and Custom).</param>
+        /// <param name="detail">True for the captain page's form (adds allowed duties and Custom).</param>
         /// <param name="saved">Called on the loop with the saved captain.</param>
         /// <returns>The dialog.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="screen"/> is null.</exception>
@@ -211,9 +210,6 @@ namespace Armada.Tui.Screens.Build
             OpsCheckField autoApprove = new OpsCheckField("Auto-approve agent tool use (runs the CLI with its permission-bypass flag)", editing == null || CaptainRuntimeOptions.GetAutoApprove(editing));
 
             MuxCaptainOptions mux = (editing != null && editing.Runtime == AgentRuntimeEnum.Mux ? SafeMux(editing) : null) ?? new MuxCaptainOptions();
-            InputField muxConfig = new InputField();
-            muxConfig.Value = mux.ConfigDirectory ?? "";
-            muxConfig.Placeholder = "Optional path, e.g. C:\\Users\\you\\.mux";
             InputField muxEndpoint = new InputField();
             muxEndpoint.Value = mux.Endpoint ?? "";
             muxEndpoint.Placeholder = "Required endpoint name";
@@ -250,12 +246,12 @@ namespace Armada.Tui.Screens.Build
             instructions.Placeholder = "e.g., You are a testing specialist. Always run tests before committing...";
             instructions.ExternalEditor = (text, done) => screen.EditExternally(text, done);
 
-            InputField allowed = new InputField();
-            allowed.Value = editing?.AllowedPersonas ?? "";
-            allowed.Placeholder = "[\"Worker\", \"Judge\"]";
-            InputField preferred = new InputField();
-            preferred.Value = editing?.PreferredPersona ?? "";
-            preferred.Placeholder = "e.g., Worker";
+            MultiSelectField<string> allowed = new MultiSelectField<string>();
+            allowed.Options = Enum.GetValues<DutyEnum>().Select(duty => new SelectOption<string>(duty.ToString(), DutyText.Name(duty, loc.T))).ToList();
+            allowed.Placeholder = loc.T("Any (no restriction)");
+            allowed.PickerTitle = loc.T("Allowed duties");
+            allowed.ModalHost = screen.Context.Modals;
+            allowed.SetValues(editing?.AllowedDuties.Select(duty => duty.ToString()), false);
 
             dialog.AddField("Name", name);
             dialog.AddField("Runtime", runtime);
@@ -278,7 +274,6 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField("Capture mode", usageMode);
             dialog.AddField("Requested interval", usageInterval);
             dialog.AddField("Custom command JSON", usageCommand);
-            dialog.AddField("Mux Config Directory", muxConfig);
             dialog.AddField("Mux Endpoint", muxEndpoint);
             dialog.AddField("", muxPick);
             dialog.AddField(" ", muxRefresh);
@@ -291,8 +286,8 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField("System Instructions", instructions, null, 5);
             if (detail)
             {
-                dialog.AddField("Allowed Personas (JSON array)", allowed);
-                dialog.AddField("Preferred Persona", preferred);
+                dialog.AddField("Allowed duties", allowed, "The duties this captain may work on. A duty is the kind of work a stage asks for. With none chosen it takes any work.");
+                dialog.Form.Rows[dialog.Form.Rows.Count - 1].HintRows = 3;
             }
 
             FormRow endpointRow = dialog.Form.Rows.First(r => ReferenceEquals(r.Field, endpoint));
@@ -341,7 +336,6 @@ namespace Armada.Tui.Screens.Build
                 endpoint.Visible = isApi;
                 endpointRow.Hint = isApi && inference.Count == 0 ? "No inference endpoints configured. Add one under Configuration > Endpoints first." : null;
                 autoApprove.Visible = SupportsAutoApprove(r);
-                muxConfig.Visible = isMux;
                 muxEndpoint.Visible = isMux;
                 muxPick.Visible = isMux && discovered.Count > 0;
                 muxRefresh.Visible = isMux;
@@ -354,15 +348,18 @@ namespace Armada.Tui.Screens.Build
                 muxPolicy.Visible = isMux;
             };
 
-            Action loadMux = () =>
+            Func<string?> loginDirectory = () => logins.FirstOrDefault(l => l.Id == currentLogin)?.ConfigDirectory;
+            Action loadMux = () => { };
+            loadMux = () =>
             {
                 if (runtime.Value != AgentRuntimeEnum.Mux || muxLoading) return;
                 muxLoading = true;
                 muxRefresh.Label = loc.T("Refreshing...");
                 muxHint = loc.T("Loading saved Mux endpoints...");
                 applyRuntime();
-                string dir = muxConfig.Value.Trim();
-                screen.Call((c, t) => c.MuxEndpoints.ListAsync(dir.Length > 0 ? dir : null, t), result =>
+                // The endpoints are the ones the chosen login sees; without one, the host's own Mux configuration.
+                string? dir = loginDirectory();
+                screen.Call((c, t) => c.MuxEndpoints.ListAsync(String.IsNullOrEmpty(dir) ? null : dir, t), result =>
                 {
                     muxLoading = false;
                     muxRefresh.Label = loc.T("Refresh Mux Endpoints");
@@ -378,11 +375,12 @@ namespace Armada.Tui.Screens.Build
                         discovered.Clear();
                         discovered.AddRange(result.Objects ?? new List<MuxEndpointInfo>());
                         muxHint = discovered.Count == 0
-                            ? loc.T("No saved Mux endpoints were found for this config directory.")
+                            ? loc.T("No saved Mux endpoints were found for this login.")
                             : loc.T("{{count}} saved Mux endpoint(s) available.", LocalizationArgs.Of("count", discovered.Count));
                     }
 
                     applyRuntime();
+                    if (dir != loginDirectory()) loadMux();
                 }, null, ex =>
                 {
                     muxLoading = false;
@@ -410,6 +408,7 @@ namespace Armada.Tui.Screens.Build
                 if (applyingLogins) return;
                 currentLogin = login.Value ?? "";
                 applyLogins();
+                loadMux();
             };
             runtime.ValueChanged += (s, e) =>
             {
@@ -446,12 +445,13 @@ namespace Armada.Tui.Screens.Build
                 applyRuntime();
             });
 
-            screen.Call((c, t) => c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { PageSize = 1000 }, t), result =>
+            screen.Call((c, t) => c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { MaxResults = 1000 }, t), result =>
             {
                 logins.Clear();
                 logins.AddRange(result?.Objects ?? new List<RuntimeLogin>());
                 loginsLoaded = true;
                 applyLogins();
+                if (currentLogin.Length > 0) loadMux();
             }, null, ex =>
             {
                 loginsLoaded = true;
@@ -499,13 +499,11 @@ namespace Armada.Tui.Screens.Build
                 bool clearLogin = editing != null && editing.LoginId != null && body.LoginId == null;
                 if (detail)
                 {
-                    body.AllowedPersonas = String.IsNullOrEmpty(allowed.Value) ? null : allowed.Value;
-                    body.PreferredPersona = String.IsNullOrEmpty(preferred.Value) ? null : preferred.Value;
+                    body.AllowedDuties = allowed.Values.Select(duty => Enum.Parse<DutyEnum>(duty)).ToList();
                 }
 
                 MuxCaptainOptions options = new MuxCaptainOptions();
                 options.SchemaVersion = 1;
-                options.ConfigDirectory = muxConfig.Value;
                 options.Endpoint = muxEndpoint.Value;
                 options.BaseUrl = muxBase.Value;
                 options.AdapterType = muxAdapter.Value;

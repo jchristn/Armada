@@ -39,7 +39,7 @@ exit /b 0
 where minikube >nul 2>&1 || (echo minikube is not on PATH. & exit /b 1)
 where kubectl >nul 2>&1 || (echo kubectl is not on PATH. & exit /b 1)
 
-rem The release tag pinned in the base manifests (for example v1.8.0).
+rem The release tag pinned in the base manifests (for example v2.0.0).
 set "TAG="
 for /f "tokens=3 delims=:" %%T in ('findstr /r /c:"image: jchristn77/armada-server:v" "%REPO_ROOT%\k8s\admiral\statefulset.yaml"') do if not defined TAG set "TAG=%%T"
 if not defined TAG (echo Could not read the image tag from k8s\admiral\statefulset.yaml. & exit /b 1)

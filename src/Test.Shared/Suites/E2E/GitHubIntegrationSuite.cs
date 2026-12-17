@@ -284,7 +284,7 @@ namespace Test.Shared.Suites.E2E
                     HttpResponseMessage checkRunListResponse = await authClient.GetAsync(
                         "/api/v1/check-runs?deploymentId=" + Uri.EscapeDataString(deploymentId)
                         + "&providerName=" + Uri.EscapeDataString("GitHubActions")
-                        + "&pageSize=50").ConfigureAwait(false);
+                        + "&maxResults=50").ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, checkRunListResponse.StatusCode);
                     EnumerationResult<CheckRun> importedRuns = await JsonHelper.DeserializeAsync<EnumerationResult<CheckRun>>(checkRunListResponse).ConfigureAwait(false);
                     AssertEqual(1, importedRuns.Objects.Count);
@@ -344,7 +344,7 @@ namespace Test.Shared.Suites.E2E
                     string detailJson = await missionPullRequestResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
                     AssertFalse(detailJson.Contains("\"Reviews\"", StringComparison.OrdinalIgnoreCase) || detailJson.Contains("\"Checks\"", StringComparison.OrdinalIgnoreCase) || detailJson.Contains("\"Comments\"", StringComparison.OrdinalIgnoreCase), "detail embeds no review, comment, or check list: " + detailJson);
 
-                    HttpResponseMessage releasePullRequestsResponse = await authClient.PostAsync("/api/v1/releases/" + releaseId + "/github/pull-requests/enumerate", JsonHelper.ToJsonContent(new { PageSize = 100 })).ConfigureAwait(false);
+                    HttpResponseMessage releasePullRequestsResponse = await authClient.PostAsync("/api/v1/releases/" + releaseId + "/github/pull-requests/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 100 })).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, releasePullRequestsResponse.StatusCode);
                     EnumerationResult<GitHubPullRequestDetail> releasePullRequestPage = await JsonHelper.DeserializeAsync<EnumerationResult<GitHubPullRequestDetail>>(releasePullRequestsResponse).ConfigureAwait(false);
                     AssertEqual(1L, releasePullRequestPage.TotalRecords, "pull request total");
@@ -396,26 +396,25 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual("ChangesRequested", detail.ReviewStatus, "status computed over all pages");
 
                     // Ascending: GitHub's order, pages of 100, exact totals, a short last page and an empty page past the end.
-                    EnumerationResult<GitHubPullRequestReview> first = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { PageNumber = 1, PageSize = 100, Order = "CreatedAscending" }).ConfigureAwait(false);
+                    EnumerationResult<GitHubPullRequestReview> first = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { MaxResults = 100, Order = "CreatedAscending" }).ConfigureAwait(false);
                     AssertEqual(250L, first.TotalRecords, "review total");
-                    AssertEqual(3, first.TotalPages, "review pages");
                     AssertEqual(100, first.Objects.Count, "full first page");
                     AssertEqual("reviewer1", first.Objects[0].ReviewerLogin, "oldest first");
-                    EnumerationResult<GitHubPullRequestReview> last = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { PageNumber = 3, PageSize = 100, Order = "CreatedAscending" }).ConfigureAwait(false);
+                    EnumerationResult<GitHubPullRequestReview> last = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { Skip = 200, MaxResults = 100, Order = "CreatedAscending" }).ConfigureAwait(false);
                     AssertEqual(50, last.Objects.Count, "short last page");
                     AssertEqual("extra247", last.Objects[49].ReviewerLogin, "last review last");
-                    EnumerationResult<GitHubPullRequestReview> past = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { PageNumber = 4, PageSize = 100, Order = "CreatedAscending" }).ConfigureAwait(false);
+                    EnumerationResult<GitHubPullRequestReview> past = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { Skip = 300, MaxResults = 100, Order = "CreatedAscending" }).ConfigureAwait(false);
                     AssertEqual(0, past.Objects.Count, "empty page past the end");
                     AssertEqual(250L, past.TotalRecords, "accurate total past the end");
 
                     // Descending (the default) mirrors the order; an unaligned page size still pages without gaps.
-                    EnumerationResult<GitHubPullRequestReview> newest = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { PageNumber = 2, PageSize = 7 }).ConfigureAwait(false);
+                    EnumerationResult<GitHubPullRequestReview> newest = await PostPageAsync<GitHubPullRequestReview>(authClient, prefix + "/reviews/enumerate", new { Skip = 7, MaxResults = 7 }).ConfigureAwait(false);
                     AssertEqual(7, newest.Objects.Count);
                     AssertEqual("extra240", newest.Objects[0].ReviewerLogin, "descending page 2 of 7 starts at the 8th newest");
 
                     // An oversized page size is normalized to GitHub's 100, and GitHub is never asked for more.
-                    EnumerationResult<GitHubPullRequestCheck> checks = await PostPageAsync<GitHubPullRequestCheck>(authClient, prefix + "/checks/enumerate", new { PageNumber = 1, PageSize = 5000, Order = "CreatedAscending" }).ConfigureAwait(false);
-                    AssertEqual(100, checks.PageSize, "page size normalized to 100");
+                    EnumerationResult<GitHubPullRequestCheck> checks = await PostPageAsync<GitHubPullRequestCheck>(authClient, prefix + "/checks/enumerate", new { MaxResults = 5000, Order = "CreatedAscending" }).ConfigureAwait(false);
+                    AssertEqual(100, checks.MaxResults, "page size normalized to 100");
                     AssertEqual(100, checks.Objects.Count);
                     AssertEqual(105L, checks.TotalRecords);
                     AssertTrue(fakeGitHub.MaxPerPageSeen <= 100, "never more than per_page=100 from GitHub");

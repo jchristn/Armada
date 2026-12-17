@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Body of PUT /api/v1/tenants/{id}/state (1.8.0).
+    /// Body of PUT /api/v1/tenants/{id}/state (2.0.0).
     /// </summary>
     public class TenantStateRequest
     {

@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -76,7 +77,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Worktree-relative path of the handoff file for an artifact (.armada/handoff/&lt;persona&gt;-&lt;mission&gt;.md).
+        /// Worktree-relative path of the handoff file for an artifact (.armada/handoff/&lt;employee&gt;-&lt;mission&gt;.md).
         /// </summary>
         /// <param name="artifact">Artifact.</param>
         /// <returns>Relative path with forward slashes.</returns>
@@ -84,10 +85,10 @@ namespace Armada.Core.Services
         public static string FilePathFor(HandoffArtifact artifact)
         {
             if (artifact == null) throw new ArgumentNullException(nameof(artifact));
-            string persona = new string((artifact.Persona ?? PersonaCatalog.Worker).ToLowerInvariant()
+            string employee = new string((artifact.EmployeeName ?? LegacyPersonaDuties.Worker).ToLowerInvariant()
                 .Select(c => Char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
             string mission = new string(artifact.MissionId.Select(c => Char.IsLetterOrDigit(c) || c == '_' ? c : '-').ToArray());
-            return HandoffDirectory + "/" + (persona.Length == 0 ? "stage" : persona) + "-" + mission + ".md";
+            return HandoffDirectory + "/" + (employee.Length == 0 ? "stage" : employee) + "-" + mission + ".md";
         }
 
         /// <summary>
@@ -208,7 +209,7 @@ namespace Armada.Core.Services
             if (artifact == null) throw new ArgumentNullException(nameof(artifact));
             StringBuilder doc = new StringBuilder();
             doc.Append("# Handoff artifact ").Append(artifact.Id).Append(" (schema v").Append(artifact.SchemaVersion).Append(")\n\n");
-            doc.Append("- Mission: ").Append(artifact.MissionId).Append(" (").Append(artifact.Persona ?? "unknown").Append("), attempt ").Append(artifact.Attempt).Append('\n');
+            doc.Append("- Mission: ").Append(artifact.MissionId).Append(" (").Append(artifact.EmployeeName ?? "unknown").Append("), attempt ").Append(artifact.Attempt).Append('\n');
             doc.Append("- Captain: ").Append(artifact.CaptainName ?? artifact.CaptainId ?? "unknown").Append('\n');
             doc.Append("- Verdict: ").Append(artifact.Verdict ?? "none recorded").Append('\n');
             doc.Append("- Branch: ").Append(artifact.BranchName ?? "unknown").Append('\n');
@@ -243,7 +244,7 @@ namespace Armada.Core.Services
             for (int i = 0; i < earlier.Count; i++)
             {
                 HandoffArtifact artifact = earlier[i];
-                string pointer = (artifact.Persona ?? "unknown") + " mission " + artifact.MissionId + " (artifact " + artifact.Id + ")";
+                string pointer = (artifact.EmployeeName ?? "unknown") + " mission " + artifact.MissionId + " (artifact " + artifact.Id + ")";
                 // Newest first takes what it needs; every later stage keeps room for its header or its did-not-fit line.
                 int reserve = (earlier.Count - i - 1) * 48 + 24;
                 string block = EarlierStageBlock(artifact, left - reserve);
@@ -269,7 +270,7 @@ namespace Armada.Core.Services
         private static string EarlierStageBlock(HandoffArtifact artifact, int shareTokens)
         {
             StringBuilder block = new StringBuilder();
-            block.Append("##### ").Append(artifact.Persona ?? "unknown").Append(" mission ").Append(artifact.MissionId)
+            block.Append("##### ").Append(artifact.EmployeeName ?? "unknown").Append(" mission ").Append(artifact.MissionId)
                 .Append(", attempt ").Append(artifact.Attempt).Append(" (artifact ").Append(artifact.Id).Append("). Verdict: ")
                 .Append(artifact.Verdict ?? "none recorded").Append(". Commits: ")
                 .Append(artifact.CommitReferences.Count == 0 ? "none recorded" : String.Join(", ", artifact.CommitReferences.Take(3))).Append(".\n");
@@ -304,7 +305,7 @@ namespace Armada.Core.Services
         {
             StringBuilder header = new StringBuilder();
             header.Append("Handoff artifact ").Append(artifact.Id).Append(" (schema v").Append(artifact.SchemaVersion).Append(") from ")
-                .Append(artifact.Persona ?? "unknown").Append(" mission ").Append(artifact.MissionId).Append(", attempt ").Append(artifact.Attempt).Append(". ");
+                .Append(artifact.EmployeeName ?? "unknown").Append(" mission ").Append(artifact.MissionId).Append(", attempt ").Append(artifact.Attempt).Append(". ");
             header.Append("Verdict: ").Append(artifact.Verdict ?? "none recorded").Append(". ");
             header.Append("Commits: ").Append(artifact.CommitReferences.Count == 0 ? "none recorded" : String.Join(", ", artifact.CommitReferences.Take(5))).Append(". ");
             header.Append("Delivered within a budget of ").Append(budget).Append(" tokens.\n");

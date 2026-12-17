@@ -7,7 +7,7 @@
 import { cliRequestForMessage, ConversationState, proposalForMessage } from '@dashboard/lib/askConversation';
 import { toolCallsToEvents } from '@dashboard/lib/askFormat';
 import type { ToolEvent } from '@dashboard/lib/toolEvents';
-import type { AskMessage, CaptainChatMetrics } from '@dashboard/types/models';
+import type { AskMessage, CaptainChatMetrics } from '@armada/client/types/models';
 import { renderMarkdown } from './markdown';
 
 /** A tool call chip. */

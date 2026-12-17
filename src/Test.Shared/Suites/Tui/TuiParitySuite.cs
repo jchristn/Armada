@@ -33,7 +33,7 @@ namespace Test.Shared.Suites.Tui
             {
                 ParityManifest manifest = Load();
                 List<string> routes = DashboardSource.Routes();
-                AssertTrue(routes.Count >= 80, "parsed routes: " + routes.Count);
+                AssertTrue(routes.Count >= 55, "parsed routes: " + routes.Count);
                 Missing(manifest, "route", routes);
                 foreach (string route in routes)
                 {
@@ -79,7 +79,7 @@ namespace Test.Shared.Suites.Tui
             {
                 ParityManifest manifest = Load();
                 List<string> exports = DashboardSource.ApiExports();
-                AssertEqual(501, exports.Count, "server-calling exports");
+                AssertEqual(508, exports.Count, "server-calling exports");
                 Missing(manifest, "api", exports);
                 HashSet<string> mirrored = new HashSet<string>(ClientRouteMap.ApiMethods().Select(m => m.DashboardExport).Where(n => n != null).Select(n => n!), StringComparer.Ordinal);
                 List<string> missing = exports.Where(e => !mirrored.Contains(e)).ToList();

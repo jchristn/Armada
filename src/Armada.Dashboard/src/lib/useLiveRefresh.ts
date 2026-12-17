@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useWebSocket } from '../context/WebSocketContext';
-import type { WebSocketMessage } from '../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 
 /** Delay that coalesces a burst of events (a voyage landing emits several mission events at once) into one reload. */
 export const LIVE_REFRESH_DEBOUNCE_MS = 300;

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listCaptains, listHarbors, listRuntimeLogins } from '../../api/client';
-import { listAll } from '../../api/paging';
+import { listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, Harbor, RuntimeLogin } from '../../types/models';
+import type { Captain, Harbor, RuntimeLogin } from '@armada/client/types/models';
 import {
   CAPTAIN_TARGET_MODE_HINT, CAPTAIN_TARGET_MODE_TEXT, CAPTAIN_TARGET_MODES, STRICT_TOOLTIP, changeTargetMode, targetDraftError,
   type CaptainTargetDraft, type CaptainTargetMode,
@@ -26,8 +26,8 @@ const BAND_TEXT: Record<string, string> = {
 export interface CaptainTargetPickerProps {
   value: CaptainTargetDraft;
   onChange: (draft: CaptainTargetDraft) => void;
-  /** Persona the work runs as (for the preview); '*' or empty previews the Worker. */
-  persona?: string;
+  /** Employee the work runs as (for the preview); '*' or empty previews the Worker. */
+  employee?: string;
   /** Vessel of the work (for the preview). */
   vesselId?: string;
   disabled?: boolean;
@@ -53,7 +53,7 @@ export interface CaptainTargetPickerProps {
  * form does not shift as it loads.
  */
 export default function CaptainTargetPicker({
-  value, onChange, persona, vesselId, disabled = false, idPrefix, compact = false, label, captains: givenCaptains, logins: givenLogins,
+  value, onChange, employee, vesselId, disabled = false, idPrefix, compact = false, label, captains: givenCaptains, logins: givenLogins,
   showValidation = false, onMatchesNothing,
 }: CaptainTargetPickerProps) {
   const { t } = useLocale();
@@ -71,7 +71,7 @@ export default function CaptainTargetPicker({
 
   const captains = useMemo(() => givenCaptains ?? loadedCaptains ?? [], [givenCaptains, loadedCaptains]);
   const logins = useMemo(() => givenLogins ?? loadedLogins ?? [], [givenLogins, loadedLogins]);
-  const preview = useCaptainTargetPreview(value, { persona, vesselId, enabled: !disabled && value.mode !== 'auto' });
+  const preview = useCaptainTargetPreview(value, { employee, vesselId, enabled: !disabled && value.mode !== 'auto' });
   const summary = preview.status === 'ready' && preview.preview ? summarizePreview(preview.preview, captains, logins) : null;
   // The exact count when the server sends it (no captain matches at all); otherwise any blocked preview.
   const matchesNothing = summary ? (summary.candidateCount !== null ? summary.candidateCount === 0 : summary.kind === 'blocked') : false;

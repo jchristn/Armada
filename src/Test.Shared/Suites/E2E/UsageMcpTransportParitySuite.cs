@@ -77,6 +77,10 @@ namespace Test.Shared.Suites.E2E
                         string wrongType = await session.CallAsync(32, "tools/call", "{\"name\":\"capture_captain_usage\",\"arguments\":{\"captainId\":42}}").ConfigureAwait(false);
                         AssertNull(JsonHelper.Deserialize<McpRpcEnvelope>(wrongType).Error, "type validation stays a tool result over stdio: " + wrongType);
                         AssertContains("\"isError\":true", wrongType, "type validation is an isError result over stdio");
+
+                        string removed = await session.CallAsync(33, "tools/call", "{\"name\":\"create_persona\",\"arguments\":{}}").ConfigureAwait(false);
+                        AssertNull(JsonHelper.Deserialize<McpRpcEnvelope>(removed).Error, "a removed tool answers with its notice over stdio: " + removed);
+                        AssertContains("create_employee", removed, "the notice names the replacement");
                     }
                     finally
                     {

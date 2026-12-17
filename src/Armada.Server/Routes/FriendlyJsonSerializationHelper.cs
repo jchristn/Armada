@@ -4,6 +4,7 @@ namespace Armada.Server.Routes
     using System.Text.Json;
     using WatsonWebserver.Core;
     using Armada.Core.Services;
+    using Armada.Server.WebSocket;
 
     /// <summary>
     /// Wraps the Admiral's JSON serializer so a request body that does not bind (on every typed route, before any handler
@@ -62,7 +63,12 @@ namespace Armada.Server.Routes
         /// <param name="obj">Object.</param>
         /// <param name="pretty">Pretty print.</param>
         /// <returns>JSON text.</returns>
-        public string SerializeJson(object obj, bool pretty = true) => _Inner.SerializeJson(obj, pretty);
+        public string SerializeJson(object obj, bool pretty = true)
+        {
+            // The reply of a route that serves a WebSocket command is written in the socket's JSON form.
+            if (WebSocketJson.ServesCommand) return JsonSerializer.Serialize(obj, WebSocketJson.Options);
+            return _Inner.SerializeJson(obj, pretty);
+        }
 
         #endregion
     }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { deleteFleetAction, enumerateFleetActions, getSettings } from '../../api/client';
-import type { FleetAction } from '../../types/models';
+import { deleteFleetAction, enumerateFleetActions, getSettings } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { FleetAction } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
@@ -50,9 +51,9 @@ export default function FleetActionsTable({ startRunOnMount, onRunFlowStarted }:
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await enumerateFleetActions({ pageNumber, pageSize, order });
+      const result = await enumerateFleetActions({ ...pageAt(pageNumber, pageSize), order });
       setRows(result.objects || []);
-      setTotalPages(Math.max(1, result.totalPages || 1));
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords || 0);
       setTotalMs(result.totalMs);
       setError('');

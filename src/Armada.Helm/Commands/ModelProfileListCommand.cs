@@ -6,6 +6,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Client;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
 
@@ -18,10 +19,8 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, BaseSettings settings, CancellationToken cancellationToken)
         {
-            int page = settings.Page ?? 1;
-            int size = settings.PageSize ?? 100;
             EnumerationResult<ModelProfile>? result = await GetAsync<EnumerationResult<ModelProfile>>(
-                "/api/v1/model-profiles?pageNumber=" + page.ToString(CultureInfo.InvariantCulture) + "&pageSize=" + size.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+                "/api/v1/model-profiles" + PagingArguments.Querystring(settings.ApplyPaging(new PagedQuery(), 100))).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
                 WriteJson(result);
@@ -34,7 +33,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Model Profiles", null);
             table.AddColumn("Id");
             table.AddColumn("Model");

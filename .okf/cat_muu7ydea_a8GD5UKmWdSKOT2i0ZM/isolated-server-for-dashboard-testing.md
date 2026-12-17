@@ -14,4 +14,4 @@ Set ARMADA_DATA_DIR to a scratch dir containing settings.json in camelCase, for 
 
 Auth: POST /api/v1/authenticate {"Email":"admin@armada","Password":"password","TenantId":"default"} returns Token; send it as X-Token. The dashboard keeps it in localStorage armada_session_token. For Playwright set localStorage armada_setup_completed=true and armada_sidebar_collapsed=false; an empty deployment auto-opens the setup wizard. For the TUI: `armada tui --server http://127.0.0.1:17990` (or dotnet run --project src/Armada.Helm -- tui --server ...) with ARMADA_TUI_PREFERENCES pointing at a scratch file.
 
-To avoid launching real agents when seeding: create captains Quarantined or busy and keep missions out of Pending. Dashboard App.css uses CRLF line endings; preserve them when editing via scripts. i18n catalog: src/Armada.Server/wwwroot/i18n/armada.json (locales.<code>.phrases).
+To avoid launching real agents when seeding: create captains Quarantined or busy and keep missions out of Pending. Dashboard App.css uses CRLF line endings; preserve them when editing via scripts. i18n catalog: src/Armada.Core/Resources/i18n/armada.json (locales.<code>.phrases).

@@ -125,7 +125,7 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(preview.CommandPreviews.Exists(command => command.CheckType == CheckRunTypeEnum.Build && command.Command == "dotnet --version"), "Expected build command preview.");
                 AssertTrue(preview.CommandPreviews.Exists(command => command.CheckType == CheckRunTypeEnum.Deploy && command.EnvironmentName == "staging" && command.Command == "echo deploy-staging"), "Expected staging deploy preview.");
 
-                HttpResponseMessage listResponse = await authClient.GetAsync("/api/v1/workflow-profiles?vesselId=" + Uri.EscapeDataString(_VesselId) + "&pageSize=100").ConfigureAwait(false);
+                HttpResponseMessage listResponse = await authClient.GetAsync("/api/v1/workflow-profiles?vesselId=" + Uri.EscapeDataString(_VesselId) + "&maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
                 EnumerationResult<WorkflowProfile> profiles = await JsonHelper.DeserializeAsync<EnumerationResult<WorkflowProfile>>(listResponse).ConfigureAwait(false);
                 AssertTrue(profiles.Objects.Count >= 1);
@@ -365,7 +365,7 @@ namespace Test.Shared.Suites.E2E
                     "/api/v1/check-runs?vesselId=" + Uri.EscapeDataString(_VesselId)
                     + "&workflowProfileId=" + Uri.EscapeDataString(_VesselProfileId)
                     + "&type=" + Uri.EscapeDataString(CheckRunTypeEnum.Build.ToString())
-                    + "&pageSize=100").ConfigureAwait(false);
+                    + "&maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
 
                 EnumerationResult<CheckRun> list = await JsonHelper.DeserializeAsync<EnumerationResult<CheckRun>>(listResponse).ConfigureAwait(false);

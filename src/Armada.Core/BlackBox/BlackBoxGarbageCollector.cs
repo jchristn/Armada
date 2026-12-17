@@ -166,13 +166,12 @@ namespace Armada.Core.BlackBox
             }
 
             List<BlackBoxObjectRef> external = new List<BlackBoxObjectRef>();
-            int page = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
             while (true)
             {
-                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, new EnumerationQuery { PageNumber = page, PageSize = 100 }, token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, query, token).ConfigureAwait(false);
                 foreach (BlackBoxObject obj in objects.Objects.Where(o => o.StorageKey != null)) external.Add(BlackBoxObjectRepository.RefOf(entry, obj));
-                if (page >= objects.TotalPages) break;
-                page++;
+                if (!query.MoveNext(objects)) break;
             }
             for (int start = 0; start < external.Count && !result.Pending; start += Armada.Core.Services.CollectionLimits.MaxRequestItems)
             {
@@ -345,7 +344,7 @@ namespace Armada.Core.BlackBox
             for (int round = 0; round < 100000; round++)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = cursor, VesselId = vesselId, PageSize = 200 }, token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = cursor, VesselId = vesselId, MaxResults = 200 }, token).ConfigureAwait(false);
                 if (page.Objects.Count == 0) break;
                 foreach (BlackBoxEntry entry in page.Objects)
                 {
@@ -377,7 +376,7 @@ namespace Armada.Core.BlackBox
         private async Task RetryDeletingAsync(BlackBoxGcReport report, CancellationToken token)
         {
             int batch = _Settings.Retention.GcBatchSize;
-            EnumerationResult<BlackBoxEntry> deleting = await _Database.BlackBoxEntries.EnumerateDeletingAsync(new EnumerationQuery { PageSize = batch }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> deleting = await _Database.BlackBoxEntries.EnumerateDeletingAsync(new EnumerationQuery { MaxResults = batch }, token).ConfigureAwait(false);
             foreach (BlackBoxEntry entry in deleting.Objects)
             {
                 BlackBoxEntryDeleteResult result = await DeleteEntryAsync(entry, ReasonRetry, token).ConfigureAwait(false);
@@ -389,16 +388,16 @@ namespace Armada.Core.BlackBox
         {
             int batch = _Settings.Retention.GcBatchSize;
             DateTime now = Clock();
-            int page = 1;
+            int skip = 0;
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             for (int round = 0; round < MaxRounds; round++)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<BlackBoxEntry> expired = await _Database.BlackBoxEntries.EnumerateExpiredAsync(now, _Settings.Retention.KeepLatestPerMission, new EnumerationQuery { PageNumber = page, PageSize = batch }, token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxEntry> expired = await _Database.BlackBoxEntries.EnumerateExpiredAsync(now, _Settings.Retention.KeepLatestPerMission, new EnumerationQuery { Skip = skip, MaxResults = batch }, token).ConfigureAwait(false);
                 List<BlackBoxEntry> fresh = expired.Objects.Where(e => seen.Add(e.Id)).ToList();
                 if (fresh.Count == 0) break;
                 foreach (BlackBoxEntry entry in fresh) await DeleteOrCountAsync(entry, ReasonExpired, dryRun, report, counted, token).ConfigureAwait(false);
-                if (dryRun) page++;
+                if (dryRun) skip += batch;
             }
         }
 
@@ -412,14 +411,14 @@ namespace Armada.Core.BlackBox
             for (int round = 0; round < MaxRounds; round++)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<string> over = await _Database.BlackBoxEntries.EnumerateVesselsOverQuotaAsync(policy.MaxEntriesPerVessel, new EnumerationQuery { PageSize = 100 }, token).ConfigureAwait(false);
+                EnumerationResult<string> over = await _Database.BlackBoxEntries.EnumerateVesselsOverQuotaAsync(policy.MaxEntriesPerVessel, new EnumerationQuery { MaxResults = 100 }, token).ConfigureAwait(false);
                 List<string> todo = over.Objects.Where(v => vesselsDone.Add(v)).ToList();
                 if (todo.Count == 0) break;
                 foreach (string vesselId in todo)
                 {
                     long count = await _Database.BlackBoxEntries.CountAsync(new BlackBoxEnumerateRequest { VesselId = vesselId }, token).ConfigureAwait(false);
                     long excess = count - policy.MaxEntriesPerVessel;
-                    int candidatePage = 1;
+                    int skip = 0;
                     while (excess > 0)
                     {
                         token.ThrowIfCancellationRequested();
@@ -427,8 +426,8 @@ namespace Armada.Core.BlackBox
                         {
                             VesselId = vesselId,
                             ExcludeCurrent = true,
-                            PageNumber = dryRun ? candidatePage : 1,
-                            PageSize = dryRun ? batch : (int)Math.Min(batch, excess)
+                            Skip = skip,
+                            MaxResults = dryRun ? batch : (int)Math.Min(batch, excess)
                         }, token).ConfigureAwait(false);
                         List<BlackBoxEntry> fresh = candidates.Objects.Where(e => !counted.Contains(e.Id)).ToList();
                         if (fresh.Count == 0) break;
@@ -439,7 +438,7 @@ namespace Armada.Core.BlackBox
                             if (await DeleteOrCountAsync(entry, ReasonEvicted, dryRun, report, counted, token).ConfigureAwait(false)) { excess--; progressed++; }
                         }
                         if (progressed == 0) break;
-                        candidatePage++;
+                        if (dryRun) skip += batch;
                     }
                 }
             }
@@ -450,7 +449,7 @@ namespace Armada.Core.BlackBox
             long overBytes = total - policy.MaxTotalBytes;
             foreach (bool resolvedOnly in new[] { true, false })
             {
-                int candidatePage = 1;
+                int skip = 0;
                 for (int round = 0; round < MaxRounds && overBytes > 0; round++)
                 {
                     token.ThrowIfCancellationRequested();
@@ -458,8 +457,8 @@ namespace Armada.Core.BlackBox
                     {
                         ResolvedOnly = resolvedOnly,
                         KeepLatestPerMission = policy.KeepLatestPerMission,
-                        PageNumber = candidatePage,
-                        PageSize = batch
+                        Skip = skip,
+                        MaxResults = batch
                     }, token).ConfigureAwait(false);
                     if (candidates.Objects.Count == 0) break;
                     List<BlackBoxEntry> fresh = candidates.Objects.Where(e => !counted.Contains(e.Id)).ToList();
@@ -474,8 +473,8 @@ namespace Armada.Core.BlackBox
                         }
                     }
                     // A real run deletes what it read (a failed delete leaves the entry Deleting, which the query skips), so
-                    // page 1 is the next page; a dry run deletes nothing and moves on.
-                    if (dryRun) candidatePage++;
+                    // the first page is the next page; a dry run deletes nothing and moves on.
+                    if (dryRun) skip += batch;
                     else if (progressed == 0) break;
                 }
             }
@@ -491,16 +490,16 @@ namespace Armada.Core.BlackBox
         {
             int batch = _Settings.Retention.GcBatchSize;
             string label = reason == BlackBoxCascadeReasonEnum.TenantDeleted ? ReasonTenant : ReasonCascade;
-            int page = 1;
+            int skip = 0;
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             for (int round = 0; round < MaxRounds; round++)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<BlackBoxEntry> candidates = await _Database.BlackBoxEntries.EnumerateCascadeCandidatesAsync(reason, subjectId, new EnumerationQuery { PageNumber = page, PageSize = batch }, token).ConfigureAwait(false);
+                EnumerationResult<BlackBoxEntry> candidates = await _Database.BlackBoxEntries.EnumerateCascadeCandidatesAsync(reason, subjectId, new EnumerationQuery { Skip = skip, MaxResults = batch }, token).ConfigureAwait(false);
                 List<BlackBoxEntry> fresh = candidates.Objects.Where(e => seen.Add(e.Id)).ToList();
                 if (fresh.Count == 0) break;
                 foreach (BlackBoxEntry entry in fresh) await DeleteOrCountAsync(entry, label, dryRun, report, counted, token).ConfigureAwait(false);
-                if (dryRun) page++;
+                if (dryRun) skip += batch;
             }
         }
 
@@ -575,7 +574,7 @@ namespace Armada.Core.BlackBox
 
         private async Task CheckMissingAsync(bool dryRun, BlackBoxGcReport report, CancellationToken token)
         {
-            EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = _MissingCursor, PageSize = _Settings.Retention.GcBatchSize }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = _MissingCursor, MaxResults = _Settings.Retention.GcBatchSize }, token).ConfigureAwait(false);
             if (page.Objects.Count == 0)
             {
                 _MissingCursor = null;
@@ -585,12 +584,12 @@ namespace Armada.Core.BlackBox
             {
                 token.ThrowIfCancellationRequested();
                 int missing = 0;
-                int objectPage = 1;
+                EnumerationQuery objectQuery = new EnumerationQuery { MaxResults = 100 };
                 try
                 {
                     while (true)
                     {
-                        EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, new EnumerationQuery { PageNumber = objectPage, PageSize = 100 }, token).ConfigureAwait(false);
+                        EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, objectQuery, token).ConfigureAwait(false);
                         foreach (BlackBoxObject obj in objects.Objects.Where(o => !o.IsMissing))
                         {
                             BlackBoxObjectRef reference = BlackBoxObjectRepository.RefOf(entry, obj);
@@ -598,8 +597,7 @@ namespace Armada.Core.BlackBox
                             missing++;
                             if (!dryRun) await _Database.BlackBoxObjects.SetMissingAsync(obj.Id, true, token).ConfigureAwait(false);
                         }
-                        if (objectPage >= objects.TotalPages) break;
-                        objectPage++;
+                        if (!objectQuery.MoveNext(objects)) break;
                     }
                 }
                 catch (Exception e) when (e is not OperationCanceledException)

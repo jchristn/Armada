@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getBlackBoxTimeline } from '../../api/client';
-import type { BlackBoxTimelineItem, BlackBoxTimelinePage, BlackBoxTimelineSource } from '../../types/blackbox';
+import { getBlackBoxTimeline } from '@armada/client';
+import { pageAt } from '@armada/client/paging';
+import type { BlackBoxTimelineItem, BlackBoxTimelinePage, BlackBoxTimelineSource } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -33,7 +34,7 @@ export default function BlackBoxTimeline({ entryId }: { entryId: string }) {
   const [order, setOrder] = useState<'CreatedAscending' | 'CreatedDescending'>('CreatedAscending');
   const paged = usePagedInsight<BlackBoxTimelineItem, BlackBoxTimelinePage>(
     `${entryId}|${order}`,
-    (pageNumber, pageSize) => getBlackBoxTimeline(entryId, { order, pageNumber, pageSize }),
+    (pageNumber, pageSize) => getBlackBoxTimeline(entryId, { order, ...pageAt(pageNumber, pageSize) }),
     25,
   );
   const result = paged.result;

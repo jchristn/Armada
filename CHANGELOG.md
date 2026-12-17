@@ -4,7 +4,7 @@ All notable changes to Armada are documented in this file.
 
 ---
 
-## v1.8.0 (unreleased)
+## v2.0.0 (unreleased)
 
 ### Added
 
@@ -82,13 +82,104 @@ All notable changes to Armada are documented in this file.
   the portal's sign-up page and More (the sidebar on tablets) gains Manage account, Subscription and Delete account,
   all opened in the browser; a build can offer a hosted Admiral in one tap (`ARMADA_MOBILE_HOSTED_ADMIRAL_URL`), and a
   sign-in refused with `403` shows a suspended or scheduled-for-deletion screen with a link to the portal.
+- **The API document describes its bodies.** `/openapi.json` is OpenAPI 3.1 with a schema for every request and answer,
+  the error body and its codes, the `Bearer` and `ApiKey` schemes, and stable operation ids.
+- **WebSocket commands for nearly every route.** `/ws` runs 419 commands, each through its REST route with the same
+  checks and error codes. The server re-checks the credential before each message and every 30 seconds, and closes the
+  socket when the credential or a role is gone.
+- **Contract check.** Clients send `X-Armada-Contract`. The Admiral refuses another major with `422` and the code
+  `ContractMismatch`, and the message says which side to update. A request without the header is served.
+- **TypeScript client package.** `sdk/typescript` holds the client that the dashboard, the mobile app and the VS Code
+  extension share. An existing checkout needs `npm ci` in each app once; the rebuild from inside the app does that by
+  itself.
+- **Employees and an organization.** Each tenant has an executive, `Ask Armada`, and a built-in staff. Create, change,
+  retire and roll back employees, and read the tree, over REST, WebSocket, MCP and the clients. Every change to an
+  employee is a numbered revision with its reason, and `employee.changed` reports it.
+- **Organization on every screen.** The dashboard, the mobile app, VS Code and the terminal UI have an Organization page
+  with the org chart and the employee list. An employee's page shows its definition and its revisions, and can restore
+  one. `armada org tree`, `armada employee revisions` and `armada employee rollback` do the same.
+- **The mobile app still works with a 1.x Admiral** for approvals, missions and voyages, and says what needs 2.0.
+- **The upgrade turns personas into employees.** `armada doctor --upgrade-check` shows beforehand what moves, what is
+  dropped and what stops the upgrade, and changes nothing. One stored report says what the upgrade did.
+- **Python client.** `sdk/python` is generated from the API document and adds sign-in, paging, typed errors and a socket
+  client. It is not published yet.
+- **Metrics** for the number of employees, the depth and span of the organization, and WebSocket commands by name and
+  outcome.
+- **Continuation tokens.** Lists accept `MaxResults`, `Skip` and `ContinuationToken`. Lists that only grow, such as
+  events and request history, continue from the last row, so nothing is repeated or missed while new rows arrive. Every
+  paged list now has a fixed order for rows with the same time. See `docs/ENUMERATION.md`.
 
 ### Changed
 
 - **Repository URLs are checked.** A vessel `RepoUrl` that starts with `-` or contains whitespace or control characters
   is refused with `400`, and every git command passes `--` before URLs and branches (the dock bootstrap passes git
   arguments as a list), in every mode.
-- **Version 1.8.0.** The development tree is at 1.8.0. The plan for this release is `SAAS_PLATFORM_PLAN.md`.
+- **Version 2.0.0.** The development tree is at 2.0.0. The plans for this release are `AGENTS_PLAN.md` and
+  `SAAS_PLATFORM_PLAN.md`. The work first planned as 1.8.0 was never tagged and ships in this release.
+- **Breaking: client contract 2.0.** `GET /api/v1/status/health` reports `ContractVersion` `2.0`. The VS Code extension
+  2.0.0 works with a 2.x Admiral only, and the 1.x extension works with a 1.x Admiral only. Each names the side to
+  update.
+- **Breaking: removed routes answer `Removed`.** A removed REST route still answers `410`, now with the `Error` code
+  `Removed` (it was `NotFound`) and the replacement, the release and an upgrade link in `Data`. Removed WebSocket
+  commands answer `command.error` with the code `Removed`, and removed CLI commands print the replacement and exit
+  non-zero. The public surface is now recorded in `docs/api-surface-2.0.json`, and the 1.0 file is frozen.
+- **Breaking: WebSocket commands follow REST.** Deletes answer `204` with no data, invalid input is `BadRequest` (many
+  cases were `InvalidArgument`), a new captain belongs to the caller, and tenant admins may run `stop_all` and
+  `process_merge_queue`. `delete_vessel` also removes the vessel's missions.
+- **Breaking: Harbor protocol 2.0.** The Admiral and the Harbor refuse a 1.x partner and say what to install. A refused
+  Harbor shows the reason and retries after 10 seconds, doubling to 5 minutes.
+- **Remote access.** The Admiral itself now refuses what the Proxy blocks, such as stopping the server or restoring a
+  backup, also as a WebSocket command on a relayed socket.
+- **The upgrade to 2.0 takes a checked backup.** On SQLite the Admiral copies the database, checks the copy and never
+  deletes it. On PostgreSQL it starts only after you confirm a backup for exactly the target schema version. See
+  `docs/UPGRADING.md`.
+- **Persona names match in any case.** A persona called `judge` now gets the Judge's output contract, which it lacked
+  before.
+- **Mux endpoints without a host** answer `503` with the standard error body.
+- **Breaking: prompt templates are named `employee.*`** (they were `persona.*`), with the placeholders
+  `{MissionEmployee}`, `{EmployeePrompt}` and the new `{Duty}`. The upgrade renames yours, and `armada doctor` lists
+  placeholders that nothing fills.
+- **Breaking: personas are employees on every surface.** REST, MCP, WebSocket, the CLI, the terminal UI and the .NET
+  client say employee and duty. The persona routes, tools, commands, fields and `client.Personas` are gone, and each
+  answers with a notice that names its replacement. `docs/UPGRADING.md` lists them all.
+- **Employee docs.** `docs/EMPLOYEES.md` and `docs/EMPLOYEES_GUIDE.md` replace the two persona documents, and
+  `docs/DUTIES.md` lists the duties and how to add one.
+- **Breaking: a captain has `AllowedDuties`** in place of `AllowedPersonas`. `PreferredPersona` is gone; an employee's
+  priorities say who it prefers.
+- **Breaking: moving work to a stronger captain is called tier-up** in settings, events, fields and the metric
+  `armada_stage_tier_ups_total`. It was called escalation. The upgrade moves your settings and keeps a copy of the old file.
+- **Deciding who runs a stage** has one order: the assignment on the mission or voyage, then the employee the stage names,
+  then the built-in employee for the stage's duty. The routing explanation shows which one applied.
+- **Track records belong to an employee.** Scorecards, stage speed and stage outcomes filter by `employee` and `duty`.
+- **Breaking: the metric label `persona` is now `duty`.** See `docs/UPGRADING.md` for your own dashboards.
+- **Breaking: the VS Code extension needs a 2.x Admiral.** For 1.x, keep extension 1.8.0.
+- **Fixed: `armada voyage create --employee`** was dropped, and `--json` on `mission create` and `voyage create` did nothing.
+- **Breaking: page numbers are gone.** `PageNumber`, `PageSize` and `TotalPages` left REST, MCP, the WebSocket, the CLI and
+  every client. Use `maxResults` with `skip` or `continuationToken`; an old name answers with a notice and runs nothing. Most
+  lists of a 1.x client therefore fail, a 1.x list that sends no page number shows 10 records at most, and the 1.x mobile app
+  cannot sign in by email. See `docs/UPGRADING.md`.
+- **Removed MCP tools name their replacement**, over HTTP and stdio, with Voltaic 2.7.0 (from 2.4.0).
+- **Breaking: the TypeScript client pages with one `PageParams` argument** (`maxResults`, `skip`, `continuationToken`), and
+  replies no longer carry page numbers. `listCliPermissionRequests` returns the page, not an array.
+- **Work for an employee nobody has is refused.** In 1.x a misspelled persona ran with no check on its result. An employee
+  on a prompt template that does not exist is refused too.
+- **Fixed: finished voyages showed 0 complete** in the dashboard and the mobile app.
+- **Fixed: searches with a space** in the dashboard, the mobile app and VS Code. The space was sent as a plus sign.
+
+### Removed
+
+- **The old page addresses of 1.x** in the dashboard and the mobile app. `/personas`, `/planning` and `/signals` still
+  redirect. The dashboard's Not Found page links to the navigation map.
+- **The legacy dashboard.** The Admiral no longer falls back to the old built-in pages. With no dashboard build it answers
+  `/dashboard` with `503` and a page that says how to build one.
+- **Upgrades from before 1.7.0.** The Admiral refuses such a database at startup. Upgrade to 1.7.0 first.
+- **`configDirectory` in Mux captain options**, with MCP `muxConfigDirectory` and CLI `--mux-config-dir`. Use a runtime
+  login.
+- **`Voyage.CaptainOverridesJson`, `Voyage.AutoPush` and `Voyage.AutoCreatePullRequests`**, the settings
+  `idleCaptainTimeoutSeconds` and `requireAuthForShutdown`, and the template `agent.launch_prompt`.
+- **Notices left from 1.3.0.** The 13 whole-list routes answer `404` instead of `410`. An Architect plan that still
+  writes `dependsOn` is no longer rejected: the field is ignored, so its missions lose that order. Write `parent`
+  instead.
 
 ## v1.7.0 (2026-12-03)
 
@@ -1434,7 +1525,7 @@ v1.3.0 has two marquee features: **parallelization and concurrency**, and **out-
 - Complete migrations 119–121 across SQLite, PostgreSQL, MySQL and SQL Server: add mission metadata and indexed wait storage, separate rescue linkage in storage, mission navigation and black-box evidence, preserve running processes and exclusive sessions during upgrade, and remove the legacy captain pointers and vessel boolean from storage and all clients. Reject removed vessel/Helm inputs with migration guidance. See [testing instructions](docs/CONCURRENCY_TESTING.md).
 - Add mission hierarchy execution: a child waits for its parent with `ParentNotFinished`, the first child continues the parent's branch and later children fork from its head, a failed parent cancels its Pending descendants (`ParentFailed`) and restarting it restores them, and the merge queue lands a child only after its parent. Voyage dispatch accepts `Key`/`ParentKey` to build a tree in one call; REST and MCP validate parents (same voyage, no cycles, depth limit) and purge refuses a parent with unfinished descendants unless `cascade=true`.
 - Add mission wait telemetry: every admission attempt records the gate a Pending mission waits on in `mission_wait_intervals`, and assignment stamps `ReadyUtc`/`AssignedUtc`. New metrics cover slot wait, queue time, wait per gate, admission lock wait, starving missions and captain/vessel slot usage, with a provisioned **Armada Concurrency** Grafana dashboard. See [TELEMETRY.md](docs/TELEMETRY.md#mission-wait-time).
-- Architect plan contract v4: missions name a `parent` (only when they need its code), `ownedPaths`, `readsPaths` and an optional `branchStrategy`. Plans whose parallel missions own the same files are rejected with a repair message naming both missions; v3 plans only warn, and `dependsOn` is read as `parent`. Slices become children of their parent slice instead of depending on its last stage, so a parent now lands before its child continues its branch. Prompts favor small missions with disjoint files: new Architect and Worker briefs, a merge-conflict section that names the mission's owned paths and those of missions running alongside it, Ask Armada splitting guidance, multi-mission planning drafts and suggested slices from objective refinement. Untouched built-in templates upgrade at startup; edited ones are kept. After each stage Armada checks the changed files against ownership and records `OwnershipViolation` as a warning. See [PERSONAS_GUIDE.md](docs/PERSONAS_GUIDE.md#the-architect-special-case).
+- Architect plan contract v4: missions name a `parent` (only when they need its code), `ownedPaths`, `readsPaths` and an optional `branchStrategy`. Plans whose parallel missions own the same files are rejected with a repair message naming both missions; v3 plans only warn, and `dependsOn` is read as `parent`. Slices become children of their parent slice instead of depending on its last stage, so a parent now lands before its child continues its branch. Prompts favor small missions with disjoint files: new Architect and Worker briefs, a merge-conflict section that names the mission's owned paths and those of missions running alongside it, Ask Armada splitting guidance, multi-mission planning drafts and suggested slices from objective refinement. Untouched built-in templates upgrade at startup; edited ones are kept. After each stage Armada checks the changed files against ownership and records `OwnershipViolation` as a warning. See [PERSONAS_GUIDE.md](docs/EMPLOYEES_GUIDE.md#the-architect-special-case).
 - Add mission tree, wait and concurrency reads: `GET /api/v1/voyages/{id}/tree`, `GET /api/v1/missions/{id}/waits`, `GET /api/v1/vessels/{id}/concurrency` and `GET /api/v1/metrics/concurrency`, with MCP `voyage_tree`, `vessel_concurrency` and `mission_status includeWaits`, Helm `voyage tree` and `vessel concurrency`, and `Armada.Client` methods. Mission enumeration filters by `parentMissionId`, `rootsOnly` and `waitingGate`, captain enumeration by `maxConcurrency`, and concurrency metrics by `vesselId` or `captainId` (waits are attributed to the captain that takes the mission). REST voyage dispatch now honors `Key`, `ParentKey` and `BranchStrategy`, MCP `create_mission` and Helm `mission create --parent` set a parent, and restarts list the missions they re-pended in `RestoredMissionIds`. The `Concurrency` settings group is editable through `PUT /api/v1/settings` (only sent members change, values clamp, `ExpectedConcurrencyRevision` guards stale writes). WebSocket clients receive `mission.waiting_gate_changed`, `mission.starving` and `concurrency.limit_exceeded`. See [REST_API.md](docs/REST_API.md#v130-mission-tree-waits-and-concurrency).
 - Dashboard, TUI and Mobile views: a voyage Mission Tree (logical missions indented under their parent with pipeline stages, branch markers and the running count against the per-voyage limit), mission Wait Time and Children, vessel Concurrency (voyage slots, slot wait over 24 hours and 7 days, waiting missions), an Activity > Concurrency tab with slot-wait charts in the dashboard, the Voyage Create parent picker, branch choice and owned paths, and a setup wizard question "How many missions should run at once?" that creates that many CLI captains or one endpoint captain with that many slots. Wait detail codes read as words, and launch backoff is labeled "Automatic retry".
 - Mission create does less git work per request: fetches of one repository run one at a time and a caller that waited while a newer fetch ran reuses it, and the dispatch advisor reuses each active mission's branch paths for 30 seconds, so a burst of creates on one vessel reads each branch once.

@@ -11,7 +11,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Loads what <see cref="StageTimeResolver"/> needs for a stage run (the persona and the captain's model endpoint) and
+    /// Loads what <see cref="StageTimeResolver"/> needs for a stage run (the employee and the captain's model endpoint) and
     /// resolves its effective time settings (R17-4.2). Used by the launcher, which hands the first-response timeout to
     /// the runtime (R17-4.3), and by the health loop, which enforces the budget (R17-4.4, R17-4.5).
     /// </summary>
@@ -67,12 +67,12 @@ namespace Armada.Core.Services
         public async Task<StageTimeSettings> ResolveAsync(Mission mission, Captain? captain, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(mission);
-            Persona? persona = null;
+            Employee? employee = null;
             ModelEndpoint? endpoint = null;
             try
             {
-                if (!String.IsNullOrWhiteSpace(mission.Persona))
-                    persona = await PersonaScopeLookup.ReadAsync(_Database, mission.TenantId, mission.Persona!, mission.UserId, token).ConfigureAwait(false);
+                if (!String.IsNullOrWhiteSpace(mission.EmployeeName) || mission.EmployeeId != null)
+                    employee = await new StageEmployeeResolver(_Database).ReadForMissionAsync(mission, token).ConfigureAwait(false);
                 if (captain != null && !String.IsNullOrWhiteSpace(captain.ModelEndpointId))
                     endpoint = await _Database.ModelEndpoints.ReadAsync(captain.ModelEndpointId!, token).ConfigureAwait(false);
             }
@@ -82,9 +82,9 @@ namespace Armada.Core.Services
             }
             catch (Exception e)
             {
-                _Logging.Warn(_Header + "could not read the persona or endpoint of mission " + mission.Id + ": " + e.Message);
+                _Logging.Warn(_Header + "could not read the employee or endpoint of mission " + mission.Id + ": " + e.Message);
             }
-            return StageTimeResolver.Resolve(_Settings, mission, persona, captain, endpoint);
+            return StageTimeResolver.Resolve(_Settings, mission, employee, captain, endpoint);
         }
 
         /// <summary>

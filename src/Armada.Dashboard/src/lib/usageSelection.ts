@@ -1,4 +1,4 @@
-import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTargetSource } from '../types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTargetSource } from '@armada/client/types/models';
 
 export const selectionStrategyKey: Record<CaptainSelectionStrategy, string> = {
   // One set of operator terms on every surface: Lowest usage and Drain one login first (the plan's ML-15.4 terms).
@@ -45,7 +45,7 @@ export const targetSourceText: Record<CaptainTargetSource, string> = {
   Mission: 'from the mission',
   Voyage: 'from the voyage',
   Stage: 'from the pipeline stage',
-  Persona: 'from the persona',
+  Employee: 'from the employee',
   Server: 'from the server setting',
 };
 
@@ -60,7 +60,7 @@ export const selectionBandText: Record<CaptainSelectionCandidateView['band'], st
 /** Routing buckets with an operator name; any other bucket is shown as its code split into words. */
 const routingBucketText: Record<string, string> = {
   RequestedTarget: 'Requested target',
-  WorkerEnvelopeEscalation: 'Escalation',
+  WorkerEnvelopeTierUp: 'Tier-up',
   RepairCaptain: 'Repair captain',
 };
 

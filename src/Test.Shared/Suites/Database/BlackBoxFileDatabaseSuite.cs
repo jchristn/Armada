@@ -51,8 +51,8 @@ namespace Test.Shared.Suites.Database
                 AssertNotNull(hot.Objects[0].LastSeenUtc, "last seen");
                 EnumerationResult<BlackBoxHotspot> allRoles = await db.BlackBoxFiles.EnumerateHotspotsAsync(new BlackBoxHotspotEnumerateRequest { TenantId = "ten_h", Role = null }).ConfigureAwait(false);
                 AssertEqual(5L, allRoles.Objects[0].FileCount, "every role");
-                EnumerationResult<BlackBoxHotspot> p2 = await db.BlackBoxFiles.EnumerateHotspotsAsync(new BlackBoxHotspotEnumerateRequest { TenantId = "ten_h", PageSize = 1, PageNumber = 2 }).ConfigureAwait(false);
-                AssertEqual("docs", p2.Objects.Single().Directory, "second page"); AssertEqual(2, p2.TotalPages);
+                EnumerationResult<BlackBoxHotspot> p2 = await db.BlackBoxFiles.EnumerateHotspotsAsync(new BlackBoxHotspotEnumerateRequest { TenantId = "ten_h", MaxResults = 1, Skip = 1 }).ConfigureAwait(false);
+                AssertEqual("docs", p2.Objects.Single().Directory, "second page"); AssertEqual(2, PageCount.Of(p2));
                 EnumerationResult<BlackBoxHotspot> other = await db.BlackBoxFiles.EnumerateHotspotsAsync(new BlackBoxHotspotEnumerateRequest { TenantId = "ten_other" }).ConfigureAwait(false);
                 AssertEqual(1L, other.Objects.Single().FileCount, "tenant isolated");
                 EnumerationResult<BlackBoxHotspot> none = await db.BlackBoxFiles.EnumerateHotspotsAsync(new BlackBoxHotspotEnumerateRequest { TenantId = "ten_h", VesselId = "vsl_none" }).ConfigureAwait(false);

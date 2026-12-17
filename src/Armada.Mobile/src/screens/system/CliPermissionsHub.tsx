@@ -10,8 +10,8 @@ import {
   listCliPermissionRequests,
   enumerateCliPermissionRules,
   updateCliPermissionRule,
-} from '@dashboard/api/client';
-import type { Captain, CliPermissionRequest, CliPermissionRequestStatus, CliPermissionRule, CliPermissionRuleAction, CliPermissionRuleScope } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Captain, CliPermissionRequest, CliPermissionRequestStatus, CliPermissionRule, CliPermissionRuleAction, CliPermissionRuleScope } from '@armada/client/types/models';
 import { CLI_PERMISSION_EVENT_PREFIX, mergeCliRequest, requestStatusLabel } from '@dashboard/lib/cliPermissions';
 import { useAuth } from '../../auth/AuthContext';
 import { HubTabBar, useHubTab } from '../../components/app/HubTabs';
@@ -39,7 +39,7 @@ const STATUSES: CliPermissionRequestStatus[] = ['Pending', 'Allowed', 'Denied', 
 
 /** The deep-linked request first: added from getCliPermissionRequest when the status filter hides it, as the dashboard does. */
 export async function loadRequests(status: CliPermissionRequestStatus | '', highlightId: string): Promise<CliPermissionRequest[]> {
-  const list = (await listCliPermissionRequests({ status: status || null, limit: REQUEST_LIMIT })) ?? [];
+  const list = (await listCliPermissionRequests({ status: status || null, maxResults: REQUEST_LIMIT }))?.objects ?? [];
   if (highlightId && !list.some((r) => r.id === highlightId)) {
     try {
       const linked = await getCliPermissionRequest(highlightId);
@@ -129,7 +129,7 @@ function RulesPanel() {
   const [openRule, setOpenRule] = useState<CliPermissionRule | null>(null);
   const [editingRule, setEditingRule] = useState<CliPermissionRule | null>(null);
   const vessels = useVessels();
-  const captains = useReference<Captain>(() => listCaptains({ pageSize: 1000 }));
+  const captains = useReference<Captain>(() => listCaptains({ maxResults: 1000 }));
   const vesselNames = useMemo(() => new Map(vessels.map((v) => [v.id, v.name])), [vessels]);
   const captainNames = useMemo(() => new Map(captains.map((c) => [c.id, c.name])), [captains]);
 

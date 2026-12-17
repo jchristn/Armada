@@ -330,8 +330,7 @@ namespace Armada.Tui.Screens.Operations
         private async Task<GridPage<FleetActionRunTargetSummary>> LoadTargetsAsync(GridQuery query, CancellationToken token)
         {
             FleetActionRunTargetEnumerateQuery q = new FleetActionRunTargetEnumerateQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             string? status = Body.Filter.Value;
             if (!String.IsNullOrEmpty(status) && Enum.TryParse(status, out FleetActionTargetStatusEnum parsed)) q.Status = parsed;
             EnumerationResult<FleetActionRunTargetSummary>? result = await Context.Client.FleetActions.EnumerateRunTargetsAsync(RunId, q, token).ConfigureAwait(false);
@@ -407,18 +406,9 @@ namespace Armada.Tui.Screens.Operations
 
         private static async Task<List<FleetActionRunTargetSummary>> ReadAllTargetsAsync(Armada.Client.ArmadaClient client, string runId, FleetActionTargetStatusEnum status, CancellationToken token)
         {
-            // Walk the bounded pages: a run can have more targets in one status than a single page holds.
-            List<FleetActionRunTargetSummary> all = new List<FleetActionRunTargetSummary>();
-            for (int pageNumber = 1; ; pageNumber++)
-            {
-                FleetActionRunTargetEnumerateQuery query = new FleetActionRunTargetEnumerateQuery { PageNumber = pageNumber, PageSize = 500, Status = status };
-                EnumerationResult<FleetActionRunTargetSummary>? page = await client.FleetActions.EnumerateRunTargetsAsync(runId, query, token).ConfigureAwait(false);
-                if (page == null || page.Objects.Count == 0) break;
-                all.AddRange(page.Objects);
-                if (pageNumber >= page.TotalPages) break;
-            }
-
-            return all;
+            // A run can have more targets in one status than a single reply holds.
+            FleetActionRunTargetEnumerateQuery targets = new FleetActionRunTargetEnumerateQuery { Status = status };
+            return await Armada.Client.ArmadaPaging.ReadAllAsync(targets, (query, t) => client.FleetActions.EnumerateRunTargetsAsync(runId, query, t), token: token).ConfigureAwait(false);
         }
 
         private void StartFollowUp()
@@ -434,18 +424,9 @@ namespace Armada.Tui.Screens.Operations
             if (run == null) return;
             Call(async (c, t) =>
             {
-                // Page through the targets, bounded by the run's target count, then read each recorded report.
-                List<FleetActionRunTargetSummary> targets = new List<FleetActionRunTargetSummary>();
-                int total = Math.Max(0, run.TargetCount);
-                int pages = Math.Max(1, (total + ReportPageSize - 1) / ReportPageSize);
-                for (int pageNumber = 1; pageNumber <= pages; pageNumber++)
-                {
-                    FleetActionRunTargetEnumerateQuery query = new FleetActionRunTargetEnumerateQuery { PageNumber = pageNumber, PageSize = ReportPageSize };
-                    EnumerationResult<FleetActionRunTargetSummary>? page = await c.FleetActions.EnumerateRunTargetsAsync(run.Id, query, t).ConfigureAwait(false);
-                    if (page == null || page.Objects.Count == 0) break;
-                    targets.AddRange(page.Objects);
-                    if (pageNumber >= page.TotalPages || targets.Count >= total) break;
-                }
+                // Read every target, then each recorded report.
+                FleetActionRunTargetEnumerateQuery reported = new FleetActionRunTargetEnumerateQuery { MaxResults = ReportPageSize };
+                List<FleetActionRunTargetSummary> targets = await Armada.Client.ArmadaPaging.ReadAllAsync(reported, (query, ct) => c.FleetActions.EnumerateRunTargetsAsync(run.Id, query, ct), token: t).ConfigureAwait(false);
 
                 Dictionary<string, string> reports = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (FleetActionRunTargetSummary summary in targets)

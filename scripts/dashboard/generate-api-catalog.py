@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write the dashboard's built-in REST catalog (src/Armada.Dashboard/src/lib/apiCatalog.generated.json) from the frozen
-public API surface (docs/api-surface-1.0.json): each route's method, path, summary, first tag and request type. The API
+public API surface (docs/api-surface-2.0.json): each route's method, path, summary, first tag and request type. The API
 Explorer lists these at once and works without the server's /openapi.json; when that document loads, its schemas and
 parameters replace the catalog. Run after scripts/<os>/generate-api-surface.sh; --check fails when the catalog is stale.
 """
@@ -9,7 +9,7 @@ import os
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SURFACE = os.path.join(ROOT, "docs", "api-surface-1.0.json")
+SURFACE = os.path.join(ROOT, "docs", "api-surface-2.0.json")
 CATALOG = os.path.join(ROOT, "src", "Armada.Dashboard", "src", "lib", "apiCatalog.generated.json")
 
 

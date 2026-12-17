@@ -64,7 +64,7 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A non-zero exit that is not an abnormal death and whose provider error is missing, or carries neither a known
         /// error type nor a mapped HTTP status (RS-5.2). Recovery gives it one resume in place, then hands the mission to
-        /// escalation. Counted per runtime and model by acceptance gate G6.
+        /// tier-up. Counted per runtime and model by acceptance gate G6.
         /// </summary>
         [EnumMember(Value = "Unclassified")]
         Unclassified,

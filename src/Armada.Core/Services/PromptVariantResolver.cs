@@ -3,12 +3,13 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Text.Json;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
-    /// Chooses the persona prompt variant (<see cref="PromptVariantEnum"/>) a mission renders with. Order: the voyage's
-    /// captain override for the mission's persona (an exact persona match, then the wildcard <c>*</c>), then the
+    /// Chooses the employee prompt variant (<see cref="PromptVariantEnum"/>) a mission renders with. Order: the voyage's
+    /// captain override for the mission's employee (an exact employee match, then the wildcard <c>*</c>), then the
     /// assigned captain's <c>promptVariant</c> runtime option (<see cref="CaptainPromptOptions"/>), then the captain's
     /// model profile rendering template (<see cref="ModelProfileRendering.Template"/>), then the served context against
     /// the automatic thresholds (Compact at or below 32768 tokens, Lean at or below 65536 by default), then
@@ -36,19 +37,19 @@ namespace Armada.Core.Services
         /// Resolve the prompt variant for a mission from the voyage overrides and the captain's option only (no model
         /// profile and no automatic choice).
         /// </summary>
-        /// <param name="persona">Mission persona, or null for Worker.</param>
+        /// <param name="employee">Mission employee, or null for Worker.</param>
         /// <param name="voyageOverrides">The voyage's captain overrides, or null.</param>
         /// <param name="captain">The assigned captain, or null.</param>
         /// <returns>The variant to render.</returns>
-        public static PromptVariantEnum Resolve(string? persona, IEnumerable<CaptainAssignmentOverride>? voyageOverrides, Captain? captain)
+        public static PromptVariantEnum Resolve(string? employee, IEnumerable<CaptainAssignmentOverride>? voyageOverrides, Captain? captain)
         {
-            return Resolve(persona, voyageOverrides, captain, null, null, 0, 0).Variant;
+            return Resolve(employee, voyageOverrides, captain, null, null, 0, 0).Variant;
         }
 
         /// <summary>
         /// Resolve the prompt variant for a mission and what chose it.
         /// </summary>
-        /// <param name="persona">Mission persona, or null for Worker.</param>
+        /// <param name="employee">Mission employee, or null for Worker.</param>
         /// <param name="voyageOverrides">The voyage's captain overrides, or null.</param>
         /// <param name="captain">The assigned captain, or null.</param>
         /// <param name="rendering">The captain's model profile rendering overrides, or null.</param>
@@ -57,7 +58,7 @@ namespace Armada.Core.Services
         /// <param name="leanMaxContextTokens">Served context at or below which Lean is chosen; 0 or less turns it off.</param>
         /// <returns>The resolution.</returns>
         public static PromptVariantResolution Resolve(
-            string? persona,
+            string? employee,
             IEnumerable<CaptainAssignmentOverride>? voyageOverrides,
             Captain? captain,
             ModelProfileRendering? rendering,
@@ -65,7 +66,7 @@ namespace Armada.Core.Services
             int compactMaxContextTokens,
             int leanMaxContextTokens)
         {
-            PromptVariantEnum? fromVoyage = FromVoyageOverrides(persona, voyageOverrides);
+            PromptVariantEnum? fromVoyage = FromVoyageOverrides(employee, voyageOverrides);
             if (fromVoyage.HasValue) return Result(fromVoyage.Value, PromptVariantSourceEnum.VoyageOverride, null);
 
             PromptVariantEnum? fromCaptain = FromCaptain(captain);
@@ -131,28 +132,28 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The variant a voyage's captain overrides choose for a persona: the first exact persona match that sets a
-        /// variant, else the first wildcard (<c>*</c> or empty persona) that sets one, else null.
+        /// The variant a voyage's captain overrides choose for an employee: the first exact employee match that sets a
+        /// variant, else the first wildcard (<c>*</c> or empty employee) that sets one, else null.
         /// </summary>
-        /// <param name="persona">Mission persona, or null for Worker.</param>
+        /// <param name="employee">Mission employee, or null for Worker.</param>
         /// <param name="voyageOverrides">The voyage's captain overrides, or null.</param>
         /// <returns>The chosen variant, or null.</returns>
-        public static PromptVariantEnum? FromVoyageOverrides(string? persona, IEnumerable<CaptainAssignmentOverride>? voyageOverrides)
+        public static PromptVariantEnum? FromVoyageOverrides(string? employee, IEnumerable<CaptainAssignmentOverride>? voyageOverrides)
         {
             if (voyageOverrides == null) return null;
-            string routingPersona = String.IsNullOrWhiteSpace(persona) ? PersonaCatalog.Worker : persona.Trim();
+            string routingEmployeeName = String.IsNullOrWhiteSpace(employee) ? LegacyPersonaDuties.Worker : employee.Trim();
 
             PromptVariantEnum? wildcard = null;
             foreach (CaptainAssignmentOverride ov in voyageOverrides)
             {
                 if (ov == null || !ov.PromptVariant.HasValue || !Enum.IsDefined(ov.PromptVariant.Value)) continue;
-                if (String.IsNullOrEmpty(ov.Persona) || ov.Persona == "*")
+                if (String.IsNullOrEmpty(ov.EmployeeName) || ov.EmployeeName == "*")
                 {
                     if (!wildcard.HasValue) wildcard = ov.PromptVariant;
                     continue;
                 }
 
-                if (PersonaCatalog.Matches(ov.Persona, routingPersona)) return ov.PromptVariant;
+                if (LegacyPersonaDuties.Matches(ov.EmployeeName, routingEmployeeName)) return ov.PromptVariant;
             }
 
             return wildcard;

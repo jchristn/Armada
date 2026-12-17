@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Query and scope parameters for token-usage storage and APIs.
     /// </summary>
-    public class TokenUsageQuery
+    public class TokenUsageQuery : PagedQuery
     {
         #region Public-Members
 
@@ -63,16 +63,6 @@ namespace Armada.Core.Models
         public DateTime? ToUtc { get; set; } = null;
 
         /// <summary>
-        /// One-based page number.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size.
-        /// </summary>
-        public int PageSize { get; set; } = 25;
-
-        /// <summary>
         /// Summary bucket width in minutes. Fractional values are allowed (for example 0.5 for
         /// 30-second buckets).
         /// </summary>
@@ -99,18 +89,22 @@ namespace Armada.Core.Models
         /// Largest <see cref="ModelLimit"/>.
         /// </summary>
         public const int MaxModelLimit = 100;
+        #endregion
+
+        #region Constructors-and-Factories
 
         /// <summary>
-        /// Calculated zero-based offset.
+        /// Instantiate.
         /// </summary>
-        public int Offset => PageNumber <= 1 ? 0 : (PageNumber - 1) * PageSize;
+        public TokenUsageQuery() : base(25)
+        {
+        }
 
         #endregion
 
         #region Private-Members
 
         private int _ModelLimit = DefaultModelLimit;
-
         #endregion
     }
 }

@@ -125,7 +125,7 @@ namespace Test.Shared.Suites.E2E
                     AskMessage card = page.Messages.Single(m => m.Kind == AskMessageKindEnum.CliPermission);
                     AssertEqual(pending.Id, card.CliPermissionRequest!.Id, "card carries its request");
 
-                    List<InboxItem> inbox = (await JsonHelper.DeserializeAsync<EnumerationResult<InboxItem>>(await a.PostAsync("/api/v1/inbox/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
+                    List<InboxItem> inbox = (await JsonHelper.DeserializeAsync<EnumerationResult<InboxItem>>(await a.PostAsync("/api/v1/inbox/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
                     InboxItem item = inbox.Single(i => i.Kind == InboxItemKinds.CliPermission && i.EntityId == pending.Id);
                     AssertEqual(InboxSeverityEnum.Warning, item.Severity);
                     AssertTrue(item.CliPermission!.CanDecide, "admin's inbox item is decidable");
@@ -179,13 +179,13 @@ namespace Test.Shared.Suites.E2E
                     svc.CardPoster = previous;
                 }
 
-                List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, PageSize = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
+                List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
                 CliPermissionRequest denied = recorded.Single();
                 AssertEqual(CliPermissionRequestStatusEnum.Denied, denied.Status);
                 AssertEqual((CliPermissionDecisionSourceEnum?)CliPermissionDecisionSourceEnum.DeliveryFailed, denied.DecisionSource);
                 AssertFalse(denied.CanDecide, "not decidable");
                 AssertTrue(denied.DecidedUtc.HasValue && denied.DecidedUtc.Value - denied.CreatedUtc < TimeSpan.FromSeconds(30), "decided right after it was stored, long before it would expire");
-                List<InboxItem> inbox = (await JsonHelper.DeserializeAsync<EnumerationResult<InboxItem>>(await a.PostAsync("/api/v1/inbox/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
+                List<InboxItem> inbox = (await JsonHelper.DeserializeAsync<EnumerationResult<InboxItem>>(await a.PostAsync("/api/v1/inbox/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
                 AssertFalse(inbox.Any(i => i.Kind == InboxItemKinds.CliPermission && i.EntityId == denied.Id), "no phantom inbox item");
             }));
 
@@ -232,7 +232,7 @@ namespace Test.Shared.Suites.E2E
                     AssertContains("Bash(curl:*)", deniedAnswer.Message ?? "");
                 }
 
-                List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { MissionId = missionId, PageSize = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
+                List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { MissionId = missionId, MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
                 AssertEqual(2, recorded.Count, "both prompts recorded");
                 AssertTrue(recorded.All(r => r.VesselId == vesselId && r.CaptainId == captainId && r.Status != CliPermissionRequestStatusEnum.Pending), "mission context recorded");
                 AssertEqual(1, recorded.Count(r => r.DecisionSource == CliPermissionDecisionSourceEnum.AllowRule && r.RuleId == rule.Id));
@@ -359,7 +359,7 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("websocket_decide_command", "The WebSocket decide command acts as the caller (global admins only, as for every WebSocket command)", async () =>
+            cases.Add(CaseAsync("websocket_decide_command", "The WebSocket decide command acts as the caller, with the rights the route gives", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpw-owner", true).ConfigureAwait(false);
@@ -371,12 +371,12 @@ namespace Test.Shared.Suites.E2E
                     Task<McpToolCallResult> call = mcp.CallToolResultAsync("cli_permission_prompt", "{\"tool_name\":\"Bash\",\"input\":{\"command\":\"make\"}}");
                     CliPermissionRequest pending = await WaitForPendingAsync(fx, o, thread, call).ConfigureAwait(false);
 
-                    using (WebSocketTestClient tenantAdminSocket = await WebSocketTestClient.ConnectAsync(fx.RestPort, owner.BearerToken).ConfigureAwait(false))
+                    E2ETenantUser stranger = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpw-stranger", true).ConfigureAwait(false);
+                    using (WebSocketTestClient strangerSocket = await WebSocketTestClient.ConnectAsync(fx.RestPort, stranger.BearerToken).ConfigureAwait(false))
                     {
-                        await tenantAdminSocket.SendAsync(new { route = "command", action = "decide_cli_permission_request", id = pending.Id, data = new { Decision = "AllowOnce" } }).ConfigureAwait(false);
-                        string? refused = await tenantAdminSocket.WaitForAsync(frame => E2eWebSocketFrame.Parse(frame)?.Type == "command.error").ConfigureAwait(false);
-                        AssertNotNull(refused, "WebSocket commands need a global admin");
-                        AssertEqual(WebSocketCommandErrorCodeEnum.Forbidden, E2eWebSocketFrame.Parse(refused)!.Code);
+                        CommandReplyFrame refused = await CommandReplyFrame.CallAsync(strangerSocket, "decide_cli_permission_request", new Dictionary<string, object> { ["id"] = pending.Id, ["data"] = new { Decision = "AllowOnce" } }).ConfigureAwait(false);
+                        AssertEqual("command.error", refused.Type, "another tenant cannot decide");
+                        AssertEqual("NotFound", refused.Code, "another tenant does not see the request");
                     }
 
                     using (System.Net.WebSockets.ClientWebSocket adminSocket = await E2EServerFixture.ConnectAuthenticatedWebSocketAsync(fx.RestPort).ConfigureAwait(false))
@@ -417,7 +417,7 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage resp;
                 try
                 {
-                    resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ThreadId = thread.Id, PageSize = 1000 })).ConfigureAwait(false);
+                    resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ThreadId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false);
                 }
                 catch (HttpRequestException ex)
                 {

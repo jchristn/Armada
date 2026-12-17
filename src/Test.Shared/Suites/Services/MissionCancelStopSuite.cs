@@ -54,10 +54,10 @@ namespace Test.Shared.Suites.Services
             foreach (bool confirm in new[] { true, false })
             {
                 bool confirmed = confirm;
-                string name = "ws_vessel_delete" + (confirmed ? "_stops_agent" : "_unconfirmed_stop_is_reported");
+                string name = "ws_vessel_delete" + (confirmed ? "_stops_agent" : "_unconfirmed_stop_keeps_assignment");
                 string description = "WebSocket vessel delete: " + (confirmed
-                    ? "the agent is stopped once before the mission is cancelled as Vessel deleted and the captain released"
-                    : "an unconfirmed stop is reported as a warning and leaves the mission, captain and process unchanged");
+                    ? "the agent is stopped once before the mission is removed and the captain released"
+                    : "an unconfirmed stop leaves the mission, captain and process unchanged");
                 cases.Add(new TestCaseDescriptor(Suite, name, description, async ct => await RunVesselDeleteAsync(confirmed).ConfigureAwait(false),
                     tags: confirmed ? null : new List<string> { TestTags.Negative }));
             }
@@ -186,33 +186,25 @@ namespace Test.Shared.Suites.Services
                 AssertNull(await db.Vessels.ReadAsync(vessel.Id).ConfigureAwait(false), "The vessel row is deleted. Reply: " + reply);
 
                 Captain after = (await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!;
-                Mission afterMission = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
-                Mission afterBlocked = (await db.Missions.ReadAsync(blocked.Id).ConfigureAwait(false))!;
+                Mission? afterMission = await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
 
                 AssertEqual(1, stops.Count, "The owned lifecycle must receive exactly one stop. Reply: " + reply);
                 AssertEqual(captain.Id + "|" + mission.Id, stops[0], "The stop must run while the captain still points at the mission.");
-                AssertEqual(MissionStatusEnum.Cancelled, afterBlocked.Status, "A Blocked mission holds no agent and is cancelled. Reply: " + reply);
-                AssertEqual("Vessel deleted", afterBlocked.FailureReason);
+                AssertNull(await db.Missions.ReadAsync(blocked.Id).ConfigureAwait(false), "The route removes the vessel's missions. Reply: " + reply);
 
                 if (confirmed)
                 {
-                    AssertEqual(MissionStatusEnum.Cancelled, afterMission.Status, "Reply: " + reply);
-                    AssertEqual("Vessel deleted", afterMission.FailureReason);
-                    AssertEqual((MissionFailureKindEnum?)MissionFailureKindEnum.OperatorAction, afterMission.FailureKind);
-                    AssertNull(afterMission.ProcessId);
+                    AssertNull(afterMission, "Reply: " + reply);
                     AssertEqual(CaptainStateEnum.Idle, after.State);
                     AssertNull(after.ActiveMissionIds.SingleOrDefault());
-                    AssertContains("\"warningCount\":0", reply!, "A clean delete reports no warnings.");
                 }
                 else
                 {
-                    AssertEqual(MissionStatusEnum.InProgress, afterMission.Status, "An unconfirmed stop must not cancel the mission. Reply: " + reply);
+                    AssertNotNull(afterMission, "An unconfirmed stop must not remove the mission. Reply: " + reply);
+                    AssertEqual(MissionStatusEnum.InProgress, afterMission!.Status, "An unconfirmed stop must not cancel the mission. Reply: " + reply);
                     AssertEqual(CaptainStateEnum.Working, after.State);
                     AssertEqual((int?)SyntheticPid, afterMission.ProcessId);
                     AssertEqual(mission.Id, after.ActiveMissionIds.SingleOrDefault());
-                    AssertContains("\"warningCount\":1", reply!, "The failed stop is reported, not hidden.");
-                    AssertContains("Mission " + mission.Id, reply!, "The warning names the mission it could not cancel.");
-                    AssertContains("did not confirm it stopped", reply!);
                 }
             }
             finally

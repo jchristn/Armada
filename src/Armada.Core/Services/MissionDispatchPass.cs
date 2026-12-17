@@ -141,7 +141,7 @@ namespace Armada.Core.Services
             => Cached(_Pass.Value?.Voyages, voyageId, () => _Database.Voyages.ReadAsync(voyageId, token));
 
         internal Task<List<CaptainAssignmentOverride>> PassVoyageAssignmentsAsync(string voyageId, CancellationToken token)
-            => Cached(_Pass.Value?.VoyageAssignments, voyageId, () => _Database.Voyages.ReadEffectiveCaptainAssignmentsAsync(voyageId, token));
+            => Cached(_Pass.Value?.VoyageAssignments, voyageId, () => _Database.Voyages.ReadCaptainAssignmentsAsync(voyageId, token));
 
         internal Task<Vessel?> PassVesselAsync(string vesselId, CancellationToken token)
             => Cached(_Pass.Value?.Vessels, vesselId, () => _Database.Vessels.ReadAsync(vesselId, token));
@@ -152,9 +152,9 @@ namespace Armada.Core.Services
         internal Task<ModelProfile?> PassProfileAsync(string profileId, CancellationToken token)
             => Cached(_Pass.Value?.Profiles, profileId, () => _Database.ModelProfiles.ReadAsync(profileId, token));
 
-        internal Task<Persona?> PassPersonaAsync(string? tenantId, string personaName, string? userId, CancellationToken token)
-            => Cached(_Pass.Value?.Personas, (tenantId ?? "") + "\n" + (userId ?? "") + "\n" + personaName,
-                () => _Context.MissionCaptainRouter.ReadPersonaByNameAsync(tenantId, personaName, token, userId));
+        internal Task<Employee?> PassEmployeeAsync(Mission mission, CancellationToken token)
+            => Cached(_Pass.Value?.Employees, String.Join("\n", mission.TenantId, mission.UserId, mission.EmployeeId, mission.EmployeeName, mission.Duty),
+                () => new StageEmployeeResolver(_Database).ReadForMissionAsync(mission, token));
 
         #endregion
 

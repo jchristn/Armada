@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMissionAttempts } from '../../api/client';
-import type { MissionAttemptHistory } from '../../types/models';
+import { getMissionAttempts } from '@armada/client';
+import type { MissionAttemptHistory } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useMissionAttemptRevision } from '../../context/WebSocketContext';
 import { attemptNextStep, dispositionClass, formatDurationMs } from '../../lib/reliability';
@@ -13,8 +13,8 @@ interface MissionAttemptsCardProps {
 }
 
 /**
- * Attempts timeline: each recorded attempt of the mission (captain, model, outcome, failure kind, repair, escalation,
- * duration), oldest first, with the mission's escalation and recovery counters. Reloads on mission, escalation, repair,
+ * Attempts timeline: each recorded attempt of the mission (captain, model, outcome, failure kind, repair, tier-up,
+ * duration), oldest first, with the mission's tier-up and recovery counters. Reloads on mission, tier-up, repair,
  * and attempt events. Hidden until the mission has an attempt.
  */
 export default function MissionAttemptsCard({ missionId, revision }: MissionAttemptsCardProps) {
@@ -35,7 +35,7 @@ export default function MissionAttemptsCard({ missionId, revision }: MissionAtte
   if (!history || history.attempts.length === 0) return null;
 
   const counters: string[] = [];
-  if (history.escalationCount > 0) counters.push(t('Escalations: {{count}}', { count: history.escalationCount }));
+  if (history.tierUpCount > 0) counters.push(t('Tier-ups: {{count}}', { count: history.tierUpCount }));
   if (history.redispatchAttempts > 0) counters.push(t('Resumes and reruns: {{count}}', { count: history.redispatchAttempts }));
   if (history.outputRepairAttempts > 0) counters.push(t('Output repairs: {{count}}', { count: history.outputRepairAttempts }));
   if (history.noOpRedispatchAttempts > 0) counters.push(t('No-op reruns: {{count}}', { count: history.noOpRedispatchAttempts }));
@@ -51,13 +51,13 @@ export default function MissionAttemptsCard({ missionId, revision }: MissionAtte
       <h3 style={{ marginTop: 0 }} title={t('Every attempt Armada recorded for this mission, oldest first: who ran it, how it ended, and what Armada did next. Updates live.')}>
         {t('Attempts ({{count}})', { count: history.attempts.length })}
       </h3>
-      {(counters.length > 0 || history.escalatedFromModel || history.tier) && (
+      {(counters.length > 0 || history.tieredUpFromModel || history.tier) && (
         <p className="text-dim" style={{ margin: '0.25rem 0 0.5rem' }}>
           {history.tier && <span title={t('Tier the mission was last routed at.')}>{t('Tier {{tier}}', { tier: history.tier })}</span>}
           {history.tier && counters.length > 0 && ' · '}
           {counters.join(' · ')}
-          {history.escalatedFromModel && (
-            <span> · {t('Escalated from {{model}}', { model: history.escalatedFromModel })}</span>
+          {history.tieredUpFromModel && (
+            <span> · {t('Tiered up from {{model}}', { model: history.tieredUpFromModel })}</span>
           )}
         </p>
       )}
@@ -70,7 +70,7 @@ export default function MissionAttemptsCard({ missionId, revision }: MissionAtte
               <th>{t('Model')}</th>
               <th title={t('How the attempt ended.')}>{t('Outcome')}</th>
               <th title={t('Why the attempt failed, as classified by Armada.')}>{t('Failure kind')}</th>
-              <th title={t('What Armada did after the attempt: a repair rerun, a contract repair, or an escalation to another captain.')}>{t('Then')}</th>
+              <th title={t('What Armada did after the attempt: a repair rerun, a contract repair, or a tier-up to a stronger captain.')}>{t('Then')}</th>
               <th>{t('Duration')}</th>
             </tr>
           </thead>

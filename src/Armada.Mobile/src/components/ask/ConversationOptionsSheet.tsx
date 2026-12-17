@@ -1,5 +1,5 @@
 import { StyleSheet, Switch, View } from 'react-native';
-import type { AskThread, Captain, CliPermissionPolicy } from '@dashboard/types/models';
+import type { AskThread, Captain, CliPermissionPolicy } from '@armada/client/types/models';
 import { resolutionSummary } from '@dashboard/lib/cliPermissions';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';

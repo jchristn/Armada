@@ -67,7 +67,7 @@ namespace Armada.Server
         /// <summary>Validate the stored choice against the captain's tenant, including disconnected Harbors.</summary>
         /// <param name="database">Database driver.</param>
         /// <param name="captain">Captain to validate.</param>
-        /// <param name="hostedMode">True on a hosted Admiral (1.8.0): Custom capture then requires a Harbor
+        /// <param name="hostedMode">True on a hosted Admiral (2.0.0): Custom capture then requires a Harbor
         /// (UsageCaptureHarborId), because the Admiral never runs a capture command on its own host.</param>
         /// <returns>Null when valid; otherwise a message naming the problem.</returns>
         public static async Task<string?> ValidateAsync(DatabaseDriver database, Captain captain, bool hostedMode = false)

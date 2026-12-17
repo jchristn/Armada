@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, listHarbors, updateCaptain } from '../../api/client';
+import { apiErrorMessage, listHarbors, updateCaptain } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, Harbor, UsageCaptureMode } from '../../types/models';
+import type { Captain, Harbor, UsageCaptureMode } from '@armada/client/types/models';
 import {
   USAGE_CAPTURE_FORM_ERROR_TEXT,
   USAGE_INTERVAL_MAX,

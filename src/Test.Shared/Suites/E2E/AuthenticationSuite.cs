@@ -67,7 +67,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/missions?pageSize=1").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/missions?maxResults=1").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
             }));
 
@@ -130,7 +130,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient unauthClient = fx.UnauthClient;
 
-                HttpResponseMessage response = await unauthClient.GetAsync("/api/v1/missions?pageSize=1").ConfigureAwait(false);
+                HttpResponseMessage response = await unauthClient.GetAsync("/api/v1/missions?maxResults=1").ConfigureAwait(false);
                 AssertNotNull(response);
             }));
 
@@ -221,7 +221,7 @@ namespace Test.Shared.Suites.E2E
                 wrongKeyClient.BaseAddress = new Uri(baseUrl);
                 wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "nope-wrong");
 
-                HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/missions?pageSize=1").ConfigureAwait(false);
+                HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/missions?maxResults=1").ConfigureAwait(false);
                 AssertNotNull(response);
 
                 wrongKeyClient.Dispose();
@@ -506,7 +506,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     "/api/v1/fleets",
                     "/api/v1/captains",
-                    "/api/v1/missions?pageSize=1",
+                    "/api/v1/missions?maxResults=1",
                     "/api/v1/voyages",
                     "/api/v1/signals",
                     "/api/v1/vessels",
@@ -529,7 +529,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     "/api/v1/fleets",
                     "/api/v1/captains",
-                    "/api/v1/missions?pageSize=1",
+                    "/api/v1/missions?maxResults=1",
                     "/api/v1/voyages",
                     "/api/v1/signals",
                     "/api/v1/vessels",

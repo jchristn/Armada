@@ -118,8 +118,8 @@ namespace Test.Shared.Suites.Database
             DatabaseDriver db = fixture.Driver;
             Vessel vessel = await db.Vessels.CreateAsync(new Vessel("parallel-snapshot", "https://example.test/repo.git"), ct);
             Voyage voyage = await db.Voyages.CreateAsync(new Voyage("parallel snapshot") { Status = VoyageStatusEnum.InProgress }, ct);
-            Mission architect = await db.Missions.CreateAsync(new Mission("Architect") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Architect", Status = MissionStatusEnum.WorkProduced }, ct);
-            Mission slice = new Mission("Slice") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker" };
+            Mission architect = await db.Missions.CreateAsync(new Mission("Architect") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.WorkProduced }, ct);
+            Mission slice = new Mission("Slice") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker" };
             slice.ArchitectSourceMissionId = architect.Id;
             slice.ArchitectPlanIndex = 1;
             slice.ParentMissionId = architect.Id;

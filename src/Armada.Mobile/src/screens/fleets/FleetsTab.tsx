@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createFleet, deleteFleet, deleteFleetsBatch } from '@dashboard/api/client';
-import type { Fleet } from '@dashboard/types/models';
+import { createFleet, deleteFleet, deleteFleetsBatch } from '@armada/client';
+import type { Fleet } from '@armada/client/types/models';
 import { buildFleetDuplicatePayload } from '@dashboard/lib/duplicates';
 import { ListPane } from '../../build/ListPane';
 import { MasterDetail, useSelection } from '../../build/MasterDetail';

@@ -67,7 +67,7 @@ namespace Armada.Core.Models
         public CliPermissionRequest? CliPermission { get; set; } = null;
 
         /// <summary>
-        /// For model alert items: the alert (counts, revision group, persona, vessel scope, applied actions) and its
+        /// For model alert items: the alert (counts, revision group, employee, vessel scope, applied actions) and its
         /// suggested actions, or null for other kinds.
         /// </summary>
         public ModelAlert? ModelAlert { get; set; } = null;

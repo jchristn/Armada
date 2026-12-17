@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// REST API routes for dock management.
@@ -99,6 +100,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate docks")
                 .WithDescription("Paginated enumeration of docks with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Dock>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Get("/api/v1/docks/{id}", async (ApiRequest req) =>
@@ -163,7 +165,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<object>("Dock is actively in use"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Dock is actively in use"))
                 .WithSecurity("ApiKey"));
 
             app.Delete("/api/v1/docks/{id}/purge", async (ApiRequest req) =>
@@ -187,14 +189,14 @@ namespace Armada.Server.Routes
                 await _emitEvent("dock.purged", "Dock " + id + " force purged",
                     "dock", id, null, null, null, null).ConfigureAwait(false);
 
-                return (object)new { Status = "purged", DockId = id };
+                return (object)new DockOperationResult { Status = "purged", DockId = id };
             },
             api => api
                 .WithTag("Docks")
                 .WithSummary("Force purge a dock")
                 .WithDescription("Force purges a dock and its git worktree, even if a mission references it. This cannot be undone.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<object>("Purged dock"))
+                .WithResponse(200, OpenApiJson.For<DockOperationResult>("Purged dock"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 
@@ -217,14 +219,14 @@ namespace Armada.Server.Routes
                 await _dockService.RepairAsync(id).ConfigureAwait(false);
                 await _emitEvent("dock.repaired", "Dock " + id + " worktree repaired",
                     "dock", id, null, null, null, null).ConfigureAwait(false);
-                return (object)new { Status = "repaired", DockId = id };
+                return (object)new DockOperationResult { Status = "repaired", DockId = id };
             },
             api => api
                 .WithTag("Docks")
                 .WithSummary("Repair a dock worktree")
                 .WithDescription("Runs git worktree repair on the dock's worktree to fix a corrupted or relocated registration. Non-destructive: no work is removed.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<object>("Repaired dock"))
+                .WithResponse(200, OpenApiJson.For<DockOperationResult>("Repaired dock"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 
@@ -247,14 +249,14 @@ namespace Armada.Server.Routes
                 await _dockService.UnstickAsync(id).ConfigureAwait(false);
                 await _emitEvent("dock.unstuck", "Dock " + id + " unstuck (held captain released, worktree reclaimed)",
                     "dock", id, null, null, null, null).ConfigureAwait(false);
-                return (object)new { Status = "unstuck", DockId = id };
+                return (object)new DockOperationResult { Status = "unstuck", DockId = id };
             },
             api => api
                 .WithTag("Docks")
                 .WithSummary("Unstick a wedged dock")
                 .WithDescription("Releases any captain still holding the dock back to Idle and reclaims its worktree so it stops pinning capacity. Committed branch history is preserved.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<object>("Unstuck dock"))
+                .WithResponse(200, OpenApiJson.For<DockOperationResult>("Unstuck dock"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 

@@ -37,7 +37,7 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(Case("product_version_and_shared_build_props_match_v180", "ProductVersion and shared build props match v1.8.0", TestTags.Positive, () =>
+            cases.Add(Case("product_version_and_shared_build_props_match_v200", "ProductVersion and shared build props match v2.0.0", TestTags.Positive, () =>
             {
                 string repoRoot = FindRepositoryRoot();
                 string propsContents = File.ReadAllText(Path.Combine(repoRoot, "src", "Directory.Build.props"));
@@ -53,6 +53,14 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(Constants.ProductVersion, packageLock.Version, project + " lock version");
                     AssertEqual(Constants.ProductVersion, packageLock.Packages![""].Version, project + " lock root version");
                 }
+                NpmPackageVersionView client = JsonHelper.Deserialize<NpmPackageVersionView>(ReadRepositoryFile("sdk", "typescript", "package.json"));
+                NpmPackageVersionView clientLock = JsonHelper.Deserialize<NpmPackageVersionView>(ReadRepositoryFile("sdk", "typescript", "package-lock.json"));
+                AssertEqual(Constants.ProductVersion, client.Version, "TypeScript client package version");
+                AssertEqual(Constants.ProductVersion, clientLock.Version, "TypeScript client lock version");
+                AssertEqual(Constants.ProductVersion, clientLock.Packages![""].Version, "TypeScript client lock root version");
+                AssertContains("export const CONTRACT_VERSION = '" + Constants.ContractVersion + "';", ReadRepositoryFile("sdk", "typescript", "src", "contract.ts"), "The TypeScript client speaks the contract of the Admiral it ships with");
+                AssertContains("\nversion = \"" + Constants.ProductVersion + "\"", ReadRepositoryFile("sdk", "python", "pyproject.toml").Replace("\r\n", "\n"), "The Python client has the version of the release");
+                AssertContains("CONTRACT_VERSION = \"" + Constants.ContractVersion + "\"", ReadRepositoryFile("sdk", "python", "armada_client", "contract.py"), "The Python client speaks the contract of the Admiral it ships with");
                 string mobileConfig = ReadRepositoryFile("src", "Armada.Mobile", "app.config.ts");
                 AssertContains("const RELEASE_VERSION = '" + Constants.ProductVersion + "';", mobileConfig, "Mobile extra.releaseVersion should align with the shared release version");
                 AssertContains("const STORE_VERSION = '" + Constants.ProductVersion + "';", mobileConfig, "Mobile store version should align with the shared release version");
@@ -60,7 +68,7 @@ namespace Test.Shared.Suites.Services
 
                 AssertTrue(versionMatches.Count == 1, "Directory.Build.props should contain exactly one Version element");
                 Match versionMatch = versionMatches[0];
-                AssertEqual("1.8.0", Constants.ProductVersion);
+                AssertEqual("2.0.0", Constants.ProductVersion);
                 AssertEqual(Constants.ProductVersion, versionMatch.Groups[1].Value.Trim());
                 AssertContains("<Version>" + Constants.ProductVersion + "</Version>", helmProjectContents, "Helm package version should align with the shared release version");
                 AssertEqual(Constants.ProductVersion, JsonHelper.Deserialize<NpmPackageVersionView>(dashboardPackageContents).Version, "Dashboard package.json should align with the shared release version");
@@ -465,7 +473,7 @@ namespace Test.Shared.Suites.Services
                 string statusRoutesContents = ReadRepositoryFile("src", "Armada.Server", "Routes", "StatusRoutes.cs");
                 Match healthRouteMatch = Regex.Match(
                     statusRoutesContents,
-                    @"app(?:\.Rest)?\.Get\(""/api/v1/status/health"",[\s\S]*?\.WithDescription\(""Returns health status\. Does not require authentication\.""\)\);");
+                    @"app(?:\.Rest)?\.Get\(""/api/v1/status/health"",[\s\S]*?\.WithDescription\(""Returns health status\. Does not require authentication\.""\)");
 
                 AssertTrue(healthRouteMatch.Success, "StatusRoutes should include the REST health route");
 

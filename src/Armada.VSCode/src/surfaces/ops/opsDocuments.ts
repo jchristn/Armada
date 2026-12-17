@@ -9,7 +9,7 @@
  */
 
 import * as vscode from 'vscode';
-import { getCaptainLog, getMissionDiff, getMissionLog } from '@dashboard/api/client';
+import { getCaptainLog, getMissionDiff, getMissionLog } from '@armada/client';
 import { describeError } from '../../transport/errors';
 import { ACTIVE_MISSION_STATUSES, OpsStore } from './opsStore';
 

@@ -31,8 +31,8 @@ namespace Test.Shared.Suites.E2E
         /// <summary>Judge rework rounds.</summary>
         public int? JudgeReworkRounds { get; set; }
 
-        /// <summary>Maximum escalations.</summary>
-        public int? MaxEscalations { get; set; }
+        /// <summary>Maximum tier-ups.</summary>
+        public int? MaxTierUps { get; set; }
 
         /// <summary>
         /// MaxModelTimeoutRecoveries.
@@ -54,8 +54,8 @@ namespace Test.Shared.Suites.E2E
         /// </summary>
         public int? MaxHostLostRecoveries { get; set; }
 
-        /// <summary>Escalate on an open endpoint breaker.</summary>
-        public bool? EscalateOnOpenEndpointBreaker { get; set; }
+        /// <summary>Tier up on an open endpoint breaker.</summary>
+        public bool? TierUpOnOpenEndpointBreaker { get; set; }
 
         /// <summary>Routing from outcome data.</summary>
         public RoutingDataSettings? RoutingData { get; set; }

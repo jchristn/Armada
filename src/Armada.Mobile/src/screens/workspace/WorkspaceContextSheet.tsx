@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { updateVesselContext } from '@dashboard/api/client';
-import type { Vessel } from '@dashboard/types/models';
+import { updateVesselContext } from '@armada/client';
+import type { Vessel } from '@armada/client/types/models';
 import { ActionRow } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Banner, BottomSheet, Button, TextField } from '../../components/ui';

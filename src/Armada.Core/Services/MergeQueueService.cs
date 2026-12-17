@@ -111,7 +111,7 @@ namespace Armada.Core.Services
         internal ArmadaSettings Settings => _Settings;
 
         /// <summary>
-        /// The hosted-mode policy (1.8.0): surfaces that accept a submitted entry drop a caller-supplied test command
+        /// The hosted-mode policy (2.0.0): surfaces that accept a submitted entry drop a caller-supplied test command
         /// through it (<see cref="HostedModePolicy.ScrubMergeEntry"/>).
         /// </summary>
         public HostedModePolicy Policy { get; }
@@ -541,7 +541,7 @@ namespace Armada.Core.Services
                 EnumerationResult<MergeEntry> latest = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery
                 {
                     MissionId = missionId,
-                    PageSize = 1,
+                    MaxResults = 1,
                     Order = EnumerationOrderEnum.CreatedDescending
                 }, token).ConfigureAwait(false);
                 MergeEntry? entry = latest.Objects.FirstOrDefault();

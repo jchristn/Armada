@@ -45,7 +45,7 @@ namespace Test.Shared.Suites.Services
                 Captain captain = await db.Driver.Captains.CreateAsync(new Captain("rebound") { TenantId = TenantId, Runtime = AgentRuntimeEnum.ClaudeCode, LoginId = work.Id, UsageCaptureEnabled = true }, token).ConfigureAwait(false);
 
                 await CaptureAsync(db, reader, work.Id, new List<string> { captain.Id }, 71, 88, token).ConfigureAwait(false);
-                UsageSnapshot recorded = (await db.Driver.UsageSnapshots.EnumerateAsync(new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 }, token).ConfigureAwait(false)).Objects.Single();
+                UsageSnapshot recorded = (await db.Driver.UsageSnapshots.EnumerateAsync(new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 }, token).ConfigureAwait(false)).Objects.Single();
                 AssertEqual(work.Id, recorded.LoginId, "the capture records the login it ran under");
 
                 captain.LoginId = second.Id;

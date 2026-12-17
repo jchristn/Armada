@@ -4,6 +4,7 @@ namespace Armada.Helm.Commands
     using System.Threading;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Client;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -47,9 +48,10 @@ namespace Armada.Helm.Commands
             List<Mission> failed = new List<Mission>();
             foreach (MissionStatusEnum status in new[] { MissionStatusEnum.Failed, MissionStatusEnum.Cancelled })
             {
-                for (int pageNumber = 1; ; pageNumber++)
+                PagedQuery query = new PagedQuery { MaxResults = 100 };
+                while (true)
                 {
-                    EnumerationResult<Mission>? page = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyage.Id}&status={status}&pageNumber={pageNumber}&pageSize=100&order=CreatedAscending").ConfigureAwait(false);
+                    EnumerationResult<Mission>? page = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyage.Id}&status={status}&order=CreatedAscending&" + String.Join("&", PagingArguments.Parts(query))).ConfigureAwait(false);
                     if (page == null)
                     {
                         HelmConsole.Error.MarkupLine("[red]Failed to fetch missions.[/]");
@@ -57,7 +59,7 @@ namespace Armada.Helm.Commands
                     }
 
                     failed.AddRange(page.Objects);
-                    if (page.Objects.Count == 0 || pageNumber >= page.TotalPages) break;
+                    if (!query.MoveNext(page)) break;
                 }
             }
 

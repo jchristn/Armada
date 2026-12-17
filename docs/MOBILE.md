@@ -55,15 +55,24 @@ Captains**). See [SCHEDULING.md](SCHEDULING.md#capacity).
 
 Mixed open-model and frontier pipelines (v1.5.0) appear on the same screens. A mission that a captain has run has
 an **Attempts (N)** section, newest first: each attempt's captain and model, its disposition, failure kind, runtime
-failure, contract repair, escalation, Judge verdict, and duration, with the escalation, redispatch, output repair,
-and stall recovery counts underneath; it refreshes on the `mission.attempt_changed`, `mission.escalated`, and
+failure, contract repair, tier-up, Judge verdict, and duration, with the tier-up, redispatch, output repair,
+and stall recovery counts underneath; it refreshes on the `mission.attempt_changed`, `mission.tiered_up`, and
 `mission.repaired` events. A **Submitted Results** section shows the verdict or result that decided each attempt,
 its summary, and its findings with severity, file and line, and the required fix. The Captains hub has a **Model
 Profiles** tab: each model as served, with its tier; a profile shows its served context and where that came from,
 tools and MCP as set by an administrator or as probed, the tier and the outcome-data suggestion, the recovery policy
 and timeouts in effect (and which ones the profile overrides), rendering, and measured speed. Model profiles are
-read-only in the app; edit them on the dashboard. A persona shows its escalation ladder (editable by administrators,
+read-only in the app; edit them on the dashboard. An employee shows its tier-up ladder (editable by administrators,
 as on the dashboard), and a pending mission's blocker shows its typed reason with the action that clears it.
+
+**Organization** (v2.0.0) has the dashboard's two tabs. The **Org Chart** lists every employee under the manager it
+reports to, read-only; the employees at the top answer to a person. **Employees** is the list, with filters for duty
+and state. A *duty* is what an employee does in a stage (for example Specify, Build, Test, Judge), and it decides what
+the stage has to hand in. An employee opens with **Overview** (manager, direct reports, state), **Definition** (duties,
+prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
+wrote it, why, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
+employee is retired, never deleted. Captains take duties too: **Allowed duties** on a captain limits what it may run.
+The addresses `/personas` and `/personas/<name>` open the employees.
 
 On a tablet (768 dp and wider) the tabs become the dashboard's sidebar and lists open their detail side by side.
 Links work both ways: `armada://` links and pasted dashboard URLs (`https://admiral.example.com/dashboard/missions/msn_...`)
@@ -114,6 +123,20 @@ When the proxy session ends (after 24 hours), the app asks only for the proxy pa
 Admiral. **Change Admiral** and **Sign out of Armada.Proxy** are on the sign-in screen. Setting up the proxy and
 connecting an Admiral to it is described in [REMOTE_SERVER.md](REMOTE_SERVER.md).
 
+### Which Admiral versions work
+
+The app is made for an Admiral of the same major contract (`2.x`) and sends `X-Armada-Contract` on its requests, its
+WebSocket, and the API Explorer.
+
+| Admiral | What the app does |
+|---|---|
+| 2.x | Everything |
+| 1.x | Requests (approve and deny), notifications, missions, and voyages work, under a banner that names the server's version; every other screen says **This screen needs a 2.0 Admiral** and links to [UPGRADING.md](UPGRADING.md) |
+| 3.x or later | One screen that asks to update the app, with **Try again** and **Other servers** |
+
+The app reads the contract when it connects and when it returns to the foreground. The 1.x mode lasts for the 2.0
+releases, so that a phone updated before its server can still answer a request.
+
 ## Face ID, Touch ID, and fingerprint
 
 Two independent settings per server profile, both in **More > Preferences > Sign-in and security** (for the current
@@ -151,15 +174,14 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Mission review | A mission is waiting for review | The owner and the tenant's admins |
 | Deployment approval | A deployment is waiting for approval | The owner and the tenant's admins |
 | Mission failed, landing failed, captain stalled, voyage finished | As named | The owner (the tenant's admins when there is no active owner) |
-| Mission escalated | A mission moved to the next captain on its persona's escalation ladder (one per escalation) | The owner (the tenant's admins when there is no active owner) |
+| Mission tiered up | A mission moved to the next captain on its employee's tier-up ladder (one per tier-up; category `MissionTieredUp`, kind `tiered_up`) | The owner (the tenant's admins when there is no active owner) |
 | Recovery exhausted | A failed mission used up its rescue attempts and needs a person (one per recovery incident) | The owner and the tenant's admins |
 | Runtime login | A login signed out or expired (kind `login_signed_out`, once until it verifies again), or its automatic renewal failed twice in a row (kind `login_renewal_failed`) | The login's owner and the tenant's admins |
 
-- Escalation and recovery-exhausted notifications open the mission; runtime login notifications open the login
+- Tier-up and recovery-exhausted notifications open the mission; runtime login notifications open the login
   (`/captains/logins/<id>`, the payload's `entityId` is the login id). Expiry warnings are not pushed; they stay in the
   event log and the notification center.
-- Escalation and recovery-exhausted notifications open the mission. Each has its own switch in Preferences, on by
-  default for a newly registered device, like the other categories.
+- Every category has its own switch in Preferences, on by default for a newly registered device.
 - The app asks for permission once after sign-in (or from **More > Preferences**), never at launch.
 - Each signed-in server registers the device separately. Preferences shows whether this device receives
   notifications from the current server, a switch for each category, and **Send a test notification**.
@@ -335,11 +357,11 @@ vendor account happens in a terminal on the login's host, and logins are added f
   waits for a Claude Code captain instead of running elsewhere. A live preview under the choice says who would run
   the work now, as which account, how much of the limit is left, and the runner-up; or why it would wait, with a
   button to the screen that fixes it.
-- **Persona priorities** can match one **Captain** and one **Login** (with runtime, model, endpoint, and tier, all of
-  which must match), show how many active captains each entry matches today, and set the persona's **Selection
+- **Employee priorities** can match one **Captain** and one **Login** (with runtime, model, endpoint, and tier, all of
+  which must match), show how many active captains each entry matches today, and set the employee's **Selection
   strategy** (Server setting, First available, Lowest usage, or Use one login up first).
 - **Mission detail** explains a captain choice: what the work asked for and where that came from (the mission,
-  voyage, stage, persona, or server), the strategy, the login it runs as with its band and remaining allowance (tap
+  voyage, stage, employee, or server), the strategy, the login it runs as with its band and remaining allowance (tap
   to open the login), and the routing step that matched. Candidates show the login each runs as and why it lost. A
   Pending mission held by a login (signed out, at its concurrency limit, cooling down, no captain bound, a Harbor too
   old, the login unusable on its host) says so with the step that clears it.
@@ -356,8 +378,8 @@ the login. While the app is closed the same two events arrive as push notificati
 (kinds `login_signed_out` and `login_renewal_failed`, carrying the login id), which open the login; see
 [Push notifications](#push-notifications).
 
-## Persona routing configuration
+## Employee routing configuration
 
-Persona detail exposes Captain priorities with ordered runtime, model, Mux endpoint, and minimum-tier matching fields. Add, remove, and reorder classes independently of the persona's role. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
+The **Definition** tab of an employee exposes Captain priorities with ordered runtime, model, Mux endpoint, and minimum-tier matching fields. Add, remove, and reorder classes independently of the employee's duties. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
 Activity → Token Usage and Harbor Charts include UTC token calendars alongside existing charts. Choose 31/90/365 days and total/input/output/cached, scroll horizontally, and tap a day for exact counts. Synthetic records are identified in the calendar summary.

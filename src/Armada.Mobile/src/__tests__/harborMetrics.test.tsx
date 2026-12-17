@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Harbor, HarborMetrics } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Harbor, HarborMetrics } from '@armada/client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ConfigurationRoute from '../app/(app)/(more)/configuration';
 import { jobSeries, linkStateDurations, tokenSeries } from '../screens/configuration/HarborMetricsSection';
 import { renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 const ROUTES = {

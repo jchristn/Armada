@@ -6,10 +6,10 @@ import {
   markSignalRead,
   deleteSignalsBatch,
   listCaptains,
-} from '../api/client';
+} from '@armada/client';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
-import { listAll } from '../api/paging';
-import type { Signal, Captain } from '../types/models';
+import { listAll } from '@armada/client/paging';
+import type { Signal, Captain } from '@armada/client/types/models';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';
@@ -67,7 +67,7 @@ export default function SignalDetail() {
         setConfirmAction(null);
         if (!(await deletion.run({ kind: 'signal', action: () => deleteSignalsBatch([id!]) }))) return;
         pushToast('warning', t('Signal {{id}} deleted.', { id: id ?? '' }));
-        navigate('/signals');
+        navigate('/activity?source=signals');
       }
     });
   }
@@ -76,7 +76,7 @@ export default function SignalDetail() {
     return (
       <div>
         <ErrorModal error={error} onClose={() => setError('')} />
-        <button className="btn-sm" onClick={() => navigate('/signals')} title={t('Return to the signal list.')}>&larr; {t('Back to Signals')}</button>
+        <button className="btn-sm" onClick={() => navigate('/activity?source=signals')} title={t('Return to the signal list.')}>&larr; {t('Back to Signals')}</button>
       </div>
     );
   }
@@ -89,7 +89,7 @@ export default function SignalDetail() {
     <div>
       {/* Breadcrumb */}
       <Breadcrumbs items={[
-        { label: t('Signals'), to: '/signals' },
+        { label: t('Signals'), to: '/activity?source=signals' },
         { label: signal.id },
       ]} />
 

@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Hosted platform services (1.8.0) without a server: the tenant admission gate, the per-tenant request window, and
+    /// Hosted platform services (2.0.0) without a server: the tenant admission gate, the per-tenant request window, and
     /// the housekeeping sweeper that purges tenants whose deletion time has passed.
     /// </summary>
     public sealed class HostedTenancyServicesSuite : IArmadaTestSuite
@@ -152,7 +152,9 @@ namespace Test.Shared.Suites.Services
                     Mission longMission = await testDb.Driver.Missions.CreateAsync(new Mission("long old") { TenantId = noPlan.Id, Status = MissionStatusEnum.Complete, CompletedUtc = old }).ConfigureAwait(false);
 
                     ArmadaSettings settings = new ArmadaSettings();
-                    settings.Database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = testDb.ConnectionString.Replace("Data Source=", "").Split(';')[0] };
+                    settings.Database = !TestDatabaseConfig.IsSqlite
+                        ? TestDatabaseConfig.BuildSettings(TestDatabaseConfig.BaseDatabaseName + "_shared")
+                        : new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = testDb.ConnectionString.Replace("Data Source=", "").Split(';')[0] };
                     settings.DataRetentionDays = 30;
                     int deleted = await new TenantRetentionPass(testDb.Driver, settings, Logging()).RunAsync().ConfigureAwait(false);
                     AssertTrue(deleted >= 1, "rows deleted");
@@ -170,16 +172,16 @@ namespace Test.Shared.Suites.Services
                     HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
 
                     Armada.Core.Harbor.HarborHandshakeAck first = await manager.OnHandshakeAsync(
-                        new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_one", Name = "one" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
+                        new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = "hbr_one", Name = "one" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
                     AssertTrue(first.Accepted, "first Harbor accepted: " + first.Reason);
 
                     Armada.Core.Harbor.HarborHandshakeAck second = await manager.OnHandshakeAsync(
-                        new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_two", Name = "two" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
+                        new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = "hbr_two", Name = "two" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
                     AssertFalse(second.Accepted, "second Harbor refused");
                     AssertContains("at most 1", second.Reason ?? "");
 
                     Armada.Core.Harbor.HarborHandshakeAck again = await manager.OnHandshakeAsync(
-                        new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_one", Name = "one" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
+                        new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = "hbr_one", Name = "one" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
                     AssertTrue(again.Accepted, "an existing Harbor relinks at the limit");
                 }
             }));
@@ -193,9 +195,9 @@ namespace Test.Shared.Suites.Services
                     HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
                     bool closedSuspended = false;
                     bool closedOther = false;
-                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_closing", Name = "closing" }, suspended.Id, null,
+                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = "hbr_closing", Name = "closing" }, suspended.Id, null,
                         (message, ct) => Task.CompletedTask, CancellationToken.None, () => closedSuspended = true).ConfigureAwait(false);
-                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_open", Name = "open" }, other.Id, null,
+                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = "hbr_open", Name = "open" }, other.Id, null,
                         (message, ct) => Task.CompletedTask, CancellationToken.None, () => closedOther = true).ConfigureAwait(false);
 
                     ArmadaSettings settings = new ArmadaSettings();

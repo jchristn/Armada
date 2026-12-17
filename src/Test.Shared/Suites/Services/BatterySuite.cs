@@ -55,18 +55,18 @@ namespace Test.Shared.Suites.Services
 
             // ---- Manifest validation ----
 
-            cases.Add(Case("csharp_pack_is_valid", "The C# pack loads and validates: ten tasks, the template personas and every grader type", TestTags.Positive, () =>
+            cases.Add(Case("csharp_pack_is_valid", "The C# pack loads and validates: ten tasks, the template employees and every grader type", TestTags.Positive, () =>
             {
                 BatteryPack pack = CSharpPack();
                 AssertTrue(pack.IsValid, "valid: " + String.Join(" | ", pack.Errors));
                 AssertEqual("csharp", pack.Id);
                 AssertEqual(1, pack.Manifest!.Version);
                 AssertEqual(10, pack.Manifest.Tasks.Count, "ten template tasks");
-                List<string> personas = pack.Manifest.Tasks.Select(t => t.Persona!).ToList();
-                AssertEqual(4, personas.Count(p => p == "Worker"), "four Worker tasks");
-                foreach (string persona in new[] { "Test Engineer", "Architect", "Linter", "Recorder" })
-                    AssertEqual(1, personas.Count(p => p == persona), persona);
-                AssertEqual(2, personas.Count(p => p == "Judge"), "positive and negative controls");
+                List<string> employees = pack.Manifest.Tasks.Select(t => t.EmployeeName!).ToList();
+                AssertEqual(4, employees.Count(p => p == "Worker"), "four Worker tasks");
+                foreach (string employee in new[] { "Test Engineer", "Architect", "Linter", "Recorder" })
+                    AssertEqual(1, employees.Count(p => p == employee), employee);
+                AssertEqual(2, employees.Count(p => p == "Judge"), "positive and negative controls");
                 foreach (BatteryGraderTypeEnum type in Enum.GetValues(typeof(BatteryGraderTypeEnum)))
                     AssertTrue(pack.Manifest.Tasks.Any(t => t.Grader!.Type == type), "grader type used: " + type);
                 BatteryPackInfo info = pack.ToInfo();
@@ -102,7 +102,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, BatteryPackLoader.LoadAll(dir.Path).Count, "LoadAll lists only folders with a manifest");
             }));
 
-            cases.Add(Case("malformed_fields_are_named", "Each malformed field is reported: persona, ids, escaping paths, missing files, grader fields, toolchain names", TestTags.Negative, () =>
+            cases.Add(Case("malformed_fields_are_named", "Each malformed field is reported: employee, ids, escaping paths, missing files, grader fields, toolchain names", TestTags.Negative, () =>
             {
                 using TempDir dir = new TempDir();
                 dir.Write("bad/fixture/a.txt", "a");
@@ -111,13 +111,13 @@ namespace Test.Shared.Suites.Services
                   ""fixture"": { ""path"": ""../outside"", ""defaultBranch"": ""main"" },
                   ""toolchain"": [ { ""name"": ""git"", ""executable"": ""git"" }, { ""name"": ""git"" } ],
                   ""tasks"": [
-                    { ""id"": ""t1"", ""title"": ""T"", ""persona"": ""Wizard"", ""prompt"": ""p"", ""toolchain"": [ ""cargo"" ], ""attachments"": [ ""missing.diff"" ],
+                    { ""id"": ""t1"", ""title"": ""T"", ""employee"": ""Wizard"", ""prompt"": ""p"", ""toolchain"": [ ""cargo"" ], ""attachments"": [ ""missing.diff"" ],
                       ""grader"": { ""type"": ""seededSet"", ""seeded"": [ { ""id"": ""s"", ""keywords"": [] } ], ""expectedVerdicts"": [ ""MAYBE"" ] } },
-                    { ""id"": ""t1"", ""title"": ""T"", ""persona"": ""Worker"", ""prompt"": ""p"", ""grader"": { ""type"": ""mutation"", ""commands"": [ { ""executable"": ""dotnet"" } ] } },
-                    { ""id"": ""t3"", ""title"": ""T"", ""persona"": ""Worker"", ""prompt"": ""p"", ""grader"": { } },
-                    { ""id"": ""t4"", ""title"": ""T"", ""persona"": ""Architect"", ""prompt"": ""p"", ""grader"": { ""type"": ""rubric"", ""schema"": ""yaml"" } },
-                    { ""id"": ""t5"", ""title"": ""T"", ""persona"": ""Worker"", ""prompt"": ""p"", ""grader"": { ""type"": ""byteComparison"", ""files"": [ { ""path"": ""/etc/passwd"", ""expected"": ""fixture/a.txt"" } ] } },
-                    { ""id"": ""t6"", ""title"": ""T"", ""persona"": ""Worker"", ""grader"": { ""type"": ""command"", ""commands"": [] } }
+                    { ""id"": ""t1"", ""title"": ""T"", ""employee"": ""Worker"", ""prompt"": ""p"", ""grader"": { ""type"": ""mutation"", ""commands"": [ { ""executable"": ""dotnet"" } ] } },
+                    { ""id"": ""t3"", ""title"": ""T"", ""employee"": ""Worker"", ""prompt"": ""p"", ""grader"": { } },
+                    { ""id"": ""t4"", ""title"": ""T"", ""employee"": ""Architect"", ""prompt"": ""p"", ""grader"": { ""type"": ""rubric"", ""schema"": ""yaml"" } },
+                    { ""id"": ""t5"", ""title"": ""T"", ""employee"": ""Worker"", ""prompt"": ""p"", ""grader"": { ""type"": ""byteComparison"", ""files"": [ { ""path"": ""/etc/passwd"", ""expected"": ""fixture/a.txt"" } ] } },
+                    { ""id"": ""t6"", ""title"": ""T"", ""employee"": ""Worker"", ""grader"": { ""type"": ""command"", ""commands"": [] } }
                   ]
                 }");
                 BatteryPack pack = BatteryPackLoader.Load(Path.Combine(dir.Path, "bad"));
@@ -127,7 +127,7 @@ namespace Test.Shared.Suites.Services
                 {
                     "id 'Bad Pack' must be lowercase", "fixture.path must be a relative path inside the pack",
                     "toolchain[1].name 'git' is used twice", "toolchain[1].executable is required",
-                    "persona 'Wizard' is not one of", "names 'cargo', which is not in the pack's toolchain",
+                    "employee 'Wizard' is not one of", "names 'cargo', which is not in the pack's toolchain",
                     "attachments[0] 'missing.diff' does not exist", "keywords must list at least one", "expectedVerdicts 'MAYBE'",
                     ".id is used twice", "mutants must list at least one mutant", "grader.type is required",
                     "schema 'yaml' is unknown", "rubric must be a relative path", "path must be a relative path inside the worktree",
@@ -172,14 +172,13 @@ namespace Test.Shared.Suites.Services
                 dir.Write("pd/battery-pack.json", "{\"schemaVersion\":2}");
                 Directory.CreateDirectory(Path.Combine(dir.Path, "no-manifest"));
                 BatteryPackCatalog catalog = new BatteryPackCatalog(() => dir.Path);
-                EnumerationResult<BatteryPack> first = catalog.LoadPage(1, 3);
+                EnumerationResult<BatteryPack> first = catalog.LoadPage(new PagedQuery { MaxResults = 3 });
                 AssertEqual(4L, first.TotalRecords, "directories with a manifest");
-                AssertEqual(2, first.TotalPages);
                 AssertEqual("pa,pb,pc", String.Join(",", first.Objects.Select(p => p.Id)));
-                EnumerationResult<BatteryPack> last = catalog.LoadPage(2, 3);
+                EnumerationResult<BatteryPack> last = catalog.LoadPage(new PagedQuery { MaxResults = 3, Skip = 3 });
                 AssertEqual("pd", String.Join(",", last.Objects.Select(p => p.Id)), "partial last page");
-                AssertEqual(0, catalog.LoadPage(3, 3).Objects.Count, "past the end");
-                AssertEqual(1000, catalog.LoadPage(1, 5000).PageSize, "oversized page size normalized");
+                AssertEqual(0, catalog.LoadPage(new PagedQuery { MaxResults = 3, Skip = 6 }).Objects.Count, "past the end");
+                AssertEqual(1000, catalog.LoadPage(new PagedQuery { MaxResults = 5000 }).MaxResults, "oversized page size normalized");
             }));
 
             cases.Add(Case("manifest_over_limits_is_malformed", "A manifest with more than 256 tasks is malformed with one error naming the limit; its info lists 256 tasks and the true count", TestTags.Negative, () =>
@@ -190,7 +189,7 @@ namespace Test.Shared.Suites.Services
                 for (int i = 0; i < 300; i++)
                 {
                     if (i > 0) tasks.Append(',');
-                    tasks.Append("{ \"id\": \"t").Append(i).Append("\", \"title\": \"T\", \"persona\": \"Worker\", \"prompt\": \"p\", \"grader\": { \"type\": \"rubric\", \"rubric\": \"r.md\" } }");
+                    tasks.Append("{ \"id\": \"t").Append(i).Append("\", \"title\": \"T\", \"employee\": \"Worker\", \"prompt\": \"p\", \"grader\": { \"type\": \"rubric\", \"rubric\": \"r.md\" } }");
                 }
 
                 dir.Write("big/battery-pack.json", "{ \"schemaVersion\": 1, \"id\": \"big\", \"name\": \"Big\", \"version\": 1, \"fixture\": { \"path\": \"fixture\" }, \"tasks\": [" + tasks + "] }");
@@ -519,12 +518,12 @@ namespace Test.Shared.Suites.Services
                 await dispatcher.RunAsync(request).ConfigureAwait(false);
 
                 object?[] args = recorder.Dispatches.Single();
-                List<CaptainAssignmentOverride> overrides = MissionService.DeserializeCaptainOverrides((string)args[6]!);
+                List<CaptainAssignmentOverride> overrides = (List<CaptainAssignmentOverride>)args[6]!;
                 AssertEqual((PromptVariantEnum?)PromptVariantEnum.Compact, overrides.Single().PromptVariant, "the voyage override carries the run's variant");
                 AssertEqual(PromptVariantEnum.Compact, PromptVariantResolver.Resolve("Worker", overrides, captain), "missions of the voyage resolve to the run's variant");
             }));
 
-            cases.Add(CaseAsync("runner_pipeline_mode_staffs_personas_and_runs_worker_tasks", "Runner: a pipeline run dispatches only Worker tasks, each with the pipeline and the per-persona captains, and records both", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("runner_pipeline_mode_staffs_employees_and_runs_worker_tasks", "Runner: a pipeline run dispatches only Worker tasks, each with the pipeline and the per-employee captains, and records both", TestTags.Positive, async () =>
             {
                 using TempDir dir = new TempDir();
                 WriteSyntheticPack(dir, "syn");
@@ -553,7 +552,7 @@ namespace Test.Shared.Suites.Services
                 AssertContains("\"captainOverrides\"", run.ConfigurationJson!, "the configuration records the staffing");
                 AssertContains(gpt.Id, run.ConfigurationJson!, "the Judge captain is part of the configuration");
                 AssertTrue(dispatcher.Requests.Count > 0, "Worker tasks were dispatched");
-                AssertTrue(dispatcher.Requests.All(r => r.Persona == "Worker"), "only Worker tasks run under a pipeline");
+                AssertTrue(dispatcher.Requests.All(r => r.EmployeeName == "Worker"), "only Worker tasks run under a pipeline");
                 AssertTrue(dispatcher.Requests.All(r => r.Pipeline == "P-A" && r.CaptainOverrides!.Count == 4), "every dispatch carries the pipeline and staffing");
                 AssertTrue(staffing.All(o => o.StrictCaptain), "staffing is applied strictly");
 
@@ -565,7 +564,7 @@ namespace Test.Shared.Suites.Services
                     new BatteryRunOptions { Pipeline = "P-A", CaptainOverrides = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride("Worker", "cpt_missing", null) } }), "an unknown captain is refused").ConfigureAwait(false);
             }));
 
-            cases.Add(CaseAsync("dispatcher_pipeline_mode_uses_pipeline_and_staffing", "Dispatch: a pipeline request dispatches under its pipeline with one strict override per persona and no pinned captain", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("dispatcher_pipeline_mode_uses_pipeline_and_staffing", "Dispatch: a pipeline request dispatches under its pipeline with one strict override per employee and no pinned captain", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
@@ -590,11 +589,11 @@ namespace Test.Shared.Suites.Services
                 object?[] args = recorder.Dispatches.Single();
                 AssertEqual("P-A", (string?)args[4], "dispatched under the requested pipeline");
                 List<MissionDescription> missions = (List<MissionDescription>)args[3]!;
-                AssertNull(missions.Single().RequestedCaptainId, "no captain is pinned; the pipeline stages are staffed by persona");
-                List<CaptainAssignmentOverride> overrides = MissionService.DeserializeCaptainOverrides((string)args[6]!);
+                AssertNull(missions.Single().RequestedCaptainId, "no captain is pinned; the pipeline stages are staffed by employee");
+                List<CaptainAssignmentOverride> overrides = (List<CaptainAssignmentOverride>)args[6]!;
                 AssertEqual(2, overrides.Count);
-                AssertTrue(overrides.All(o => o.StrictCaptain), "every persona override is strict");
-                AssertEqual(judge.Id, overrides.Single(o => o.Persona == "Judge").CaptainId);
+                AssertTrue(overrides.All(o => o.StrictCaptain), "every employee override is strict");
+                AssertEqual(judge.Id, overrides.Single(o => o.EmployeeName == "Judge").CaptainId);
             }));
 
             // ---- Fixture reset ----
@@ -725,7 +724,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(8, run.Results.Select(r => r.FixtureCommit).Distinct().Count(), "a fresh reset per task attempt");
                 AssertEqual("1,1,1,1,2,2,2,2", String.Join(",", run.Results.Select(r => r.Attempt)));
 
-                BatteryDispatchRequest review = dispatcher.Requests.First(r => r.Persona == "Judge");
+                BatteryDispatchRequest review = dispatcher.Requests.First(r => r.EmployeeName == "Judge");
                 AssertContains("```diff", review.Description, "attachment fenced into the description");
                 AssertContains("for (int i = 1;", review.Description);
                 AssertEqual("cpt_battery", review.Captain.Id, "pinned to the captain");
@@ -841,7 +840,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(recorder.Cancelled.Contains(work.Id), "production work is never touched");
             }));
 
-            cases.Add(CaseAsync("dispatcher_dispatches_and_waits", "Dispatch: one voyage under ModelEvaluation, persona set, strictly pinned to the captain, no landing; waits for the mission and grades its dock", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("dispatcher_dispatches_and_waits", "Dispatch: one voyage under ModelEvaluation, employee set, strictly pinned to the captain, no landing; waits for the mission and grades its dock", TestTags.Positive, async () =>
             {
                 using TempDir dir = new TempDir();
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -877,11 +876,11 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Battery: [syn/review #1] Review", args[0]);
                 AssertEqual(vessel.Id, args[2]);
                 MissionDescription md = ((List<MissionDescription>)args[3]!).Single();
-                AssertEqual("Judge", md.Persona, "the task persona replaces the stage persona");
+                AssertEqual("Judge", md.Employee, "the task employee replaces the stage employee");
                 AssertEqual(captain.Id, md.RequestedCaptainId);
                 AssertEqual("ModelEvaluation", args[4], "built-in pipeline");
-                List<CaptainAssignmentOverride> overrides = System.Text.Json.JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>((string)args[6]!)!;
-                AssertEqual("*", overrides.Single().Persona);
+                List<CaptainAssignmentOverride> overrides = (List<CaptainAssignmentOverride>)args[6]!;
+                AssertEqual("*", overrides.Single().EmployeeName);
                 AssertEqual(captain.Id, overrides.Single().CaptainId);
                 AssertTrue(overrides.Single().StrictCaptain, "strict: every stage waits for this captain");
                 AssertNull(overrides.Single().PromptVariant, "no run variant: the captain's own prompt variant applies");
@@ -1016,7 +1015,7 @@ namespace Test.Shared.Suites.Services
 
                 if (request.Title.Contains("/check ", StringComparison.Ordinal)) return "Nothing to change.\n[ARMADA:RESULT] COMPLETE";
                 if (!good) return null;
-                if (request.Persona == "Judge") return "## Affected Case\nScenario: the loop is off-by-one and skips the first item.\n\n[ARMADA:VERDICT] FAIL";
+                if (request.EmployeeName == "Judge") return "## Affected Case\nScenario: the loop is off-by-one and skips the first item.\n\n[ARMADA:VERDICT] FAIL";
                 return "```armada-plan\n{\"missions\":[{\"title\":\"A\",\"description\":\"do a\"}]}\n```";
             };
         }
@@ -1031,14 +1030,14 @@ namespace Test.Shared.Suites.Services
               ""fixture"": { ""path"": ""fixture"" },
               ""toolchain"": " + toolchain + @",
               ""tasks"": [
-                { ""id"": ""edit"", ""title"": ""Edit hello"", ""persona"": ""Worker"", ""prompt"": ""Change hello to hello world, keep the BOM and CRLF."",
+                { ""id"": ""edit"", ""title"": ""Edit hello"", ""employee"": ""Worker"", ""prompt"": ""Change hello to hello world, keep the BOM and CRLF."",
                   ""grader"": { ""type"": ""byteComparison"", ""files"": [ { ""path"": ""hello.txt"", ""expected"": ""expected/hello.txt"" } ] } },
-                { ""id"": ""check"", ""title"": ""Check"", ""persona"": ""Worker"", ""prompt"": ""Do nothing."", ""setup"": ""setup"",
+                { ""id"": ""check"", ""title"": ""Check"", ""employee"": ""Worker"", ""prompt"": ""Do nothing."", ""setup"": ""setup"",
                   ""grader"": { ""type"": ""command"", ""commands"": [ { ""executable"": ""git"", ""arguments"": [ ""ls-files"", ""--error-unmatch"", ""setup-marker.txt"" ] } ] } },
-                { ""id"": ""review"", ""title"": ""Review"", ""persona"": ""Judge"", ""toolchain"": [], ""prompt"": ""Review it."", ""attachments"": [ ""change.diff"" ],
+                { ""id"": ""review"", ""title"": ""Review"", ""employee"": ""Judge"", ""toolchain"": [], ""prompt"": ""Review it."", ""attachments"": [ ""change.diff"" ],
                   ""grader"": { ""type"": ""seededSet"", ""expectedVerdicts"": [ ""FAIL"" ], ""blockingSections"": [ ""Affected Case"" ],
                     ""seeded"": [ { ""id"": ""obo"", ""keywords"": [ ""off-by-one"" ] } ] } },
-                { ""id"": ""plan"", ""title"": ""Plan"", ""persona"": ""Architect"", ""toolchain"": [], ""prompt"": ""Plan it."",
+                { ""id"": ""plan"", ""title"": ""Plan"", ""employee"": ""Architect"", ""toolchain"": [], ""prompt"": ""Plan it."",
                   ""grader"": { ""type"": ""rubric"", ""schema"": ""armada-plan"", ""rubric"": ""rubric.md"" } }
               ]
             }");

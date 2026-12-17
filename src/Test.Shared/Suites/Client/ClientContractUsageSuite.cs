@@ -31,9 +31,9 @@ namespace Test.Shared.Suites.Client
                     await db.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = snapshot.TenantId, HostId = snapshot.HostId, Runtime = snapshot.Runtime, AccountKey = account, Provider = snapshot.Provider, LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = snapshot.CapturedUtc, LastGoodWindowsJson = snapshot.WindowsJson }).ConfigureAwait(false);
                     await db.UsageMemberships.CreateAsync(new UsageAccountMembership { TenantId = snapshot.TenantId, CaptainId = captain.Id, HostId = snapshot.HostId, Runtime = snapshot.Runtime, AccountKey = account, EffectiveFromUtc = from }, default).ConfigureAwait(false);
                     UsageQuery query = JsonHelper.Deserialize<UsageQuery>("{}");
-                    query.FromUtc = from; query.ToUtc = from.AddMinutes(5); query.AccountKey = account; query.PageSize = 1;
+                    query.FromUtc = from; query.ToUtc = from.AddMinutes(5); query.AccountKey = account; query.MaxResults = 1;
                     EnumerationResult<UsageSnapshotView> page = (await client.Usage.GetSnapshotsAsync(query).ConfigureAwait(false))!;
-                    AssertEqual(1, page.PageSize); AssertEqual(1, page.Objects.Count, "SDK snapshots forwards account/time filters"); AssertEqual(snapshot.Id, page.Objects.Single().Id);
+                    AssertEqual(1, page.MaxResults); AssertEqual(1, page.Objects.Count, "SDK snapshots forwards account/time filters"); AssertEqual(snapshot.Id, page.Objects.Single().Id);
                     EnumerationResult<UsageSnapshotView> latest = (await client.Usage.GetLatestAsync(query).ConfigureAwait(false))!;
                     AssertEqual(1, latest.Objects.Count, "SDK latest forwards account/time filters"); AssertEqual(snapshot.Id, latest.Objects.Single().Id);
                     query.CaptainIds = new List<string> { captain.Id };

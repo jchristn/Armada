@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import BacklogRefinementSessionList from './BacklogRefinementSessionList';
-import type { ObjectiveRefinementSession } from '../../types/models';
+import type { ObjectiveRefinementSession } from '@armada/client/types/models';
 
 vi.mock('../shared/StatusBadge', () => ({
   default: ({ status }: { status: string }) => <span>{status}</span>,

@@ -104,7 +104,7 @@ namespace Armada.Core.Services
         internal async Task CommitLeftoverWorkAsync(Mission mission, Captain captain, Dock dock, CancellationToken token)
         {
             // A judge reports through its verdict and an architect through its plan: neither should change the branch.
-            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge) || PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect)) return;
+            if (DutyCatalog.For(DutyResolver.Of(mission)).ProducesPlanOrVerdict) return;
             if (String.IsNullOrEmpty(dock.WorktreePath)) return;
 
             DockHost? harborHost = HarborHostFor(dock);
@@ -128,7 +128,7 @@ namespace Armada.Core.Services
                 }
 
                 string message = "Armada: commit work left uncommitted by " + captain.Name + "\n\n"
-                    + mission.Title + "\n\nMission " + mission.Id + (String.IsNullOrEmpty(mission.Persona) ? "" : " (" + mission.Persona + ")")
+                    + mission.Title + "\n\nMission " + mission.Id + (String.IsNullOrEmpty(mission.EmployeeName) ? "" : " (" + mission.EmployeeName + ")")
                     + ". The captain finished without committing these changes, so Armada committed them.";
                 if (await git.CommitAllAsync(dock.WorktreePath!, message, token).ConfigureAwait(false))
                 {
@@ -277,13 +277,13 @@ namespace Armada.Core.Services
         {
             bool checkedRuntime = captain.Runtime == AgentRuntimeEnum.Mux || captain.Runtime == AgentRuntimeEnum.ApiEndpoint;
             if (!checkedRuntime && !_Settings.VerifyAllStageRuntimes) return StageCheckResult.Skip(StageCheckReasonEnum.RuntimeNotChecked);
-            if (PersonaCatalog.IsReviewPersona(mission.Persona)) return StageCheckResult.Skip(StageCheckReasonEnum.ReviewPersona);
+            if (DutyCatalog.For(DutyResolver.Of(mission)).ReviewsOrPlans) return StageCheckResult.Skip(StageCheckReasonEnum.ReviewEmployee);
             if (String.IsNullOrEmpty(mission.DockId) || String.IsNullOrEmpty(mission.VesselId)) return StageCheckResult.Skip(StageCheckReasonEnum.NoDock);
             // A verifier that reported a blocking product defect is not checked: a failing check is its evidence, and its
             // outcome goes to the Worker as rework rather than back to the verifier to "fix" (HF-25).
-            if (VerifierContract.Applies(mission.Persona) && _Service.OnPeekMissionOutput != null && VerifierContract.IsBlocked(_Service.OnPeekMissionOutput(mission.Id)))
+            if (VerifierContract.Applies(DutyResolver.Of(mission)) && _Service.OnPeekMissionOutput != null && VerifierContract.IsBlocked(_Service.OnPeekMissionOutput(mission.Id)))
             {
-                _Logging.Info(_Header + mission.Persona + " mission " + mission.Id + " reported a blocking defect; skipping the stage check");
+                _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect; skipping the stage check");
                 return StageCheckResult.Skip(StageCheckReasonEnum.VerifierReportedBlocker);
             }
 
@@ -418,20 +418,20 @@ namespace Armada.Core.Services
 
         private async Task<UnitTestScopeEnum> ResolveStageUnitTestScopeAsync(Mission mission, CancellationToken token)
         {
-            // The operator's choice in the mission description wins; otherwise the stage persona's prompt decides.
+            // The operator's choice in the mission description wins; otherwise the stage employee's prompt decides.
             UnitTestScopeEnum? fromDescription = UnitTestScopeDirective.Parse(mission.Description);
             if (fromDescription != null) return fromDescription.Value;
-            if (String.IsNullOrWhiteSpace(mission.Persona)) return UnitTestScopeEnum.Full;
+            if (String.IsNullOrWhiteSpace(mission.EmployeeName)) return UnitTestScopeEnum.Full;
             try
             {
-                Persona? persona = await _Database.Personas.ReadByNameAsync(mission.Persona!, token).ConfigureAwait(false);
-                string prompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                    mission.Persona, persona?.PromptTemplateName, new Dictionary<string, string>(), _PromptTemplates, null, token).ConfigureAwait(false);
+                Employee? employee = await new StageEmployeeResolver(_Database).ReadForMissionAsync(mission, token).ConfigureAwait(false);
+                string prompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                    DutyResolver.Of(mission), mission.EmployeeName, employee?.PromptTemplateName, new Dictionary<string, string>(), _PromptTemplates, null, token).ConfigureAwait(false);
                 return UnitTestScopeDirective.Resolve(null, prompt);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                _Logging.Warn(_Header + "could not read the persona prompt for mission " + mission.Id + " to choose its unit-test command; running the full one: " + ex.Message);
+                _Logging.Warn(_Header + "could not read the employee prompt for mission " + mission.Id + " to choose its unit-test command; running the full one: " + ex.Message);
                 return UnitTestScopeEnum.Full;
             }
         }

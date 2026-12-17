@@ -1,8 +1,10 @@
+import type { PageParams } from '@armada/client/types/models';
+import { nextToken, pageOf } from '../../test/asPage';
 import { render, screen, waitFor } from '@testing-library/react';
 import Credentials from './Credentials';
 import Tenants from './Tenants';
 import Users from './Users';
-import { listCredentials, listTenants, listUsers } from '../../api/client';
+import { listCredentials, listTenants, listUsers } from '@armada/client';
 
 // The admin lists used to call their routes with no page size, so the server's default page of 10 was shown as the
 // whole set ("10 records"). Each list must now read every page and count the true total.
@@ -16,7 +18,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 };
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listCredentials: vi.fn(), createCredential: vi.fn(), updateCredential: vi.fn(), deleteCredential: vi.fn(),
   listUsers: vi.fn(), createUser: vi.fn(), updateUser: vi.fn(), deleteUser: vi.fn(),
   listTenants: vi.fn(), createTenant: vi.fn(), updateTenant: vi.fn(), deleteTenant: vi.fn(),
@@ -32,12 +34,12 @@ vi.mock('../../lib/useProxySessionContext', () => ({ useProxySessionContext: () 
 
 /** A fake enumerate route over `total` generated rows, clamped at 1000 per page like the server. */
 function pagedRoute<T>(total: number, make: (i: number) => T) {
-  return async (params?: { pageNumber?: number; pageSize?: number }) => {
-    const pageSize = Math.min(params?.pageSize ?? 10, 1000);
-    const pageNumber = params?.pageNumber ?? 1;
+  return async (params?: PageParams) => {
+    const pageSize = Math.min(params?.maxResults ?? 10, 1000);
+    const pageNumber = pageOf(params);
     const start = (pageNumber - 1) * pageSize;
     const objects = Array.from({ length: Math.max(0, Math.min(pageSize, total - start)) }, (_, i) => make(start + i));
-    return { success: true, pageNumber, pageSize, totalPages: Math.ceil(total / pageSize), totalRecords: total, totalMs: 1, objects } as never;
+    return { success: true, totalRecords: total, totalMs: 1, objects, continuationToken: nextToken(pageNumber, Math.ceil(total / pageSize)) } as never;
   };
 }
 
@@ -56,20 +58,20 @@ describe('admin lists load every record', () => {
   it('Tenants counts all 1,205 tenants across pages', async () => {
     render(<Tenants />);
     await waitFor(() => expect(screen.getByText(/1,205 records/)).toBeInTheDocument());
-    expect(listTenants).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2, pageSize: 1000 }));
+    expect(listTenants).toHaveBeenCalledWith(expect.objectContaining({ maxResults: 1000, continuationToken: 'page_2' }));
   });
 
   it('Users counts all 1,205 users across pages', async () => {
     render(<Users />);
     await waitFor(() => expect(screen.getByText(/1,205 records/)).toBeInTheDocument());
-    expect(listUsers).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2, pageSize: 1000 }));
+    expect(listUsers).toHaveBeenCalledWith(expect.objectContaining({ maxResults: 1000, continuationToken: 'page_2' }));
   });
 
   it('Credentials counts all 1,205 credentials and reads every user and tenant for the name maps', async () => {
     render(<Credentials />);
     await waitFor(() => expect(screen.getByText(/1,205 records/)).toBeInTheDocument());
-    expect(listCredentials).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2 }));
-    expect(listUsers).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2 }));
-    expect(listTenants).toHaveBeenCalledWith(expect.objectContaining({ pageNumber: 2 }));
+    expect(listCredentials).toHaveBeenCalledWith(expect.objectContaining({ continuationToken: 'page_2' }));
+    expect(listUsers).toHaveBeenCalledWith(expect.objectContaining({ continuationToken: 'page_2' }));
+    expect(listTenants).toHaveBeenCalledWith(expect.objectContaining({ continuationToken: 'page_2' }));
   });
 });

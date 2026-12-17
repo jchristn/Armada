@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EnumerationResult } from '@dashboard/types/models';
+import type { EnumerationResult, PageParams } from '@armada/client/types/models';
 import { useSocket } from '../socket/SocketContext';
 import { errorMessage, matchesLive, type LiveMatcher } from './useLiveResource';
 
@@ -29,12 +29,12 @@ export interface PagedListOptions {
 }
 
 /**
- * Endless scrolling over a server enumeration (pageNumber / pageSize / totalPages): the first page loads when `deps`
- * change, `loadMore` appends the next one, and live reloads (matching socket messages, reconnects) refetch as many
+ * Endless scrolling over a server enumeration (maxResults / continuationToken): the first page loads when `deps`
+ * change, `loadMore` follows its token to append the next one, and live reloads (matching socket messages, reconnects) refetch as many
  * rows as are already shown so the list keeps its length and scroll position.
  */
 export function usePagedList<T>(
-  loadPage: (pageNumber: number, pageSize: number) => Promise<EnumerationResult<T>>,
+  loadPage: (page: PageParams) => Promise<EnumerationResult<T>>,
   deps: unknown[],
   options: PagedListOptions = {},
 ): PagedList<T> {
@@ -42,8 +42,7 @@ export function usePagedList<T>(
   const { subscribe, reconnectCount } = useSocket();
   const [items, setItems] = useState<T[]>([]);
   const [totalRecords, setTotalRecords] = useState(0);
-  const [pagesLoaded, setPagesLoaded] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
+  const [nextToken, setNextToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [refreshing, setRefreshing] = useState(false);
@@ -64,15 +63,13 @@ export function usePagedList<T>(
     busy.current = true;
     try {
       const pages = Math.max(1, count);
-      const result = await loadRef.current(1, pageSize * pages);
+      const result = await loadRef.current({ maxResults: pageSize * pages });
       if (gen !== generation.current) return;
       setItems(result.objects ?? []);
       setTotalRecords(result.totalRecords ?? (result.objects ?? []).length);
-      const total = Math.ceil((result.totalRecords ?? 0) / pageSize);
-      setTotalPages(total);
-      const shown = Math.min(pages, Math.max(1, total));
-      pagesRef.current = shown;
-      setPagesLoaded(shown);
+      // The reply can hold fewer rows than asked for (the list shrank, or the server's largest page is smaller).
+      pagesRef.current = Math.min(pages, Math.max(1, Math.ceil((result.objects ?? []).length / pageSize)));
+      setNextToken(result.continuationToken ?? null);
       setError(null);
     } catch (e) {
       if (gen === generation.current) setError(errorMessage(e));
@@ -92,8 +89,7 @@ export function usePagedList<T>(
     setLoading(true);
     setItems([]);
     pagesRef.current = 0;
-    setPagesLoaded(0);
-    setTotalPages(0);
+    setNextToken(null);
     setError(null);
     void loadFirst(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deps are the caller's (like useEffect)
@@ -102,20 +98,19 @@ export function usePagedList<T>(
   const reload = useCallback(() => loadFirst(pagesRef.current || 1), [loadFirst]);
 
   const loadMore = useCallback(() => {
-    if (busy.current || pagesRef.current >= totalPages || pagesRef.current === 0) return;
+    if (busy.current || !nextToken || pagesRef.current === 0) return;
     const gen = generation.current;
     const next = pagesRef.current + 1;
     busy.current = true;
     setLoadingMore(true);
     void (async () => {
       try {
-        const result = await loadRef.current(next, pageSize);
+        const result = await loadRef.current({ maxResults: pageSize, continuationToken: nextToken });
         if (gen !== generation.current) return;
         setItems((prev) => [...prev, ...(result.objects ?? [])]);
         setTotalRecords(result.totalRecords ?? 0);
-        setTotalPages(Math.ceil((result.totalRecords ?? 0) / pageSize));
+        setNextToken(result.continuationToken ?? null);
         pagesRef.current = next;
-        setPagesLoaded(next);
       } catch (e) {
         if (gen === generation.current) setError(errorMessage(e));
       } finally {
@@ -125,7 +120,7 @@ export function usePagedList<T>(
         }
       }
     })();
-  }, [pageSize, totalPages]);
+  }, [pageSize, nextToken]);
 
   const firstReconnect = useRef(reconnectCount);
   useEffect(() => {
@@ -143,5 +138,5 @@ export function usePagedList<T>(
     try { await loadFirst(1); } finally { setRefreshing(false); }
   }, [loadFirst]);
 
-  return { items, totalRecords, error, loading, refreshing, loadingMore, hasMore: pagesLoaded < totalPages, loadMore, refresh, reload };
+  return { items, totalRecords, error, loading, refreshing, loadingMore, hasMore: !!nextToken, loadMore, refresh, reload };
 }

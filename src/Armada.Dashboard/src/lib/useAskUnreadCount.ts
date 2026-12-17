@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enumerateAskThreads } from '../api/client';
-import type { AskThread } from '../types/models';
+import { enumerateAskThreads } from '@armada/client';
+import { readPages } from '@armada/client/paging';
+import type { AskThread } from '@armada/client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import { parseAskEvent } from './askEvents';
 import { INBOX_POLL_INTERVAL_MS } from './inboxSummary';
@@ -22,14 +23,8 @@ export function countUnreadAskThreads(threads: readonly AskThread[] | null | und
 
 /** Read every non-archived Ask thread page and count the conversations with unread messages. */
 export async function loadAskUnreadCount(): Promise<number> {
-  const threads: AskThread[] = [];
-  for (let page = 1; page <= ASK_UNREAD_MAX_PAGES; page++) {
-    const result = await enumerateAskThreads({ pageNumber: page, pageSize: ASK_UNREAD_PAGE_SIZE, includeArchived: false });
-    const objects = Array.isArray(result?.objects) ? result.objects : [];
-    threads.push(...objects);
-    if (objects.length === 0 || page >= (result?.totalPages ?? 1)) break;
-  }
-  return countUnreadAskThreads(threads);
+  const pages = await readPages((page) => enumerateAskThreads({ ...page, includeArchived: false }), { maxResults: ASK_UNREAD_PAGE_SIZE, maxPages: ASK_UNREAD_MAX_PAGES });
+  return countUnreadAskThreads(pages.flatMap((page) => (Array.isArray(page?.objects) ? page.objects : [])));
 }
 
 /**

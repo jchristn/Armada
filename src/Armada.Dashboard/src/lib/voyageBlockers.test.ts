@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerTagClass, blockersByMission, parseBudgetMinutes } from './voyageBlockers';
-import type { VoyageBlockerReport } from '../types/models';
+import type { VoyageBlockerReport } from '@armada/client/types/models';
 
 const report: VoyageBlockerReport = {
   voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: 's', mainReason: 'HeldForReview', runningMissions: 1,
   blockerCount: 2, computedUtc: '2026-12-03T00:00:00Z',
   blockers: [
-    { reason: 'HeldForReview', missionId: 'msn_a', missionTitle: 'A', persona: 'Worker', missionStatus: 'Review', detailCode: null, captainId: null, sinceUtc: '2026-12-03T00:00:00Z', estimatedClearUtc: null, summary: 'a', actions: [] },
-    { reason: 'Unknown', missionId: null, missionTitle: null, persona: null, missionStatus: null, detailCode: null, captainId: null, sinceUtc: '2026-12-03T00:00:00Z', estimatedClearUtc: null, summary: 'b', actions: [] },
+    { reason: 'HeldForReview', missionId: 'msn_a', missionTitle: 'A', employeeName: 'Worker', missionStatus: 'Review', detailCode: null, captainId: null, sinceUtc: '2026-12-03T00:00:00Z', estimatedClearUtc: null, summary: 'a', actions: [] },
+    { reason: 'Unknown', missionId: null, missionTitle: null, employeeName: null, missionStatus: null, detailCode: null, captainId: null, sinceUtc: '2026-12-03T00:00:00Z', estimatedClearUtc: null, summary: 'b', actions: [] },
   ],
 };
 

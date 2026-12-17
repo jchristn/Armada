@@ -359,7 +359,7 @@ namespace Test.Shared.Suites.Runtimes
                 }
             };
 
-            await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_mux", Name = "Laptop", ProtocolVersion = "1.0" }, "ten_mux", "usr_mux", simulated).ConfigureAwait(false);
+            await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_mux", Name = "Laptop", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "ten_mux", "usr_mux", simulated).ConfigureAwait(false);
             RemoteAgentRuntime runtime = new RemoteAgentRuntime(manager, "hbr_mux", runtimeType) { StructuredProgress = true, JobKind = HarborJobKindEnum.Mission, MissionId = "msn_mux" };
             TaskCompletionSource<int?> exited = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
             run.Capture = Subscribe(runtime, exited);

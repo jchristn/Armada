@@ -51,13 +51,13 @@ namespace Armada.Core.Services
         /// <summary>
         /// Build the prompt for the format call: the stored output, the parser's errors, and the contract.
         /// </summary>
-        /// <param name="persona">Persona of the stage whose output is restated.</param>
+        /// <param name="employee">Employee of the stage whose output is restated.</param>
         /// <param name="originalOutput">The stage's stored output.</param>
         /// <param name="contract">The required output format.</param>
         /// <param name="errors">What was wrong with the output, in order.</param>
         /// <returns>The prompt.</returns>
         /// <exception cref="ArgumentNullException">Thrown when contract or errors is null.</exception>
-        public static string BuildPrompt(string? persona, string? originalOutput, string contract, IReadOnlyList<string> errors)
+        public static string BuildPrompt(string? employee, string? originalOutput, string contract, IReadOnlyList<string> errors)
         {
             if (contract == null) throw new ArgumentNullException(nameof(contract));
             if (errors == null) throw new ArgumentNullException(nameof(errors));
@@ -67,7 +67,7 @@ namespace Armada.Core.Services
                 original = "[...earlier output omitted...]\n" + original.Substring(original.Length - MaxQuotedOutputChars);
 
             StringBuilder prompt = new StringBuilder();
-            prompt.Append("You are fixing the format of a report that an Armada ").Append(String.IsNullOrWhiteSpace(persona) ? "stage" : persona!.Trim())
+            prompt.Append("You are fixing the format of a report that an Armada ").Append(String.IsNullOrWhiteSpace(employee) ? "stage" : employee!.Trim())
                 .Append(" agent already wrote. The work and the review are finished. Do not do any new work: do not run tools, commands or tests, and do not read or change files.\n");
             prompt.Append("Restate the report below in the required format. Use only the verdicts, findings, files, checks and missions that appear in the report. ");
             prompt.Append("Do not add a verdict, evidence, findings or missions the report does not contain. If the report does not state something the format requires, leave it out.\n\n");

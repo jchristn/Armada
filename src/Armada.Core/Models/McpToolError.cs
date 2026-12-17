@@ -2,6 +2,8 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using System.Text.Json.Serialization;
+    using Armada.Core.ApiSurface;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Services;
@@ -38,6 +40,12 @@ namespace Armada.Core.Models
         /// HTTP-equivalent status some tools reported before <see cref="ErrorCode"/> existed, or null.
         /// </summary>
         public int? StatusCode { get; set; } = null;
+
+        /// <summary>
+        /// What a removed name was replaced by, set only with <see cref="Code"/> "Removed". Left out of the JSON otherwise.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RemovedNotice? Data { get; set; } = null;
 
         #endregion
 
@@ -89,6 +97,18 @@ namespace Armada.Core.Models
         public static McpToolError InvalidArgument(string error, string? code = null)
         {
             return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, error, code);
+        }
+
+        /// <summary>
+        /// The call uses a name that a release removed. The message and <see cref="Data"/> name the replacement.
+        /// </summary>
+        /// <param name="notice">Removal notice.</param>
+        /// <returns>Error.</returns>
+        /// <exception cref="ArgumentNullException">notice is null.</exception>
+        public static McpToolError Removed(RemovedNotice notice)
+        {
+            if (notice == null) throw new ArgumentNullException(nameof(notice));
+            return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, notice.ToMessage(), RemovedNotice.RemovedCode) { Data = notice };
         }
 
         /// <summary>
@@ -147,7 +167,8 @@ namespace Armada.Core.Models
         /// <see cref="VesselCheckoutUnavailableException"/> is Unavailable with <see cref="Code"/>
         /// "VesselCheckoutUnavailable.&lt;reason&gt;" (for example VesselCheckoutUnavailable.NoHarborCheckout) and the message
         /// that says what to set. A <see cref="HostedModeRefusedException"/> is Conflict with Code HostedModeRefused, and an
-        /// <see cref="OutboundUrlRefusedException"/> InvalidArgument with Code OutboundUrlRefused.
+        /// <see cref="OutboundUrlRefusedException"/> InvalidArgument with Code OutboundUrlRefused. A
+        /// <see cref="PagingException"/> is InvalidArgument with its own Code.
         /// </summary>
         /// <param name="ex">Exception.</param>
         /// <param name="code">Feature-specific detail code, or null.</param>
@@ -162,6 +183,8 @@ namespace Armada.Core.Models
                 return new McpToolError(McpToolErrorCodeEnum.Unavailable, checkout.Message, code ?? (VesselCheckoutUnavailableException.ErrorCode + "." + checkout.Code));
             if (ex is CollectionLimitExceededException limit)
                 return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, limit.Message, code ?? CollectionLimitExceededException.ErrorCode);
+            if (ex is PagingException paging)
+                return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, paging.Message, code ?? paging.Code);
             if (ex is HostedModeRefusedException hosted)
                 return new McpToolError(McpToolErrorCodeEnum.Conflict, hosted.Message, code ?? HostedModeRefusedException.ErrorCode);
             if (ex is OutboundUrlRefusedException outbound)

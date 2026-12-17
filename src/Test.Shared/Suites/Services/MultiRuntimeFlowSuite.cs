@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -19,7 +20,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// The flow where frontier captains plan and review and a local-model captain does the work: missions without a
-    /// persona are routed as Worker, a captain that cannot start backs off with a visible reason, a gated Judge block
+    /// employee are routed as Worker, a captain that cannot start backs off with a visible reason, a gated Judge block
     /// goes to a person instead of failing the voyage, a restarted later stage keeps the earlier stages' branch, and
     /// work a captain left uncommitted is committed instead of lost.
     /// </summary>
@@ -41,22 +42,22 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("persona_less_mission_routes_as_worker", "A mission dispatched without a persona follows the Worker persona's captain priorities", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_less_mission_routes_as_worker", "A mission dispatched without an employee follows the Worker employee's captain priorities", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());
                 h.Captains.OnLaunchAgent = (_, _, _) => Task.FromResult(4242);
 
-                Persona worker = new Persona(Armada.Core.PersonaCatalog.Worker, "persona.worker");
-                worker.CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Mux } };
-                await testDb.Driver.Personas.CreateAsync(worker).ConfigureAwait(false);
+                Employee worker = new Employee(LegacyPersonaDuties.Worker, "employee.worker");
+                worker.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Mux } };
+                await testDb.Driver.Employees.CreateAsync(worker).ConfigureAwait(false);
 
                 // By name the Claude captain sorts first, which is what legacy routing picked.
                 Captain claude = await CreateCaptainAsync(testDb, "A Claude", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
                 Captain mux = await CreateCaptainAsync(testDb, "Z Mux", AgentRuntimeEnum.Mux).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
 
-                Mission mission = new Mission("No persona", "Plain dispatch");
+                Mission mission = new Mission("No employee", "Plain dispatch");
                 mission.VesselId = vessel.Id;
                 mission = await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
 
@@ -139,7 +140,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(repaired!.Status != MissionStatusEnum.Failed, "the first contract violation is repaired, not failed");
                 AssertEqual(1, repaired.OutputRepairAttempts);
                 AssertContains("Output Contract section at the end of these instructions", Armada.Core.Services.MissionNotes.EffectiveDescription(repaired), "RS-6.11: the repair note points at the contract the instructions state once");
-                AssertContains("Affected Case", Armada.Core.Services.StageOutputContract.For(Armada.Core.PersonaCatalog.Judge), "the stated Judge contract names the section");
+                AssertContains("Affected Case", Armada.Core.Services.StageOutputContract.For(DutyEnum.Judge), "the stated Judge contract names the section");
                 AssertEqual(0, landingCalls);
 
                 // Second violation with the budget spent: the mission fails closed and says why.
@@ -265,11 +266,11 @@ namespace Test.Shared.Suites.Services
                 voyage.Status = VoyageStatusEnum.Failed;
                 voyage = await testDb.Driver.Voyages.CreateAsync(voyage).ConfigureAwait(false);
 
-                Mission worker = new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.Complete, BranchName = "armada/mux/worker" };
+                Mission worker = new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.Complete, BranchName = "armada/mux/worker" };
                 worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
-                Mission judge = new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.Failed, DependsOnMissionId = worker.Id, FailureReason = "crashed", FailureKind = MissionFailureKindEnum.Crash };
+                Mission judge = new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.Failed, DependsOnMissionId = worker.Id, FailureReason = "crashed", FailureKind = MissionFailureKindEnum.Crash };
                 judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
-                Mission recorder = new Mission("[Recorder] Record", "Record it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Recorder", Status = MissionStatusEnum.Cancelled, DependsOnMissionId = judge.Id, FailureKind = MissionFailureKindEnum.DependencyFailed };
+                Mission recorder = new Mission("[Recorder] Record", "Record it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Recorder", Status = MissionStatusEnum.Cancelled, DependsOnMissionId = judge.Id, FailureKind = MissionFailureKindEnum.DependencyFailed };
                 recorder = await testDb.Driver.Missions.CreateAsync(recorder).ConfigureAwait(false);
 
                 Mission restarted = await h.Missions.RestartAsync(judge).ConfigureAwait(false);
@@ -297,21 +298,21 @@ namespace Test.Shared.Suites.Services
                 const string branch = "armada/flow/phase4";
                 string blockedOutput = "## Affected Case\nFile: src/Armada.Helm/Commands/McpStdioCommand.cs:90\nstdio capture_captain_usage {} returns result.isError instead of -32602.\n" + VerifierContract.BlockedMarker;
 
-                // The recorded failure shape: the escalated rework round's verifier blocked with the budget exhausted.
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Phase 4", "Implement the usage surfaces.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = branch }).ConfigureAwait(false);
-                Mission firstTester = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Phase 4", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Test Engineer", Status = MissionStatusEnum.WorkProduced, BranchName = branch, DependsOnMissionId = worker.Id, AgentOutput = blockedOutput }).ConfigureAwait(false);
-                Mission escalated = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 3 (escalated): Phase 4", "Implement the usage surfaces.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = branch, DependsOnMissionId = firstTester.Id, ReworkRound = 3, ReworkEscalated = true }).ConfigureAwait(false);
-                Mission tester = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Rework 3: Phase 4", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Test Engineer", Status = MissionStatusEnum.Failed, BranchName = branch, DependsOnMissionId = escalated.Id, AgentOutput = blockedOutput, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "Test Engineer reported a blocking defect (see its Affected Case).\nAutomatic Judge rework limit reached after 1 rework round(s), including an escalated attempt." }).ConfigureAwait(false);
-                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Phase 4", "Review.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.Cancelled, BranchName = branch, DependsOnMissionId = tester.Id, FailureKind = MissionFailureKindEnum.DependencyFailed, FailureReason = "dependency failed" }).ConfigureAwait(false);
+                // The recorded failure shape: the tiered-up rework round's verifier blocked with the budget exhausted.
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Phase 4", "Implement the usage surfaces.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = branch }).ConfigureAwait(false);
+                Mission firstTester = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Phase 4", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Test Engineer", Status = MissionStatusEnum.WorkProduced, BranchName = branch, DependsOnMissionId = worker.Id, AgentOutput = blockedOutput }).ConfigureAwait(false);
+                Mission tieredUp = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 3 (tiered up): Phase 4", "Implement the usage surfaces.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = branch, DependsOnMissionId = firstTester.Id, ReworkRound = 3, ReworkTieredUp = true }).ConfigureAwait(false);
+                Mission tester = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Rework 3: Phase 4", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Test Engineer", Status = MissionStatusEnum.Failed, BranchName = branch, DependsOnMissionId = tieredUp.Id, AgentOutput = blockedOutput, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "Test Engineer reported a blocking defect (see its Affected Case).\nAutomatic Judge rework limit reached after 1 rework round(s), including a tiered-up attempt." }).ConfigureAwait(false);
+                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Phase 4", "Review.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.Cancelled, BranchName = branch, DependsOnMissionId = tester.Id, FailureKind = MissionFailureKindEnum.DependencyFailed, FailureReason = "dependency failed" }).ConfigureAwait(false);
 
                 Mission routed = await h.Missions.RestartAsync(tester, description: "Install the required-argument guard on the stdio server too.").ConfigureAwait(false);
 
-                AssertEqual("Worker", routed.Persona, "the restart answers with the Worker that will correct the product code, not the verifier: " + routed.Title);
+                AssertEqual("Worker", routed.EmployeeName, "the restart answers with the Worker that will correct the product code, not the verifier: " + routed.Title);
                 AssertNotEqual(tester.Id, routed.Id, "a new rework Worker, not the blocked verifier");
                 AssertEqual(tester.Id, routed.DependsOnMissionId, "the rework hangs off the blocked verifier, whose handoff carries the affected case");
                 AssertEqual(MissionStatusEnum.Pending, routed.Status, "no idle captain in this harness: the rework waits for the dispatcher");
                 AssertEqual(2, routed.ReworkRound, "an operator-approved round past the automatic budget");
-                AssertFalse(routed.ReworkEscalated, "an operator restart uses normal routing, not another automatic escalation");
+                AssertFalse(routed.ReworkTieredUp, "an operator restart uses normal routing, not another automatic tier-up");
                 AssertContains("Implement the usage surfaces.", routed.Description, "the original task travels with the rework");
                 AssertContains("Install the required-argument guard on the stdio server too.", routed.Description, "the operator's restart description is guidance for the Worker");
 
@@ -321,14 +322,14 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(blockedOutput, blocked.AgentOutput, "the verifier's affected case is preserved for the rework");
 
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? nextTester = all.Find(m => m.DependsOnMissionId == routed.Id && m.Persona == "Test Engineer");
+                Mission? nextTester = all.Find(m => m.DependsOnMissionId == routed.Id && m.EmployeeName == "Test Engineer");
                 AssertNotNull(nextTester, "a fresh Test Engineer verifies the rework");
                 AssertEqual(MissionStatusEnum.Pending, nextTester!.Status);
                 Mission? restoredJudge = await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false);
                 AssertEqual(nextTester.Id, restoredJudge!.DependsOnMissionId, "the Judge now waits for the fresh Test Engineer");
                 AssertEqual(MissionStatusEnum.Pending, restoredJudge.Status, "the Judge cancelled by the failure is restored");
                 AssertEqual(VoyageStatusEnum.InProgress, (await testDb.Driver.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!.Status, "the voyage is reopened");
-                AssertEqual(0, all.Count(m => m.Persona == "Test Engineer" && m.Status == MissionStatusEnum.Failed), "no failed verifier remains to fail the voyage again");
+                AssertEqual(0, all.Count(m => m.EmployeeName == "Test Engineer" && m.Status == MissionStatusEnum.Failed), "no failed verifier remains to fail the voyage again");
 
                 bool refused = false;
                 try { await h.Missions.RestartAsync(blocked).ConfigureAwait(false); }
@@ -342,9 +343,9 @@ namespace Test.Shared.Suites.Services
                 Harness h = new Harness(testDb, new DirCreatingGitService());
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.Failed }).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/crash" }).ConfigureAwait(false);
-                Mission crashed = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Build", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Test Engineer", Status = MissionStatusEnum.Failed, DependsOnMissionId = worker.Id, FailureKind = MissionFailureKindEnum.Crash, FailureReason = "crashed", AgentOutput = "partial output" }).ConfigureAwait(false);
-                Mission blockedButCrashed = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Other", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Test Engineer", Status = MissionStatusEnum.Failed, DependsOnMissionId = worker.Id, FailureKind = MissionFailureKindEnum.Crash, FailureReason = "crashed", AgentOutput = VerifierContract.BlockedMarker }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/crash" }).ConfigureAwait(false);
+                Mission crashed = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Build", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Test Engineer", Status = MissionStatusEnum.Failed, DependsOnMissionId = worker.Id, FailureKind = MissionFailureKindEnum.Crash, FailureReason = "crashed", AgentOutput = "partial output" }).ConfigureAwait(false);
+                Mission blockedButCrashed = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Other", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Test Engineer", Status = MissionStatusEnum.Failed, DependsOnMissionId = worker.Id, FailureKind = MissionFailureKindEnum.Crash, FailureReason = "crashed", AgentOutput = VerifierContract.BlockedMarker }).ConfigureAwait(false);
 
                 Mission restarted = await h.Missions.RestartAsync(crashed).ConfigureAwait(false);
                 AssertEqual(crashed.Id, restarted.Id, "the verifier itself restarts");
@@ -365,8 +366,8 @@ namespace Test.Shared.Suites.Services
                 string blockedOutput = "## Affected Case\nFile: src/a.cs:1\nwrong\n" + VerifierContract.BlockedMarker;
 
                 // The verifier's dependency is an Architect, not a Worker: no Worker can take the rework.
-                Mission architect = await testDb.Driver.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Architect", Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
-                Mission tester = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Orphan", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Test Engineer", Status = MissionStatusEnum.Failed, DependsOnMissionId = architect.Id, AgentOutput = blockedOutput, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "blocked" }).ConfigureAwait(false);
+                Mission architect = await testDb.Driver.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+                Mission tester = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Orphan", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Test Engineer", Status = MissionStatusEnum.Failed, DependsOnMissionId = architect.Id, AgentOutput = blockedOutput, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "blocked" }).ConfigureAwait(false);
                 int before = (await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false)).Count;
 
                 string? refusal = null;
@@ -391,7 +392,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
-                Mission standalone = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Standalone", "Verify.") { VesselId = vessel.Id, Persona = "Test Engineer", Status = MissionStatusEnum.Failed, AgentOutput = VerifierContract.BlockedMarker, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "blocked" }).ConfigureAwait(false);
+                Mission standalone = await testDb.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Standalone", "Verify.") { VesselId = vessel.Id, EmployeeName = "Test Engineer", Status = MissionStatusEnum.Failed, AgentOutput = VerifierContract.BlockedMarker, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "blocked" }).ConfigureAwait(false);
                 Mission restarted = await h.Missions.RestartAsync(standalone).ConfigureAwait(false);
                 AssertEqual(standalone.Id, restarted.Id, "the verifier itself restarts");
                 AssertEqual(MissionStatusEnum.Pending, restarted.Status);
@@ -399,24 +400,24 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("restart_blocked_linter_and_usability_route_to_worker_repeatedly", "Linter and Usability Engineer blocks route to the Worker too; blank guidance adds no section; a second operator restart opens another round past the automatic budget", TestTags.Positive, async () =>
             {
-                foreach (string persona in new[] { "Linter", "Usability Engineer" })
+                foreach (string employee in new[] { "Linter", "Usability Engineer" })
                 {
                     using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                     Harness h = new Harness(testDb, new DirCreatingGitService());
                     Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                     Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.Failed }).ConfigureAwait(false);
-                    string blockedOutput = "## Affected Case\nScenario: " + persona + " finding\n" + VerifierContract.BlockedMarker;
-                    Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Slice", "Do the slice.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/slice" }).ConfigureAwait(false);
-                    Mission verifier = await testDb.Driver.Missions.CreateAsync(new Mission("[" + persona + "] Slice", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = persona, Status = MissionStatusEnum.Failed, BranchName = "armada/flow/slice", DependsOnMissionId = worker.Id, AgentOutput = blockedOutput, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "blocked" }).ConfigureAwait(false);
+                    string blockedOutput = "## Affected Case\nScenario: " + employee + " finding\n" + VerifierContract.BlockedMarker;
+                    Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Slice", "Do the slice.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/slice" }).ConfigureAwait(false);
+                    Mission verifier = await testDb.Driver.Missions.CreateAsync(new Mission("[" + employee + "] Slice", "Verify.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = employee, Status = MissionStatusEnum.Failed, BranchName = "armada/flow/slice", DependsOnMissionId = worker.Id, AgentOutput = blockedOutput, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "blocked" }).ConfigureAwait(false);
 
                     Mission first = await h.Missions.RestartAsync(verifier, description: "   ").ConfigureAwait(false);
-                    AssertEqual("Worker", first.Persona, persona + ": routed to a Worker");
-                    AssertEqual(1, first.ReworkRound, persona + ": first rework round");
-                    AssertFalse(first.Description != null && first.Description.Contains("Operator restart guidance", StringComparison.Ordinal), persona + ": whitespace guidance adds no guidance section");
+                    AssertEqual("Worker", first.EmployeeName, employee + ": routed to a Worker");
+                    AssertEqual(1, first.ReworkRound, employee + ": first rework round");
+                    AssertFalse(first.Description != null && first.Description.Contains("Operator restart guidance", StringComparison.Ordinal), employee + ": whitespace guidance adds no guidance section");
 
                     List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                    Mission? next = all.Find(m => m.DependsOnMissionId == first.Id && m.Persona == persona);
-                    AssertNotNull(next, persona + ": a fresh verifier of the same persona follows the rework");
+                    Mission? next = all.Find(m => m.DependsOnMissionId == first.Id && m.EmployeeName == employee);
+                    AssertNotNull(next, employee + ": a fresh verifier of the same employee follows the rework");
 
                     // The fresh verifier blocks again with the automatic budget already spent; the operator restarts again.
                     next!.Status = MissionStatusEnum.Failed;
@@ -427,13 +428,13 @@ namespace Test.Shared.Suites.Services
                     await testDb.Driver.Missions.UpdateAsync(first).ConfigureAwait(false);
                     next = await testDb.Driver.Missions.UpdateAsync(next).ConfigureAwait(false);
                     Mission second = await h.Missions.RestartAsync(next, description: "Second pass.").ConfigureAwait(false);
-                    AssertEqual("Worker", second.Persona, persona + ": second restart also goes to a Worker");
-                    AssertEqual(2, second.ReworkRound, persona + ": operator restarts are not capped by the automatic budget");
-                    AssertEqual(next.Id, second.DependsOnMissionId, persona + ": second rework hangs off the second blocked verifier");
-                    AssertFalse(second.ReworkEscalated, persona + ": an operator restart is not turned into an automatic stagnation escalation");
-                    AssertContains("Second pass.", second.Description, persona + ": second restart's guidance reaches the Worker");
+                    AssertEqual("Worker", second.EmployeeName, employee + ": second restart also goes to a Worker");
+                    AssertEqual(2, second.ReworkRound, employee + ": operator restarts are not capped by the automatic budget");
+                    AssertEqual(next.Id, second.DependsOnMissionId, employee + ": second rework hangs off the second blocked verifier");
+                    AssertFalse(second.ReworkTieredUp, employee + ": an operator restart is not turned into an automatic stagnation tier-up");
+                    AssertContains("Second pass.", second.Description, employee + ": second restart's guidance reaches the Worker");
                     all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                    AssertEqual(0, all.Count(m => m.Status == MissionStatusEnum.Failed), persona + ": no failed stage remains");
+                    AssertEqual(0, all.Count(m => m.Status == MissionStatusEnum.Failed), employee + ": no failed stage remains");
                 }
             }));
 
@@ -443,7 +444,7 @@ namespace Test.Shared.Suites.Services
                 Harness h = new Harness(testDb, new DirCreatingGitService());
                 Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("Review", "Original requirements")
                 {
-                    Persona = "Judge", Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.JudgeRejected,
+                    EmployeeName = "Judge", Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.JudgeRejected,
                     AgentOutput = "## Affected Case\nBlank-key tool chat sends an unauthenticated request.\n[ARMADA:VERDICT] NEEDS_REVISION"
                 }).ConfigureAwait(false);
                 Mission restarted = await h.Missions.RestartAsync(judge, description: "Updated requirements").ConfigureAwait(false);
@@ -511,8 +512,8 @@ namespace Test.Shared.Suites.Services
                 await CreateCaptainAsync(testDb, "Idle", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline")).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Build", "Build") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.Failed }).ConfigureAwait(false);
-                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Review", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Build", "Build") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.Failed }).ConfigureAwait(false);
+                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Review", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
 
                 Mission restarted = await h.Missions.RestartAsync(judge).ConfigureAwait(false);
                 AssertEqual(MissionStatusEnum.Pending, restarted.Status, "the stage still waits for its dependency");
@@ -612,8 +613,8 @@ namespace Test.Shared.Suites.Services
                     h.Settings.BlockDependentsOfFailedStages = block;
                     Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                     Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
-                    Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Feature [Worker]", "Do it.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.OperatorAction }).ConfigureAwait(false);
-                    Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("Feature [Judge]", "Review.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
+                    Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Feature [Worker]", "Do it.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.OperatorAction }).ConfigureAwait(false);
+                    Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("Feature [Judge]", "Review.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
 
                     AssertEqual(1, await h.Missions.SettleStagesBehindFailedDependenciesAsync().ConfigureAwait(false));
                     Mission? settledJudge = await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false);
@@ -636,21 +637,21 @@ namespace Test.Shared.Suites.Services
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Redactor [Worker]", "Mask bearer tokens.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/blocked" }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Redactor [Worker]", "Mask bearer tokens.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/blocked" }).ConfigureAwait(false);
                 Captain claude = await CreateCaptainAsync(testDb, "Claude", AgentRuntimeEnum.ClaudeCode, CaptainStateEnum.Working).ConfigureAwait(false);
                 Mission tester = await CreateRunningMissionAsync(testDb, h, vessel, voyage, claude, "Test Engineer", false).ConfigureAwait(false);
                 tester.DependsOnMissionId = worker.Id;
                 await testDb.Driver.Missions.UpdateAsync(tester).ConfigureAwait(false);
-                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("Redactor [Judge]", "Review.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = tester.Id }).ConfigureAwait(false);
+                Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("Redactor [Judge]", "Review.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = tester.Id }).ConfigureAwait(false);
 
                 await h.Missions.HandleCompletionAsync(claude, tester.Id).ConfigureAwait(false);
 
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? rework = all.Find(m => m.DependsOnMissionId == tester.Id && m.Persona == "Worker");
+                Mission? rework = all.Find(m => m.DependsOnMissionId == tester.Id && m.EmployeeName == "Worker");
                 AssertNotNull(rework, "the Worker gets the defect back");
                 AssertEqual(1, rework!.ReworkRound);
                 AssertContains("Mask bearer tokens.", rework.Description);
-                Mission? nextTester = all.Find(m => m.DependsOnMissionId == rework.Id && m.Persona == "Test Engineer");
+                Mission? nextTester = all.Find(m => m.DependsOnMissionId == rework.Id && m.EmployeeName == "Test Engineer");
                 AssertNotNull(nextTester, "a new Test Engineer checks the rework");
                 AssertEqual(nextTester!.Id, (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!.DependsOnMissionId, "the Judge waits for the new Test Engineer");
                 AssertEqual(MissionStatusEnum.Pending, (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!.Status, "the Judge never ran on the known defect");
@@ -665,7 +666,7 @@ namespace Test.Shared.Suites.Services
                 h.Missions.OnGetMissionOutput = _ => "## Code Style\nSomething looks off.\n" + VerifierContract.BlockedMarker;
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Feature [Worker]", "Do it.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/lint" }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Feature [Worker]", "Do it.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/lint" }).ConfigureAwait(false);
                 Captain claude = await CreateCaptainAsync(testDb, "Claude", AgentRuntimeEnum.ClaudeCode, CaptainStateEnum.Working).ConfigureAwait(false);
                 Mission linter = await CreateRunningMissionAsync(testDb, h, vessel, voyage, claude, "Linter", false).ConfigureAwait(false);
                 linter.DependsOnMissionId = worker.Id;
@@ -676,14 +677,14 @@ namespace Test.Shared.Suites.Services
                 Mission? repaired = await testDb.Driver.Missions.ReadAsync(linter.Id).ConfigureAwait(false);
                 AssertEqual(1, repaired!.OutputRepairAttempts, "the unsubstantiated block gets one repair turn");
                 AssertContains("without a concrete affected case", Armada.Core.Services.MissionNotes.EffectiveDescription(repaired));
-                AssertFalse((await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false)).Exists(m => m.DependsOnMissionId == linter.Id && m.Persona == "Worker"), "no rework on an unsubstantiated block");
+                AssertFalse((await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false)).Exists(m => m.DependsOnMissionId == linter.Id && m.EmployeeName == "Worker"), "no rework on an unsubstantiated block");
                 AssertTrue(VerifierContract.IsBlocked("x\n  " + VerifierContract.BlockedMarker + "  \n"));
                 AssertFalse(VerifierContract.IsBlocked("The text mentions " + VerifierContract.BlockedMarker + " inline"));
-                AssertFalse(VerifierContract.Applies("Judge"));
-                AssertTrue(VerifierContract.Applies("Test Engineer") && VerifierContract.Applies("Linter") && VerifierContract.Applies("Usability Engineer"));
+                AssertFalse(VerifierContract.Applies(DutyEnum.Judge));
+                AssertTrue(VerifierContract.Applies(DutyEnum.Test) && VerifierContract.Applies(DutyEnum.Lint) && VerifierContract.Applies(DutyEnum.ReviewUsability));
             }));
 
-            cases.Add(CaseAsync("judge_revision_sends_work_back", "An ungated Judge asking for concrete revisions sends the work back to a Worker on the same branch, then to a new Judge, and the rest of the pipeline follows the new Judge; after two rounds it escalates to an alternative captain even without a planner", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("judge_revision_sends_work_back", "An ungated Judge asking for concrete revisions sends the work back to a Worker on the same branch, then to a new Judge, and the rest of the pipeline follows the new Judge; after two rounds it tiers up to an alternative captain even without a planner", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());
@@ -693,25 +694,25 @@ namespace Test.Shared.Suites.Services
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Add the CLI [Worker]", "Write textkit/cli.py.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/judge", WaitForVoyageWorkers = true }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Add the CLI [Worker]", "Write textkit/cli.py.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/judge", WaitForVoyageWorkers = true }).ConfigureAwait(false);
                 Captain codex = await CreateCaptainAsync(testDb, "Codex", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
                 Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, codex, "Judge", false).ConfigureAwait(false);
                 judge.DependsOnMissionId = worker.Id;
                 await testDb.Driver.Missions.UpdateAsync(judge).ConfigureAwait(false);
-                Mission recorder = await testDb.Driver.Missions.CreateAsync(new Mission("Record [Recorder]", "Record.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Recorder", DependsOnMissionId = judge.Id }).ConfigureAwait(false);
+                Mission recorder = await testDb.Driver.Missions.CreateAsync(new Mission("Record [Recorder]", "Record.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Recorder", DependsOnMissionId = judge.Id }).ConfigureAwait(false);
 
                 await h.Missions.HandleCompletionAsync(codex, judge.Id).ConfigureAwait(false);
 
                 Mission? reviewed = await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false);
                 AssertNotEqual(MissionStatusEnum.Failed, reviewed!.Status, "a fixable review does not fail the chain");
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? rework = all.Find(m => m.DependsOnMissionId == judge.Id && m.Persona == "Worker");
+                Mission? rework = all.Find(m => m.DependsOnMissionId == judge.Id && m.EmployeeName == "Worker");
                 AssertNotNull(rework, "a rework Worker follows the Judge");
                 AssertContains("Rework round 1", rework.Description);
                 AssertContains("Write textkit/cli.py.", rework.Description);
                 AssertTrue(rework.WaitForVoyageWorkers, "Rework preserves the original final-stage barrier");
                 AssertEqual("armada/flow/judge", rework.BranchName, "the rework continues on the same branch");
-                Mission? nextJudge = all.Find(m => m.DependsOnMissionId == rework.Id && m.Persona == "Judge");
+                Mission? nextJudge = all.Find(m => m.DependsOnMissionId == rework.Id && m.EmployeeName == "Judge");
                 AssertNotNull(nextJudge, "a new Judge reviews the rework");
                 AssertContains("including those labelled nonblocking", rework.Description, "Rework must reconcile prior verifier findings against the original contract.");
                 Mission? movedRecorder = await testDb.Driver.Missions.ReadAsync(recorder.Id).ConfigureAwait(false);
@@ -719,7 +720,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, landingCalls, "nothing lands before the work passes");
 
                 // Two rework rounds already in the chain: try one different captain even without a planner.
-                Mission round2 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 2: Add the CLI [Worker]", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = nextJudge.Id, BranchName = "armada/flow/judge" }).ConfigureAwait(false);
+                Mission round2 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 2: Add the CLI [Worker]", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = nextJudge.Id, BranchName = "armada/flow/judge" }).ConfigureAwait(false);
                 rework.Status = MissionStatusEnum.WorkProduced;
                 await testDb.Driver.Missions.UpdateAsync(rework).ConfigureAwait(false);
                 Captain codex2 = await CreateCaptainAsync(testDb, "Codex 2", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
@@ -730,10 +731,10 @@ namespace Test.Shared.Suites.Services
                 Mission? exhausted = await testDb.Driver.Missions.ReadAsync(lastJudge.Id).ConfigureAwait(false);
                 AssertNotEqual(MissionStatusEnum.Failed, exhausted!.Status, "a Worker > Judge pipeline can recover without a planner");
                 all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? alternative = all.Find(m => m.DependsOnMissionId == lastJudge.Id && m.Persona == "Worker");
-                AssertNotNull(alternative, "one bounded escalation is created");
+                Mission? alternative = all.Find(m => m.DependsOnMissionId == lastJudge.Id && m.EmployeeName == "Worker");
+                AssertNotNull(alternative, "one bounded tier-up is created");
                 AssertEqual(codex2.Id, alternative.RequestedCaptainId, "the known reviewer is an alternative when no planner exists");
-                AssertContains("(escalated)", alternative.Title);
+                AssertContains("(tiered up)", alternative.Title);
                 alternative.Status = MissionStatusEnum.WorkProduced;
                 await testDb.Driver.Missions.UpdateAsync(alternative).ConfigureAwait(false);
                 Captain finalReviewer = await CreateCaptainAsync(testDb, "Final reviewer", AgentRuntimeEnum.ClaudeCode, CaptainStateEnum.Working).ConfigureAwait(false);
@@ -741,11 +742,11 @@ namespace Test.Shared.Suites.Services
                 finalJudge.DependsOnMissionId = alternative.Id;
                 await testDb.Driver.Missions.UpdateAsync(finalJudge).ConfigureAwait(false);
                 await h.Missions.HandleCompletionAsync(finalReviewer, finalJudge.Id).ConfigureAwait(false);
-                // RS-5.6: a rejected escalated attempt takes the next hop, up to MaxEscalations (2 by default).
+                // RS-5.6: a rejected tiered-up attempt takes the next hop, up to MaxTierUps (2 by default).
                 all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? secondHop = all.Find(m => m.DependsOnMissionId == finalJudge.Id && m.Persona == "Worker");
-                AssertNotNull(secondHop, "a rejected escalated attempt escalates once more");
-                AssertContains("(escalated)", secondHop!.Title);
+                Mission? secondHop = all.Find(m => m.DependsOnMissionId == finalJudge.Id && m.EmployeeName == "Worker");
+                AssertNotNull(secondHop, "a rejected tiered-up attempt tiers up once more");
+                AssertContains("(tiered up)", secondHop!.Title);
                 secondHop.Status = MissionStatusEnum.WorkProduced;
                 await testDb.Driver.Missions.UpdateAsync(secondHop).ConfigureAwait(false);
                 Captain lastReviewer = await CreateCaptainAsync(testDb, "Last reviewer", AgentRuntimeEnum.ClaudeCode, CaptainStateEnum.Working).ConfigureAwait(false);
@@ -754,9 +755,9 @@ namespace Test.Shared.Suites.Services
                 await testDb.Driver.Missions.UpdateAsync(lastHopJudge).ConfigureAwait(false);
                 await h.Missions.HandleCompletionAsync(lastReviewer, lastHopJudge.Id).ConfigureAwait(false);
                 Mission stopped = (await testDb.Driver.Missions.ReadAsync(lastHopJudge.Id).ConfigureAwait(false))!;
-                AssertEqual(MissionStatusEnum.Failed, stopped.Status, "A rejected escalated attempt cannot create an infinite recovery chain");
+                AssertEqual(MissionStatusEnum.Failed, stopped.Status, "A rejected tiered-up attempt cannot create an infinite recovery chain");
                 AssertContains("Judge rework limit reached", stopped.FailureReason);
-                AssertContains("including 2 escalation(s)", stopped.FailureReason);
+                AssertContains("including 2 tier-up(s)", stopped.FailureReason);
                 AssertContains("Remediation:", stopped.FailureReason);
                 AssertContains("independent Judge", stopped.FailureReason);
             }));
@@ -771,12 +772,12 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("full") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                 Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Implement [Worker]", "AC-EOF: reject missing completion.")
-                { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/full/rework" }).ConfigureAwait(false);
+                { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/full/rework" }).ConfigureAwait(false);
                 Mission preceding = worker;
-                foreach (string persona in new[] { "Usability Engineer", "Test Engineer", "Linter" })
+                foreach (string employee in new[] { "Usability Engineer", "Test Engineer", "Linter" })
                 {
                     preceding = await testDb.Driver.Missions.CreateAsync(new Mission("Verify", "AC-EOF: original contract.")
-                    { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = persona, Status = MissionStatusEnum.WorkProduced,
+                    { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = employee, Status = MissionStatusEnum.WorkProduced,
                         DependsOnMissionId = preceding.Id, Tier = CaptainTierEnum.Standard, RequestedCaptainId = "cpt_verifier" }).ConfigureAwait(false);
                 }
                 Captain captain = await CreateCaptainAsync(testDb, "Reviewer", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
@@ -784,16 +785,16 @@ namespace Test.Shared.Suites.Services
                 judge.DependsOnMissionId = preceding.Id;
                 await testDb.Driver.Missions.UpdateAsync(judge).ConfigureAwait(false);
                 Mission recorder = await testDb.Driver.Missions.CreateAsync(new Mission("Record", "Record facts")
-                { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Recorder", DependsOnMissionId = judge.Id }).ConfigureAwait(false);
+                { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Recorder", DependsOnMissionId = judge.Id }).ConfigureAwait(false);
                 await h.Missions.HandleCompletionAsync(captain, judge.Id).ConfigureAwait(false);
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                 string parent = judge.Id;
-                foreach (string persona in new[] { "Worker", "Usability Engineer", "Test Engineer", "Linter", "Judge" })
+                foreach (string employee in new[] { "Worker", "Usability Engineer", "Test Engineer", "Linter", "Judge" })
                 {
-                    Mission? next = all.Find(m => m.DependsOnMissionId == parent && m.Persona == persona);
-                    AssertNotNull(next, "Rework must repeat " + persona);
+                    Mission? next = all.Find(m => m.DependsOnMissionId == parent && m.EmployeeName == employee);
+                    AssertNotNull(next, "Rework must repeat " + employee);
                     AssertContains("AC-EOF", next!.Description, "Original slice criteria retained");
-                    if (persona != "Worker" && persona != "Judge")
+                    if (employee != "Worker" && employee != "Judge")
                     {
                         AssertEqual(CaptainTierEnum.Standard, next.Tier);
                         AssertEqual("cpt_verifier", next.RequestedCaptainId);
@@ -805,18 +806,18 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, landings, "Full verification must finish before landing");
             }));
 
-            cases.Add(CaseAsync("architect_slice_has_own_rework_budget", "A later Architect slice starts its own bounded rework budget after an earlier slice passed an escalated review", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("architect_slice_has_own_rework_budget", "A later Architect slice starts its own bounded rework budget after an earlier slice passed a tiered up review", TestTags.Positive, async () =>
             {
-                foreach (string priorTitle in new[] { "[Worker] Rework 3 (escalated): Catalog", "[Worker] Rework 1: Catalog" })
+                foreach (string priorTitle in new[] { "[Worker] Rework 3 (tiered up): Catalog", "[Worker] Rework 1: Catalog" })
                 {
                     using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                     Harness h = new Harness(testDb, new DirCreatingGitService());
                     h.Missions.OnGetMissionOutput = _ => "## Affected Case\nFile: client.cs:10\nReject the wrong authentication header.\n[ARMADA:VERDICT] NEEDS_REVISION";
                     Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                     Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("Architect slices") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
-                    Mission prior = await testDb.Driver.Missions.CreateAsync(new Mission(priorTitle, "Catalog") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "catalog-commit", BranchName = "armada/slices" }).ConfigureAwait(false);
-                    Mission passed = await testDb.Driver.Missions.CreateAsync(new Mission("Review catalog", "Catalog") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = prior.Id, AgentOutput = "[ARMADA:VERDICT] PASS" }).ConfigureAwait(false);
-                    Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Inference [Worker]", "Implement inference") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = passed.Id, CommitHash = "catalog-commit", BranchName = "armada/slices" }).ConfigureAwait(false);
+                    Mission prior = await testDb.Driver.Missions.CreateAsync(new Mission(priorTitle, "Catalog") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "catalog-commit", BranchName = "armada/slices" }).ConfigureAwait(false);
+                    Mission passed = await testDb.Driver.Missions.CreateAsync(new Mission("Review catalog", "Catalog") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = prior.Id, AgentOutput = "[ARMADA:VERDICT] PASS" }).ConfigureAwait(false);
+                    Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Inference [Worker]", "Implement inference") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = passed.Id, CommitHash = "catalog-commit", BranchName = "armada/slices" }).ConfigureAwait(false);
                     Captain reviewer = await CreateCaptainAsync(testDb, "Reviewer", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
                     Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, reviewer, "Judge", false).ConfigureAwait(false);
                     judge.DependsOnMissionId = worker.Id;
@@ -826,12 +827,12 @@ namespace Test.Shared.Suites.Services
                     await h.Missions.HandleCompletionAsync(reviewer, judge.Id).ConfigureAwait(false);
 
                     Mission reviewed = (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!;
-                    AssertNotEqual(MissionStatusEnum.Failed, reviewed.Status, "An earlier slice's escalation must not fail a later slice's first review");
+                    AssertNotEqual(MissionStatusEnum.Failed, reviewed.Status, "An earlier slice's tier-up must not fail a later slice's first review");
                     List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                    Mission? rework = all.Find(m => m.DependsOnMissionId == judge.Id && m.Persona == "Worker");
+                    Mission? rework = all.Find(m => m.DependsOnMissionId == judge.Id && m.EmployeeName == "Worker");
                     AssertNotNull(rework, "The new slice gets a correction attempt");
                     AssertContains("Rework round 1", rework.Description);
-                    AssertEqual<string?>(null, rework.RequestedCaptainId, "An earlier slice must not force escalation");
+                    AssertEqual<string?>(null, rework.RequestedCaptainId, "An earlier slice must not force tier-up");
                     AssertEqual("armada/slices", rework.BranchName);
                 }
             }));
@@ -844,10 +845,10 @@ namespace Test.Shared.Suites.Services
                 Captain integrator = await CreateCaptainAsync(testDb, "Integrator", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("Sliced plan")).ConfigureAwait(false);
-                Mission slice = await testDb.Driver.Missions.CreateAsync(new Mission("Slice A [Worker]", "Implement A") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "aaa111", BranchName = "armada/a" }).ConfigureAwait(false);
-                Mission rejected = await testDb.Driver.Missions.CreateAsync(new Mission("Review A", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.JudgeRejected, DependsOnMissionId = slice.Id, BranchName = "armada/a" }).ConfigureAwait(false);
-                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", WaitForVoyageWorkers = true, BranchName = "armada/integrate" }).ConfigureAwait(false);
-                Mission integrationJudge = await testDb.Driver.Missions.CreateAsync(new Mission("Review integration", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = integration.Id }).ConfigureAwait(false);
+                Mission slice = await testDb.Driver.Missions.CreateAsync(new Mission("Slice A [Worker]", "Implement A") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "aaa111", BranchName = "armada/a" }).ConfigureAwait(false);
+                Mission rejected = await testDb.Driver.Missions.CreateAsync(new Mission("Review A", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.JudgeRejected, DependsOnMissionId = slice.Id, BranchName = "armada/a" }).ConfigureAwait(false);
+                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", WaitForVoyageWorkers = true, BranchName = "armada/integrate" }).ConfigureAwait(false);
+                Mission integrationJudge = await testDb.Driver.Missions.CreateAsync(new Mission("Review integration", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = integration.Id }).ConfigureAwait(false);
 
                 MissionAssignmentBlocker? blocker = await h.Missions.GetAssignmentBlockerAsync(integration).ConfigureAwait(false);
                 AssertContains(rejected.Id, String.Join(",", blocker!.BlockingMissionIds));
@@ -881,9 +882,9 @@ namespace Test.Shared.Suites.Services
                 await CreateCaptainAsync(testDb, "Integrator", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("Sliced plan")).ConfigureAwait(false);
-                Mission slice = await testDb.Driver.Missions.CreateAsync(new Mission("Slice A [Worker]", "A") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "aaa111" }).ConfigureAwait(false);
-                Mission rejected = await testDb.Driver.Missions.CreateAsync(new Mission("Review A", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.Failed, DependsOnMissionId = slice.Id }).ConfigureAwait(false);
-                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", WaitForVoyageWorkers = true }).ConfigureAwait(false);
+                Mission slice = await testDb.Driver.Missions.CreateAsync(new Mission("Slice A [Worker]", "A") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "aaa111" }).ConfigureAwait(false);
+                Mission rejected = await testDb.Driver.Missions.CreateAsync(new Mission("Review A", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.Failed, DependsOnMissionId = slice.Id }).ConfigureAwait(false);
+                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", WaitForVoyageWorkers = true }).ConfigureAwait(false);
 
                 AssertFalse(await h.Missions.TryAssignAsync(integration, vessel).ConfigureAwait(false));
                 Mission? blocked = await testDb.Driver.Missions.ReadAsync(integration.Id).ConfigureAwait(false);
@@ -903,11 +904,11 @@ namespace Test.Shared.Suites.Services
                 await CreateCaptainAsync(testDb, "Integrator", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("Sliced plan")).ConfigureAwait(false);
-                await testDb.Driver.Missions.CreateAsync(new Mission("Slice A [Worker]", "A") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "aaa111", BranchName = "armada/a", CompletedUtc = DateTime.UtcNow.AddMinutes(-3) }).ConfigureAwait(false);
-                await testDb.Driver.Missions.CreateAsync(new Mission("Slice B [Worker]", "B") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "bbb222", BranchName = "armada/b", CompletedUtc = DateTime.UtcNow.AddMinutes(-2) }).ConfigureAwait(false);
-                Mission dropped = await testDb.Driver.Missions.CreateAsync(new Mission("Slice C [Worker]", "C") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "ccc333", BranchName = "armada/c", CompletedUtc = DateTime.UtcNow.AddMinutes(-1) }).ConfigureAwait(false);
-                await testDb.Driver.Missions.CreateAsync(new Mission("Review C", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.Cancelled, FailureKind = MissionFailureKindEnum.OperatorAction, DependsOnMissionId = dropped.Id }).ConfigureAwait(false);
-                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate the slices.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", WaitForVoyageWorkers = true }).ConfigureAwait(false);
+                await testDb.Driver.Missions.CreateAsync(new Mission("Slice A [Worker]", "A") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "aaa111", BranchName = "armada/a", CompletedUtc = DateTime.UtcNow.AddMinutes(-3) }).ConfigureAwait(false);
+                await testDb.Driver.Missions.CreateAsync(new Mission("Slice B [Worker]", "B") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "bbb222", BranchName = "armada/b", CompletedUtc = DateTime.UtcNow.AddMinutes(-2) }).ConfigureAwait(false);
+                Mission dropped = await testDb.Driver.Missions.CreateAsync(new Mission("Slice C [Worker]", "C") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "ccc333", BranchName = "armada/c", CompletedUtc = DateTime.UtcNow.AddMinutes(-1) }).ConfigureAwait(false);
+                await testDb.Driver.Missions.CreateAsync(new Mission("Review C", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.Cancelled, FailureKind = MissionFailureKindEnum.OperatorAction, DependsOnMissionId = dropped.Id }).ConfigureAwait(false);
+                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate the slices.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", WaitForVoyageWorkers = true }).ConfigureAwait(false);
 
                 AssertTrue(await h.Missions.TryAssignAsync(integration, vessel).ConfigureAwait(false), "integration starts once the slices settle");
                 AssertEqual("aaa111@armada/a,bbb222@armada/b", String.Join(",", merges.Calls), "each kept slice's commit is merged, oldest first; the dropped slice is not");
@@ -929,8 +930,8 @@ namespace Test.Shared.Suites.Services
                 await CreateCaptainAsync(testDb, "Integrator", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("Sliced plan")).ConfigureAwait(false);
-                await testDb.Driver.Missions.CreateAsync(new Mission("Slice Z [Worker]", "Z") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "zzz999", BranchName = "armada/z" }).ConfigureAwait(false);
-                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", WaitForVoyageWorkers = true }).ConfigureAwait(false);
+                await testDb.Driver.Missions.CreateAsync(new Mission("Slice Z [Worker]", "Z") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CommitHash = "zzz999", BranchName = "armada/z" }).ConfigureAwait(false);
+                Mission integration = await testDb.Driver.Missions.CreateAsync(new Mission("Integrate [Worker]", "Integrate") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", WaitForVoyageWorkers = true }).ConfigureAwait(false);
 
                 AssertFalse(await h.Missions.TryAssignAsync(integration, vessel).ConfigureAwait(false));
                 Mission? refused = await testDb.Driver.Missions.ReadAsync(integration.Id).ConfigureAwait(false);
@@ -945,11 +946,11 @@ namespace Test.Shared.Suites.Services
                 Harness h = new Harness(testDb, new DirCreatingGitService());
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("Final documentation")).ConfigureAwait(false);
-                Mission root = await testDb.Driver.Missions.CreateAsync(new Mission("Docs [Worker]", "Document") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, WaitForVoyageWorkers = true }).ConfigureAwait(false);
-                Mission rejected = await testDb.Driver.Missions.CreateAsync(new Mission("Review docs", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = root.Id }).ConfigureAwait(false);
-                Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Docs", "Correct docs") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", DependsOnMissionId = rejected.Id }).ConfigureAwait(false);
-                await testDb.Driver.Missions.CreateAsync(new Mission("Review docs again", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = rework.Id }).ConfigureAwait(false);
-                Mission sibling = await testDb.Driver.Missions.CreateAsync(new Mission("Review implementation", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.Review }).ConfigureAwait(false);
+                Mission root = await testDb.Driver.Missions.CreateAsync(new Mission("Docs [Worker]", "Document") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, WaitForVoyageWorkers = true }).ConfigureAwait(false);
+                Mission rejected = await testDb.Driver.Missions.CreateAsync(new Mission("Review docs", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = root.Id }).ConfigureAwait(false);
+                Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Docs", "Correct docs") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = rejected.Id }).ConfigureAwait(false);
+                await testDb.Driver.Missions.CreateAsync(new Mission("Review docs again", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = rework.Id }).ConfigureAwait(false);
+                Mission sibling = await testDb.Driver.Missions.CreateAsync(new Mission("Review implementation", "Review") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.Review }).ConfigureAwait(false);
                 MissionAssignmentBlocker? blocked = await h.Missions.GetAssignmentBlockerAsync(rework).ConfigureAwait(false);
                 AssertEqual(MissionAssignmentBlockerReasonEnum.WaitingForVoyageWorkers, blocked!.Reason);
                 sibling.Status = MissionStatusEnum.Complete;
@@ -958,7 +959,7 @@ namespace Test.Shared.Suites.Services
                 AssertNotEqual(MissionAssignmentBlockerReasonEnum.WaitingForVoyageWorkers, released!.Reason);
             }));
 
-            cases.Add(CaseAsync("repeated_affected_case_escalates_early", "A rework that changed code but leaves the Judge reporting the same affected case switches captain early; a new case gets an ordinary round", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("repeated_affected_case_tiers up_early", "A rework that changed code but leaves the Judge reporting the same affected case switches captain early; a new case gets an ordinary round", TestTags.Negative, async () =>
             {
                 foreach (bool sameCase in new[] { true, false })
                 {
@@ -968,10 +969,10 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                     Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("repeated case") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                     Captain deepseek = await CreateCaptainAsync(testDb, "Deepseek", AgentRuntimeEnum.ApiEndpoint, CaptainStateEnum.Idle, CaptainTierEnum.Economy).ConfigureAwait(false);
-                    Mission initial = await testDb.Driver.Missions.CreateAsync(new Mission("Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "commit-one", BranchName = "b" }).ConfigureAwait(false);
-                    Mission firstReview = await testDb.Driver.Missions.CreateAsync(new Mission("Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = initial.Id,
+                    Mission initial = await testDb.Driver.Missions.CreateAsync(new Mission("Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "commit-one", BranchName = "b" }).ConfigureAwait(false);
+                    Mission firstReview = await testDb.Driver.Missions.CreateAsync(new Mission("Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = initial.Id,
                         AgentOutput = "## Affected Case\nFile: src/a.py:17\nThe null input throws.\n[ARMADA:VERDICT] NEEDS_REVISION" }).ConfigureAwait(false);
-                    Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "commit-two", BranchName = "b", DependsOnMissionId = firstReview.Id }).ConfigureAwait(false);
+                    Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "commit-two", BranchName = "b", DependsOnMissionId = firstReview.Id }).ConfigureAwait(false);
                     Captain codex = await CreateCaptainAsync(testDb, "Reviewer", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
                     Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, codex, "Judge", false).ConfigureAwait(false);
                     judge.DependsOnMissionId = rework.Id;
@@ -979,14 +980,14 @@ namespace Test.Shared.Suites.Services
                     await h.Missions.HandleCompletionAsync(codex, judge.Id).ConfigureAwait(false);
 
                     List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                    Mission? next = all.Find(m => m.DependsOnMissionId == judge.Id && m.Persona == "Worker");
+                    Mission? next = all.Find(m => m.DependsOnMissionId == judge.Id && m.EmployeeName == "Worker");
                     AssertNotNull(next, "a rework round is scheduled");
-                    if (sameCase) AssertContains("(escalated)", next!.Title, "the same affected case after a changed commit escalates now");
-                    else AssertFalse(next!.Title.Contains("(escalated)", StringComparison.Ordinal), "a new affected case gets an ordinary round");
+                    if (sameCase) AssertContains("(tiered up)", next!.Title, "the same affected case after a changed commit tiers up now");
+                    else AssertFalse(next!.Title.Contains("(tiered up)", StringComparison.Ordinal), "a new affected case gets an ordinary round");
                 }
             }));
 
-            cases.Add(CaseAsync("unchanged_rework_escalates_early", "A rejected rework that preserves the previous worker commit switches captain before exhausting ordinary retries", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("unchanged_rework_tiers up_early", "A rejected rework that preserves the previous worker commit switches captain before exhausting ordinary retries", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());
@@ -994,41 +995,41 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("stagnation") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                 Captain deepseek = await CreateCaptainAsync(testDb, "Deepseek", AgentRuntimeEnum.ApiEndpoint, CaptainStateEnum.Idle, CaptainTierEnum.Economy).ConfigureAwait(false);
-                Mission initial = await testDb.Driver.Missions.CreateAsync(new Mission("Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b" }).ConfigureAwait(false);
-                Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b", DependsOnMissionId = initial.Id }).ConfigureAwait(false);
+                Mission initial = await testDb.Driver.Missions.CreateAsync(new Mission("Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b" }).ConfigureAwait(false);
+                Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b", DependsOnMissionId = initial.Id }).ConfigureAwait(false);
                 Captain codex = await CreateCaptainAsync(testDb, "Reviewer", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
                 Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, codex, "Judge", false).ConfigureAwait(false);
                 judge.DependsOnMissionId = rework.Id;
                 await testDb.Driver.Missions.UpdateAsync(judge).ConfigureAwait(false);
                 await h.Missions.HandleCompletionAsync(codex, judge.Id).ConfigureAwait(false);
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? escalated = all.Find(m => m.DependsOnMissionId == judge.Id && m.Persona == "Worker");
-                AssertNotNull(escalated, "A stagnant rework switches captain immediately");
-                AssertEqual(codex.Id, escalated.RequestedCaptainId);
-                AssertContains("(escalated)", escalated.Title);
+                Mission? tieredUp = all.Find(m => m.DependsOnMissionId == judge.Id && m.EmployeeName == "Worker");
+                AssertNotNull(tieredUp, "A stagnant rework switches captain immediately");
+                AssertEqual(codex.Id, tieredUp.RequestedCaptainId);
+                AssertContains("(tiered up)", tieredUp.Title);
             }));
 
-            cases.Add(CaseAsync("strict_rework_cannot_escalate", "Strict captain selection reports remediation rather than escalating unchanged work", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("strict_rework_cannot_tier up", "Strict captain selection reports remediation rather than tiering up unchanged work", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());
                 h.Missions.OnGetMissionOutput = _ => "## Affected Case\nFile: a.py:1\nThe implementation is still missing.\n[ARMADA:VERDICT] NEEDS_REVISION";
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
-                Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("stagnation") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Voyage voyage = new Voyage("stagnation") { Status = VoyageStatusEnum.InProgress };
                 Captain deepseek = await CreateCaptainAsync(testDb, "Deepseek", AgentRuntimeEnum.ApiEndpoint).ConfigureAwait(false);
-                voyage.CaptainOverridesJson = MissionService.SerializeCaptainOverrides(new List<CaptainAssignmentOverride>
-                    { new CaptainAssignmentOverride("Worker", deepseek.Id, null) { StrictCaptain = true } });
-                await testDb.Driver.Voyages.UpdateAsync(voyage).ConfigureAwait(false);
-                Mission initial = await testDb.Driver.Missions.CreateAsync(new Mission("Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b" }).ConfigureAwait(false);
-                Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b", DependsOnMissionId = initial.Id }).ConfigureAwait(false);
+                voyage.CaptainAssignments = new List<CaptainAssignmentOverride>
+                    { new CaptainAssignmentOverride("Worker", deepseek.Id, null) { StrictCaptain = true } };
+                voyage = await testDb.Driver.Voyages.CreateAsync(voyage).ConfigureAwait(false);
+                Mission initial = await testDb.Driver.Missions.CreateAsync(new Mission("Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b" }).ConfigureAwait(false);
+                Mission rework = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Implement", "Implement it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "same-commit", BranchName = "b", DependsOnMissionId = initial.Id }).ConfigureAwait(false);
                 Captain codex = await CreateCaptainAsync(testDb, "Reviewer", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
                 Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, codex, "Judge", false).ConfigureAwait(false);
                 judge.DependsOnMissionId = rework.Id;
                 await testDb.Driver.Missions.UpdateAsync(judge).ConfigureAwait(false);
                 await h.Missions.HandleCompletionAsync(codex, judge.Id).ConfigureAwait(false);
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? escalated = all.Find(m => m.DependsOnMissionId == judge.Id && m.Persona == "Worker");
-                AssertNull(escalated, "Strict captain mode must not dispatch another model");
+                Mission? tieredUp = all.Find(m => m.DependsOnMissionId == judge.Id && m.EmployeeName == "Worker");
+                AssertNull(tieredUp, "Strict captain mode must not dispatch another model");
                 Mission? failed = await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false);
                 AssertEqual(MissionStatusEnum.Failed, failed!.Status);
                 AssertContains("Strict captain selection", failed.FailureReason!);
@@ -1047,21 +1048,21 @@ namespace Test.Shared.Suites.Services
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("bounded rework")
                 {
                     Status = VoyageStatusEnum.InProgress,
-                    CaptainOverridesJson = MissionService.SerializeCaptainOverrides(new List<CaptainAssignmentOverride>
-                    { new CaptainAssignmentOverride("Worker", deepseek.Id, null) { StrictCaptain = true } })
+                    CaptainAssignments = new List<CaptainAssignmentOverride>
+                    { new CaptainAssignmentOverride("Worker", deepseek.Id, null) { StrictCaptain = true } }
                 }).ConfigureAwait(false);
                 Mission initial = await testDb.Driver.Missions.CreateAsync(new Mission("Implement", "Implement it")
-                { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "initial", BranchName = "b" }).ConfigureAwait(false);
+                { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "initial", BranchName = "b" }).ConfigureAwait(false);
                 Mission first = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Implement", "Implement it")
-                { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "first", BranchName = "b", DependsOnMissionId = initial.Id }).ConfigureAwait(false);
+                { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "first", BranchName = "b", DependsOnMissionId = initial.Id }).ConfigureAwait(false);
                 Mission second = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 2: Implement", "Implement it")
-                { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "second", BranchName = "b", DependsOnMissionId = first.Id }).ConfigureAwait(false);
+                { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, CaptainId = deepseek.Id, CommitHash = "second", BranchName = "b", DependsOnMissionId = first.Id }).ConfigureAwait(false);
                 Captain reviewer = await CreateCaptainAsync(testDb, "Reviewer", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
                 Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, reviewer, "Judge", false).ConfigureAwait(false);
                 judge.DependsOnMissionId = second.Id;
                 await testDb.Driver.Missions.UpdateAsync(judge).ConfigureAwait(false);
                 Mission recorder = await testDb.Driver.Missions.CreateAsync(new Mission("Record", "Record it")
-                { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Recorder", DependsOnMissionId = judge.Id }).ConfigureAwait(false);
+                { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Recorder", DependsOnMissionId = judge.Id }).ConfigureAwait(false);
 
                 await h.Missions.HandleCompletionAsync(reviewer, judge.Id).ConfigureAwait(false);
                 Mission failed = (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!;
@@ -1073,10 +1074,10 @@ namespace Test.Shared.Suites.Services
                 AssertContains("independent Judge", failed.FailureReason!);
                 AssertEqual(MissionStatusEnum.Cancelled, (await testDb.Driver.Missions.ReadAsync(recorder.Id).ConfigureAwait(false))!.Status);
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                AssertFalse(all.Exists(m => m.DependsOnMissionId == judge.Id && String.Equals(m.Persona, "Worker", StringComparison.OrdinalIgnoreCase)), "Exhaustion cannot dispatch another Worker");
+                AssertFalse(all.Exists(m => m.DependsOnMissionId == judge.Id && String.Equals(m.EmployeeName, "Worker", StringComparison.OrdinalIgnoreCase)), "Exhaustion cannot dispatch another Worker");
             }));
 
-            cases.Add(CaseAsync("judge_rework_escalates_to_planner", "When the Worker's rework rounds are used up, one escalated round goes to the captain that planned the voyage; after it the chain fails", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("judge_rework_tiers up_to_planner", "When the Worker's rework rounds are used up, one tiered up round goes to the captain that planned the voyage; after it the chain fails", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());
@@ -1084,10 +1085,10 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                 Captain claude = await CreateCaptainAsync(testDb, "Claude", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
-                await testDb.Driver.Missions.CreateAsync(new Mission("Plan [Architect]", "plan") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Architect", Status = MissionStatusEnum.WorkProduced, CaptainId = claude.Id }).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Do it [Worker]", "Write a.py.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "b" }).ConfigureAwait(false);
-                Mission r1 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = worker.Id, BranchName = "b" }).ConfigureAwait(false);
-                Mission r2 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 2: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = r1.Id, BranchName = "b" }).ConfigureAwait(false);
+                await testDb.Driver.Missions.CreateAsync(new Mission("Plan [Architect]", "plan") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.WorkProduced, CaptainId = claude.Id }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Do it [Worker]", "Write a.py.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "b" }).ConfigureAwait(false);
+                Mission r1 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = worker.Id, BranchName = "b" }).ConfigureAwait(false);
+                Mission r2 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 2: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = r1.Id, BranchName = "b" }).ConfigureAwait(false);
                 Captain codex = await CreateCaptainAsync(testDb, "Codex", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
                 Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, codex, "Judge", false).ConfigureAwait(false);
                 judge.DependsOnMissionId = r2.Id;
@@ -1095,14 +1096,14 @@ namespace Test.Shared.Suites.Services
 
                 await h.Missions.HandleCompletionAsync(codex, judge.Id).ConfigureAwait(false);
                 List<Mission> all = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                Mission? escalated = all.Find(m => m.DependsOnMissionId == judge.Id);
-                AssertNotNull(escalated, "an escalated rework follows");
-                AssertContains("(escalated)", escalated.Title);
-                AssertEqual(claude.Id, escalated.RequestedCaptainId, "the planner's captain takes the last round");
+                Mission? tieredUp = all.Find(m => m.DependsOnMissionId == judge.Id);
+                AssertNotNull(tieredUp, "a tiered-up rework follows");
+                AssertContains("(tiered up)", tieredUp.Title);
+                AssertEqual(claude.Id, tieredUp.RequestedCaptainId, "the planner's captain takes the last round");
                 AssertNotEqual(MissionStatusEnum.Failed, (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!.Status);
             }));
 
-            cases.Add(CaseAsync("missing_rework_captain_has_configuration_guidance", "A missing eligible escalation captain reports configuration guidance instead of only a Judge verdict", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("missing_rework_captain_has_configuration_guidance", "A missing eligible tier-up captain reports configuration guidance instead of only a Judge verdict", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());
@@ -1110,11 +1111,11 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                 Captain workerCaptain = await CreateCaptainAsync(testDb, "Worker", AgentRuntimeEnum.ApiEndpoint).ConfigureAwait(false);
-                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Do it [Worker]", "Write a.py.") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", CaptainId = workerCaptain.Id, Status = MissionStatusEnum.WorkProduced, BranchName = "b" }).ConfigureAwait(false);
-                Mission r1 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", CaptainId = workerCaptain.Id, Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = worker.Id, BranchName = "b" }).ConfigureAwait(false);
-                Mission r2 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 2: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", CaptainId = workerCaptain.Id, Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = r1.Id, BranchName = "b" }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Do it [Worker]", "Write a.py.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", CaptainId = workerCaptain.Id, Status = MissionStatusEnum.WorkProduced, BranchName = "b" }).ConfigureAwait(false);
+                Mission r1 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 1: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", CaptainId = workerCaptain.Id, Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = worker.Id, BranchName = "b" }).ConfigureAwait(false);
+                Mission r2 = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Rework 2: Do it", "x") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", CaptainId = workerCaptain.Id, Status = MissionStatusEnum.WorkProduced, DependsOnMissionId = r1.Id, BranchName = "b" }).ConfigureAwait(false);
                 Captain reviewer = await CreateCaptainAsync(testDb, "Judge only", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
-                reviewer.AllowedPersonas = "[\"Judge\"]";
+                reviewer.AllowedDuties = new List<DutyEnum> { DutyEnum.Judge };
                 await CaptainAssignmentFixture.UpdateAsync(testDb.Driver, reviewer).ConfigureAwait(false);
                 Mission judge = await CreateRunningMissionAsync(testDb, h, vessel, voyage, reviewer, "Judge", false).ConfigureAwait(false);
                 judge.DependsOnMissionId = r2.Id;
@@ -1123,48 +1124,48 @@ namespace Test.Shared.Suites.Services
                 Mission failed = (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!;
                 AssertEqual(MissionStatusEnum.Failed, failed.Status);
                 AssertContains("No eligible Worker captain is available", failed.FailureReason);
-                AssertContains("persona priorities", failed.FailureReason);
+                AssertContains("employee priorities", failed.FailureReason);
                 AssertContains("Remediation:", failed.FailureReason);
             }));
 
-            cases.Add(CaseAsync("escalation_respects_scope_and_availability", "Recovery excludes failed, quarantined, wrong-owner, disallowed and insufficient-tier captains and honors alternative Worker priorities", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("tier_up_respects_scope_and_availability", "Recovery excludes failed, quarantined, wrong-owner, disallowed and insufficient-tier captains and honors alternative Worker priorities", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Captain failed = await CreateCaptainAsync(testDb, "Failed", AgentRuntimeEnum.ApiEndpoint, CaptainStateEnum.Idle, CaptainTierEnum.Economy).ConfigureAwait(false);
                 Captain quarantined = await CreateCaptainAsync(testDb, "Quarantined", AgentRuntimeEnum.Codex, CaptainStateEnum.Quarantined).ConfigureAwait(false);
                 Captain disallowed = await CreateCaptainAsync(testDb, "Judge only", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
-                disallowed.AllowedPersonas = "[\"Judge\"]";
+                disallowed.AllowedDuties = new List<DutyEnum> { DutyEnum.Judge };
                 await CaptainAssignmentFixture.UpdateAsync(testDb.Driver, disallowed).ConfigureAwait(false);
                 Captain foreign = await CreateCaptainAsync(testDb, "Foreign owner", AgentRuntimeEnum.Codex).ConfigureAwait(false);
-                TenantMetadata foreignTenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Escalation ownership fence")).ConfigureAwait(false);
-                UserMaster foreignUser = await testDb.Driver.Users.CreateAsync(new UserMaster(foreignTenant.Id, "escalation-other@example.com", "password")).ConfigureAwait(false);
+                TenantMetadata foreignTenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Tier-up ownership fence")).ConfigureAwait(false);
+                UserMaster foreignUser = await testDb.Driver.Users.CreateAsync(new UserMaster(foreignTenant.Id, "tier-up-other@example.com", "password")).ConfigureAwait(false);
                 foreign.UserId = foreignUser.Id;
                 await CaptainAssignmentFixture.UpdateAsync(testDb.Driver, foreign).ConfigureAwait(false);
                 Mission mission = new Mission("Recover", "Finish") { CaptainId = failed.Id };
-                AssertNull(await CaptainEscalationSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission>()).ConfigureAwait(false), "No unauthorized fallback is selected");
+                AssertNull(await CaptainTierUpSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission>()).ConfigureAwait(false), "No unauthorized fallback is selected");
                 Captain alternative = await CreateCaptainAsync(testDb, "Alternative", AgentRuntimeEnum.Codex).ConfigureAwait(false);
                 alternative.Tier = CaptainTierEnum.Standard;
                 await CaptainAssignmentFixture.UpdateAsync(testDb.Driver, alternative).ConfigureAwait(false);
                 mission.Tier = CaptainTierEnum.Premium;
-                AssertNull(await CaptainEscalationSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission>()).ConfigureAwait(false), "The mission tier floor applies");
+                AssertNull(await CaptainTierUpSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission>()).ConfigureAwait(false), "The mission tier floor applies");
                 mission.Tier = null;
-                Persona worker = await testDb.Driver.Personas.CreateAsync(new Persona("Worker", "persona.worker") { CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint }, new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex } } }).ConfigureAwait(false);
-                Captain? selected = await CaptainEscalationSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission>()).ConfigureAwait(false);
+                Employee worker = await testDb.Driver.Employees.CreateAsync(new Employee("Worker", "employee.worker") { CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint }, new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex } } }).ConfigureAwait(false);
+                Captain? selected = await CaptainTierUpSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission>()).ConfigureAwait(false);
                 AssertEqual(alternative.Id, selected!.Id, "Worker priorities select the next eligible captain instead of retrying the failed endpoint");
-                worker.CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint } };
-                worker.PriorityExhaustion = PersonaPriorityExhaustionEnum.Wait;
-                await testDb.Driver.Personas.UpdateAsync(worker).ConfigureAwait(false);
-                Mission pendingJudge = new Mission("Review", "Review the implementation") { Persona = "Judge", RequestedCaptainId = alternative.Id };
-                selected = await CaptainEscalationSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission> { pendingJudge }).ConfigureAwait(false);
+                worker.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint } };
+                worker.PriorityExhaustion = EmployeePriorityExhaustionEnum.Wait;
+                await testDb.Driver.Employees.UpdateAsync(worker).ConfigureAwait(false);
+                Mission pendingJudge = new Mission("Review", "Review the implementation") { EmployeeName = "Judge", RequestedCaptainId = alternative.Id };
+                selected = await CaptainTierUpSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission> { pendingJudge }).ConfigureAwait(false);
                 AssertEqual(alternative.Id, selected!.Id, "The explicitly selected pending Judge can recover work before the first review runs");
                 pendingJudge.RequestedCaptainId = null;
-                await testDb.Driver.Personas.CreateAsync(new Persona("Judge", "persona.judge") { DefaultCaptainId = alternative.Id }).ConfigureAwait(false);
-                selected = await CaptainEscalationSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission> { pendingJudge }).ConfigureAwait(false);
+                await testDb.Driver.Employees.CreateAsync(new Employee("Judge", "employee.judge") { DefaultCaptainId = alternative.Id }).ConfigureAwait(false);
+                selected = await CaptainTierUpSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission> { pendingJudge }).ConfigureAwait(false);
                 AssertEqual(alternative.Id, selected!.Id, "The pending Judge's configured default can also recover an early worker failure");
                 failed.Tier = CaptainTierEnum.Standard;
                 await CaptainAssignmentFixture.UpdateAsync(testDb.Driver, failed).ConfigureAwait(false);
-                AssertNull(await CaptainEscalationSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission> { pendingJudge }).ConfigureAwait(false),
-                    "Without a ladder a same-tier captain is not an escalation (G12)");
+                AssertNull(await CaptainTierUpSelector.SelectAsync(testDb.Driver, mission, failed.Id, new List<Mission> { pendingJudge }).ConfigureAwait(false),
+                    "Without a ladder a same-tier captain is not a tier-up (G12)");
             }));
 
             cases.Add(CaseAsync("finished_voyage_settles_intermediate_stages", "When a voyage completes, handed-off intermediate stages become Complete; a final WorkProduced result is left alone", TestTags.Positive, async () =>
@@ -1206,16 +1207,16 @@ namespace Test.Shared.Suites.Services
             return await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
         }
 
-        private static async Task<Mission> CreateRunningMissionAsync(TestDatabase testDb, Harness h, Vessel vessel, Voyage voyage, Captain captain, string persona, bool requiresReview, string? worktreePath = null)
+        private static async Task<Mission> CreateRunningMissionAsync(TestDatabase testDb, Harness h, Vessel vessel, Voyage voyage, Captain captain, string employee, bool requiresReview, string? worktreePath = null)
         {
-            Mission mission = new Mission("[" + persona + "] Task", "Do the task");
+            Mission mission = new Mission("[" + employee + "] Task", "Do the task");
             mission.VesselId = vessel.Id;
             mission.VoyageId = voyage.Id;
-            mission.Persona = persona;
+            mission.EmployeeName = employee;
             mission.RequiresReview = requiresReview;
             mission.Status = MissionStatusEnum.InProgress;
             mission.CaptainId = captain.Id;
-            mission.BranchName = "armada/flow/" + persona.ToLowerInvariant();
+            mission.BranchName = "armada/flow/" + employee.ToLowerInvariant();
             mission = await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
 
             Dock dock = new Dock(vessel.Id);

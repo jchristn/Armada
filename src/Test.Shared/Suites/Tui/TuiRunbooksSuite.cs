@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.Tui
                     screen.Filters.Clear();
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 25, "first page");
                     host.Press(">");
-                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/runbooks", "pageNumber", "2");
+                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/runbooks", "skip", "25");
                     host.Press("<");
                     screen.Grid.SortBy("title", true);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count > 0 && screen.Grid.Rows[0].Title == "Runbook 25", "sorted descending");

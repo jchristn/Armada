@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.E2E
                     await ExpectRestLimitAsync(await http.PostAsync("/api/v1/workflow-profiles/validate", JsonHelper.ToJsonContent(new { Name = "too-many-envs", BuildCommand = "make", Environments = Environments(CollectionLimits.MaxConfigItems + 1) })).ConfigureAwait(false),
                         "Environments", CollectionLimits.MaxConfigItems, CollectionLimits.MaxConfigItems + 1).ConfigureAwait(false);
 
-                    HttpResponseMessage listed = await http.GetAsync("/api/v1/workflow-profiles?pageSize=1000").ConfigureAwait(false);
+                    HttpResponseMessage listed = await http.GetAsync("/api/v1/workflow-profiles?maxResults=1000").ConfigureAwait(false);
                     EnumerationResult<WorkflowProfile> page = await JsonHelper.DeserializeAsync<EnumerationResult<WorkflowProfile>>(listed).ConfigureAwait(false);
                     AssertFalse(page.Objects.Any(p => p.Name == "too-many-hints"), "a rejected create stores nothing");
 
@@ -113,8 +113,8 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "ccb-ppl", true).ConfigureAwait(false);
                 string suffix = Guid.NewGuid().ToString("N").Substring(0, 8);
-                List<object> stages = Enumerable.Range(1, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { Order = i, PersonaName = "Worker" }).ToList();
-                List<object> mcpStages = Enumerable.Range(1, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { personaName = "Worker" }).ToList();
+                List<object> stages = Enumerable.Range(1, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { Order = i, EmployeeName = "Worker" }).ToList();
+                List<object> mcpStages = Enumerable.Range(1, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { employeeName = "Worker" }).ToList();
 
                 using (HttpClient http = admin.CreateClient(fx.BaseUrl))
                 using (McpToolClient mcp = Mcp(fx, admin))
@@ -128,7 +128,7 @@ namespace Test.Shared.Suites.E2E
                     await ExpectMcpLimitAsync(mcp, "create_pipeline", new { name = tooMany, stages = mcpStages }).ConfigureAwait(false);
 
                     string ok = "ccb-ok-" + suffix;
-                    HttpResponseMessage created = await http.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(new { Name = ok, Stages = new[] { new { Order = 1, PersonaName = "Worker" } } })).ConfigureAwait(false);
+                    HttpResponseMessage created = await http.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(new { Name = ok, Stages = new[] { new { Order = 1, EmployeeName = "Worker" } } })).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.Created, created, "a small pipeline is created");
                     await ExpectRestLimitAsync(await http.PutAsync("/api/v1/pipelines/" + ok, JsonHelper.ToJsonContent(new { Stages = stages })).ConfigureAwait(false),
                         "Stages", CollectionLimits.MaxConfigItems, stages.Count).ConfigureAwait(false);
@@ -138,19 +138,19 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("project_profile_lists_limited", "Project-profile Skills and PersonaOverrides over MaxConfigItems are a typed 400 on create, update and validate", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("project_profile_lists_limited", "Project-profile Skills and EmployeeOverrides over MaxConfigItems are a typed 400 on create, update and validate", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "ccb-ppf", true).ConfigureAwait(false);
                 List<string> skills = Strings(CollectionLimits.MaxConfigItems + 1);
-                List<object> overrides = Enumerable.Range(0, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { PersonaName = "Persona" + i }).ToList();
+                List<object> overrides = Enumerable.Range(0, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { EmployeeName = "Employee" + i }).ToList();
 
                 using (HttpClient http = admin.CreateClient(fx.BaseUrl))
                 {
                     await ExpectRestLimitAsync(await http.PostAsync("/api/v1/project-profiles", JsonHelper.ToJsonContent(new { Name = "too-many-skills", Skills = skills })).ConfigureAwait(false),
                         "Skills", CollectionLimits.MaxConfigItems, skills.Count).ConfigureAwait(false);
-                    await ExpectRestLimitAsync(await http.PostAsync("/api/v1/project-profiles/validate", JsonHelper.ToJsonContent(new { Name = "too-many-overrides", PersonaOverrides = overrides })).ConfigureAwait(false),
-                        "PersonaOverrides", CollectionLimits.MaxConfigItems, overrides.Count).ConfigureAwait(false);
+                    await ExpectRestLimitAsync(await http.PostAsync("/api/v1/project-profiles/validate", JsonHelper.ToJsonContent(new { Name = "too-many-overrides", EmployeeOverrides = overrides })).ConfigureAwait(false),
+                        "EmployeeOverrides", CollectionLimits.MaxConfigItems, overrides.Count).ConfigureAwait(false);
 
                     HttpResponseMessage created = await http.PostAsync("/api/v1/project-profiles", JsonHelper.ToJsonContent(new { Name = "ok" })).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.Created, created, "a small profile is created");
@@ -186,7 +186,7 @@ namespace Test.Shared.Suites.E2E
                     List<string> restSeen = new List<string>();
                     for (int pageNumber = 1; pageNumber <= 3; pageNumber++)
                     {
-                        HttpResponseMessage response = await viewerHttp.GetAsync("/api/v1/pipelines?pageSize=1&pageNumber=" + pageNumber).ConfigureAwait(false);
+                        HttpResponseMessage response = await viewerHttp.GetAsync("/api/v1/pipelines?maxResults=1&skip=" + (pageNumber - 1)).ConfigureAwait(false);
                         EnumerationResult<Pipeline> page = await JsonHelper.DeserializeAsync<EnumerationResult<Pipeline>>(response).ConfigureAwait(false);
                         AssertEqual((long)visible.Count, page.TotalRecords, "REST TotalRecords counts only visible pipelines");
                         AssertEqual(1, page.Objects.Count, "REST page " + pageNumber + " is full");
@@ -197,20 +197,20 @@ namespace Test.Shared.Suites.E2E
                     List<string> mcpSeen = new List<string>();
                     for (int pageNumber = 1; pageNumber <= 3; pageNumber++)
                     {
-                        EnumerationResult<Pipeline> page = await OkAsync<EnumerationResult<Pipeline>>(viewerMcp, "enumerate", new { entityType = "pipelines", pageSize = 1, pageNumber = pageNumber }).ConfigureAwait(false);
+                        EnumerationResult<Pipeline> page = await OkAsync<EnumerationResult<Pipeline>>(viewerMcp, "enumerate", new { entityType = "pipelines", maxResults = 1, skip = pageNumber - 1 }).ConfigureAwait(false);
                         AssertEqual((long)visible.Count, page.TotalRecords, "MCP TotalRecords counts only visible pipelines");
-                        AssertEqual(visible.Count, page.TotalPages, "MCP TotalPages");
+                        AssertEqual(visible.Count, PageCount.Of(page), "MCP pages");
                         AssertEqual(1, page.Objects.Count, "MCP page " + pageNumber + " is full");
                         mcpSeen.AddRange(page.Objects.Select(p => p.Id));
                     }
                     AssertTrue(visible.SetEquals(mcpSeen), "MCP pages cover exactly the visible pipelines");
-                    EnumerationResult<Pipeline> past = await OkAsync<EnumerationResult<Pipeline>>(viewerMcp, "enumerate", new { entityType = "pipelines", pageSize = 1, pageNumber = 4 }).ConfigureAwait(false);
+                    EnumerationResult<Pipeline> past = await OkAsync<EnumerationResult<Pipeline>>(viewerMcp, "enumerate", new { entityType = "pipelines", maxResults = 1, skip = 3 }).ConfigureAwait(false);
                     AssertEqual(0, past.Objects.Count, "a page past the end is empty");
                     AssertEqual((long)visible.Count, past.TotalRecords, "with accurate totals");
 
-                    EnumerationResult<WorkflowProfile> profiles = await OkAsync<EnumerationResult<WorkflowProfile>>(viewerMcp, "enumerate", new { entityType = "workflow_profiles", pageSize = 1000 }).ConfigureAwait(false);
+                    EnumerationResult<WorkflowProfile> profiles = await OkAsync<EnumerationResult<WorkflowProfile>>(viewerMcp, "enumerate", new { entityType = "workflow_profiles", maxResults = 1000 }).ConfigureAwait(false);
                     AssertEqual((long)profiles.Objects.Count, profiles.TotalRecords, "workflow_profiles TotalRecords equals the visible rows");
-                    EnumerationResult<Playbook> playbooks = await OkAsync<EnumerationResult<Playbook>>(viewerMcp, "enumerate", new { entityType = "playbooks", pageSize = 1000, includeDescription = true }).ConfigureAwait(false);
+                    EnumerationResult<Playbook> playbooks = await OkAsync<EnumerationResult<Playbook>>(viewerMcp, "enumerate", new { entityType = "playbooks", maxResults = 1000, includeDescription = true }).ConfigureAwait(false);
                     AssertEqual((long)playbooks.Objects.Count, playbooks.TotalRecords, "playbooks TotalRecords equals the visible rows");
                 }
             }));
@@ -222,26 +222,26 @@ namespace Test.Shared.Suites.E2E
                 using (McpToolClient mcp = Mcp(fx, admin))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
-                    EnumerationResult<PromptTemplate> first = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { pageSize = 3 }).ConfigureAwait(false);
-                    AssertEqual(3, first.PageSize, "page size used");
+                    EnumerationResult<PromptTemplate> first = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { maxResults = 3 }).ConfigureAwait(false);
+                    AssertEqual(3, first.MaxResults, "page size used");
                     AssertTrue(first.TotalRecords > 3, "the seeded templates span several pages");
                     List<string> names = new List<string>();
-                    for (int pageNumber = 1; pageNumber <= first.TotalPages; pageNumber++)
+                    for (int pageNumber = 1; pageNumber <= PageCount.Of(first); pageNumber++)
                     {
-                        EnumerationResult<PromptTemplate> page = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { pageSize = 3, pageNumber = pageNumber }).ConfigureAwait(false);
+                        EnumerationResult<PromptTemplate> page = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { maxResults = 3, skip = (pageNumber - 1) * 3 }).ConfigureAwait(false);
                         names.AddRange(page.Objects.Select(t => t.Name));
                     }
                     AssertEqual((int)first.TotalRecords, names.Count, "paging reaches every template");
                     AssertEqual(names.Count, names.Distinct().Count(), "pages never overlap");
 
-                    EnumerationResult<PromptTemplate> clamped = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { pageSize = 5000 }).ConfigureAwait(false);
-                    AssertEqual(CollectionLimits.MaxPageSize, clamped.PageSize, "an oversized page size is normalized to 1000");
-                    EnumerationResult<PromptTemplate> tiny = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { pageSize = 0 }).ConfigureAwait(false);
-                    AssertEqual(CollectionLimits.MinPageSize, tiny.PageSize, "a zero page size is normalized to 1");
+                    EnumerationResult<PromptTemplate> clamped = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { maxResults = 5000 }).ConfigureAwait(false);
+                    AssertEqual(CollectionLimits.MaxPageSize, clamped.MaxResults, "an oversized page size is normalized to 1000");
+                    EnumerationResult<PromptTemplate> tiny = await OkAsync<EnumerationResult<PromptTemplate>>(mcp, "list_prompt_templates", new { maxResults = 0 }).ConfigureAwait(false);
+                    AssertEqual(CollectionLimits.MinPageSize, tiny.MaxResults, "a zero page size is normalized to 1");
                 }
             }));
 
-            cases.Add(CaseAsync("enumerate_pages_have_standard_shape", "Every MCP enumerate entity type in this area returns PageNumber, PageSize, TotalPages, TotalRecords and Objects", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("enumerate_pages_have_standard_shape", "Every MCP enumerate entity type in this area returns MaxResults, Skip, ContinuationToken, TotalRecords and Objects", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "ccb-shape", true).ConfigureAwait(false);
@@ -251,9 +251,9 @@ namespace Test.Shared.Suites.E2E
                     string[] types = new[] { "pipelines", "playbooks", "prompt_templates", "workflow_profiles", "project_profiles", "skills", "harbors", "model_endpoints", "missions", "voyages" };
                     foreach (string type in types)
                     {
-                        McpToolCallResult result = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = type, pageSize = 2, includeDescription = true })).ConfigureAwait(false);
+                        McpToolCallResult result = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = type, maxResults = 2, includeDescription = true })).ConfigureAwait(false);
                         AssertFalse(result.IsError, type + ": " + result.Text);
-                        foreach (string field in new[] { "pageNumber", "pageSize", "totalPages", "totalRecords", "objects" })
+                        foreach (string field in new[] { "maxResults", "skip", "continuationToken", "totalRecords", "objects" })
                             AssertTrue(result.Text.Contains("\"" + field + "\"", StringComparison.OrdinalIgnoreCase), type + " carries " + field + ": " + result.Text);
                         foreach (string unbounded in new[] { "PlaybookSnapshots", "SelectedPlaybooks", "AssignmentBlocker" })
                             AssertFalse(result.Text.Contains("\"" + unbounded + "\"", StringComparison.OrdinalIgnoreCase), type + " embeds no " + unbounded);
@@ -289,7 +289,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<string> CreatePipelineAsync(HttpClient http, string name)
         {
-            HttpResponseMessage response = await http.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(new { Name = name, Stages = new[] { new { Order = 1, PersonaName = "Worker" } } })).ConfigureAwait(false);
+            HttpResponseMessage response = await http.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(new { Name = name, Stages = new[] { new { Order = 1, EmployeeName = "Worker" } } })).ConfigureAwait(false);
             AssertStatusCode(HttpStatusCode.Created, response, "create pipeline " + name);
             Pipeline pipeline = await JsonHelper.DeserializeAsync<Pipeline>(response).ConfigureAwait(false);
             return pipeline.Id;

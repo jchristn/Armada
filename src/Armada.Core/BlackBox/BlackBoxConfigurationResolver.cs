@@ -15,11 +15,11 @@ namespace Armada.Core.BlackBox
 
     /// <summary>
     /// Resolves the effective configuration that shaped a failure, each value with the source it came from (Mission,
-    /// Voyage, Vessel, WorkflowProfile, Captain, Persona, Global, Default). Precedence matches the code that applies each
+    /// Voyage, Vessel, WorkflowProfile, Captain, Employee, Global, Default). Precedence matches the code that applies each
     /// setting: landing mode voyage, then vessel, then global, then MergeAndPush (MissionLandingHandler); pull-request
     /// merge voyage then global; branch cleanup vessel then global; stage check commands from the workflow profile;
     /// thresholds and attempt limits from the global settings. At most <see cref="BlackBoxLimits.MaxConfigValues"/> (64)
-    /// values. <see cref="Resolve"/> is pure; <see cref="LoadAsync"/> reads the persona and workflow profile. Thread-safe.
+    /// values. <see cref="Resolve"/> is pure; <see cref="LoadAsync"/> reads the employee and workflow profile. Thread-safe.
     /// </summary>
     public static class BlackBoxConfigurationResolver
     {
@@ -39,7 +39,7 @@ namespace Armada.Core.BlackBox
             Voyage? voyage = inputs.Voyage;
             Vessel? vessel = inputs.Vessel;
             Captain? captain = inputs.Captain;
-            Persona? persona = inputs.Persona;
+            Employee? employee = inputs.Employee;
             WorkflowProfile? profile = inputs.WorkflowProfile;
             BlackBoxConfiguration config = new BlackBoxConfiguration();
 
@@ -49,9 +49,6 @@ namespace Armada.Core.BlackBox
             else if (vessel?.LandingMode != null) { landing = vessel.LandingMode.Value; Add(config, "LandingMode", landing.ToString(), BlackBoxConfigSourceEnum.Vessel); }
             else if (g.LandingMode != null) { landing = g.LandingMode.Value; Add(config, "LandingMode", landing.ToString(), BlackBoxConfigSourceEnum.Global); }
             else { landing = LandingModeEnum.MergeAndPush; Add(config, "LandingMode", landing.ToString(), BlackBoxConfigSourceEnum.Default); }
-            if (voyage?.AutoPush != null) Add(config, "AutoPush", Bool(voyage.AutoPush.Value), BlackBoxConfigSourceEnum.Voyage);
-            else Add(config, "AutoPush", Bool(landing == LandingModeEnum.MergeAndPush), BlackBoxConfigSourceEnum.Default);
-            if (voyage?.AutoCreatePullRequests != null) Add(config, "AutoCreatePullRequests", Bool(voyage.AutoCreatePullRequests.Value), BlackBoxConfigSourceEnum.Voyage);
             if (voyage?.AutoMergePullRequests != null) Add(config, "AutoMergePullRequests", Bool(voyage.AutoMergePullRequests.Value), BlackBoxConfigSourceEnum.Voyage);
             else Add(config, "AutoMergePullRequests", Bool(g.AutoMergePullRequests), BlackBoxConfigSourceEnum.Global);
             if (vessel?.BranchCleanupPolicy != null) Add(config, "BranchCleanupPolicy", vessel.BranchCleanupPolicy.Value.ToString(), BlackBoxConfigSourceEnum.Vessel);
@@ -63,8 +60,7 @@ namespace Armada.Core.BlackBox
                 Add(config, "RequiresReview", Bool(mission.RequiresReview), BlackBoxConfigSourceEnum.Mission);
                 Add(config, "WaitForVoyageWorkers", Bool(mission.WaitForVoyageWorkers), BlackBoxConfigSourceEnum.Mission);
                 if (!String.IsNullOrEmpty(mission.DependsOnMissionId)) Add(config, "DependsOnMissionId", mission.DependsOnMissionId, BlackBoxConfigSourceEnum.Mission);
-                if (!String.IsNullOrEmpty(mission.Persona)) Add(config, "Persona", mission.Persona, BlackBoxConfigSourceEnum.Mission);
-                else if (!String.IsNullOrEmpty(captain?.PreferredPersona)) Add(config, "Persona", captain!.PreferredPersona, BlackBoxConfigSourceEnum.Captain);
+                if (!String.IsNullOrEmpty(mission.EmployeeName)) Add(config, "Employee", mission.EmployeeName, BlackBoxConfigSourceEnum.Mission);
                 Add(config, "MissionMode", mission.Mode.ToString(), BlackBoxConfigSourceEnum.Mission);
                 if (mission.Tier.HasValue) Add(config, "Tier", mission.Tier.Value.ToString(), BlackBoxConfigSourceEnum.Mission);
                 else if (captain?.Tier != null) Add(config, "Tier", captain.Tier.Value.ToString(), BlackBoxConfigSourceEnum.Captain);
@@ -103,7 +99,7 @@ namespace Armada.Core.BlackBox
             else if (!String.IsNullOrWhiteSpace(profile?.LintCommand)) Add(config, "LintCommand", profile!.LintCommand, BlackBoxConfigSourceEnum.WorkflowProfile);
             if (!String.IsNullOrWhiteSpace(g.MergeQueueTestCommand)) Add(config, "MergeQueueTestCommand", g.MergeQueueTestCommand, BlackBoxConfigSourceEnum.Global);
 
-            // Captain and persona.
+            // Captain and employee.
             if (captain != null)
             {
                 Add(config, "CaptainRuntime", captain.Runtime.ToString(), BlackBoxConfigSourceEnum.Captain);
@@ -112,12 +108,12 @@ namespace Armada.Core.BlackBox
                 if (captain.ReasoningEffort.HasValue) Add(config, "ReasoningEffort", captain.ReasoningEffort.Value.ToString(), BlackBoxConfigSourceEnum.Captain);
                 if (captain.CliPermissionPolicy.HasValue) Add(config, "CliPermissionPolicy", captain.CliPermissionPolicy.Value.ToString(), BlackBoxConfigSourceEnum.Captain);
             }
-            if (persona != null)
+            if (employee != null)
             {
-                Add(config, "CaptainPriorities", persona.CaptainPriorities.Count == 0 ? "none (default captain)" : String.Join("; ", persona.CaptainPriorities.Take(5).Select(Describe)) + (persona.CaptainPriorities.Count > 5 ? "; and " + (persona.CaptainPriorities.Count - 5).ToString(CultureInfo.InvariantCulture) + " more" : String.Empty), BlackBoxConfigSourceEnum.Persona);
-                Add(config, "PriorityAvailability", persona.PriorityAvailability.ToString(), BlackBoxConfigSourceEnum.Persona);
-                Add(config, "PriorityExhaustion", persona.PriorityExhaustion.ToString(), BlackBoxConfigSourceEnum.Persona);
-                if (!String.IsNullOrWhiteSpace(persona.DefaultCaptainId)) Add(config, "DefaultCaptainId", persona.DefaultCaptainId, BlackBoxConfigSourceEnum.Persona);
+                Add(config, "CaptainPriorities", employee.CaptainPriorities.Count == 0 ? "none (default captain)" : String.Join("; ", employee.CaptainPriorities.Take(5).Select(Describe)) + (employee.CaptainPriorities.Count > 5 ? "; and " + (employee.CaptainPriorities.Count - 5).ToString(CultureInfo.InvariantCulture) + " more" : String.Empty), BlackBoxConfigSourceEnum.Employee);
+                Add(config, "PriorityAvailability", employee.PriorityAvailability.ToString(), BlackBoxConfigSourceEnum.Employee);
+                Add(config, "PriorityExhaustion", employee.PriorityExhaustion.ToString(), BlackBoxConfigSourceEnum.Employee);
+                if (!String.IsNullOrWhiteSpace(employee.DefaultCaptainId)) Add(config, "DefaultCaptainId", employee.DefaultCaptainId, BlackBoxConfigSourceEnum.Employee);
             }
 
             // Global thresholds and limits.
@@ -142,7 +138,7 @@ namespace Armada.Core.BlackBox
         }
 
         /// <summary>
-        /// Load the persona (by the mission's persona name, in its tenant) and the workflow profile resolved for the vessel,
+        /// Load the employee (by the mission's employee name, in its tenant) and the workflow profile resolved for the vessel,
         /// and return the inputs. Read failures are logged and leave that row null.
         /// </summary>
         /// <param name="database">Database driver.</param>
@@ -161,20 +157,14 @@ namespace Armada.Core.BlackBox
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             if (logging == null) throw new ArgumentNullException(nameof(logging));
             BlackBoxConfigurationInputs inputs = new BlackBoxConfigurationInputs { Settings = settings, Mission = mission, Voyage = voyage, Vessel = vessel, Captain = captain };
-            string? personaName = !String.IsNullOrWhiteSpace(mission?.Persona) ? mission!.Persona : captain?.PreferredPersona;
             try
             {
-                if (!String.IsNullOrWhiteSpace(personaName))
-                {
-                    string? tenantId = mission?.TenantId ?? vessel?.TenantId;
-                    inputs.Persona = !String.IsNullOrEmpty(tenantId)
-                        ? await database.Personas.ReadByNameAsync(tenantId!, personaName!, token).ConfigureAwait(false) ?? await database.Personas.ReadByNameAsync(personaName!, token).ConfigureAwait(false)
-                        : await database.Personas.ReadByNameAsync(personaName!, token).ConfigureAwait(false);
-                }
+                if (mission != null && (mission.EmployeeId != null || !String.IsNullOrWhiteSpace(mission.EmployeeName)))
+                    inputs.Employee = await new StageEmployeeResolver(database).ReadForMissionAsync(mission, token).ConfigureAwait(false);
             }
             catch (Exception e) when (!(e is OperationCanceledException))
             {
-                logging.Debug("[BlackBoxConfigurationResolver] persona " + personaName + " unreadable: " + e.Message);
+                logging.Debug("[BlackBoxConfigurationResolver] employee " + mission?.EmployeeName + " unreadable: " + e.Message);
             }
             try
             {
@@ -235,7 +225,7 @@ namespace Armada.Core.BlackBox
             return value.ToString(CultureInfo.InvariantCulture);
         }
 
-        private static string Describe(PersonaCaptainPriority p)
+        private static string Describe(EmployeeCaptainPriority p)
         {
             List<string> parts = new List<string>();
             if (p.Runtime.HasValue) parts.Add(p.Runtime.Value.ToString());

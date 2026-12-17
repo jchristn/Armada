@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getModelProbeRun, listModelProbeRuns } from '../api/client';
-import type { ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from '../types/models';
+import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getModelProbeRun, listModelProbeRuns } from '@armada/client';
+import type { ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useOptionalNotifications } from '../context/NotificationContext';
 import { evaluationResultsPath } from '../lib/evaluationLinks';
@@ -30,7 +30,7 @@ function isFinished(run: ModelProbeRun | null): boolean {
 
 /**
  * Evaluate buttons: Evaluate starts a Quick probe run; Full Evaluate adds the fixture battery and the evaluator's grading.
- * For a captain, Full Evaluate opens a dialog for the depth, evaluator, packs, personas and run count; for a model
+ * For a captain, Full Evaluate opens a dialog for the depth, evaluator, packs, employees and run count; for a model
  * endpoint it starts Full with the server defaults. Either run is polled until it finishes and can be cancelled while it
  * runs.
  */
@@ -92,7 +92,7 @@ export default function ModelProbeEvaluate({ target, targetId, onError, pollMs =
     const load = async () => {
       try {
         const page = await listModelProbeRuns({
-          ...(target === 'captain' ? { captainId: targetId } : { modelEndpointId: targetId }), pageSize: 10,
+          ...(target === 'captain' ? { captainId: targetId } : { modelEndpointId: targetId }), maxResults: 10,
         });
         if (disposed) return;
         setHistory(page.objects.slice(0, 10));
@@ -103,8 +103,8 @@ export default function ModelProbeEvaluate({ target, targetId, onError, pollMs =
           try {
             const filter = target === 'captain' ? { captainId: targetId } : { modelEndpointId: targetId };
             const pages = await Promise.all([
-              listModelProbeRuns({ ...filter, status: 'Running', pageSize: 1 }),
-              listModelProbeRuns({ ...filter, status: 'Queued', pageSize: 1 }),
+              listModelProbeRuns({ ...filter, status: 'Running', maxResults: 1 }),
+              listModelProbeRuns({ ...filter, status: 'Queued', maxResults: 1 }),
             ]);
             if (disposed) return;
             active = pages.flatMap(result => result.objects).find(item => !isFinished(item));
@@ -229,7 +229,7 @@ export default function ModelProbeEvaluate({ target, targetId, onError, pollMs =
           className="btn btn-sm"
           onClick={() => (target === 'captain' ? setDialogOpen(true) : handleEvaluate('Full'))}
           disabled={busy}
-          title={t('Run the Quick probes plus the fixture battery, then have an evaluator captain of another model family grade the subjective tasks. Advisory only: nothing changes routing, persona captain lists or prompts.')}
+          title={t('Run the Quick probes plus the fixture battery, then have an evaluator captain of another model family grade the subjective tasks. Advisory only: nothing changes routing, employee captain lists or prompts.')}
         >
           {target === 'captain' ? t('Full Evaluate...') : t('Full Evaluate')}
         </button>

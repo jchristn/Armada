@@ -1,6 +1,7 @@
 namespace Armada.Client.Models
 {
     using System;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// One mission to dispatch (also used inside a voyage create request).
@@ -51,10 +52,15 @@ namespace Armada.Client.Models
         public Armada.Core.Enums.MissionBranchStrategyEnum? BranchStrategy { get; set; } = null;
 
         /// <summary>
-        /// Optional persona (for example Worker, Judge, Test Engineer). When every mission of a voyage names one and no
-        /// pipeline is given, each runs as a single stage with its persona; a multi-stage pipeline ignores it.
+        /// Optional employee (for example Worker, Judge, Test Engineer). When every mission of a voyage names one and no
+        /// pipeline is given, each runs as a single stage with its employee; a multi-stage pipeline ignores it.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty the work has. Null is the first duty of the employee named. With no employee, the built-in employee of the duty does the work.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Optional mode: Implementation (default), or the read-only report modes Audit and Research.

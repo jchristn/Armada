@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatStageDuration, slowCaptainMap, slowPersonas } from './stageSpeed';
-import type { CaptainStageSpeed, StageSpeedReport } from '../types/models';
+import { formatStageDuration, slowCaptainMap, slowEmployees } from './stageSpeed';
+import type { CaptainStageSpeed, StageSpeedReport } from '@armada/client/types/models';
 
 function speed(captainId: string, slow: boolean): CaptainStageSpeed {
   return {
     captainId, window: 50, slow, computedUtc: '2026-12-03T00:00:00Z',
-    personas: [
-      { captainId, persona: 'Worker', samples: 10, p50Ms: 60000, p95Ms: 90000, ranked: true, fleetMedianMs: 60000, slow: false },
-      { captainId, persona: 'TestEngineer', samples: 8, p50Ms: 2280000, p95Ms: 3000000, ranked: true, fleetMedianMs: 72000, slow },
+    employees: [
+      { captainId, employeeName: 'Worker', samples: 10, p50Ms: 60000, p95Ms: 90000, ranked: true, fleetMedianMs: 60000, slow: false },
+      { captainId, employeeName: 'TestEngineer', samples: 8, p50Ms: 2280000, p95Ms: 3000000, ranked: true, fleetMedianMs: 72000, slow },
     ],
   };
 }
@@ -21,10 +21,10 @@ describe('stage speed', () => {
     expect(formatStageDuration(null)).toBe('-');
   });
 
-  it('lists the personas a captain is slow for', () => {
-    expect(slowPersonas(speed('cpt_a', true)).map(p => p.persona)).toEqual(['TestEngineer']);
-    expect(slowPersonas(speed('cpt_b', false))).toEqual([]);
-    expect(slowPersonas(null)).toEqual([]);
+  it('lists the employees a captain is slow for', () => {
+    expect(slowEmployees(speed('cpt_a', true)).map(p => p.employeeName)).toEqual(['TestEngineer']);
+    expect(slowEmployees(speed('cpt_b', false))).toEqual([]);
+    expect(slowEmployees(null)).toEqual([]);
   });
 
   it('maps only slow captains', () => {

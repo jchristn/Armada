@@ -20,7 +20,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Descriptors for pipeline-aware dispatch: multi-stage pipeline fan-out, dependency and
-    /// handoff gating, persona-aware captain routing, architect summary parsing, judge verdict
+    /// handoff gating, employee-aware captain routing, architect summary parsing, judge verdict
     /// parsing, branch backfill, scope enforcement, and launch/duplicate-assignment safety. Each
     /// case builds a fresh SQLite store via <see cref="TestDatabaseHelper"/> and wires
     /// <see cref="MissionService"/> with git stubs and launch/completion seams. Negative cases
@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Services
             {
                 await Task.CompletedTask;
                 Mission prior = new Mission("Implement provider support", "Scoped acceptance criteria");
-                prior.Persona = "Worker";
+                prior.EmployeeName = "Worker";
                 prior.BranchName = "armada/provider-fix";
                 prior.CommitHash = "abc123";
                 prior.AgentOutput = "Requirement summary\n" + new string('x', 100000) + "\nUnresolved: missing key guard\n[ARMADA:VERDICT] NEEDS_REVISION";
@@ -105,7 +105,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("wildcard_captain_override_pins_any_persona", "A wildcard captain override pins the captain for any persona/step", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("wildcard_captain_override_pins_any_employee", "A wildcard captain override pins the captain for any employee/step", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -128,16 +128,16 @@ namespace Test.Shared.Suites.Services
                     target = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, target).ConfigureAwait(false);
 
                     Armada.Core.Models.Voyage voyage = new Armada.Core.Models.Voyage("wildcard voyage", "d");
-                    voyage.CaptainOverridesJson = MissionService.SerializeCaptainOverrides(new List<Armada.Core.Models.CaptainAssignmentOverride>
+                    voyage.CaptainAssignments = new List<Armada.Core.Models.CaptainAssignmentOverride>
                     {
-                        new Armada.Core.Models.CaptainAssignmentOverride { Persona = "*", CaptainId = target.Id }
-                    });
+                        new Armada.Core.Models.CaptainAssignmentOverride { EmployeeName = "*", CaptainId = target.Id }
+                    };
                     voyage = await testDb.Driver.Voyages.CreateAsync(voyage).ConfigureAwait(false);
 
                     Mission mission = new Mission("[Judge] review the work", "Review it.");
                     mission.VesselId = vessel.Id;
                     mission.VoyageId = voyage.Id;
-                    mission.Persona = "Judge";
+                    mission.EmployeeName = "Judge";
                     mission = await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
 
                     bool assigned = await missionService.TryAssignAsync(mission, vessel).ConfigureAwait(false);
@@ -252,12 +252,12 @@ namespace Test.Shared.Suites.Services
                     List<Mission> voyageMissions = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                     AssertTrue(voyageMissions.Count >= 1, "Should have at least 1 mission");
 
-                    // Verify missions have Worker persona or null (standard path)
+                    // Verify missions have Worker employee or null (standard path)
                     foreach (Mission mission in voyageMissions)
                     {
                         AssertTrue(
-                            mission.Persona == null || mission.Persona == "Worker",
-                            "Single-stage pipeline missions should have Worker or null persona, got: " + mission.Persona);
+                            mission.EmployeeName == null || mission.EmployeeName == "Worker",
+                            "Single-stage pipeline missions should have Worker or null employee, got: " + mission.EmployeeName);
                     }
                 }
             }));
@@ -311,16 +311,16 @@ namespace Test.Shared.Suites.Services
                     List<Mission> voyageMissions = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                     AssertEqual(3, voyageMissions.Count, "Should have 3 missions for 3-stage pipeline");
 
-                    // Verify personas match pipeline stages
-                    List<string> personas = voyageMissions.Select(m => m.Persona ?? "").ToList();
-                    AssertTrue(personas.Contains("Architect"), "Should have Architect persona mission");
-                    AssertTrue(personas.Contains("Worker"), "Should have Worker persona mission");
-                    AssertTrue(personas.Contains("Judge"), "Should have Judge persona mission");
+                    // Verify employees match pipeline stages
+                    List<string> employees = voyageMissions.Select(m => m.EmployeeName ?? "").ToList();
+                    AssertTrue(employees.Contains("Architect"), "Should have Architect employee mission");
+                    AssertTrue(employees.Contains("Worker"), "Should have Worker employee mission");
+                    AssertTrue(employees.Contains("Judge"), "Should have Judge employee mission");
 
                     // Verify dependency chain: first mission has no dependency, others depend on prior
-                    Mission? architectMission = voyageMissions.FirstOrDefault(m => m.Persona == "Architect");
-                    Mission? workerMission = voyageMissions.FirstOrDefault(m => m.Persona == "Worker");
-                    Mission? judgeMission = voyageMissions.FirstOrDefault(m => m.Persona == "Judge");
+                    Mission? architectMission = voyageMissions.FirstOrDefault(m => m.EmployeeName == "Architect");
+                    Mission? workerMission = voyageMissions.FirstOrDefault(m => m.EmployeeName == "Worker");
+                    Mission? judgeMission = voyageMissions.FirstOrDefault(m => m.EmployeeName == "Judge");
 
                     AssertNotNull(architectMission, "Architect mission should exist");
                     AssertNotNull(workerMission, "Worker mission should exist");
@@ -448,14 +448,14 @@ namespace Test.Shared.Suites.Services
                     // worker mission as architect-prepared.
                     Mission architectMission = new Mission("[Architect] Plan work");
                     architectMission.VesselId = vessel.Id;
-                    architectMission.Persona = "Architect";
+                    architectMission.EmployeeName = "Architect";
                     architectMission.Status = MissionStatusEnum.WorkProduced;
                     architectMission.BranchName = "armada/handoff-captain/msn_architect";
                     architectMission = await testDb.Driver.Missions.CreateAsync(architectMission).ConfigureAwait(false);
 
                     Mission workerMission = new Mission("[Worker] Implement work", "Original dispatch description");
                     workerMission.VesselId = vessel.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission.DependsOnMissionId = architectMission.Id;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
@@ -513,15 +513,15 @@ namespace Test.Shared.Suites.Services
                     }).ConfigureAwait(false);
                     Mission architect = await testDb.Driver.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, CaptainId = captain.Id, DockId = dock.Id, Persona = "Architect", Status = MissionStatusEnum.InProgress, BranchName = dock.BranchName
+                        VesselId = vessel.Id, VoyageId = voyage.Id, CaptainId = captain.Id, DockId = dock.Id, EmployeeName = "Architect", Status = MissionStatusEnum.InProgress, BranchName = dock.BranchName
                     }).ConfigureAwait(false);
                     Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Placeholder", "Work")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", DependsOnMissionId = architect.Id
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = architect.Id
                     }).ConfigureAwait(false);
                     Mission judge = await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Placeholder", "Review")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id
                     }).ConfigureAwait(false);
                     captain.Assignment = architect;
                     captain.Assignment ??= new Mission("fixture assignment"); captain.Assignment.DockId = dock.Id;
@@ -592,7 +592,7 @@ namespace Test.Shared.Suites.Services
                     architectMission.VoyageId = voyage.Id;
                     architectMission.CaptainId = captain.Id;
                     architectMission.DockId = dock.Id;
-                    architectMission.Persona = "Architect";
+                    architectMission.EmployeeName = "Architect";
                     architectMission.Status = MissionStatusEnum.InProgress;
                     architectMission.BranchName = dock.BranchName;
                     architectMission = await testDb.Driver.Missions.CreateAsync(architectMission).ConfigureAwait(false);
@@ -600,7 +600,7 @@ namespace Test.Shared.Suites.Services
                     Mission workerMission = new Mission("[Worker] Placeholder", "Original dispatch description");
                     workerMission.VesselId = vessel.Id;
                     workerMission.VoyageId = voyage.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission.DependsOnMissionId = architectMission.Id;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
@@ -642,7 +642,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("architect_legacy_markers_rejected", "[ARMADA:MISSION] output is not fanned out (markers were removed, D-027) and fails as a missing plan naming the markers", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("architect_legacy_markers_rejected", "Output with no plan block is not fanned out and fails as a missing plan", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -687,7 +687,7 @@ namespace Test.Shared.Suites.Services
                     architectMission.VoyageId = voyage.Id;
                     architectMission.CaptainId = captain.Id;
                     architectMission.DockId = dock.Id;
-                    architectMission.Persona = "Architect";
+                    architectMission.EmployeeName = "Architect";
                     architectMission.Status = MissionStatusEnum.InProgress;
                     architectMission.BranchName = dock.BranchName;
                     architectMission = await testDb.Driver.Missions.CreateAsync(architectMission).ConfigureAwait(false);
@@ -695,7 +695,7 @@ namespace Test.Shared.Suites.Services
                     Mission workerMission = new Mission("[Worker] Placeholder", "Original dispatch description");
                     workerMission.VesselId = vessel.Id;
                     workerMission.VoyageId = voyage.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission.DependsOnMissionId = architectMission.Id;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
@@ -716,7 +716,7 @@ namespace Test.Shared.Suites.Services
 
                         AssertNotNull(updatedArchitect, "Architect mission should still exist");
                         AssertEqual(MissionStatusEnum.Failed, updatedArchitect!.Status, "Architect mission should fail when no mission markers are produced");
-                        AssertContains("[ARMADA:MISSION] markers, which Armada no longer reads", updatedArchitect.FailureReason ?? String.Empty);
+                        AssertContains("Architect produced no ```armada-plan plan block in output", updatedArchitect.FailureReason ?? String.Empty);
                         AssertEqual(MissionFailureKindEnum.InvalidOutput, updatedArchitect.FailureKind, "failure kind is recorded where the failure happens");
                         AssertNotNull(updatedWorker, "Dependent worker mission should still exist");
                         AssertEqual(MissionStatusEnum.Cancelled, updatedWorker!.Status, "Dependent worker mission should be cancelled when architect handoff fails");
@@ -782,7 +782,7 @@ namespace Test.Shared.Suites.Services
                     architectMission.VoyageId = voyage.Id;
                     architectMission.CaptainId = captain.Id;
                     architectMission.DockId = dock.Id;
-                    architectMission.Persona = "Architect";
+                    architectMission.EmployeeName = "Architect";
                     architectMission.Status = MissionStatusEnum.InProgress;
                     architectMission.BranchName = dock.BranchName;
                     architectMission = await testDb.Driver.Missions.CreateAsync(architectMission).ConfigureAwait(false);
@@ -790,7 +790,7 @@ namespace Test.Shared.Suites.Services
                     Mission workerMission = new Mission("[Worker] Placeholder", "Original dispatch description");
                     workerMission.VesselId = vessel.Id;
                     workerMission.VoyageId = voyage.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission.DependsOnMissionId = architectMission.Id;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
@@ -877,7 +877,7 @@ namespace Test.Shared.Suites.Services
                     architectMission.VoyageId = voyage.Id;
                     architectMission.CaptainId = captain.Id;
                     architectMission.DockId = dock.Id;
-                    architectMission.Persona = "Architect";
+                    architectMission.EmployeeName = "Architect";
                     architectMission.Status = MissionStatusEnum.InProgress;
                     architectMission.BranchName = dock.BranchName;
                     architectMission = await testDb.Driver.Missions.CreateAsync(architectMission).ConfigureAwait(false);
@@ -885,7 +885,7 @@ namespace Test.Shared.Suites.Services
                     Mission workerMission = new Mission("[Worker] Placeholder", "Original dispatch description");
                     workerMission.VesselId = vessel.Id;
                     workerMission.VoyageId = voyage.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission.DependsOnMissionId = architectMission.Id;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
@@ -906,7 +906,7 @@ namespace Test.Shared.Suites.Services
 
                         AssertNotNull(updatedArchitect, "Architect mission should still exist");
                         AssertEqual(MissionStatusEnum.Failed, updatedArchitect!.Status, "Architect mission should fail when no mission markers are produced");
-                        AssertContains("[ARMADA:MISSION] markers, which Armada no longer reads", updatedArchitect.FailureReason ?? String.Empty);
+                        AssertContains("Architect produced no ```armada-plan plan block in output", updatedArchitect.FailureReason ?? String.Empty);
                         AssertEqual(MissionFailureKindEnum.InvalidOutput, updatedArchitect.FailureKind, "failure kind is recorded where the failure happens");
                         AssertNotNull(updatedWorker, "Dependent worker mission should still exist");
                         AssertEqual(MissionStatusEnum.Cancelled, updatedWorker!.Status, "Dependent worker mission should be cancelled when architect handoff fails");
@@ -972,7 +972,7 @@ namespace Test.Shared.Suites.Services
                     architectMission.VoyageId = voyage.Id;
                     architectMission.CaptainId = captain.Id;
                     architectMission.DockId = dock.Id;
-                    architectMission.Persona = "Architect";
+                    architectMission.EmployeeName = "Architect";
                     architectMission.Status = MissionStatusEnum.InProgress;
                     architectMission.BranchName = dock.BranchName;
                     architectMission = await testDb.Driver.Missions.CreateAsync(architectMission).ConfigureAwait(false);
@@ -980,7 +980,7 @@ namespace Test.Shared.Suites.Services
                     Mission workerMission = new Mission("[Worker] Placeholder", "Original dispatch description");
                     workerMission.VesselId = vessel.Id;
                     workerMission.VoyageId = voyage.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission.DependsOnMissionId = architectMission.Id;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
@@ -1056,7 +1056,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/architect/summary";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -1073,7 +1073,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -1081,7 +1081,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -1089,7 +1089,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -1112,9 +1112,9 @@ namespace Test.Shared.Suites.Services
                     await missionService.HandleCompletionAsync(architectCaptain, architect.Id).ConfigureAwait(false);
 
                     List<Mission> afterArchitect = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                    List<Mission> workerMissions = afterArchitect.Where(m => String.Equals(m.Persona, "Worker", StringComparison.OrdinalIgnoreCase)).ToList();
-                    List<Mission> testMissions = afterArchitect.Where(m => String.Equals(m.Persona, "Test Engineer", StringComparison.OrdinalIgnoreCase)).ToList();
-                    List<Mission> judgeMissions = afterArchitect.Where(m => String.Equals(m.Persona, "Judge", StringComparison.OrdinalIgnoreCase)).ToList();
+                    List<Mission> workerMissions = afterArchitect.Where(m => String.Equals(m.EmployeeName, "Worker", StringComparison.OrdinalIgnoreCase)).ToList();
+                    List<Mission> testMissions = afterArchitect.Where(m => String.Equals(m.EmployeeName, "Test Engineer", StringComparison.OrdinalIgnoreCase)).ToList();
+                    List<Mission> judgeMissions = afterArchitect.Where(m => String.Equals(m.EmployeeName, "Judge", StringComparison.OrdinalIgnoreCase)).ToList();
 
                     AssertEqual(4, afterArchitect.Count, "Numbered narration must not create any missions");
                     AssertEqual(1, workerMissions.Count, "Only the original Worker slot exists");
@@ -1127,7 +1127,7 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(repaired.Status != MissionStatusEnum.Failed, "The first contract violation is repaired, not failed");
                     AssertContains("Output contract repair (attempt 1 of 1)", Armada.Core.Services.MissionNotes.EffectiveDescription(repaired));
                     AssertContains("Output Contract section at the end of these instructions", Armada.Core.Services.MissionNotes.EffectiveDescription(repaired), "RS-6.11: the repair note points at the contract the instructions state once");
-                    AssertContains("armada-plan", Armada.Core.Services.StageOutputContract.For(Armada.Core.PersonaCatalog.Architect), "the stated contract carries the plan format");
+                    AssertContains("armada-plan", Armada.Core.Services.StageOutputContract.For(DutyEnum.Plan), "the stated contract carries the plan format");
                     AssertNull(repaired.AgentOutput, "The unusable output is cleared before the repair turn");
 
                     Captain? releasedArchitect = await testDb.Driver.Captains.ReadAsync(architectCaptain.Id).ConfigureAwait(false);
@@ -1168,7 +1168,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/architect/format";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -1185,7 +1185,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -1247,7 +1247,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/architect/markdown";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -1264,7 +1264,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -1272,7 +1272,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -1280,7 +1280,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -1299,9 +1299,9 @@ namespace Test.Shared.Suites.Services
                     await missionService.HandleCompletionAsync(architectCaptain, architect.Id).ConfigureAwait(false);
 
                     List<Mission> afterArchitect = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                    List<Mission> workerMissions = afterArchitect.Where(m => String.Equals(m.Persona, "Worker", StringComparison.OrdinalIgnoreCase)).ToList();
-                    List<Mission> testMissions = afterArchitect.Where(m => String.Equals(m.Persona, "Test Engineer", StringComparison.OrdinalIgnoreCase)).ToList();
-                    List<Mission> judgeMissions = afterArchitect.Where(m => String.Equals(m.Persona, "Judge", StringComparison.OrdinalIgnoreCase)).ToList();
+                    List<Mission> workerMissions = afterArchitect.Where(m => String.Equals(m.EmployeeName, "Worker", StringComparison.OrdinalIgnoreCase)).ToList();
+                    List<Mission> testMissions = afterArchitect.Where(m => String.Equals(m.EmployeeName, "Test Engineer", StringComparison.OrdinalIgnoreCase)).ToList();
+                    List<Mission> judgeMissions = afterArchitect.Where(m => String.Equals(m.EmployeeName, "Judge", StringComparison.OrdinalIgnoreCase)).ToList();
 
                     AssertEqual(4, afterArchitect.Count, "Markdown narration must not create any missions");
                     AssertEqual(1, workerMissions.Count, "Only the original Worker slot exists");
@@ -1360,7 +1360,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = captain1.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/fanout/architect";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -1377,7 +1377,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker.Mode = MissionModeEnum.Audit;
@@ -1386,7 +1386,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer.Mode = MissionModeEnum.Audit;
@@ -1395,7 +1395,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -1544,7 +1544,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/sequenced/architect";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -1561,7 +1561,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -1569,7 +1569,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -1577,7 +1577,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -1681,16 +1681,16 @@ namespace Test.Shared.Suites.Services
 
                     Mission architect = await testDb.Driver.Missions.CreateAsync(new Mission("[Architect] Plan", "Break this down")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Architect", Status = MissionStatusEnum.WorkProduced,
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.WorkProduced,
                         AgentOutput = "```armada-plan\n" + JsonSerializer.Serialize(plan) + "\n```"
                     }).ConfigureAwait(false);
                     Mission placeholder = await testDb.Driver.Missions.CreateAsync(new Mission("[Worker] Placeholder", "Initial worker")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", DependsOnMissionId = architect.Id
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = architect.Id
                     }).ConfigureAwait(false);
                     await testDb.Driver.Missions.CreateAsync(new Mission("[Judge] Placeholder", "Initial review")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = placeholder.Id
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = placeholder.Id
                     }).ConfigureAwait(false);
 
                     // A restart before the fan-out started: recovery runs it.
@@ -1722,14 +1722,14 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(1, await missionService.RecoverDanglingHandoffsAsync().ConfigureAwait(false), "the interrupted fan-out is finished");
                     List<Mission> repaired = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                     for (int index = 0; index < titles.Length; index++)
-                        AssertEqual(1, repaired.Count(m => m.Persona == "Worker" && m.ArchitectSourceMissionId == architect.Id && m.ArchitectPlanIndex == index), "exactly one Worker for plan entry " + index);
+                        AssertEqual(1, repaired.Count(m => m.EmployeeName == "Worker" && m.ArchitectSourceMissionId == architect.Id && m.ArchitectPlanIndex == index), "exactly one Worker for plan entry " + index);
                     AssertEqual(0, repaired.Count(m => m.Title == "Second slice [Worker]"), "the renamed slice is not recreated under its old title");
                     Mission rebuilt = repaired.Single(m => m.Title == "Integrate slices [Worker]");
                     AssertTrue(rebuilt.WaitForVoyageWorkers, "the recreated integration slice keeps its barrier");
-                    AssertTrue(repaired.Any(m => m.DependsOnMissionId == rebuilt.Id && m.Persona == "Judge"), "the recreated slice has its Judge");
+                    AssertTrue(repaired.Any(m => m.DependsOnMissionId == rebuilt.Id && m.EmployeeName == "Judge"), "the recreated slice has its Judge");
                     Mission secondAfter = repaired.Single(m => m.Id == second.Id);
-                    AssertTrue(repaired.Any(m => m.DependsOnMissionId == second.Id && m.Persona == "Judge"), "the slice that lost its chain gets one");
-                    Mission coreJudge = repaired.Single(m => m.DependsOnMissionId == first.Id && m.Persona == "Judge");
+                    AssertTrue(repaired.Any(m => m.DependsOnMissionId == second.Id && m.EmployeeName == "Judge"), "the slice that lost its chain gets one");
+                    Mission coreJudge = repaired.Single(m => m.DependsOnMissionId == first.Id && m.EmployeeName == "Judge");
                     AssertEqual(first.Id, secondAfter.ParentMissionId, "parent: 1 makes mission 1 the parent of the slice that has not started");
                     Mission firstAfter = repaired.Single(m => m.Id == first.Id);
                     AssertEqual(MissionStatusEnum.InProgress, firstAfter.Status);
@@ -1788,7 +1788,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/sequenced/architect";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -1805,7 +1805,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -1813,7 +1813,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -1821,7 +1821,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -1937,7 +1937,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/dedupe/architect";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -1954,7 +1954,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -1962,7 +1962,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -1970,7 +1970,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -1987,14 +1987,14 @@ namespace Test.Shared.Suites.Services
                     List<Mission> afterArchitect = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                     AssertEqual(4, afterArchitect.Count, "Repeated architect blocks should not create duplicate downstream missions");
 
-                    int workerCount = afterArchitect.Count(m => m.Persona == "Worker");
-                    int testCount = afterArchitect.Count(m => m.Persona == "Test Engineer");
-                    int judgeCount = afterArchitect.Count(m => m.Persona == "Judge");
+                    int workerCount = afterArchitect.Count(m => m.EmployeeName == "Worker");
+                    int testCount = afterArchitect.Count(m => m.EmployeeName == "Test Engineer");
+                    int judgeCount = afterArchitect.Count(m => m.EmployeeName == "Judge");
                     AssertEqual(1, workerCount, "Expected a single worker mission after de-duplication");
                     AssertEqual(1, testCount, "Expected a single test mission after de-duplication");
                     AssertEqual(1, judgeCount, "Expected a single judge mission after de-duplication");
 
-                    Mission? preparedWorker = afterArchitect.FirstOrDefault(m => m.Persona == "Worker");
+                    Mission? preparedWorker = afterArchitect.FirstOrDefault(m => m.EmployeeName == "Worker");
                     AssertNotNull(preparedWorker, "Expected worker mission to exist after de-duplication");
                     AssertFalse((preparedWorker!.Description ?? String.Empty).Contains("tokens used", StringComparison.OrdinalIgnoreCase),
                         "Worker mission description should not include architect token footer noise");
@@ -2036,7 +2036,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/architect/title-only";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -2053,7 +2053,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -2061,7 +2061,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -2069,7 +2069,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -2126,7 +2126,7 @@ namespace Test.Shared.Suites.Services
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
                     architect.CaptainId = architectCaptain.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.BranchName = "armada/placeholder/architect";
                     architect = await testDb.Driver.Missions.CreateAsync(architect).ConfigureAwait(false);
@@ -2144,7 +2144,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Placeholder", "Initial worker");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -2152,7 +2152,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Placeholder", "Initial tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -2160,7 +2160,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Placeholder", "Initial review");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = testEngineer.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -2184,7 +2184,7 @@ namespace Test.Shared.Suites.Services
                     List<Mission> afterArchitect = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
 
                     AssertEqual(MissionStatusEnum.Failed, updatedArchitect!.Status, "Placeholder architect example should not create downstream missions");
-                    AssertContains("[ARMADA:MISSION] markers, which Armada no longer reads", updatedArchitect.FailureReason ?? String.Empty);
+                    AssertContains("Architect produced no ```armada-plan plan block in output", updatedArchitect.FailureReason ?? String.Empty);
                     AssertEqual(MissionFailureKindEnum.InvalidOutput, updatedArchitect.FailureKind, "failure kind is recorded where the failure happens");
                     AssertEqual(4, afterArchitect.Count, "Placeholder architect example should not fan out the pipeline");
                 }
@@ -2226,7 +2226,7 @@ namespace Test.Shared.Suites.Services
                     Mission architect = new Mission("[Architect] Split work", "Plan work");
                     architect.VesselId = vessel.Id;
                     architect.VoyageId = voyage.Id;
-                    architect.Persona = "Architect";
+                    architect.EmployeeName = "Architect";
                     architect.Status = MissionStatusEnum.InProgress;
                     architect.Mode = MissionModeEnum.Audit;
                     architect.CaptainId = architectCaptain.Id;
@@ -2241,7 +2241,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Template worker", "Template");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.Pending;
                     worker.DependsOnMissionId = architect.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -2249,7 +2249,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Template test", "Template");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -2261,7 +2261,7 @@ namespace Test.Shared.Suites.Services
 
                     List<Mission> voyageMissions = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                     List<Mission> workerMissions = voyageMissions
-                        .Where(m => String.Equals(m.Persona, "Worker", StringComparison.OrdinalIgnoreCase))
+                        .Where(m => String.Equals(m.EmployeeName, "Worker", StringComparison.OrdinalIgnoreCase))
                         .ToList();
 
                     AssertEqual(2, workerMissions.Count, "Architect fan-out should create two worker missions");
@@ -2269,10 +2269,10 @@ namespace Test.Shared.Suites.Services
                     Mission? clonedTest = voyageMissions.FirstOrDefault(m => m.Title == "Second task [Test Engineer]");
                     AssertNotNull(clonedTest, "The downstream test stage should be cloned");
                     AssertEqual(MissionModeEnum.Implementation, clonedTest!.Mode, "Cloned stages should keep their own template mode");
-                    Persona workerPersona = new Persona("Worker", "persona.worker");
-                    workerPersona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Mux, Model = "gpt-oss:120b", Endpoint = "fanout" });
-                    workerPersona.PriorityAvailability = PersonaPriorityAvailabilityEnum.WaitForFirstPriority;
-                    await testDb.Driver.Personas.CreateAsync(workerPersona).ConfigureAwait(false);
+                    Employee workerEmployee = new Employee("Worker", "employee.worker");
+                    workerEmployee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Mux, Model = "gpt-oss:120b", Endpoint = "fanout" });
+                    workerEmployee.PriorityAvailability = EmployeePriorityAvailabilityEnum.WaitForFirstPriority;
+                    await testDb.Driver.Employees.CreateAsync(workerEmployee).ConfigureAwait(false);
                     ((CaptainService)captainService).OnLaunchAgent = (c, m, d) => Task.FromResult(12345);
                     for (int index = 0; index < workerMissions.Count; index++)
                     {
@@ -2285,7 +2285,7 @@ namespace Test.Shared.Suites.Services
                     foreach (Mission workerMission in workerMissions)
                     {
                         AssertTrue(String.IsNullOrEmpty(workerMission.BranchName), "Architect-created worker missions should not inherit the architect branch");
-                        AssertTrue(await missionService.TryAssignAsync(workerMission, vessel).ConfigureAwait(false), "Fan-out worker should use its persona hierarchy");
+                        AssertTrue(await missionService.TryAssignAsync(workerMission, vessel).ConfigureAwait(false), "Fan-out worker should use its employee hierarchy");
                         Mission assigned = (await testDb.Driver.Missions.ReadAsync(workerMission.Id).ConfigureAwait(false))!;
                         Captain selected = (await testDb.Driver.Captains.ReadAsync(assigned.CaptainId!).ConfigureAwait(false))!;
                         AssertEqual(AgentRuntimeEnum.Mux, selected.Runtime);
@@ -2324,14 +2324,14 @@ namespace Test.Shared.Suites.Services
                     Mission implementationA = new Mission("Implementation A", "Do the first implementation");
                     implementationA.VesselId = vessel.Id;
                     implementationA.VoyageId = voyage.Id;
-                    implementationA.Persona = "Worker";
+                    implementationA.EmployeeName = "Worker";
                     implementationA.Status = MissionStatusEnum.InProgress;
                     implementationA = await testDb.Driver.Missions.CreateAsync(implementationA).ConfigureAwait(false);
 
                     Mission implementationB = new Mission("Implementation B", "Do the second implementation");
                     implementationB.VesselId = vessel.Id;
                     implementationB.VoyageId = voyage.Id;
-                    implementationB.Persona = "Worker";
+                    implementationB.EmployeeName = "Worker";
                     implementationB.Status = MissionStatusEnum.Pending;
                     implementationB = await testDb.Driver.Missions.CreateAsync(implementationB).ConfigureAwait(false);
 
@@ -2340,7 +2340,7 @@ namespace Test.Shared.Suites.Services
                         "Update README.md and REST_API.md after both implementation missions complete so the docs match the final shipped behavior.");
                     docsMission.VesselId = vessel.Id;
                     docsMission.VoyageId = voyage.Id;
-                    docsMission.Persona = "Worker";
+                    docsMission.EmployeeName = "Worker";
                     docsMission.WaitForVoyageWorkers = true;
                     docsMission.Status = MissionStatusEnum.Pending;
                     docsMission = await testDb.Driver.Missions.CreateAsync(docsMission).ConfigureAwait(false);
@@ -2360,17 +2360,17 @@ namespace Test.Shared.Suites.Services
                     await testDb.Driver.Missions.UpdateAsync(implementationB).ConfigureAwait(false);
                     Mission siblingJudge = await testDb.Driver.Missions.CreateAsync(new Mission("Review implementation B", "Review")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge",
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge",
                         DependsOnMissionId = implementationB.Id, Status = MissionStatusEnum.Pending
                     }).ConfigureAwait(false);
                     await testDb.Driver.Missions.CreateAsync(new Mission("Review docs", "Review")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge",
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge",
                         DependsOnMissionId = docsMission.Id, Status = MissionStatusEnum.Pending
                     }).ConfigureAwait(false);
                     await testDb.Driver.Missions.CreateAsync(new Mission("Plan", "Plan")
                     {
-                        VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Architect", Status = MissionStatusEnum.WorkProduced
+                        VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.WorkProduced
                     }).ConfigureAwait(false);
                     AssertFalse(await missionService.TryAssignAsync(docsMission, vessel).ConfigureAwait(false),
                         "A produced Worker does not release final documentation while its Judge is pending");
@@ -2419,14 +2419,14 @@ namespace Test.Shared.Suites.Services
                     Mission implementationA = new Mission("Implementation A", "Do the first implementation");
                     implementationA.VesselId = vessel.Id;
                     implementationA.VoyageId = voyage.Id;
-                    implementationA.Persona = "Worker";
+                    implementationA.EmployeeName = "Worker";
                     implementationA.Status = MissionStatusEnum.InProgress;
                     implementationA = await testDb.Driver.Missions.CreateAsync(implementationA).ConfigureAwait(false);
 
                     Mission implementationB = new Mission("Implementation B", "Do the second implementation");
                     implementationB.VesselId = vessel.Id;
                     implementationB.VoyageId = voyage.Id;
-                    implementationB.Persona = "Worker";
+                    implementationB.EmployeeName = "Worker";
                     implementationB.Status = MissionStatusEnum.Pending;
                     implementationB = await testDb.Driver.Missions.CreateAsync(implementationB).ConfigureAwait(false);
 
@@ -2435,7 +2435,7 @@ namespace Test.Shared.Suites.Services
                         "Update README.md and REST_API.md after both implementation missions complete so the docs match the final shipped behavior.");
                     docsMission.VesselId = vessel.Id;
                     docsMission.VoyageId = voyage.Id;
-                    docsMission.Persona = "Worker";
+                    docsMission.EmployeeName = "Worker";
                     docsMission.Status = MissionStatusEnum.Pending;
                     docsMission = await testDb.Driver.Missions.CreateAsync(docsMission).ConfigureAwait(false);
 
@@ -2480,7 +2480,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review worker output", "Review changes");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.InProgress;
                     judge.CaptainId = judgeCaptain.Id;
                     judge.BranchName = "armada/judge/review";
@@ -2549,7 +2549,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review worker output", "Review changes");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.InProgress;
                     judge.CaptainId = judgeCaptain.Id;
                     judge.BranchName = "armada/judge/review";
@@ -2627,7 +2627,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review worker output", "Review changes");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.InProgress;
                     judge.CaptainId = judgeCaptain.Id;
                     judge.BranchName = "armada/judge/review";
@@ -2706,7 +2706,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review worker output", "Review changes");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.InProgress;
                     judge.CaptainId = judgeCaptain.Id;
                     judge.BranchName = "armada/judge/review";
@@ -2786,7 +2786,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review worker output", "Review changes");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.InProgress;
                     judge.CaptainId = judgeCaptain.Id;
                     judge.BranchName = "armada/judge/review";
@@ -2862,7 +2862,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review worker output", "Review changes");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.InProgress;
                     judge.CaptainId = judgeCaptain.Id;
                     judge.BranchName = "armada/judge/review";
@@ -2958,7 +2958,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review worker output", "Review changes");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.InProgress;
                     judge.CaptainId = judgeCaptain.Id;
                     judge.BranchName = "armada/judge/review";
@@ -3020,7 +3020,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Implement change", "Implement the change");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.InProgress;
                     worker.CaptainId = workerCaptain.Id;
                     worker.BranchName = "armada/stage-lag/pipeline";
@@ -3046,7 +3046,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review", "Review the change");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = worker.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -3095,7 +3095,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Implement change", "Implement the change");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.InProgress;
                     worker.CaptainId = workerCaptain.Id;
                     worker.BranchName = "armada/stage-lag/pipeline";
@@ -3121,7 +3121,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review", "Review the change");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = worker.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -3172,7 +3172,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Implement change", "Implement the change");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.InProgress;
                     worker.CaptainId = workerCaptain.Id;
                     worker.BranchName = "armada/stage-lag/pipeline";
@@ -3198,7 +3198,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review", "Review the change");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = worker.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -3251,7 +3251,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("[Worker] Implement change", "Implement the change");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.InProgress;
                     worker.CaptainId = workerCaptain.Id;
                     worker.BranchName = "armada/stage-lag/pipeline";
@@ -3277,7 +3277,7 @@ namespace Test.Shared.Suites.Services
                     Mission judge = new Mission("[Judge] Review", "Review the change");
                     judge.VesselId = vessel.Id;
                     judge.VoyageId = voyage.Id;
-                    judge.Persona = "Judge";
+                    judge.EmployeeName = "Judge";
                     judge.Status = MissionStatusEnum.Pending;
                     judge.DependsOnMissionId = worker.Id;
                     judge = await testDb.Driver.Missions.CreateAsync(judge).ConfigureAwait(false);
@@ -3326,7 +3326,7 @@ namespace Test.Shared.Suites.Services
                     Mission worker = new Mission("Implement branch-sensitive change", "Change code");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.InProgress;
                     worker.CaptainId = workerCaptain.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -3349,7 +3349,7 @@ namespace Test.Shared.Suites.Services
                     Mission testEngineer = new Mission("[Test Engineer] Review branch handoff", "Write tests");
                     testEngineer.VesselId = vessel.Id;
                     testEngineer.VoyageId = voyage.Id;
-                    testEngineer.Persona = "Test Engineer";
+                    testEngineer.EmployeeName = "Test Engineer";
                     testEngineer.Status = MissionStatusEnum.Pending;
                     testEngineer.DependsOnMissionId = worker.Id;
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
@@ -3414,7 +3414,7 @@ namespace Test.Shared.Suites.Services
                         "Touch only src/Armada.Server/Routes/CaptainRoutes.cs, docs/REST_API.md, and Armada.postman_collection.json.");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.InProgress;
                     worker.CaptainId = workerCaptain.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -3437,7 +3437,7 @@ namespace Test.Shared.Suites.Services
                     Mission dependent = new Mission("[Test Engineer] Downstream should be cancelled", "Write tests");
                     dependent.VesselId = vessel.Id;
                     dependent.VoyageId = voyage.Id;
-                    dependent.Persona = "Test Engineer";
+                    dependent.EmployeeName = "Test Engineer";
                     dependent.Status = MissionStatusEnum.Pending;
                     dependent.DependsOnMissionId = worker.Id;
                     dependent = await testDb.Driver.Missions.CreateAsync(dependent).ConfigureAwait(false);
@@ -3502,7 +3502,7 @@ namespace Test.Shared.Suites.Services
                         "Touch only src/Armada.Server/Routes/CaptainRoutes.cs, docs/REST_API.md, and Armada.postman_collection.json.");
                     worker.VesselId = vessel.Id;
                     worker.VoyageId = voyage.Id;
-                    worker.Persona = "Worker";
+                    worker.EmployeeName = "Worker";
                     worker.Status = MissionStatusEnum.InProgress;
                     worker.CaptainId = workerCaptain.Id;
                     worker = await testDb.Driver.Missions.CreateAsync(worker).ConfigureAwait(false);
@@ -3525,7 +3525,7 @@ namespace Test.Shared.Suites.Services
                     Mission dependent = new Mission("[Test Engineer] Downstream should be cancelled", "Write tests");
                     dependent.VesselId = vessel.Id;
                     dependent.VoyageId = voyage.Id;
-                    dependent.Persona = "Test Engineer";
+                    dependent.EmployeeName = "Test Engineer";
                     dependent.Status = MissionStatusEnum.Pending;
                     dependent.DependsOnMissionId = worker.Id;
                     dependent = await testDb.Driver.Missions.CreateAsync(dependent).ConfigureAwait(false);
@@ -3548,7 +3548,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("persona_aware_captain_routing_prefers_matching_captain", "Persona-aware captain routing prefers matching captain", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_aware_captain_routing_prefers_matching_captain", "Employee-aware captain routing prefers matching captain", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -3561,26 +3561,29 @@ namespace Test.Shared.Suites.Services
                     captainService.OnLaunchAgent = (Captain c, Mission m, Dock d) => Task.FromResult(12345);
 
                     // Create vessel
-                    Vessel vessel = new Vessel("persona-vessel", "https://github.com/test/repo.git");
+                    Vessel vessel = new Vessel("employee-vessel", "https://github.com/test/repo.git");
                     vessel.LocalPath = Path.Combine(Path.GetTempPath(), "armada_test_bare_" + Guid.NewGuid().ToString("N"));
                     vessel.WorkingDirectory = Path.Combine(Path.GetTempPath(), "armada_test_work_" + Guid.NewGuid().ToString("N"));
                     vessel.DefaultBranch = "main";
                     await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
 
-                    // Create two idle captains: one with PreferredPersona=Judge, one without
+                    // Create two idle captains: one that the Judge's priorities name, one that they do not
                     Captain genericCaptain = new Captain("generic-captain");
                     genericCaptain.State = CaptainStateEnum.Idle;
                     await CaptainAssignmentFixture.CreateAsync(testDb.Driver, genericCaptain).ConfigureAwait(false);
 
                     Captain judgeCaptain = new Captain("judge-captain");
                     judgeCaptain.State = CaptainStateEnum.Idle;
-                    judgeCaptain.PreferredPersona = "Judge";
-                    await CaptainAssignmentFixture.CreateAsync(testDb.Driver, judgeCaptain).ConfigureAwait(false);
+                    judgeCaptain = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, judgeCaptain).ConfigureAwait(false);
+                    await testDb.Driver.Employees.CreateAsync(new Employee("Judge", "employee.judge")
+                    {
+                        CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { CaptainId = judgeCaptain.Id } }
+                    }).ConfigureAwait(false);
 
                     // Create a Judge mission
                     Mission judgeMission = new Mission("Review code");
                     judgeMission.VesselId = vessel.Id;
-                    judgeMission.Persona = "Judge";
+                    judgeMission.EmployeeName = "Judge";
                     judgeMission.Status = MissionStatusEnum.Pending;
                     judgeMission = await testDb.Driver.Missions.CreateAsync(judgeMission).ConfigureAwait(false);
 
@@ -3602,7 +3605,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("allowed_personas_filters_ineligible_captains", "AllowedPersonas filters ineligible captains", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("allowed_duties_filters_ineligible_captains", "AllowedDuties filters ineligible captains", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -3624,10 +3627,10 @@ namespace Test.Shared.Suites.Services
                     // Create captain restricted to Worker only
                     Captain workerOnlyCaptain = new Captain("worker-only");
                     workerOnlyCaptain.State = CaptainStateEnum.Idle;
-                    workerOnlyCaptain.AllowedPersonas = "[\"Worker\"]";
+                    workerOnlyCaptain.AllowedDuties = new List<DutyEnum> { DutyEnum.Build };
                     await CaptainAssignmentFixture.CreateAsync(testDb.Driver, workerOnlyCaptain).ConfigureAwait(false);
 
-                    // Create captain that can handle any persona
+                    // Create captain that can handle any employee
                     Captain anyCaptain = new Captain("any-captain");
                     anyCaptain.State = CaptainStateEnum.Idle;
                     await CaptainAssignmentFixture.CreateAsync(testDb.Driver, anyCaptain).ConfigureAwait(false);
@@ -3635,7 +3638,7 @@ namespace Test.Shared.Suites.Services
                     // Create a Judge mission
                     Mission judgeMission = new Mission("Judge work");
                     judgeMission.VesselId = vessel.Id;
-                    judgeMission.Persona = "Judge";
+                    judgeMission.EmployeeName = "Judge";
                     judgeMission.Status = MissionStatusEnum.Pending;
                     judgeMission = await testDb.Driver.Missions.CreateAsync(judgeMission).ConfigureAwait(false);
 
@@ -3648,7 +3651,7 @@ namespace Test.Shared.Suites.Services
                         // Reload to check captain
                         Mission? reloaded = await testDb.Driver.Missions.ReadAsync(judgeMission.Id).ConfigureAwait(false);
                         AssertNotNull(reloaded, "Mission should be readable after assignment");
-                        // The any-captain should be selected because it has no AllowedPersonas restriction
+                        // The any-captain should be selected because it has no AllowedDuties restriction
                         AssertEqual(anyCaptain.Id, reloaded!.CaptainId, "Judge mission should be assigned to the unrestricted captain, not the Worker-only captain");
                     }
                     finally
@@ -3658,7 +3661,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("no_eligible_persona_captain_leaves_mission_pending", "No eligible persona captain leaves mission pending", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("no_eligible_employee_captain_leaves_mission_pending", "No eligible employee captain leaves mission pending", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -3678,62 +3681,22 @@ namespace Test.Shared.Suites.Services
 
                     Captain architectOnly = new Captain("architect-only");
                     architectOnly.State = CaptainStateEnum.Idle;
-                    architectOnly.AllowedPersonas = "[\"Architect\"]";
+                    architectOnly.AllowedDuties = new List<DutyEnum> { DutyEnum.Plan };
                     await CaptainAssignmentFixture.CreateAsync(testDb.Driver, architectOnly).ConfigureAwait(false);
 
                     Mission workerMission = new Mission("Implement worker task");
                     workerMission.VesselId = vessel.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
 
                     bool assigned = await missionService.TryAssignAsync(workerMission, vessel).ConfigureAwait(false);
-                    AssertFalse(assigned, "Mission should remain pending when no captain is eligible for the requested persona");
+                    AssertFalse(assigned, "Mission should remain pending when no captain is eligible for the requested employee");
 
                     Mission? reloaded = await testDb.Driver.Missions.ReadAsync(workerMission.Id).ConfigureAwait(false);
                     AssertNotNull(reloaded, "Mission should remain readable after failed assignment");
                     AssertNull(reloaded!.CaptainId, "No ineligible captain should be assigned");
-                    AssertEqual(MissionStatusEnum.Pending, reloaded.Status, "Mission should stay Pending when no persona-compatible captain exists");
-                }
-            }));
-
-            cases.Add(CaseAsync("malformed_allowed_personas_is_not_substring_matched", "Malformed AllowedPersonas JSON is not searched as text", TestTags.Negative, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    LoggingModule logging = CreateLogging();
-                    ArmadaSettings settings = CreateSettings();
-                    DirCreatingGitStub git = new DirCreatingGitStub();
-                    IDockService dockService = new DockService(logging, testDb.Driver, settings, git);
-                    ICaptainService captainService = new CaptainService(logging, testDb.Driver, settings, git, dockService);
-                    MissionService missionService = new MissionService(logging, testDb.Driver, settings, dockService, captainService);
-                    captainService.OnLaunchAgent = (Captain c, Mission m, Dock d) => Task.FromResult(12345);
-
-                    Vessel vessel = new Vessel("no-eligible-vessel", "https://github.com/test/repo.git");
-                    vessel.LocalPath = Path.Combine(Path.GetTempPath(), "armada_test_bare_" + Guid.NewGuid().ToString("N"));
-                    vessel.WorkingDirectory = Path.Combine(Path.GetTempPath(), "armada_test_work_" + Guid.NewGuid().ToString("N"));
-                    vessel.DefaultBranch = "main";
-                    await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
-
-                    Captain architectOnly = new Captain("architect-only");
-                    architectOnly.State = CaptainStateEnum.Idle;
-                    // Not valid JSON. The old fallback searched the raw text for "\"Worker\"" and matched.
-                    architectOnly.AllowedPersonas = "[\"Architect\", \"Worker\"";
-                    await CaptainAssignmentFixture.CreateAsync(testDb.Driver, architectOnly).ConfigureAwait(false);
-
-                    Mission workerMission = new Mission("Implement worker task");
-                    workerMission.VesselId = vessel.Id;
-                    workerMission.Persona = "Worker";
-                    workerMission.Status = MissionStatusEnum.Pending;
-                    workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
-
-                    bool assigned = await missionService.TryAssignAsync(workerMission, vessel).ConfigureAwait(false);
-                    AssertFalse(assigned, "A malformed persona list never admits a persona by substring");
-
-                    Mission? reloaded = await testDb.Driver.Missions.ReadAsync(workerMission.Id).ConfigureAwait(false);
-                    AssertNotNull(reloaded, "Mission should remain readable after failed assignment");
-                    AssertNull(reloaded!.CaptainId, "No ineligible captain should be assigned");
-                    AssertEqual(MissionStatusEnum.Pending, reloaded.Status, "Mission should stay Pending when no persona-compatible captain exists");
+                    AssertEqual(MissionStatusEnum.Pending, reloaded.Status, "Mission should stay Pending when no employee-compatible captain exists");
                 }
             }));
 
@@ -3757,12 +3720,12 @@ namespace Test.Shared.Suites.Services
 
                     Captain workerCaptain = new Captain("launch-failure-worker");
                     workerCaptain.State = CaptainStateEnum.Idle;
-                    workerCaptain.AllowedPersonas = "[\"Worker\"]";
+                    workerCaptain.AllowedDuties = new List<DutyEnum> { DutyEnum.Build };
                     workerCaptain = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, workerCaptain).ConfigureAwait(false);
 
                     Mission workerMission = new Mission("Launch failure mission");
                     workerMission.VesselId = vessel.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
 
@@ -3803,12 +3766,12 @@ namespace Test.Shared.Suites.Services
 
                     Captain workerCaptain = new Captain("launch-failure-worker");
                     workerCaptain.State = CaptainStateEnum.Idle;
-                    workerCaptain.AllowedPersonas = "[\"Worker\"]";
+                    workerCaptain.AllowedDuties = new List<DutyEnum> { DutyEnum.Build };
                     workerCaptain = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, workerCaptain).ConfigureAwait(false);
 
                     Mission workerMission = new Mission("Launch failure mission");
                     workerMission.VesselId = vessel.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     UserMaster owner = await testDb.Driver.Users.CreateAsync(new UserMaster
                     {
@@ -3828,7 +3791,7 @@ namespace Test.Shared.Suites.Services
                     Mission dependent = await testDb.Driver.Missions.CreateAsync(new Mission("Dependent Judge")
                     {
                         TenantId = workerMission.TenantId, VesselId = vessel.Id, VoyageId = voyage.Id, UserId = workerMission.UserId,
-                        Persona = "Judge", Status = MissionStatusEnum.Pending, DependsOnMissionId = workerMission.Id
+                        EmployeeName = "Judge", Status = MissionStatusEnum.Pending, DependsOnMissionId = workerMission.Id
                     }).ConfigureAwait(false);
 
                     bool assigned = await missionService.TryAssignAsync(workerMission, vessel).ConfigureAwait(false);
@@ -3893,12 +3856,12 @@ namespace Test.Shared.Suites.Services
 
                     Captain workerCaptain = new Captain("duplicate-worker");
                     workerCaptain.State = CaptainStateEnum.Idle;
-                    workerCaptain.AllowedPersonas = "[\"Worker\"]";
+                    workerCaptain.AllowedDuties = new List<DutyEnum> { DutyEnum.Build };
                     workerCaptain = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, workerCaptain).ConfigureAwait(false);
 
                     Mission workerMission = new Mission("Duplicate assignment probe");
                     workerMission.VesselId = vessel.Id;
-                    workerMission.Persona = "Worker";
+                    workerMission.EmployeeName = "Worker";
                     workerMission.Status = MissionStatusEnum.Pending;
                     workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
 

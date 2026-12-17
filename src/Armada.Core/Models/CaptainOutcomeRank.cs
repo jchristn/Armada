@@ -59,7 +59,7 @@ namespace Armada.Core.Models
         /// <param name="score">Its score, or null when unranked.</param>
         /// <returns>The entry.</returns>
         /// <exception cref="ArgumentNullException">The captain is null.</exception>
-        public static CaptainOutcomeRank From(Captain captain, PersonaOutcomeScore? score)
+        public static CaptainOutcomeRank From(Captain captain, EmployeeOutcomeScore? score)
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
             return new CaptainOutcomeRank { CaptainId = captain.Id, CaptainName = captain.Name, Samples = score?.Samples, Score = score?.Score };

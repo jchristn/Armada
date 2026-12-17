@@ -20,9 +20,6 @@ namespace Armada.Core.Models
         /// <summary>1-based position of the parent.</summary>
         public int? Parent { get; set; } = null;
 
-        /// <summary>A dependsOn the plan still set (removed, D-026); the validator rejects it.</summary>
-        public int? DependsOn { get; set; } = null;
-
         /// <summary>A text parent reference the caller could not map to a mission.</summary>
         public string? UnresolvedParent { get; set; } = null;
 

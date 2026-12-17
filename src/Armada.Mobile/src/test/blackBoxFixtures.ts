@@ -1,4 +1,4 @@
-import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxRecoveryPath } from '@dashboard/types/blackbox';
+import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxRecoveryPath } from '@armada/client/types/blackbox';
 
 // A sanitized LandingFailed entry shaped like src/Test.Shared/Fixtures/BlackBox/land-001-dirty-checkout.json (a dirty
 // checkout blocked the merge), plus a conflicting mission, conflicted files and directories, and two recovery paths

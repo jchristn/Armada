@@ -6,7 +6,8 @@ import type {
   Fleet,
   Objective,
   ObjectiveUpsertRequest,
-  Persona,
+  Employee,
+  EmployeeCreateRequest,
   Pipeline,
   Playbook,
   PromptTemplate,
@@ -18,7 +19,7 @@ import type {
   WorkflowEnvironmentProfile,
   WorkflowInputReference,
   WorkflowProfile,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 export function duplicateDisplayName(name: string): string {
   const trimmed = name.trim();
@@ -121,21 +122,28 @@ export function buildCaptainDuplicatePayload(captain: Captain): Partial<Captain>
     maxConcurrency: captain.maxConcurrency,
     systemInstructions: captain.systemInstructions ?? null,
     model: captain.model ?? null,
-    allowedPersonas: captain.allowedPersonas ?? null,
-    preferredPersona: captain.preferredPersona ?? null,
+    allowedDuties: [...(captain.allowedDuties ?? [])],
     runtimeOptionsJson: captain.runtimeOptionsJson ?? null,
   };
 }
 
-export function buildPersonaDuplicatePayload(persona: Persona): Partial<Persona> {
+export function buildEmployeeDuplicatePayload(employee: Employee): EmployeeCreateRequest {
   return {
-    name: duplicateDisplayName(persona.name),
-    description: persona.description ?? null,
-    promptTemplateName: persona.promptTemplateName,
-    captainPriorities: (persona.captainPriorities ?? []).map(p => ({ ...p })),
-    priorityAvailability: persona.priorityAvailability ?? 'FallThrough',
-    priorityExhaustion: persona.priorityExhaustion ?? 'Wait',
-
+    name: duplicateDisplayName(employee.name),
+    description: employee.description ?? null,
+    promptTemplateName: employee.promptTemplateName,
+    captainPriorities: (employee.captainPriorities ?? []).map(p => ({ ...p })),
+    priorityAvailability: employee.priorityAvailability ?? 'FallThrough',
+    priorityExhaustion: employee.priorityExhaustion ?? 'Wait',
+    title: employee.title ?? null,
+    parentEmployeeId: employee.parentEmployeeId ?? null,
+    duties: [...(employee.duties ?? [])],
+    defaultCaptainId: employee.defaultCaptainId ?? null,
+    ladder: (employee.ladder ?? []).map(p => ({ ...p })),
+    selectionStrategy: employee.selectionStrategy ?? null,
+    firstResponseTimeoutMs: employee.firstResponseTimeoutMs ?? null,
+    stageBudgetMinutes: employee.stageBudgetMinutes ?? null,
+    overrunAction: employee.overrunAction ?? null,
   };
 }
 
@@ -149,7 +157,9 @@ export function buildPipelineDuplicatePayload(pipeline: Pipeline): Partial<Pipel
       .map((stage, index) => ({
         id: createNestedId('pst'),
         pipelineId: null,
-        personaName: stage.personaName,
+        employeeName: stage.employeeName,
+        employeeId: stage.employeeId ?? null,
+        duty: stage.duty ?? null,
         isOptional: stage.isOptional,
         description: stage.description ?? null,
         requiresReview: stage.requiresReview,
@@ -303,6 +313,6 @@ export function buildObjectiveDuplicatePayload(objective: Objective): ObjectiveU
 /** Copy reusable mission configuration while excluding execution state and old dependency links. */
 export function buildMissionDuplicatePayload(mission: Mission): Partial<Mission> {
   return { title: duplicateDisplayName(mission.title), description: mission.description, vesselId: mission.vesselId,
-    mode: mission.mode, priority: mission.priority, persona: mission.persona, requestedCaptainId: mission.requestedCaptainId, requiresReview: mission.requiresReview,
+    mode: mission.mode, priority: mission.priority, employeeName: mission.employeeName, duty: mission.duty, requestedCaptainId: mission.requestedCaptainId, requiresReview: mission.requiresReview,
     reviewDenyAction: mission.reviewDenyAction, selectedPlaybooks: mission.selectedPlaybooks?.map(p => ({ ...p })) };
 }

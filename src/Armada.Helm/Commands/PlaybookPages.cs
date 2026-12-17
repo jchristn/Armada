@@ -3,6 +3,7 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Armada.Core.Client;
     using Armada.Client;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -22,7 +23,7 @@ namespace Armada.Helm.Commands
         public static Task<List<Playbook>> ReadAllAsync(Func<string, Task<EnumerationResult<Playbook>?>> get)
         {
             if (get == null) throw new ArgumentNullException(nameof(get));
-            return ArmadaPaging.ReadAllAsync<Playbook>((page, ct) => get("/api/v1/playbooks?pageSize=" + CollectionLimits.MaxPageSize + "&pageNumber=" + page));
+            return ArmadaPaging.ReadAllAsync(new PagedQuery(), (query, ct) => get("/api/v1/playbooks" + PagingArguments.Querystring(query)));
         }
     }
 }

@@ -215,7 +215,7 @@ namespace Armada.Core.Services
             // Only Running jobs can go stale; read just those instead of the whole (unbounded) jobs table.
             JobQuery query = new JobQuery();
             query.Statuses.Add(JobStatusEnum.Running);
-            query.PageSize = 1000;
+            query.MaxResults = 1000;
             List<Job> jobs = (await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false)).Objects;
             DateTime cutoff = DateTime.UtcNow.AddMinutes(-_StaleRunningMinutes);
             foreach (Job job in jobs)

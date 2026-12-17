@@ -12,13 +12,14 @@ namespace Armada.Tui.Screens.Build
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
     using TUIKit;
 
     /// <summary>
     /// A captain's page (W4.7, <c>/captains/:id</c>), the dashboard's CaptainDetail: ID, name, tenant, runtime, the Mux
-    /// endpoint settings, system instructions, allowed and preferred personas, model, state, quarantine with Lift
+    /// endpoint settings, system instructions, allowed and preferred employees, model, state, quarantine with Lift
     /// Quarantine, current mission and dock links, process id, recovery attempts, heartbeat, created and updated; the
     /// current mission card; the captain log (log viewer with the server's Readable formatting, 500 lines first); and
     /// recent missions. Actions: Edit, Duplicate, View Tools, Evaluate (CaptainEvaluate), View Log, View JSON, Recall and Stop (while working,
@@ -134,7 +135,7 @@ namespace Armada.Tui.Screens.Build
         {
             Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainId = CaptainId }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; _Usage.Invalidate(); }, null, error => { _UsageError = Tr("Usage could not be loaded."); _Usage.Invalidate(); });
             // R17-5.20: observed stage speed is advisory; a failed read shows no speed rows.
-            Call((client, token) => client.Captains.GetStageSpeedAsync(CaptainId, token), result => { _Speed = result; Overview.Invalidate(); }, null, error => { _Speed = null; Overview.Invalidate(); });
+            Call((client, token) => client.Captains.GetStageSpeedAsync(CaptainId, token: token), result => { _Speed = result; Overview.Invalidate(); }, null, error => { _Speed = null; Overview.Invalidate(); });
             bool initial = !Loaded;
             Call(async (c, t) =>
             {
@@ -148,7 +149,7 @@ namespace Armada.Tui.Screens.Build
 
                 try
                 {
-                    ArmadaPageQuery q = new ArmadaPageQuery(1, 100);
+                    ArmadaPageQuery q = new ArmadaPageQuery(100);
                     q.With("captainId", CaptainId);
                     result.Missions = (await c.Missions.ListSummariesAsync(q, t).ConfigureAwait(false))?.Objects ?? new List<MissionSummary>();
                 }
@@ -313,14 +314,12 @@ namespace Armada.Tui.Screens.Build
                 try { mux = CaptainRuntimeOptions.GetMuxOptions(c); }
                 catch (Exception) { mux = null; }
                 doc.Field("Mux Endpoint", !String.IsNullOrEmpty(mux?.Endpoint) ? mux!.Endpoint : Tr("Not configured"));
-                doc.Field("Mux Config Directory", !String.IsNullOrEmpty(mux?.ConfigDirectory) ? mux!.ConfigDirectory : Tr("Mux default"));
                 doc.Field("Mux Adapter", !String.IsNullOrEmpty(mux?.AdapterType) ? mux!.AdapterType : Tr("Endpoint default"));
                 doc.Field("Mux Base URL", !String.IsNullOrEmpty(mux?.BaseUrl) ? mux!.BaseUrl : Tr("Endpoint default"));
             }
 
-            doc.Field("Allowed Personas", String.IsNullOrEmpty(c.AllowedPersonas) ? Tr("Any (no restriction)") : c.AllowedPersonas);
+            doc.Field("Allowed duties", c.AllowedDuties.Count == 0 ? Tr("Any (no restriction)") : DutyText.Names(c.AllowedDuties, Tr));
             doc.Field("Model", String.IsNullOrEmpty(c.Model) ? Tr("Runtime default") : c.Model);
-            doc.Field("Preferred Persona", String.IsNullOrEmpty(c.PreferredPersona) ? Tr("None") : c.PreferredPersona);
             doc.Field("Reasoning effort", c.ReasoningEffort?.ToString() ?? Tr("Runtime default"));
             doc.Field("Capability tier", c.Tier.HasValue ? Tr(c.Tier.Value.ToString()) : Tr("Auto (classify from model)"));
             doc.Field("Active", c.Active ? "Yes" : "No");
@@ -335,13 +334,13 @@ namespace Armada.Tui.Screens.Build
                 doc.Field("Quarantine", q + "   q " + Tr("Lift Quarantine"), doc.Theme.Warning);
             }
 
-            if (_Speed != null && _Speed.Personas.Count > 0)
+            if (_Speed != null && _Speed.Employees.Count > 0)
             {
-                foreach (StageDurationObservation speed in _Speed.Personas)
+                foreach (StageDurationObservation speed in _Speed.Employees)
                 {
-                    string text = Context.Loc.T("{{persona}}: p50 {{p50}}, p95 {{p95}} ({{count}} stages)", new Dictionary<string, object?>
+                    string text = Context.Loc.T("{{employee}}: p50 {{p50}}, p95 {{p95}} ({{count}} stages)", new Dictionary<string, object?>
                     {
-                        { "persona", speed.Persona },
+                        { "employee", speed.EmployeeName },
                         { "p50", speed.P50Ms.HasValue ? StageSpeedService.Describe(speed.P50Ms.Value) : "-" },
                         { "p95", speed.P95Ms.HasValue ? StageSpeedService.Describe(speed.P95Ms.Value) : "-" },
                         { "count", speed.Samples }

@@ -64,7 +64,7 @@ namespace Test.Shared.Suites.E2E
                     AssertFalse(theirs.Objects.Any(t => t.Id == thread.Id), "not listed for others");
                 }
 
-                EnumerationResult<AskThread> mine = await JsonHelper.DeserializeAsync<EnumerationResult<AskThread>>(await a.PostAsync("/api/v1/ask/threads/enumerate", JsonHelper.ToJsonContent(new { PageSize = 10 })).ConfigureAwait(false)).ConfigureAwait(false);
+                EnumerationResult<AskThread> mine = await JsonHelper.DeserializeAsync<EnumerationResult<AskThread>>(await a.PostAsync("/api/v1/ask/threads/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 10 })).ConfigureAwait(false)).ConfigureAwait(false);
                 AssertTrue(mine.Objects.Any(t => t.Id == thread.Id), "listed for the owner");
 
                 AssertStatusCode(HttpStatusCode.Unauthorized, await new HttpClient { BaseAddress = new Uri(fx.BaseUrl) }.GetAsync("/api/v1/ask/threads/" + thread.Id).ConfigureAwait(false));
@@ -243,7 +243,7 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse(carolSocket.Received().Any(leaked), "another tenant gets no ask.* events");
                 AssertFalse(adminSocket.Received().Any(leaked), "an all-tenants admin gets no ask.* events either");
 
-                AskMessagePage page = await JsonHelper.DeserializeAsync<AskMessagePage>(await a.PostAsync("/api/v1/ask/threads/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1 })).ConfigureAwait(false)).ConfigureAwait(false);
+                AskMessagePage page = await JsonHelper.DeserializeAsync<AskMessagePage>(await a.PostAsync("/api/v1/ask/threads/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1 })).ConfigureAwait(false)).ConfigureAwait(false);
                 AssertEqual(1, page.Messages.Count, "page size");
                 AssertTrue(page.HasMore, "older message exists");
                 AssertEqual(AskMessageKindEnum.ActionResult, page.Messages[0].Kind, "newest is the action result");
@@ -323,7 +323,7 @@ namespace Test.Shared.Suites.E2E
                     AskThread second = JsonHelper.Deserialize<AskThread>(await mcp.CallToolAsync("create_ask_thread", "{}").ConfigureAwait(false));
                     AssertEqual("Over MCP", first.Title);
 
-                    EnumerationResult<AskThread> listed = JsonHelper.Deserialize<EnumerationResult<AskThread>>(await mcp.CallToolAsync("list_ask_threads", "{\"pageSize\":50}").ConfigureAwait(false));
+                    EnumerationResult<AskThread> listed = JsonHelper.Deserialize<EnumerationResult<AskThread>>(await mcp.CallToolAsync("list_ask_threads", "{\"maxResults\":50}").ConfigureAwait(false));
                     AssertTrue(listed.Objects.Any(t => t.Id == first.Id) && listed.Objects.Any(t => t.Id == second.Id), "both listed for the owner");
 
                     AskThread renamed = JsonHelper.Deserialize<AskThread>(await mcp.CallToolAsync("update_ask_thread", "{\"threadId\":\"" + first.Id + "\",\"title\":\"Renamed\",\"pinned\":true}").ConfigureAwait(false));
@@ -384,7 +384,7 @@ namespace Test.Shared.Suites.E2E
                 using (Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", threadToken))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
-                    string read = await mcp.CallToolAsync("enumerate", "{\"entityType\":\"vessel\",\"pageSize\":5}").ConfigureAwait(false);
+                    string read = await mcp.CallToolAsync("enumerate", "{\"entityType\":\"vessel\",\"maxResults\":5}").ConfigureAwait(false);
                     EnumerationResult<Vessel> listed = JsonHelper.Deserialize<EnumerationResult<Vessel>>(read);
                     AssertTrue(listed.Objects.Any(v => v.Id == vessel.Id), "read-only tool runs as the user: " + read);
 

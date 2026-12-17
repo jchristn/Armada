@@ -10,7 +10,7 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// The action: Reroute, Escalate, HoldForPerson, Fail, or NoAction (WarnOnly: record and notify, keep running).
+        /// The action: Reroute, Tier up, HoldForPerson, Fail, or NoAction (WarnOnly: record and notify, keep running).
         /// </summary>
         public WorkRecoveryActionEnum Action { get; set; } = WorkRecoveryActionEnum.NoAction;
 

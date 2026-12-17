@@ -27,8 +27,7 @@ namespace Armada.Helm.Commands
             EnumerationResult<Objective>? result = await client.ListBacklogAsync(new ObjectiveQuery
             {
                 Search = search,
-                PageNumber = 1,
-                PageSize = 5000
+                MaxResults = 1000
             }, token).ConfigureAwait(false);
             List<Objective> matches = result?.Objects ?? new List<Objective>();
             if (matches.Count < 1)

@@ -91,16 +91,16 @@ namespace Test.Shared.Suites.Database
             AssertEqual(db.GetLatestSchemaVersion(), await db.GetSchemaVersionAsync(ct), provider);
 
             Mission plain = (await db.Missions.ReadAsync("msn_plain", ct))!;
-            AssertEqual(0, plain.EscalationCount, provider + " plain escalation");
+            AssertEqual(0, plain.TierUpCount, provider + " plain escalation");
             AssertNull(plain.FanOutCompletedUtc, provider + " plain fan-out");
             AssertNull(plain.ArchitectSourceMissionId, provider + " plain source");
             AssertNull(plain.ArchitectPlanIndex, provider + " plain index");
 
-            AssertEqual(1, (await db.Missions.ReadAsync("msn_escalated", ct))!.EscalationCount, provider + " escalated");
+            AssertEqual(1, (await db.Missions.ReadAsync("msn_escalated", ct))!.TierUpCount, provider + " escalated");
 
             Mission architect = (await db.Missions.ReadAsync("msn_architect", ct))!;
             AssertTrue(architect.FanOutCompletedUtc.HasValue, provider + " fan-out completed");
-            AssertEqual(0, architect.EscalationCount, provider + " architect escalation");
+            AssertEqual(0, architect.TierUpCount, provider + " architect escalation");
 
             for (int i = 0; i < 3; i++)
             {
@@ -127,9 +127,9 @@ namespace Test.Shared.Suites.Database
             DateTime intent = new DateTime(2026, 11, 2, 3, 4, 6, DateTimeKind.Utc);
             Mission created = await db.Missions.CreateAsync(new Mission("typed state")
             {
-                EscalationCount = 2,
-                EscalatedFromCaptainId = "cpt_qwen",
-                EscalatedFromModel = "qwen3.8",
+                TierUpCount = 2,
+                TieredUpFromCaptainId = "cpt_qwen",
+                TieredUpFromModel = "qwen3.8",
                 FanOutCompletedUtc = fanOut,
                 ArchitectSourceMissionId = "msn_source",
                 ArchitectPlanIndex = 3,
@@ -138,22 +138,22 @@ namespace Test.Shared.Suites.Database
             }, ct);
 
             Mission read = (await db.Missions.ReadAsync(created.Id, ct))!;
-            AssertEqual(2, read.EscalationCount);
-            AssertEqual("cpt_qwen", read.EscalatedFromCaptainId);
-            AssertEqual("qwen3.8", read.EscalatedFromModel);
+            AssertEqual(2, read.TierUpCount);
+            AssertEqual("cpt_qwen", read.TieredUpFromCaptainId);
+            AssertEqual("qwen3.8", read.TieredUpFromModel);
             AssertEqual((DateTime?)fanOut, read.FanOutCompletedUtc);
             AssertEqual("msn_source", read.ArchitectSourceMissionId);
             AssertEqual((int?)3, read.ArchitectPlanIndex);
             AssertEqual((DateTime?)intent, read.LaunchIntentUtc);
             AssertEqual("job_1", read.LaunchJobId);
 
-            read.EscalationCount = 3;
+            read.TierUpCount = 3;
             read.LaunchIntentUtc = null;
             read.LaunchJobId = null;
             read.ArchitectPlanIndex = null;
             await db.Missions.UpdateAsync(read, ct);
             Mission updated = (await db.Missions.ReadAsync(created.Id, ct))!;
-            AssertEqual(3, updated.EscalationCount);
+            AssertEqual(3, updated.TierUpCount);
             AssertNull(updated.LaunchIntentUtc);
             AssertNull(updated.LaunchJobId);
             AssertNull(updated.ArchitectPlanIndex);

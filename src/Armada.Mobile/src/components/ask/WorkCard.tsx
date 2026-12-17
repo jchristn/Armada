@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { AskMissionSnapshot, AskTargetSnapshot, AskTrackedWork, AskWorkSnapshot } from '@dashboard/types/models';
+import type { AskMissionSnapshot, AskTargetSnapshot, AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
 import { entityTypeLabel, isFailedChildStatus, isWorkActive, statusCounts, workProgress, workRoute } from '@dashboard/lib/askWork';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -54,7 +54,7 @@ function MissionRow({ mission }: { mission: AskMissionSnapshot }) {
               : <AppText variant="caption">{mission.captainName}</AppText>}
           </Fact>
         ) : null}
-        {mission.pipelineStage || mission.persona ? <Fact label={t('Stage')}><AppText variant="caption">{mission.pipelineStage || mission.persona}</AppText></Fact> : null}
+        {mission.pipelineStage || mission.employeeName ? <Fact label={t('Stage')}><AppText variant="caption">{mission.pipelineStage || mission.employeeName}</AppText></Fact> : null}
         {mission.checkRunStatus ? (
           <Fact label={t('Checks')}>
             {mission.checkRunId

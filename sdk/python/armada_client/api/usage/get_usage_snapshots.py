@@ -1,0 +1,186 @@
+from typing import Any
+
+import httpx2
+
+from ...client import ArmadaClient
+from ...exceptions import UnexpectedAnswerError
+from ...models.enumeration_result_of_usage_snapshot_view import EnumerationResultOfUsageSnapshotView
+from ...types import UNSET, Unset
+
+
+def _get_kwargs(
+    *,
+    captain_id: str | Unset = UNSET,
+    harbor_id: str | Unset = UNSET,
+    host_id: str | Unset = UNSET,
+    runtime: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    account_key: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
+    from_: str | Unset = UNSET,
+    to: str | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+
+    params["captainId"] = captain_id
+
+    params["harborId"] = harbor_id
+
+    params["hostId"] = host_id
+
+    params["runtime"] = runtime
+
+    params["provider"] = provider
+
+    params["accountKey"] = account_key
+
+    params["tenantId"] = tenant_id
+
+    params["from"] = from_
+
+    params["to"] = to
+
+    params["maxResults"] = max_results
+
+    params["skip"] = skip
+
+    params["continuationToken"] = continuation_token
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/api/v1/usage/snapshots",
+        "params": params,
+    }
+
+    return _kwargs
+
+
+def _parse_response(response: httpx2.Response) -> EnumerationResultOfUsageSnapshotView:
+    if response.status_code == 200:
+        response_200 = EnumerationResultOfUsageSnapshotView.from_dict(response.json())
+
+        return response_200
+
+    raise UnexpectedAnswerError(response.status_code, response.content)
+
+
+def sync(
+    *,
+    client: ArmadaClient,
+    captain_id: str | Unset = UNSET,
+    harbor_id: str | Unset = UNSET,
+    host_id: str | Unset = UNSET,
+    runtime: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    account_key: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
+    from_: str | Unset = UNSET,
+    to: str | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
+) -> EnumerationResultOfUsageSnapshotView:
+    """Read sanitized usage snapshots
+
+    Args:
+        captain_id (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90
+            days
+        harbor_id (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        host_id (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        runtime (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        provider (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        account_key (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90
+            days
+        tenant_id (str | Unset): Explicit tenant (global administrator only; omission uses caller
+            tenant)
+        from_ (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        to (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        max_results (int | Unset): Most records to return, 1 to 100 (default 25)
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
+
+    """
+
+    return client.call(
+        _get_kwargs(
+            captain_id=captain_id,
+            harbor_id=harbor_id,
+            host_id=host_id,
+            runtime=runtime,
+            provider=provider,
+            account_key=account_key,
+            tenant_id=tenant_id,
+            from_=from_,
+            to=to,
+            max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
+        ),
+        _parse_response,
+    )
+
+
+async def asyncio(
+    *,
+    client: ArmadaClient,
+    captain_id: str | Unset = UNSET,
+    harbor_id: str | Unset = UNSET,
+    host_id: str | Unset = UNSET,
+    runtime: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    account_key: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
+    from_: str | Unset = UNSET,
+    to: str | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
+) -> EnumerationResultOfUsageSnapshotView:
+    """Read sanitized usage snapshots
+
+    Args:
+        captain_id (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90
+            days
+        harbor_id (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        host_id (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        runtime (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        provider (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        account_key (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90
+            days
+        tenant_id (str | Unset): Explicit tenant (global administrator only; omission uses caller
+            tenant)
+        from_ (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        to (str | Unset): Usage filter; UTC ranges are half-open [from,to), at most 90 days
+        max_results (int | Unset): Most records to return, 1 to 100 (default 25)
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
+
+    """
+
+    return await client.call_async(
+        _get_kwargs(
+            captain_id=captain_id,
+            harbor_id=harbor_id,
+            host_id=host_id,
+            runtime=runtime,
+            provider=provider,
+            account_key=account_key,
+            tenant_id=tenant_id,
+            from_=from_,
+            to=to,
+            max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
+        ),
+        _parse_response,
+    )

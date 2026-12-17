@@ -2,20 +2,20 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import catalogSource from '../../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 import panelSource from './HarborMetricsPanel.tsx?raw';
 import chartSource from './HarborBucketChart.tsx?raw';
 import libSource from '../../lib/harborMetrics.ts?raw';
 import harborsSource from '../../pages/Harbors.tsx?raw';
 import tokenUsageSource from '../../pages/TokenUsage.tsx?raw';
 import HarborMetricsPanel from './HarborMetricsPanel';
-import { getHarborMetrics } from '../../api/client';
+import { getHarborMetrics } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
-import type { HarborMetrics } from '../../types/models';
+import type { HarborMetrics } from '@armada/client/types/models';
 import { LINK_STATE_LABELS, formatDurationMs, linkStrip, sparklineRuns, tokenUsageLink, bucketTimes, hasAnyData } from '../../lib/harborMetrics';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getHarborMetrics: vi.fn(),
   getTokenUsage: vi.fn().mockResolvedValue({ buckets: [], totalTokens: 0, recordCount: 0 }),
 }));

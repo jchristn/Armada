@@ -2,10 +2,10 @@ namespace Armada.Client
 {
     using System;
     using System.Collections.Generic;
-    using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -44,16 +44,17 @@ namespace Armada.Client
             string querystring = String.Empty;
             if (query != null)
             {
-                querystring = ArmadaQueryString.FromPairs(new List<KeyValuePair<string, string?>>
+                List<KeyValuePair<string, string?>> pairs = new List<KeyValuePair<string, string?>>
                 {
                     new KeyValuePair<string, string?>("tenantId", query.TenantId),
                     new KeyValuePair<string, string?>("status", query.Status?.ToString()),
                     new KeyValuePair<string, string?>("profileId", query.ProfileId),
-                    new KeyValuePair<string, string?>("persona", query.Persona),
-                    new KeyValuePair<string, string?>("includeIgnored", query.IncludeIgnored ? "true" : "false"),
-                    new KeyValuePair<string, string?>("pageNumber", query.PageNumber.ToString(CultureInfo.InvariantCulture)),
-                    new KeyValuePair<string, string?>("pageSize", query.PageSize.ToString(CultureInfo.InvariantCulture))
-                });
+                    new KeyValuePair<string, string?>("employee", query.Employee),
+                    new KeyValuePair<string, string?>("duty", query.Duty?.ToString()),
+                    new KeyValuePair<string, string?>("includeIgnored", query.IncludeIgnored ? "true" : "false")
+                };
+                pairs.AddRange(PagingArguments.Of(query));
+                querystring = ArmadaQueryString.FromPairs(pairs);
             }
 
             return _Transport.GetAsync<EnumerationResult<ModelAlert>>($"/api/v1/model-alerts{querystring}", null, token);
@@ -95,7 +96,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/model-alerts/thresholds: defaults and per-persona overrides.
+        /// GET /api/v1/model-alerts/thresholds: defaults and per-employee overrides.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The thresholds.</returns>

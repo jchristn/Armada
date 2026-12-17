@@ -8,6 +8,7 @@ namespace Armada.Client
     using Armada.Client.Http;
     using Armada.Client.Models;
     using Armada.Core.Enums;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -49,7 +50,7 @@ namespace Armada.Client
         /// <summary>
         /// Dashboard <c>enumerateAskThreads</c>: POST /api/v1/ask/threads/enumerate (pinned first, then most recent message).
         /// </summary>
-        /// <param name="query">Query, or null for page 1 of 50.</param>
+        /// <param name="query">Query, or null for the first 50.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
@@ -58,8 +59,9 @@ namespace Armada.Client
         {
             AskThreadEnumerateQuery q = query ?? new AskThreadEnumerateQuery();
             Dictionary<string, object?> body = new Dictionary<string, object?>();
-            body["PageNumber"] = q.PageNumber;
-            body["PageSize"] = q.PageSize;
+            body["MaxResults"] = q.Limit;
+            if (q.Skip > 0) body["Skip"] = q.Skip;
+            if (!String.IsNullOrEmpty(q.ContinuationToken)) body["ContinuationToken"] = q.ContinuationToken;
             if (!String.IsNullOrEmpty(q.Search)) body["Search"] = q.Search;
             body["IncludeArchived"] = q.IncludeArchived;
             return _Transport.PostAsync<EnumerationResult<AskThread>>("/api/v1/ask/threads/enumerate", body, null, token);
@@ -158,7 +160,8 @@ namespace Armada.Client
         {
             Dictionary<string, object?> body = new Dictionary<string, object?>();
             if (query != null && query.BeforeSequence.HasValue) body["BeforeSequence"] = query.BeforeSequence.Value;
-            body["PageSize"] = query != null ? query.PageSize : 30;
+            body["MaxResults"] = query?.MaxResults ?? AskMessageEnumerateQuery.DefaultMaxResults;
+            if (!String.IsNullOrEmpty(query?.ContinuationToken)) body["ContinuationToken"] = query.ContinuationToken;
             return _Transport.PostAsync<AskMessagePage>($"/api/v1/ask/threads/{ArmadaQueryString.Escape(id)}/messages/enumerate", body, null, token);
         }
 

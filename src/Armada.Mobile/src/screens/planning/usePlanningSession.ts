@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PlanningSession, PlanningSessionMessage, PlanningSessionView, WebSocketMessage } from '@dashboard/types/models';
+import type { PlanningSession, PlanningSessionMessage, PlanningSessionView, WebSocketMessage } from '@armada/client/types/models';
 import { loadPlanningSessionView, withOlderPlanningMessages } from '@dashboard/lib/sessionViews';
 import { applyToolEvent, type ToolEvent, type ToolEventMessage } from '@dashboard/lib/toolEvents';
 import { upsertMessage } from '@dashboard/lib/planningSessions';

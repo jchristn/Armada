@@ -72,11 +72,11 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpResponseMessage missing = await fx.AuthClient.GetAsync("/api/v1/voyages/vyg_missing/blockers").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NotFound, missing.StatusCode);
-                using HttpResponseMessage tooMany = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { pageSize = 101 })).ConfigureAwait(false);
+                using HttpResponseMessage tooMany = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { maxResults = 101 })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.BadRequest, tooMany.StatusCode);
-                using HttpResponseMessage page = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { pageSize = 100, status = "Open" })).ConfigureAwait(false);
+                using HttpResponseMessage page = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { maxResults = 100, status = "Open" })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, page.StatusCode);
-                AssertContains("InvalidArgument", GetToolResultText(await CallToolAsync(mcp, session, "list_voyage_progress", new { pageSize = 500, includeBlockers = true }).ConfigureAwait(false)));
+                AssertContains("InvalidArgument", GetToolResultText(await CallToolAsync(mcp, session, "list_voyage_progress", new { maxResults = 500, includeBlockers = true }).ConfigureAwait(false)));
             }));
 
             cases.Add(CaseAsync("dispatch_approval_snapshot_and_authorization", "MCP dispatch retains timed approvals and REST forbids unattended approval for regular users", TestTags.Positive, async () =>
@@ -198,30 +198,31 @@ namespace Test.Shared.Suites.E2E
                 finally { await CallToolAsync(fx.McpClient, session, "delete_model_endpoint", new { endpointId = endpoint.Id }).ConfigureAwait(false); }
             }));
 
-            cases.Add(CaseAsync("persona_priorities_roundtrip", "MCP persona priorities: create, partial update, clear, and validation", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_priorities_roundtrip", "MCP employee priorities: create, partial update, clear, and validation", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 string session = await InitMcpSessionAsync(fx.McpClient).ConfigureAwait(false);
                 string name = "priority-" + Guid.NewGuid().ToString("N");
-                JsonElement created = await CallToolAsync(fx.McpClient, session, "create_persona", new
+                JsonElement created = await CallToolAsync(fx.McpClient, session, "create_employee", new
                 {
-                    name, promptTemplateName = "persona.worker",
+                    name, promptTemplateName = "employee.worker",
                     captainPriorities = new object[] { new { runtime = "Codex", minimumTier = "Premium" }, new { runtime = "ApiEndpoint", endpoint = "mep_specific" } },
                     priorityAvailability = "WaitForFirstPriority", priorityExhaustion = "UseEligibleCaptain"
                 }).ConfigureAwait(false);
-                Persona persona = JsonHelper.Deserialize<Persona>(GetToolResultText(created));
-                AssertEqual(2, persona.CaptainPriorities.Count);
-                AssertEqual("mep_specific", persona.CaptainPriorities[1].Endpoint);
-                AssertEqual(PersonaPriorityAvailabilityEnum.WaitForFirstPriority, persona.PriorityAvailability);
-                JsonElement updated = await CallToolAsync(fx.McpClient, session, "update_persona", new { name, description = "changed" }).ConfigureAwait(false);
-                AssertEqual(2, JsonHelper.Deserialize<Persona>(GetToolResultText(updated)).CaptainPriorities.Count);
-                JsonElement invalid = await CallToolAsync(fx.McpClient, session, "update_persona", new { name, captainPriorities = new object[] { new { endpoint = "wrong" } } }).ConfigureAwait(false);
+                Employee employee = JsonHelper.Deserialize<Employee>(GetToolResultText(created));
+                string employeeId = employee.Id;
+                AssertEqual(2, employee.CaptainPriorities.Count);
+                AssertEqual("mep_specific", employee.CaptainPriorities[1].Endpoint);
+                AssertEqual(EmployeePriorityAvailabilityEnum.WaitForFirstPriority, employee.PriorityAvailability);
+                JsonElement updated = await CallToolAsync(fx.McpClient, session, "update_employee", new { employeeId, description = "changed" }).ConfigureAwait(false);
+                AssertEqual(2, JsonHelper.Deserialize<Employee>(GetToolResultText(updated)).CaptainPriorities.Count);
+                JsonElement invalid = await CallToolAsync(fx.McpClient, session, "update_employee", new { employeeId, captainPriorities = new object[] { new { endpoint = "wrong" } } }).ConfigureAwait(false);
                 AssertEqual(McpToolErrorCodeEnum.InvalidArgument, McpToolResultProbe.FromText(GetToolResultText(invalid)).ErrorCode);
-                JsonElement unchanged = await CallToolAsync(fx.McpClient, session, "get_persona", new { name }).ConfigureAwait(false);
-                AssertEqual(2, JsonHelper.Deserialize<Persona>(GetToolResultText(unchanged)).CaptainPriorities.Count);
-                JsonElement cleared = await CallToolAsync(fx.McpClient, session, "update_persona", new { name, captainPriorities = Array.Empty<object>(), priorityAvailability = "FallThrough" }).ConfigureAwait(false);
-                AssertEqual(0, JsonHelper.Deserialize<Persona>(GetToolResultText(cleared)).CaptainPriorities.Count);
-                await CallToolAsync(fx.McpClient, session, "delete_persona", new { name }).ConfigureAwait(false);
+                JsonElement unchanged = await CallToolAsync(fx.McpClient, session, "get_employee", new { name }).ConfigureAwait(false);
+                AssertEqual(2, JsonHelper.Deserialize<Employee>(GetToolResultText(unchanged)).CaptainPriorities.Count);
+                JsonElement cleared = await CallToolAsync(fx.McpClient, session, "update_employee", new { employeeId, captainPriorities = Array.Empty<object>(), priorityAvailability = "FallThrough" }).ConfigureAwait(false);
+                AssertEqual(0, JsonHelper.Deserialize<Employee>(GetToolResultText(cleared)).CaptainPriorities.Count);
+                await CallToolAsync(fx.McpClient, session, "retire_employee", new { employeeId }).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("tools_list_returns_at_least_expected_armada_tools", "ToolsList_ReturnsAtLeastExpectedArmadaTools", TestTags.Positive, async () =>
@@ -360,8 +361,8 @@ namespace Test.Shared.Suites.E2E
                         name = name,
                         stages = new object[]
                         {
-                            new { personaName = "Worker" },
-                            new { personaName = "Judge", requiresReview = true, reviewDenyAction = "FailPipeline" }
+                            new { employeeName = "Worker" },
+                            new { employeeName = "Judge", requiresReview = true, reviewDenyAction = "FailPipeline" }
                         }
                     })).ConfigureAwait(false);
                     AssertFalse(created.IsError, created.Text);
@@ -373,7 +374,7 @@ namespace Test.Shared.Suites.E2E
                     Armada.Runtimes.Mcp.McpToolCallResult updated = await client.CallToolResultAsync("update_pipeline", JsonHelper.Serialize(new
                     {
                         name = name,
-                        stages = new object[] { new { personaName = "Worker", requiresReview = true, reviewDenyAction = "retrystage" } }
+                        stages = new object[] { new { employeeName = "Worker", requiresReview = true, reviewDenyAction = "retrystage" } }
                     })).ConfigureAwait(false);
                     AssertFalse(updated.IsError, updated.Text);
                     Pipeline after = JsonHelper.Deserialize<Pipeline>(updated.Text);
@@ -383,7 +384,7 @@ namespace Test.Shared.Suites.E2E
                     Armada.Runtimes.Mcp.McpToolCallResult invalid = await client.CallToolResultAsync("update_pipeline", JsonHelper.Serialize(new
                     {
                         name = name,
-                        stages = new object[] { new { personaName = "Worker", reviewDenyAction = "Explode" } }
+                        stages = new object[] { new { employeeName = "Worker", reviewDenyAction = "Explode" } }
                     })).ConfigureAwait(false);
                     AssertEqual(McpToolErrorCodeEnum.InvalidArgument, McpToolResultProbe.From(invalid).ErrorCode);
 
@@ -652,7 +653,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement enumerateResult = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "releases",
-                    pageSize = 50,
+                    maxResults = 50,
                     search = "MCP Draft Release"
                 }).ConfigureAwait(false);
                 AssertToolResultValid(enumerateResult);
@@ -686,7 +687,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "list_backlog", new
                 {
                     search = "MCP Backlog Coverage",
-                    pageSize = 25
+                    maxResults = 25
                 }).ConfigureAwait(false);
                 AssertToolResultValid(listResult);
                 EnumerationResult<Objective> backlog = JsonHelper.Deserialize<EnumerationResult<Objective>>(GetToolResultText(listResult));
@@ -896,7 +897,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "signals",
-                    pageSize = 50,
+                    maxResults = 50,
                     includeMessage = true
                 }).ConfigureAwait(false);
                 EnumerationResult<Signal> signals = JsonHelper.Deserialize<EnumerationResult<Signal>>(GetToolResultText(listResult));
@@ -1469,15 +1470,14 @@ namespace Test.Shared.Suites.E2E
                 JsonElement result = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "fleets",
-                    pageSize = 10,
-                    pageNumber = 1
+                    maxResults = 10
                 }).ConfigureAwait(false);
                 AssertToolResultValid(result);
                 string text = GetToolResultText(result);
                 EnumerationResult<JsonElement> data = JsonHelper.Deserialize<EnumerationResult<JsonElement>>(text);
                 AssertNotNull(data.Objects);
                 AssertTrue(data.TotalRecords >= 0);
-                AssertEqual(1, data.PageNumber);
+                AssertEqual(0, data.Skip);
                 AssertTrue(data.Objects.Count >= 2);
             }));
 
@@ -1628,16 +1628,14 @@ namespace Test.Shared.Suites.E2E
                 JsonElement result = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "fleets",
-                    pageSize = 2,
-                    pageNumber = 1
+                    maxResults = 2
                 }).ConfigureAwait(false);
                 AssertToolResultValid(result);
                 string text = GetToolResultText(result);
                 EnumerationResult<JsonElement> data = JsonHelper.Deserialize<EnumerationResult<JsonElement>>(text);
-                AssertEqual(2, data.PageSize);
+                AssertEqual(2, data.MaxResults);
                 AssertTrue(data.Objects.Count <= 2);
                 AssertTrue(data.TotalRecords >= 5);
-                AssertTrue(data.TotalPages >= 3);
             }));
 
             cases.Add(CaseAsync("armada_enumerate_with_order_changes_sort", "ArmadaEnumerate_WithOrder_ChangesSort", TestTags.Positive, async () =>
@@ -1723,7 +1721,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "fleets",
-                    pageSize = 50
+                    maxResults = 50
                 }).ConfigureAwait(false);
                 EnumerationResult<Fleet> fleets = JsonHelper.Deserialize<EnumerationResult<Fleet>>(GetToolResultText(listResult));
                 AssertTrue(fleets.Objects.Any(f => f.Id == fleetId), "enumerate lists the created fleet");
@@ -1945,7 +1943,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "captains",
-                    pageSize = 50
+                    maxResults = 50
                 }).ConfigureAwait(false);
                 EnumerationResult<Captain> captains = JsonHelper.Deserialize<EnumerationResult<Captain>>(GetToolResultText(listResult));
                 AssertTrue(captains.Objects.Any(c => c.Id == captainId), "enumerate lists the created captain");
@@ -2601,7 +2599,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement result = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "fleets",
-                    pageSize = 50
+                    maxResults = 50
                 }).ConfigureAwait(false);
                 EnumerationResult<Fleet> fleets = JsonHelper.Deserialize<EnumerationResult<Fleet>>(GetToolResultText(result));
                 AssertTrue(fleets.Objects.Any(f => f.Id == fleetId), "enumerate lists the fleet");
@@ -2633,7 +2631,7 @@ namespace Test.Shared.Suites.E2E
                 JsonElement result = await CallToolAsync(mcpClient, sessionId, "enumerate", new
                 {
                     entityType = "captains",
-                    pageSize = 50
+                    maxResults = 50
                 }).ConfigureAwait(false);
                 EnumerationResult<Captain> captains = JsonHelper.Deserialize<EnumerationResult<Captain>>(GetToolResultText(result));
                 AssertTrue(captains.Objects.Any(c => c.Id == captainId), "enumerate lists the captain");
@@ -2733,7 +2731,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     entityType = "signals",
                     includeMessage = true,
-                    pageSize = 50
+                    maxResults = 50
                 }).ConfigureAwait(false);
                 EnumerationResult<Signal> signals = JsonHelper.Deserialize<EnumerationResult<Signal>>(GetToolResultText(listResult));
                 AssertTrue(signals.Objects.Any(s => s.ToCaptainId == captainId && s.Payload == "Cross-interface signal"), "enumerate lists the sent signal with its message");
@@ -2888,7 +2886,7 @@ namespace Test.Shared.Suites.E2E
                 AssertToolResultValid(result);
                 string text = GetToolResultText(result);
                 EnumerationResult<JsonElement> data = JsonHelper.Deserialize<EnumerationResult<JsonElement>>(text);
-                AssertEqual(10, data.PageSize);
+                AssertEqual(10, data.MaxResults);
             }));
 
             cases.Add(CaseAsync("armada_voyage_status_default_summary_mode_no_missions_array", "ArmadaVoyageStatus_DefaultSummaryMode_NoMissionsArray", TestTags.Positive, async () =>
@@ -2914,7 +2912,7 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(JsonShape.TopLevelProperty(text, "Missions"), "Summary mode should not include a Missions property");
             }));
 
-            cases.Add(CaseAsync("armada_voyage_status_include_missions_is_rejected", "ArmadaVoyageStatus_IncludeMissions_IsRejectedWithReplacement", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("armada_voyage_status_include_missions_is_rejected", "ArmadaVoyageStatus_IncludeMissions_IsRejectedAsUnknown", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient mcpClient = fx.McpClient;
@@ -2933,7 +2931,7 @@ namespace Test.Shared.Suites.E2E
                 string text = GetToolResultText(result);
                 McpToolResultProbe probe = McpToolResultProbe.FromText(text);
                 AssertEqual(Armada.Core.Enums.McpToolErrorCodeEnum.InvalidArgument, probe.ErrorCode, "includeMissions is rejected: " + text);
-                AssertContains("enumerate", probe.Error ?? "", "the error names the paged replacement");
+                AssertContains("includeMissions", probe.Error ?? "", "the error names the argument");
             }));
 
             cases.Add(CaseAsync("armada_voyage_status_non_summary_returns_counts_without_missions", "ArmadaVoyageStatus_NonSummary_ReturnsCountsWithoutMissions", TestTags.Positive, async () =>
@@ -2955,7 +2953,7 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(status.Missions, "missions are never embedded");
 
                 // The missions themselves come from enumerate with voyageId.
-                JsonElement page = await CallToolAsync(mcpClient, sessionId, "enumerate", new { entityType = "missions", voyageId = voyageId, pageSize = 10 }).ConfigureAwait(false);
+                JsonElement page = await CallToolAsync(mcpClient, sessionId, "enumerate", new { entityType = "missions", voyageId = voyageId, maxResults = 10 }).ConfigureAwait(false);
                 AssertContains("VoyageMission1", GetToolResultText(page), "enumerate lists the voyage's mission");
             }));
 
@@ -2970,15 +2968,14 @@ namespace Test.Shared.Suites.E2E
                 await RestCreateVoyageAsync(mcpClient, sessionId, vesselId).ConfigureAwait(false);
                 await RestCreateVoyageAsync(mcpClient, sessionId, vesselId).ConfigureAwait(false);
 
-                EnumerationResult<VoyageProgress> first = JsonHelper.Deserialize<EnumerationResult<VoyageProgress>>(GetToolResultText(await CallToolAsync(mcpClient, sessionId, "list_voyage_progress", new { pageNumber = 1, pageSize = 1 }).ConfigureAwait(false)));
+                EnumerationResult<VoyageProgress> first = JsonHelper.Deserialize<EnumerationResult<VoyageProgress>>(GetToolResultText(await CallToolAsync(mcpClient, sessionId, "list_voyage_progress", new { maxResults = 1 }).ConfigureAwait(false)));
                 AssertTrue(first.TotalRecords >= 2, "both active voyages counted");
                 AssertEqual(1, first.Objects.Count, "one per page");
-                AssertTrue(first.TotalPages >= 2, "more than one page");
-                EnumerationResult<VoyageProgress> second = JsonHelper.Deserialize<EnumerationResult<VoyageProgress>>(GetToolResultText(await CallToolAsync(mcpClient, sessionId, "list_voyage_progress", new { pageNumber = 2, pageSize = 1 }).ConfigureAwait(false)));
+                EnumerationResult<VoyageProgress> second = JsonHelper.Deserialize<EnumerationResult<VoyageProgress>>(GetToolResultText(await CallToolAsync(mcpClient, sessionId, "list_voyage_progress", new { skip = 1, maxResults = 1 }).ConfigureAwait(false)));
                 AssertEqual(1, second.Objects.Count);
                 AssertTrue(first.Objects[0].Voyage.Id != second.Objects[0].Voyage.Id, "pages do not overlap");
                 AssertTrue(first.Objects.Concat(second.Objects).All(p => p.Voyage.Status == Armada.Core.Enums.VoyageStatusEnum.Open || p.Voyage.Status == Armada.Core.Enums.VoyageStatusEnum.InProgress), "only active voyages");
-                EnumerationResult<VoyageProgress> past = JsonHelper.Deserialize<EnumerationResult<VoyageProgress>>(GetToolResultText(await CallToolAsync(mcpClient, sessionId, "list_voyage_progress", new { pageNumber = 100000, pageSize = 1000 }).ConfigureAwait(false)));
+                EnumerationResult<VoyageProgress> past = JsonHelper.Deserialize<EnumerationResult<VoyageProgress>>(GetToolResultText(await CallToolAsync(mcpClient, sessionId, "list_voyage_progress", new { skip = 99999000, maxResults = 1000 }).ConfigureAwait(false)));
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
                 AssertEqual(first.TotalRecords, past.TotalRecords, "accurate total past the end");
 

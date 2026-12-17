@@ -1,6 +1,6 @@
 import type {
   CaptainTier, ModelProfile, ModelProfileIdentity, ModelProfileRecovery, ModelProfileTimeouts, ModelProfileUpdateRequest, PromptVariant,
-} from '../types/models';
+} from '@armada/client/types/models';
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -11,7 +11,7 @@ export const RECOVERY_FIELDS: ReadonlyArray<{ key: keyof ModelProfileRecovery; l
   { key: 'transientGraceMinutes', label: 'Outage grace (minutes)', tip: 'Minutes a transient endpoint outage is ridden out past the resumes, 0 to 120. Blank uses the global setting.', min: 0, max: 120 },
   { key: 'judgeReworkRounds', label: 'Judge rework rounds', tip: 'Automatic Judge rework rounds for a Worker on this model, 1 to 5. It can raise the global value but never lower it.', min: 1, max: 5 },
   { key: 'outputRepairAttempts', label: 'Output repair turns', tip: 'Output-contract repair turns per mission, 0 to 3. Blank uses the global setting.', min: 0, max: 3 },
-  { key: 'escalateAfterResumes', label: 'Escalate after resumes', tip: 'Resumes after which a task failure moves to the next captain on the persona escalation ladder, 0 to 10, never more than Resumes. Blank escalates once the resumes are spent.', min: 0, max: 10 },
+  { key: 'tierUpAfterResumes', label: 'Tier up after resumes', tip: 'Resumes after which a task failure moves to the next captain on the employee tier-up ladder, 0 to 10, never more than Resumes. Blank tiers up once the resumes are spent.', min: 0, max: 10 },
 ];
 
 /** Bounds of the timeout overrides in minutes, from ModelProfileTimeouts. */
@@ -83,7 +83,7 @@ export function profileToForm(profile: ModelProfile): ModelProfileForm {
     maxFilesPerMission: num(profile.rendering.maxFilesPerMission),
     recovery: {
       maxResumes: num(r.maxResumes), unclassifiedResumes: num(r.unclassifiedResumes), transientGraceMinutes: num(r.transientGraceMinutes),
-      judgeReworkRounds: num(r.judgeReworkRounds), outputRepairAttempts: num(r.outputRepairAttempts), escalateAfterResumes: num(r.escalateAfterResumes),
+      judgeReworkRounds: num(r.judgeReworkRounds), outputRepairAttempts: num(r.outputRepairAttempts), tierUpAfterResumes: num(r.tierUpAfterResumes),
     },
     timeouts: {
       stallThresholdMinutes: num(to.stallThresholdMinutes), toolWaitHardLimitMinutes: num(to.toolWaitHardLimitMinutes),
@@ -102,7 +102,7 @@ export function formToUpdate(form: ModelProfileForm): ModelProfileUpdateRequest 
     recovery: {
       maxResumes: fromNum(form.recovery.maxResumes), unclassifiedResumes: fromNum(form.recovery.unclassifiedResumes),
       transientGraceMinutes: fromNum(form.recovery.transientGraceMinutes), judgeReworkRounds: fromNum(form.recovery.judgeReworkRounds),
-      outputRepairAttempts: fromNum(form.recovery.outputRepairAttempts), escalateAfterResumes: fromNum(form.recovery.escalateAfterResumes),
+      outputRepairAttempts: fromNum(form.recovery.outputRepairAttempts), tierUpAfterResumes: fromNum(form.recovery.tierUpAfterResumes),
     },
     timeouts: {
       stallThresholdMinutes: fromNum(form.timeouts.stallThresholdMinutes), toolWaitHardLimitMinutes: fromNum(form.timeouts.toolWaitHardLimitMinutes),
@@ -129,9 +129,9 @@ export function validateProfileForm(form: ModelProfileForm, t: Translate): strin
   const resumes = fromNum(form.recovery.maxResumes);
   if (resumes != null) {
     const unclassified = fromNum(form.recovery.unclassifiedResumes);
-    const escalate = fromNum(form.recovery.escalateAfterResumes);
-    if ((unclassified != null && unclassified > resumes) || (escalate != null && escalate > resumes)) {
-      return t('Unclassified resumes and Escalate after resumes cannot be more than Resumes.');
+    const tierUp = fromNum(form.recovery.tierUpAfterResumes);
+    if ((unclassified != null && unclassified > resumes) || (tierUp != null && tierUp > resumes)) {
+      return t('Unclassified resumes and Tier up after resumes cannot be more than Resumes.');
     }
   }
   if (form.notes.length > 4000) return t('Notes must be at most 4000 characters.');

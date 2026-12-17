@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Query and scope parameters for request-history storage and APIs.
     /// </summary>
-    public class RequestHistoryQuery
+    public class RequestHistoryQuery : PagedQuery
     {
         #region Public-Members
 
@@ -66,24 +66,19 @@ namespace Armada.Core.Models
         public DateTime? ToUtc { get; set; } = null;
 
         /// <summary>
-        /// One-based page number.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size.
-        /// </summary>
-        public int PageSize { get; set; } = 25;
-
-        /// <summary>
         /// Summary bucket width in minutes.
         /// </summary>
         public int BucketMinutes { get; set; } = 15;
+        #endregion
+
+        #region Constructors-and-Factories
 
         /// <summary>
-        /// Calculated zero-based offset.
+        /// Instantiate.
         /// </summary>
-        public int Offset => PageNumber <= 1 ? 0 : (PageNumber - 1) * PageSize;
+        public RequestHistoryQuery() : base(25)
+        {
+        }
 
         #endregion
     }

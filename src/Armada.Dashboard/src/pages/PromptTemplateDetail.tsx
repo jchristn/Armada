@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNotifications } from '../context/NotificationContext';
 import { useParams, useNavigate } from 'react-router-dom';
-import { createPromptTemplate, getPromptTemplate, updatePromptTemplate, resetPromptTemplate } from '../api/client';
+import { createPromptTemplate, getPromptTemplate, updatePromptTemplate, resetPromptTemplate } from '@armada/client';
 import { PROMPT_TEMPLATE_CATEGORIES, PROMPT_TEMPLATE_PARAMETER_GROUPS } from '../lib/configuration';
-import type { PromptTemplate } from '../types/models';
+import type { PromptTemplate } from '@armada/client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import PageHeader from '../components/shared/PageHeader';
 import JsonViewer from '../components/shared/JsonViewer';
@@ -19,8 +19,8 @@ import { buildPromptTemplateDuplicatePayload } from '../lib/duplicates';
 const PARAMETER_GROUPS = PROMPT_TEMPLATE_PARAMETER_GROUPS;
 const PROMPT_TEMPLATE_CATEGORY_OPTIONS = PROMPT_TEMPLATE_CATEGORIES;
 
-const TEMPLATE_NAME_TIP = 'Unique name Armada looks the template up by, in dotted form, for example persona.reviewer or mission.rules.custom. A persona or setting must name it for it to be used. Required.';
-const TEMPLATE_CATEGORY_TIP = 'Group the template belongs to, for example mission, persona, commit or landing. Pick a suggestion or type your own; it is used for filtering. Required.';
+const TEMPLATE_NAME_TIP = 'Unique name Armada looks the template up by, in dotted form, for example employee.reviewer or mission.rules.custom. An employee or setting must name it for it to be used. Required.';
+const TEMPLATE_CATEGORY_TIP = 'Group the template belongs to, for example mission, employee, commit or landing. Pick a suggestion or type your own; it is used for filtering. Required.';
 const TEMPLATE_DESCRIPTION_TIP = 'Optional note on what this template is for, shown in the template list. It is not sent to the captain.';
 const TEMPLATE_CONTENT_TIP = 'The prompt text. Placeholders in braces, such as {MissionTitle}, are filled in when the prompt is built; click one on the right to insert it. Required.';
 
@@ -238,17 +238,17 @@ export default function PromptTemplateDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Prompt Templates'), to: '/prompt-templates' },
+          { label: t('Prompt Templates'), to: '/configuration?tab=prompts' },
           { label: createMode ? t('Create') : templateName },
         ]}
         title={createMode ? t('Create Prompt Template') : templateName}
         actions={
           <>
             {createMode ? (
-              <span className={`tag ${(category || 'mission').toLowerCase()}`} title={t('Template category: the part of Armada that uses this template, such as persona, mission, commit or landing.')}>{t(category || 'mission')}</span>
+              <span className={`tag ${(category || 'mission').toLowerCase()}`} title={t('Template category: the part of Armada that uses this template, such as employee, mission, commit or landing.')}>{t(category || 'mission')}</span>
             ) : (
               <>
-                <span className={`tag ${template!.category.toLowerCase()}`} title={t('Template category: the part of Armada that uses this template, such as persona, mission, commit or landing.')}>{t(template!.category)}</span>
+                <span className={`tag ${template!.category.toLowerCase()}`} title={t('Template category: the part of Armada that uses this template, such as employee, mission, commit or landing.')}>{t(template!.category)}</span>
                 {template!.isBuiltIn && <span className="tag built-in" title={t('Ships with Armada. It cannot be deleted, and Reset to Default restores its original text.')}>{t('Built-in')}</span>}
                 <ActionMenu id={`template-${template!.name}`} items={[
                   { label: 'Duplicate', title: 'Create a copy of this template under a new name, then open it. Armada only uses the copy where something refers to that new name.', onClick: () => void handleDuplicate() },
@@ -510,7 +510,7 @@ export default function PromptTemplateDetail() {
             )}
             <button
               className="btn"
-              onClick={() => navigate('/prompt-templates')}
+              onClick={() => navigate('/configuration?tab=prompts')}
               title={t('Return to the template list. Unsaved changes are discarded.')}
             >
               {t('Back')}

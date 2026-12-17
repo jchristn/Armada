@@ -8,8 +8,8 @@ import {
   getBacklogItem,
   importObjectiveFromGitHub,
   updateBacklogItem,
-} from '@dashboard/api/client';
-import type { Objective, WebSocketMessage } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Objective, WebSocketMessage } from '@armada/client/types/models';
 import { emptyObjectiveForm, objectiveFormFrom, objectivePayloadFromForm, replacePrimaryLinkedId, type ObjectiveFormState } from '@dashboard/lib/backlogForm';
 import { splitList } from '@dashboard/lib/backlogUtils';
 import { buildObjectiveDuplicatePayload } from '@dashboard/lib/duplicates';
@@ -285,7 +285,7 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
               await deleteBacklogItem(objective.id);
               if (onDeleted) onDeleted();
               else if (router.canGoBack()) router.back();
-              else router.replace('/objectives' as Href);
+              else router.replace('/dispatch?tab=backlog' as Href);
             }, t('Backlog item "{{title}}" deleted.', { title: objective.title }));
           }}
           onCancel={() => setConfirmDelete(false)}

@@ -122,6 +122,7 @@ namespace Armada.Core.Services
             if (request == null) throw new ArgumentException("A request body is required.", nameof(request));
 
             FleetAction action = BuildDefinition(request, null);
+            await SetEmployeeAsync(action, request, tenantId, auth.UserId, token).ConfigureAwait(false);
             RequireExecutionPermission(auth, action);
             action.TenantId = tenantId;
             action.UserId = auth.UserId;
@@ -154,6 +155,7 @@ namespace Armada.Core.Services
             RequireExecutionPermission(auth, existing);
 
             FleetAction updated = BuildDefinition(request, existing);
+            await SetEmployeeAsync(updated, request, updated.TenantId, updated.UserId, token).ConfigureAwait(false);
             RequireExecutionPermission(auth, updated);
             updated.LastUpdateUtc = DateTime.UtcNow;
             return await _Database.FleetActions.UpdateAsync(updated, token).ConfigureAwait(false);
@@ -208,6 +210,7 @@ namespace Armada.Core.Services
             {
                 if (request.Definition == null) throw new ArgumentException("An ad hoc run requires a definition.", nameof(request));
                 definition = BuildDefinition(request.Definition, null);
+                await SetEmployeeAsync(definition, request.Definition, auth.TenantId, auth.UserId, token).ConfigureAwait(false);
             }
 
             RequireExecutionPermission(auth, definition);
@@ -262,7 +265,9 @@ namespace Armada.Core.Services
                 CommandText = definition.Kind == FleetActionKindEnum.Command ? definition.CommandText : null,
                 PromptTemplate = definition.Kind == FleetActionKindEnum.Mission ? definition.PromptTemplate : null,
                 PipelineId = definition.Kind == FleetActionKindEnum.Mission ? definition.PipelineId : null,
-                Persona = definition.Kind == FleetActionKindEnum.Mission ? definition.Persona : null,
+                EmployeeName = definition.Kind == FleetActionKindEnum.Mission ? definition.EmployeeName : null,
+                EmployeeId = definition.Kind == FleetActionKindEnum.Mission ? definition.EmployeeId : null,
+                Duty = definition.Kind == FleetActionKindEnum.Mission ? definition.Duty : null,
                 TimeoutSeconds = definition.TimeoutSeconds,
                 RequiresCleanWorkingTree = definition.Kind == FleetActionKindEnum.Command && definition.RequiresCleanWorkingTree,
                 Concurrency = request.Concurrency ?? definition.DefaultConcurrency,
@@ -375,7 +380,7 @@ namespace Armada.Core.Services
             string tenantId = RequireTenant(auth);
             FleetActionRun run = await ReadRunOnlyAsync(auth, runId, token).ConfigureAwait(false);
             FleetActionTargetEnumerateRequest r = request ?? new FleetActionTargetEnumerateRequest();
-            return await _Database.FleetActionRunTargets.EnumerateByRunAsync(tenantId, run.Id, r.Status, r.PageNumber, r.PageSize, token).ConfigureAwait(false);
+            return await _Database.FleetActionRunTargets.EnumerateByRunAsync(tenantId, run.Id, r.Status, r, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -390,16 +395,7 @@ namespace Armada.Core.Services
         public async Task<EnumerationResult<FleetActionRunTargetSummary>> EnumerateTargetSummariesAsync(AuthContext auth, string runId, FleetActionTargetEnumerateRequest? request, CancellationToken token = default)
         {
             EnumerationResult<FleetActionRunTarget> page = await EnumerateTargetsAsync(auth, runId, request, token).ConfigureAwait(false);
-            return new EnumerationResult<FleetActionRunTargetSummary>
-            {
-                Success = page.Success,
-                PageNumber = page.PageNumber,
-                PageSize = page.PageSize,
-                TotalPages = page.TotalPages,
-                TotalRecords = page.TotalRecords,
-                Objects = page.Objects.Select(FleetActionRunTargetSummary.FromTarget).ToList(),
-                TotalMs = page.TotalMs
-            };
+            return EnumerationResult<FleetActionRunTargetSummary>.Mapped(page, page.Objects.Select(FleetActionRunTargetSummary.FromTarget).ToList());
         }
 
         /// <summary>
@@ -485,6 +481,18 @@ namespace Armada.Core.Services
             return vesselIds;
         }
 
+        private async Task SetEmployeeAsync(FleetAction action, FleetActionUpsertRequest request, string? tenantId, string? userId, CancellationToken token)
+        {
+            if (request.Employee == null && !request.Duty.HasValue) return;
+            StageEmployeeResolution employee = await new StageEmployeeResolver(_Database).ResolveAsync(new StageEmployeeRequest
+            {
+                TenantId = tenantId, UserId = userId, Employee = request.Employee, Duty = request.Duty
+            }, token).ConfigureAwait(false);
+            action.EmployeeId = employee.Employee?.Id;
+            action.EmployeeName = employee.EmployeeName;
+            action.Duty = employee.Duty;
+        }
+
         private FleetAction BuildDefinition(FleetActionUpsertRequest request, FleetAction? existing)
         {
             FleetAction action = existing ?? new FleetAction
@@ -522,7 +530,6 @@ namespace Armada.Core.Services
             if (request.CommandText != null) action.CommandText = String.IsNullOrWhiteSpace(request.CommandText) ? null : request.CommandText;
             if (request.PromptTemplate != null) action.PromptTemplate = String.IsNullOrWhiteSpace(request.PromptTemplate) ? null : request.PromptTemplate;
             if (request.PipelineId != null) action.PipelineId = String.IsNullOrWhiteSpace(request.PipelineId) ? null : request.PipelineId.Trim();
-            if (request.Persona != null) action.Persona = String.IsNullOrWhiteSpace(request.Persona) ? null : request.Persona.Trim();
             if (request.TimeoutSeconds.HasValue) action.TimeoutSeconds = request.TimeoutSeconds.Value;
             if (request.DefaultConcurrency.HasValue) action.DefaultConcurrency = request.DefaultConcurrency.Value;
             if (request.RequiresCleanWorkingTree.HasValue) action.RequiresCleanWorkingTree = request.RequiresCleanWorkingTree.Value;

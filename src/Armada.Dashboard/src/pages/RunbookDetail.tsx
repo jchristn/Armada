@@ -10,8 +10,8 @@ import {
   startRunbookExecution,
   updateRunbook,
   updateRunbookExecution,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   CheckRunType,
   DeploymentEnvironment,
@@ -24,7 +24,7 @@ import type {
   RunbookStep,
   RunbookUpsertRequest,
   WorkflowProfile,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -281,7 +281,7 @@ export default function RunbookDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'runbook', action: () => deleteRunbook(runbook.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
         pushToast('warning', t('Runbook "{{title}}" deleted.', { title: runbook.title }));
-        navigate('/runbooks');
+        navigate('/delivery?tab=runbooks');
       },
     });
   }
@@ -423,7 +423,7 @@ export default function RunbookDetail() {
     const effectiveCheckType = linkedExecution?.checkType || defaultCheckType;
     if (!effectiveCheckType) return;
 
-    navigate('/checks', {
+    navigate('/delivery?tab=checks', {
       state: {
         prefill: {
           vesselId: selectedEnvironment.vesselId,
@@ -442,7 +442,7 @@ export default function RunbookDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Runbooks'), to: '/runbooks' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Runbooks'), to: '/delivery?tab=runbooks' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -452,7 +452,7 @@ export default function RunbookDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Runbooks'), to: '/runbooks' },
+          { label: t('Runbooks'), to: '/delivery?tab=runbooks' },
           { label: createMode ? t('New Runbook') : title },
         ]}
         title={createMode ? t('Create Runbook') : title}

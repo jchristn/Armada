@@ -56,7 +56,6 @@ namespace Test.Shared.Suites.Runtimes
                 {
                     RuntimeOptionsJson = CaptainRuntimeOptions.Serialize(new MuxCaptainOptions
                     {
-                        ConfigDirectory = "C:/mux/config",
                         Endpoint = "captain-prod",
                         BaseUrl = "https://mux.example.com",
                         AdapterType = "openai",
@@ -70,8 +69,7 @@ namespace Test.Shared.Suites.Runtimes
                 List<string> args = runtime.Args("C:/worktree", "test prompt", "gpt-5.4-mini", "C:/logs/final.txt", captain);
 
                 AssertEqual("print", args[0]);
-                AssertTrue(args.Contains("--config-dir"));
-                AssertTrue(args.Contains("C:/mux/config"));
+                AssertFalse(args.Contains("--config-dir"), "a login supplies the directory through MUX_CONFIG_DIR");
                 AssertTrue(args.Contains("--output-format"));
                 AssertTrue(args.Contains("jsonl"));
                 AssertTrue(args.Contains("--output-last-message"));
@@ -93,6 +91,33 @@ namespace Test.Shared.Suites.Runtimes
                 AssertTrue(args.Contains("--approval-policy"));
                 AssertTrue(args.Contains("deny"));
                 AssertEqual("test prompt", args[args.Count - 1]);
+            }));
+
+            cases.Add(Case("build_arguments_refuses_the_removed_config_directory", "A captain with no login that still names configDirectory is refused, not run with the host's Mux configuration", TestTags.Negative, () =>
+            {
+                InspectableMuxRuntime runtime = CreateRuntime();
+                Captain captain = new Captain("mux-captain", AgentRuntimeEnum.Mux) { RuntimeOptionsJson = "{\"schemaVersion\":1,\"endpoint\":\"captain-prod\",\"configDirectory\":\"/srv/mux\"}" };
+                string message = "";
+                try { runtime.Args("C:/worktree", "test prompt", captain: captain); }
+                catch (InvalidOperationException ex) { message = ex.Message; }
+                AssertContains("/srv/mux", message, "names the directory");
+                AssertContains("runtime login", message, "says what to do");
+            }));
+
+            cases.Add(Case("removed_config_directory_rules", "The old option is refused without a login and dropped with one; other options and other harnesses are untouched", TestTags.Positive, () =>
+            {
+                const string options = "{\"schemaVersion\":1,\"endpoint\":\"e\",\"autoApprove\":false,\"configDirectory\":\"/srv/mux\"}";
+                Captain unbound = new Captain("a", AgentRuntimeEnum.Mux) { RuntimeOptionsJson = options };
+                AssertEqual("a Mux runtime login (LoginId)", RemovedMuxConfigDirectory.Refusal(unbound)?.Replacement, "refused without a login");
+                RemovedMuxConfigDirectory.DropWhenBound(unbound);
+                AssertEqual(options, unbound.RuntimeOptionsJson, "kept without a login, so the directory is not lost");
+                Captain bound = new Captain("b", AgentRuntimeEnum.Mux) { LoginId = "rlg_x", RuntimeOptionsJson = options };
+                AssertNull(RemovedMuxConfigDirectory.Refusal(bound), "accepted with a login");
+                RemovedMuxConfigDirectory.DropWhenBound(bound);
+                AssertEqual("{\"schemaVersion\":1,\"endpoint\":\"e\",\"autoApprove\":false}", bound.RuntimeOptionsJson, "only the option is dropped");
+                AssertNull(RemovedMuxConfigDirectory.Refusal(new Captain("c", AgentRuntimeEnum.Codex) { RuntimeOptionsJson = options }), "another harness");
+                AssertNull(RemovedMuxConfigDirectory.Refusal(new Captain("d", AgentRuntimeEnum.Mux) { RuntimeOptionsJson = "{\"endpoint\":\"e\",\"configDirectory\":\" \"}" }), "a blank directory");
+                AssertNull(RemovedMuxConfigDirectory.Refusal(new Captain("e", AgentRuntimeEnum.Mux) { RuntimeOptionsJson = "not json" }), "unreadable options are another check's error");
             }));
 
             cases.Add(Case("build_arguments_defaults_to_yolo_approval", "BuildArguments Defaults To Yolo Approval", TestTags.Positive, () =>

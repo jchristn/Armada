@@ -80,12 +80,11 @@ namespace Armada.Core.Services
         /// <summary>
         /// One page of packs, valid or not, ordered by pack directory name; only the page's manifests are read.
         /// </summary>
-        /// <param name="pageNumber">Page number.</param>
-        /// <param name="pageSize">Page size (1 to 1000).</param>
+        /// <param name="query">Paging.</param>
         /// <returns>One page.</returns>
-        public EnumerationResult<BatteryPack> LoadPage(int pageNumber, int pageSize)
+        public EnumerationResult<BatteryPack> LoadPage(PagedQuery query)
         {
-            return BatteryPackLoader.LoadPage(ResolveDirectory(), pageNumber, pageSize);
+            return BatteryPackLoader.LoadPage(ResolveDirectory(), query);
         }
 
         /// <summary>

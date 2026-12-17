@@ -2,7 +2,7 @@ namespace Armada.Core.Settings
 {
     /// <summary>
     /// Routing from outcome data (RS-8.5, RS-8.6): ranking captains within a tier by their recorded results for the
-    /// persona, and suggesting model profile tiers. Both are off by default; with them off, routing is the 1.4.0 order.
+    /// employee, and suggesting model profile tiers. Both are off by default; with them off, routing is the 1.4.0 order.
     /// All values apply live.
     /// </summary>
     public class RoutingDataSettings
@@ -30,10 +30,10 @@ namespace Armada.Core.Settings
         public const int HalfLifeDaysCeiling = 365;
 
         /// <summary>
-        /// Rank the captains of one tier by their model's recorded results for the mission's persona (success, Judge pass
+        /// Rank the captains of one tier by their model's recorded results for the mission's employee (success, Judge pass
         /// rate, no-op rate, tool-call validity, repair rate), most successful first. A captain whose model has fewer than
         /// <see cref="MinimumSamples"/> attempts keeps the previous order (load, then last update) after the ranked
-        /// captains. Persona captain priorities and the Judge's preference for captains that did not author the reviewed
+        /// captains. Employee captain priorities and the Judge's preference for captains that did not author the reviewed
         /// work still come first. Default false: ranking reads outcome statistics on every dispatch pass and slows
         /// admission (in the 100-captain benchmark, p50 1.90 s against 1.47 s and p95 3.07 s against 1.76 s with it off).
         /// </summary>
@@ -46,7 +46,7 @@ namespace Armada.Core.Settings
         public bool SuggestTiers { get; set; } = false;
 
         /// <summary>
-        /// Attempts a model needs for a persona before its results rank it or suggest a tier. Default 20, clamped to
+        /// Attempts a model needs for an employee before its results rank it or suggest a tier. Default 20, clamped to
         /// 5..1000.
         /// </summary>
         public int MinimumSamples

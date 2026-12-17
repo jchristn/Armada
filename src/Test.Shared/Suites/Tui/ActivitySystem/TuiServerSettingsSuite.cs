@@ -507,7 +507,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
 
         internal static string SettingsJson(bool? requireHarborForLaunch, bool environmentOverride)
         {
-            string settings = "{\"AdmiralPort\":7890,\"McpPort\":7891,\"MaxCaptains\":12,\"HeartbeatIntervalSeconds\":30,\"StallThresholdMinutes\":10,\"IdleCaptainTimeoutSeconds\":0,"
+            string settings = "{\"AdmiralPort\":7890,\"McpPort\":7891,\"MaxCaptains\":12,\"HeartbeatIntervalSeconds\":30,\"StallThresholdMinutes\":10,"
                 + "\"PlanningSessionInactivityTimeoutMinutes\":30,\"PlanningSessionAbandonmentTimeoutMinutes\":240,\"PlanningSessionRetentionDays\":14,\"LandingMode\":\"PullRequest\","
                 + "\"DataDirectory\":\"/data/armada\",\"DatabasePath\":\"/data/armada/armada.db\",\"LogDirectory\":\"/data/armada/logs\",\"DocksDirectory\":\"/data/armada/docks\",\"ReposDirectory\":\"/data/armada/repos\","
                 + "\"SelfVesselId\":\"vsl_self\",\"RebuildSlotRetentionCount\":3,"
@@ -563,7 +563,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             stub.Json("GET", "/api/v1/settings", settings);
             stub.On("PUT", "/api/v1/settings", body => StubHttpHandler.Response(HttpStatusCode.OK, settings));
             stub.Json("GET", "/api/v1/vessels", "{\"Objects\":[{\"Id\":\"vsl_self\",\"Name\":\"armada\"},{\"Id\":\"vsl_2\",\"Name\":\"other\"}],\"TotalRecords\":2}");
-            stub.Json("POST", "/api/v1/vessels/vsl_self/branches/enumerate", "{\"VesselId\":\"vsl_self\",\"DefaultBranch\":\"main\",\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":[{\"Name\":\"main\",\"IsDefault\":true},{\"Name\":\"dev\"}]}");
+            stub.Json("POST", "/api/v1/vessels/vsl_self/branches/enumerate", "{\"VesselId\":\"vsl_self\",\"DefaultBranch\":\"main\",\"MaxResults\":1000,\"TotalRecords\":2,\"Objects\":[{\"Name\":\"main\",\"IsDefault\":true},{\"Name\":\"dev\"}]}");
             return stub;
         }
     }

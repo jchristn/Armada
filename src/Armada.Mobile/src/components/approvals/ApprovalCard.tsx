@@ -1,9 +1,9 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { enumerateAskProposals } from '@dashboard/api/client';
-import { ASK_PAGE_SIZE, readAllPages } from '@dashboard/lib/askPaging';
-import type { AskActionProposal, CliPermissionRequest, InboxItem, InboxSeverity } from '@dashboard/types/models';
+import { enumerateAskProposals } from '@armada/client';
+import { readAllPages } from '@dashboard/lib/askPaging';
+import type { AskActionProposal, CliPermissionRequest, InboxItem, InboxSeverity } from '@armada/client/types/models';
 import { inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
 import { CLI_PERMISSION_KIND, inboxActionLabel } from '@dashboard/lib/inboxKinds';
 import { isPendingRequest } from '@dashboard/lib/cliPermissions';
@@ -74,7 +74,7 @@ function AskProposalApproval({ item, target, onChanged }: { item: InboxItem; tar
   useEffect(() => {
     let active = true;
     // The thread's pending proposals are paged; read them page by page until this one is found or none are left.
-    readAllPages((pageNumber) => enumerateAskProposals(target.threadId, { pageNumber, pageSize: ASK_PAGE_SIZE, status: 'Pending' }))
+    readAllPages((page) => enumerateAskProposals(target.threadId, { ...page, status: 'Pending' }))
       .then((pending) => {
         if (!active) return;
         setProposal(pending.find((p) => p.id === target.proposalId) ?? null);

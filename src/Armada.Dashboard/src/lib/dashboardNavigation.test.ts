@@ -81,7 +81,7 @@ describe('Complete dashboard navigation inventory', () => {
   });
 
   const hubPages: Record<string, string> = {
-    '/vessels': 'VesselsHub', '/captains': 'CaptainsHub', '/missions': 'MissionsHub', '/dispatch': 'DispatchHub',
+    '/organization': 'OrganizationHub', '/vessels': 'VesselsHub', '/captains': 'CaptainsHub', '/missions': 'MissionsHub', '/dispatch': 'DispatchHub',
     '/configuration': 'Configuration', '/delivery': 'DeliveryHub', '/server': 'ServerHub', '/activity': 'Activity', '/fleet-actions': 'FleetActions',
   };
   it.each(dashboardHubs)('$path breadcrumb coverage matches every mounted hub tab', hub => {

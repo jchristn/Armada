@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AskMessageView from './AskMessageView';
 import AskMessageList from './AskMessageList';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskMessage } from '../../types/models';
+import type { AskMessage } from '@armada/client/types/models';
 
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),

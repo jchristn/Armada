@@ -10,7 +10,7 @@ import {
   getVesselHealthSummary,
   listMissionSummaries,
   restartMission,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import {
   activeFleetActionRunsLink,
   canRestartFromHome,
@@ -25,7 +25,7 @@ import {
   type VoyageProgress,
 } from '@dashboard/lib/dashboardStatus';
 import { HEALTH_KPI_LINKS } from '@dashboard/lib/health/healthKpiLinks';
-import type { MissionSummary, VesselHealthSummary } from '@dashboard/types/models';
+import type { MissionSummary, VesselHealthSummary } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { DefaultCredentialsBanner } from '../../components/app/DefaultCredentialsBanner';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
@@ -78,12 +78,12 @@ interface HomeData {
 async function loadHome(): Promise<HomeData> {
   const [status, missions, pending, running, health, vesselHealth, voyages] = await Promise.all([
     getStatus().catch(() => null),
-    listMissionSummaries({ pageSize: 10 }).catch(() => null),
-    enumerateFleetActionRuns({ status: 'Pending', pageSize: 1 }).catch(() => null),
-    enumerateFleetActionRuns({ status: 'Running', pageSize: 1 }).catch(() => null),
+    listMissionSummaries({ maxResults: 10 }).catch(() => null),
+    enumerateFleetActionRuns({ status: 'Pending', maxResults: 1 }).catch(() => null),
+    enumerateFleetActionRuns({ status: 'Running', maxResults: 1 }).catch(() => null),
     getHealth().catch(() => null),
     getVesselHealthSummary().catch(() => null),
-    enumerateVoyageProgress({ pageSize: HOME_VOYAGE_PAGE_SIZE }).catch(() => null),
+    enumerateVoyageProgress({ maxResults: HOME_VOYAGE_PAGE_SIZE }).catch(() => null),
   ]);
   if (!status && !missions) throw new Error('Failed to load dashboard data.');
   return {

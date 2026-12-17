@@ -70,22 +70,22 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Append the Worker envelope section to an Architect or Judge persona prompt whose template has no
+        /// Append the Worker envelope section to an Architect or Judge employee prompt whose template has no
         /// <c>{WorkerEnvelope}</c> placeholder (an operator-customized template from before Phase 6.1) while an envelope
         /// applies, and warn once per template. The stored template is not changed.
         /// </summary>
-        /// <param name="personaPrompt">Rendered persona prompt.</param>
+        /// <param name="employeePrompt">Rendered employee prompt.</param>
         /// <param name="mission">Mission.</param>
-        /// <param name="templateName">Name of the persona template that was rendered, for the warning.</param>
+        /// <param name="templateName">Name of the employee template that was rendered, for the warning.</param>
         /// <param name="templateParams">Template parameters (the rendered <c>WorkerEnvelope</c> value).</param>
-        /// <returns>The persona prompt, with the envelope section when it was missing.</returns>
+        /// <returns>The employee prompt, with the envelope section when it was missing.</returns>
         /// <exception cref="ArgumentNullException">The mission or parameters are null.</exception>
-        internal string EnsureWorkerEnvelopeSection(string personaPrompt, Mission mission, string templateName, Dictionary<string, string> templateParams)
+        internal string EnsureWorkerEnvelopeSection(string employeePrompt, Mission mission, string templateName, Dictionary<string, string> templateParams)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (templateParams == null) throw new ArgumentNullException(nameof(templateParams));
             templateParams.TryGetValue("WorkerEnvelope", out string? section);
-            string result = WorkerEnvelopeRules.EnsurePromptSection(personaPrompt, mission.Persona, section, out bool appended);
+            string result = WorkerEnvelopeRules.EnsurePromptSection(employeePrompt, DutyResolver.Of(mission), section, out bool appended);
             if (appended && _EnvelopePlaceholderWarnings.TryAdd(templateName ?? "", 0))
             {
                 _Logging.Warn(_Header + "prompt template '" + templateName + "' has no {WorkerEnvelope} placeholder (customized before Phase 6.1); "
@@ -100,7 +100,7 @@ namespace Armada.Core.Services
         /// </summary>
         internal async Task<WorkerEnvelopeGate?> BuildWorkerEnvelopeGateAsync(Mission mission, CancellationToken token)
         {
-            if (!PersonaCatalog.Matches(MissionCaptainRouter.RoutingPersona(mission), PersonaCatalog.Worker)) return null;
+            if (DutyResolver.OfOrBuild(mission) != DutyEnum.Build) return null;
             Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Context.MissionDispatchPass.PassVesselAsync(mission.VesselId, token).ConfigureAwait(false);
             WorkerEnvelope? envelope = EffectiveWorkerEnvelope(mission, vessel);
             if (!WorkerEnvelopeRules.ConstrainsCaptains(envelope)) return null;
@@ -123,13 +123,13 @@ namespace Armada.Core.Services
                 if (reason != null) gate.Exclusions[captain.Id] = reason;
             }
 
-            bool escalatedRework = !String.IsNullOrEmpty(mission.RequestedCaptainId) && (IntegrationBarrier.IsEscalatedRework(mission)
-                || mission.EscalationCount > 0);
-            gate.Pinned = escalatedRework || (!String.IsNullOrEmpty(mission.RequestedCaptainId) && await _Context.MissionCaptainRouter.HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false));
-            Persona? persona = String.IsNullOrEmpty(mission.RequestedCaptainId)
-                ? await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, MissionCaptainRouter.RoutingPersona(mission), mission.UserId, token).ConfigureAwait(false)
+            bool tieredUpRework = !String.IsNullOrEmpty(mission.RequestedCaptainId) && (IntegrationBarrier.IsTieredUpRework(mission)
+                || mission.TierUpCount > 0);
+            gate.Pinned = tieredUpRework || (!String.IsNullOrEmpty(mission.RequestedCaptainId) && await _Context.MissionCaptainRouter.HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false));
+            Employee? employee = String.IsNullOrEmpty(mission.RequestedCaptainId)
+                ? await _Context.MissionDispatchPass.PassEmployeeAsync(mission, token).ConfigureAwait(false)
                 : null;
-            gate.BaselineTier = gate.ComputeBaselineTier(mission, persona);
+            gate.BaselineTier = gate.ComputeBaselineTier(mission, employee);
             return gate;
         }
 
@@ -141,7 +141,7 @@ namespace Armada.Core.Services
                 Outcome = outcome,
                 CaptainId = chosen?.Id,
                 CaptainName = chosen?.Name,
-                CaptainTier = chosen != null && outcome == WorkerEnvelopeOutcomeEnum.Escalated ? CaptainTierSelector.EffectiveTier(chosen) : null,
+                CaptainTier = chosen != null && outcome == WorkerEnvelopeOutcomeEnum.TieredUp ? CaptainTierSelector.EffectiveTier(chosen) : null,
                 BaselineTier = gate.BaselineTier,
                 Envelope = gate.Envelope,
                 Description = WorkerEnvelopeRules.Describe(gate.Envelope)
@@ -212,7 +212,7 @@ namespace Armada.Core.Services
                 foreach (Mission candidate in work.Missions)
                 {
                     if (members.Contains(candidate.Id) || String.IsNullOrEmpty(candidate.DependsOnMissionId) || !members.Contains(candidate.DependsOnMissionId)) continue;
-                    if (PersonaCatalog.Matches(candidate.Persona, PersonaCatalog.Worker)) continue;
+                    if (DutyResolver.Of(candidate) == DutyEnum.Build) continue;
                     members.Add(candidate.Id);
                     chain.Add(candidate);
                     grew = true;
@@ -265,14 +265,14 @@ namespace Armada.Core.Services
             {
                 case WorkerEnvelopeOutcomeEnum.Assigned:
                     return "Worker envelope: assigned " + (decision.CaptainName ?? decision.CaptainId) + "; " + excluded + ".";
-                case WorkerEnvelopeOutcomeEnum.Escalated:
-                    return "Worker envelope: escalated to " + (decision.CaptainName ?? decision.CaptainId) + " (" + decision.CaptainTier
+                case WorkerEnvelopeOutcomeEnum.TieredUp:
+                    return "Worker envelope: tiered up to " + (decision.CaptainName ?? decision.CaptainId) + " (" + decision.CaptainTier
                         + (decision.BaselineTier.HasValue ? ", above " + decision.BaselineTier.Value : "")
                         + ") because no idle captain routing would use meets the envelope; " + excluded + ".";
                 case WorkerEnvelopeOutcomeEnum.Waiting:
                     return "Worker envelope: waiting for a captain that meets the envelope to become idle; " + excluded + ".";
                 default:
-                    return "Worker envelope: no captain meets the envelope or may run the Worker persona, so '" + mission.Title
+                    return "Worker envelope: no captain meets the envelope or may run the Worker employee, so '" + mission.Title
                         + "' stays Pending. Give a captain a model profile that meets it, or change the vessel's envelope; " + excluded + ".";
             }
         }

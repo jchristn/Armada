@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for playbook-backed runbooks and event-backed executions.
@@ -52,8 +53,7 @@ namespace Armada.Server.Routes
                 .WithTag("Runbooks")
                 .WithSummary("List runbooks")
                 .WithDescription("Returns paginated runbooks backed by playbooks.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(50)
                 .WithParameter(OpenApiParameterMetadata.Query("workflowProfileId", "Optional workflow-profile filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("environmentId", "Optional environment filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("defaultCheckType", "Optional bound default check type", false))
@@ -202,8 +202,7 @@ namespace Armada.Server.Routes
                 .WithTag("Runbooks")
                 .WithSummary("List runbook executions")
                 .WithDescription("Returns paginated event-backed runbook execution records.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(50)
                 .WithParameter(OpenApiParameterMetadata.Query("runbookId", "Optional runbook filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("deploymentId", "Optional deployment filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("incidentId", "Optional incident filter", false))
@@ -345,10 +344,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyRunbookQuerystringOverrides(ApiRequest req, RunbookQuery query)
         {
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = Math.Clamp(pageSize, 1, 500);
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Boolean.TryParse(QueryValueReader.Read(req.Query, "active"), out bool active))
                 query.Active = active;
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "defaultCheckType"), true, out CheckRunTypeEnum defaultCheckType))
@@ -361,10 +357,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyExecutionQuerystringOverrides(ApiRequest req, RunbookExecutionQuery query)
         {
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = Math.Clamp(pageSize, 1, 500);
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "status"), true, out RunbookExecutionStatusEnum status))
                 query.Status = status;
 

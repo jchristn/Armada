@@ -7,13 +7,15 @@ namespace Armada.Server.Routes
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST routes for pipeline reliability (RELIABILITY_SIMPLICITY_PLAN.md RS-12.1): a mission's attempt history, the
-    /// reliability summary per model and persona, and the acceptance gate reports. Rules live in
+    /// reliability summary per model and employee, and the acceptance gate reports. Rules live in
     /// <see cref="ReliabilityAccessService"/>, shared with MCP.
     /// </summary>
     public class ReliabilityRoutes
@@ -68,7 +70,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Reliability")
                 .WithSummary("Get a mission's attempt history")
-                .WithDescription("The mission's recovery counters (redispatches, output repairs, no-op redispatches, stall recoveries), escalation state (escalationCount, escalatedFromCaptainId, escalatedFromModel, tier, reworkEscalated), persona and mode, and every recorded attempt oldest first: captain, model, runtime, disposition (Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, Pending), failure kind, runtime failure kind, contract repair kind, isRepair, escalated, nextCaptainId, Judge verdict and timing. A global admin sees every tenant, a tenant admin the tenant, a user their own missions. 404 when the mission does not exist or is out of scope.")
+                .WithDescription("The mission's recovery counters (redispatches, output repairs, no-op redispatches, stall recoveries), tier-up state (tierUpCount, tieredUpFromCaptainId, tieredUpFromModel, tier, reworkTieredUp), employee and mode, and every recorded attempt oldest first: captain, model, runtime, disposition (Completed, Relaunched, OutputRepair, TieredUp, Failed, Interrupted, Cancelled, Pending), failure kind, runtime failure kind, contract repair kind, isRepair, tiered up, nextCaptainId, Judge verdict and timing. A global admin sees every tenant, a tenant admin the tenant, a user their own missions. 404 when the mission does not exist or is out of scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<MissionAttemptHistory>("Attempt history"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
@@ -90,19 +92,19 @@ namespace Armada.Server.Routes
             },
             api => api
                 .WithTag("Reliability")
-                .WithSummary("Reliability per model and persona")
-                .WithDescription("Pipeline reliability per (model, persona) over a window, counted from stage outcomes (one per attempt): attempts, completed, failed, relaunched, repairs, escalations, unclassified, completionRate (completed over completed, failed and escalated), unclassifiedRate, failure kinds, runtime failure kinds and the median duration, plus totals. The window defaults to the last 14 days and may be at most 90; production attempts only unless includeEvaluation. Sorted and paged on the server. A global admin sees every tenant (tenantId filters); everyone else their own tenant. Captain sessions are refused. 400 for a bad date, sort, or window.")
+                .WithSummary("Reliability per model and employee")
+                .WithDescription("Pipeline reliability per (model, employee) over a window, counted from stage outcomes (one per attempt): attempts, completed, failed, relaunched, repairs, tier-ups, unclassified, completionRate (completed over completed, failed and tiered up), unclassifiedRate, failure kinds, runtime failure kinds and the median duration, plus totals. The window defaults to the last 14 days and may be at most 90; production attempts only unless includeEvaluation. Sorted and paged on the server. A global admin sees every tenant (tenantId filters); everyone else their own tenant. Captain sessions are refused. 400 for a bad date, sort, or window.")
                 .WithParameter(OpenApiParameterMetadata.Query("tenantId", "Tenant filter (global admins only; ignored otherwise)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("model", "Model (exact, case-insensitive)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("persona", "Persona name (exact, case-insensitive)", false))
+                .WithParameter(OpenApiParameterMetadata.Query("employee", "Employee ID or name", false))
+                .WithParameter(OpenApiParameterMetadata.Query("duty", "Duty, for example Build or Judge", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Vessel filter (vsl_ prefix)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("includeEvaluation", "true to include battery and evaluation attempts (default false)", false, OpenApiSchemaMetadata.Boolean()))
                 .WithParameter(OpenApiParameterMetadata.Query("fromUtc", "Ended at or after (ISO 8601 UTC; default 14 days before toUtc)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "Ended before (ISO 8601 UTC; default now)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("sort", "Attempts (default), CompletionRate, UnclassifiedRate, Repairs, Escalations, Failures, Model or Persona", false))
+                .WithParameter(OpenApiParameterMetadata.Query("sort", "Attempts (default), CompletionRate, UnclassifiedRate, Repairs, TierUps, Failures, Model or Employee", false))
                 .WithParameter(OpenApiParameterMetadata.Query("descending", "Sort descending (default true)", false, OpenApiSchemaMetadata.Boolean()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 50)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(50)
                 .WithResponse(200, OpenApiJson.For<ReliabilitySummary>("Summary"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -114,9 +116,9 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 try
                 {
-                    int? pageNumber = ReadInt(req, "pageNumber");
-                    int? pageSize = ReadInt(req, "pageSize");
-                    return (object)_Service.ListGateReports(ctx, pageNumber, pageSize);
+                    GateReportQuery query = new GateReportQuery();
+                    query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
+                    return (object)_Service.ListGateReports(ctx, query);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -127,8 +129,7 @@ namespace Armada.Server.Routes
                 .WithTag("Reliability")
                 .WithSummary("List gate reports")
                 .WithDescription("Stored acceptance gate reports (G1 to G12 with per-pipeline counts), newest first. Global and tenant admins (403 otherwise).")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-100, default 10)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(10, 100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<GateReport>>("One page of reports"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
@@ -142,7 +143,7 @@ namespace Armada.Server.Routes
                 try
                 {
                     GateReportQuery query = ReadGateReportQuery(req);
-                    return (object)_Service.ListGateReports(ctx, query.PageNumber, query.PageSize);
+                    return (object)_Service.ListGateReports(ctx, query);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -152,7 +153,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Reliability")
                 .WithSummary("Enumerate gate reports")
-                .WithDescription("The POST form of GET /api/v1/reliability/gate-reports: stored acceptance gate reports, newest first. The JSON body (GateReportQuery) carries PageNumber and PageSize (1-100, default 10); an empty body returns the first page. Global and tenant admins (403 otherwise).")
+                .WithDescription("The POST form of GET /api/v1/reliability/gate-reports: stored acceptance gate reports, newest first. The JSON body (GateReportQuery) carries MaxResults (1-100, default 10), Skip and ContinuationToken; an empty body returns the first page. Global and tenant admins (403 otherwise).")
                 .WithRequestBody(OpenApiJson.BodyFor<GateReportQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<GateReport>>("One page of reports"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -220,8 +221,14 @@ namespace Armada.Server.Routes
             ReliabilitySummaryQuery query = new ReliabilitySummaryQuery();
             query.TenantId = QueryValueReader.Read(req.Query, "tenantId");
             query.Model = QueryValueReader.Read(req.Query, "model");
-            query.Persona = QueryValueReader.Read(req.Query, "persona");
+            query.Employee = QueryValueReader.Read(req.Query, "employee");
             query.VesselId = QueryValueReader.Read(req.Query, "vesselId");
+            string? duty = QueryValueReader.Read(req.Query, "duty");
+            if (!String.IsNullOrWhiteSpace(duty))
+            {
+                if (!EnumNames.TryParse(duty.Trim(), true, out DutyEnum parsedDuty)) throw new ArgumentException("Invalid duty: " + duty);
+                query.Duty = parsedDuty;
+            }
             bool? includeEvaluation = ReadBool(req, "includeEvaluation");
             if (includeEvaluation.HasValue) query.IncludeEvaluation = includeEvaluation.Value;
             query.FromUtc = ReadUtc(req, "fromUtc");
@@ -236,10 +243,7 @@ namespace Armada.Server.Routes
 
             bool? descending = ReadBool(req, "descending");
             if (descending.HasValue) query.Descending = descending.Value;
-            int? pageNumber = ReadInt(req, "pageNumber");
-            if (pageNumber.HasValue) query.PageNumber = pageNumber.Value;
-            int? pageSize = ReadInt(req, "pageSize");
-            if (pageSize.HasValue) query.PageSize = pageSize.Value;
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             return query;
         }
 
@@ -252,14 +256,6 @@ namespace Armada.Server.Routes
                 return JsonSerializer.Deserialize<GateReportQuery>(body, _JsonOptions) ?? new GateReportQuery();
             }
             catch (JsonException ex) { throw new ArgumentException("Invalid request body: " + ex.Message, ex); }
-        }
-
-        private static int? ReadInt(ApiRequest req, string name)
-        {
-            string? value = QueryValueReader.Read(req.Query, name);
-            if (String.IsNullOrWhiteSpace(value)) return null;
-            if (!Int32.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed)) throw new ArgumentException(name + " must be an integer.");
-            return parsed;
         }
 
         private static bool? ReadBool(ApiRequest req, string name)

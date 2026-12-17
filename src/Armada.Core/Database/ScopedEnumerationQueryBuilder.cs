@@ -44,6 +44,12 @@ namespace Armada.Core.Database
                 }
             }
 
+            if (!filter.RestrictTenant && filter.ExcludeTenantId != null)
+            {
+                conditions.Add("(tenant_id IS NULL OR tenant_id <> @scope_exclude_tenant_id)");
+                result.Parameters.Add(new QueryParameter("@scope_exclude_tenant_id", filter.ExcludeTenantId));
+            }
+
             if (filter.RestrictToViewer)
             {
                 string owner = filter.ViewerUserId == null ? "user_id IS NULL" : "user_id = @scope_viewer_user_id";

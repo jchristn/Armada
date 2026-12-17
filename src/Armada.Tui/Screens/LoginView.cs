@@ -235,6 +235,15 @@ namespace Armada.Tui.Screens
             {
                 List<TenantListEntry>? tenants = null;
                 try { tenants = await _Context.Session.LookupTenantsAsync(email).ConfigureAwait(false); }
+                catch (ArmadaContractMismatchException mismatch)
+                {
+                    _Context.Dispatcher.Post(() =>
+                    {
+                        Busy = false;
+                        Error = mismatch.Message;
+                    });
+                    return;
+                }
                 catch (ArmadaApiException) { tenants = null; }
                 _Context.Dispatcher.Post(() =>
                 {

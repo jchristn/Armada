@@ -438,7 +438,7 @@ namespace Armada.Core.BlackBox
             foreach (MissionStatusEnum status in VesselGitInspector.ActiveMissionStatuses.OrderBy(s => (int)s))
             {
                 if (missions.Count >= BlackBoxInsightLimits.MaxActiveMissions) { context.ActiveMissionsTruncated = true; break; }
-                EnumerationQuery query = new EnumerationQuery { VesselId = vessel.Id, Status = status.ToString(), PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxActiveMissions, Order = EnumerationOrderEnum.CreatedDescending };
+                EnumerationQuery query = new EnumerationQuery { VesselId = vessel.Id, Status = status.ToString(), MaxResults = BlackBoxInsightLimits.MaxActiveMissions, Order = EnumerationOrderEnum.CreatedDescending };
                 EnumerationResult<Mission> page = await _Database.Missions.EnumerateAsync(query, token).ConfigureAwait(false);
                 if (page.TotalRecords > page.Objects.Count) context.ActiveMissionsTruncated = true;
                 foreach (Mission m in page.Objects)
@@ -492,7 +492,7 @@ namespace Armada.Core.BlackBox
 
         private async Task LoadHotspotsAsync(Vessel vessel, VesselOverlapContext context, CancellationToken token)
         {
-            BlackBoxHotspotEnumerateRequest request = new BlackBoxHotspotEnumerateRequest { VesselId = vessel.Id, TenantId = vessel.TenantId, PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxHotspots };
+            BlackBoxHotspotEnumerateRequest request = new BlackBoxHotspotEnumerateRequest { VesselId = vessel.Id, TenantId = vessel.TenantId, MaxResults = BlackBoxInsightLimits.MaxHotspots };
             EnumerationResult<BlackBoxHotspot> page = await _Database.BlackBoxFiles.EnumerateHotspotsAsync(request, token).ConfigureAwait(false);
             if (page.TotalRecords > page.Objects.Count) context.HotspotsTruncated = true;
             foreach (BlackBoxHotspot h in page.Objects)

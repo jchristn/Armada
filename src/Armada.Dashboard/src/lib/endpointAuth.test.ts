@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import authSource from './endpointAuth.ts?raw';
 import type { I18nCatalog } from '../i18n/runtime';
-import type { ModelProvider } from '../types/models';
+import type { ModelProvider } from '@armada/client/types/models';
 import {
   allowedAuthTypes,
   authFormFromEndpoint,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { AskThread } from '../../types/models';
+import type { AskThread } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import ActionMenu, { type ActionMenuItem } from '../shared/ActionMenu';
 import { isThreadReplying, isThreadWorking, type ThreadActivityMap } from '../../lib/askThreads';

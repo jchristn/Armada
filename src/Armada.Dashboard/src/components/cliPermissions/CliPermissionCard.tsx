@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import type { CliPermissionRequest } from '../../types/models';
+import type { CliPermissionRequest } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import CopyButton from '../shared/CopyButton';
 import { prettyJson } from '../../lib/askFormat';

@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Selects quota eviction candidates: unpinned entries that are not being deleted, oldest first.
     /// </summary>
-    public class BlackBoxEvictionQuery
+    public class BlackBoxEvictionQuery : PagedQuery
     {
         /// <summary>
         /// Only entries of this vessel, or null for every vessel.
@@ -28,30 +28,9 @@ namespace Armada.Core.Models
         public bool KeepLatestPerMission { get; set; } = true;
 
         /// <summary>
-        /// Page number (1-based).
-        /// </summary>
-        public int PageNumber
-        {
-            get => _PageNumber;
-            set => _PageNumber = Math.Max(1, value);
-        }
-
-        /// <summary>
-        /// Rows per page (1 to 1000).
-        /// </summary>
-        public int PageSize
-        {
-            get => _PageSize;
-            set => _PageSize = Math.Clamp(value, 1, 1000);
-        }
-
-        private int _PageNumber = 1;
-        private int _PageSize = 100;
-
-        /// <summary>
         /// Instantiate.
         /// </summary>
-        public BlackBoxEvictionQuery()
+        public BlackBoxEvictionQuery() : base(100)
         {
         }
     }

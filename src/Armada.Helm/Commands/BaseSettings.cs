@@ -1,5 +1,6 @@
 namespace Armada.Helm.Commands
 {
+    using System;
     using System.ComponentModel;
     using System.Net.Http;
     using System.Net.Http.Json;
@@ -19,17 +20,52 @@ namespace Armada.Helm.Commands
     public class BaseSettings : OutputSettings
     {
         /// <summary>
-        /// Page number for list commands (1-based).
+        /// Records a list command returns.
         /// </summary>
-        [Description("Page number (1-based, default: 1)")]
-        [CommandOption("--page <PAGE>")]
-        public int? Page { get; set; }
+        [Description("Records to return, 1 to 1000 (default: 100)")]
+        [CommandOption("--max-results <COUNT>")]
+        public int? MaxResults { get; set; }
 
         /// <summary>
-        /// Page size for list commands.
+        /// Records a list command skips.
         /// </summary>
-        [Description("Results per page (default: 100, max: 1000)")]
-        [CommandOption("--page-size <SIZE>")]
-        public int? PageSize { get; set; }
+        [Description("Records to skip. Not with --continuation-token")]
+        [CommandOption("--skip <COUNT>")]
+        public int? Skip { get; set; }
+
+        /// <summary>
+        /// Position of the next records of a list.
+        /// </summary>
+        [Description("Token printed by the last list command, to read the records that follow")]
+        [CommandOption("--continuation-token <TOKEN>")]
+        public string? ContinuationToken { get; set; }
+
+        /// <summary>
+        /// Copy the paging options to a query.
+        /// </summary>
+        /// <typeparam name="T">Query type.</typeparam>
+        /// <param name="query">Query.</param>
+        /// <param name="defaultMaxResults">Records to return when no option says.</param>
+        /// <returns>The query.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when query is null.</exception>
+        public T ApplyPaging<T>(T query, int defaultMaxResults) where T : PagedQuery
+        {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.SetDefaultPageSize(defaultMaxResults);
+            query.MaxResults = MaxResults ?? defaultMaxResults;
+            query.Skip = Skip;
+            query.ContinuationToken = ContinuationToken;
+            return query;
+        }
+
+        /// <summary>
+        /// Refuse a skip with a token, which already says where the list continues.
+        /// </summary>
+        /// <returns>The validation result.</returns>
+        public override ValidationResult Validate()
+        {
+            if (Skip.HasValue && ContinuationToken != null) return ValidationResult.Error("--skip cannot be combined with --continuation-token.");
+            return base.Validate();
+        }
     }
 }

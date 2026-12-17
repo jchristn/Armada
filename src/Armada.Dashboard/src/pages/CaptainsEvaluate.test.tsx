@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Captains from './Captains';
 import { columnStorageKey } from '../lib/useColumnVisibility';
-import { evaluateCaptain, getCaptain, listBatteryPacks, listCaptains } from '../api/client';
+import { evaluateCaptain, getCaptain, listBatteryPacks, listCaptains } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, ModelProbeRun } from '../types/models';
+import type { Captain, ModelProbeRun } from '@armada/client/types/models';
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   listCaptains: vi.fn(),
   getCaptain: vi.fn(),
   listBatteryPacks: vi.fn(),
@@ -31,12 +31,12 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 const captain = {
   id: 'cpt_1', tenantId: 'default', name: 'claude-one', runtime: 'ClaudeCode', model: null, state: 'Idle',
-  allowedPersonas: null, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
+  allowedDuties: [], createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
 } as unknown as Captain;
 
 function DetailProbe() {
@@ -103,7 +103,7 @@ describe('Captains Evaluate row action', () => {
     fireEvent.click(start);
 
     await screen.findByText('detail at /evaluations/mpr_42');
-    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], personas: [], runCount: 2 });
+    expect(evaluateCaptain).toHaveBeenCalledWith('cpt_1', 'Full', { evaluatorCaptainId: null, packs: [], employees: [], runCount: 2 });
   });
 
   it('keeps the dialog open and shows the error when the start fails', async () => {

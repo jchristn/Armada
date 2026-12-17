@@ -14,12 +14,12 @@ import {
   getVesselBlackBoxDoctor,
   listBlackBoxNearbySuccesses,
   listVesselReservations,
-} from '../../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { BlackBoxAttemptDiff as Diff, BlackBoxDoctorPage, BlackBoxTimelineItem, BlackBoxTimelinePage, VesselReservationPage } from '../../types/blackbox';
+import type { BlackBoxAttemptDiff as Diff, BlackBoxDoctorPage, BlackBoxTimelineItem, BlackBoxTimelinePage, VesselReservationPage } from '@armada/client/types/blackbox';
 import { blackBoxAttemptsFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   applyBlackBoxRecommendation: vi.fn(),
   runBlackBoxRecovery: vi.fn(),
   diffBlackBoxEntries: vi.fn(),
@@ -46,7 +46,7 @@ function timelinePage(overrides: Partial<BlackBoxTimelinePage> = {}): BlackBoxTi
     ...page<BlackBoxTimelineItem>([
       { timestampUtc: '2026-10-28T10:00:00Z', source: 'Mission', kind: 'created', message: 'Mission created', entityId: 'msn_1' },
       { timestampUtc: '2026-10-28T10:05:00Z', source: 'MergeEntry', kind: 'queued', message: 'Queued for landing', entityId: 'mrg_1' },
-    ], { totalRecords: 30, totalPages: 2, pageSize: 25 }),
+    ], { totalRecords: 30, continuationToken: 'page_2' }),
     entryId: 'bbx_1', sources: [{ source: 'Mission', count: 1, truncated: false }, { source: 'Captain', count: 200, truncated: true }], truncated: false,
     ...overrides,
   };
@@ -65,9 +65,9 @@ describe('BlackBoxTimeline', () => {
     expect(screen.getByRole('link', { name: 'mrg_1' })).toHaveAttribute('href', '/merge-queue/mrg_1');
     expect(screen.getByText('Merge entry')).toBeInTheDocument();
     expect(screen.getByText(/Some sources were cut to their newest items: Captain/)).toBeInTheDocument();
-    expect(getBlackBoxTimeline).toHaveBeenCalledWith('bbx_1', { order: 'CreatedAscending', pageNumber: 1, pageSize: 25 });
+    expect(getBlackBoxTimeline).toHaveBeenCalledWith('bbx_1', { order: 'CreatedAscending', maxResults: 25 });
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    await waitFor(() => expect(getBlackBoxTimeline).toHaveBeenLastCalledWith('bbx_1', { order: 'CreatedAscending', pageNumber: 2, pageSize: 25 }));
+    await waitFor(() => expect(getBlackBoxTimeline).toHaveBeenLastCalledWith('bbx_1', { order: 'CreatedAscending', maxResults: 25, skip: 25 }));
   });
 
   it('switches to newest first and starts again at page 1', async () => {
@@ -75,7 +75,7 @@ describe('BlackBoxTimeline', () => {
     renderIn(<BlackBoxTimeline entryId="bbx_1" />);
     await screen.findByText('Mission created');
     fireEvent.change(screen.getByLabelText('Timeline order'), { target: { value: 'CreatedDescending' } });
-    await waitFor(() => expect(getBlackBoxTimeline).toHaveBeenLastCalledWith('bbx_1', { order: 'CreatedDescending', pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(getBlackBoxTimeline).toHaveBeenLastCalledWith('bbx_1', { order: 'CreatedDescending', maxResults: 25 }));
   });
 
   it('shows the empty and error states', async () => {
@@ -161,7 +161,7 @@ describe('BlackBoxNearbySuccesses', () => {
     expect(await screen.findByRole('link', { name: 'Fix parser' })).toHaveAttribute('href', '/missions/msn_9');
     expect(screen.getByText('2.5 hours before')).toBeInTheDocument();
     expect(screen.getByText('abcdef1234')).toBeInTheDocument();
-    expect(listBlackBoxNearbySuccesses).toHaveBeenCalledWith('bbx_1', { pageNumber: 1, pageSize: 10 });
+    expect(listBlackBoxNearbySuccesses).toHaveBeenCalledWith('bbx_1', { maxResults: 10 });
   });
 
   it('shows the empty and error states', async () => {
@@ -241,7 +241,7 @@ describe('VesselBlackBoxDoctorCard', () => {
     renderIn(<VesselBlackBoxDoctorCard vesselId="vsl_1" />);
     await screen.findByText('LandingMode');
     fireEvent.change(screen.getByLabelText('Doctor window'), { target: { value: '90' } });
-    await waitFor(() => expect(getVesselBlackBoxDoctor).toHaveBeenLastCalledWith('vsl_1', { windowDays: 90, pageNumber: 1, pageSize: 10 }));
+    await waitFor(() => expect(getVesselBlackBoxDoctor).toHaveBeenLastCalledWith('vsl_1', { windowDays: 90, maxResults: 10 }));
   });
 
   it('shows the empty and error states', async () => {
@@ -266,11 +266,11 @@ describe('BlackBoxRecoveryStatsTab', () => {
     expect(screen.getByLabelText('75% success')).toBeInTheDocument();
     expect(screen.getByTitle('No run of this path has settled yet.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'BBX-LAND-001' }));
-    await waitFor(() => expect(getBlackBoxRecoveryStats).toHaveBeenLastCalledWith({ vesselId: undefined, ruleId: 'BBX-LAND-001', pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(getBlackBoxRecoveryStats).toHaveBeenLastCalledWith({ vesselId: undefined, ruleId: 'BBX-LAND-001', maxResults: 25 }));
     fireEvent.change(screen.getByLabelText('Vessel'), { target: { value: 'vsl_1' } });
-    await waitFor(() => expect(getBlackBoxRecoveryStats).toHaveBeenLastCalledWith({ vesselId: 'vsl_1', ruleId: 'BBX-LAND-001', pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(getBlackBoxRecoveryStats).toHaveBeenLastCalledWith({ vesselId: 'vsl_1', ruleId: 'BBX-LAND-001', maxResults: 25 }));
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-    await waitFor(() => expect(getBlackBoxRecoveryStats).toHaveBeenLastCalledWith({ vesselId: 'vsl_1', ruleId: undefined, pageNumber: 1, pageSize: 25 }));
+    await waitFor(() => expect(getBlackBoxRecoveryStats).toHaveBeenLastCalledWith({ vesselId: 'vsl_1', ruleId: undefined, maxResults: 25 }));
   });
 
   it('shows the empty and error states', async () => {

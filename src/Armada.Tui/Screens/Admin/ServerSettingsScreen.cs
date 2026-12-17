@@ -139,9 +139,6 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Stage check timeout.</summary>
         public InputField StageCheckTimeout { get; } = new InputField();
 
-        /// <summary>Idle captain timeout.</summary>
-        public InputField IdleCaptainTimeout { get; } = new InputField();
-
         /// <summary>Default landing mode.</summary>
         public SelectField<string> DefaultLandingMode { get; } = new SelectField<string>();
 
@@ -563,7 +560,7 @@ namespace Armada.Tui.Screens.Admin
                 });
             });
             LoadWeathertopStatus();
-            ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1, 9999)), r =>
+            ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)), r =>
             {
                 string current = SelfVessel.Value ?? "";
                 List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", Context.Loc.T("-- none --")) };
@@ -688,7 +685,6 @@ namespace Armada.Tui.Screens.Admin
             AddNumber(agent, "Stall Threshold (minutes)", StallThreshold, "Minutes before a captain is considered stalled", v => ServerSettingsRules.AtLeast(Context.Loc, v, 1, null));
             // Empty when the server does not report it (an older Admiral): left out of the save rather than refused.
             AddNumber(agent, "Stage Check Timeout (minutes)", StageCheckTimeout, "Minutes each stage-check command may run", v => String.IsNullOrWhiteSpace(v) ? null : ServerSettingsRules.Between(Context.Loc, v, 1, 240));
-            AddNumber(agent, "Idle Captain Timeout (seconds)", IdleCaptainTimeout, "Auto-remove idle captains after this many seconds (0 = disabled)", v => ServerSettingsRules.AtLeast(Context.Loc, v, 0, null));
             DefaultLandingMode.ModalHost = Context.Modals;
             DefaultLandingMode.PickerTitle = "Default Landing Mode";
             DefaultLandingMode.Options = LandingModeInfo.All.Where(m => m.Value.Length > 0).Select(m => new SelectOption<string>(m.Value, Context.Loc.T(m.Label))).ToList();
@@ -1590,7 +1586,6 @@ namespace Armada.Tui.Screens.Admin
                 HeartbeatInterval.Value = Num(s.HeartbeatIntervalSeconds);
                 StallThreshold.Value = Num(s.StallThresholdMinutes);
                 StageCheckTimeout.Value = Num(s.StageCheckTimeoutMinutes);
-                IdleCaptainTimeout.Value = Num(s.IdleCaptainTimeoutSeconds);
                 DefaultLandingMode.SetValue((s.LandingMode ?? LandingModeEnum.MergeAndPush).ToString());
                 RequireHarborForLaunch.Visible = s.RequireHarborForLaunch.HasValue;
                 RequireHarborForLaunch.SetValue(s.RequireHarborForLaunch ?? false, false);
@@ -1997,7 +1992,6 @@ namespace Armada.Tui.Screens.Admin
                 d.HeartbeatIntervalSeconds = IntOf(HeartbeatInterval);
                 d.StallThresholdMinutes = IntOf(StallThreshold);
                 d.StageCheckTimeoutMinutes = IntOf(StageCheckTimeout);
-                d.IdleCaptainTimeoutSeconds = IntOf(IdleCaptainTimeout);
                 d.LandingMode = Enum.TryParse<LandingModeEnum>(DefaultLandingMode.Value ?? "", out LandingModeEnum landingMode) ? landingMode : (LandingModeEnum?)null;
                 d.RequireHarborForLaunch = RequireHarborForLaunch.Visible ? RequireHarborForLaunch.Value : (bool?)null;
                 d.BlockDependentsOfFailedStages = BlockDependentsOfFailedStages.Visible ? BlockDependentsOfFailedStages.Value : (bool?)null;

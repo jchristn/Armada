@@ -48,7 +48,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(Ids(e3), Ids(vessel.Objects), "per vessel, non-current");
                 EnumerationResult<BlackBoxEntry> resolved = await t.Driver.BlackBoxEntries.EnumerateEvictionCandidatesAsync(new BlackBoxEvictionQuery { ResolvedOnly = true, KeepLatestPerMission = false }).ConfigureAwait(false);
                 AssertEqual(Ids(e3), Ids(resolved.Objects), "resolved only");
-                EnumerationResult<BlackBoxEntry> page2 = await t.Driver.BlackBoxEntries.EnumerateEvictionCandidatesAsync(new BlackBoxEvictionQuery { KeepLatestPerMission = false, PageNumber = 2, PageSize = 3 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxEntry> page2 = await t.Driver.BlackBoxEntries.EnumerateEvictionCandidatesAsync(new BlackBoxEvictionQuery { KeepLatestPerMission = false, Skip = 3, MaxResults = 3 }).ConfigureAwait(false);
                 AssertEqual(Ids(e5), Ids(page2.Objects), "second page");
             }));
 
@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.Database
                 string? cursor = null;
                 for (int i = 0; i < 10; i++)
                 {
-                    EnumerationResult<BlackBoxEntry> page = await t.Driver.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = cursor, PageSize = 3 }).ConfigureAwait(false);
+                    EnumerationResult<BlackBoxEntry> page = await t.Driver.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = cursor, MaxResults = 3 }).ConfigureAwait(false);
                     if (page.Objects.Count == 0) break;
                     scanned.AddRange(page.Objects.Select(e => e.Id));
                     cursor = page.Objects[page.Objects.Count - 1].Id;
@@ -125,7 +125,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(Set(db1, db2, s3WithDbObject), Set((await t.Driver.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { NeedsMigrationTo = BlackBoxStorageTargetEnum.S3 }).ConfigureAwait(false)).Objects), "needs moving to S3: other targets and a database-resident object (a missing one does not count)");
                 AssertEqual(Set(s3, s3WithDbObject), Set((await t.Driver.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { NeedsMigrationTo = BlackBoxStorageTargetEnum.Database }).ConfigureAwait(false)).Objects), "needs moving to the database");
                 AssertEqual(Set(db2), Set((await t.Driver.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { NeedsMigrationTo = BlackBoxStorageTargetEnum.S3, StorageTarget = BlackBoxStorageTargetEnum.Database, VesselId = "vsl_s2" }).ConfigureAwait(false)).Objects), "combined filters");
-                EnumerationResult<BlackBoxEntry> remaining = await t.Driver.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = scanned[0], PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxEntry> remaining = await t.Driver.BlackBoxEntries.ScanAsync(new BlackBoxScanQuery { AfterId = scanned[0], MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(3L, remaining.TotalRecords, "TotalRecords counts what remains after the cursor");
 
                 DateTime lastUpdate = (await t.Driver.BlackBoxEntries.ReadAsync(db1.Id).ConfigureAwait(false))!.LastUpdateUtc;
@@ -191,7 +191,7 @@ namespace Test.Shared.Suites.Database
 
                 EnumerationResult<BlackBoxStorageMigrationJob> active = await t.Driver.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery()).ConfigureAwait(false);
                 AssertEqual(b.Id, String.Join(",", active.Objects.Select(j => j.Id)), "only Running/Pending");
-                EnumerationResult<BlackBoxStorageMigrationJob> all = await t.Driver.BlackBoxMigrations.EnumerateAsync(new EnumerationQuery { PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxStorageMigrationJob> all = await t.Driver.BlackBoxMigrations.EnumerateAsync(new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(c.Id + "," + b.Id, String.Join(",", all.Objects.Select(j => j.Id)), "newest first");
                 AssertEqual(3L, all.TotalRecords, "count");
                 AssertNull(await t.Driver.BlackBoxMigrations.ReadAsync("bbm_none").ConfigureAwait(false), "unknown");

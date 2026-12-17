@@ -60,7 +60,7 @@ namespace Test.Shared.Infrastructure
             DateTime deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
             while (DateTime.UtcNow < deadline)
             {
-                using HttpResponseMessage response = await client.GetAsync("/api/v1/missions?status=Assigned&pageSize=1", token).ConfigureAwait(false);
+                using HttpResponseMessage response = await client.GetAsync("/api/v1/missions?status=Assigned&maxResults=1", token).ConfigureAwait(false);
                 if (response.IsSuccessStatusCode && (await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(response).ConfigureAwait(false)).TotalRecords == 0) return;
                 await Task.Delay(100, token).ConfigureAwait(false);
             }

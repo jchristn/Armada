@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getGateReport, getReliabilitySummary } from '@dashboard/api/client';
+import { getGateReport, getReliabilitySummary } from '@armada/client';
 import { formatDurationMs, formatRate, summarizeKinds, windowStartUtc } from '@dashboard/lib/reliability';
-import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from '@dashboard/types/reliability';
+import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from '@armada/client/types/reliability';
 import { PagedList } from '../../components/app/PagedList';
 import { AppText, ListRow, SearchField, Section, SegmentedControl, SelectField, StatusBadge, SwitchRow } from '../../components/ui';
 import { KeyValueRow } from '../../components/ui/KeyValueRow';
@@ -11,6 +11,7 @@ import type { PageResult } from '../../data/pagedList';
 import { useQuery } from '../../data/useQuery';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
+import type { PageParams } from '@armada/client/types/models';
 
 /** Days the summary covers (the dashboard's choices; the server allows at most 90). */
 export const RELIABILITY_WINDOWS = [7, 14, 30, 90];
@@ -21,20 +22,20 @@ export const RELIABILITY_SORTS: { value: ReliabilitySort; label: string; descend
   { value: 'CompletionRate', label: 'Completion', descending: false },
   { value: 'Failures', label: 'Failed', descending: true },
   { value: 'Repairs', label: 'Repairs', descending: true },
-  { value: 'Escalations', label: 'Escalations', descending: true },
+  { value: 'TierUps', label: 'Tier-ups', descending: true },
   { value: 'UnclassifiedRate', label: 'Unclassified', descending: true },
   { value: 'Model', label: 'Model', descending: false },
-  { value: 'Persona', label: 'Persona', descending: false },
+  { value: 'Employee', label: 'Employee', descending: false },
 ];
 
 /** Pure: the summary as one page for the endless list. */
 export function summaryPage(summary: ReliabilitySummary): PageResult<ReliabilitySummaryRow> {
-  return { objects: summary.rows, totalRecords: summary.totalRecords, totalPages: summary.totalPages, pageNumber: summary.pageNumber };
+  return { objects: summary.rows, totalRecords: summary.totalRecords, continuationToken: summary.continuationToken };
 }
 
-/** Pure: a row's stable key (model and persona). */
-export function reliabilityRowKey(r: Pick<ReliabilitySummaryRow, 'model' | 'persona'>): string {
-  return `${r.model}|${r.persona}`;
+/** Pure: a row's stable key (model and employee). */
+export function reliabilityRowKey(r: Pick<ReliabilitySummaryRow, 'model' | 'employeeName'>): string {
+  return `${r.model}|${r.employeeName}`;
 }
 
 /** Pure: the badge tone for a completion rate (no attempts reads as neutral). */
@@ -46,7 +47,7 @@ export function completionTone(rate: number | null | undefined, attempts: number
 
 /**
  * The Reliability tab of the Captains hub (the dashboard's CaptainsHub `?tab=reliability`): completion, failure
- * kinds, repairs, escalations and the Unclassified rate per model and persona over a recent window, from recorded
+ * kinds, repairs, tier-ups and the Unclassified rate per model and employee over a recent window, from recorded
  * stage outcomes (GET /api/v1/reliability/summary). The Admiral filters, sorts and pages. Administrators also see the
  * latest acceptance gate report.
  */
@@ -56,21 +57,21 @@ export function ReliabilityTab() {
   const [includeEvaluation, setIncludeEvaluation] = useState(false);
   const [sort, setSort] = useState<ReliabilitySort>('Attempts');
   const [model, setModel] = useState('');
-  const [persona, setPersona] = useState('');
+  const [employee, setEmployee] = useState('');
   const [totals, setTotals] = useState<ReliabilitySummary | null>(null);
   const descending = RELIABILITY_SORTS.find(s => s.value === sort)?.descending ?? true;
   const totalsRef = useRef(setTotals);
 
-  const fetchPage = useCallback(async (pageNumber: number, pageSize: number) => {
+  const fetchPage = useCallback(async (page: PageParams) => {
     const summary = await getReliabilitySummary({
-      model: model.trim() || undefined, persona: persona.trim() || undefined, includeEvaluation,
-      fromUtc: windowStartUtc(days), sort, descending, pageNumber, pageSize,
+      model: model.trim() || undefined, employee: employee.trim() || undefined, includeEvaluation,
+      fromUtc: windowStartUtc(days), sort, descending, ...page,
     });
-    if (pageNumber <= 1) totalsRef.current(summary);
+    if (!page.continuationToken) totalsRef.current(summary);
     return summaryPage(summary);
-  }, [model, persona, includeEvaluation, days, sort, descending]);
+  }, [model, employee, includeEvaluation, days, sort, descending]);
 
-  const list = usePagedList(fetchPage, reliabilityRowKey, [model, persona, includeEvaluation, days, sort], 50, t('Failed to load the reliability summary.'));
+  const list = usePagedList(fetchPage, reliabilityRowKey, [model, employee, includeEvaluation, days, sort], 50, t('Failed to load the reliability summary.'));
   const gate = useQuery<GateReport | null>(() => getGateReport('latest').catch(() => null), [], t('Failed to load the gate report.'));
 
   const sum = totals?.totals;
@@ -84,7 +85,7 @@ export function ReliabilityTab() {
         options={RELIABILITY_WINDOWS.map(d => ({ value: String(d), label: t('{{count}} days', { count: d }), testID: `reliability-window-${d}` }))}
       />
       <SearchField value={model} onChangeText={setModel} placeholder={t('Model')} clearLabel={t('Clear')} testID="reliability-model" />
-      <SearchField value={persona} onChangeText={setPersona} placeholder={t('Persona')} clearLabel={t('Clear')} testID="reliability-persona" />
+      <SearchField value={employee} onChangeText={setEmployee} placeholder={t('Employee')} clearLabel={t('Clear')} testID="reliability-employee" />
       <SelectField
         label={t('Sort')}
         value={sort}
@@ -97,9 +98,9 @@ export function ReliabilityTab() {
       <SwitchRow label={t('Include evaluations')} hint={t('Include captain evaluation and battery runs, which are left out by default.')} value={includeEvaluation} onChange={setIncludeEvaluation} testID="reliability-include-evaluation" />
       {sum ? (
         <AppText variant="caption" muted style={styles.pad} testID="reliability-totals">
-          {t('{{attempts}} attempts, {{completion}} completed, {{repairs}} repairs, {{escalations}} escalations, {{unclassified}} unclassified', {
+          {t('{{attempts}} attempts, {{completion}} completed, {{repairs}} repairs, {{tierUps}} tier-ups, {{unclassified}} unclassified', {
             attempts: sum.attempts.toLocaleString(), completion: formatRate(sum.completionRate, sum.attempts),
-            repairs: sum.repairs.toLocaleString(), escalations: sum.escalations.toLocaleString(), unclassified: formatRate(sum.unclassifiedRate, sum.attempts),
+            repairs: sum.repairs.toLocaleString(), tierUps: sum.tierUps.toLocaleString(), unclassified: formatRate(sum.unclassifiedRate, sum.attempts),
           })}
           {totals?.truncated ? ` ${t('(partial)')}` : ''}
         </AppText>
@@ -120,11 +121,11 @@ export function ReliabilityTab() {
           const completion = formatRate(item.completionRate, item.attempts);
           const kinds = summarizeKinds(item.failureKinds);
           const facts = [
-            item.persona || '-',
+            item.employeeName || '-',
             t('{{count}} attempts', { count: item.attempts }),
             item.failed > 0 ? `${t('Failed')} ${item.failed}` : null,
             item.repairs > 0 ? `${t('Repairs')} ${item.repairs}` : null,
-            item.escalations > 0 ? `${t('Escalations')} ${item.escalations}` : null,
+            item.tierUps > 0 ? `${t('Tier-ups')} ${item.tierUps}` : null,
             item.unclassified > 0 ? `${t('Unclassified')} ${formatRate(item.unclassifiedRate, item.attempts)}` : null,
             item.medianDurationMs ? `${t('Median duration')} ${formatDurationMs(item.medianDurationMs)}` : null,
             kinds || null,

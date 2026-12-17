@@ -7,6 +7,10 @@ namespace Test.Shared.Suites.Services
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.ApiSurface;
+    using Armada.Core.Authorization;
+    using Armada.Core.Enums;
+    using Armada.Core.Errors;
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
@@ -37,9 +41,9 @@ namespace Test.Shared.Suites.Services
                 List<string> offenders = new List<string>();
                 foreach (SourceFile file in Sources(_ProductProjects))
                 {
-                    // The migration 133 backfill is the one reader of the old markers, and the escalation renderer writes
+                    // The migration 133 backfill is the one reader of the old markers, and the tier-up renderer writes
                     // the prompt note that nothing reads back.
-                    bool markerOwner = file.Declares("MissionTypedStateSchema") || file.Declares("EscalationMemoryRenderer");
+                    bool markerOwner = file.Declares("MissionTypedStateSchema") || file.Declares("TierUpMemoryRenderer");
                     // Prompt composition of the rework section, and Gemini tool descriptions (not missions).
                     bool descriptionOwner = file.Declares("ReworkPromptBuilder") || file.Declares("GeminiBuiltInToolInventoryReader");
                     for (int i = 0; i < file.Code.Length; i++)
@@ -52,7 +56,7 @@ namespace Test.Shared.Suites.Services
                 }
 
                 AssertEqual(0, offenders.Count, "control state read from description or title text (use the typed mission columns and MissionNotes):\n" + String.Join("\n", offenders));
-                AssertTrue(IsLegacyMarker("            if (mission.Description.Contains(\"## Escalated to \")) return;"), "the scan recognizes the escalation heading");
+                AssertTrue(IsLegacyMarker("            if (mission.Description.Contains(\"## Tiered up to \")) return;"), "the scan recognizes the tier-up heading");
                 AssertTrue(IsLegacyMarker("            bool done = text.Contains(MissionTypedStateSchema.LegacyFanOutCompleteMarker);"), "the scan recognizes a legacy marker constant");
                 AssertTrue(IsDescriptionMatch("            if (worker.Description?.IndexOf(\"<!-- x -->\", StringComparison.Ordinal) >= 0) return;"), "the scan recognizes a description match");
                 AssertTrue(IsTitleLookup("            Mission? slice = all.FirstOrDefault(m => m.Title == parsed.Title + \" [Worker]\");"), "the scan recognizes a title lookup");
@@ -104,6 +108,53 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("id_prefixes_unique", "Every id prefix names one kind of record: no two files declare the same one (AG-0.21)", () =>
+            {
+                Dictionary<string, SortedSet<string>> declared = IdPrefixDeclarations(Sources(_ProductProjects));
+                List<string> offenders = new List<string>();
+                foreach (KeyValuePair<string, SortedSet<string>> prefix in declared)
+                    if (prefix.Value.Count > 1 && !_SharedIdPrefixes.Contains(prefix.Key)) offenders.Add(prefix.Key + " in " + String.Join(", ", prefix.Value));
+
+                AssertEqual(0, offenders.Count, "id prefixes declared in more than one file (choose another, from the name table in AGENTS_PLAN.md):\n" + String.Join("\n", offenders));
+                foreach (string known in new[] { "msn_", "emp_", "csc_", "trn_", "sto_", "art_" })
+                    AssertTrue(declared.ContainsKey(known), "the scan finds " + known);
+                foreach (string shared in _SharedIdPrefixes)
+                    AssertTrue(declared.TryGetValue(shared, out SortedSet<string>? owners) && owners.Count > 1, shared + " is still shared, so its exception is still needed");
+                AssertFalse(_IdPrefixDeclaration.IsMatch("            if (id.StartsWith(\"msn_\")) return;"), "reading a prefix does not declare it");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("codes_are_registered", "Every code a caller can receive is in ErrorCodeRegistry, and a planned code is not raised yet (AG-0.29)", () =>
+            {
+                List<string> offenders = new List<string>();
+                HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (SourceFile file in Sources(_ProductProjects))
+                {
+                    bool catalog = file.Relative.EndsWith("/VesselImportCodes.cs", StringComparison.Ordinal) || file.Relative.EndsWith("/VesselImportCategorizationCodes.cs", StringComparison.Ordinal);
+                    for (int i = 0; i < file.Code.Length; i++)
+                    {
+                        List<Match> matches = _CodeDeclaration.Matches(file.Code[i]).Concat(_CodeArgument.Matches(file.Code[i])).ToList();
+                        if (catalog) matches.AddRange(_CatalogCode.Matches(file.Code[i]));
+                        foreach (Match match in matches)
+                        {
+                            string code = match.Groups["code"].Value;
+                            seen.Add(code);
+                            if (_CodesWithNoCaller.Contains(code)) continue;
+                            ErrorCodeEntry? entry = ErrorCodeRegistry.Find(code);
+                            if (entry == null) offenders.Add(code + " at " + file.Location(i));
+                            else if (entry.PlannedBy != null) offenders.Add(code + " at " + file.Location(i) + " is raised, so remove " + entry.PlannedBy + " from its row");
+                        }
+                    }
+                }
+
+                AssertEqual(0, offenders.Count, "codes missing from ErrorCodeRegistry:\n" + String.Join("\n", offenders));
+                foreach (string known in new[] { "DuplicateEntity", "InvalidJsonValue", "RuntimeLoginBusy", "BatchBusy" })
+                    AssertTrue(seen.Contains(known), "the scan finds " + known);
+                foreach (string exempt in _CodesWithNoCaller)
+                    AssertTrue(seen.Contains(exempt), exempt + " still exists, so its exemption is still needed");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("no_partial_classes", "No type is split across partial files, except the Avalonia windows the XAML compiler generates the other half of", () =>
             {
                 List<string> offenders = new List<string>();
@@ -142,6 +193,74 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(_PrivateReflection.IsMatch("typeof(X).GetProperty(\"Name\")"), "public property lookup is not flagged");
                 foreach (string allowed in _PrivateReflectionAllowed)
                     AssertTrue(File.Exists(Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", allowed)), "allowlisted file exists: " + allowed);
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("no_behavior_keyed_on_employee_name", "No code decides by a built-in employee's name: it asks DutyCatalog for the duty, which only DutyResolver reads from a name (AG-1.3)", () =>
+            {
+                List<string> offenders = new List<string>();
+                foreach (SourceFile file in Sources(_DutyProjects))
+                {
+                    if (!_EmployeeNameOwners.Contains(file.Relative))
+                        foreach (int line in EmployeeNameBehaviorScanner.FindComparisons(file.Code)) offenders.Add(file.Location(line));
+                    if (!file.Relative.StartsWith("Armada.Core/Database/", StringComparison.Ordinal) && file.Relative != "Armada.Core/Services/DutyResolver.cs")
+                        foreach (int line in EmployeeNameBehaviorScanner.FindResolutions(file.Code)) offenders.Add(file.Location(line));
+                }
+
+                AssertEqual(0, offenders.Count, "behavior keyed on an employee's name (compare the duty from DutyResolver, or read its DutyCatalog row):\n" + String.Join("\n", offenders));
+                foreach (string keyed in new[]
+                {
+                    "if (LegacyPersonaDuties.Matches(mission.EmployeeName, LegacyPersonaDuties.Judge)) return;",
+                    "if (String.Equals(mission.EmployeeName?.Trim(), \"Test Engineer\", StringComparison.OrdinalIgnoreCase)) return;",
+                    "if (String.Equals(name,\n    \"Judge\", StringComparison.Ordinal)) return;",
+                    "if (mission.EmployeeName == \"Worker\") return;",
+                    "if (LegacyPersonaDuties.Architect != employee) return;",
+                    "if (employee is \"Linter\" or \"Judge\") return;",
+                    "case LegacyPersonaDuties.Recorder:",
+                    "    LegacyPersonaDuties.Worker => 1,",
+                    "if (employee == DutyCatalog.BuiltInEmployeeName(DutyEnum.Judge)) return;"
+                })
+                    AssertEqual(1, EmployeeNameBehaviorScanner.FindComparisons(keyed.Split('\n')).Count, "the scan recognizes: " + keyed);
+                foreach (string plain in new[]
+                {
+                    "string employee = mission.EmployeeName ?? LegacyPersonaDuties.Worker;",
+                    "if (String.Equals(rule, outcome.EmployeeName ?? LegacyPersonaDuties.Worker, StringComparison.OrdinalIgnoreCase)) return;",
+                    "if (LegacyPersonaDuties.Matches(captain.PreferredEmployee, employee.Name)) return;",
+                    "if (DutyResolver.Of(mission) == DutyEnum.Judge) return;",
+                    "rework.EmployeeName = DutyCatalog.BuiltInEmployeeName(DutyEnum.Build);"
+                })
+                    AssertEqual(0, EmployeeNameBehaviorScanner.FindComparisons(new[] { plain }).Count, "the scan passes: " + plain);
+                AssertEqual(1, EmployeeNameBehaviorScanner.FindResolutions(new[] { "DutyEnum duty = LegacyPersonaDuties.DutyFor(mission.EmployeeName);" }).Count, "the scan recognizes a second name lookup");
+                foreach (string owner in _EmployeeNameOwners)
+                    AssertTrue(File.Exists(Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", owner)), "allowlisted file exists: " + owner);
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("no_removed_names", "No product code holds a name 2.0 removed, and no removed route, tool or command is registered (AG-1.15, AG-1.19)", () =>
+            {
+                List<string> offenders = new List<string>();
+                foreach (SourceFile file in Sources(_AllProductProjects))
+                    for (int i = 0; i < file.Code.Length; i++)
+                    {
+                        string? name = RemovedNameScanner.Find(file.Relative, file.Code[i]);
+                        if (name != null) offenders.Add(file.Location(i) + " (" + name + ")");
+                    }
+
+                AssertEqual(0, offenders.Count, "removed names in product code (use the replacement in RetiredSurface.cs):\n" + String.Join("\n", offenders));
+
+                HashSet<string> removed = RetiredSurface.Entries.Where(e => e.InEffect).Select(e => e.Kind + " " + e.Name).ToHashSet(StringComparer.Ordinal);
+                List<string> registered = RouteAuthorizationRegistry.GetDeclaredRoutes().Select(r => RetiredSurfaceKindEnum.Route + " " + r)
+                    .Concat(McpToolAuthorizationRegistry.GetDeclaredTools().Select(t => RetiredSurfaceKindEnum.Tool + " " + t)).Where(removed.Contains).ToList();
+                AssertEqual("", String.Join(", ", registered), "removed routes and tools that are registered");
+
+                AssertEqual("PersonaName", RemovedNameScanner.Find("Armada.Core/Models/Mission.cs", "public string PersonaName { get; set; }"));
+                AssertEqual("personas", RemovedNameScanner.Find("Armada.Server/Routes/X.cs", "Add(\"GET\", \"/api/v1/personas\");"));
+                AssertEqual("maxEscalations", RemovedNameScanner.Find("Armada.Core/X.cs", "string key = \"maxEscalations\";"));
+                AssertNull(RemovedNameScanner.Find("Armada.Core/X.cs", "string text = \"a personal token\"; EscalationRule rule = Impersonate();"), "other words pass");
+                AssertEqual("PageNumber", RemovedNameScanner.Find("Armada.Server/X.cs", "int page = query.PageNumber;"));
+                AssertEqual("\"pageSize\"", RemovedNameScanner.Find("Armada.Server/X.cs", "args.Add(\"pageSize\");"));
+                AssertEqual("--page-size", RemovedNameScanner.Find("Armada.Helm/X.cs", "[CommandOption(\"--page-size\")]"));
+                AssertNull(RemovedNameScanner.Find("Armada.Core/X.cs", "int limit = CollectionLimits.MaxPageSize;"), "the size bounds keep their name");
                 return Task.CompletedTask;
             }));
 
@@ -268,9 +387,29 @@ namespace Test.Shared.Suites.Services
 
         private static readonly string[] _ProductProjects = new[] { "Armada.Core", "Armada.Server", "Armada.Runtimes" };
 
+        private static readonly string[] _AllProductProjects = new[]
+        {
+            "Armada.Benchmark", "Armada.Client", "Armada.Core", "Armada.DemoSeed", "Armada.Gate", "Armada.Harbor", "Armada.Helm", "Armada.LoadGenerator",
+            "Armada.Onboarding", "Armada.PerfSeed", "Armada.Proxy", "Armada.Publisher", "Armada.Runtimes", "Armada.Server", "Armada.Tui"
+        };
+
         private static readonly string[] _RuntimeSwitchProjects = new[]
         {
             "Armada.Client", "Armada.Core", "Armada.Gate", "Armada.Harbor", "Armada.Helm", "Armada.Runtimes", "Armada.Server", "Armada.Tui"
+        };
+
+        private static readonly string[] _DutyProjects = new[]
+        {
+            "Armada.Client", "Armada.Core", "Armada.Gate", "Armada.Harbor", "Armada.Helm", "Armada.Runtimes", "Armada.Server", "Armada.Tui"
+        };
+
+        // Files that may compare with a built-in name, with why.
+        private static readonly HashSet<string> _EmployeeNameOwners = new HashSet<string>(StringComparer.Ordinal)
+        {
+            // Turns a 1.x name into its duty, for the upgrade and the resolver.
+            "Armada.Core/Database/LegacyPersonaDuties.cs",
+            // Renames stored TestEngineer stages of older builds to the current name.
+            "Armada.Core/Services/PipelineSeedService.cs"
         };
 
         private static readonly string[] _AllCSharpProjects = new[]
@@ -290,9 +429,37 @@ namespace Test.Shared.Suites.Services
             "Test.Shared/Suites/Tui/ActivitySystem/TuiAdminSuite.cs"
         };
 
+        /// <summary>
+        /// An id prefix where it is declared: an IdPrefix constant, an id generator call, a record's base constructor, or
+        /// an inline prefix joined to a new value.
+        /// </summary>
+        // A code in a constant, for example ErrorCode = "DuplicateEntity".
+        private static readonly Regex _CodeDeclaration = new Regex(@"const string \w*Code = ""(?<code>[A-Za-z_-]+)""", RegexOptions.Compiled);
+
+        // A literal code handed to an error, for example McpToolError.Conflict(busy.Message, "RuntimeLoginBusy").
+        private static readonly Regex _CodeArgument = new Regex(@"(?:McpToolError(?:\.\w+)?\(.*,\s*|ErrorDetail\()""(?<code>[A-Z][a-z]+(?:[A-Z][a-z]+)+)""", RegexOptions.Compiled);
+        private static readonly Regex _CatalogCode = new Regex(@"const string \w+ = ""(?<code>\w+)""", RegexOptions.Compiled);
+
+        // Codes in constants that never reach a caller of the Admiral: what a built-in tool tells the model that called it,
+        // a message on the Harbor link, the state of a usage probe, and the detail beside a wait reason.
+        private static readonly HashSet<string> _CodesWithNoCaller = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "line_number_prefix", "invalid_parameter", "runtime-login-unavailable", "GeminiQuotaUnavailable", "UnsupportedOpenCode",
+            "ClaudeQuotaUnavailable", "judge_strength", "context_too_small"
+        };
+
+        private static readonly Regex _IdPrefixDeclaration = new Regex(
+            @"(?:IdPrefix\s*=\s*|Generate\w*\(|\bbase\()""(?<prefix>[a-z]{2,5}_)""|""(?<prefix>[a-z]{2,5}_)""\s*\+\s*(?:Guid|Convert)\b",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Prefixes written in two files for the same kind of record: runbook steps, account cooldowns and token usage.
+        /// </summary>
+        private static readonly HashSet<string> _SharedIdPrefixes = new HashSet<string>(StringComparer.Ordinal) { "rbs_", "ucc_", "tku_" };
+
         private static readonly Regex _PartialDeclaration = new Regex(@"^\s*((public|internal|private|protected|sealed|static|abstract|readonly|unsafe|file)\s+)*partial\s+(class|record|struct|interface)\s+\w+", RegexOptions.Compiled);
 
-        private static readonly Regex _LegacyMarker = new Regex(@"## Escalated to|ARMADA:ARCHITECT-HANDOFF|armada:fanout-complete|\bLegacy(EscalatedHeading|ArchitectHandoffMarker|FanOutCompleteMarker)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _LegacyMarker = new Regex(@"## Tiered up to|ARMADA:ARCHITECT-HANDOFF|armada:fanout-complete|\bLegacy(TieredUpHeading|ArchitectHandoffMarker|FanOutCompleteMarker)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex _DescriptionMatch = new Regex(@"\b[dD]escription\w*\??\.(Contains|IndexOf|LastIndexOf|StartsWith|EndsWith)\(|Regex\.\w+\([^;]*[dD]escription", RegexOptions.Compiled);
         private static readonly Regex _TitleLookup = new Regex(@"Title\s*==[^;]*\[(Worker|Judge|Architect)\]|\[(Worker|Judge|Architect)\]""\s*==", RegexOptions.Compiled);
         private static readonly Regex _MessageMatch = new Regex(@"Message\??\.(Contains|IndexOf|LastIndexOf|StartsWith|EndsWith)\(|Regex\.\w+\([^;]*\.Message\b", RegexOptions.Compiled);
@@ -363,6 +530,25 @@ namespace Test.Shared.Suites.Services
         private static bool IsAllowedMessageMatch(string code)
         {
             return _AllowedMessageMatches.Any(allowed => code.Contains(allowed, StringComparison.Ordinal));
+        }
+
+        private static Dictionary<string, SortedSet<string>> IdPrefixDeclarations(IEnumerable<SourceFile> files)
+        {
+            Dictionary<string, SortedSet<string>> declared = new Dictionary<string, SortedSet<string>>(StringComparer.Ordinal);
+            foreach (SourceFile file in files)
+                foreach (string code in file.Code)
+                    foreach (Match match in _IdPrefixDeclaration.Matches(code))
+                    {
+                        string prefix = match.Groups["prefix"].Value;
+                        if (!declared.TryGetValue(prefix, out SortedSet<string>? owners))
+                        {
+                            owners = new SortedSet<string>(StringComparer.Ordinal);
+                            declared[prefix] = owners;
+                        }
+
+                        owners.Add(file.Relative);
+                    }
+            return declared;
         }
 
         private static List<SourceFile> Sources(IEnumerable<string> projects)

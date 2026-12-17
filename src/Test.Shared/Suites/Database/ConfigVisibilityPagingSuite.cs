@@ -62,9 +62,9 @@ namespace Test.Shared.Suites.Database
                         expected.Add(seed, pipeline.Id);
                     }
 
-                    await ExpectPagesAsync("pipelines viewer", expected.ForViewer, (p, s) => db.Pipelines.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
-                    await ExpectPagesAsync("pipelines tenant admin", expected.ForTenant, (p, s) => db.Pipelines.EnumerateVisibleAsync(world.TenantId, null, new EnumerationQuery { PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
-                    EnumerationResult<Pipeline> page = await db.Pipelines.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { PageSize = 1 }).ConfigureAwait(false);
+                    await ExpectPagesAsync("pipelines viewer", expected.ForViewer, (p, s) => db.Pipelines.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("pipelines tenant admin", expected.ForTenant, (p, s) => db.Pipelines.EnumerateVisibleAsync(world.TenantId, null, new EnumerationQuery { Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
+                    EnumerationResult<Pipeline> page = await db.Pipelines.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { MaxResults = 1 }).ConfigureAwait(false);
                     AssertEqual(1, page.Objects.Single().Stages.Count, "a paged pipeline carries its stages");
                 }
             }));
@@ -88,8 +88,8 @@ namespace Test.Shared.Suites.Database
                         expected.Add(seed, playbook.Id);
                     }
 
-                    await ExpectPagesAsync("playbooks viewer", expected.ForViewer, (p, s) => db.Playbooks.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
-                    await ExpectPagesAsync("playbooks tenant admin", expected.ForTenant, (p, s) => db.Playbooks.EnumerateVisibleAsync(world.TenantId, null, new EnumerationQuery { PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("playbooks viewer", expected.ForViewer, (p, s) => db.Playbooks.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("playbooks tenant admin", expected.ForTenant, (p, s) => db.Playbooks.EnumerateVisibleAsync(world.TenantId, null, new EnumerationQuery { Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
                 }
             }));
 
@@ -114,8 +114,8 @@ namespace Test.Shared.Suites.Database
                         expected.Add(seed, template.Id);
                     }
 
-                    await ExpectPagesAsync("templates viewer", expected.ForViewer, (p, s) => db.PromptTemplates.EnumerateVisibleAsync(new PromptTemplateQuery { TenantId = world.TenantId, ViewerUserId = world.ViewerId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
-                    await ExpectPagesAsync("templates tenant admin", expected.ForTenant, (p, s) => db.PromptTemplates.EnumerateVisibleAsync(new PromptTemplateQuery { TenantId = world.TenantId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("templates viewer", expected.ForViewer, (p, s) => db.PromptTemplates.EnumerateVisibleAsync(new PromptTemplateQuery { TenantId = world.TenantId, ViewerUserId = world.ViewerId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("templates tenant admin", expected.ForTenant, (p, s) => db.PromptTemplates.EnumerateVisibleAsync(new PromptTemplateQuery { TenantId = world.TenantId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
 
                     // Category filter plus untenanted rows (the MCP list_prompt_templates view) with name order.
                     PromptTemplate shared = new PromptTemplate("cvp." + world.Suffix + ".shared", "content");
@@ -130,8 +130,8 @@ namespace Test.Shared.Suites.Database
                         IncludeUntenanted = true,
                         Category = category,
                         OrderByCategoryAndName = true,
-                        PageNumber = p,
-                        PageSize = s
+                        Skip = (p - 1) * s,
+                        MaxResults = s
                     }), x => x.Id).ConfigureAwait(false);
 
                     EnumerationResult<PromptTemplate> ordered = await db.PromptTemplates.EnumerateVisibleAsync(new PromptTemplateQuery
@@ -141,7 +141,7 @@ namespace Test.Shared.Suites.Database
                         IncludeUntenanted = true,
                         Category = category,
                         OrderByCategoryAndName = true,
-                        PageSize = 100
+                        MaxResults = 100
                     }).ConfigureAwait(false);
                     List<string> names = ordered.Objects.Select(t => t.Name.ToLowerInvariant()).ToList();
                     AssertEqual(String.Join(",", names.OrderBy(x => x, StringComparer.Ordinal)), String.Join(",", names), "ordered by name within the category");
@@ -168,8 +168,8 @@ namespace Test.Shared.Suites.Database
                         expected.Add(seed, profile.Id);
                     }
 
-                    await ExpectPagesAsync("workflow viewer", expected.ForViewer, (p, s) => db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = world.TenantId, ViewerUserId = world.ViewerId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
-                    await ExpectPagesAsync("workflow tenant", expected.ForTenant, (p, s) => db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = world.TenantId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("workflow viewer", expected.ForViewer, (p, s) => db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = world.TenantId, ViewerUserId = world.ViewerId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("workflow tenant", expected.ForTenant, (p, s) => db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = world.TenantId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
                 }
             }));
 
@@ -192,8 +192,8 @@ namespace Test.Shared.Suites.Database
                         expected.Add(seed, profile.Id);
                     }
 
-                    await ExpectPagesAsync("project viewer", expected.ForViewer, (p, s) => db.ProjectProfiles.EnumerateAsync(new ProjectProfileQuery { TenantId = world.TenantId, ViewerUserId = world.ViewerId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
-                    await ExpectPagesAsync("project tenant", expected.ForTenant, (p, s) => db.ProjectProfiles.EnumerateAsync(new ProjectProfileQuery { TenantId = world.TenantId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("project viewer", expected.ForViewer, (p, s) => db.ProjectProfiles.EnumerateAsync(new ProjectProfileQuery { TenantId = world.TenantId, ViewerUserId = world.ViewerId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("project tenant", expected.ForTenant, (p, s) => db.ProjectProfiles.EnumerateAsync(new ProjectProfileQuery { TenantId = world.TenantId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
                 }
             }));
 
@@ -215,8 +215,8 @@ namespace Test.Shared.Suites.Database
                         expected.Add(seed, skill.Id);
                     }
 
-                    await ExpectPagesAsync("skills viewer", expected.ForViewer, (p, s) => db.Skills.EnumerateAsync(new SkillQuery { TenantId = world.TenantId, RestrictToViewer = true, ViewerUserId = world.ViewerId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
-                    await ExpectPagesAsync("skills tenant", expected.ForTenant, (p, s) => db.Skills.EnumerateAsync(new SkillQuery { TenantId = world.TenantId, PageNumber = p, PageSize = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("skills viewer", expected.ForViewer, (p, s) => db.Skills.EnumerateAsync(new SkillQuery { TenantId = world.TenantId, RestrictToViewer = true, ViewerUserId = world.ViewerId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
+                    await ExpectPagesAsync("skills tenant", expected.ForTenant, (p, s) => db.Skills.EnumerateAsync(new SkillQuery { TenantId = world.TenantId, Skip = (p - 1) * s, MaxResults = s }), x => x.Id).ConfigureAwait(false);
                 }
             }));
 
@@ -226,15 +226,15 @@ namespace Test.Shared.Suites.Database
                 {
                     DatabaseDriver db = testDb.Driver;
                     World world = await CreateWorldAsync(db).ConfigureAwait(false);
-                    EnumerationResult<Pipeline> tiny = await db.Pipelines.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { PageSize = 0 }).ConfigureAwait(false);
-                    AssertEqual(1, tiny.PageSize, "pipelines page size 0 normalized to 1");
-                    EnumerationResult<PromptTemplate> huge = await db.PromptTemplates.EnumerateVisibleAsync(new PromptTemplateQuery { TenantId = world.TenantId, PageSize = 5000 }).ConfigureAwait(false);
-                    AssertEqual(1000, huge.PageSize, "templates page size 5000 normalized to 1000");
-                    EnumerationResult<WorkflowProfile> wf = await db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = world.TenantId, PageSize = 5000 }).ConfigureAwait(false);
-                    AssertEqual(1000, wf.PageSize, "workflow page size 5000 normalized to 1000");
-                    AssertEqual(10, new WorkflowProfileQuery().PageSize, "workflow default page size");
-                    AssertEqual(10, new ProjectProfileQuery().PageSize, "project default page size");
-                    AssertEqual(10, new SkillQuery().PageSize, "skill default page size");
+                    EnumerationResult<Pipeline> tiny = await db.Pipelines.EnumerateVisibleAsync(world.TenantId, world.ViewerId, new EnumerationQuery { MaxResults = 0 }).ConfigureAwait(false);
+                    AssertEqual(1, tiny.MaxResults, "pipelines page size 0 normalized to 1");
+                    EnumerationResult<PromptTemplate> huge = await db.PromptTemplates.EnumerateVisibleAsync(new PromptTemplateQuery { TenantId = world.TenantId, MaxResults = 5000 }).ConfigureAwait(false);
+                    AssertEqual(1000, huge.MaxResults, "templates page size 5000 normalized to 1000");
+                    EnumerationResult<WorkflowProfile> wf = await db.WorkflowProfiles.EnumerateAsync(new WorkflowProfileQuery { TenantId = world.TenantId, MaxResults = 5000 }).ConfigureAwait(false);
+                    AssertEqual(1000, wf.MaxResults, "workflow page size 5000 normalized to 1000");
+                    AssertEqual(10, new WorkflowProfileQuery().Limit, "workflow default page size");
+                    AssertEqual(10, new ProjectProfileQuery().Limit, "project default page size");
+                    AssertEqual(10, new SkillQuery().Limit, "skill default page size");
                 }
             }));
 
@@ -255,7 +255,7 @@ namespace Test.Shared.Suites.Database
             {
                 EnumerationResult<T> page = await fetch(pageNumber, pageSize).ConfigureAwait(false);
                 AssertEqual((long)expected.Count, page.TotalRecords, label + " TotalRecords on page " + pageNumber);
-                AssertEqual(expectedPages, page.TotalPages, label + " TotalPages");
+                AssertEqual(expectedPages, PageCount.Of(page), label + " pages");
                 int expectedCount = pageNumber <= expectedPages ? Math.Min(pageSize, expected.Count - (pageNumber - 1) * pageSize) : 0;
                 AssertEqual(expectedCount, page.Objects.Count, label + " objects on page " + pageNumber);
                 seen.AddRange(page.Objects.Select(idOf));

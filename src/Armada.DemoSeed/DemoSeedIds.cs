@@ -8,7 +8,7 @@ namespace Armada.DemoSeed
     public class DemoSeedIds
     {
         /// <summary>
-        /// A mission with several attempts: an output repair and an escalation to a stronger model.
+        /// A mission with several attempts: an output repair and a tier-up to a stronger model.
         /// </summary>
         [JsonPropertyName("MISSION_ID")]
         public string MissionId { get; set; } = "";

@@ -96,8 +96,7 @@ namespace Test.Shared.Suites.E2E
                     TenantId = other.TenantId,
                     UserId = other.UserId,
                     SystemInstructions = "Keep changes small.",
-                    AllowedPersonas = "Worker,Judge",
-                    PreferredPersona = "Worker",
+                    AllowedDuties = new List<DutyEnum> { DutyEnum.Build, DutyEnum.Judge },
                     ReasoningEffort = ReasoningEffortEnum.High,
                     Tier = CaptainTierEnum.Premium,
                     RuntimeOptionsJson = "{\"autoApprove\":true}",
@@ -135,8 +134,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(captainName, stored.Name);
                     AssertEqual(AgentRuntimeEnum.ClaudeCode, stored.Runtime);
                     AssertEqual("Keep changes small.", stored.SystemInstructions);
-                    AssertEqual("Worker,Judge", stored.AllowedPersonas);
-                    AssertEqual("Worker", stored.PreferredPersona);
+                    AssertEqual("Build,Judge", String.Join(",", stored.AllowedDuties));
                     AssertEqual((ReasoningEffortEnum?)ReasoningEffortEnum.High, stored.ReasoningEffort);
                     AssertEqual((CaptainTierEnum?)CaptainTierEnum.Premium, stored.Tier);
                     AssertEqual("{\"autoApprove\":true}", stored.RuntimeOptionsJson);
@@ -773,9 +771,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 Assert(result.Objects != null, "Should have Objects");
-                Assert(result.PageNumber >= 0, "Should have PageNumber");
-                Assert(result.PageSize >= 0, "Should have PageSize");
-                Assert(result.TotalPages >= 0, "Should have TotalPages");
+                Assert(result.MaxResults >= 0, "Should have MaxResults");
                 Assert(result.TotalRecords >= 0, "Should have TotalRecords");
                 // Success is a bool, always present on the typed model
                 Assert(true, "Should have Success");
@@ -819,7 +815,7 @@ namespace Test.Shared.Suites.E2E
 
                 Captain created = await CreateCaptainAsync(authClient, createdCaptainIds, "list-verify");
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=100");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=100");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 Captain? found = result.Objects.FirstOrDefault(c => c.Id == created.Id);
@@ -855,11 +851,10 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureCaptainsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=10");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=10");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 Assert(result.TotalRecords >= 25, "TotalRecords should be >= 25");
-                Assert(result.TotalPages >= 3, "TotalPages should be >= 3");
                 AssertEqual(10, result.Objects.Count);
             }));
 
@@ -870,11 +865,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureCaptainsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=1");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=10");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(1, result.PageNumber);
+                AssertEqual(0, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_captains_25_created_page_2_has_ten_records", "List Captains 25 Created Page 2 Has Ten Records", TestTags.Positive, async () =>
@@ -884,11 +879,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureCaptainsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=2");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=10&skip=10");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_captains_25_created_page_3_has_five_records", "List Captains 25 Created Page 3 Has Five Records", TestTags.Positive, async () =>
@@ -898,11 +893,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureCaptainsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=3");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=10&skip=20");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 Assert(result.Objects.Count >= 5, "Page 3 should have at least 5 items");
-                AssertEqual(3, result.PageNumber);
+                AssertEqual(20, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_captains_25_created_beyond_last_page_returns_empty", "List Captains 25 Created Beyond Last Page Returns Empty", TestTags.Positive, async () =>
@@ -912,7 +907,7 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureCaptainsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=999");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=10&skip=9980");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 AssertEqual(0, result.Objects.Count);
@@ -925,18 +920,18 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureCaptainsSeededAsync(authClient);
 
-                HttpResponseMessage resp1 = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=1");
+                HttpResponseMessage resp1 = await authClient.GetAsync("/api/v1/captains?maxResults=10");
                 EnumerationResult<Captain> result1 = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(resp1);
                 HashSet<string> page1Ids = new HashSet<string>(result1.Objects.Select(c => c.Id));
 
-                HttpResponseMessage resp2 = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=2");
+                HttpResponseMessage resp2 = await authClient.GetAsync("/api/v1/captains?maxResults=10&skip=10");
                 EnumerationResult<Captain> result2 = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(resp2);
                 foreach (Captain c in result2.Objects)
                 {
                     AssertFalse(page1Ids.Contains(c.Id), "Page 2 ID should not be in page 1: " + c.Id);
                 }
 
-                HttpResponseMessage resp3 = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=3");
+                HttpResponseMessage resp3 = await authClient.GetAsync("/api/v1/captains?maxResults=10&skip=20");
                 EnumerationResult<Captain> result3 = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(resp3);
                 foreach (Captain c in result3.Objects)
                 {
@@ -955,7 +950,7 @@ namespace Test.Shared.Suites.E2E
 
                 for (int page = 1; page <= 3; page++)
                 {
-                    HttpResponseMessage resp = await authClient.GetAsync("/api/v1/captains?pageSize=10&pageNumber=" + page);
+                    HttpResponseMessage resp = await authClient.GetAsync("/api/v1/captains?maxResults=10&skip=" + (page - 1) * 10);
                     EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(resp);
                     foreach (Captain c in result.Objects)
                     {
@@ -973,12 +968,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureCaptainsSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=5");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=5");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 AssertEqual(5, result.Objects.Count);
                 Assert(result.TotalRecords >= 10, "TotalRecords should be >= 10");
-                Assert(result.TotalPages >= 2, "TotalPages should be >= 2");
             }));
 
             #endregion
@@ -1039,7 +1033,7 @@ namespace Test.Shared.Suites.E2E
                 HttpClient authClient = fx.AuthClient;
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedDescending" }));
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
@@ -1054,14 +1048,12 @@ namespace Test.Shared.Suites.E2E
                 HttpClient authClient = fx.AuthClient;
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 Assert(result.Objects != null, "Should have Objects");
-                Assert(result.PageNumber >= 0, "Should have PageNumber");
-                Assert(result.PageSize >= 0, "Should have PageSize");
-                Assert(result.TotalPages >= 0, "Should have TotalPages");
+                Assert(result.MaxResults >= 0, "Should have MaxResults");
                 Assert(result.TotalRecords >= 0, "Should have TotalRecords");
                 Assert(true, "Should have Success");
             }));
@@ -1076,7 +1068,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateCaptainAsync(authClient, createdCaptainIds, "enum-cap-2");
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
@@ -1096,12 +1088,11 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 5, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 5, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 Assert(result.TotalRecords >= 15, "TotalRecords should be >= 15");
-                Assert(result.TotalPages >= 3, "TotalPages should be >= 3");
                 AssertEqual(5, result.Objects.Count);
             }));
 
@@ -1117,12 +1108,12 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 2, PageSize = 5, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { Skip = 5, MaxResults = 5, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(5, result.Skip);
             }));
 
             cases.Add(CaseAsync("enumerate_captains_with_pagination_last_page", "Enumerate Captains With Pagination Last Page", TestTags.Positive, async () =>
@@ -1137,12 +1128,12 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 3, PageSize = 5, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { Skip = 10, MaxResults = 5, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(3, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("enumerate_captains_beyond_last_page_returns_empty", "Enumerate Captains Beyond Last Page Returns Empty", TestTags.Positive, async () =>
@@ -1157,7 +1148,7 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 999, PageSize = 5, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { Skip = 4990, MaxResults = 5, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
@@ -1175,7 +1166,7 @@ namespace Test.Shared.Suites.E2E
                 Captain newest = await CreateCaptainAsync(authClient, createdCaptainIds, "enum-desc-newest");
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 100, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 100, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
@@ -1199,7 +1190,7 @@ namespace Test.Shared.Suites.E2E
                 Captain newest = await CreateCaptainAsync(authClient, createdCaptainIds, "enum-asc-newest");
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 100, Order = "CreatedAscending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 100, Order = "CreatedAscending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
@@ -1223,15 +1214,15 @@ namespace Test.Shared.Suites.E2E
                     await CreateCaptainAsync(authClient, createdCaptainIds, "match-cap-" + i.ToString("D2"));
                 }
 
-                HttpResponseMessage getResp = await authClient.GetAsync("/api/v1/captains?pageSize=5&pageNumber=1");
+                HttpResponseMessage getResp = await authClient.GetAsync("/api/v1/captains?maxResults=5");
                 EnumerationResult<Captain> getResult = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(getResp);
 
                 HttpResponseMessage enumResp = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 5, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 5, Order = "CreatedDescending" }));
                 EnumerationResult<Captain> enumResult = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(enumResp);
 
                 AssertEqual(getResult.TotalRecords, enumResult.TotalRecords);
-                AssertEqual(getResult.TotalPages, enumResult.TotalPages);
+                AssertEqual(PageCount.Of(getResult), PageCount.Of(enumResult));
             }));
 
             cases.Add(CaseAsync("enumerate_captains_pagesize_respected", "Enumerate Captains PageSize Respected", TestTags.Positive, async () =>
@@ -1246,12 +1237,12 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 3, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 3, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 AssertEqual(3, result.Objects.Count);
-                AssertEqual(3, result.PageSize);
+                AssertEqual(3, result.MaxResults);
             }));
 
             cases.Add(CaseAsync("enumerate_captains_pages_do_not_overlap", "Enumerate Captains Pages Do Not Overlap", TestTags.Positive, async () =>
@@ -1270,7 +1261,7 @@ namespace Test.Shared.Suites.E2E
                 for (int page = 1; page <= 2; page++)
                 {
                     HttpResponseMessage resp = await authClient.PostAsync("/api/v1/captains/enumerate",
-                        JsonHelper.ToJsonContent(new { PageNumber = page, PageSize = 5, Order = "CreatedDescending" }));
+                        JsonHelper.ToJsonContent(new { Skip = (page - 1) * 5, MaxResults = 5, Order = "CreatedDescending" }));
                     EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(resp);
                     foreach (Captain c in result.Objects)
                     {
@@ -1365,7 +1356,7 @@ namespace Test.Shared.Suites.E2E
                 await authClient.PutAsync("/api/v1/captains/" + captainId,
                     JsonHelper.ToJsonContent(new { Name = updatedName, Runtime = "Gemini" }));
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?pageSize=100");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/captains?maxResults=100");
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 
                 Captain? found = result.Objects.FirstOrDefault(c => c.Id == captainId);
@@ -1411,7 +1402,7 @@ namespace Test.Shared.Suites.E2E
                 createdCaptainIds.Remove(id3);
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/enumerate",
-                    JsonHelper.ToJsonContent(new { PageNumber = 1, PageSize = 10, Order = "CreatedDescending" }));
+                    JsonHelper.ToJsonContent(new { MaxResults = 10, Order = "CreatedDescending" }));
 
                 EnumerationResult<Captain> result = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(response);
 

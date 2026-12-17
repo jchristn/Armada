@@ -1,4 +1,4 @@
-import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from '../types/models';
+import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from '@armada/client/types/models';
 
 /** English labels (translation keys) per blocker reason; the TUI uses the same strings. */
 export const BLOCKER_REASON_LABEL: Record<VoyageBlockerReason, string> = {

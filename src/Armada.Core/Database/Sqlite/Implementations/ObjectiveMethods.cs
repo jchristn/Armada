@@ -225,15 +225,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<Objective>> EnumeratePageAsync(string? tenantId, string? userId, ObjectiveQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, userId);
             ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, query);
-            EnumerationQuery page = new EnumerationQuery();
-            page.PageNumber = query.PageNumber;
-            page.PageSize = query.PageSize;
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 return await SqliteBoundedPage.ReadAsync(conn, filter.FromWhere, "last_update_utc DESC, id DESC",
-                    cmd => BindFilter(cmd, filter), ObjectiveFromReader, page, token).ConfigureAwait(false);
+                    cmd => BindFilter(cmd, filter), ObjectiveFromReader, query, token).ConfigureAwait(false);
             }
         }
 

@@ -7,10 +7,10 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// A per-project (or global/fleet default) aggregate that customizes how a project runs: which
-    /// pipeline it uses, which workflow profile drives its checks, per-persona prompt overrides, and an
+    /// pipeline it uses, which workflow profile drives its checks, per-employee prompt overrides, and an
     /// attached set of skills. Project profiles reference other entities rather than re-storing their
     /// payloads, and resolve Global -> Fleet -> Vessel so a global default can be overridden per project.
-    /// This is the foundation the persona-resolution, skills, and pipeline-builder features layer onto.
+    /// This is the foundation the employee-resolution, skills, and pipeline-builder features layer onto.
     /// </summary>
     public class ProjectProfile
     {
@@ -100,10 +100,10 @@ namespace Armada.Core.Models
         public string? WorkflowProfileId { get; set; } = null;
 
         /// <summary>
-        /// Per-persona prompt overrides applied to this project's pipeline personas.
+        /// Per-employee prompt overrides applied to this project's pipeline employees.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
-        public List<PersonaOverride> PersonaOverrides { get; set; } = new List<PersonaOverride>();
+        public List<EmployeeOverride> EmployeeOverrides { get; set; } = new List<EmployeeOverride>();
 
         /// <summary>
         /// Skill identifiers or names attached to this project (a forward hook for the skills directory).

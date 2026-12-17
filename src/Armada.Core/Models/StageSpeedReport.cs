@@ -5,17 +5,17 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Observed stage durations of every captain with completed stages, per persona (R17-5.17, R17-5.20).
+    /// Observed stage durations of every captain with completed stages, per employee (R17-5.17, R17-5.20).
     /// </summary>
     public sealed class StageSpeedReport
     {
-        /// <summary>Most completed stages considered per captain and persona (the rolling window).</summary>
+        /// <summary>Most completed stages considered per captain and employee (the rolling window).</summary>
         public int Window { get; set; } = 50;
 
-        /// <summary>Completed stages a captain needs for a persona before routing compares its speed.</summary>
+        /// <summary>Completed stages a captain needs for an employee before routing compares its speed.</summary>
         public int MinimumSamples { get; set; } = 3;
 
-        /// <summary>A captain is slow for a persona when its p50 is more than this many times the fleet median.</summary>
+        /// <summary>A captain is slow for an employee when its p50 is more than this many times the fleet median.</summary>
         public int SlowFactor { get; set; } = 5;
 
         /// <summary>Captains with completed stages, ordered by identifier.</summary>

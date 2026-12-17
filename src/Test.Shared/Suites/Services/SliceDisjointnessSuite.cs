@@ -149,7 +149,7 @@ namespace Test.Shared.Suites.Services
             restarted.StartedUtc = DateTime.UtcNow.AddMinutes(-5);
             AssertNull(SliceAdmission.Evaluate(restarted, plan, 1, false), "a slice that already started is never held back");
 
-            Mission laterStage = new Mission("s0 [Test Engineer]") { Persona = "Test Engineer", DependsOnMissionId = "s0" };
+            Mission laterStage = new Mission("s0 [Test Engineer]") { EmployeeName = "Test Engineer", DependsOnMissionId = "s0" };
             AssertNull(SliceAdmission.Evaluate(laterStage, plan, 1, false), "a later stage of a slice is not gated");
             AssertNull(SliceAdmission.Evaluate(new Mission("plain") { OwnedPathsJson = Json("a.py") }, plan, 1, false), "a mission that is not a slice is not gated");
             return Task.CompletedTask;
@@ -196,7 +196,7 @@ namespace Test.Shared.Suites.Services
             Mission mission = new Mission("slice " + index);
             mission.Id = id;
             mission.VoyageId = "vyg_plan";
-            mission.Persona = "Worker";
+            mission.EmployeeName = "Worker";
             mission.ArchitectSourceMissionId = "msn_architect";
             mission.ArchitectPlanIndex = index;
             mission.OwnedPathsJson = owned.Length == 0 ? null : Json(owned);

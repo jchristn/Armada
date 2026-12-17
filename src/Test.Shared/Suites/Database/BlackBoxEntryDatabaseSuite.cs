@@ -147,25 +147,25 @@ namespace Test.Shared.Suites.Database
                 }
                 await db.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry("ten_other", "msn_x", _T0)).ConfigureAwait(false);
 
-                BlackBoxEnumerateRequest all = new BlackBoxEnumerateRequest { TenantId = "ten_p", PageSize = 5 };
+                BlackBoxEnumerateRequest all = new BlackBoxEnumerateRequest { TenantId = "ten_p", MaxResults = 5 };
                 EnumerationResult<BlackBoxEntry> p1 = await db.BlackBoxEntries.EnumerateAsync(all).ConfigureAwait(false);
-                AssertEqual(12L, p1.TotalRecords); AssertEqual(3, p1.TotalPages); AssertEqual(5, p1.Objects.Count);
+                AssertEqual(12L, p1.TotalRecords); AssertEqual(3, PageCount.Of(p1)); AssertEqual(5, p1.Objects.Count);
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    all.PageNumber = page;
+                    all.Skip = (page - 1) * 5;
                     seen.AddRange((await db.BlackBoxEntries.EnumerateAsync(all).ConfigureAwait(false)).Objects.Select(o => o.Id));
                 }
                 AssertEqual(12, seen.Distinct().Count(), "equal timestamps: no overlap or gap across pages");
-                BlackBoxEnumerateRequest single = new BlackBoxEnumerateRequest { TenantId = "ten_p", PageSize = 100 };
+                BlackBoxEnumerateRequest single = new BlackBoxEnumerateRequest { TenantId = "ten_p", MaxResults = 100 };
                 AssertEqual(String.Join(",", (await db.BlackBoxEntries.EnumerateAsync(single).ConfigureAwait(false)).Objects.Select(o => o.Id)), String.Join(",", seen), "pages concatenate to the single-page order (id tie-break in the provider's collation)");
                 AssertEqual(String.Join(",", ids.OrderBy(x => x, StringComparer.Ordinal)), String.Join(",", seen.OrderBy(x => x, StringComparer.Ordinal)), "every row once");
-                all.PageNumber = 4;
+                all.Skip = 15;
                 EnumerationResult<BlackBoxEntry> past = await db.BlackBoxEntries.EnumerateAsync(all).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "page past the end is empty"); AssertEqual(12L, past.TotalRecords, "with totals");
 
-                BlackBoxEnumerateRequest big = new BlackBoxEnumerateRequest { TenantId = "ten_p", PageSize = 5000 };
-                AssertEqual(1000, big.PageSize, "page size normalized to 1000");
+                BlackBoxEnumerateRequest big = new BlackBoxEnumerateRequest { TenantId = "ten_p", MaxResults = 5000 };
+                AssertEqual(1000, big.Limit, "page size normalized to 1000");
 
                 AssertEqual(6L, await Count(db, new BlackBoxEnumerateRequest { TenantId = "ten_p", Phase = BlackBoxPhaseEnum.Landing }), "phase");
                 AssertEqual(6L, await Count(db, new BlackBoxEnumerateRequest { TenantId = "ten_p", Step = BlackBoxStepEnum.ScopeViolation }), "step");
@@ -261,9 +261,9 @@ namespace Test.Shared.Suites.Database
                 BlackBoxEntry never = BlackBoxTestKit.Entry("ten_a", "msn_never"); never.ExpiresUtc = null;
                 await db.BlackBoxEntries.CreateAsync(never).ConfigureAwait(false);
 
-                EnumerationResult<BlackBoxEntry> keep = await db.BlackBoxEntries.EnumerateExpiredAsync(DateTime.UtcNow, true, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxEntry> keep = await db.BlackBoxEntries.EnumerateExpiredAsync(DateTime.UtcNow, true, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
                 AssertEqual(String.Join(",", new[] { old.Id, orphan.Id }.OrderBy(x => x)), String.Join(",", keep.Objects.Select(o => o.Id).OrderBy(x => x)), "old attempt and purged-mission entry expire; current of live mission kept");
-                EnumerationResult<BlackBoxEntry> nokeep = await db.BlackBoxEntries.EnumerateExpiredAsync(DateTime.UtcNow, false, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxEntry> nokeep = await db.BlackBoxEntries.EnumerateExpiredAsync(DateTime.UtcNow, false, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
                 AssertEqual(3L, nokeep.TotalRecords, "without keep-latest the current entry expires too");
                 AssertFalse(nokeep.Objects.Any(o => o.Id == pinned.Id || o.Id == future.Id || o.Id == never.Id), "pinned, future and never excluded");
             }));
@@ -292,7 +292,7 @@ namespace Test.Shared.Suites.Database
                 BlackBoxFingerprintSummary big = fps.Objects[0];
                 AssertEqual("fp_big", big.Fingerprint, "largest first"); AssertEqual(3L, big.Count); AssertEqual(2L, big.OpenCount);
                 AssertEqual(BlackBoxStepEnum.Push, big.Step, "newest entry's step"); AssertEqual(_T0, big.FirstSeenUtc.ToUniversalTime()); AssertEqual(_T0.AddMinutes(2), big.LastSeenUtc.ToUniversalTime());
-                EnumerationResult<BlackBoxFingerprintSummary> page2 = await db.BlackBoxEntries.EnumerateFingerprintsAsync(new BlackBoxFingerprintEnumerateRequest { TenantId = "ten_f", PageSize = 1, PageNumber = 2 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxFingerprintSummary> page2 = await db.BlackBoxEntries.EnumerateFingerprintsAsync(new BlackBoxFingerprintEnumerateRequest { TenantId = "ten_f", MaxResults = 1, Skip = 1 }).ConfigureAwait(false);
                 AssertEqual("fp_small", page2.Objects.Single().Fingerprint, "second page");
 
                 AssertEqual(1501L, await db.BlackBoxEntries.SumBytesAsync("ten_f").ConfigureAwait(false), "tenant bytes");
@@ -313,7 +313,7 @@ namespace Test.Shared.Suites.Database
                 Mission plainCancel = await BlackBoxTestKit.FailedMissionAsync(db, null, null, null, "cancelled", MissionStatusEnum.Cancelled).ConfigureAwait(false);
                 Mission dependencyCancel = await BlackBoxTestKit.FailedMissionAsync(db, null, null, MissionFailureKindEnum.DependencyFailed, "dependency", MissionStatusEnum.Cancelled).ConfigureAwait(false);
                 Mission complete = await BlackBoxTestKit.FailedMissionAsync(db, null, null, null, "", MissionStatusEnum.Complete).ConfigureAwait(false);
-                EnumerationResult<string> ids = await db.BlackBoxEntries.EnumerateUncapturedMissionIdsAsync(null, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<string> ids = await db.BlackBoxEntries.EnumerateUncapturedMissionIdsAsync(null, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
                 AssertTrue(ids.Objects.Contains(failed.Id), "failed listed");
                 AssertTrue(ids.Objects.Contains(dependencyCancel.Id), "non-operator cancel listed");
                 AssertFalse(ids.Objects.Contains(operatorCancel.Id), "operator cancel not listed");
@@ -326,7 +326,7 @@ namespace Test.Shared.Suites.Database
                 Mission reread = (await db.Missions.ReadAsync(failed.Id).ConfigureAwait(false))!;
                 AssertEqual(e.Id, reread.LastBlackBoxEntryId, "pointer read back");
                 AssertEqual(before, reread.LastUpdateUtc, "last_update_utc untouched");
-                ids = await db.BlackBoxEntries.EnumerateUncapturedMissionIdsAsync(null, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false);
+                ids = await db.BlackBoxEntries.EnumerateUncapturedMissionIdsAsync(null, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
                 AssertFalse(ids.Objects.Contains(failed.Id), "captured mission drops out");
 
                 reread.Title = "edited";
@@ -336,12 +336,12 @@ namespace Test.Shared.Suites.Database
 
                 Voyage voyage = new Voyage("bb voyage") { Status = VoyageStatusEnum.Failed };
                 await db.Voyages.CreateAsync(voyage).ConfigureAwait(false);
-                AssertTrue((await db.BlackBoxEntries.EnumerateUncapturedVoyageIdsAsync(null, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false)).Objects.Contains(voyage.Id), "failed voyage listed");
+                AssertTrue((await db.BlackBoxEntries.EnumerateUncapturedVoyageIdsAsync(null, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false)).Objects.Contains(voyage.Id), "failed voyage listed");
                 BlackBoxEntry ve = BlackBoxTestKit.Entry("ten_s", null); ve.SubjectType = BlackBoxSubjectTypeEnum.Voyage; ve.VoyageId = voyage.Id;
                 await db.BlackBoxEntries.CreateCurrentAsync(ve).ConfigureAwait(false);
                 await db.BlackBoxEntries.SetVoyageLastEntryAsync(voyage.Id, ve.Id).ConfigureAwait(false);
                 AssertEqual(ve.Id, (await db.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!.LastBlackBoxEntryId, "voyage pointer");
-                AssertFalse((await db.BlackBoxEntries.EnumerateUncapturedVoyageIdsAsync(null, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false)).Objects.Contains(voyage.Id), "captured voyage drops out");
+                AssertFalse((await db.BlackBoxEntries.EnumerateUncapturedVoyageIdsAsync(null, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false)).Objects.Contains(voyage.Id), "captured voyage drops out");
             }));
 
             cases.Add(Case("retryable_entries", "EnrichmentFailed entries are due when under the attempt cap and past their next attempt", TestTags.Negative, async () =>

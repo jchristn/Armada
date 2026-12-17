@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authorizeCaptainSelectionRecovery, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from '../../api/client';
+import { ApiError, authorizeCaptainSelectionRecovery, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionSummary } from '../../types/models';
+import type { CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionSummary } from '@armada/client/types/models';
 import CaptainSelectionCard from './CaptainSelectionCard';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   isApiStatus: (error: { status?: number }, status: number) => error.status === status, apiErrorMessage: (error: Error) => error.message, authorizeCaptainSelectionRecovery: vi.fn(), getCaptainSelection: vi.fn(), getCaptainSelectionHistory: vi.fn(), getCaptainSelectionDecision: vi.fn(), previewCaptainSelection: vi.fn(),
   ApiError: class ApiError extends Error { constructor(message: string, public status: number, public data: unknown) { super(message); } },
 }));
@@ -22,17 +22,17 @@ const decision: CaptainSelectionDecisionView = { id: 'csd_current', tenantId: 't
 const summary: CaptainSelectionSummary = { missionId: 'msn_one', currentMode: 'Observe', currentStrategy: 'MostRemainingAllowance', historyAvailable: true, currentAttempt: decision, latestDecision: decision };
 const details: CaptainSelectionDecisionDetail = { decision,
   policy: { mode: 'Observe', strategy: 'MostRemainingAllowance', reservePercent: 10, perAttemptReservationPercent: 2 } as CaptainSelectionDecisionDetail['policy'],
-  candidates: { success: true, pageNumber: 1, pageSize: 10, totalPages: 2, totalRecords: 11, totalMs: 1, objects: [
+  candidates: { success: true, continuationToken: 'page_2', totalRecords: 11, totalMs: 1, objects: [
     { captainId: 'cpt_one', captainName: 'Stored captain', captainAvailable: true, model: 'configured-model', rank: 2, band: 'Constrained', reasonCode: 'SufficientHeadroom', availablePercent: 20, canSelect: true, actualSelection: true, hypotheticalSelection: false },
     { captainId: 'cpt_two', captainName: 'Deleted captain', captainAvailable: false, model: 'another-model', rank: 1, band: 'Comfortable', reasonCode: 'SufficientHeadroom', availablePercent: 80, canSelect: true, actualSelection: false, hypotheticalSelection: true },
-  ] }, executionEvents: { success: true, pageNumber: 1, pageSize: 25, totalPages: 0, totalRecords: 0, totalMs: 0, objects: [] } };
+  ] }, executionEvents: { success: true, totalRecords: 0, totalMs: 0, objects: [] } };
 function mount(status = 'InProgress') { return render(<MemoryRouter><CaptainSelectionCard missionId="msn_one" status={status} /></MemoryRouter>); }
 
 describe('mission captain selection', () => {
   beforeEach(() => {
     vi.mocked(getCaptainSelection).mockReset().mockResolvedValue(structuredClone(summary));
     vi.mocked(getCaptainSelectionDecision).mockReset().mockResolvedValue(structuredClone(details));
-    vi.mocked(getCaptainSelectionHistory).mockReset().mockResolvedValue({ success: true, objects: [{ ...decision, id: 'csd_old', selectedCaptainName: 'Historical captain' }], pageNumber: 1, pageSize: 10, totalPages: 2, totalRecords: 11, totalMs: 1 });
+    vi.mocked(getCaptainSelectionHistory).mockReset().mockResolvedValue({ success: true, objects: [{ ...decision, id: 'csd_old', selectedCaptainName: 'Historical captain' }], continuationToken: 'page_2', totalRecords: 11, totalMs: 1 });
     vi.mocked(previewCaptainSelection).mockReset().mockResolvedValue({ missionId: 'msn_one', mode: 'Observe', strategy: 'MostRemainingAllowance', reasonCode: 'SelectedForHeadroom', evaluatedUtc: '2026-11-03T13:00:00Z', candidates: structuredClone(details.candidates) });
   });
   it('keeps long recovery explanations collapsed and interpolates the audit revision', async () => {
@@ -146,7 +146,7 @@ describe('mission captain selection', () => {
     expect(screen.queryByText(/Other captains considered/)).not.toBeInTheDocument();
   });
   it('marks an automatic retry in history', async () => {
-    vi.mocked(getCaptainSelectionHistory).mockResolvedValue({ success: true, objects: [{ ...decision, id: 'csd_retry', trigger: 'Redispatch' }, { ...decision, id: 'csd_first' }], pageNumber: 1, pageSize: 10, totalPages: 1, totalRecords: 2, totalMs: 1 });
+    vi.mocked(getCaptainSelectionHistory).mockResolvedValue({ success: true, objects: [{ ...decision, id: 'csd_retry', trigger: 'Redispatch' }, { ...decision, id: 'csd_first' }], totalRecords: 2, totalMs: 1 });
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Compare captains' }));
     fireEvent.click(await screen.findByRole('button', { name: 'History' }));
@@ -166,9 +166,9 @@ describe('mission captain selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
     await waitFor(() => expect(getCaptainSelectionHistory).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(getCaptainSelectionHistory).toHaveBeenLastCalledWith('msn_one', expect.objectContaining({ pageNumber: 2 }), expect.any(AbortSignal)));
+    await waitFor(() => expect(getCaptainSelectionHistory).toHaveBeenLastCalledWith('msn_one', expect.objectContaining({ skip: 10 }), expect.any(AbortSignal)));
     fireEvent.change(screen.getByLabelText('Filter selection history by outcome'), { target: { value: 'Waiting' } });
-    await waitFor(() => expect(getCaptainSelectionHistory).toHaveBeenLastCalledWith('msn_one', expect.objectContaining({ outcome: 'Waiting', pageNumber: 1 }), expect.any(AbortSignal)));
+    await waitFor(() => expect(getCaptainSelectionHistory).toHaveBeenLastCalledWith('msn_one', expect.objectContaining({ outcome: 'Waiting' }), expect.any(AbortSignal)));
     fireEvent.click(screen.getAllByRole('button', { name: 'Refresh captain selection' })[0]);
     await waitFor(() => expect(screen.getByLabelText('Filter selection history by outcome')).toHaveValue('Waiting'));
   });
@@ -178,7 +178,7 @@ describe('mission captain selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
     await screen.findByRole('button', { name: 'View' });
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
-    await waitFor(() => expect(getCaptainSelectionDecision).toHaveBeenLastCalledWith('csd_old', 'tenant', 1, 10, expect.any(AbortSignal)));
+    await waitFor(() => expect(getCaptainSelectionDecision).toHaveBeenLastCalledWith('csd_old', 'tenant', { maxResults: 10 }, expect.any(AbortSignal)));
   });
   it('labels missing history and unknown reported model without inventing evidence', async () => {
     vi.mocked(getCaptainSelection).mockResolvedValue({ ...summary, historyAvailable: false, currentAttempt: null, latestDecision: null });
@@ -190,7 +190,7 @@ describe('mission captain selection', () => {
   it('uses the read-only preview contract and clears sensitive cached content on lost permission', async () => {
     mount('Pending'); await screen.findByText('runtime-model');
     fireEvent.click(screen.getByRole('button', { name: 'Preview current selection' }));
-    await waitFor(() => expect(previewCaptainSelection).toHaveBeenCalledWith('msn_one', 1, 10, expect.any(AbortSignal)));
+    await waitFor(() => expect(previewCaptainSelection).toHaveBeenCalledWith('msn_one', { maxResults: 10 }, expect.any(AbortSignal)));
     expect(getCaptainSelectionDecision).not.toHaveBeenCalled();
     vi.mocked(getCaptainSelection).mockRejectedValue(new ApiError('Forbidden', 403, null));
     fireEvent.click(screen.getAllByRole('button', { name: 'Refresh captain selection' })[0]);

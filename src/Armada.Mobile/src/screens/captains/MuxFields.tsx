@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listMuxEndpoints } from '@dashboard/api/client';
+import { getRuntimeLogin, listMuxEndpoints } from '@armada/client';
 import { isMuxRuntime, type MuxCaptainFormFields } from '@dashboard/lib/mux';
-import type { MuxEndpointInfo } from '@dashboard/types/models';
+import type { MuxEndpointInfo } from '@armada/client/types/models';
 import { errorMessage } from '../../build/useLiveResource';
 import { Button, TextField } from '../../components/ui';
 import { Disclosure } from '../../components/ui/Disclosure';
@@ -11,25 +11,27 @@ import { useLocale } from '../../i18n/LocaleContext';
 interface MuxFieldsProps {
   runtime: string;
   form: MuxCaptainFormFields;
+  /** The runtime login picked for the captain: its directory holds the endpoints. */
+  loginId?: string | null;
   onChange: (patch: Partial<MuxCaptainFormFields>) => void;
 }
 
 /**
- * Mux runtime options of a captain (the dashboard's MuxRuntimeFields): config directory, the named endpoint (picked
+ * Mux runtime options of a captain (the dashboard's MuxRuntimeFields): the named endpoint (picked
  * from the saved endpoints the server discovers, or typed), and the advanced overrides. Renders nothing for other
  * runtimes.
  */
-export function MuxFields({ runtime, form, onChange }: MuxFieldsProps) {
+export function MuxFields({ runtime, form, loginId, onChange }: MuxFieldsProps) {
   const { t } = useLocale();
   const [endpoints, setEndpoints] = useState<MuxEndpointInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const mux = isMuxRuntime(runtime);
-  const configDirectory = form.muxConfigDirectory.trim();
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      const configDirectory = loginId ? (await getRuntimeLogin(loginId)).configDirectory : null;
       const result = await listMuxEndpoints(configDirectory || undefined);
       if (!result.success) throw new Error(result.errorMessage || result.errorCode || t('Mux endpoint discovery failed.'));
       setEndpoints(result.objects ?? []);
@@ -40,10 +42,10 @@ export function MuxFields({ runtime, form, onChange }: MuxFieldsProps) {
     } finally {
       setLoading(false);
     }
-  }, [configDirectory, t]);
+  }, [loginId, t]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- discovery is a fetch keyed on the config directory
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- discovery is a fetch keyed on the login
     if (mux) void load();
   }, [mux, load]);
 
@@ -52,7 +54,7 @@ export function MuxFields({ runtime, form, onChange }: MuxFieldsProps) {
   const hint = loading
     ? t('Loading saved Mux endpoints...')
     : loadError || (endpoints.length === 0
-      ? t('No saved Mux endpoints were found for this config directory.')
+      ? t('No saved Mux endpoints were found for this login.')
       : t('{{count}} saved Mux endpoint(s) available.', { count: endpoints.length }));
 
   const approvalOptions: SelectOption<string>[] = [
@@ -64,15 +66,6 @@ export function MuxFields({ runtime, form, onChange }: MuxFieldsProps) {
 
   return (
     <>
-      <TextField
-        label={t('Mux Config Directory')}
-        value={form.muxConfigDirectory}
-        onChangeText={(v) => onChange({ muxConfigDirectory: v })}
-        placeholder={t('Optional path, e.g. ~/.mux')}
-        autoCapitalize="none"
-        autoCorrect={false}
-        testID="captain-form-muxConfigDirectory"
-      />
       <TextField
         label={t('Mux Endpoint')}
         value={form.muxEndpoint}

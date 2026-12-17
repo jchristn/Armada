@@ -47,7 +47,7 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) a captain's runtime tool configuration and MCP
+        /// The hosted-mode policy, or null. On a hosted Admiral (2.0.0) a captain's runtime tool configuration and MCP
         /// servers are never read or probed; the answer says so.
         /// </summary>
         public HostedModePolicy? Policy
@@ -91,6 +91,7 @@ namespace Armada.Server
                 ? snapshot.AllTools.Where(t => t.SourceKind == effective.SourceKind.Value).ToList()
                 : snapshot.AllTools;
 
+            effective.BindTo(captain.Id);
             CaptainToolAccessResult source = snapshot.Result;
             return new CaptainToolAccessResult
             {

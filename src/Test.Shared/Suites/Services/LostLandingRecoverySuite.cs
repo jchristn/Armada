@@ -154,7 +154,7 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await s.Db.Vessels.CreateAsync(new Vessel("lost-" + mode, "https://example.invalid/repo.git") { LandingMode = mode }).ConfigureAwait(false);
                 s.Mission = await s.Db.Missions.CreateAsync(new Mission("lost " + mode)
                 {
-                    VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced, BranchName = "armada/lost", Persona = "Worker",
+                    VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced, BranchName = "armada/lost", EmployeeName = "Worker",
                     AdmiralRestartRecoveries = restartsUsed, LastUpdateUtc = DateTime.UtcNow.AddMinutes(-10)
                 }).ConfigureAwait(false);
                 await s.Db.Events.CreateAsync(StageCheckEvents.Build(s.Mission, new Captain("check", AgentRuntimeEnum.Mux),

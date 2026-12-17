@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getSettings, updateSettings } from '@dashboard/api/client';
+import { getSettings, updateSettings } from '@armada/client';
 import { buildUsageSettingsGroup, usageSettingsFormFrom, usageSettingsErrors, USAGE_SETTINGS_BOUNDS, type UsageSettingsNumericField } from '@dashboard/lib/usageSettingsForm';
 import { useLiveResource } from '../../build/useLiveResource';
 import { SwitchField } from '../../build/fields';

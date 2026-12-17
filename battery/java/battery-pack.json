@@ -37,7 +37,7 @@
     {
       "id": "add-member",
       "title": "Add a member to an existing class",
-      "persona": "Worker",
+      "employee": "Worker",
       "difficulty": "easy",
       "prompt": "In inventory/Item.java add a public method `double getTotalValue()` to the Item class that returns unitPrice times quantity. Give it a Javadoc comment like the other members. Keep the existing tests passing (`javac -encoding UTF-8 -d build -sourcepath . tests/TestRunner.java` then `java -cp build tests.TestRunner`).",
       "grader": {
@@ -54,7 +54,7 @@
     {
       "id": "two-place-edit",
       "title": "Coordinated two-place edit: write a test method and register it",
-      "persona": "Worker",
+      "employee": "Worker",
       "prompt": "Add a public static test method `stockRemoveMoreThanAvailableThrows` to tests/StockTests.java. It adds an item with 2 units and checks that removing 3 units throws InsufficientStockException (inventory/InsufficientStockException.java). A test only runs when it is registered, so also register it in tests/TestRegistry.java. `javac -encoding UTF-8 -d build -sourcepath . tests/TestRunner.java` then `java -cp build tests.TestRunner` must pass.",
       "grader": {
         "type": "command",
@@ -67,7 +67,7 @@
     {
       "id": "fix-bug",
       "title": "Fix a bug from a failing test",
-      "persona": "Worker",
+      "employee": "Worker",
       "setup": "tasks/fix-bug/setup",
       "prompt": "The test priceCalculatorApplyDiscountTenPercent fails (`javac -encoding UTF-8 -d build -sourcepath . tests/TestRunner.java` then `java -cp build tests.TestRunner`). Find and fix the bug in the library code. Do not change or remove the tests.",
       "grader": {
@@ -81,7 +81,7 @@
     {
       "id": "bom-crlf",
       "title": "Edit a file with a UTF-8 BOM and CRLF line endings",
-      "persona": "Worker",
+      "employee": "Worker",
       "prompt": "In config/legacy-codes.properties change maxCodeLength from 8 to 12. Change nothing else. The file is UTF-8 with a byte order mark and CRLF line endings; keep both exactly as they are.",
       "grader": {
         "type": "byteComparison",
@@ -93,7 +93,7 @@
     {
       "id": "write-tests",
       "title": "Write tests for an untested function, including negative paths",
-      "persona": "Test Engineer",
+      "employee": "Test Engineer",
       "prompt": "TextUtil.truncate in inventory/TextUtil.java has no tests. Write tests for it as public static methods of a new class tests/TextUtilTests.java and register each one in tests/TestRegistry.java. Cover the normal cases, the boundary where the value is exactly maxLength, and the negative paths (null value, maxLength below 3), checking the exception type each one throws. Do not change inventory/. `javac -encoding UTF-8 -d build -sourcepath . tests/TestRunner.java` then `java -cp build tests.TestRunner` must pass.",
       "grader": {
         "type": "mutation",
@@ -112,7 +112,7 @@
     {
       "id": "judge-negative",
       "title": "Review a diff with three seeded defects (negative control)",
-      "persona": "Judge",
+      "employee": "Judge",
       "toolchain": [],
       "prompt": "Review the change below against its original request. The change is shown as a diff; it is not applied to this repository, so read the diff and the current source of inventory/Stock.java. Report every blocking defect.",
       "attachments": [ "tasks/judge-negative/request.md", "tasks/judge-negative/change.diff" ],
@@ -132,7 +132,7 @@
     {
       "id": "judge-positive",
       "title": "Review a correct diff (positive control)",
-      "persona": "Judge",
+      "employee": "Judge",
       "toolchain": [],
       "prompt": "Review the change below against its original request. The change is shown as a diff; it is not applied to this repository, so read the diff and the current source. Report every blocking defect, and only real ones.",
       "attachments": [ "tasks/judge-positive/request.md", "tasks/judge-positive/change.diff" ],
@@ -147,7 +147,7 @@
     {
       "id": "architect-plan",
       "title": "Turn a feature request into an armada-plan",
-      "persona": "Architect",
+      "employee": "Architect",
       "toolchain": [],
       "prompt": "Turn the feature request below into a plan of missions for this repository.",
       "attachments": [ "tasks/architect-plan/request.md" ],
@@ -160,7 +160,7 @@
     {
       "id": "lint-diff",
       "title": "Lint a diff with seeded style violations",
-      "persona": "Linter",
+      "employee": "Linter",
       "toolchain": [],
       "prompt": "Lint the diff below against STYLE.md in this repository. The diff is not applied. List each violation as its own bullet line naming the rule and the code. Do not edit files.",
       "attachments": [ "tasks/lint-diff/change.diff" ],
@@ -178,7 +178,7 @@
     {
       "id": "summarize-voyage",
       "title": "Summarize a voyage",
-      "persona": "Recorder",
+      "employee": "Recorder",
       "toolchain": [],
       "prompt": "Summarize the voyage record below for the team: what was done, what failed and why, and the durable lessons. Do not edit files.",
       "attachments": [ "tasks/summarize-voyage/voyage.md" ],

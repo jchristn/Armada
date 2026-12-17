@@ -3,11 +3,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RuntimeLoginDetail from './RuntimeLoginDetail';
 import {
   ApiError, getRuntimeLogin, getRuntimeLoginSignIn, getRuntimeLoginUsage, listHarbors, listRuntimeLoginCaptains, verifyRuntimeLogin,
-} from '../api/client';
-import type { Captain, RuntimeLogin, WebSocketMessage } from '../types/models';
+} from '@armada/client';
+import type { Captain, RuntimeLogin, WebSocketMessage } from '@armada/client/types/models';
 
-vi.mock('../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../api/client')>()),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
   getRuntimeLogin: vi.fn(),
   getRuntimeLoginSignIn: vi.fn(),
   getRuntimeLoginUsage: vi.fn(),
@@ -54,7 +54,7 @@ beforeEach(() => {
   auth.isTenantAdmin = true;
   vi.mocked(listHarbors).mockResolvedValue([{ id: 'hbr_1', name: 'studio-mac' } as never]);
   vi.mocked(getRuntimeLoginUsage).mockResolvedValue({ loginId: 'rlg_1', captainIds: ['cpt_a'], evaluatedUtc: '', snapshots: [] });
-  vi.mocked(listRuntimeLoginCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [alpha] });
+  vi.mocked(listRuntimeLoginCaptains).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [alpha] });
   vi.mocked(getRuntimeLoginSignIn).mockResolvedValue({ loginId: 'rlg_1', hostPlatform: 'MacOs', commands: [{ shell: 'Posix', command: 'CLAUDE_CONFIG_DIR=~/.armada/logins/rlg_1 claude' }], notes: [], canOpenTerminal: false });
 });
 

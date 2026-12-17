@@ -15,8 +15,8 @@ import {
   listMuxEndpoints,
   listVessels,
   listWorkflowProfiles,
-} from '@dashboard/api/client';
-import type { Captain, DeploymentEnvironment, Fleet, Mission, MuxEndpointInfo, Vessel, VesselReadinessResult, WorkflowProfile } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Captain, DeploymentEnvironment, Fleet, Mission, MuxEndpointInfo, Vessel, VesselReadinessResult, WorkflowProfile } from '@armada/client/types/models';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '@dashboard/lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '@dashboard/lib/setupLanding';
 import { idShort, isMultiSlotRuntime, MAX_SETUP_PARALLELISM, normalizeMissionResponse, planSetupCaptains, relevantWorkflowProfiles, SETTLED_MISSION_STATUSES, SETUP_STEPS, SETUP_TOOLTIPS, setupBacklogPath, upsertById } from '@dashboard/lib/setupWizard';
@@ -30,7 +30,7 @@ import { SelectField } from '../../components/ui/SelectSheet';
 import { SwitchField } from '../../components/ui/SwitchField';
 import { TextField } from '../../components/ui/TextField';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/legacyRedirects';
+import { planningHref } from '../../navigation/hubLinks';
 import { prefillQuery } from '../../resource/links';
 import { ALL } from '../../resource/lookups';
 import { errorText } from '../../resource/useLoad';
@@ -150,22 +150,21 @@ export function SetupWizard() {
     return () => { cancelled = true; };
   }, [t]);
 
-  // Mux captains: list the saved endpoints of the config directory.
-  const muxDir = captainForm.muxConfigDirectory.trim();
+  // Mux captains: list the saved endpoints.
   const muxRuntime = isMuxRuntime(captainForm.runtime);
   const loadMux = useCallback(async () => {
     try {
       setMuxHint(t('Loading saved Mux endpoints...'));
-      const r = await listMuxEndpoints(muxDir || undefined);
+      const r = await listMuxEndpoints();
       if (!r.success) throw new Error(r.errorMessage || r.errorCode || t('Mux endpoint discovery failed.'));
       const list = r.objects ?? [];
       setMuxEndpoints(list);
-      setMuxHint(list.length === 0 ? t('No saved Mux endpoints were found for this config directory.') : t('{{count}} saved Mux endpoint(s) available.', { count: list.length }));
+      setMuxHint(list.length === 0 ? t('No saved Mux endpoints were found for this login.') : t('{{count}} saved Mux endpoint(s) available.', { count: list.length }));
     } catch (e: unknown) {
       setMuxEndpoints([]);
       setMuxHint(errorText(e, t('Mux endpoint discovery failed.')));
     }
-  }, [muxDir, t]);
+  }, [t]);
   // Discovering endpoints (and showing that it is loading) is this effect's purpose.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (muxRuntime) void loadMux(); }, [muxRuntime, loadMux]);
@@ -177,7 +176,7 @@ export function SetupWizard() {
     (async () => {
       try {
         setNextLoading(true);
-        const [r, p, e] = await Promise.all([getVesselReadiness(activeVesselId), listWorkflowProfiles(ALL), listEnvironments({ pageSize: 9999, vesselId: activeVesselId })]);
+        const [r, p, e] = await Promise.all([getVesselReadiness(activeVesselId), listWorkflowProfiles(ALL), listEnvironments({ maxResults: 9999, vesselId: activeVesselId })]);
         if (!mounted) return;
         setReadiness(r);
         setProfiles(relevantWorkflowProfiles(p.objects || [], activeFleetId, activeVesselId));
@@ -470,7 +469,6 @@ export function SetupWizard() {
             <TextField label={t('System Instructions')} hint={tip('systemInstructions')} value={captainForm.systemInstructions} onChangeText={(systemInstructions) => setCaptainForm({ ...captainForm, systemInstructions })} multiline />
             {muxRuntime ? (
               <>
-                <TextField label={t('Mux Config Directory')} hint={t('Optional mux config directory override. Leave blank to use mux defaults.')} value={captainForm.muxConfigDirectory} onChangeText={(muxConfigDirectory) => setCaptainForm({ ...captainForm, muxConfigDirectory })} placeholder={t('Optional path, e.g. C:\\Users\\you\\.mux')} autoCapitalize="none" />
                 <TextField label={t('Mux Endpoint')} hint={muxHint || t('Name of a saved mux endpoint (as listed by mux endpoint list), passed to mux as --endpoint. The endpoint name goes here, not in Model; Model only overrides the model this endpoint serves.')} value={captainForm.muxEndpoint} onChangeText={(muxEndpoint) => setCaptainForm({ ...captainForm, muxEndpoint })} placeholder={t('Required endpoint name')} autoCapitalize="none" testID="setup-captain-mux-endpoint" />
                 {muxEndpoints.length > 0 ? (
                   <SelectField label={t('Mux Endpoint')} value={captainForm.muxEndpoint} options={muxEndpoints.map((e) => ({ value: e.name, label: e.name, description: `${e.adapterType} ${e.model}` }))} onChange={(muxEndpoint) => setCaptainForm({ ...captainForm, muxEndpoint })} closeLabel={t('Close')} />

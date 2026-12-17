@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { apiErrorMessage, getMergeEntry, deleteMergeEntry, processMergeEntry, cancelMergeEntry, listVessels, getMissionDiff, getMissionLog, getVesselLandingPreview } from '../api/client';
-import { listAll } from '../api/paging';
-import type { MergeEntry, Vessel, LandingPreviewResult } from '../types/models';
+import { apiErrorMessage, getMergeEntry, deleteMergeEntry, processMergeEntry, cancelMergeEntry, listVessels, getMissionDiff, getMissionLog, getVesselLandingPreview } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { MergeEntry, Vessel, LandingPreviewResult } from '@armada/client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
@@ -118,7 +118,7 @@ export default function MergeQueueDetail() {
         setConfirm(c => ({ ...c, open: false }));
         if (!(await deletion.run({ kind: 'mergeEntry', action: () => deleteMergeEntry(entry.id), errorMessage: (err) => apiErrorMessage(err, t('Delete failed.')) }))) return;
         pushToast('warning', t('Merge entry {{id}} deleted.', { id: entry.id }));
-        navigate('/merge-queue');
+        navigate('/missions?tab=merge-queue');
       },
     });
   }
@@ -180,7 +180,7 @@ export default function MergeQueueDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Merge Queue'), to: '/merge-queue' },
+          { label: t('Merge Queue'), to: '/missions?tab=merge-queue' },
           { label: entry.id },
         ]}
         title={t('Merge Entry')}

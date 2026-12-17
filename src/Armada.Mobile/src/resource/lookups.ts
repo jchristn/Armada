@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { listFleets, listVessels } from '@dashboard/api/client';
-import type { Fleet, Vessel } from '@dashboard/types/models';
+import { listFleets, listVessels } from '@armada/client';
+import type { Fleet, Vessel } from '@armada/client/types/models';
 import type { SelectOption } from '../components/ui/SelectSheet';
 import { useLoad } from './useLoad';
 
-/** Every record a list call returns (the dashboard's `pageSize: 9999` reference-data loads). */
-export const ALL = { pageSize: 9999 } as const;
+/** Every record a list call returns (the dashboard's `maxResults: 9999` reference-data loads). */
+export const ALL = { maxResults: 9999 } as const;
 
 /** A reference list for pickers and name lookups; failures leave it empty (the screen still works). */
 export function useReference<T>(loader: () => Promise<{ objects?: T[] | null } | null | undefined>, live: readonly string[] = []): T[] {

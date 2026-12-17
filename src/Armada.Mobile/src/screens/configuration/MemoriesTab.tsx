@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createMemory, deleteMemory, getMemory, listMemories, updateMemory } from '@dashboard/api/client';
-import type { EnumerationResult, Memory, MemoryType } from '@dashboard/types/models';
+import { createMemory, deleteMemory, getMemory, listMemories, updateMemory } from '@armada/client';
+import type { EnumerationResult, Memory, MemoryType } from '@armada/client/types/models';
 import { MEMORY_TYPES, splitList } from '@dashboard/lib/configuration';
 import { canEdit, resolveCreateScope, type ScopeViewer } from '@dashboard/lib/scoping';
 import { ActionBar, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
@@ -129,20 +129,20 @@ export function MemoriesTab() {
   const filters = useMemo(() => memoryFilters(type, search), [type, search]);
 
   const { data: first, loading, refreshing, error, reload, refresh } = useLoad<EnumerationResult<Memory>>(
-    () => listMemories({ pageNumber: 1, pageSize: MEMORY_PAGE_SIZE, filters }), [filters], { fallbackError: t('Failed to load memories.') });
+    () => listMemories({ maxResults: MEMORY_PAGE_SIZE, filters }), [filters], { fallbackError: t('Failed to load memories.') });
   useReloadOnFocus(reload);
-  const [extra, setExtra] = useState<{ key: EnumerationResult<Memory> | null; items: Memory[]; page: number }>({ key: null, items: [], page: 1 });
+  const [extra, setExtra] = useState<{ key: EnumerationResult<Memory> | null; items: Memory[]; nextToken: string | null }>({ key: null, items: [], nextToken: null });
   const [loadingMore, setLoadingMore] = useState(false);
-  const pages = extra.key === first ? extra : { key: first, items: [] as Memory[], page: 1 };
+  const pages = extra.key === first ? extra : { key: first, items: [] as Memory[], nextToken: first?.continuationToken ?? null };
   const memories = useMemo(() => [...(first?.objects ?? []), ...pages.items], [first, pages.items]);
-  const hasMore = pages.page < (first?.totalPages ?? 1);
+  const hasMore = !!pages.nextToken;
 
   async function loadMore() {
-    if (!first || loadingMore) return;
+    if (!first || !pages.nextToken || loadingMore) return;
     setLoadingMore(true);
     try {
-      const next = await listMemories({ pageNumber: pages.page + 1, pageSize: MEMORY_PAGE_SIZE, filters });
-      setExtra({ key: first, items: [...pages.items, ...(next.objects ?? [])], page: pages.page + 1 });
+      const next = await listMemories({ maxResults: MEMORY_PAGE_SIZE, continuationToken: pages.nextToken, filters });
+      setExtra({ key: first, items: [...pages.items, ...(next.objects ?? [])], nextToken: next.continuationToken ?? null });
     } catch {
       pushToast('error', t('Failed to load memories.'));
     } finally {

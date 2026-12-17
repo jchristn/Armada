@@ -3,8 +3,8 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// WebSocket payload of mission.escalated, mission.repaired and mission.attempt_changed: the mission's recovery
-    /// counters and escalation state after the change. Scoped like mission.changed; clients re-fetch detail through
+    /// WebSocket payload of mission.tiered_up, mission.repaired and mission.attempt_changed: the mission's recovery
+    /// counters and tier-up state after the change. Scoped like mission.changed; clients re-fetch detail through
     /// GET /api/v1/missions/{id}/attempts.
     /// </summary>
     public class MissionAttemptChange
@@ -30,9 +30,9 @@ namespace Armada.Core.Models
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
-        /// Persona, or null.
+        /// Employee, or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Effective tier, or null.
@@ -40,19 +40,19 @@ namespace Armada.Core.Models
         public CaptainTierEnum? Tier { get; set; } = null;
 
         /// <summary>
-        /// Escalation hops taken.
+        /// Tier-up hops taken.
         /// </summary>
-        public int EscalationCount { get; set; } = 0;
+        public int TierUpCount { get; set; } = 0;
 
         /// <summary>
-        /// Captain of the last escalation's source, or null.
+        /// Captain of the last tier-up's source, or null.
         /// </summary>
-        public string? EscalatedFromCaptainId { get; set; } = null;
+        public string? TieredUpFromCaptainId { get; set; } = null;
 
         /// <summary>
-        /// Model of the last escalation's source, or null.
+        /// Model of the last tier-up's source, or null.
         /// </summary>
-        public string? EscalatedFromModel { get; set; } = null;
+        public string? TieredUpFromModel { get; set; } = null;
 
         /// <summary>
         /// Redispatches (resumes and reruns).
@@ -109,11 +109,11 @@ namespace Armada.Core.Models
                 VoyageId = mission.VoyageId,
                 Status = mission.Status,
                 CaptainId = mission.CaptainId,
-                Persona = mission.Persona,
+                EmployeeName = mission.EmployeeName,
                 Tier = mission.Tier,
-                EscalationCount = mission.EscalationCount,
-                EscalatedFromCaptainId = mission.EscalatedFromCaptainId,
-                EscalatedFromModel = mission.EscalatedFromModel,
+                TierUpCount = mission.TierUpCount,
+                TieredUpFromCaptainId = mission.TieredUpFromCaptainId,
+                TieredUpFromModel = mission.TieredUpFromModel,
                 RedispatchAttempts = mission.RedispatchAttempts,
                 OutputRepairAttempts = mission.OutputRepairAttempts,
                 NoOpRedispatchAttempts = mission.NoOpRedispatchAttempts,

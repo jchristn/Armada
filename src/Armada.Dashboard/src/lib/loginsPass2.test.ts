@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary } from '../types/models';
+import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary } from '@armada/client/types/models';
 import { loginsSummaryFromOverview, statusFromQuery } from './loginsTab';
-import { ApiError, NetworkError, TimeoutError } from '../api/client';
+import { ApiError, NetworkError, TimeoutError } from '@armada/client';
 import { localizedSignInNotes, loginAttention, loginFailureText, loginHostLabel } from './runtimeLogins';
 import { runtimeLoginAlerts } from './dashboardStatus';
 import { selectionStrategyKey } from './usageSelection';

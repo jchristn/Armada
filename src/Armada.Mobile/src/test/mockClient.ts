@@ -1,11 +1,11 @@
 /**
- * Factory for `jest.mock('@dashboard/api/client', ...)`, mirroring the dashboard's vitest mocks: the real error
+ * Factory for `jest.mock('@armada/client', ...)`, mirroring the dashboard's vitest mocks: the real error
  * classes and pure helpers stay, every server call becomes a jest.fn() the test configures.
  *
- *   jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+ *   jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
  */
 export function clientMockFactory(): Record<string, unknown> {
-  const actual = jest.requireActual('@dashboard/api/client') as Record<string, unknown>;
+  const actual = jest.requireActual('@armada/client') as Record<string, unknown>;
   let authToken: string | null = null;
   let onUnauthorized: (() => void) | null = null;
   return {
@@ -36,7 +36,7 @@ export function clientMockFactory(): Record<string, unknown> {
 
 /** An empty enumeration page. */
 export function emptyPage() {
-  return { success: true, pageNumber: 1, pageSize: 10, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1 };
+  return { success: true, totalRecords: 0, objects: [], totalMs: 1 };
 }
 
 /** An overlap preview that found nothing. */

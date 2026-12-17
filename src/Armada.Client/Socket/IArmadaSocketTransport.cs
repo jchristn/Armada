@@ -13,10 +13,10 @@ namespace Armada.Client.Socket
         /// <summary>
         /// Open the connection.
         /// </summary>
-        /// <param name="uri">ws(s) URI including the <c>token</c> query parameter.</param>
+        /// <param name="handshake">Address, headers and subprotocols.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A task that completes when the connection is open.</returns>
-        Task ConnectAsync(Uri uri, CancellationToken token);
+        Task ConnectAsync(ArmadaSocketHandshake handshake, CancellationToken token);
 
         /// <summary>
         /// Receive the next complete text message.

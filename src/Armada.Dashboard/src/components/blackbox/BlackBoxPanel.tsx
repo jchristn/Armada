@@ -7,8 +7,8 @@ import {
   getMissionBlackBox,
   getVoyageBlackBox,
   listMissionBlackBoxEntries,
-} from '../../api/client';
-import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxRecord } from '../../types/blackbox';
+} from '@armada/client';
+import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxRecord } from '@armada/client/types/blackbox';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -142,7 +142,7 @@ export default function BlackBoxPanel({ missionId, voyageId, entryId, fallbackRe
   const loadAttempts = useCallback(async () => {
     if (!attemptMissionId) { setAttempts([]); return; }
     try {
-      const result = await listMissionBlackBoxEntries(attemptMissionId, { pageNumber: 1, pageSize: ATTEMPT_PAGE_SIZE });
+      const result = await listMissionBlackBoxEntries(attemptMissionId, { maxResults: ATTEMPT_PAGE_SIZE });
       const rows = [...(result.objects ?? [])].sort((a, b) => a.attempt - b.attempt);
       setAttempts(rows);
     } catch {

@@ -238,29 +238,8 @@ namespace Armada.Server.Mcp.Tools
         }
 
         /// <summary>
-        /// Read a persona by name within the caller's scope: the caller's tenant copy first, then (for a global admin)
+        /// Read a pipeline by name within the caller's scope: the caller's tenant copy first, then (for a global admin)
         /// any tenant's copy; visibility follows <see cref="ScopedVisibility"/>, as the REST routes do.
-        /// </summary>
-        /// <param name="database">Database driver.</param>
-        /// <param name="caller">Caller.</param>
-        /// <param name="name">Persona name.</param>
-        /// <returns>The persona, or null when it does not exist or is not visible to the caller.</returns>
-        public static async Task<Persona?> ReadPersonaAsync(DatabaseDriver database, AuthContext caller, string? name)
-        {
-            if (database == null) throw new ArgumentNullException(nameof(database));
-            if (caller == null) throw new ArgumentNullException(nameof(caller));
-            if (String.IsNullOrEmpty(name)) return null;
-            Persona? persona = null;
-            if (!String.IsNullOrEmpty(caller.TenantId))
-                persona = await database.Personas.ReadByNameAsync(caller.TenantId!, name).ConfigureAwait(false);
-            if (persona == null && caller.IsAdmin)
-                persona = await database.Personas.ReadByNameAsync(name).ConfigureAwait(false);
-            if (persona == null) return null;
-            return ScopedVisibility.CanView(caller, persona.Scope, persona.TenantId, persona.UserId) ? persona : null;
-        }
-
-        /// <summary>
-        /// Read a pipeline by name within the caller's scope (same rule as <see cref="ReadPersonaAsync"/>).
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="caller">Caller.</param>
@@ -298,7 +277,7 @@ namespace Armada.Server.Mcp.Tools
         }
 
         /// <summary>
-        /// Read a prompt template by name within the caller's scope (same rule as <see cref="ReadPersonaAsync"/>).
+        /// Read a prompt template by name within the caller's scope (same rule as <see cref="ReadPipelineAsync"/>).
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="caller">Caller.</param>

@@ -93,8 +93,7 @@ namespace Armada.Tui.Screens.Build
         protected override async Task<GridPage<BatteryRun>> FetchAsync(GridQuery query, CancellationToken token)
         {
             BatteryRunQuery q = new BatteryRunQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             if (!String.IsNullOrEmpty(StatusFilter.Value) && Enum.TryParse<BatteryRunStatusEnum>(StatusFilter.Value, out BatteryRunStatusEnum status)) q.Status = status;
             EnumerationResult<BatteryRun>? result = await Context.Client.Battery.ListRunsAsync(q, token).ConfigureAwait(false);
             List<BatteryRun> rows = result?.Objects ?? new List<BatteryRun>();

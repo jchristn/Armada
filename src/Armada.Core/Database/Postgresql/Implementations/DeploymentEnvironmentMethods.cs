@@ -146,8 +146,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<DeploymentEnvironment>> EnumerateAsync(DeploymentEnvironmentQuery query, CancellationToken token = default)
         {
             query ??= new DeploymentEnvironmentQuery();
-            int pageSize = query.PageSize <= 0 ? 25 : query.PageSize;
-            int offset = query.PageNumber <= 1 ? 0 : (query.PageNumber - 1) * pageSize;
 
             using (NpgsqlConnection conn = _Driver.CreateConnection())
             {
@@ -172,8 +170,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.CommandText = "SELECT * FROM environments" + whereClause
                         + " ORDER BY is_default DESC, active DESC, name ASC, created_utc DESC, id DESC LIMIT @page_size OFFSET @offset;";
                     foreach (NpgsqlParameter parameter in parameters) cmd.Parameters.Add(CloneParameter(parameter));
-                    cmd.Parameters.AddWithValue("@page_size", pageSize);
-                    cmd.Parameters.AddWithValue("@offset", offset);
+                    cmd.Parameters.AddWithValue("@page_size", query.Limit);
+                    cmd.Parameters.AddWithValue("@offset", query.Offset);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -181,14 +179,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     }
                 }
 
-                return new EnumerationResult<DeploymentEnvironment>
-                {
-                    PageNumber = query.PageNumber,
-                    PageSize = pageSize,
-                    TotalRecords = totalCount,
-                    TotalPages = pageSize > 0 ? (int)Math.Ceiling((double)totalCount / pageSize) : 0,
-                    Objects = results
-                };
+                return EnumerationResult<DeploymentEnvironment>.Create(query, results, totalCount);
             }
         }
 

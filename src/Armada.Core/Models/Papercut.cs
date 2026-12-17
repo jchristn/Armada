@@ -83,9 +83,9 @@ namespace Armada.Core.Models
         public string? Runtime { get; set; } = null;
 
         /// <summary>
-        /// Persona of the reporting mission.
+        /// Employee of the reporting mission.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Report timestamp in UTC.

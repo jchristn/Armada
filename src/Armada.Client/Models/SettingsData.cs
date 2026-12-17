@@ -67,11 +67,6 @@ namespace Armada.Client.Models
         public int? StageCheckTimeoutMinutes { get; set; } = null;
 
         /// <summary>
-        /// Idle captain timeout in seconds.
-        /// </summary>
-        public int? IdleCaptainTimeoutSeconds { get; set; } = null;
-
-        /// <summary>
         /// Planning session inactivity timeout in minutes.
         /// </summary>
         public int? PlanningSessionInactivityTimeoutMinutes { get; set; } = null;

@@ -7,7 +7,7 @@ import type {
   AskTurnProgress,
   AskWorkSnapshot,
   CliPermissionRequest,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { applyToolEvent, type ToolEvent } from './toolEvents';
 import { toolCallsToEvents } from './askFormat';
 import type { AskEvent } from './askEvents';

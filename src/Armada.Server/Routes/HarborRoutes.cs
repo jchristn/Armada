@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for registered Harbor (host runner) management.
@@ -67,7 +68,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Harbors")
                 .WithSummary("Enumerate Harbors")
-                .WithDescription("One page of the registered Harbors visible to the caller, counted and cut in the database, newest first (Order CreatedAscending for oldest first; ties break by id). Paging and filters (CreatedAfter, CreatedBefore) come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the registered Harbors visible to the caller, counted and cut in the database, newest first (Order CreatedAscending for oldest first; ties break by id). Paging and filters (CreatedAfter, CreatedBefore) come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Harbor>>("One page"))
                 .WithSecurity("ApiKey"));
@@ -253,8 +254,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of the captain launches the Admiral recorded on a Harbor, newest first. open=true lists only jobs that have not ended; otherwise createdAfter and createdBefore bound the launch time (default: the last 7 days).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("open", "true to list only jobs that have not ended", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (1-based)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1 to 1000, default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HarborJobRecord>>("Jobs"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
@@ -279,7 +279,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Harbors")
                 .WithSummary("Enumerate a Harbor's jobs")
-                .WithDescription("One page of the captain launches the Admiral recorded on a Harbor, newest first. The JSON body (EnumerationQuery) carries PageNumber, PageSize (1 to 1000, default 10), CreatedAfter, and CreatedBefore (default: the last 7 days); open=true in the querystring lists only jobs that have not ended.")
+                .WithDescription("One page of the captain launches the Admiral recorded on a Harbor, newest first. The JSON body (EnumerationQuery) carries MaxResults (1 to 1000, default 10), Skip, ContinuationToken, CreatedAfter, and CreatedBefore (default: the last 7 days); open=true in the querystring lists only jobs that have not ended.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("open", "true to list only jobs that have not ended", false))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))

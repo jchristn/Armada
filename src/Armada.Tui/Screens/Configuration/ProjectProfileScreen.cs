@@ -16,9 +16,9 @@ namespace Armada.Tui.Screens.Configuration
     /// <summary>
     /// Project profile detail and editor (dashboard <c>ProjectProfileDetail.tsx</c>, route
     /// <c>/project-profiles/:id</c>, and <c>/project-profiles/new</c> for create): panels Profile (name, description,
-    /// scope, fleet, vessel, default pipeline, workflow profile, default, active, persona overrides with persona,
+    /// scope, fleet, vessel, default pipeline, workflow profile, default, active, employee overrides with employee,
     /// prompt template, enabled, and additional instructions, and skills; <c>Ctrl+S</c> saves), Prompt Diff (pick a
-    /// persona and preview the base against the effective persona prompt as a diff), and Details. Actions: Save, Preview
+    /// employee and preview the base against the effective employee prompt as a diff), and Details. Actions: Save, Preview
     /// Prompt, View JSON, Delete (confirmed), Back. Viewers who cannot edit see the dashboard's read-only notice.
     /// </summary>
     public class ProjectProfileScreen : EntityDetailScreen<ProjectProfile>
@@ -43,7 +43,7 @@ namespace Armada.Tui.Screens.Configuration
         public EntityForm Editor { get; }
 
         /// <summary>
-        /// Persona chooser for the prompt diff.
+        /// Employee chooser for the prompt diff.
         /// </summary>
         public EntityForm DiffForm { get; }
 
@@ -55,7 +55,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <summary>
         /// Last prompt preview, or null.
         /// </summary>
-        public PersonaPromptPreview? Preview { get; private set; } = null;
+        public EmployeePromptPreview? Preview { get; private set; } = null;
 
         /// <summary>
         /// Identifiers and timestamps.
@@ -80,7 +80,7 @@ namespace Armada.Tui.Screens.Configuration
         #region Private-Members
 
         private readonly TextBlock _Notice = new TextBlock("You can view this project profile, but only tenant administrators can change it.", t => t.Error);
-        private readonly TextBlock _PreviewSummary = new TextBlock("Save the profile first, then preview the base vs. effective persona prompt for the current overrides.", t => t.Muted);
+        private readonly TextBlock _PreviewSummary = new TextBlock("Save the profile first, then preview the base vs. effective employee prompt for the current overrides.", t => t.Muted);
         private readonly InputField _Name;
         private readonly InputField _Description;
         private readonly SelectField<string> _Scope;
@@ -90,11 +90,11 @@ namespace Armada.Tui.Screens.Configuration
         private readonly SelectField<string> _Workflow;
         private readonly CheckField _IsDefault;
         private readonly CheckField _Active;
-        private readonly RecordListField<PersonaOverride> _Overrides;
+        private readonly RecordListField<EmployeeOverride> _Overrides;
         private readonly TextAreaField _Skills;
-        private readonly SelectField<string> _PreviewPersona;
+        private readonly SelectField<string> _PreviewEmployee;
         private ProfileReferenceData _Data = new ProfileReferenceData();
-        private List<string> _PersonaNames = new List<string>();
+        private List<string> _EmployeeNames = new List<string>();
         private bool _Saving = false;
 
         #endregion
@@ -119,15 +119,15 @@ namespace Armada.Tui.Screens.Configuration
             _Workflow = Editor.Select("Workflow Profile ID", new List<SelectOption<string>>(), null, "None");
             _IsDefault = Editor.Check("Default for scope", false);
             _Active = Editor.Check("Active", true);
-            Editor.Section("Persona Overrides");
-            _Overrides = Editor.List<PersonaOverride>("Persona Overrides", o => ProjectProfileForms.DescribeOverride(context, o), null, 6,
-                "Swap a persona prompt template and/or append per-project instructions. Applied to this project's pipeline personas at dispatch.");
-            _Overrides.EmptyText = "No persona overrides. Personas use their built-in prompts.";
-            _Overrides.Fingerprint = o => o.PersonaName + "|" + o.PromptTemplateName + "|" + o.Enabled + "|" + o.AdditionalInstructions;
-            _Overrides.Editor = (item, done) => ProjectProfileForms.EditOverride(Context, item, _PersonaNames, done);
+            Editor.Section("Employee Overrides");
+            _Overrides = Editor.List<EmployeeOverride>("Employee Overrides", o => ProjectProfileForms.DescribeOverride(context, o), null, 6,
+                "Swap an employee prompt template and/or append per-project instructions. Applied to this project's pipeline employees at dispatch.");
+            _Overrides.EmptyText = "No employee overrides. Employees use their built-in prompts.";
+            _Overrides.Fingerprint = o => o.EmployeeName + "|" + o.PromptTemplateName + "|" + o.Enabled + "|" + o.AdditionalInstructions;
+            _Overrides.Editor = (item, done) => ProjectProfileForms.EditOverride(Context, item, _EmployeeNames, done);
             _Overrides.Toggle = o =>
             {
-                PersonaOverride copy = ProfileFormSupport.Clone(o);
+                EmployeeOverride copy = ProfileFormSupport.Clone(o);
                 copy.Enabled = !o.Enabled;
                 return copy;
             };
@@ -141,7 +141,7 @@ namespace Armada.Tui.Screens.Configuration
             };
 
             DiffForm = new EntityForm(context);
-            _PreviewPersona = DiffForm.Select("Persona", ProfileFormSupport.KnownPersonas.Select(n => new SelectOption<string>(n, n)), "Architect", null, true);
+            _PreviewEmployee = DiffForm.Select("Employee", ProfileFormSupport.KnownEmployees.Select(n => new SelectOption<string>(n, n)), "Architect", null, true);
             DiffForm.View.SaveButton.Label = "Preview";
             DiffForm.View.SaveButton.Hint = null;
             DiffForm.View.DiscardButton.Visible = false;
@@ -169,7 +169,7 @@ namespace Armada.Tui.Screens.Configuration
             payload.Active = _Active.Value;
             payload.DefaultPipelineId = EntityUi.Blank(_Pipeline.Value);
             payload.WorkflowProfileId = EntityUi.Blank(_Workflow.Value);
-            payload.PersonaOverrides = _Overrides.Items.ToList();
+            payload.EmployeeOverrides = _Overrides.Items.ToList();
             payload.Skills = EntityUi.SplitLines(_Skills.Value);
             if (Entity == null) payload.OwnershipScope = ScopeRules.ResolveCreateScope(Context.Session, null);
             return payload;
@@ -207,20 +207,20 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <summary>
-        /// Preview the base against the effective prompt for the chosen persona.
+        /// Preview the base against the effective prompt for the chosen employee.
         /// </summary>
         public void LoadPreview()
         {
             if (Entity == null) return;
-            string persona = _PreviewPersona.Value ?? "Architect";
+            string employee = _PreviewEmployee.Value ?? "Architect";
             string id = Entity.Id;
-            EntityUi.Run<PersonaPromptPreview?>(Context, ct => Context.Client.ProjectProfiles.PreviewPersonaPromptAsync(id, persona, ct), preview =>
+            EntityUi.Run<EmployeePromptPreview?>(Context, ct => Context.Client.ProjectProfiles.PreviewEmployeePromptAsync(id, employee, ct), preview =>
             {
                 if (preview == null) return;
                 Preview = preview;
                 _PreviewSummary.Text = preview.IsOverridden
                     ? EntityUi.T(Context, "Overridden: {{base}} to {{eff}}", "base", preview.BaseTemplateName, "eff", preview.EffectiveTemplateName)
-                    : EntityUi.T(Context, "No override applied for {{persona}}.", "persona", preview.PersonaName);
+                    : EntityUi.T(Context, "No override applied for {{employee}}.", "employee", preview.EmployeeName);
                 _PreviewSummary.Translate = false;
                 Diff.Diff = ProfileFormSupport.LineDiff(T("Base") + " (" + preview.BaseTemplateName + ")", preview.BasePrompt, T("Effective") + " (" + preview.EffectiveTemplateName + ")", preview.EffectivePrompt);
                 ShowPanel("diff");
@@ -271,7 +271,7 @@ namespace Armada.Tui.Screens.Configuration
             diff.Add(DiffForm.View, 3);
             diff.Add(_PreviewSummary, 2);
             diff.Add(Diff, null);
-            AddPanel("diff", "Persona Prompt Diff", diff);
+            AddPanel("diff", "Employee Prompt Diff", diff);
             DetailsView.CopyRequested += (s, v) => Context.Clipboard.Copy(v, "Value");
             AddPanel("details", "Details", DetailsView);
         }
@@ -315,10 +315,10 @@ namespace Armada.Tui.Screens.Configuration
             Editor.View.SaveButton.Label = "Save Changes";
             Editor.View.SaveButton.Visible = manage;
             Editor.View.DiscardButton.Visible = manage;
-            List<string> personas = ProfileFormSupport.KnownPersonas.Concat(_PersonaNames).Concat(entity.PersonaOverrides.Select(o => o.PersonaName)).Distinct(StringComparer.Ordinal).ToList();
-            string? chosen = _PreviewPersona.Value;
-            DiffForm.SetOptions(_PreviewPersona, personas.Select(n => new SelectOption<string>(n, n)));
-            _PreviewPersona.SetValue(chosen ?? "Architect");
+            List<string> employees = ProfileFormSupport.KnownEmployees.Concat(_EmployeeNames).Concat(entity.EmployeeOverrides.Select(o => o.EmployeeName)).Distinct(StringComparer.Ordinal).ToList();
+            string? chosen = _PreviewEmployee.Value;
+            DiffForm.SetOptions(_PreviewEmployee, employees.Select(n => new SelectOption<string>(n, n)));
+            _PreviewEmployee.SetValue(chosen ?? "Architect");
             DiffForm.MarkClean();
 
             DetailsView.Reset();
@@ -356,7 +356,7 @@ namespace Armada.Tui.Screens.Configuration
             _Workflow.SetValue(p.WorkflowProfileId ?? "");
             _IsDefault.SetValue(p.IsDefault, false);
             _Active.SetValue(p.Active, false);
-            _Overrides.SetItems(p.PersonaOverrides);
+            _Overrides.SetItems(p.EmployeeOverrides);
             _Skills.Value = EntityUi.JoinLines(p.Skills);
             Editor.MarkClean();
         }
@@ -364,10 +364,10 @@ namespace Armada.Tui.Screens.Configuration
         private async Task LoadReferenceAsync(CancellationToken token)
         {
             Task<ProfileReferenceData> data = ProjectProfileForms.LoadAsync(Context, token);
-            Task<List<Persona>> personas = EntityLookups.PersonasAsync(Context.Client, token);
-            await Task.WhenAll(data, personas).ConfigureAwait(false);
+            Task<List<Employee>> employees = EntityLookups.EmployeesAsync(Context.Client, token);
+            await Task.WhenAll(data, employees).ConfigureAwait(false);
             _Data = data.Result;
-            _PersonaNames = personas.Result.Select(p => p.Name).ToList();
+            _EmployeeNames = employees.Result.Select(p => p.Name).ToList();
         }
 
         private void ApplyReferenceOptions()

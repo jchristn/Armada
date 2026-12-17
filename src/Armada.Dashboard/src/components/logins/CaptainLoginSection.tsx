@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getRuntimeLoginUsage, updateCaptain } from '../../api/client';
+import { getRuntimeLoginUsage, updateCaptain } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-import type { Captain } from '../../types/models';
+import type { Captain } from '@armada/client/types/models';
 import { buildCaptainPayload, captainFormFromCaptain } from '../../lib/captainForm';
 import { isHarnessRuntime, LOGIN_MODE_TEXT, loginFailureText, loginUsageHeadline, runtimeLoginErrorDetail, type LoginUsageHeadline } from '../../lib/runtimeLogins';
 import { useRuntimeLoginOptions } from '../../lib/useRuntimeLoginOptions';

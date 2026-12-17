@@ -13,15 +13,6 @@ namespace Armada.Core.Models
         public int SchemaVersion { get; set; } = 1;
 
         /// <summary>
-        /// Optional Mux config directory override.
-        /// </summary>
-        public string? ConfigDirectory
-        {
-            get => _ConfigDirectory;
-            set => _ConfigDirectory = Normalize(value);
-        }
-
-        /// <summary>
         /// Named Mux endpoint to launch and validate against.
         /// </summary>
         public string? Endpoint
@@ -86,7 +77,6 @@ namespace Armada.Core.Models
 
         #region Private-Members
 
-        private string? _ConfigDirectory = null;
         private string? _Endpoint = null;
         private string? _BaseUrl = null;
         private string? _AdapterType = null;

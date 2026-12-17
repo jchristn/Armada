@@ -26,14 +26,21 @@ namespace Armada.Server.WebSocket
     /// receives only the events it is entitled to. Mission, voyage, captain, check-run, mission-activity,
     /// captain-selection, and approval events go to sockets that can read that record. Other entity changes go to the entity's tenant
     /// (global admins may opt in to every tenant with <c>{ "Route": "subscribe", "AllTenants": true }</c>).
-    /// User-scoped events (Ask Armada threads) go to that user. Commands are authorized by
-    /// <see cref="WebSocketCommandHandler.IsAuthorized"/>.
+    /// User-scoped events (Ask Armada threads) go to that user. Commands go to their REST routes through
+    /// <see cref="WebSocketCommandDispatcher"/>. The credential of a socket is checked again before each message and on a
+    /// timer (<see cref="SweepCredentialsAsync"/>), and the socket closes when it was revoked, expired or lost a role.
     /// </summary>
     /// <remarks>Thread safety: the session registry is a concurrent dictionary; broadcast methods may be called from any
     /// thread.</remarks>
     public class ArmadaWebSocketHub
     {
         #region Public-Members
+
+        /// <summary>
+        /// Time between two checks of the credentials of open sockets: the longest a socket that only listens outlives its
+        /// credential.
+        /// </summary>
+        public static readonly TimeSpan CredentialSweepInterval = TimeSpan.FromSeconds(30);
 
         /// <summary>
         /// Raised after an entity change is broadcast, with the entity type (mission, voyage, captain, check-run,
@@ -62,6 +69,12 @@ namespace Armada.Server.WebSocket
         /// </summary>
         public Func<string, RuntimeActivity?>? MissionActivityLookup { get; set; } = null;
 
+        /// <summary>
+        /// Says which sockets came through the remote-access Proxy and refuses blocked commands on them. Null (a hub
+        /// without a server) treats every socket as direct.
+        /// </summary>
+        internal RelayedTrafficGuard? RelayedTraffic { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -70,7 +83,8 @@ namespace Armada.Server.WebSocket
         private readonly MissionAttemptChangeTracker _AttemptChanges = new MissionAttemptChangeTracker();
         private LoggingModule _Logging;
         private IAdmiralService _Admiral;
-        private WebSocketCommandHandler _CommandHandler;
+        private readonly WebSocketCommandDispatcher? _Dispatcher;
+        private readonly SemaphoreSlim _SweepLock = new SemaphoreSlim(1, 1);
         private Func<string?, string?, string?, Task<AuthContext>>? _Authenticate;
         private ArmadaSettings? _Settings;
         private PushNotificationService? _Push = null;
@@ -78,49 +92,31 @@ namespace Armada.Server.WebSocket
         private const int _OutboundFrameCapacity = 64;
         private ConcurrentDictionary<Guid, WebSocketClientState> _Clients = new ConcurrentDictionary<Guid, WebSocketClientState>();
         private ConcurrentDictionary<Guid, WebSocketClientOutputQueue> _OutputQueues = new ConcurrentDictionary<Guid, WebSocketClientOutputQueue>();
-        private ConditionalWeakTable<HttpContextBase, AuthContext> _UpgradeIdentities = new ConditionalWeakTable<HttpContextBase, AuthContext>();
+        private ConditionalWeakTable<HttpContextBase, WebSocketUpgradeIdentity> _UpgradeIdentities = new ConditionalWeakTable<HttpContextBase, WebSocketUpgradeIdentity>();
 
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            PropertyNameCaseInsensitive = true,
-            WriteIndented = false,
-            Converters = { new JsonStringEnumConverter() }
-        };
+        private static readonly JsonSerializerOptions _JsonOptions = WebSocketJson.Options;
 
         #endregion
 
         #region Constructors-and-Factories
 
         /// <summary>
-        /// Instantiate the WebSocket hub.
+        /// Instantiate. The hub owns no listener: the server registers <see cref="HandleWebSocketAsync"/> at /ws.
         /// </summary>
         /// <param name="logging">Logging module.</param>
-        /// <param name="admiral">Admiral service for command handling.</param>
-        /// <param name="database">Database driver for data access.</param>
-        /// <param name="mergeQueue">Merge queue service.</param>
-        /// <param name="settings">Optional Armada settings for log/diff paths.</param>
-        /// <param name="git">Optional git service for diff generation.</param>
-        /// <param name="onStop">Optional callback invoked when stop_server is requested.</param>
-        /// <param name="authenticate">Credential resolver (Authorization header, X-Token, X-Api-Key) used to authenticate
-        /// upgrades; the same resolver as the REST API. When null every upgrade is rejected.</param>
-        public ArmadaWebSocketHub(LoggingModule logging, IAdmiralService admiral, DatabaseDriver database, IMergeQueueService mergeQueue, ArmadaSettings? settings = null, IGitService? git = null, Action? onStop = null, Func<string?, string?, string?, Task<AuthContext>>? authenticate = null)
+        /// <param name="admiral">Admiral service, for the status snapshot of a subscription.</param>
+        /// <param name="settings">Settings, or null.</param>
+        /// <param name="dispatcher">Runs commands, or null when the host serves none.</param>
+        /// <param name="authenticate">Resolves credentials (Authorization, X-Token, X-Api-Key) to an identity. When null every
+        /// upgrade is refused.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="logging"/> or <paramref name="admiral"/> is null.</exception>
+        public ArmadaWebSocketHub(LoggingModule logging, IAdmiralService admiral, ArmadaSettings? settings = null, WebSocketCommandDispatcher? dispatcher = null, Func<string?, string?, string?, Task<AuthContext>>? authenticate = null)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Admiral = admiral ?? throw new ArgumentNullException(nameof(admiral));
+            _Dispatcher = dispatcher;
             _Authenticate = authenticate;
             _Settings = settings;
-
-            _CommandHandler = new WebSocketCommandHandler(
-                _Admiral,
-                database ?? throw new ArgumentNullException(nameof(database)),
-                mergeQueue ?? throw new ArgumentNullException(nameof(mergeQueue)),
-                settings,
-                git,
-                onStop,
-                _JsonOptions,
-                (mission, status) => BroadcastMissionChange(mission, status),
-                (voyage, status) => BroadcastVoyageChange(voyage, status));
         }
 
         #endregion
@@ -139,6 +135,7 @@ namespace Armada.Server.WebSocket
         {
             if (ctx == null) throw new ArgumentNullException(nameof(ctx));
             AuthContext result = new AuthContext();
+            WebSocketClientCredential? credential = null;
             if (_Authenticate == null) return result;
 
             WebSocketCredentials credentials = ExtractCredentials(ctx);
@@ -151,14 +148,16 @@ namespace Armada.Server.WebSocket
                     || !String.IsNullOrWhiteSpace(credentials.ApiKeyHeader))
                 {
                     result = await _Authenticate(credentials.AuthorizationHeader, credentials.TokenHeader, credentials.ApiKeyHeader).ConfigureAwait(false);
+                    credential = WebSocketClientCredential.From(result, credentials.AuthorizationHeader, credentials.TokenHeader, credentials.ApiKeyHeader);
                 }
 
-                if (!IsUsable(result))
+                if (!WebSocketCredentialPolicy.MayConnect(result))
                 {
                     foreach (string candidate in credentials.TokenCandidates())
                     {
                         result = await _Authenticate("Bearer " + candidate, candidate, candidate).ConfigureAwait(false);
-                        if (IsUsable(result)) break;
+                        credential = WebSocketClientCredential.From(result, "Bearer " + candidate, candidate, candidate);
+                        if (WebSocketCredentialPolicy.MayConnect(result)) break;
                     }
                 }
             }
@@ -168,10 +167,10 @@ namespace Armada.Server.WebSocket
                 result = new AuthContext();
             }
 
-            if (!IsUsable(result)) return new AuthContext();
+            if (!WebSocketCredentialPolicy.MayConnect(result)) return new AuthContext();
 
             _UpgradeIdentities.Remove(ctx);
-            _UpgradeIdentities.Add(ctx, result);
+            _UpgradeIdentities.Add(ctx, new WebSocketUpgradeIdentity(result, credential));
             return result;
         }
 
@@ -183,7 +182,7 @@ namespace Armada.Server.WebSocket
         /// <param name="session">Watson WebSocket session.</param>
         public async Task HandleWebSocketAsync(HttpContextBase ctx, WebSocketSession session)
         {
-            if (!_UpgradeIdentities.TryGetValue(ctx, out AuthContext? auth) || !IsUsable(auth))
+            if (!_UpgradeIdentities.TryGetValue(ctx, out WebSocketUpgradeIdentity? identity))
             {
                 _Logging.Warn(_Header + "closing unauthenticated socket from " + session.RemoteIp + ":" + session.RemotePort);
                 try { await session.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Authentication required", CancellationToken.None).ConfigureAwait(false); }
@@ -192,7 +191,7 @@ namespace Armada.Server.WebSocket
             }
 
             _UpgradeIdentities.Remove(ctx);
-            WebSocketClientState client = new WebSocketClientState(session, auth!);
+            WebSocketClientState client = new WebSocketClientState(session, identity.Auth, identity.Credential) { IsRelayed = RelayedTraffic?.IsRelayed(ctx) ?? false };
             _Clients.TryAdd(session.Id, client);
             OutputFor(client);
             _Logging.Debug(_Header + "client connected: " + session.RemoteIp + ":" + session.RemotePort + " tenant " + client.TenantId + " user " + client.UserId);
@@ -202,7 +201,7 @@ namespace Armada.Server.WebSocket
                 await foreach (WebSocketMessage message in session.ReadMessagesAsync(ctx.Token))
                 {
                     if (message.MessageType != WebSocketMessageType.Text) continue;
-                    await HandleMessageAsync(client, message.Text).ConfigureAwait(false);
+                    await HandleMessageAsync(client, message.Text, ctx.Token).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -274,44 +273,6 @@ namespace Armada.Server.WebSocket
         public void SetPushNotificationService(PushNotificationService? service)
         {
             _Push = service;
-        }
-
-        /// <summary>
-        /// Provide the CLI permission service for the CLI permission WebSocket commands.
-        /// </summary>
-        /// <param name="service">Service, or null.</param>
-        public void SetCliPermissionService(CliPermissionService? service)
-        {
-            _CommandHandler.CliPermissions = service;
-        }
-
-        /// <summary>
-        /// Provide runtime login access for the list_runtime_logins, get_runtime_login and verify_runtime_login commands.
-        /// </summary>
-        /// <param name="service">Service, or null (the commands then answer Unavailable).</param>
-        public void SetRuntimeLoginAccess(RuntimeLoginAccessService? service)
-        {
-            _CommandHandler.RuntimeLogins = service;
-        }
-
-        /// <summary>
-        /// Provide the mission service for the restart_mission WebSocket command.
-        /// </summary>
-        /// <param name="service">Service, or null.</param>
-        public void SetMissionService(IMissionService? service)
-        {
-            _CommandHandler.Missions = service;
-        }
-
-        /// <summary>
-        /// Provide the black box service for the blackbox.get, blackbox.brief and blackbox.list WebSocket commands.
-        /// </summary>
-        /// <param name="service">Service, or null.</param>
-        /// <param name="capture">Capture for the operator actions of delete_vessel and transition_mission_status, or null.</param>
-        public void SetBlackBoxService(Armada.Core.BlackBox.IBlackBoxService? service, Armada.Core.BlackBox.IBlackBoxCapture? capture = null)
-        {
-            _CommandHandler.BlackBox = service;
-            _CommandHandler.BlackBoxCapture = capture;
         }
 
         /// <summary>
@@ -432,11 +393,11 @@ namespace Armada.Server.WebSocket
                 status = statusOverride ?? mission.Status.ToString(),
                 voyageId = mission.VoyageId,
                 activity = MissionActivityLookup?.Invoke(mission.Id),
-                persona = mission.Persona,
+                employee = mission.EmployeeName,
                 mode = mission.Mode.ToString(),
                 captainId = mission.CaptainId,
                 tier = mission.Tier?.ToString(),
-                escalationCount = mission.EscalationCount,
+                tierUpCount = mission.TierUpCount,
                 redispatchAttempts = mission.RedispatchAttempts,
                 outputRepairAttempts = mission.OutputRepairAttempts
             });
@@ -577,6 +538,29 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Broadcast an employee change (<c>employee.changed</c>) to the sockets that can read the employee: its tenant, or
+        /// only its owner and the admins when it is user-specific.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        public void BroadcastEmployeeChange(EmployeeChange change)
+        {
+            if (change == null) return;
+            object data = new
+            {
+                employeeId = change.EmployeeId,
+                name = change.Name,
+                kind = change.Kind.ToString(),
+                status = change.Status.ToString(),
+                parentEmployeeId = change.ParentEmployeeId,
+                revisionId = change.RevisionId,
+                changedUtc = change.ChangedUtc
+            };
+            if (change.UserId == null) BroadcastToTenant(change.TenantId, EmployeeChange.EventType, data);
+            else BroadcastToRecordReaders(change.TenantId, change.UserId, EmployeeChange.EventType, data);
+            RaiseEntityChanged("employee", change.EmployeeId);
+        }
+
+        /// <summary>
         /// Broadcast a <c>login.renewal_failed</c> notification (a login's idle renewal failed repeatedly) to the sockets that
         /// can read the login.
         /// </summary>
@@ -701,6 +685,41 @@ namespace Armada.Server.WebSocket
             RaiseEntityChanged(entityType, entityId);
         }
 
+        /// <summary>
+        /// Check the credential of every open socket again and close those whose credential was revoked, expired or lost a
+        /// role. The server calls it on a timer, so a socket that only listens is closed too; a socket that sends a message
+        /// is checked then.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Number of sockets closed.</returns>
+        public async Task<int> SweepCredentialsAsync(CancellationToken token = default)
+        {
+            if (!await _SweepLock.WaitAsync(0, token).ConfigureAwait(false)) return 0;
+            int closed = 0;
+            try
+            {
+                foreach (KeyValuePair<Guid, WebSocketClientState> entry in _Clients)
+                {
+                    token.ThrowIfCancellationRequested();
+                    try
+                    {
+                        if (!await KeepCredentialAsync(entry.Value).ConfigureAwait(false)) closed++;
+                    }
+                    catch (Exception ex)
+                    {
+                        // A database that does not answer says nothing about the credential; the next sweep asks again.
+                        _Logging.Warn(_Header + "credential check error: " + ex.Message);
+                    }
+                }
+            }
+            finally
+            {
+                _SweepLock.Release();
+            }
+
+            return closed;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -726,11 +745,6 @@ namespace Armada.Server.WebSocket
             }
         }
 
-        private static bool IsUsable(AuthContext? auth)
-        {
-            return auth != null && auth.IsAuthenticated && !String.IsNullOrEmpty(auth.UserId) && String.IsNullOrEmpty(auth.AskThreadId) && String.IsNullOrEmpty(auth.MissionId);
-        }
-
         private static WebSocketCredentials ExtractCredentials(HttpContextBase ctx)
         {
             WebSocketCredentials credentials = new WebSocketCredentials();
@@ -743,7 +757,7 @@ namespace Armada.Server.WebSocket
             return credentials;
         }
 
-        internal async Task HandleMessageAsync(WebSocketClientState client, string body)
+        internal async Task HandleMessageAsync(WebSocketClientState client, string body, CancellationToken token = default)
         {
             WebSocketRouteMessage? routeMessage = null;
             try
@@ -759,6 +773,8 @@ namespace Armada.Server.WebSocket
 
             try
             {
+                if (!await KeepCredentialAsync(client).ConfigureAwait(false)) return;
+
                 if (string.Equals(route, "subscribe", StringComparison.OrdinalIgnoreCase))
                 {
                     client.AllTenants = routeMessage != null && routeMessage.AllTenants;
@@ -776,18 +792,10 @@ namespace Armada.Server.WebSocket
 
                 if (string.Equals(route, "command", StringComparison.OrdinalIgnoreCase))
                 {
-                    WebSocketCommand command = JsonSerializer.Deserialize<WebSocketCommand>(body, _JsonOptions) ?? new WebSocketCommand();
-                    object result;
-                    if (!WebSocketCommandHandler.IsAuthorized(client.Auth, command.Action))
-                    {
-                        result = WebSocketCommandError.Create(command.Action, WebSocketCommandErrorCodeEnum.Forbidden, "Forbidden: WebSocket commands require a global administrator. Use the REST API, which is tenant-scoped.");
-                    }
-                    else
-                    {
-                        result = await _CommandHandler.HandleCommandAsync(command.Action, command, body, client.Auth).ConfigureAwait(false);
-                    }
-
-                    EnqueueFrame(client, JsonSerializer.Serialize(result, _JsonOptions));
+                    string reply = _Dispatcher != null
+                        ? await _Dispatcher.DispatchAsync(client, body, token).ConfigureAwait(false)
+                        : JsonSerializer.Serialize(WebSocketCommandError.Create(null, WebSocketCommandErrorCodeEnum.Unavailable, "This server runs no commands."), _JsonOptions);
+                    EnqueueFrame(client, reply);
                     return;
                 }
 
@@ -795,6 +803,10 @@ namespace Armada.Server.WebSocket
                     new { type = "error", message = "Unknown route: " + (route ?? "null") + ". Send a message with route 'subscribe' or 'command'" },
                     _JsonOptions);
                 EnqueueFrame(client, errorJson);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // The socket or the server is closing: there is nobody to answer.
             }
             catch (Exception ex)
             {
@@ -808,6 +820,40 @@ namespace Armada.Server.WebSocket
                 {
                     _Logging.Warn(_Header + "error reply was not queued: " + replyEx.Message);
                 }
+            }
+        }
+
+        private async Task<bool> KeepCredentialAsync(WebSocketClientState client)
+        {
+            WebSocketClientCredential? credential = client.Credential;
+            if (credential == null || _Authenticate == null) return true;
+            AuthContext now = await _Authenticate(credential.AuthorizationHeader, credential.TokenHeader, credential.ApiKeyHeader).ConfigureAwait(false);
+            if (!WebSocketCredentialPolicy.MustClose(client.Auth, now))
+            {
+                client.Refresh(now);
+                return true;
+            }
+
+            await CloseForCredentialAsync(client).ConfigureAwait(false);
+            return false;
+        }
+
+        private async Task CloseForCredentialAsync(WebSocketClientState client)
+        {
+            // Off the lists first, so no event reaches the client while the close handshake runs.
+            _Clients.TryRemove(client.Session.Id, out _);
+            if (_OutputQueues.TryRemove(client.Session.Id, out WebSocketClientOutputQueue? queue)) queue.Dispose();
+            _Logging.Warn(_Header + "closing the socket of user " + client.UserId + ": its credential ended or lost a role");
+            try
+            {
+                using CancellationTokenSource limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                await client.Session.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Credential no longer valid", limit.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Debug(_Header + "close after a credential ended: " + ex.Message);
+                try { client.Session.Dispose(); }
+                catch (Exception) { }
             }
         }
 

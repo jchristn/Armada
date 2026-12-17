@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { ArmadaSocket, buildSocketUrlForServer, type SocketFactory } from '@dashboard/lib/armadaSocket';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import { ArmadaSocket, buildSocketUrlForServer, type SocketFactory } from '@armada/client/socket';
+import { contractSocketFactory } from './nativeSocket';
+import type { WebSocketMessage } from '@armada/client/types/models';
 
 type MessageHandler = (msg: WebSocketMessage) => void;
 
@@ -21,8 +22,10 @@ export interface SocketProviderProps {
   serverUrl: string | null;
   /** Session token; no connection while null. */
   token: string | null;
-  /** Injectable for tests (defaults to the global WebSocket). */
+  /** Injectable for tests (defaults to the global WebSocket, with the contract header on the upgrade). */
   factory?: SocketFactory;
+  /** Rewrites each message before the screens see it (the names of a 1.x Admiral). */
+  mapMessage?: (message: unknown) => unknown;
 }
 
 /**
@@ -31,11 +34,14 @@ export interface SocketProviderProps {
  * to the background (iOS would suspend it anyway) and reopens on return to the foreground, which also bumps
  * `reconnectCount` so screens refetch what they missed.
  */
-export function SocketProvider({ children, serverUrl, token, factory }: SocketProviderProps) {
+export function SocketProvider({ children, serverUrl, token, factory = contractSocketFactory, mapMessage }: SocketProviderProps) {
   const [connected, setConnected] = useState(false);
   const [reconnectCount, setReconnectCount] = useState(0);
   const handlersRef = useRef<Set<MessageHandler>>(new Set());
   const socketRef = useRef<ArmadaSocket | null>(null);
+
+  const mapRef = useRef(mapMessage);
+  useEffect(() => { mapRef.current = mapMessage; }, [mapMessage]);
 
   const subscribe = useCallback((handler: MessageHandler) => {
     handlersRef.current.add(handler);
@@ -52,8 +58,9 @@ export function SocketProvider({ children, serverUrl, token, factory }: SocketPr
       url: () => buildSocketUrlForServer(serverUrl, token),
       onMessage: (data) => {
         if (!data || typeof data !== 'object') return;
+        const message = (mapRef.current ? mapRef.current(data) : data) as WebSocketMessage;
         handlersRef.current.forEach((handler) => {
-          try { handler(data as WebSocketMessage); } catch { /* one bad consumer must not break the others */ }
+          try { handler(message); } catch { /* one bad consumer must not break the others */ }
         });
       },
       onStatus: setConnected,

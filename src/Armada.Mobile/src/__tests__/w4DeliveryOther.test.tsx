@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { CheckRun, Deployment, Incident, Release, Runbook, RunbookExecution } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { CheckRun, Deployment, Incident, Release, Runbook, RunbookExecution } from '@armada/client/types/models';
 import WorkLayout from '../app/(app)/(work)/_layout';
 import CheckRoute from '../app/(app)/(work)/checks/[id]';
 import DeliveryRoute from '../app/(app)/(work)/delivery';
@@ -16,7 +16,7 @@ import { releaseHref } from '../screens/objectives/objectiveLinks';
 import { vesselLinks } from '../screens/vessels/vesselLinks';
 import { emit, page, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 
@@ -83,7 +83,7 @@ beforeEach(async () => {
   for (const fn of [api.listEnvironments, api.listReleases, api.listWorkflowProfiles, api.listRunbookExecutions, api.listDeployments, api.listVoyages, api.listObjectives, api.listCheckRuns, api.listIncidents, api.listRunbooks]) {
     fn.mockResolvedValue(page([]) as never);
   }
-  api.getReleaseGitHubPullRequests.mockResolvedValue({ objects: [], pageNumber: 1, pageSize: 25, totalPages: 0, totalRecords: 0 } as never);
+  api.getReleaseGitHubPullRequests.mockResolvedValue({ objects: [], totalRecords: 0 } as never);
 });
 
 function queryOf(href: string): Record<string, string> {
@@ -157,7 +157,7 @@ describe('releases', () => {
   it('refreshes derived fields and shows linked pull requests', async () => {
     api.getRelease.mockResolvedValue(release());
     api.refreshRelease.mockResolvedValue(release({ title: 'Release 2.3 (refreshed)' }));
-    api.getReleaseGitHubPullRequests.mockResolvedValue({ objects: [{ repository: 'org/repo', number: 7, title: 'Fix', url: 'https://x', state: 'open', reviewStatus: 'Approved', checks: [], reviews: [], requestedReviewers: [], updatedUtc: null } as never], pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 1 } as never);
+    api.getReleaseGitHubPullRequests.mockResolvedValue({ objects: [{ repository: 'org/repo', number: 7, title: 'Fix', url: 'https://x', state: 'open', reviewStatus: 'Approved', checks: [], reviews: [], requestedReviewers: [], updatedUtc: null } as never], totalRecords: 1 } as never);
     await renderW4Routes(ROUTES, '/releases/rel_1');
     await waitFor(() => expect(screen.getByTestId('release-title')).toHaveTextContent('Release 2.3'));
     await waitFor(() => expect(screen.getByText('Fix')).toBeTruthy());
@@ -241,7 +241,7 @@ describe('checks', () => {
     const h = await renderW4Routes(ROUTES, '/checks/chk_2');
     await waitFor(() => expect(screen.getByTestId('check-title')).toHaveTextContent('Nightly'));
     await waitFor(() => expect(screen.getByText('Regression detected')).toBeTruthy());
-    expect(api.listCheckRuns).toHaveBeenCalledWith({ pageSize: 1000, filters: { vesselId: 'vsl_1', type: 'UnitTest' } });
+    expect(api.listCheckRuns).toHaveBeenCalledWith({ maxResults: 1000, filters: { vesselId: 'vsl_1', type: 'UnitTest' } });
     await act(async () => { await fireEvent.press(screen.getByTestId('check-retry')); });
     expect(api.retryCheckRun).toHaveBeenCalledWith('chk_2');
     await waitFor(() => expect(h.getPathname()).toBe('/checks/chk_3'));

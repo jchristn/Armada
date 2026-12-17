@@ -68,7 +68,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Objectives")
                 .WithSummary("Enumerate refinement sessions for a objective")
-                .WithDescription("One page of the refinement sessions of one objective, paged in the database: most recently updated first (CreatedDescending, the default) or least recently updated first (CreatedAscending), id as the tie-break. Filters: status, captainId, vesselId, createdAfter, createdBefore; a global admin may narrow with tenantId and userId, a tenant admin with userId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the refinement sessions of one objective, paged in the database: most recently updated first (CreatedDescending, the default) or least recently updated first (CreatedAscending), id as the tie-break. Filters: status, captainId, vesselId, createdAfter, createdBefore; a global admin may narrow with tenantId and userId, a tenant admin with userId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
@@ -181,7 +181,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Backlog")
                 .WithSummary("Enumerate refinement sessions for a backlog item")
-                .WithDescription("One page of the refinement sessions of one backlog item, paged in the database: most recently updated first (CreatedDescending, the default) or least recently updated first (CreatedAscending), id as the tie-break. Filters: status, captainId, vesselId, createdAfter, createdBefore; a global admin may narrow with tenantId and userId, a tenant admin with userId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the refinement sessions of one backlog item, paged in the database: most recently updated first (CreatedDescending, the default) or least recently updated first (CreatedAscending), id as the tie-break. Filters: status, captainId, vesselId, createdAfter, createdBefore; a global admin may narrow with tenantId and userId, a tenant admin with userId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
@@ -339,7 +339,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Objectives")
                 .WithSummary("Enumerate an objective refinement session's transcript")
-                .WithDescription("One page of the session's messages, paged in the database: newest first (CreatedDescending, the default) or oldest first (CreatedAscending), by sequence with the id as the tie-break. TotalRecords is the transcript length. Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, order).")
+                .WithDescription("One page of the session's messages, paged in the database: newest first (CreatedDescending, the default) or oldest first (CreatedAscending), by sequence with the id as the tie-break. TotalRecords is the transcript length. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective refinement session ID (ors_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and order", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ObjectiveRefinementMessage>>("One page of messages"))

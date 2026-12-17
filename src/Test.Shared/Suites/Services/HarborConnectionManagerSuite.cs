@@ -309,7 +309,7 @@ namespace Test.Shared.Suites.Services
                 HarborService harbors = new HarborService(testDb.Driver, CreateLogging());
                 HarborConnectionManager manager = new HarborConnectionManager(harbors, CreateLogging(), null);
 
-                HarborHandshake handshake = new HarborHandshake { HarborId = "hbr_cm2", Name = "Rig", ProtocolVersion = "1.0" };
+                HarborHandshake handshake = new HarborHandshake { HarborId = "hbr_cm2", Name = "Rig", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version };
                 await manager.OnHandshakeAsync(handshake, "ten_cm2", "usr_cm2", NoopSend).ConfigureAwait(false);
 
                 HarborHeartbeat heartbeat = new HarborHeartbeat { LiveJobIds = new List<string> { "job-a", "job-b" } };
@@ -327,7 +327,7 @@ namespace Test.Shared.Suites.Services
                 HarborService harbors = new HarborService(testDb.Driver, CreateLogging());
                 HarborConnectionManager manager = new HarborConnectionManager(harbors, CreateLogging(), null);
 
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_cm3", Name = "Rig", ProtocolVersion = "1.0" }, "ten_cm3", "usr_cm3", NoopSend).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_cm3", Name = "Rig", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "ten_cm3", "usr_cm3", NoopSend).ConfigureAwait(false);
                 await manager.OnDisconnectedAsync("hbr_cm3").ConfigureAwait(false);
 
                 AssertTrue(!manager.IsConnected("hbr_cm3"), "Expected the harbor to be removed from the registry.");
@@ -352,7 +352,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 HarborService harbors = new HarborService(testDb.Driver, CreateLogging());
                 HarborConnectionManager manager = new HarborConnectionManager(harbors, CreateLogging(), null);
-                await AssertThrowsAsync<ArgumentException>(() => manager.OnHandshakeAsync(new HarborHandshake { HarborId = "", Name = "X", ProtocolVersion = "1.0" }, "t", "u", NoopSend));
+                await AssertThrowsAsync<ArgumentException>(() => manager.OnHandshakeAsync(new HarborHandshake { HarborId = "", Name = "X", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "t", "u", NoopSend));
             }));
 
             cases.Add(CaseAsync("handshake_null_send_throws", "OnHandshakeAsync rejects a null send channel", TestTags.Negative, async () =>
@@ -360,7 +360,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 HarborService harbors = new HarborService(testDb.Driver, CreateLogging());
                 HarborConnectionManager manager = new HarborConnectionManager(harbors, CreateLogging(), null);
-                await AssertThrowsAsync<ArgumentNullException>(() => manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_x", Name = "X", ProtocolVersion = "1.0" }, "t", "u", null!));
+                await AssertThrowsAsync<ArgumentNullException>(() => manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_x", Name = "X", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "t", "u", null!));
             }));
 
             return new TestSuiteDescriptor(

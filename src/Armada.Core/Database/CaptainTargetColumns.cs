@@ -11,7 +11,7 @@ namespace Armada.Core.Database
 
     /// <summary>
     /// Typed captain target columns shared by every provider (migrations 146, 148, 149): the mission columns
-    /// (captain_target_* and escalated_from_login_id) and the parsing of target, strategy and enum columns read from
+    /// (captain_target_* and tiered_up_from_login_id) and the parsing of target, strategy and enum columns read from
     /// pipeline stage and voyage assignment child rows. Values are stored as enum names; an unknown or missing value
     /// reads as no target. Stateless and thread safe.
     /// </summary>
@@ -28,12 +28,17 @@ namespace Armada.Core.Database
             Add(command, "@captain_target_strategy", target?.Strategy?.ToString());
             Add(command, "@captain_target_strict", target == null ? null : (object)(target.Strict ? 1 : 0));
             Add(command, "@captain_target_source", target == null ? null : (mission.CaptainTargetSource ?? CaptainTargetSourceEnum.Mission).ToString());
-            Add(command, "@escalated_from_login_id", mission.EscalatedFromLoginId);
+            Add(command, "@tiered_up_from_login_id", mission.TieredUpFromLoginId);
+            EmployeeColumns.Add(command, mission.EmployeeId, mission.EmployeeName, mission.Duty);
+            Add(command, "@revision_id", mission.RevisionId);
         }
 
         internal static void ReadMission(DbDataReader reader, Mission mission)
         {
-            mission.EscalatedFromLoginId = Text(reader, "escalated_from_login_id");
+            mission.TieredUpFromLoginId = Text(reader, "tiered_up_from_login_id");
+            mission.EmployeeId = EmployeeColumns.ReadId(reader);
+            mission.Duty = EmployeeColumns.ReadDuty(reader);
+            mission.RevisionId = Text(reader, "revision_id");
             CaptainTargetKindEnum? kind = ParseEnum<CaptainTargetKindEnum>(Text(reader, "captain_target_kind"));
             if (kind == null)
             {
@@ -94,11 +99,12 @@ namespace Armada.Core.Database
                 if (assignment == null) continue;
                 using DbCommand command = connection.CreateCommand();
                 command.Transaction = transaction;
-                command.CommandText = "INSERT INTO voyage_captain_assignments (voyage_id, assignment_order, persona, captain_id, login_id, runtime, model, strategy, fallback_tier, strict_captain, prompt_variant) "
-                    + "VALUES (@voyage_id, @assignment_order, @persona, @captain_id, @login_id, @runtime, @model, @strategy, @fallback_tier, @strict_captain, @prompt_variant);";
+                command.CommandText = "INSERT INTO voyage_captain_assignments (voyage_id, assignment_order, employee_name, employee_id, captain_id, login_id, runtime, model, strategy, fallback_tier, strict_captain, prompt_variant) "
+                    + "VALUES (@voyage_id, @assignment_order, @employee_name, @employee_id, @captain_id, @login_id, @runtime, @model, @strategy, @fallback_tier, @strict_captain, @prompt_variant);";
                 Add(command, "@voyage_id", voyage.Id);
                 Add(command, "@assignment_order", index);
-                Add(command, "@persona", assignment.Persona);
+                Add(command, "@employee_name", assignment.EmployeeName);
+                EmployeeColumns.AddId(command, assignment.EmployeeId);
                 Add(command, "@captain_id", String.IsNullOrEmpty(assignment.CaptainId) ? null : assignment.CaptainId);
                 Add(command, "@login_id", assignment.LoginId);
                 Add(command, "@runtime", assignment.Runtime?.ToString());
@@ -121,10 +127,11 @@ namespace Armada.Core.Database
             {
                 while (await reader.ReadAsync(token).ConfigureAwait(false))
                 {
-                    string? persona = Text(reader, "persona");
+                    string? employee = Text(reader, "employee_name");
                     CaptainAssignmentOverride assignment = new CaptainAssignmentOverride
                     {
-                        Persona = String.IsNullOrEmpty(persona) ? "*" : persona,
+                        EmployeeName = String.IsNullOrEmpty(employee) ? "*" : employee,
+                        EmployeeId = EmployeeColumns.ReadId(reader),
                         CaptainId = Text(reader, "captain_id"),
                         LoginId = Text(reader, "login_id"),
                         Runtime = ParseEnum<AgentRuntimeEnum>(Text(reader, "runtime")),
@@ -138,20 +145,6 @@ namespace Armada.Core.Database
                 }
             }
             return assignments;
-        }
-
-        // The relational rows, else the legacy captain_overrides_json column of a voyage written before 1.6.0, on one
-        // connection: admission reads this several times per attempt, and a second connection per read doubled its cost.
-        internal static async Task<List<CaptainAssignmentOverride>> ReadEffectiveVoyageAssignmentsAsync(DbConnection connection, string voyageId, CancellationToken token)
-        {
-            List<CaptainAssignmentOverride> rows = await ReadVoyageAssignmentsAsync(connection, voyageId, token).ConfigureAwait(false);
-            if (rows.Count > 0) return rows;
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText = "SELECT captain_overrides_json FROM voyages WHERE id = @id;";
-            Add(command, "@id", voyageId);
-            object? value = await command.ExecuteScalarAsync(token).ConfigureAwait(false);
-            string? json = value == null || value == DBNull.Value ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
-            return Armada.Core.Services.MissionCaptainRouter.DeserializeCaptainOverrides(json);
         }
 
         internal static CaptainTarget Target(CaptainTargetKindEnum kind, string? captainId, string? loginId, string? runtime, string? model, string? strategy, int? strict)

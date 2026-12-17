@@ -114,7 +114,7 @@ namespace Armada.Helm.Commands
 
             // Active voyages with progress: one page (the status snapshot carries only the counts).
             EnumerationResult<VoyageProgress>? voyagePage = status.ActiveVoyages > 0
-                ? await PostAsync<EnumerationResult<VoyageProgress>>("/api/v1/voyages/progress/enumerate", new EnumerationQuery { PageSize = ActiveVoyagePageSize }).ConfigureAwait(false)
+                ? await PostAsync<EnumerationResult<VoyageProgress>>("/api/v1/voyages/progress/enumerate", new EnumerationQuery { MaxResults = ActiveVoyagePageSize }).ConfigureAwait(false)
                 : null;
             List<VoyageProgress> activeVoyages = voyagePage?.Objects ?? new List<VoyageProgress>();
             if (activeVoyages.Count > 0)

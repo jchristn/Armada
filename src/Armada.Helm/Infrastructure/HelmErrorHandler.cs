@@ -5,6 +5,8 @@ namespace Armada.Helm.Infrastructure
     using System.Net;
     using System.Net.Http;
     using System.Text.RegularExpressions;
+    using Armada.Client;
+    using Armada.Core.ApiSurface;
     using Spectre.Console;
     using Spectre.Console.Cli;
 
@@ -23,9 +25,28 @@ namespace Armada.Helm.Infrastructure
         /// </summary>
         public const int TargetErrorExitCode = 2;
 
+        /// <summary>
+        /// Exit code for a command or option that was removed.
+        /// </summary>
+        public const int RemovedExitCode = 1;
+
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// Say that a command or option was removed and what replaced it.
+        /// </summary>
+        /// <param name="entry">Entry of the removal list.</param>
+        /// <param name="error">Error writer.</param>
+        /// <returns>Process exit code, <see cref="RemovedExitCode"/>.</returns>
+        /// <exception cref="ArgumentNullException">entry or error is null.</exception>
+        public static int WriteRemoved(RetiredSurfaceEntry entry, TextWriter error)
+        {
+            if (error == null) throw new ArgumentNullException(nameof(error));
+            error.WriteLine("Error: " + RemovedNotice.FromEntry(entry).ToMessage());
+            return RemovedExitCode;
+        }
 
         /// <summary>
         /// Handle an exception.
@@ -53,6 +74,12 @@ namespace Armada.Helm.Infrastructure
             if (inner is AdmiralTargetException target)
             {
                 error.WriteLine("Error: " + target.Message);
+                return TargetErrorExitCode;
+            }
+
+            if (inner is ArmadaContractMismatchException mismatch)
+            {
+                error.WriteLine("Error: " + mismatch.Message);
                 return TargetErrorExitCode;
             }
 

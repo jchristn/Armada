@@ -34,22 +34,22 @@ namespace Armada.Core.Services.Interfaces
         Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, CancellationToken token = default);
 
         /// <summary>
-        /// Dispatch one voyage with a single mission to a vessel, with an optional persona (a Mission fleet action's
-        /// <c>Persona</c>). Without a pipeline, the mission runs as a single stage with that persona (vessel and fleet
-        /// default pipelines are skipped); see <see cref="MissionDescription.Persona"/> for the pipeline cases.
+        /// Dispatch one voyage with a single mission to a vessel, with an optional employee (a Mission fleet action's
+        /// <c>Employee</c>). Without a pipeline, the mission runs as a single stage with that employee (vessel and fleet
+        /// default pipelines are skipped); see <see cref="MissionDescription.Employee"/> for the pipeline cases.
         /// </summary>
         /// <param name="vessel">Target vessel.</param>
         /// <param name="title">Voyage and mission title.</param>
         /// <param name="prompt">Rendered prompt, used as the mission description.</param>
         /// <param name="pipelineId">Optional pipeline identifier.</param>
-        /// <param name="persona">Optional persona name; null or empty behaves like the overload without it.</param>
+        /// <param name="employee">Optional employee name; null or empty behaves like the overload without it.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The dispatched voyage identifier.</returns>
-        Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? persona, CancellationToken token = default);
+        Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? employee, CancellationToken token = default);
 
         /// <summary>Dispatch with the run's approval snapshot.</summary>
-        Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? persona, RunApprovalOptions? approvalOptions, CancellationToken token = default)
-            => DispatchAsync(vessel, title, prompt, pipelineId, persona, token);
+        Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? employee, RunApprovalOptions? approvalOptions, CancellationToken token = default)
+            => DispatchAsync(vessel, title, prompt, pipelineId, employee, token);
 
         /// <summary>
         /// Dispatch one target with its mission and landing modes. The default ignores both modes, for dispatchers that
@@ -59,7 +59,7 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The dispatched voyage identifier.</returns>
         Task<string> DispatchAsync(FleetActionMissionDispatch dispatch, CancellationToken token = default)
-            => DispatchAsync(dispatch.Vessel, dispatch.Title, dispatch.Prompt, dispatch.PipelineId, dispatch.Persona, dispatch.ApprovalOptions, token);
+            => DispatchAsync(dispatch.Vessel, dispatch.Title, dispatch.Prompt, dispatch.PipelineId, dispatch.EmployeeName, dispatch.ApprovalOptions, token);
 
         /// <summary>
         /// Read the captain's final report for a finished voyage: the output of its last finished mission, or null when

@@ -132,11 +132,10 @@ namespace Test.Shared.Suites.Database
                 }
 
                 EnumerationQuery query = new EnumerationQuery();
-                query.PageSize = 2;
-                query.PageNumber = 3;
+                query.MaxResults = 2;
+                query.Skip = 4;
                 EnumerationResult<VesselImportBatch> page3 = await db.VesselImportBatches.EnumerateAsync(Constants.DefaultTenantId, query).ConfigureAwait(false);
                 AssertEqual(5L, page3.TotalRecords);
-                AssertEqual(3, page3.TotalPages);
                 AssertEqual(1, page3.Objects.Count);
                 AssertSameInstant(_Fixed, page3.Objects[0].CreatedUtc, "oldest is last when newest first");
 

@@ -33,10 +33,10 @@ namespace Test.Shared.Suites.Client
 
             cases.Add(Case("requests", "CLI permission requests: list by status; get and decide an unknown id fail", async (c, fx) =>
             {
-                EnumerationResult<CliPermissionRequest> page = (await c.CliPermissions.ListRequestsAsync(new CliPermissionRequestEnumerateRequest { Status = "Pending", PageNumber = 1, PageSize = 5 }))!;
+                EnumerationResult<CliPermissionRequest> page = (await c.CliPermissions.ListRequestsAsync(new CliPermissionRequestEnumerateRequest { Status = "Pending", MaxResults = 5 }))!;
                 AssertNotNull(page, "list");
                 AssertTrue(page.Success, "page success");
-                AssertEqual(5, page.PageSize, "page size echoed");
+                AssertEqual(5, page.MaxResults, "page size echoed");
                 AssertTrue(page.Objects.Count <= 5, "bounded page");
                 List<CliPermissionRequest> pending = page.Objects;
                 AssertTrue(pending.All(r => r.Status == CliPermissionRequestStatusEnum.Pending), "status filter");
@@ -57,7 +57,7 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(rule.Pattern, created.Pattern, "created pattern");
                 AssertEqual(rule.Pattern, (await c.CliPermissions.GetRuleAsync(created.Id))?.Pattern, "get");
                 List<CliPermissionRule> global = (await c.CliPermissions.ListRulesAsync(new CliPermissionRuleQuery { Scope = CliPermissionRuleScopeEnum.Global }))!;
-                EnumerationResult<CliPermissionRule>? rulePage = await c.CliPermissions.EnumerateRulesAsync(new CliPermissionRuleQuery { Scope = CliPermissionRuleScopeEnum.Global }, 1, 1);
+                EnumerationResult<CliPermissionRule>? rulePage = await c.CliPermissions.EnumerateRulesAsync(new CliPermissionRuleQuery { Scope = CliPermissionRuleScopeEnum.Global, MaxResults = 1 });
                 AssertEqual((long)global.Count, rulePage!.TotalRecords, "page total matches every rule");
                 AssertTrue(rulePage.Objects.Count <= 1, "rule page bounded");
                 AssertTrue(global.Any(r => r.Id == created.Id), "listed");

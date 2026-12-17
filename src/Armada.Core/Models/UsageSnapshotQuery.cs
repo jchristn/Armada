@@ -10,7 +10,7 @@ namespace Armada.Core.Models
     /// tie-break. Times are UTC and half-open [FromUtc, ToUtc). Tenant is always supplied by the server
     /// from the caller's context, never trusted from a request body.
     /// </summary>
-    public class UsageSnapshotQuery
+    public class UsageSnapshotQuery : PagedQuery
     {
         /// <summary>
         /// Tenant, or null for every tenant (global admin only).
@@ -25,6 +25,11 @@ namespace Armada.Core.Models
         /// <summary>Optional latest-only batch filter, 1..100 distinct captain IDs. Every ID is tenant-authorized.</summary>
         [CollectionBound(100, Reason = "Latest-usage batch of 1..100 distinct captain IDs, validated by UsageAccessService")]
         public List<string>? CaptainIds { get; set; } = null;
+
+        /// <summary>
+        /// Filter to snapshots captured on this host, or null for all.
+        /// </summary>
+        public string? HostId { get; set; } = null;
 
         /// <summary>
         /// Only snapshots captured on this Harbor, or null.
@@ -62,13 +67,10 @@ namespace Armada.Core.Models
         public UsageSnapshotStatusEnum? Status { get; set; } = null;
 
         /// <summary>
-        /// Page number, 1 or more.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size, 1 to 1000.
-        /// </summary>
-        public int PageSize { get; set; } = 25;
+        public UsageSnapshotQuery() : base(25)
+        {
+        }
     }
 }

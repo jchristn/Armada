@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Signal } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Signal } from '@armada/client/types/models';
 import { SignalDetail } from '../screens/operations/SignalDetail';
 import { SignalsList, filterSignals } from '../screens/operations/SignalsList';
 import { page } from '../test/operationsClient';
@@ -8,7 +8,7 @@ import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
@@ -50,7 +50,7 @@ describe('signals', () => {
     await fireEvent.press(await screen.findByTestId('signal-filter-type'));
     await fireEvent.press(await screen.findByTestId('signal-filter-type-option-Mail'));
     await fireEvent(screen.getByTestId('signal-filter-unread'), 'valueChange', true);
-    await waitFor(() => expect(api.listSignals).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, filters: { signalType: 'Mail', unreadOnly: 'true' } }));
+    await waitFor(() => expect(api.listSignals).toHaveBeenLastCalledWith({ maxResults: 25, filters: { signalType: 'Mail', unreadOnly: 'true' } }));
   });
 
   it('marks read, sends, and bulk deletes', async () => {

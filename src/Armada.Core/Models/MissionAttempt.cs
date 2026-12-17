@@ -56,7 +56,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// How the attempt ended: Completed, Relaunched (resumed or rerun on the same captain), OutputRepair (a repair
-        /// rerun), Escalated (moved to another captain), Failed, Interrupted, Cancelled or Pending.
+        /// rerun), Tiered up (moved to another captain), Failed, Interrupted, Cancelled or Pending.
         /// </summary>
         public StageDispositionEnum Disposition { get; set; } = StageDispositionEnum.Pending;
 
@@ -87,12 +87,12 @@ namespace Armada.Core.Models
         public bool IsRepair { get; set; } = false;
 
         /// <summary>
-        /// True when the mission escalated to another captain after this attempt.
+        /// True when the mission tiered up to another captain after this attempt.
         /// </summary>
-        public bool Escalated { get; set; } = false;
+        public bool TieredUp { get; set; } = false;
 
         /// <summary>
-        /// Captain the mission went to next (the escalation target when <see cref="Escalated"/>), or null.
+        /// Captain the mission went to next (the tier-up target when <see cref="TieredUp"/>), or null.
         /// </summary>
         public string? NextCaptainId { get; set; } = null;
 
@@ -160,7 +160,7 @@ namespace Armada.Core.Models
                 RuntimeFailureKind = outcome.RuntimeFailureKind,
                 ContractRepairKind = outcome.ContractRepairKind,
                 IsRepair = outcome.Disposition == StageDispositionEnum.OutputRepair || contractRepair,
-                Escalated = outcome.Disposition == StageDispositionEnum.Escalated,
+                TieredUp = outcome.Disposition == StageDispositionEnum.TieredUp,
                 NextCaptainId = outcome.NextCaptainId,
                 JudgeVerdict = outcome.JudgeVerdict,
                 SuspectedCause = outcome.SuspectedCause,

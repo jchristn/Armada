@@ -75,7 +75,7 @@ namespace Test.Shared.Suites.E2E
                     AssertNotNull(fetched.Session);
                     AssertEqual(created.Session.Id, fetched.Session!.Id);
 
-                    HttpResponseMessage listResp = await authClient.PostAsync("/api/v1/planning-sessions/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false);
+                    HttpResponseMessage listResp = await authClient.PostAsync("/api/v1/planning-sessions/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, listResp.StatusCode);
                     List<PlanningSession> sessions = (await JsonHelper.DeserializeAsync<EnumerationResult<PlanningSession>>(listResp).ConfigureAwait(false)).Objects;
                     AssertTrue(sessions.Any(session => session.Id == created.Session.Id), "Created planning session should appear in the list");
@@ -280,7 +280,7 @@ namespace Test.Shared.Suites.E2E
             while (!deadline.Passed)
             {
                 HttpResponseMessage resp = await authClient.PostAsync("/api/v1/planning-sessions/" + sessionId + "/messages/enumerate",
-                    JsonHelper.ToJsonContent(new { PageSize = 1000, Order = "CreatedAscending" })).ConfigureAwait(false);
+                    JsonHelper.ToJsonContent(new { MaxResults = 1000, Order = "CreatedAscending" })).ConfigureAwait(false);
                 resp.EnsureSuccessStatusCode();
                 EnumerationResult<PlanningSessionMessage> page = await JsonHelper.DeserializeAsync<EnumerationResult<PlanningSessionMessage>>(resp).ConfigureAwait(false);
                 if (page.Objects.Any(message =>

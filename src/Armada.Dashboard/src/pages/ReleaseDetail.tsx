@@ -13,9 +13,9 @@ import {
   listWorkflowProfiles,
   refreshRelease,
   updateRelease,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, Voyage, WorkflowProfile } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, Voyage, WorkflowProfile } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -92,7 +92,7 @@ export default function ReleaseDetail() {
   const [loading, setLoading] = useState(!createMode);
   const [loadingGitHubPullRequests, setLoadingGitHubPullRequests] = useState(false);
   const [gitHubPullRequestTotal, setGitHubPullRequestTotal] = useState(0);
-  const [gitHubPullRequestPage, setGitHubPullRequestPage] = useState(1);
+  const [gitHubPullRequestToken, setGitHubPullRequestToken] = useState<string | null>(null);
   const [loadingMoreGitHubPullRequests, setLoadingMoreGitHubPullRequests] = useState(false);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -242,11 +242,11 @@ export default function ReleaseDetail() {
     let cancelled = false;
     setLoadingGitHubPullRequests(true);
     // One page at a time: each pull request on the page is read from GitHub; the total drives "Load more".
-    getReleaseGitHubPullRequests(id, { pageNumber: 1, pageSize: GITHUB_PULL_REQUEST_PAGE_SIZE }).then((result) => {
+    getReleaseGitHubPullRequests(id, { maxResults: GITHUB_PULL_REQUEST_PAGE_SIZE }).then((result) => {
       if (cancelled) return;
       setGitHubPullRequests(result?.objects || []);
       setGitHubPullRequestTotal(result?.totalRecords ?? 0);
-      setGitHubPullRequestPage(1);
+      setGitHubPullRequestToken(result?.continuationToken ?? null);
     }).catch(() => {
       if (!cancelled) { setGitHubPullRequests([]); setGitHubPullRequestTotal(0); }
     }).finally(() => {
@@ -257,13 +257,12 @@ export default function ReleaseDetail() {
   }, [createMode, id]);
 
   const loadMoreGitHubPullRequests = () => {
-    if (!id || loadingMoreGitHubPullRequests) return;
-    const next = gitHubPullRequestPage + 1;
+    if (!id || !gitHubPullRequestToken || loadingMoreGitHubPullRequests) return;
     setLoadingMoreGitHubPullRequests(true);
-    getReleaseGitHubPullRequests(id, { pageNumber: next, pageSize: GITHUB_PULL_REQUEST_PAGE_SIZE }).then((result) => {
+    getReleaseGitHubPullRequests(id, { maxResults: GITHUB_PULL_REQUEST_PAGE_SIZE, continuationToken: gitHubPullRequestToken }).then((result) => {
       setGitHubPullRequests(prev => [...prev, ...(result?.objects || [])]);
       setGitHubPullRequestTotal(result?.totalRecords ?? 0);
-      setGitHubPullRequestPage(next);
+      setGitHubPullRequestToken(result?.continuationToken ?? null);
     }).catch(() => {
       setError(t('Failed to load more linked pull requests.'));
     }).finally(() => setLoadingMoreGitHubPullRequests(false));
@@ -353,7 +352,7 @@ export default function ReleaseDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'release', action: () => deleteRelease(release.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
         pushToast('warning', t('Release "{{title}}" deleted.', { title: release.title }));
-        navigate('/releases');
+        navigate('/delivery?tab=releases');
       },
     });
   }
@@ -382,7 +381,7 @@ export default function ReleaseDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Releases'), to: '/releases' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Releases'), to: '/delivery?tab=releases' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -392,7 +391,7 @@ export default function ReleaseDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Releases'), to: '/releases' },
+          { label: t('Releases'), to: '/delivery?tab=releases' },
           { label: createMode ? t('New Release') : title },
         ]}
         title={createMode ? t('Create Release') : title}
@@ -424,7 +423,7 @@ export default function ReleaseDetail() {
             {!createMode && (
               <button
                 className="btn btn-sm"
-                onClick={() => navigate('/checks', {
+                onClick={() => navigate('/delivery?tab=checks', {
                   state: {
                     prefill: {
                       vesselId: vesselId || null,
@@ -583,7 +582,7 @@ export default function ReleaseDetail() {
           <button className="btn btn-primary" disabled={!canManage || saving} onClick={handleSave} title={createMode ? t('Create the release. Blank fields are generated from the linked work.') : t('Save changes to this release. Artifacts are rebuilt from the linked check runs.')}>
             {saving ? t('Saving...') : createMode ? t('Create Release') : t('Save Changes')}
           </button>
-          <button className="btn" onClick={() => navigate('/releases')} title={t('Return to the release list. Unsaved changes are lost.')}>
+          <button className="btn" onClick={() => navigate('/delivery?tab=releases')} title={t('Return to the release list. Unsaved changes are lost.')}>
             {t('Back')}
           </button>
         </div>
@@ -633,7 +632,7 @@ export default function ReleaseDetail() {
                       <div className="text-dim" style={{ marginTop: '0.35rem' }}>{objective.description}</div>
                     )}
                     <div style={{ marginTop: '0.45rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <button className="btn btn-sm" onClick={() => navigate(`/history?objectiveId=${encodeURIComponent(objective.id)}`)} title={t('Open All Activity filtered to this backlog item.')}>
+                      <button className="btn btn-sm" onClick={() => navigate(`/activity?source=history&objectiveId=${encodeURIComponent(objective.id)}`)} title={t('Open All Activity filtered to this backlog item.')}>
                         {t('View History')}
                       </button>
                       <button className="btn btn-sm" onClick={() => navigate(`/backlog/${objective.id}`)} title={t('Open this backlog item.')}>
@@ -763,7 +762,7 @@ export default function ReleaseDetail() {
                     </div>
                   </div>
                 ))}
-                {gitHubPullRequests.length < gitHubPullRequestTotal && (
+                {gitHubPullRequestToken && (
                   <div>
                     <button type="button" className="btn btn-sm" disabled={loadingMoreGitHubPullRequests} onClick={loadMoreGitHubPullRequests} title={t('Read the next page of linked pull requests from GitHub.')}>
                       {loadingMoreGitHubPullRequests ? t('Loading...') : t('Load more')}

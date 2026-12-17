@@ -100,7 +100,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Push")
                 .WithSummary("Enumerate push devices")
-                .WithDescription("One page of the caller's devices (oldest first). A tenant admin may filter by userId within their tenant; a global admin may filter by userId and tenantId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the caller's devices (oldest first). A tenant admin may filter by userId within their tenant; a global admin may filter by userId and tenantId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed to list another user's devices"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<PushDevice>>("One page"))

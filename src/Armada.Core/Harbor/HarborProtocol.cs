@@ -14,9 +14,10 @@ namespace Armada.Core.Harbor
         #region Public-Members
 
         /// <summary>
-        /// The protocol version this build speaks. Bump on any breaking change to the message set.
+        /// The protocol version this build speaks, as major.minor. Both ends must share the major (see
+        /// <see cref="HarborProtocolVersion"/>). Inside 2.x it stays at 2: an addition gets a capability flag instead.
         /// </summary>
-        public static readonly string Version = "1.0";
+        public static readonly string Version = "2.0";
 
         /// <summary>
         /// Capability a Harbor advertises when it creates mission docks on its own host (the dock, file, and Harbor-side

@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System.Text.Json;
     using System.Text.Json.Serialization;
     using System.Text.RegularExpressions;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -31,13 +32,13 @@ namespace Armada.Core.Services
 
         #region Private-Members
 
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions
+        private static readonly JsonSerializerOptions _JsonOptions = StoredNames.Accept(new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             Converters = { new JsonStringEnumConverter() }
-        };
+        });
 
         // Grouping must survive the parts of a title that change between captains: generated
         // identifiers, line numbers, and sizes. Without this, the same complaint from nine captains

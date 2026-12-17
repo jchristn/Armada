@@ -301,21 +301,21 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
-        /// Hook for an applied escalation: announced once per escalation (keyed by the mission's escalation count) to the
+        /// Hook for an applied tier-up: announced once per tier-up (keyed by the mission's tier-up count) to the
         /// mission owner, or the tenant's admins when it has none.
         /// </summary>
-        /// <param name="mission">Escalated mission, with its escalation count already raised.</param>
+        /// <param name="mission">Tiered-up mission, with its tier-up count already raised.</param>
         /// <param name="toCaptainName">Name of the captain the mission moved to, or null.</param>
-        public void OnMissionEscalated(Mission? mission, string? toCaptainName)
+        public void OnMissionTieredUp(Mission? mission, string? toCaptainName)
         {
             if (mission == null || String.IsNullOrEmpty(mission.Id)) return;
-            PushOccurrence occurrence = FromEscalation(mission, toCaptainName);
-            if (IsNewState("escalation:" + mission.Id, mission.EscalationCount.ToString(CultureInfo.InvariantCulture))) Enqueue(occurrence);
+            PushOccurrence occurrence = FromTierUp(mission, toCaptainName);
+            if (IsNewState("tier_up:" + mission.Id, mission.TierUpCount.ToString(CultureInfo.InvariantCulture))) Enqueue(occurrence);
         }
 
         /// <summary>
         /// Hook for a stage that overran its time (R17-4.5): announced once per stage and action to the mission owner, in
-        /// the escalation category (a reroute or escalation moves the stage to another captain).
+        /// the tier-up category (a reroute or tier-up moves the stage to another captain).
         /// </summary>
         /// <param name="mission">The stage.</param>
         /// <param name="title">Short title.</param>
@@ -324,15 +324,15 @@ namespace Armada.Core.Services.Push
         {
             if (mission == null || String.IsNullOrEmpty(mission.Id)) return;
             PushOccurrence occurrence = new PushOccurrence();
-            occurrence.Category = PushCategoryEnum.MissionEscalated;
-            occurrence.Kind = PushNotificationKinds.Escalated;
+            occurrence.Category = PushCategoryEnum.MissionTieredUp;
+            occurrence.Kind = PushNotificationKinds.TieredUp;
             occurrence.Title = title;
             occurrence.Body = body;
             occurrence.EntityId = mission.Id;
             occurrence.TenantId = mission.TenantId;
             occurrence.OwnerUserId = mission.UserId;
             occurrence.Url = "/missions/" + mission.Id;
-            if (IsNewState("stage_time:" + mission.Id, title + ":" + mission.StageReroutes.ToString(CultureInfo.InvariantCulture) + ":" + mission.EscalationCount.ToString(CultureInfo.InvariantCulture)))
+            if (IsNewState("stage_time:" + mission.Id, title + ":" + mission.StageReroutes.ToString(CultureInfo.InvariantCulture) + ":" + mission.TierUpCount.ToString(CultureInfo.InvariantCulture)))
                 Enqueue(occurrence);
         }
 
@@ -726,21 +726,21 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
-        /// Occurrence for an applied escalation.
+        /// Occurrence for an applied tier-up.
         /// </summary>
-        /// <param name="mission">Escalated mission.</param>
+        /// <param name="mission">Tiered-up mission.</param>
         /// <param name="toCaptainName">Name of the captain the mission moved to, or null.</param>
         /// <returns>The occurrence.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
-        public static PushOccurrence FromEscalation(Mission mission, string? toCaptainName)
+        public static PushOccurrence FromTierUp(Mission mission, string? toCaptainName)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             PushOccurrence occurrence = new PushOccurrence();
-            occurrence.Category = PushCategoryEnum.MissionEscalated;
-            occurrence.Kind = PushNotificationKinds.Escalated;
-            occurrence.Title = "Mission escalated";
+            occurrence.Category = PushCategoryEnum.MissionTieredUp;
+            occurrence.Kind = PushNotificationKinds.TieredUp;
+            occurrence.Title = "Mission tiered up";
             occurrence.Body = String.IsNullOrEmpty(toCaptainName)
-                ? "Mission " + Quote(mission.Title) + " moved up its escalation ladder."
+                ? "Mission " + Quote(mission.Title) + " moved up its ladder."
                 : "Mission " + Quote(mission.Title) + " moved to captain " + Quote(toCaptainName) + ".";
             occurrence.EntityId = mission.Id;
             occurrence.TenantId = mission.TenantId;

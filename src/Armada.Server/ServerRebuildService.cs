@@ -437,6 +437,41 @@ namespace Armada.Server
             Append(status, "Server publish complete.");
         }
 
+        /// <summary>
+        /// Whether the dashboard's packages are missing or older than its lock file. npm writes its own copy of the lock file
+        /// when an install finishes, so that copy dates the install.
+        /// </summary>
+        /// <param name="dashboardDir">Dashboard source directory.</param>
+        /// <returns>True when npm ci has to run before a build.</returns>
+        internal static bool NeedsPackageInstall(string dashboardDir)
+        {
+            string installed = Path.Combine(dashboardDir, "node_modules", ".package-lock.json");
+            string wanted = Path.Combine(dashboardDir, "package-lock.json");
+            return !File.Exists(installed) || (File.Exists(wanted) && File.GetLastWriteTimeUtc(wanted) > File.GetLastWriteTimeUtc(installed));
+        }
+
+        private async Task<HostCommandResult> RunNpmAsync(string directory, params string[] arguments)
+        {
+            // On Windows, invoke npm through cmd.exe rather than spawning npm.cmd directly. The npm.cmd shim
+            // locates its own CLI relative to how it was launched; started directly via CreateProcess (no
+            // shell) it can misresolve and fail with "Cannot find module ...\npm\bin\npm-cli.js". Going through
+            // cmd.exe /c resolves npm from PATH exactly like an interactive shell does.
+            HostCommandRequest request = new HostCommandRequest { WorkingDirectory = directory, TimeoutMs = _PublishTimeoutMs };
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                request.Executable = "cmd.exe";
+                foreach (string flag in new[] { "/d", "/s", "/c" }) request.Arguments.Add(flag);
+                request.Arguments.Add("npm " + String.Join(" ", arguments));
+            }
+            else
+            {
+                request.Executable = "npm";
+                foreach (string argument in arguments) request.Arguments.Add(argument);
+            }
+
+            return await _Host.RunAsync(request, CancellationToken.None).ConfigureAwait(false);
+        }
+
         private async Task BuildDashboardBestEffortAsync(string sourcePath, ServerRebuildStatus status)
         {
             string dashboardDir = Path.Combine(sourcePath, "src", "Armada.Dashboard");
@@ -446,31 +481,20 @@ namespace Armada.Server
                 return;
             }
 
+            if (NeedsPackageInstall(dashboardDir))
+            {
+                Append(status, "Installing dashboard packages (npm ci) in " + dashboardDir + " ...");
+                HostCommandResult install = await RunNpmAsync(dashboardDir, "ci").ConfigureAwait(false);
+                AppendCommandOutput(status, install);
+                if (!install.Success)
+                {
+                    Append(status, "Dashboard package install failed (exit " + install.ExitCode + "); continuing with the existing dashboard bundle.");
+                    return;
+                }
+            }
+
             Append(status, "Building dashboard (npm run build) from " + dashboardDir + " ...");
-            // On Windows, invoke npm through cmd.exe rather than spawning npm.cmd directly. The npm.cmd shim
-            // locates its own CLI relative to how it was launched; started directly via CreateProcess (no
-            // shell) it can misresolve and fail with "Cannot find module ...\npm\bin\npm-cli.js". Going through
-            // cmd.exe /c resolves npm from PATH exactly like an interactive shell does.
-            HostCommandRequest buildRequest = new HostCommandRequest
-            {
-                WorkingDirectory = dashboardDir,
-                TimeoutMs = _PublishTimeoutMs
-            };
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                buildRequest.Executable = "cmd.exe";
-                buildRequest.Arguments.Add("/d");
-                buildRequest.Arguments.Add("/s");
-                buildRequest.Arguments.Add("/c");
-                buildRequest.Arguments.Add("npm run build");
-            }
-            else
-            {
-                buildRequest.Executable = "npm";
-                buildRequest.Arguments.Add("run");
-                buildRequest.Arguments.Add("build");
-            }
-            HostCommandResult build = await _Host.RunAsync(buildRequest, CancellationToken.None).ConfigureAwait(false);
+            HostCommandResult build = await RunNpmAsync(dashboardDir, "run", "build").ConfigureAwait(false);
 
             AppendCommandOutput(status, build);
             if (!build.Success)

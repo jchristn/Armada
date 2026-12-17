@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { AskMissionSnapshot, AskTargetSnapshot, AskTrackedWork, AskWorkSnapshot } from '../../types/models';
+import type { AskMissionSnapshot, AskTargetSnapshot, AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
 import { entityTypeLabel, isFailedChildStatus, isWorkActive, statusCounts, workProgress, workRoute } from '../../lib/askWork';
@@ -40,10 +40,10 @@ function MissionRow({ mission }: { mission: AskMissionSnapshot }) {
             </dd>
           </div>
         )}
-        {(mission.pipelineStage || mission.persona) && (
+        {(mission.pipelineStage || mission.employeeName) && (
           <div>
-            <dt title={t('Current pipeline stage or persona of the mission, for example Architect, Worker, or Judge.')}>{t('Stage')}</dt>
-            <dd>{mission.pipelineStage || mission.persona}</dd>
+            <dt title={t('Current pipeline stage or employee of the mission, for example Architect, Worker, or Judge.')}>{t('Stage')}</dt>
+            <dd>{mission.pipelineStage || mission.employeeName}</dd>
           </div>
         )}
         {mission.checkRunStatus && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { isApiStatus, previewCaptainTargetSelection, RequestCancelledError } from '../api/client';
-import type { CaptainSelectionPreview } from '../types/models';
+import { isApiStatus, previewCaptainTargetSelection, RequestCancelledError } from '@armada/client';
+import type { CaptainSelectionPreview } from '@armada/client/types/models';
 import type { CaptainTargetDraft } from './captainTarget';
 import { buildTargetPreviewRequest, PREVIEW_DEBOUNCE_MS } from './captainTargetPreview';
 
@@ -17,7 +17,7 @@ export interface TargetPreviewState {
  * any other failure. A draft that is incomplete (or disabled) is `idle`. The last preview stays while a new one loads,
  * so the area does not flash.
  */
-export function useCaptainTargetPreview(draft: CaptainTargetDraft, options: { persona?: string; vesselId?: string; enabled?: boolean } = {}): TargetPreviewState {
+export function useCaptainTargetPreview(draft: CaptainTargetDraft, options: { employee?: string; vesselId?: string; enabled?: boolean } = {}): TargetPreviewState {
   const [state, setState] = useState<TargetPreviewState>({ status: 'idle', preview: null });
   const request = options.enabled === false ? null : buildTargetPreviewRequest(draft, options);
   const key = request ? JSON.stringify(request) : '';

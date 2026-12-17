@@ -4,7 +4,7 @@
  * pages load on request. Messages are kept oldest first and merged by id, keeping the newer copy (the WebSocket can
  * deliver a message before or after the page that also holds it).
  */
-import type { EnumerationResult, PagedQuery } from '../types/models';
+import type { EnumerationResult, PagedQuery } from '@armada/client/types/models';
 import { upsertIfNewer } from './liveMerge';
 
 /** Transcript messages read per page. */
@@ -28,18 +28,17 @@ export function mergeTranscript<M extends TranscriptMessage>(current: M[], incom
 
 /** The newest page of a transcript, oldest first, and the transcript's total length. */
 export async function loadNewestTranscript<M extends TranscriptMessage>(read: TranscriptPageReader<M>): Promise<{ messages: M[]; total: number }> {
-  const page = await read({ pageNumber: 1, pageSize: TRANSCRIPT_PAGE_SIZE, order: 'CreatedDescending' });
+  const page = await read({ maxResults: TRANSCRIPT_PAGE_SIZE, order: 'CreatedDescending' });
   const messages = mergeTranscript<M>([], page?.objects ?? []);
   return { messages, total: Math.max(page?.totalRecords ?? 0, messages.length) };
 }
 
 /**
- * The next older page for a transcript that has `loaded` messages, merged in, and the total. Pages count back from
- * the newest; a message that arrived since the first page shifts the window by one, which the id merge absorbs.
+ * The next older page for a transcript, merged in, and the total. It starts after the messages already held, so one that
+ * arrived over the WebSocket moves the start too; the id merge absorbs a message both hold.
  */
 export async function loadOlderTranscript<M extends TranscriptMessage>(read: TranscriptPageReader<M>, current: M[]): Promise<{ messages: M[]; total: number }> {
-  const pageNumber = Math.floor(current.length / TRANSCRIPT_PAGE_SIZE) + 1;
-  const page = await read({ pageNumber, pageSize: TRANSCRIPT_PAGE_SIZE, order: 'CreatedDescending' });
+  const page = await read({ maxResults: TRANSCRIPT_PAGE_SIZE, skip: current.length, order: 'CreatedDescending' });
   const messages = mergeTranscript(current, page?.objects ?? []);
   return { messages, total: Math.max(page?.totalRecords ?? 0, messages.length) };
 }

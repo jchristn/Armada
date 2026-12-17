@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { getInbox } from '@dashboard/api/client';
+import { getInbox } from '@armada/client';
 import {
   INBOX_POLL_INTERVAL_MS,
   shouldRefreshInboxOnSocket,
   summarizeInbox,
   type InboxCountState,
 } from '@dashboard/lib/inboxSummary';
-import type { InboxItem } from '@dashboard/types/models';
+import type { InboxItem } from '@armada/client/types/models';
 import { inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
 import { getOpenAskThread } from '../ask/openThread';
 import { approvalKey, newApprovalItems } from '../approvals/approvalToasts';

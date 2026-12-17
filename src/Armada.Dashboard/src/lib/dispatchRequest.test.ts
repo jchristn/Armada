@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Persona } from '../types/models';
+import type { Employee } from '@armada/client/types/models';
 import { seedStepAssignments, captainAssignmentOverrides, buildDispatchVoyageRequest } from './dispatchRequest';
 
 it('sends a read-only mode on every mission and omits the Implementation default', () => {
@@ -9,22 +9,22 @@ it('sends a read-only mode on every mission and omits the Implementation default
   expect('mode' in buildDispatchVoyageRequest(draft).missions[0]).toBe(false);
 });
 
-it('keeps personas with priorities on automatic routing despite a stored legacy default', () => {
-  const persona = { name: 'Architect', defaultCaptainId: 'cpt_legacy', captainPriorities: [{ runtime: 'Mux' }] } as Persona;
-  expect(seedStepAssignments({}, ['Architect'], [persona]).Architect.captainId).toBeNull();
-  expect(seedStepAssignments({ Architect: { captainId: 'cpt_explicit', fallbackTier: null } }, ['Architect'], [persona]).Architect.captainId).toBe('cpt_explicit');
+it('keeps employees with priorities on automatic routing despite a stored legacy default', () => {
+  const employee = { name: 'Architect', defaultCaptainId: 'cpt_legacy', captainPriorities: [{ runtime: 'Mux' }] } as Employee;
+  expect(seedStepAssignments({}, ['Architect'], [employee]).Architect.captainId).toBeNull();
+  expect(seedStepAssignments({ Architect: { captainId: 'cpt_explicit', fallbackTier: null } }, ['Architect'], [employee]).Architect.captainId).toBe('cpt_explicit');
 });
 
 it('still prefills the legacy default for an empty hierarchy', () => {
-  const persona = { name: 'Architect', defaultCaptainId: 'cpt_legacy', captainPriorities: [] } as unknown as Persona;
-  expect(seedStepAssignments({}, ['Architect'], [persona]).Architect.captainId).toBe('cpt_legacy');
+  const employee = { name: 'Architect', defaultCaptainId: 'cpt_legacy', captainPriorities: [] } as unknown as Employee;
+  expect(seedStepAssignments({}, ['Architect'], [employee]).Architect.captainId).toBe('cpt_legacy');
 });
 
 it('preserves strict captain selection only for an explicit captain', () => {
   expect(captainAssignmentOverrides({ Worker: { captainId: 'cpt_deepseek', fallbackTier: 'Standard', strictCaptain: true } }))
-    .toEqual([{ persona: 'Worker', captainId: 'cpt_deepseek', fallbackTier: 'Standard', strictCaptain: true }]);
+    .toEqual([{ employeeName: 'Worker', captainId: 'cpt_deepseek', fallbackTier: 'Standard', strictCaptain: true }]);
   expect(captainAssignmentOverrides({ Worker: { captainId: null, fallbackTier: 'Standard', strictCaptain: true } }))
-    .toEqual([{ persona: 'Worker', captainId: null, fallbackTier: 'Standard' }]);
+    .toEqual([{ employeeName: 'Worker', captainId: null, fallbackTier: 'Standard' }]);
 });
 
 it('sends the captain target from the picker and none for automatic routing', () => {

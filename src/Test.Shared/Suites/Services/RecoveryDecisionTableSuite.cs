@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.Services
                     keys++;
                 }
                 int expected = RecoveryDecisionTable.Statuses.Count * Enum.GetValues<LandingModeEnum>().Length * Enum.GetValues<RecoveryCauseEnum>().Length
-                    * Enum.GetValues<RecoveryBudgetStateEnum>().Length * Enum.GetValues<RecoveryPersonaKindEnum>().Length;
+                    * Enum.GetValues<RecoveryBudgetStateEnum>().Length * Enum.GetValues<RecoveryDutyKindEnum>().Length;
                 AssertEqual(expected, keys, "every combination was checked");
             }));
 
@@ -84,8 +84,8 @@ namespace Test.Shared.Suites.Services
                     ExpectedRow expected = _Expected[row.Name];
                     AssertEqual(expected.Action, row.Action, row.Name + " action");
                     AssertEqual(expected.EventType, row.EventType, row.Name + " event");
-                    bool needsReason = row.Action == WorkRecoveryActionEnum.Fail || row.Action == WorkRecoveryActionEnum.HoldForPerson || row.Action == WorkRecoveryActionEnum.Escalate;
-                    AssertEqual(needsReason, row.ReasonTemplate != null, row.Name + " has a reason exactly when it fails, holds or escalates");
+                    bool needsReason = row.Action == WorkRecoveryActionEnum.Fail || row.Action == WorkRecoveryActionEnum.HoldForPerson || row.Action == WorkRecoveryActionEnum.TierUp;
+                    AssertEqual(needsReason, row.ReasonTemplate != null, row.Name + " has a reason exactly when it fails, holds or tiers up");
                     AssertEqual(row.Action == WorkRecoveryActionEnum.NoAction, row.EventType == null, row.Name + " emits an event exactly when it acts");
                 }
                 AssertEqual(_Expected.Count, RecoveryDecisionTable.Rows.Count, "no documented row is missing from the table");
@@ -93,7 +93,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("reasons_name_the_cause_that_ran_out", "A failure reason names the cause, its count and limit, and the history", () =>
             {
-                RecoveryTableRow row = RecoveryDecisionTable.Find(Key(MissionStatusEnum.InProgress, RecoveryCauseEnum.ModelTimeout, RecoveryBudgetStateEnum.Exhausted, RecoveryPersonaKindEnum.Review));
+                RecoveryTableRow row = RecoveryDecisionTable.Find(Key(MissionStatusEnum.InProgress, RecoveryCauseEnum.ModelTimeout, RecoveryBudgetStateEnum.Exhausted, RecoveryDutyKindEnum.Review));
                 AssertEqual(WorkRecoveryActionEnum.Fail, row.Action);
                 string? reason = RecoveryDecisionTable.RenderReason(row, RecoveryCauseEnum.ModelTimeout, 3, 3, ": first response over 300 s at 04:28, 04:31, 04:39");
                 AssertEqual("Model timeouts used up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39).", reason);
@@ -112,23 +112,23 @@ namespace Test.Shared.Suites.Services
             {
                 foreach (LandingModeEnum mode in Enum.GetValues<LandingModeEnum>())
                 {
-                    RecoveryTableKey key = Key(MissionStatusEnum.WorkProduced, RecoveryCauseEnum.AdmiralRestart, RecoveryBudgetStateEnum.Within, RecoveryPersonaKindEnum.Work);
+                    RecoveryTableKey key = Key(MissionStatusEnum.WorkProduced, RecoveryCauseEnum.AdmiralRestart, RecoveryBudgetStateEnum.Within, RecoveryDutyKindEnum.Work);
                     key.LandingMode = mode;
                     WorkRecoveryActionEnum expected = mode == LandingModeEnum.None ? WorkRecoveryActionEnum.NoAction : WorkRecoveryActionEnum.ResumeLanding;
                     AssertEqual(expected, RecoveryDecisionTable.Find(key).Action, mode.ToString());
                 }
             }));
 
-            cases.Add(Case("persona_kinds", "Judge reviews; Architect, ProductManager and Recorder plan; every other persona does the work", () =>
+            cases.Add(Case("employee_kinds", "Judge reviews; Architect, ProductManager and Recorder plan; every other employee does the work", () =>
             {
-                AssertEqual(RecoveryPersonaKindEnum.Review, RecoveryDecisionTable.PersonaKindOf(PersonaCatalog.Judge));
-                AssertEqual(RecoveryPersonaKindEnum.Planning, RecoveryDecisionTable.PersonaKindOf(PersonaCatalog.Architect));
-                AssertEqual(RecoveryPersonaKindEnum.Planning, RecoveryDecisionTable.PersonaKindOf(PersonaCatalog.ProductManager));
-                AssertEqual(RecoveryPersonaKindEnum.Planning, RecoveryDecisionTable.PersonaKindOf(PersonaCatalog.Recorder));
-                AssertEqual(RecoveryPersonaKindEnum.Work, RecoveryDecisionTable.PersonaKindOf(PersonaCatalog.Worker));
-                AssertEqual(RecoveryPersonaKindEnum.Work, RecoveryDecisionTable.PersonaKindOf(PersonaCatalog.TestEngineer));
-                AssertEqual(RecoveryPersonaKindEnum.Work, RecoveryDecisionTable.PersonaKindOf("SecurityAuditor"));
-                AssertEqual(RecoveryPersonaKindEnum.Work, RecoveryDecisionTable.PersonaKindOf(null));
+                AssertEqual(RecoveryDutyKindEnum.Review, RecoveryDecisionTable.KindOf(DutyEnum.Judge));
+                AssertEqual(RecoveryDutyKindEnum.Planning, RecoveryDecisionTable.KindOf(DutyEnum.Plan));
+                AssertEqual(RecoveryDutyKindEnum.Planning, RecoveryDecisionTable.KindOf(DutyEnum.Specify));
+                AssertEqual(RecoveryDutyKindEnum.Planning, RecoveryDecisionTable.KindOf(DutyEnum.Record));
+                AssertEqual(RecoveryDutyKindEnum.Work, RecoveryDecisionTable.KindOf(DutyEnum.Build));
+                AssertEqual(RecoveryDutyKindEnum.Work, RecoveryDecisionTable.KindOf(DutyEnum.Test));
+                AssertEqual(RecoveryDutyKindEnum.Work, RecoveryDecisionTable.KindOf(DutyEnum.General));
+                AssertEqual(RecoveryDutyKindEnum.Work, RecoveryDecisionTable.KindOf(DutyEnum.General));
             }));
 
             return new TestSuiteDescriptor(
@@ -147,7 +147,7 @@ namespace Test.Shared.Suites.Services
             ["restart_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),
             ["restart_exhausted"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["stage_failure_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),
-            ["stage_failure_escalate"] = new ExpectedRow(WorkRecoveryActionEnum.Escalate, "mission.escalated"),
+            ["stage_failure_tier_up"] = new ExpectedRow(WorkRecoveryActionEnum.TierUp, "mission.tiered_up"),
             ["stage_failure_fail"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["host_lost_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),
             ["host_lost_exhausted"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
@@ -158,7 +158,7 @@ namespace Test.Shared.Suites.Services
             ["manual_landing_waits"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["settled_landing_restart"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["no_op_requeue"] = new ExpectedRow(WorkRecoveryActionEnum.Requeue, "mission.redispatched"),
-            ["no_op_escalate"] = new ExpectedRow(WorkRecoveryActionEnum.Escalate, "mission.escalated"),
+            ["no_op_tier_up"] = new ExpectedRow(WorkRecoveryActionEnum.TierUp, "mission.tiered_up"),
             ["no_op_not_a_work_stage"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["no_op_settled"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["finished_run_unaffected"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null)
@@ -170,13 +170,13 @@ namespace Test.Shared.Suites.Services
                 foreach (LandingModeEnum mode in Enum.GetValues<LandingModeEnum>())
                     foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>())
                         foreach (RecoveryBudgetStateEnum budget in Enum.GetValues<RecoveryBudgetStateEnum>())
-                            foreach (RecoveryPersonaKindEnum kind in Enum.GetValues<RecoveryPersonaKindEnum>())
-                                yield return new RecoveryTableKey { Status = status, LandingMode = mode, Cause = cause, Budget = budget, PersonaKind = kind };
+                            foreach (RecoveryDutyKindEnum kind in Enum.GetValues<RecoveryDutyKindEnum>())
+                                yield return new RecoveryTableKey { Status = status, LandingMode = mode, Cause = cause, Budget = budget, DutyKind = kind };
         }
 
-        private static RecoveryTableKey Key(MissionStatusEnum status, RecoveryCauseEnum cause, RecoveryBudgetStateEnum budget, RecoveryPersonaKindEnum kind)
+        private static RecoveryTableKey Key(MissionStatusEnum status, RecoveryCauseEnum cause, RecoveryBudgetStateEnum budget, RecoveryDutyKindEnum kind)
         {
-            return new RecoveryTableKey { Status = status, LandingMode = LandingModeEnum.MergeAndPush, Cause = cause, Budget = budget, PersonaKind = kind };
+            return new RecoveryTableKey { Status = status, LandingMode = LandingModeEnum.MergeAndPush, Cause = cause, Budget = budget, DutyKind = kind };
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Action body)

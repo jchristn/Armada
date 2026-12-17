@@ -54,9 +54,9 @@ describe('captain target drafts', () => {
   it('turns a target into a voyage assignment', () => {
     expect(targetToAssignment('Worker', emptyTargetDraft('auto'))).toBeNull();
     expect(targetToAssignment('Judge', { ...emptyTargetDraft('lowestUsage'), runtime: 'Codex' }, 'Premium'))
-      .toEqual({ persona: 'Judge', strictCaptain: true, fallbackTier: 'Premium', runtime: 'Codex', strategy: 'MostRemainingAllowance' });
-    expect(targetToAssignment('Worker', { ...emptyTargetDraft('login'), loginId: 'rlg_1' })).toEqual({ persona: 'Worker', strictCaptain: true, loginId: 'rlg_1' });
-    expect(targetToAssignment('Worker', { ...emptyTargetDraft('captain'), captainId: 'cpt_1' })).toEqual({ persona: 'Worker', strictCaptain: false, captainId: 'cpt_1' });
+      .toEqual({ employeeName: 'Judge', strictCaptain: true, fallbackTier: 'Premium', runtime: 'Codex', strategy: 'MostRemainingAllowance' });
+    expect(targetToAssignment('Worker', { ...emptyTargetDraft('login'), loginId: 'rlg_1' })).toEqual({ employeeName: 'Worker', strictCaptain: true, loginId: 'rlg_1' });
+    expect(targetToAssignment('Worker', { ...emptyTargetDraft('captain'), captainId: 'cpt_1' })).toEqual({ employeeName: 'Worker', strictCaptain: false, captainId: 'cpt_1' });
   });
 
   it('describes targets with names', () => {

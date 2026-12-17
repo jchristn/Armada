@@ -75,7 +75,7 @@ namespace Armada.Core.Services
         public Func<ModelEndpoint, string, string?, CancellationToken, Task<string?>>? ModelDigestProbe { get; set; } = null;
 
         /// <summary>
-        /// The outbound URL guard, or null. On a hosted Admiral (1.8.0) the probes never run a runtime on the Admiral's own
+        /// The outbound URL guard, or null. On a hosted Admiral (2.0.0) the probes never run a runtime on the Admiral's own
         /// host and call a model server only at an address the guard allows, through its transport.
         /// </summary>
         public OutboundUrlGuard? OutboundGuard { get; set; } = null;
@@ -180,7 +180,7 @@ namespace Armada.Core.Services
             string? command = HarborRuntimeDetector.CommandFor(captain.Runtime);
             if (command != null)
             {
-                // A hosted Admiral (1.8.0) never runs a runtime on its own host to read its version.
+                // A hosted Admiral (2.0.0) never runs a runtime on its own host to read its version.
                 if (String.IsNullOrEmpty(harborId) && OutboundGuard != null && OutboundGuard.Active) return null;
                 IHostCommandExecutor? commands = _CommandsFor(harborId);
                 if (commands == null) return null;

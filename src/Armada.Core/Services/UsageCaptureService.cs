@@ -633,7 +633,7 @@ namespace Armada.Core.Services
 
         private IHostCommandExecutor? ExecutorFor(UsageCaptureGroup group)
         {
-            // A hosted Admiral (1.8.0) never runs a usage probe on its own host: only a Harbor captures usage.
+            // A hosted Admiral (2.0.0) never runs a usage probe on its own host: only a Harbor captures usage.
             if (String.IsNullOrWhiteSpace(group.HarborId)) return _Settings.HostedMode ? null : _LocalExecutor;
             if (_Harbors == null) return null;
             return new RemoteHostCommandExecutor(_Harbors, group.HarborId);
@@ -835,7 +835,7 @@ namespace Armada.Core.Services
                 if (String.IsNullOrWhiteSpace(accountKey))
                 {
                     HashSet<string> persisted = new HashSet<string>(StringComparer.Ordinal);
-                    UsageLatestStateQuery query = new UsageLatestStateQuery { TenantId = group.TenantId, HostId = group.HostId, Runtime = group.Runtime, PageSize = 1000 };
+                    UsageLatestStateQuery query = new UsageLatestStateQuery { TenantId = group.TenantId, HostId = group.HostId, Runtime = group.Runtime, MaxResults = 1000 };
                     while (true)
                     {
                         EnumerationResult<UsageLatestState> page = await _Database.UsageSnapshots.EnumerateLatestStatesAsync(query, token).ConfigureAwait(false);
@@ -845,8 +845,7 @@ namespace Armada.Core.Services
                             List<string> savedMembers = await _Database.UsageSnapshots.ReadLatestCaptainsAsync(saved.Id, group.TenantId, token).ConfigureAwait(false);
                             if (savedMembers.Exists(members.Contains)) persisted.Add(saved.AccountKey);
                         }
-                        if (query.PageNumber >= page.TotalPages || page.Objects.Count == 0) break;
-                        query.PageNumber++;
+                        if (!query.MoveNext(page)) break;
                     }
                     foreach (string captainId in group.Mode == UsageCaptureModeEnum.Auto && persisted.Count == 0 ? members : new List<string>())
                     {
@@ -964,17 +963,14 @@ namespace Armada.Core.Services
             // active probe jobs is traversed before an attempt is allowed to launch.
             string jobName = UsageAccountResolver.JobName(group.GroupKey);
             Job? latest = null;
-            int pageNumber = 1;
+            JobQuery query = new JobQuery
+            {
+                Kind = JobKindEnum.UsageProbe,
+                Statuses = new List<JobStatusEnum> { JobStatusEnum.Queued, JobStatusEnum.Running },
+                MaxResults = 200
+            };
             while (true)
             {
-                JobQuery query = new JobQuery
-                {
-                    Kind = JobKindEnum.UsageProbe,
-                    Statuses = new List<JobStatusEnum> { JobStatusEnum.Queued, JobStatusEnum.Running },
-                    PageNumber = pageNumber,
-                    PageSize = 200
-                };
-
                 EnumerationResult<Job> page = await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false);
                 foreach (Job job in page.Objects)
                 {
@@ -982,8 +978,7 @@ namespace Armada.Core.Services
                     if (latest == null || job.LastUpdateUtc > latest.LastUpdateUtc) latest = job;
                 }
 
-                if (page.Objects.Count == 0 || pageNumber >= page.TotalPages) break;
-                pageNumber++;
+                if (!query.MoveNext(page)) break;
             }
 
             return latest;

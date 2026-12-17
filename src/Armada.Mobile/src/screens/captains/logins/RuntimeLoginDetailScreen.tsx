@@ -4,13 +4,13 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import {
   drainRuntimeLogin, getRuntimeLogin, getRuntimeLoginSignIn, getRuntimeLoginUsage, isApiStatus, listHarbors, listRuntimeLoginCaptains,
   updateRuntimeLogin, verifyRuntimeLogin,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import {
   HOST_PLATFORM_LABELS, LOGIN_ATTENTION_TEXT, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, loginAttention, loginFailureText, loginHostLabel, loginIdentity, loginSecondary,
   loginUsageHeadline, runtimeLabel, runtimeLoginErrorDetail,
 } from '@dashboard/lib/runtimeLogins';
 import { accountMismatch } from '@dashboard/lib/loginsTab';
-import type { Captain, Harbor, RuntimeLogin, RuntimeLoginSignIn, RuntimeLoginUsage } from '@dashboard/types/models';
+import type { Captain, Harbor, RuntimeLogin, RuntimeLoginSignIn, RuntimeLoginUsage } from '@armada/client/types/models';
 import { sessionFor } from '../../../api/serverSession';
 import { useAuth } from '../../../auth/AuthContext';
 import { statusTone } from '../../../components/ask/statusTone';
@@ -83,7 +83,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
     return { login, harbors: harbors ?? [] };
   }, [id], t('Failed to load the login.'));
   const usage = useQuery<RuntimeLoginUsage>(() => getRuntimeLoginUsage(id), [id], t('Usage could not be loaded'));
-  const captains = useQuery(() => listRuntimeLoginCaptains(id, 1, 25), [id], t('Failed to load captains.'));
+  const captains = useQuery(() => listRuntimeLoginCaptains(id, { maxResults: 25 }), [id], t('Failed to load captains.'));
   useLiveRefresh(['login.', 'captain.', 'usage.'], () => { void query.reload(); void usage.reload(); void captains.reload(); });
 
   const login = query.data?.login ?? null;

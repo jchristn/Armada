@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.Runtimes
                         await manager.OnMessageAsync("hbr_policy", new HarborExited { JobId = launch.JobId, ExitCode = 0 }, cancellation).ConfigureAwait(false);
                     }
                 };
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_policy", Name = "Policy Harbor", ProtocolVersion = "1.0" }, "t", "u", simulated).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_policy", Name = "Policy Harbor", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "t", "u", simulated).ConfigureAwait(false);
                 foreach (AgentRuntimeEnum runtimeType in new[] { AgentRuntimeEnum.ApiEndpoint, AgentRuntimeEnum.ClaudeCode })
                 foreach (CliPermissionPolicyEnum policy in new[] { CliPermissionPolicyEnum.Bypass, CliPermissionPolicyEnum.Refuse, CliPermissionPolicyEnum.ApproveInArmada })
                 {
@@ -107,7 +107,7 @@ namespace Test.Shared.Suites.Runtimes
                     }
                 };
 
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_rt", Name = "Rig", ProtocolVersion = "1.0" }, "ten_rt", "usr_rt", simulated).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_rt", Name = "Rig", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "ten_rt", "usr_rt", simulated).ConfigureAwait(false);
 
                 RemoteHostProcessExecutor executor = new RemoteHostProcessExecutor(manager, "hbr_rt");
                 IAgentRuntime runtime = executor.CreateRuntime(AgentRuntimeEnum.ClaudeCode);
@@ -145,8 +145,8 @@ namespace Test.Shared.Suites.Runtimes
                 UserMaster ownerUser = await testDb.Driver.Users.CreateAsync(new UserMaster { TenantId = ownerTenant.Id, Email = "owner@events.invalid" }).ConfigureAwait(false);
                 TenantMetadata otherTenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata { Name = "event-other" }).ConfigureAwait(false);
                 UserMaster otherUser = await testDb.Driver.Users.CreateAsync(new UserMaster { TenantId = otherTenant.Id, Email = "other@events.invalid" }).ConfigureAwait(false);
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_event_owner", Name = "Owner", ProtocolVersion = "1.0" }, ownerTenant.Id, ownerUser.Id, owner).ConfigureAwait(false);
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_event_other", Name = "Other", ProtocolVersion = "1.0" }, otherTenant.Id, otherUser.Id,
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_event_owner", Name = "Owner", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, ownerTenant.Id, ownerUser.Id, owner).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_event_other", Name = "Other", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, otherTenant.Id, otherUser.Id,
                     (message, cancellation) => Task.CompletedTask).ConfigureAwait(false);
                 RemoteAgentRuntime runtime = new RemoteAgentRuntime(manager, "hbr_event_owner", AgentRuntimeEnum.ClaudeCode);
                 int? exit = null;
@@ -189,7 +189,7 @@ namespace Test.Shared.Suites.Runtimes
                 HarborConnectionManager manager = new HarborConnectionManager(harbors, CreateLogging(), null);
 
                 HarborSendDelegate silent = (message, cancellation) => Task.CompletedTask;
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_silent_rt", Name = "Rig", ProtocolVersion = "1.0" }, "t", "u", silent).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_silent_rt", Name = "Rig", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "t", "u", silent).ConfigureAwait(false);
 
                 RemoteHostProcessExecutor executor = new RemoteHostProcessExecutor(manager, "hbr_silent_rt");
                 IAgentRuntime runtime = executor.CreateRuntime(AgentRuntimeEnum.ClaudeCode);
@@ -226,7 +226,7 @@ namespace Test.Shared.Suites.Runtimes
                         await manager.OnMessageAsync("hbr_log", new HarborExited { JobId = launch.JobId, ExitCode = 0 }, cancellation).ConfigureAwait(false);
                     }
                 };
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_log", Name = "Rig", ProtocolVersion = "1.0" }, "t", "u", simulated).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_log", Name = "Rig", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "t", "u", simulated).ConfigureAwait(false);
 
                 string logPath = Path.Combine(Path.GetTempPath(), "armada-test-" + Guid.NewGuid().ToString("N") + ".log");
                 try
@@ -256,7 +256,7 @@ namespace Test.Shared.Suites.Runtimes
                 {
                     HarborId = "hbr_sel",
                     Name = "Rig",
-                    ProtocolVersion = "1.0",
+                    ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version,
                     MaxConcurrentJobs = 4,
                     Capabilities = new List<HarborCapability> { new HarborCapability { Name = "ClaudeCode", Available = true } }
                 }, "ten_sel", "usr_sel", send).ConfigureAwait(false);
@@ -277,7 +277,7 @@ namespace Test.Shared.Suites.Runtimes
                 {
                     HarborId = "hbr_git_only",
                     Name = "Rig",
-                    ProtocolVersion = "1.0",
+                    ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version,
                     MaxConcurrentJobs = 4,
                     Capabilities = new List<HarborCapability> { new HarborCapability { Name = "git", Available = true } }
                 }, "ten_git", "usr_git", send).ConfigureAwait(false);
@@ -295,7 +295,7 @@ namespace Test.Shared.Suites.Runtimes
                 foreach (string harbor in new[] { "hbr_pid_a", "hbr_pid_b" })
                 {
                     string target = harbor;
-                    await manager.OnHandshakeAsync(new HarborHandshake { HarborId = target, Name = target, ProtocolVersion = "1.0" }, null, null,
+                    await manager.OnHandshakeAsync(new HarborHandshake { HarborId = target, Name = target, ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, null, null,
                         async (message, token) =>
                         {
                             if (message is HarborLaunchRequest launch)
@@ -377,7 +377,7 @@ namespace Test.Shared.Suites.Runtimes
                         await manager.OnMessageAsync("hbr_stop", new HarborStarted { JobId = job, ProcessId = 4343 }, token).ConfigureAwait(false);
                     }
                 };
-                HarborHandshake handshake = new HarborHandshake { HarborId = "hbr_stop", Name = "stop", ProtocolVersion = "1.0" };
+                HarborHandshake handshake = new HarborHandshake { HarborId = "hbr_stop", Name = "stop", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version };
                 await manager.OnHandshakeAsync(handshake, null, null, send).ConfigureAwait(false);
                 RemoteAgentRuntime runtime = new RemoteAgentRuntime(manager, "hbr_stop", AgentRuntimeEnum.ClaudeCode);
                 int pid = await runtime.StartAsync("/repo", "fixture").ConfigureAwait(false);
@@ -409,7 +409,7 @@ namespace Test.Shared.Suites.Runtimes
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null);
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_waiters", Name = "waiters" }, null, null, (message, token) => Task.CompletedTask).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = "hbr_waiters", Name = "waiters" }, null, null, (message, token) => Task.CompletedTask).ConfigureAwait(false);
                 manager.RestoreJob("hbr_waiters", "job_waiters", 6161, new RecordingHarborJobListener());
                 Task first = manager.StopJobAndConfirmAsync("hbr_waiters", "job_waiters", TimeSpan.FromMilliseconds(30));
                 Task second = manager.StopJobAndConfirmAsync("hbr_waiters", "job_waiters", TimeSpan.FromSeconds(1));

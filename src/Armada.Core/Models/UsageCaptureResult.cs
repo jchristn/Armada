@@ -11,13 +11,13 @@ namespace Armada.Core.Models
         /// <summary>Passive observations; null for queued active captures.</summary>
         [CollectionBound(100)]
         public List<UsageSnapshotView>? Objects { get; set; }
-        /// <summary>Passive page number.</summary>
-        public int PageNumber { get; set; }
-        /// <summary>Passive page size.</summary>
-        public int PageSize { get; set; }
+        /// <summary>Most groups the passive page could hold.</summary>
+        public int? MaxResults { get; set; }
+        /// <summary>Passive groups passed over, or null when a token placed the page.</summary>
+        public int? Skip { get; set; }
+        /// <summary>Token of the next passive page, or null when no group follows.</summary>
+        public string? ContinuationToken { get; set; }
         /// <summary>Passive matching group count.</summary>
         public long TotalRecords { get; set; }
-        /// <summary>Passive page count.</summary>
-        public int TotalPages { get; set; }
     }
 }

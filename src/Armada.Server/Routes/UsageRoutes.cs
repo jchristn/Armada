@@ -7,6 +7,7 @@ namespace Armada.Server.Routes
     using System.Threading.Tasks;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
@@ -94,8 +95,9 @@ namespace Armada.Server.Routes
         private static OpenApiRouteMetadata ReadMetadata(OpenApiRouteMetadata api, string kind)
         {
             ErrorMetadata(api);
-            foreach (string name in new[] { "captainId", "harborId", "hostId", "runtime", "provider", "accountKey", "tenantId", "from", "to", "pageNumber", "pageSize" })
-                api.WithParameter(OpenApiParameterMetadata.Query(name, name == "tenantId" ? "Explicit tenant (global administrator only; omission uses caller tenant)" : name == "pageSize" ? "Default 25, range 1..100" : name == "pageNumber" ? "Default 1" : "Usage filter; UTC ranges are half-open [from,to), at most 90 days", (kind == "series" || kind == "missions") && (name == "from" || name == "to") || kind == "missions" && name == "provider"));
+            foreach (string name in new[] { "captainId", "harborId", "hostId", "runtime", "provider", "accountKey", "tenantId", "from", "to" })
+                api.WithParameter(OpenApiParameterMetadata.Query(name, name == "tenantId" ? "Explicit tenant (global administrator only; omission uses caller tenant)" : "Usage filter; UTC ranges are half-open [from,to), at most 90 days", (kind == "series" || kind == "missions") && (name == "from" || name == "to") || kind == "missions" && name == "provider"));
+            if (kind != "series") api.WithPaging(25, 100);
             if (kind == "latest")
             {
                 api.WithParameter(OpenApiParameterMetadata.Query("sortBy", "captainId, hostId, runtime, limits, updated (default), or interval", false));
@@ -152,6 +154,7 @@ namespace Armada.Server.Routes
             UsageQuery result = new UsageQuery();
             foreach (System.Reflection.PropertyInfo property in typeof(UsageQuery).GetProperties())
             {
+                if (property.DeclaringType == typeof(PagedQuery)) continue;
                 string name = Char.ToLowerInvariant(property.Name[0]) + property.Name.Substring(1);
                 if (property.Name == "CaptainIds") { result.CaptainIds = ReadCaptainIds(req); continue; }
                 string? text = req.Query.GetValueOrDefault(name);
@@ -168,6 +171,7 @@ namespace Armada.Server.Routes
                 }
                 catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is OverflowException) { throw new ArgumentException("Invalid " + name + "."); }
             }
+            result.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             return result;
         }
         private static DateTime ParseUtc(string text)

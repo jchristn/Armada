@@ -4,7 +4,7 @@ namespace Armada.Client.Models
     using Armada.Core.Models;
 
     /// <summary>
-    /// Paging and filters for listing runtime logins: the shared enumeration contract (PageNumber, PageSize 1 to 1000
+    /// Paging and filters for listing runtime logins: the shared enumeration contract (MaxResults 1 to 1000
     /// default 10, Order, CreatedAfter, CreatedBefore, and Status as a login status name) plus login filters. Sent as
     /// the querystring of <c>GET /api/v1/runtime-logins</c> or the body of <c>POST /api/v1/runtime-logins/enumerate</c>.
     /// Not thread safe.

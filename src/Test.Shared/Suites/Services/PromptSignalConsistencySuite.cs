@@ -24,7 +24,7 @@ namespace Test.Shared.Suites.Services
     /// <summary>
     /// Descriptors that guard cross-surface consistency of the Armada progress/verdict signal
     /// contract: embedded prompt templates, <see cref="MissionService"/> hardcoded fallbacks,
-    /// <see cref="MissionPromptBuilder"/> captain-instruction/persona/launch surfaces, and the
+    /// <see cref="MissionPromptBuilder"/> captain-instruction/employee/launch surfaces, and the
     /// structured judge-verdict parser. Positive cases assert that documented RESULT and VERDICT
     /// signals appear consistently across every surface; the negative case asserts the verdict
     /// parser rejects non-documented signal lines.
@@ -60,7 +60,7 @@ namespace Test.Shared.Suites.Services
 
                     foreach (KeyValuePair<string, string> signals in new Dictionary<string, string> { ["embedded"] = embeddedSignals, ["fallback"] = fallbackSignals })
                     {
-                        AssertContains("`" + VerifierContract.BlockedMarker + "` -- any persona", signals.Value, signals.Key + " runtime signals should document the blocked outcome for every persona");
+                        AssertContains("`" + VerifierContract.BlockedMarker + "` -- any employee", signals.Value, signals.Key + " runtime signals should document the blocked outcome for every employee");
                         AssertNotContains(StageOutputContract.ResultMarker, signals.Value, signals.Key + " runtime signals");
                         AssertNotContains(StageOutputContract.VerdictMarker, signals.Value, signals.Key + " runtime signals");
                         AssertNotContains(StageOutputContract.Heading, signals.Value, signals.Key + " runtime signals");
@@ -85,12 +85,12 @@ namespace Test.Shared.Suites.Services
                 {
                     LoggingModule logging = CreateLogging();
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
-                    string embeddedPrompt = await ResolveTemplateContentAsync(templates, "persona.architect").ConfigureAwait(false);
+                    string embeddedPrompt = await ResolveTemplateContentAsync(templates, "employee.architect").ConfigureAwait(false);
 
                     PromptFixtureResult fixture = CreatePromptFixture("Architect");
                     Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(fixture.Mission, fixture.Vessel, fixture.Captain, fixture.Dock);
-                    string fallbackPrompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                        "Architect",
+                    string fallbackPrompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                        DutyEnum.Plan, "Architect",
                         templateParams,
                         null).ConfigureAwait(false);
                     string launchPrompt = await MissionPromptBuilder.BuildLaunchPromptAsync(
@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.Services
                     AssertNotContains("armada-plan", embeddedPrompt, "architect embedded template leaves the plan contract to StageOutputContract");
                     AssertNotContains("[ARMADA:", embeddedPrompt, "architect embedded template");
                     AssertNotContains("[ARMADA:", templateParams["CaptainInstructions"], "architect captain instructions carry no contract");
-                    AssertContains(StageOutputContract.For("Architect"), fallbackPrompt, "architect fallback prompt carries the generated contract");
+                    AssertContains(StageOutputContract.For(DutyEnum.Plan), fallbackPrompt, "architect fallback prompt carries the generated contract");
                     AssertContains("\"contractVersion\": 4", fallbackPrompt, "architect fallback prompt shows a v4 example");
                     AssertNotContains("[ARMADA:MISSION]", fallbackPrompt, "architect fallback prompt shows only the versioned contract");
                     AssertContains("Do not emit [ARMADA:RESULT] or [ARMADA:VERDICT] lines.", fallbackPrompt, "architect fallback prompt should forbid result and verdict lines");
@@ -118,16 +118,16 @@ namespace Test.Shared.Suites.Services
                     LoggingModule logging = CreateLogging();
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
 
-                    await AssertResultPersonaSignalsAsync(templates, "Worker", "persona.worker").ConfigureAwait(false);
-                    await AssertResultPersonaSignalsAsync(templates, "Product Manager", "persona.product_manager").ConfigureAwait(false);
-                    await AssertResultPersonaSignalsAsync(templates, "Usability Engineer", "persona.usability_engineer").ConfigureAwait(false);
-                    await AssertResultPersonaSignalsAsync(templates, "Test Engineer", "persona.test_engineer").ConfigureAwait(false);
-                    await AssertResultPersonaSignalsAsync(templates, "Linter", "persona.linter").ConfigureAwait(false);
+                    await AssertResultEmployeeSignalsAsync(templates, "Worker", "employee.worker").ConfigureAwait(false);
+                    await AssertResultEmployeeSignalsAsync(templates, "Product Manager", "employee.product_manager").ConfigureAwait(false);
+                    await AssertResultEmployeeSignalsAsync(templates, "Usability Engineer", "employee.usability_engineer").ConfigureAwait(false);
+                    await AssertResultEmployeeSignalsAsync(templates, "Test Engineer", "employee.test_engineer").ConfigureAwait(false);
+                    await AssertResultEmployeeSignalsAsync(templates, "Linter", "employee.linter").ConfigureAwait(false);
                     await AssertJudgeSignalsAsync(templates).ConfigureAwait(false);
                 }
             }));
 
-            cases.Add(CaseAsync("every_prompt_variant_keeps_identical_completion_and_signal_lines", "Current, Lean and Compact persona prompts keep identical completion and signal lines", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("every_prompt_variant_keeps_identical_completion_and_signal_lines", "Current, Lean and Compact employee prompts keep identical completion and signal lines", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -135,28 +135,28 @@ namespace Test.Shared.Suites.Services
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     PromptVariantEnum[] variants = new[] { PromptVariantEnum.Current, PromptVariantEnum.Lean, PromptVariantEnum.Compact };
 
-                    foreach (string persona in new[] { "Worker", "Test Engineer", "Judge", "Architect" })
+                    foreach (string employee in new[] { "Worker", "Test Engineer", "Judge", "Architect" })
                     {
-                        PromptFixtureResult fixture = CreatePromptFixture(persona);
+                        PromptFixtureResult fixture = CreatePromptFixture(employee);
                         Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(fixture.Mission, fixture.Vessel, fixture.Captain, fixture.Dock);
-                        string current = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
+                        string current = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee), employee, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
                         List<string> currentSentences = SignalSentences(current);
                         List<string> currentSignals = SignalTokens(current);
-                        AssertTrue(currentSentences.Count > 0, persona + " Current has a completion or signal sentence");
+                        AssertTrue(currentSentences.Count > 0, employee + " Current has a completion or signal sentence");
 
                         foreach (PromptVariantEnum variant in variants)
                         {
-                            string label = persona + " " + variant;
-                            string prompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona, null, variant, templateParams, templates).ConfigureAwait(false);
+                            string label = employee + " " + variant;
+                            string prompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee), employee, null, variant, templateParams, templates).ConfigureAwait(false);
                             foreach (string sentence in currentSentences)
                                 AssertContains(sentence, prompt, label + " keeps the completion/signal sentence word for word");
                             AssertEqual(String.Join("|", currentSignals), String.Join("|", SignalTokens(prompt)), label + " uses exactly the Current signal values");
 
-                            if (PersonaCatalog.Matches(persona, PersonaCatalog.Judge))
+                            if (LegacyPersonaDuties.Matches(employee, LegacyPersonaDuties.Judge))
                             {
                                 AssertNotContains("[ARMADA:RESULT]", prompt, label);
                             }
-                            else if (PersonaCatalog.Matches(persona, PersonaCatalog.Architect))
+                            else if (LegacyPersonaDuties.Matches(employee, LegacyPersonaDuties.Architect))
                             {
                                 AssertContains("armada-plan", prompt, label + " plan contract");
                                 AssertContains("\"contractVersion\": 4", prompt, label + " plan contract version");
@@ -217,15 +217,15 @@ namespace Test.Shared.Suites.Services
             return new MissionService(logging, db, settings, dockService, captainService);
         }
 
-        private static PromptFixtureResult CreatePromptFixture(string persona)
+        private static PromptFixtureResult CreatePromptFixture(string employee)
         {
-            string slug = persona.ToLowerInvariant().Replace(" ", "-");
+            string slug = employee.ToLowerInvariant().Replace(" ", "-");
             Vessel vessel = new Vessel("PromptSignalVessel", "https://github.com/test/repo");
             Captain captain = new Captain(slug + "-captain");
             captain.Runtime = AgentRuntimeEnum.Codex;
 
-            Mission mission = new Mission(persona + " mission", "Validate the signal contract.");
-            mission.Persona = persona;
+            Mission mission = new Mission(employee + " mission", "Validate the signal contract.");
+            mission.EmployeeName = employee;
             mission.BranchName = "armada/" + slug + "-signal-contract";
 
             Dock dock = new Dock(vessel.Id);
@@ -290,14 +290,14 @@ namespace Test.Shared.Suites.Services
             return tokens.ToList();
         }
 
-        private static async Task AssertResultPersonaSignalsAsync(PromptTemplateService templates, string persona, string templateName)
+        private static async Task AssertResultEmployeeSignalsAsync(PromptTemplateService templates, string employee, string templateName)
         {
             string embeddedPrompt = await ResolveTemplateContentAsync(templates, templateName).ConfigureAwait(false);
-            PromptFixtureResult fixture = CreatePromptFixture(persona);
+            PromptFixtureResult fixture = CreatePromptFixture(employee);
             Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(fixture.Mission, fixture.Vessel, fixture.Captain, fixture.Dock);
 
-            string fallbackPrompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                persona,
+            string fallbackPrompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                DutyResolver.OfName(employee), employee,
                 templateParams,
                 null).ConfigureAwait(false);
             string launchPrompt = await MissionPromptBuilder.BuildLaunchPromptAsync(
@@ -308,21 +308,21 @@ namespace Test.Shared.Suites.Services
                 null).ConfigureAwait(false);
 
             AssertNotContains("[ARMADA:", embeddedPrompt, templateName + " embedded template carries no contract");
-            AssertNotContains("[ARMADA:", templateParams["CaptainInstructions"], persona + " captain instructions carry no contract");
-            AssertContains("\n" + StageOutputContract.ResultCompleteLine + "\n", fallbackPrompt, persona + " fallback prompt");
-            AssertContains(StageOutputContract.ResultCompleteLine, launchPrompt, persona + " launch prompt");
-            AssertNotContains("[ARMADA:VERDICT]", fallbackPrompt, persona + " fallback prompt");
-            AssertNotContains("[ARMADA:VERDICT]", launchPrompt, persona + " launch prompt");
+            AssertNotContains("[ARMADA:", templateParams["CaptainInstructions"], employee + " captain instructions carry no contract");
+            AssertContains("\n" + StageOutputContract.ResultCompleteLine + "\n", fallbackPrompt, employee + " fallback prompt");
+            AssertContains(StageOutputContract.ResultCompleteLine, launchPrompt, employee + " launch prompt");
+            AssertNotContains("[ARMADA:VERDICT]", fallbackPrompt, employee + " fallback prompt");
+            AssertNotContains("[ARMADA:VERDICT]", launchPrompt, employee + " launch prompt");
         }
 
         private static async Task AssertJudgeSignalsAsync(PromptTemplateService templates)
         {
-            string embeddedPrompt = await ResolveTemplateContentAsync(templates, "persona.judge").ConfigureAwait(false);
+            string embeddedPrompt = await ResolveTemplateContentAsync(templates, "employee.judge").ConfigureAwait(false);
             PromptFixtureResult fixture = CreatePromptFixture("Judge");
             Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(fixture.Mission, fixture.Vessel, fixture.Captain, fixture.Dock);
 
-            string fallbackPrompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                "Judge",
+            string fallbackPrompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                DutyEnum.Judge, "Judge",
                 templateParams,
                 null).ConfigureAwait(false);
             string launchPrompt = await MissionPromptBuilder.BuildLaunchPromptAsync(

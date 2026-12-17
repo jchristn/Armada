@@ -123,6 +123,22 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "pseudo_locale", "The pseudo-locale marks catalog text, leaves other text plain, and is listed nowhere", () =>
+            {
+                // pseudoLocale.test.ts checks the same samples against pseudoLocale.ts.
+                AssertEqual("[\u00d1\u00e9\u00e9\u0111\u0161 \u00dd\u00f3\u00fa~~~]", PseudoLocale.Write("Needs You"), "words");
+                AssertEqual("[{{count}}\u0271 \u00e1\u011d\u00f3~~]", PseudoLocale.Write("{{count}}m ago"), "placeholder");
+                AssertEqual("[{count, plural, one {# \u00e7\u00f3\u0271\u0271\u00ed\u0165} other {# \u00e7\u00f3\u0271\u0271\u00ed\u0165\u0161}}~~~~~~]", PseudoLocale.Write("{count, plural, one {# commit} other {# commits}}"), "plural");
+                AssertEqual("  ", PseudoLocale.Write("  "), "blank");
+
+                LocalizationService loc = new LocalizationService();
+                loc.SetCatalog(Catalog());
+                AssertEqual(PseudoLocale.Code, loc.SetLocale("en-xa"), "chosen by code");
+                AssertEqual("[\u00d1\u00e9\u00e9\u0111\u0161 \u00dd\u00f3\u00fa~~~]", loc.T("Needs You"), "a catalog message");
+                AssertEqual("Not in the catalog", loc.T("Not in the catalog"), "other text stays plain");
+                AssertFalse(loc.SupportedLocales.Any(l => l.Code == PseudoLocale.Code), "no picker lists it");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "text_cells", "Cell-width helpers truncate, pad, and wrap CJK correctly", () =>
             {
                 string cjk = "\u4fee\u590d\u8868\u683c\u5bbd\u5ea6";

@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "command": "admission",
+  "provenance": {
+    "commit": "325f9caaf3aa8dea898b45ff6a515db307cac494",
+    "dirty": false,
+    "os": "macOS 26.6.0",
+    "architecture": "Arm64",
+    "processors": 18,
+    "framework": ".NET 10.0.14",
+    "databaseProvider": "Sqlite",
+    "maxConnections": 32,
+    "timeoutSeconds": 120,
+    "scenarioHash": "e26c9a058cb49762a0bff5460ed89335157a8e1f91a1dc75ae67cd074f5c996c",
+    "startedUtc": "2026-12-17T00:11:33.376644Z"
+  },
+  "scenario": {
+    "candidates": 10,
+    "captainConcurrency": 4,
+    "missions": 30,
+    "accountUsedPercents": [
+      10,
+      20,
+      30,
+      50,
+      89
+    ],
+    "strategy": "MostRemainingAllowance",
+    "reservePercent": 10,
+    "perAttemptReservationPercent": 0.25,
+    "submitConcurrency": 1,
+    "seed": 42
+  },
+  "arms": [
+    {
+      "mode": "Disabled",
+      "strategy": "MostRemainingAllowance",
+      "missions": 30,
+      "admitted": 30,
+      "incomplete": 0,
+      "finalStatuses": {
+        "Complete": 30
+      },
+      "errors": 0,
+      "admissionLatency": {
+        "count": 30,
+        "p50Ms": 7,
+        "p95Ms": 147.6,
+        "p99Ms": 164.7,
+        "meanMs": 48.4,
+        "maxMs": 167
+      },
+      "startLatency": {
+        "count": 30,
+        "p50Ms": 1390.7,
+        "p95Ms": 2340.6,
+        "p99Ms": 2602.6,
+        "meanMs": 1466.4,
+        "maxMs": 2650.8
+      },
+      "throughputPerSecond": 0.34,
+      "waitedOverFiveSeconds": 0,
+      "accounts": [
+        {
+          "account": "bench-account-0",
+          "usedPercent": 10,
+          "admissions": 6,
+          "capacity": 320,
+          "maxReservedPercent": 0,
+          "headroomPercent": 80,
+          "violation": false
+        },
+        {
+          "account": "bench-account-1",
+          "usedPercent": 20,
+          "admissions": 6,
+          "capacity": 280,
+          "maxReservedPercent": 0,
+          "headroomPercent": 70,
+          "violation": false
+        },
+        {
+          "account": "bench-account-2",
+          "usedPercent": 30,
+          "admissions": 6,
+          "capacity": 240,
+          "maxReservedPercent": 0,
+          "headroomPercent": 60,
+          "violation": false
+        },
+        {
+          "account": "bench-account-3",
+          "usedPercent": 50,
+          "admissions": 6,
+          "capacity": 160,
+          "maxReservedPercent": 0,
+          "headroomPercent": 40,
+          "violation": false
+        },
+        {
+          "account": "bench-account-4",
+          "usedPercent": 89,
+          "admissions": 6,
+          "capacity": 4,
+          "maxReservedPercent": 0,
+          "headroomPercent": 1,
+          "violation": false
+        }
+      ],
+      "accountingViolations": 0,
+      "durationSeconds": 90
+    }
+  ],
+  "p95RegressionBudget": 0.2,
+  "findings": [],
+  "incomparable": false
+}

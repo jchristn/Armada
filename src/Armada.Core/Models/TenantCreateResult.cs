@@ -19,17 +19,17 @@ namespace Armada.Core.Models
         public string? AdminPassword { get; set; } = null;
 
         /// <summary>
-        /// Id of the owner created from the request's Owner (1.8.0); null when the tenant was created without one.
+        /// Id of the owner created from the request's Owner (2.0.0); null when the tenant was created without one.
         /// </summary>
         public string? OwnerUserId { get; set; } = null;
 
         /// <summary>
-        /// Email of the owner created from the request's Owner (1.8.0).
+        /// Email of the owner created from the request's Owner (2.0.0).
         /// </summary>
         public string? OwnerEmail { get; set; } = null;
 
         /// <summary>
-        /// The owner's first credential when the request set CreateCredential (1.8.0). Its bearer token is returned only
+        /// The owner's first credential when the request set CreateCredential (2.0.0). Its bearer token is returned only
         /// in this response and in an idempotent repeat of it.
         /// </summary>
         public TenantCreateCredential? Credential { get; set; } = null;

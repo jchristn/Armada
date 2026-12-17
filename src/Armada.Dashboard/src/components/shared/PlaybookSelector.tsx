@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listPlaybooks } from '../../api/client';
-import { listAll } from '../../api/paging';
-import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from '../../types/models';
+import { listPlaybooks } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { activePlaybooksOf, availablePlaybooks, DEFAULT_PLAYBOOK_DELIVERY_MODE, PLAYBOOK_DELIVERY_MODES as DELIVERY_MODE_COPY, playbookOptionsForRow } from '../../lib/playbookSelection';
 
@@ -107,7 +107,7 @@ export default function PlaybookSelector({ value, onChange, disabled = false }: 
     <section className="playbook-selector-shell">
       <div className="form-label-row">
         <label className="playbook-selector-section-label" title={t('Markdown guidance documents to give the captain with this work, such as coding standards or checklists. Optional. Each one is snapshotted onto the mission when it is dispatched.')}>{t('Playbooks')}</label>
-        <Link to="/playbooks" className="form-label-link" title={t('Open the Playbooks page to create or edit playbooks. Unsaved choices here are lost if you leave.')}>{t('Manage playbooks')}</Link>
+        <Link to="/configuration?tab=playbooks" className="form-label-link" title={t('Open the Playbooks page to create or edit playbooks. Unsaved choices here are lost if you leave.')}>{t('Manage playbooks')}</Link>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}

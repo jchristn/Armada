@@ -108,7 +108,7 @@ namespace Test.Shared.Suites.Database
                     mission.WaitForVoyageWorkers = true;
                     mission.IsRescue = true;
                     mission.ReworkRound = 2;
-                    mission.ReworkEscalated = true;
+                    mission.ReworkTieredUp = true;
                     await db.Missions.CreateAsync(mission);
 
                     Mission? read = await db.Missions.ReadAsync(mission.Id);
@@ -117,7 +117,7 @@ namespace Test.Shared.Suites.Database
                     AssertTrue(read.WaitForVoyageWorkers, "wait flag persists on create");
                     AssertTrue(read.IsRescue, "rescue flag persists on create");
                     AssertEqual(2, read.ReworkRound, "rework round persists on create");
-                    AssertTrue(read.ReworkEscalated, "escalated rework flag persists on create");
+                    AssertTrue(read.ReworkTieredUp, "tiered-up rework flag persists on create");
 
                     MissionSummary? summary = await db.Missions.ReadSummaryAsync(mission.Id);
                     AssertNotNull(summary);
@@ -126,13 +126,13 @@ namespace Test.Shared.Suites.Database
                     read.FailureKind = MissionFailureKindEnum.JudgeRejected;
                     read.WaitForVoyageWorkers = false;
                     read.ReworkRound = 3;
-                    read.ReworkEscalated = false;
+                    read.ReworkTieredUp = false;
                     await db.Missions.UpdateAsync(read);
                     Mission? updated = await db.Missions.ReadAsync(mission.Id);
                     AssertEqual(MissionFailureKindEnum.JudgeRejected, updated!.FailureKind, "failure kind persists on update");
                     AssertFalse(updated.WaitForVoyageWorkers, "wait flag clears on update");
                     AssertEqual(3, updated.ReworkRound, "rework round persists on update");
-                    AssertFalse(updated.ReworkEscalated, "escalated rework flag clears on update");
+                    AssertFalse(updated.ReworkTieredUp, "tiered-up rework flag clears on update");
 
                     updated.FailureKind = null;
                     await db.Missions.UpdateAsync(updated);
@@ -483,20 +483,18 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery queryPage1 = new EnumerationQuery();
-                    queryPage1.PageNumber = 1;
-                    queryPage1.PageSize = 3;
+                    queryPage1.MaxResults = 3;
                     queryPage1.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<Mission> page1 = await db.Missions.EnumerateAsync(queryPage1);
 
                     AssertEqual(3, page1.Objects.Count);
                     AssertEqual(10, (int)page1.TotalRecords);
-                    AssertEqual(4, page1.TotalPages);
-                    AssertEqual(1, page1.PageNumber);
-                    AssertEqual(3, page1.PageSize);
+                    AssertEqual(0, page1.Skip);
+                    AssertEqual(3, page1.MaxResults);
 
                     EnumerationQuery queryPage2 = new EnumerationQuery();
-                    queryPage2.PageNumber = 2;
-                    queryPage2.PageSize = 3;
+                    queryPage2.Skip = 3;
+                    queryPage2.MaxResults = 3;
                     queryPage2.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<Mission> page2 = await db.Missions.EnumerateAsync(queryPage2);
 
@@ -504,16 +502,16 @@ namespace Test.Shared.Suites.Database
                     AssertEqual(10, (int)page2.TotalRecords);
 
                     EnumerationQuery queryPage4 = new EnumerationQuery();
-                    queryPage4.PageNumber = 4;
-                    queryPage4.PageSize = 3;
+                    queryPage4.Skip = 9;
+                    queryPage4.MaxResults = 3;
                     queryPage4.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<Mission> page4 = await db.Missions.EnumerateAsync(queryPage4);
 
                     AssertEqual(1, page4.Objects.Count);
 
                     EnumerationQuery queryPage5 = new EnumerationQuery();
-                    queryPage5.PageNumber = 5;
-                    queryPage5.PageSize = 3;
+                    queryPage5.Skip = 12;
+                    queryPage5.MaxResults = 3;
                     queryPage5.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<Mission> page5 = await db.Missions.EnumerateAsync(queryPage5);
 

@@ -14,8 +14,9 @@ import { LocaleProvider } from '../i18n/LocaleContext';
 import { appPathFromLink, isRootLink } from '../navigation/deepLinks';
 import { redirectSystemPath } from '../app/+native-intent';
 import { DASHBOARD_ROUTES } from '../navigation/dashboardRoutes.generated';
-import { BLACKBOX_PATH, blackBoxRedirectTarget, cliPermissionsHref, cliPermissionsRedirectTarget, planningHref, planningRedirectTarget } from '../navigation/legacyRedirects';
+import { cliPermissionsHref, planningHref } from '../navigation/hubLinks';
 import { NAV_SECTIONS, activeNavKey, allNavItems, sectionsForTab } from '../navigation/navItems';
+import { planningRedirectTarget } from '../navigation/retiredRedirects';
 import { matchRoute } from '../navigation/routeMatch';
 import { SidebarPreferenceProvider } from '../navigation/SidebarPreferenceProvider';
 import { TabStack } from '../navigation/TabStack';
@@ -28,7 +29,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { ThemeProvider } from '../theme/ThemeContext';
 import { CHROME_MAX_FONT_SCALE } from '../theme/typography';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 
 // The window size drives the phone/tablet switch; tests set it per case.
 const mockWindow = { width: 390, height: 844 };
@@ -55,13 +56,10 @@ describe('navigation model mirrors the dashboard', () => {
     }
   });
 
-  it('reaches Black Box as a Missions tab, not a nav item, and keeps its routes', () => {
+  it('reaches Black Box as a Missions tab, not a nav item, and keeps its entry route', () => {
     expect(NAV_SECTIONS.flatMap((s) => s.items).map((x) => x.to)).not.toContain('/blackbox');
     expect(MISSIONS_HUB_TABS.map((tab) => tab.key)).toEqual(['missions', 'voyages', 'merge-queue', 'blackbox']);
-    expect(matchRoute('/blackbox')?.route.file).toBe('(app)/(work)/blackbox/index.tsx');
     expect(matchRoute('/blackbox/bbx_1')?.params).toEqual({ id: 'bbx_1' });
-    expect(blackBoxRedirectTarget({})).toBe(BLACKBOX_PATH);
-    expect(blackBoxRedirectTarget({ tab: 'fingerprints', vesselId: 'vsl_1' })).toBe('/missions?tab=blackbox&bbtab=fingerprints&vesselId=vsl_1');
   });
 
   it('follows the v1.2.0 consolidation: Activity on Work, no ACTIVITY or DELIVERY section, hub tabs are not items', () => {
@@ -74,7 +72,7 @@ describe('navigation model mirrors the dashboard', () => {
     const all = allNavItems().map((x) => x.to);
     for (const gone of ['/jobs', '/storage', '/cli-permissions', '/planning']) expect(all).not.toContain(gone);
     // The Activity family is served from the Work tab's stack.
-    for (const pattern of ['/activity', '/events/:id', '/signals/:id', '/requests/:id', '/jobs']) {
+    for (const pattern of ['/activity', '/events/:id', '/signals/:id', '/requests/:id']) {
       expect(DASHBOARD_ROUTES.find((r) => r.pattern === pattern)?.tab).toBe('work');
     }
   });
@@ -109,10 +107,14 @@ describe('routes that became hub tabs', () => {
     expect(planningHref(null, { captainId: 'cpt_1' })).toBe('/dispatch?tab=planning&captainId=cpt_1');
   });
 
-  it('maps old /cli-permissions and /planning params to the new locations', () => {
-    expect(cliPermissionsRedirectTarget({})).toBe('/server?tab=cli-permissions');
-    expect(cliPermissionsRedirectTarget({ request: 'cpr_1' })).toBe('/server?tab=cli-permissions&request=cpr_1');
-    expect(cliPermissionsRedirectTarget({ tab: 'rules', request: 'cpr_1' })).toBe('/server?tab=cli-permissions&section=rules&request=cpr_1');
+  it('keeps redirects only for the addresses 2.0.0 retires', () => {
+    expect(DASHBOARD_ROUTES.filter((r) => r.redirect).map((r) => r.pattern)).toEqual(['/personas', '/signals']);
+    for (const gone of ['/cli-permissions', '/blackbox', '/jobs', '/voyages', '/backlog', '/storage', '/admin/users', '/settings']) expect([gone, matchRoute(gone)]).toEqual([gone, null]);
+    expect(matchRoute('/organization')?.route.tab).toBe('work');
+    expect(matchRoute('/employees/emp_1')?.params).toEqual({ id: 'emp_1' });
+  });
+
+  it('maps old /planning params to the Planning tab', () => {
     expect(planningRedirectTarget({})).toBe('/dispatch?tab=planning');
     expect(planningRedirectTarget({ id: 'pls_1', prompt: 'Hi there' })).toBe('/dispatch?tab=planning&session=pls_1&prompt=Hi%20there');
     expect(planningRedirectTarget({ new: '1', vesselId: 'vsl_1' })).toBe('/dispatch?tab=planning&new=1&vesselId=vsl_1');

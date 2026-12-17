@@ -11,7 +11,7 @@
  *   interventionFor(item) / runIntervention(intervention)   the one-tap fix for failed landings, failed
  *                                       missions, and stalled captains
  *
- * Every function calls the shared dashboard API client (@dashboard/api/client), which must already be configured
+ * Every function calls the shared dashboard API client (@armada/client), which must already be configured
  * with the active server and token (AuthContext does this on sign-in). Failures throw the client's ApiError
  * (`status` is the HTTP status, `message` the server's text); callers show the message and never branch on it.
  */
@@ -26,8 +26,8 @@ import {
   restartMission,
   retryMissionLanding,
   stopCaptain,
-} from '@dashboard/api/client';
-import type { AskActionProposal, CliPermissionRequest, CliPermissionRuleScope, InboxItem } from '@dashboard/types/models';
+} from '@armada/client';
+import type { AskActionProposal, CliPermissionRequest, CliPermissionRuleScope, InboxItem } from '@armada/client/types/models';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 
 /** Something that waits on an approve / deny decision. */

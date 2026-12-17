@@ -130,19 +130,19 @@ namespace Test.Shared.Suites.Database
                     {
                         // The id tie-break follows the provider's collation (case-sensitive or not), so the test checks
                         // what paging needs: every row exactly once across pages, and the same order on every read.
-                        List<string> firstVoyages = await PageIdsAsync(page => db.Voyages.EnumerateAsync(new EnumerationQuery { PageNumber = page, PageSize = 2, Order = order }), v => v.Id);
-                        List<string> againVoyages = await PageIdsAsync(page => db.Voyages.EnumerateAsync(new EnumerationQuery { PageNumber = page, PageSize = 2, Order = order }), v => v.Id);
+                        List<string> firstVoyages = await PageIdsAsync(page => db.Voyages.EnumerateAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2, Order = order }), v => v.Id);
+                        List<string> againVoyages = await PageIdsAsync(page => db.Voyages.EnumerateAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2, Order = order }), v => v.Id);
                         AssertSamePagedSet(voyageIds, firstVoyages, againVoyages, "voyages (" + order + ")");
 
-                        List<string> firstMissions = await PageIdsAsync(page => db.Missions.EnumerateAsync(new EnumerationQuery { PageNumber = page, PageSize = 2, Order = order }), m => m.Id);
-                        List<string> againMissions = await PageIdsAsync(page => db.Missions.EnumerateAsync(new EnumerationQuery { PageNumber = page, PageSize = 2, Order = order }), m => m.Id);
+                        List<string> firstMissions = await PageIdsAsync(page => db.Missions.EnumerateAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2, Order = order }), m => m.Id);
+                        List<string> againMissions = await PageIdsAsync(page => db.Missions.EnumerateAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2, Order = order }), m => m.Id);
                         AssertSamePagedSet(missionIds, firstMissions, againMissions, "missions (" + order + ")");
 
-                        List<string> summaries = await PageIdsAsync(page => db.Missions.EnumerateSummariesAsync(new EnumerationQuery { PageNumber = page, PageSize = 2, Order = order }), m => m.Id);
+                        List<string> summaries = await PageIdsAsync(page => db.Missions.EnumerateSummariesAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2, Order = order }), m => m.Id);
                         AssertSamePagedSet(missionIds, summaries, firstMissions, "mission summaries match missions (" + order + ")");
 
-                        List<string> firstEvents = await PageIdsAsync(page => db.Events.EnumerateAsync(new EnumerationQuery { PageNumber = page, PageSize = 2, Order = order, EventType = "tie.event" }), e => e.Id);
-                        List<string> againEvents = await PageIdsAsync(page => db.Events.EnumerateAsync(new EnumerationQuery { PageNumber = page, PageSize = 2, Order = order, EventType = "tie.event" }), e => e.Id);
+                        List<string> firstEvents = await PageIdsAsync(page => db.Events.EnumerateAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2, Order = order, EventType = "tie.event" }), e => e.Id);
+                        List<string> againEvents = await PageIdsAsync(page => db.Events.EnumerateAsync(new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2, Order = order, EventType = "tie.event" }), e => e.Id);
                         AssertSamePagedSet(eventIds, firstEvents, againEvents, "events (" + order + ")");
                     }
                 }
@@ -153,18 +153,17 @@ namespace Test.Shared.Suites.Database
                 List<int> first = Enumerable.Range(0, 7).ToList();
                 List<int> second = Enumerable.Range(100, 5).ToList();
                 int maxPageRead = 0;
-                PageFetchDelegate<int> Source(List<int> rows) => (pageNumber, pageSize, token) =>
+                PageFetchDelegate<int> Source(List<int> rows) => (page, token) =>
                 {
-                    maxPageRead = Math.Max(maxPageRead, pageSize);
-                    return Task.FromResult(EnumerationResult<int>.Page(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, rows));
+                    maxPageRead = Math.Max(maxPageRead, page.Limit);
+                    return Task.FromResult(EnumerationResult<int>.Page(page, rows));
                 };
                 List<PagedSection<int>> sections = new List<PagedSection<int>> { new PagedSection<int>("a", Source(first)), new PagedSection<int>("b", Source(second)) };
                 List<int> all = new List<int>();
                 for (int page = 1; page <= 4; page++)
                 {
-                    EnumerationResult<int> result = await SectionedPaging.PageAsync(new EnumerationQuery { PageNumber = page, PageSize = 4 }, sections);
+                    EnumerationResult<int> result = await SectionedPaging.PageAsync(new EnumerationQuery { Skip = (page - 1) * 4, MaxResults = 4 }, sections);
                     AssertEqual(12L, result.TotalRecords, "total over both sections");
-                    AssertEqual(3, result.TotalPages, "pages");
                     all.AddRange(result.Objects);
                 }
 
@@ -197,7 +196,7 @@ namespace Test.Shared.Suites.Database
                     List<string> seen = new List<string>();
                     for (int page = 1; page <= 3; page++)
                     {
-                        EnumerationResult<VoyageProgress> result = await VoyageProgressReader.EnumerateAsync(db, tenantAdmin, new EnumerationQuery { PageNumber = page, PageSize = 2 });
+                        EnumerationResult<VoyageProgress> result = await VoyageProgressReader.EnumerateAsync(db, tenantAdmin, new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2 });
                         AssertEqual(4L, result.TotalRecords, "three InProgress and one Open in the tenant; the other tenant and the Complete voyage are not counted");
                         seen.AddRange(result.Objects.Select(p => p.Voyage.Id));
                         foreach (VoyageProgress p in result.Objects.Where(p => p.Voyage.Status == VoyageStatusEnum.InProgress))
@@ -236,7 +235,7 @@ namespace Test.Shared.Suites.Database
                     List<InboxItem> items = new List<InboxItem>();
                     for (int page = 1; page <= 4; page++)
                     {
-                        EnumerationResult<InboxItem> result = await inbox.EnumerateAsync(admin, new EnumerationQuery { PageNumber = page, PageSize = 3 });
+                        EnumerationResult<InboxItem> result = await inbox.EnumerateAsync(admin, new EnumerationQuery { Skip = (page - 1) * 3, MaxResults = 3 });
                         AssertEqual(7L, result.TotalRecords, "review + landing failed + five failed");
                         AssertTrue(result.Objects.Count <= 3, "one page");
                         items.AddRange(result.Objects);

@@ -1,0 +1,120 @@
+namespace Armada.Core.Models
+{
+    using System;
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
+    using Armada.Core.Services;
+
+    /// <summary>
+    /// What one duty means: what the stage must produce, what it may see and how it recovers. Rows are kept in
+    /// <see cref="Armada.Core.Services.DutyCatalog"/>.
+    /// </summary>
+    public sealed class DutyDefinition
+    {
+        /// <summary>
+        /// The duty this row describes.
+        /// </summary>
+        public DutyEnum Duty { get; }
+
+        /// <summary>
+        /// Name of the built-in employee that holds the duty, or null when no built-in employee does. For display and
+        /// seeding only.
+        /// </summary>
+        public string? BuiltInEmployeeName { get; init; } = null;
+
+        /// <summary>
+        /// Prompt template of the duty, or null when the template follows the employee's own name.
+        /// </summary>
+        public string? PromptTemplateName { get; init; } = null;
+
+        /// <summary>
+        /// Prompt used when no template resolves.
+        /// </summary>
+        public string FallbackPrompt { get; init; } = "You are an Armada captain executing a mission. Follow these instructions carefully.";
+
+        /// <summary>
+        /// The output contract: what the stage submits, or null when the duty has no contract.
+        /// </summary>
+        public StageSubmissionKindEnum? OutputContract { get; init; } = null;
+
+        /// <summary>
+        /// Report sections the output must contain before its final line, in order, without the leading hashes.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public IReadOnlyList<string> RequiredSections { get; init; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Armada MCP tools the stage is shown up front, in a stable order, its submit tool included.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public IReadOnlyList<string> ToolScope { get; init; } = Array.Empty<string>();
+
+        /// <summary>
+        /// The kind of stage a recovery decision sees.
+        /// </summary>
+        public RecoveryDutyKindEnum RecoveryKind { get; init; } = RecoveryDutyKindEnum.Work;
+
+        /// <summary>
+        /// Whether the duty verifies the work of others. Its captain may not be the author of the work, and the strength
+        /// rule applies to it.
+        /// </summary>
+        public bool Verifies { get; init; } = false;
+
+        /// <summary>
+        /// Whether the stage can end blocked, sending a product defect back to the stage that built it.
+        /// </summary>
+        public bool CanReportBlocked { get; init; } = false;
+
+        /// <summary>
+        /// Whether the output must end with the completion line.
+        /// </summary>
+        public bool EndsWithCompletionLine { get; init; } = true;
+
+        /// <summary>
+        /// Whether commits on the dock branch prove the work even when the completion line is missing.
+        /// </summary>
+        public bool ProvenByRepository { get; init; } = false;
+
+        /// <summary>
+        /// Whether a captain that can read files is given the prior stage by reference instead of packed into its prompt.
+        /// </summary>
+        public bool ReadsPriorStageByReference { get; init; } = false;
+
+        /// <summary>
+        /// Workspace kinds the duty accepts.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public IReadOnlyList<WorkspaceKindEnum> WorkspaceKinds { get; init; } = new List<WorkspaceKindEnum> { WorkspaceKindEnum.Dock }.AsReadOnly();
+
+        /// <summary>
+        /// Whether the duty runs as a mission or as a turn.
+        /// </summary>
+        public DutyRunKindEnum RunsAs { get; init; } = DutyRunKindEnum.Mission;
+
+        /// <summary>
+        /// Whether the result is a plan or a verdict, which changes nothing in the repository.
+        /// </summary>
+        public bool ProducesPlanOrVerdict
+        {
+            get { return OutputContract == StageSubmissionKindEnum.Plan || OutputContract == StageSubmissionKindEnum.Verdict; }
+        }
+
+        /// <summary>
+        /// Whether the duty reviews, plans or records rather than changing code. Such a stage is not stage-checked, and
+        /// files it leaves untracked in its dock are scratch, not work.
+        /// </summary>
+        public bool ReviewsOrPlans
+        {
+            get { return RecoveryKind != RecoveryDutyKindEnum.Work; }
+        }
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="duty">The duty this row describes.</param>
+        public DutyDefinition(DutyEnum duty)
+        {
+            Duty = duty;
+        }
+    }
+}

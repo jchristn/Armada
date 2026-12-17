@@ -11,7 +11,7 @@ namespace Armada.Core.Models
     /// paging or filter parameters, by the dashboard's header indicator (active jobs only), and by maintenance that only
     /// needs jobs in particular states.
     /// </summary>
-    public class JobQuery
+    public class JobQuery : PagedQuery
     {
         // Server-only inbox policy; callers cannot opt into or override this through JSON.
         internal bool NeedsAttentionOnly { get; set; }
@@ -42,31 +42,15 @@ namespace Armada.Core.Models
         /// Restrict to one kind. Null for every kind.
         /// </summary>
         public JobKindEnum? Kind { get; set; } = null;
+        #endregion
+
+        #region Constructors-and-Factories
 
         /// <summary>
-        /// One-based page number. Default 1, minimum 1.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber
+        public JobQuery() : base(100)
         {
-            get { return _PageNumber; }
-            set { _PageNumber = value < 1 ? 1 : value; }
-        }
-
-        /// <summary>
-        /// Page size. Default 100, clamped to 1-1000.
-        /// </summary>
-        public int PageSize
-        {
-            get { return _PageSize; }
-            set { _PageSize = value < 1 ? 1 : (value > 1000 ? 1000 : value); }
-        }
-
-        /// <summary>
-        /// Rows to skip for the current page.
-        /// </summary>
-        public int Offset
-        {
-            get { return (_PageNumber - 1) * _PageSize; }
         }
 
         #endregion
@@ -74,15 +58,12 @@ namespace Armada.Core.Models
         #region Private-Members
 
         private List<JobStatusEnum> _Statuses = new List<JobStatusEnum>();
-        private int _PageNumber = 1;
-        private int _PageSize = 100;
-
         #endregion
 
         #region Public-Methods
 
         /// <summary>
-        /// Read a query from querystring parameters: pageNumber, pageSize, status (comma-separated JobStatusEnum names,
+        /// Read a query from querystring parameters: maxResults, skip, continuationToken, status (comma-separated JobStatusEnum names,
         /// case-insensitive), and kind (a JobKindEnum name).
         /// </summary>
         /// <param name="getter">Returns a querystring value by name, or null. Percent-decoding is done once by the REST
@@ -98,21 +79,10 @@ namespace Armada.Core.Models
             query = null;
             error = null;
 
-            string? pageNumber = Unescape(getter("pageNumber"));
-            string? pageSize = Unescape(getter("pageSize"));
             string? status = Unescape(getter("status"));
             string? kind = Unescape(getter("kind"));
             JobQuery built = new JobQuery();
-            if (!String.IsNullOrWhiteSpace(pageNumber))
-            {
-                if (!Int32.TryParse(pageNumber, out int number)) { error = "pageNumber must be an integer"; return false; }
-                built.PageNumber = number;
-            }
-            if (!String.IsNullOrWhiteSpace(pageSize))
-            {
-                if (!Int32.TryParse(pageSize, out int size)) { error = "pageSize must be an integer"; return false; }
-                built.PageSize = size;
-            }
+            built.ApplyPagingQuerystring(getter);
             if (!String.IsNullOrWhiteSpace(status))
             {
                 foreach (string part in status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -203,15 +173,8 @@ namespace Armada.Core.Models
         /// <returns>The result.</returns>
         public EnumerationResult<Job> ToResult(List<Job> page, long total)
         {
-            EnumerationResult<Job> result = new EnumerationResult<Job>();
-            result.PageNumber = _PageNumber;
-            result.PageSize = _PageSize;
-            result.TotalRecords = total;
-            result.TotalPages = (int)Math.Ceiling((double)total / _PageSize);
-            result.Objects = page ?? new List<Job>();
-            return result;
+            return EnumerationResult<Job>.Create(this, page, total);
         }
-
         #endregion
 
         #region Private-Methods
@@ -221,7 +184,6 @@ namespace Armada.Core.Models
             if (String.IsNullOrEmpty(value)) return value;
             return value.Replace('+', ' ');
         }
-
         #endregion
     }
 }

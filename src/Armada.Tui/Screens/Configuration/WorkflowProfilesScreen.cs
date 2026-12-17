@@ -129,7 +129,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override async Task<GridPage<WorkflowProfile>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(query.PageNumber, query.PageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
             q.With("search", EntityUi.Blank(Filter("search")));
             q.With("scope", EntityUi.Blank(Filter("scope")));
             string status = Filter("status");

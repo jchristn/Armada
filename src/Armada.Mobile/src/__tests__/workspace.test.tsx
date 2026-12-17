@@ -3,15 +3,15 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { Vessel, WorkspaceFileResponse, WorkspaceTreeEntry } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Vessel, WorkspaceFileResponse, WorkspaceTreeEntry } from '@armada/client/types/models';
 import WorkspacePanelRoute from '../app/(app)/(work)/workspace/[vesselId]/[panel]';
 import WorkspaceRoute from '../app/(app)/(work)/workspace/[vesselId]/index';
 import { WorkspaceTab } from '../screens/workspace/WorkspaceTab';
 import { RECENT_WORKSPACE_VESSELS_KEY, readRecentWorkspaceVessels } from '../screens/workspace/recentVessels';
 import { BuildProviders, page } from '../test/buildFixtures';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 
@@ -41,7 +41,7 @@ describe('workspace', () => {
     api.listAllWorkspaceActiveMissions.mockResolvedValue([{ missionId: 'msn_1', title: 'Fix docs', status: 'InProgress', scopedFiles: ['README.md'], scopedFileCount: 1 }]);
     api.getVesselReadiness.mockResolvedValue(null as never);
     api.listWorkspaceDirectory.mockImplementation(async (_id: string, path?: string) => ({
-      vesselId: 'vsl_1', rootPath: '/code/api', currentPath: path ?? '', parentPath: null, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: path === 'src' ? 1 : 2,
+      vesselId: 'vsl_1', rootPath: '/code/api', currentPath: path ?? '', parentPath: null, totalRecords: path === 'src' ? 1 : 2,
       entries: path === 'src' ? [entry('src/app.ts')] : [entry('src', true), entry('README.md')],
     }));
   });
@@ -122,7 +122,7 @@ describe('workspace', () => {
     expect(api.searchWorkspace).toHaveBeenCalledWith('vsl_1', 'demo');
     expect(screen.getByText('README.md:1')).toBeTruthy();
 
-    api.listAllWorkspaceChanges.mockResolvedValue({ branchName: 'main', isDirty: true, commitsAhead: 0, commitsBehind: 0, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 1, changes: [{ path: 'README.md', status: 'Modified' }] });
+    api.listAllWorkspaceChanges.mockResolvedValue({ branchName: 'main', isDirty: true, commitsAhead: 0, commitsBehind: 0, totalRecords: 1, changes: [{ path: 'README.md', status: 'Modified' }] });
     api.getWorkspaceDiff.mockResolvedValue({ path: 'README.md', diff: 'diff --git a/README.md b/README.md\n@@ -1 +1 @@\n-# Demo\n+# Demo 2\n', error: null });
     await act(async () => { await fireEvent.press(screen.getByTestId('hub-tab-changes')); });
     await waitFor(() => expect(screen.getByTestId('workspace-change-README.md')).toBeTruthy());

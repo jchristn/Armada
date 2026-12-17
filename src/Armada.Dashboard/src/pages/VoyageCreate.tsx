@@ -2,11 +2,14 @@ import Breadcrumbs from '../components/shared/Breadcrumbs';
 import RunApprovalFields, { DEFAULT_RUN_APPROVALS } from '../components/shared/RunApprovalFields';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { listVessels, listPipelines, listCaptains, listPersonas, createVoyage } from '../api/client';
+import { listVessels, listPipelines, listCaptains, createVoyage } from '@armada/client';
 import DispatchPreview from '../components/blackbox/DispatchWarnings';
 import { dispatchWarningsFrom } from '../lib/dispatchPreview';
-import { listAll } from '../api/paging';
-import type { Captain, Persona, Vessel, Pipeline, SelectedPlaybook } from '../types/models';
+import { listAll } from '@armada/client/paging';
+import { DutySelect, EmployeeSelect } from '../components/employees/EmployeeSelect';
+import { DUTY_EXPLANATION } from '../lib/duties';
+import { listWorkingEmployees } from '../lib/employees';
+import type { Captain, Employee, Vessel, Pipeline, SelectedPlaybook } from '@armada/client/types/models';
 import ErrorModal from '../components/shared/ErrorModal';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -17,7 +20,7 @@ import { buildVoyageCreateRequest, newVoyageMissionRow, removeVoyageMissionRow, 
 import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
 import { emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
 
-const PERSONA_HELP = 'Persona for this mission. When every mission names one and no pipeline is chosen, each runs as one step with its persona; a one-step pipeline takes it; a multi-step pipeline picks its own personas and ignores it.';
+const EMPLOYEE_HELP = 'Employee for this mission. When every mission names one and no pipeline is chosen, each runs as one step with its employee; a one-step pipeline takes it; a multi-step pipeline picks its own employees and ignores it.';
 const MODE_HELP = 'Implementation changes code. Audit and Research are read-only: the captain writes a report, and an empty diff counts as success. Every step of the mission uses this mode.';
 
 export default function VoyageCreate() {
@@ -31,7 +34,7 @@ export default function VoyageCreate() {
   const [captains, setCaptains] = useState<Captain[]>([]);
   const [voyageTarget, setVoyageTarget] = useState<CaptainTargetDraft>(emptyTargetDraft());
   const [targetTried, setTargetTried] = useState(false);
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
   // Form state
   const [title, setTitle] = useState('');
@@ -51,7 +54,7 @@ export default function VoyageCreate() {
     listAll(listVessels).then(r => setVessels(sortByName(r.objects))).catch(() => {});
     listAll(listPipelines).then(r => setPipelines(r.objects || [])).catch(() => {});
     listAll(listCaptains).then(r => setCaptains(sortByName(r.objects))).catch(() => {});
-    listAll(listPersonas).then(r => setPersonas(sortByName(r.objects))).catch(() => {});
+    listWorkingEmployees().then(all => setEmployees(sortByName(all))).catch(() => {});
   }, []);
 
   function addMission() {
@@ -100,7 +103,7 @@ export default function VoyageCreate() {
     <div>
       {/* Breadcrumb */}
       <Breadcrumbs items={[
-        { label: t('Voyages'), to: '/voyages' },
+        { label: t('Voyages'), to: '/missions?tab=voyages' },
         { label: t('Create Voyage') },
       ]} />
 
@@ -138,14 +141,14 @@ export default function VoyageCreate() {
 
           <label style={{ display: 'block', marginBottom: 14 }}>
             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Sequence of persona stages each mission runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}>{t('Pipeline')}</span>
-              <Link to="/pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Sequence of employee stages each mission runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}>{t('Pipeline')}</span>
+              <Link to="/configuration?tab=pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
             </span>
-            <select value={selectedPipeline} onChange={e => setSelectedPipeline(e.target.value)} title={t('Sequence of persona stages each mission runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')} style={{ marginTop: 4 }}>
+            <select value={selectedPipeline} onChange={e => setSelectedPipeline(e.target.value)} title={t('Sequence of employee stages each mission runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')} style={{ marginTop: 4 }}>
               <option value="">{t('Inherit (vessel, then fleet, then WorkerOnly)')}</option>
               {pipelines.map(p => (
                 <option key={p.id} value={p.name}>
-                  {p.name} ({p.stages.map(s => s.personaName).join(' -> ')})
+                  {p.name} ({p.stages.map(s => s.employeeName).join(' -> ')})
                 </option>
               ))}
             </select>
@@ -153,7 +156,7 @@ export default function VoyageCreate() {
 
           <div style={{ marginBottom: 14 }}>
             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Who runs every step of every mission in this voyage. It overrides the personas\' captain priorities. Automatic leaves the choice to normal routing by persona and tier.')}>{t('Who runs it')}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Who runs every step of every mission in this voyage. It overrides the employees\' captain priorities. Automatic leaves the choice to normal routing by employee and tier.')}>{t('Who runs it')}</span>
               <Link to="/captains" className="form-label-link" title={t('Open Captains to add captains or change their runtime, model and limits.')}>{t('Manage captains')}</Link>
             </span>
             <CaptainTargetPicker idPrefix="voyage" value={voyageTarget} onChange={setVoyageTarget} captains={captains} vesselId={vesselId || undefined} disabled={submitting} showValidation={targetTried} />
@@ -230,12 +233,17 @@ export default function VoyageCreate() {
                   </label>
                 )}
                 <label>
-                  <span title={t(PERSONA_HELP)}>{t('Persona')}</span>
-                  <select value={m.persona || ''} onChange={e => updateMission(i, 'persona', e.target.value)} title={t(PERSONA_HELP)}>
-                    <option value="">{t('From the pipeline')}</option>
-                    {[...new Set(personas.map(p => p.name))].map(name => <option key={name} value={name}>{name}</option>)}
-                  </select>
+                  <span title={t(EMPLOYEE_HELP)}>{t('Employee')}</span>
+                  <EmployeeSelect employees={employees} value={m.employee || ''} emptyLabel={t('From the pipeline')} title={t(EMPLOYEE_HELP)}
+                    onChange={name => setMissions(rows => rows.map((row, at) => at === i ? { ...row, employee: name, duty: null } : row))} />
                 </label>
+                {m.employee && (
+                  <label>
+                    <span title={t(DUTY_EXPLANATION)}>{t('Duty')}</span>
+                    <DutySelect employee={employees.find(p => p.name === m.employee)} value={m.duty ?? null}
+                      onChange={duty => setMissions(rows => rows.map((row, at) => at === i ? { ...row, duty } : row))} />
+                  </label>
+                )}
                 <label>
                   <span title={t(MODE_HELP)}>{t('Mode')}</span>
                   <select value={m.mode || ''} onChange={e => updateMission(i, 'mode', e.target.value)} title={t(MODE_HELP)}>
@@ -258,7 +266,7 @@ export default function VoyageCreate() {
                       <button type="button" className="btn-sm" onClick={() => updateMissionTarget(i, undefined)} title={t('Remove this mission\'s own choice so it follows the voyage choice above.')}>{t('Use the voyage choice')}</button>
                     </div>
                     <CaptainTargetPicker idPrefix={`voyage-mission-${i}`} compact value={m.targetDraft} onChange={(draft) => updateMissionTarget(i, draft)}
-                      captains={captains} persona={m.persona || undefined} vesselId={vesselId || undefined} disabled={submitting} showValidation={targetTried} />
+                      captains={captains} employee={m.employee || undefined} vesselId={vesselId || undefined} disabled={submitting} showValidation={targetTried} />
                   </>
                 ) : (
                   <button type="button" className="btn-sm" onClick={() => updateMissionTarget(i, emptyTargetDraft('captain'))} title={t('Choose who runs the first step of this mission instead of the voyage choice above.')}>{t('Choose who runs this mission')}</button>
@@ -277,7 +285,7 @@ export default function VoyageCreate() {
 
         {/* Submit */}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button type="button" onClick={() => navigate('/voyages')} className="btn" title={t('Leave without creating the voyage. Anything you entered is discarded.')}>
+          <button type="button" onClick={() => navigate('/missions?tab=voyages')} className="btn" title={t('Leave without creating the voyage. Anything you entered is discarded.')}>
             {t('Cancel')}
           </button>
           <button type="submit" className="btn-primary" disabled={submitting} title={t('Create the voyage and its missions. The missions are dispatched to idle captains on the chosen vessel right away.')}>

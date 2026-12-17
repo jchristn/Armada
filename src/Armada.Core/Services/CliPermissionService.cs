@@ -439,29 +439,15 @@ namespace Armada.Core.Services
         /// admins are held to their tenant (and, for regular users, to their own requests); captain sessions get an empty page.
         /// </summary>
         /// <param name="caller">Caller.</param>
-        /// <param name="query">Filters (Limit is ignored), or null.</param>
-        /// <param name="pageNumber">One-based page number.</param>
-        /// <param name="pageSize">Page size, clamped to 1-1000.</param>
+        /// <param name="query">Filters and paging, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page.</returns>
         /// <exception cref="ArgumentNullException">caller is null.</exception>
-        public async Task<EnumerationResult<CliPermissionRequest>> EnumerateAsync(AuthContext caller, CliPermissionRequestQuery? query, int pageNumber, int pageSize, CancellationToken token = default)
+        public async Task<EnumerationResult<CliPermissionRequest>> EnumerateAsync(AuthContext caller, CliPermissionRequestQuery? query, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
-            pageNumber = Math.Max(1, pageNumber);
-            pageSize = Math.Clamp(pageSize, 1, 1000);
-            if (CliPermissionAccess.IsCaptainSession(caller))
-            {
-                EnumerationResult<CliPermissionRequest> empty = new EnumerationResult<CliPermissionRequest>();
-                empty.PageNumber = pageNumber;
-                empty.PageSize = pageSize;
-                empty.TotalRecords = 0;
-                empty.TotalPages = 0;
-                empty.Objects = new List<CliPermissionRequest>();
-                return empty;
-            }
-
             CliPermissionRequestQuery effective = query ?? new CliPermissionRequestQuery();
+            if (CliPermissionAccess.IsCaptainSession(caller)) return EnumerationResult<CliPermissionRequest>.Create(effective, new List<CliPermissionRequest>(), 0);
             if (!caller.IsAdmin)
             {
                 effective.TenantId = caller.TenantId;
@@ -469,7 +455,7 @@ namespace Armada.Core.Services
             }
 
             // The tenant and user filters above are exactly CliPermissionAccess.CanView, so the database total is the visible total.
-            EnumerationResult<CliPermissionRequest> page = await _Database.CliPermissionRequests.EnumeratePageAsync(effective, pageNumber, pageSize, token).ConfigureAwait(false);
+            EnumerationResult<CliPermissionRequest> page = await _Database.CliPermissionRequests.EnumeratePageAsync(effective, token).ConfigureAwait(false);
             page.Objects = page.Objects.Where(r => CliPermissionAccess.CanView(caller, r)).ToList();
             foreach (CliPermissionRequest request in page.Objects) await DecorateAsync(caller, request, token).ConfigureAwait(false);
             return page;
@@ -516,7 +502,7 @@ namespace Armada.Core.Services
         public async Task<int> CancelPendingAsync(string? threadId, string? missionId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(threadId) && String.IsNullOrEmpty(missionId)) return 0;
-            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ThreadId = threadId, MissionId = missionId, Limit = 1000 };
+            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ThreadId = threadId, MissionId = missionId, MaxResults = 1000 };
             List<CliPermissionRequest> pending = await _Database.CliPermissionRequests.EnumerateAsync(query, token).ConfigureAwait(false);
             int cancelled = 0;
             foreach (CliPermissionRequest request in pending)
@@ -535,7 +521,7 @@ namespace Armada.Core.Services
         /// <returns>Number of requests resolved.</returns>
         public async Task<int> SweepAsync(CancellationToken token = default)
         {
-            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, Limit = 1000 };
+            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, MaxResults = 1000 };
             List<CliPermissionRequest> pending = await _Database.CliPermissionRequests.EnumerateAsync(query, token).ConfigureAwait(false);
             int resolved = 0;
             DateTime now = DateTime.UtcNow;
@@ -570,23 +556,17 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="query">Filters, or null for none.</param>
-        /// <param name="pageNumber">One-based page number.</param>
-        /// <param name="pageSize">Page size, 1 to 1000 (other values are normalized).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page with exact totals for the caller.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
-        public async Task<EnumerationResult<CliPermissionRule>> EnumerateRulesAsync(AuthContext caller, CliPermissionRuleQuery? query, int pageNumber, int pageSize, CancellationToken token = default)
+        public async Task<EnumerationResult<CliPermissionRule>> EnumerateRulesAsync(AuthContext caller, CliPermissionRuleQuery? query, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             CliPermissionRuleQuery effective = query ?? new CliPermissionRuleQuery();
-            if (CliPermissionAccess.IsCaptainSession(caller))
-            {
-                EnumerationQuery normalized = new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize };
-                return EnumerationResult<CliPermissionRule>.Create(normalized, new List<CliPermissionRule>(), 0);
-            }
+            if (CliPermissionAccess.IsCaptainSession(caller)) return EnumerationResult<CliPermissionRule>.Create(effective, new List<CliPermissionRule>(), 0);
 
             if (!caller.IsAdmin) effective.TenantId = caller.TenantId;
-            return await _Database.CliPermissionRules.EnumeratePageAsync(effective, pageNumber, pageSize, token).ConfigureAwait(false);
+            return await _Database.CliPermissionRules.EnumeratePageAsync(effective, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -779,7 +759,7 @@ namespace Armada.Core.Services
 
         private async Task AllowPendingForThreadAsync(string threadId, string? userId)
         {
-            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ThreadId = threadId, Limit = 1000 };
+            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ThreadId = threadId, MaxResults = 1000 };
             List<CliPermissionRequest> pending = await _Database.CliPermissionRequests.EnumerateAsync(query, CancellationToken.None).ConfigureAwait(false);
             foreach (CliPermissionRequest request in pending)
             {

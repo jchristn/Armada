@@ -7,6 +7,7 @@ namespace Armada.Core.Services
     using System.Security.Cryptography;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Armada.Core.Database;
     using Armada.Core.Models;
 
     /// <summary>
@@ -38,13 +39,12 @@ namespace Armada.Core.Services
         /// counts every directory that holds a manifest.
         /// </summary>
         /// <param name="batteryDirectory">Battery directory, or null.</param>
-        /// <param name="pageNumber">Page number (values below 1 are normalized to 1).</param>
-        /// <param name="pageSize">Page size (normalized to 1 to 1000).</param>
+        /// <param name="query">Paging.</param>
         /// <returns>One page of packs; empty when the directory does not exist.</returns>
-        public static EnumerationResult<BatteryPack> LoadPage(string? batteryDirectory, int pageNumber, int pageSize)
+        /// <exception cref="ArgumentNullException">Thrown when query is null.</exception>
+        public static EnumerationResult<BatteryPack> LoadPage(string? batteryDirectory, PagedQuery query)
         {
-            int size = pageSize < CollectionLimits.MinPageSize ? CollectionLimits.MinPageSize : (pageSize > CollectionLimits.MaxPageSize ? CollectionLimits.MaxPageSize : pageSize);
-            int number = pageNumber < 1 ? 1 : pageNumber;
+            if (query == null) throw new ArgumentNullException(nameof(query));
             List<string> directories = new List<string>();
             if (!String.IsNullOrWhiteSpace(batteryDirectory) && Directory.Exists(batteryDirectory))
             {
@@ -56,16 +56,10 @@ namespace Armada.Core.Services
 
             directories.Sort((a, b) => String.CompareOrdinal(Path.GetFileName(a), Path.GetFileName(b)));
             List<BatteryPack> page = new List<BatteryPack>();
-            foreach (string directory in directories.Skip((number - 1) * size).Take(size))
+            foreach (string directory in directories.Skip(query.Offset).Take(query.Limit))
                 page.Add(Load(directory));
 
-            EnumerationResult<BatteryPack> result = new EnumerationResult<BatteryPack>();
-            result.PageNumber = number;
-            result.PageSize = size;
-            result.TotalRecords = directories.Count;
-            result.TotalPages = (int)Math.Ceiling((double)directories.Count / size);
-            result.Objects = page;
-            return result;
+            return EnumerationResult<BatteryPack>.Create(query, page, directories.Count);
         }
 
         /// <summary>
@@ -74,6 +68,7 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="batteryDirectory">Battery directory (for example the repository's battery folder).</param>
         /// <returns>The packs; empty when the directory does not exist.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when query is null.</exception>
         public static List<BatteryPack> LoadAll(string? batteryDirectory)
         {
             List<BatteryPack> packs = new List<BatteryPack>();
@@ -158,7 +153,7 @@ namespace Armada.Core.Services
             options.ReadCommentHandling = JsonCommentHandling.Skip;
             options.AllowTrailingCommas = true;
             options.Converters.Add(new JsonStringEnumConverter());
-            return options;
+            return StoredNames.AcceptMembers(options);
         }
 
         #endregion

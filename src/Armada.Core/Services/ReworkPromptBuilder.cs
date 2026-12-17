@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
+    using Armada.Core.Database;
     using Armada.Core.Models;
 
     /// <summary>
@@ -74,11 +75,11 @@ namespace Armada.Core.Services
         /// line and the numbered demands.
         /// </summary>
         /// <param name="round">Rework round (1-based).</param>
-        /// <param name="reviewerPersona">Persona of the stage that requested rework (Judge or a verifier), or null.</param>
+        /// <param name="reviewerEmployee">Employee of the stage that requested rework (Judge or a verifier), or null.</param>
         /// <returns>The section, starting with a blank line.</returns>
-        public static string BuildSection(int round, string? reviewerPersona)
+        public static string BuildSection(int round, string? reviewerEmployee)
         {
-            string reviewer = String.IsNullOrWhiteSpace(reviewerPersona) ? PersonaCatalog.Judge : reviewerPersona!.Trim();
+            string reviewer = String.IsNullOrWhiteSpace(reviewerEmployee) ? LegacyPersonaDuties.Judge : reviewerEmployee!.Trim();
             StringBuilder text = new StringBuilder();
             text.Append("\n\n").Append(SectionPrefix).Append(round).Append(" requested by the ").Append(reviewer).Append('\n');
             text.Append("A reviewer checked this branch and asked for changes.\n");
@@ -187,7 +188,7 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="description">The rework mission's description, or null.</param>
         /// <param name="rendering">The reviewer's handoff rendered for this reader, or null when there is none.</param>
-        /// <param name="evidenceElsewhere">Text for the prior-stage placeholder when the persona template already carries
+        /// <param name="evidenceElsewhere">Text for the prior-stage placeholder when the employee template already carries
         /// the evidence, or null to deliver the evidence in the description.</param>
         /// <returns>The completed description.</returns>
         public static string Compose(string? description, HandoffRendering? rendering, string? evidenceElsewhere = null)

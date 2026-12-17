@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
-import { addBlackBoxNote, enumerateBlackBox, getBlackBox, getBlackBoxBrief, resolveBlackBox, runBlackBoxRecovery } from '@dashboard/api/client';
+import { addBlackBoxNote, enumerateBlackBox, getBlackBox, getBlackBoxBrief, resolveBlackBox, runBlackBoxRecovery } from '@armada/client';
 import { blackBoxEntryAskPrompt } from '@dashboard/lib/blackbox';
-import type { BlackBoxEntrySummary, BlackBoxRecoveryPath, BlackBoxRecoveryRunResult, BlackBoxResolution } from '@dashboard/types/blackbox';
+import type { BlackBoxEntrySummary, BlackBoxRecoveryPath, BlackBoxRecoveryRunResult, BlackBoxResolution } from '@armada/client/types/blackbox';
 import { ArmadaSettings } from '../../config';
 import { describeError, hasStatus, needsConnection, serverMessage } from '../../transport/errors';
 import { dashboardAskUrl, getEntryForAnyId } from '../../transport/hostClient';
@@ -324,7 +324,7 @@ export class BlackBoxCommands {
     let recent = this._Deps.store.entries;
     if (!recent.length) {
       try {
-        recent = (await enumerateBlackBox({ tenantId: connection.tenant, isCurrent: true, order: 'CreatedDescending', pageNumber: 1, pageSize: 25 })).objects;
+        recent = (await enumerateBlackBox({ tenantId: connection.tenant, isCurrent: true, order: 'CreatedDescending', maxResults: 25 })).objects;
       } catch {
         recent = [];
       }

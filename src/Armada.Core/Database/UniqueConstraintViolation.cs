@@ -48,7 +48,7 @@ namespace Armada.Core.Database
             { "Fleet", "name" },
             { "Vessel", "name" },
             { "Captain", "name" },
-            { "Persona", "name" },
+            { "Employee", "name" },
             { "Pipeline", "name" },
             { "PromptTemplate", "name" },
             { "User", "email" },

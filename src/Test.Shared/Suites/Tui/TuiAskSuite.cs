@@ -102,9 +102,9 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "First"));
-                fx.Stub.On("POST", "/api/v1/ask/threads/enumerate", body => JsonHelper.Deserialize<AskThreadEnumerateQuery>(body).PageNumber == 2
-                    ? StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"PageNumber\":2,\"PageSize\":50,\"TotalPages\":2,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"ath_2\",\"Title\":\"Second\"}]}")
-                    : StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"PageNumber\":1,\"PageSize\":50,\"TotalPages\":2,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"ath_1\",\"Title\":\"First\"}]}"));
+                fx.Stub.On("POST", "/api/v1/ask/threads/enumerate", body => JsonHelper.Deserialize<AskThreadEnumerateQuery>(body).Skip > 0
+                    ? StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"Skip\":50,\"MaxResults\":50,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"ath_2\",\"Title\":\"Second\"}]}")
+                    : StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"ContinuationToken\":\"next\",\"MaxResults\":50,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"ath_1\",\"Title\":\"First\"}]}"));
                 using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;

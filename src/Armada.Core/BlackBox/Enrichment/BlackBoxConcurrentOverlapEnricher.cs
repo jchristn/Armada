@@ -130,13 +130,12 @@ namespace Armada.Core.BlackBox.Enrichment
         private async Task<List<Mission>> ReadCandidatesAsync(Mission mission, CancellationToken token)
         {
             List<Mission> candidates = new List<Mission>();
-            EnumerationQuery query = new EnumerationQuery { VesselId = mission.VesselId, PageSize = 50, PageNumber = 1, Order = EnumerationOrderEnum.CreatedDescending };
+            EnumerationQuery query = new EnumerationQuery { VesselId = mission.VesselId, MaxResults = 50, Order = EnumerationOrderEnum.CreatedDescending };
             while (candidates.Count < MaxCandidates)
             {
                 EnumerationResult<Mission> page = await _Database.Missions.EnumerateAsync(query, token).ConfigureAwait(false);
                 candidates.AddRange(page.Objects);
-                if (page.Objects.Count < query.PageSize || query.PageNumber >= page.TotalPages) break;
-                query.PageNumber++;
+                if (!query.MoveNext(page)) break;
             }
             return candidates.Take(MaxCandidates).ToList();
         }

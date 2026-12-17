@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listBlackBox } from '../../api/client';
-import type { BlackBoxEntrySummary } from '../../types/blackbox';
+import { listBlackBox } from '@armada/client';
+import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 
 interface AskBlackBoxFormProps {
@@ -26,7 +26,7 @@ export default function AskBlackBoxForm({ busy, onSubmit, onCancel }: AskBlackBo
 
   useEffect(() => {
     let active = true;
-    listBlackBox({ pageSize: RECENT_ENTRIES, isCurrent: true, subjectType: 'Mission', order: 'CreatedDescending' })
+    listBlackBox({ maxResults: RECENT_ENTRIES, isCurrent: true, subjectType: 'Mission', order: 'CreatedDescending' })
       .then((page) => { if (active) setEntries((page?.objects ?? []).filter((e) => !!e.missionId)); })
       .catch(() => { /* the mission id can still be typed */ })
       .finally(() => { if (active) setLoading(false); });

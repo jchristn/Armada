@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getWorkspaceDiff } from '../../api/client';
+import { getWorkspaceDiff } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
 import { parseUnifiedDiff, type UnifiedDiffLineKind } from '../../lib/unifiedDiff';
 import LoadingValue from '../shared/LoadingValue';

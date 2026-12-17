@@ -202,7 +202,7 @@ namespace Armada.Tui.Screens.Build
 
             RestorePrefs();
             RememberVessel();
-            Call((c, t) => c.Vessels.ListAsync(new ArmadaPageQuery(1, 9999), t), r => Vessels = r?.Objects ?? new List<Vessel>(), null, ex => Error = String.IsNullOrEmpty(ex.Message) ? Tr("Failed to load vessels.") : ex.Message);
+            Call((c, t) => c.Vessels.ListAsync(new ArmadaPageQuery(1000), t), r => Vessels = r?.Objects ?? new List<Vessel>(), null, ex => Error = String.IsNullOrEmpty(ex.Message) ? Tr("Failed to load vessels.") : ex.Message);
             LoadReadiness();
             RefreshWorkspace(Tree.Expanded.Where(p => p.Length > 0).ToList());
         }
@@ -609,14 +609,14 @@ namespace Armada.Tui.Screens.Build
         private static async Task<List<WorkspaceActiveMission>> LoadActiveMissionsAsync(ArmadaClient client, string vesselId, CancellationToken token)
         {
             List<WorkspaceActiveMission> all = new List<WorkspaceActiveMission>();
-            int page = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 1000 };
             while (true)
             {
                 token.ThrowIfCancellationRequested();
                 EnumerationResult<WorkspaceActiveMission>? result;
                 try
                 {
-                    result = await client.Workspace.ListActiveMissionsAsync(vesselId, new EnumerationQuery { PageNumber = page, PageSize = 1000 }, token).ConfigureAwait(false);
+                    result = await client.Workspace.ListActiveMissionsAsync(vesselId, query, token).ConfigureAwait(false);
                 }
                 catch (ArmadaApiException)
                 {
@@ -626,8 +626,7 @@ namespace Armada.Tui.Screens.Build
 
                 if (result == null || result.Objects == null || result.Objects.Count == 0) break;
                 all.AddRange(result.Objects);
-                if (page >= result.TotalPages) break;
-                page++;
+                if (!query.MoveNext(result)) break;
             }
 
             return all;

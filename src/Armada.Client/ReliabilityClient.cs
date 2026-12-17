@@ -6,10 +6,11 @@ namespace Armada.Client
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
-    /// Pipeline reliability calls: a mission's attempt history, the reliability summary per model and persona, and the
+    /// Pipeline reliability calls: a mission's attempt history, the reliability summary per model and employee, and the
     /// acceptance gate reports (<c>/api/v1/missions/{id}/attempts</c>, <c>/api/v1/reliability</c>).
     /// </summary>
     public sealed class ReliabilityClient
@@ -32,7 +33,7 @@ namespace Armada.Client
         #region Public-Methods
 
         /// <summary>
-        /// GET /api/v1/missions/{id}/attempts: the mission's recovery counters, escalation state and every recorded
+        /// GET /api/v1/missions/{id}/attempts: the mission's recovery counters, tier-up state and every recorded
         /// attempt, oldest first.
         /// </summary>
         /// <param name="missionId">Mission id (msn_ prefix).</param>
@@ -48,7 +49,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/reliability/summary: reliability per (model, persona) over a window, sorted and paged on the server.
+        /// GET /api/v1/reliability/summary: reliability per (model, employee) over a window, sorted and paged on the server.
         /// </summary>
         /// <param name="query">Filters, sort and paging, or null for the last 14 days sorted by attempts.</param>
         /// <param name="token">Cancellation token.</param>
@@ -61,15 +62,15 @@ namespace Armada.Client
             List<string> parts = new List<string>();
             if (!String.IsNullOrWhiteSpace(source.TenantId)) parts.Add("tenantId=" + Uri.EscapeDataString(source.TenantId));
             if (!String.IsNullOrWhiteSpace(source.Model)) parts.Add("model=" + Uri.EscapeDataString(source.Model));
-            if (!String.IsNullOrWhiteSpace(source.Persona)) parts.Add("persona=" + Uri.EscapeDataString(source.Persona));
+            if (!String.IsNullOrWhiteSpace(source.Employee)) parts.Add("employee=" + Uri.EscapeDataString(source.Employee));
+            if (source.Duty.HasValue) parts.Add("duty=" + source.Duty.Value);
             if (!String.IsNullOrWhiteSpace(source.VesselId)) parts.Add("vesselId=" + Uri.EscapeDataString(source.VesselId));
             if (source.IncludeEvaluation) parts.Add("includeEvaluation=true");
             if (source.FromUtc.HasValue) parts.Add("fromUtc=" + Uri.EscapeDataString(source.FromUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
             if (source.ToUtc.HasValue) parts.Add("toUtc=" + Uri.EscapeDataString(source.ToUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
             parts.Add("sort=" + source.Sort.ToString());
             parts.Add("descending=" + (source.Descending ? "true" : "false"));
-            parts.Add("pageNumber=" + source.PageNumber.ToString(CultureInfo.InvariantCulture));
-            parts.Add("pageSize=" + source.PageSize.ToString(CultureInfo.InvariantCulture));
+            parts.AddRange(PagingArguments.Parts(source));
             return _Transport.GetAsync<ReliabilitySummary>("/api/v1/reliability/summary?" + String.Join("&", parts), null, token);
         }
 
@@ -90,17 +91,15 @@ namespace Armada.Client
         /// <summary>
         /// GET /api/v1/reliability/gate-reports: stored gate reports, newest first (global and tenant admins).
         /// </summary>
-        /// <param name="pageNumber">Page number, or null for 1.</param>
-        /// <param name="pageSize">Page size (1 to 100), or null for 10.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of reports.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("listGateReports")]
-        public Task<EnumerationResult<GateReport>?> ListGateReportsAsync(int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public Task<EnumerationResult<GateReport>?> ListGateReportsAsync(PagedQuery? page = null, CancellationToken token = default)
         {
             List<string> parts = new List<string>();
-            if (pageNumber.HasValue) parts.Add("pageNumber=" + pageNumber.Value.ToString(CultureInfo.InvariantCulture));
-            if (pageSize.HasValue) parts.Add("pageSize=" + pageSize.Value.ToString(CultureInfo.InvariantCulture));
+            parts.AddRange(PagingArguments.Parts(page));
             string query = parts.Count == 0 ? String.Empty : "?" + String.Join("&", parts);
             return _Transport.GetAsync<EnumerationResult<GateReport>>("/api/v1/reliability/gate-reports" + query, null, token);
         }

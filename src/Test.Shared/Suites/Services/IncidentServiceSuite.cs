@@ -181,8 +181,7 @@ namespace Test.Shared.Suites.Services
                     EnumerationResult<Incident> byDeployment = await incidents.EnumerateAsync(auth, new IncidentQuery
                     {
                         DeploymentId = deployment.Id,
-                        PageNumber = 1,
-                        PageSize = 25
+                        MaxResults = 25
                     }).ConfigureAwait(false);
                     AssertEqual(1, byDeployment.Objects.Count);
                     AssertEqual(created.Id, byDeployment.Objects[0].Id);
@@ -190,8 +189,7 @@ namespace Test.Shared.Suites.Services
                     EnumerationResult<Incident> bySearch = await incidents.EnumerateAsync(auth, new IncidentQuery
                     {
                         Search = "confirmed and corrected",
-                        PageNumber = 1,
-                        PageSize = 25
+                        MaxResults = 25
                     }).ConfigureAwait(false);
                     AssertEqual(1, bySearch.Objects.Count);
                     AssertEqual(created.Id, bySearch.Objects[0].Id);
@@ -200,93 +198,6 @@ namespace Test.Shared.Suites.Services
                 {
                     TryDeleteDirectory(workingDirectory);
                 }
-            }));
-
-            cases.Add(CaseAsync("import_legacy_snapshots_prefers_newer_snapshot_when_timestamps_tie", "ImportLegacySnapshotsAsync imports the newer incident snapshot when timestamps tie, once", TestTags.Positive, async () =>
-            {
-                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                IncidentService incidents = new IncidentService(testDb.Driver);
-
-                string tenantId = "ten_incident_tie";
-                string userId = "usr_incident_tie";
-                await EnsureTenantAndUserAsync(testDb, tenantId, userId).ConfigureAwait(false);
-
-                AuthContext auth = AuthContext.Authenticated(tenantId, userId, false, false, "UnitTest");
-                DateTime snapshotTime = DateTime.UtcNow;
-
-                Incident original = new Incident
-                {
-                    Id = "inc_tie_case",
-                    TenantId = tenantId,
-                    UserId = userId,
-                    Title = "Tie case incident",
-                    Summary = "Original snapshot",
-                    Status = IncidentStatusEnum.Open,
-                    Severity = IncidentSeverityEnum.High,
-                    DeploymentId = "dep_original",
-                    Postmortem = "Original postmortem",
-                    LastUpdateUtc = snapshotTime
-                };
-
-                Incident updated = new Incident
-                {
-                    Id = original.Id,
-                    TenantId = tenantId,
-                    UserId = userId,
-                    Title = original.Title,
-                    Summary = "Updated snapshot",
-                    Status = IncidentStatusEnum.Closed,
-                    Severity = IncidentSeverityEnum.Critical,
-                    DeploymentId = "dep_updated",
-                    Postmortem = "Updated postmortem text",
-                    LastUpdateUtc = snapshotTime
-                };
-
-                ArmadaEvent originalSnapshot = new ArmadaEvent("incident.snapshot", original.Title)
-                {
-                    Id = "evt_000000000000000000000001",
-                    TenantId = tenantId,
-                    UserId = userId,
-                    EntityType = "incident",
-                    EntityId = original.Id,
-                    Payload = JsonSerializer.Serialize(original),
-                    CreatedUtc = snapshotTime
-                };
-
-                ArmadaEvent updatedSnapshot = new ArmadaEvent("incident.snapshot", updated.Title)
-                {
-                    Id = "evt_000000000000000000000002",
-                    TenantId = tenantId,
-                    UserId = userId,
-                    EntityType = "incident",
-                    EntityId = updated.Id,
-                    Payload = JsonSerializer.Serialize(updated),
-                    CreatedUtc = snapshotTime
-                };
-
-                await testDb.Driver.Events.CreateAsync(originalSnapshot).ConfigureAwait(false);
-                await testDb.Driver.Events.CreateAsync(updatedSnapshot).ConfigureAwait(false);
-
-                // Snapshot events alone are history; the incidents table is the current state, filled once from them.
-                AssertNull(await incidents.ReadAsync(auth, original.Id).ConfigureAwait(false), "not imported yet");
-                AssertEqual(1, await incidents.ImportLegacySnapshotsAsync().ConfigureAwait(false), "one incident imported");
-                AssertEqual(0, await incidents.ImportLegacySnapshotsAsync().ConfigureAwait(false), "a second import does nothing");
-
-                Incident? loaded = await incidents.ReadAsync(auth, original.Id).ConfigureAwait(false);
-                loaded = NotNull(loaded);
-                AssertEqual(IncidentStatusEnum.Closed, loaded.Status);
-                AssertEqual("dep_updated", loaded.DeploymentId);
-
-                EnumerationResult<Incident> bySearch = await incidents.EnumerateAsync(auth, new IncidentQuery
-                {
-                    Search = "Updated postmortem text",
-                    PageNumber = 1,
-                    PageSize = 25
-                }).ConfigureAwait(false);
-
-                AssertEqual(1, bySearch.Objects.Count);
-                AssertEqual(original.Id, bySearch.Objects[0].Id);
-                AssertEqual(IncidentStatusEnum.Closed, bySearch.Objects[0].Status);
             }));
 
             // Audit addition: reading an unknown incident returns null (confirmed against source).

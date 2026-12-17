@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getVesselBlackBoxDoctor } from '../../api/client';
-import type { BlackBoxDoctorFinding, BlackBoxDoctorPage } from '../../types/blackbox';
+import { getVesselBlackBoxDoctor } from '@armada/client';
+import { pageAt } from '@armada/client/paging';
+import type { BlackBoxDoctorFinding, BlackBoxDoctorPage } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -22,7 +23,7 @@ export default function VesselBlackBoxDoctorCard({ vesselId, onApplied }: { vess
   const [action, setAction] = useState<{ entryId: string; target: BlackBoxActionTarget } | null>(null);
   const paged = usePagedInsight<BlackBoxDoctorFinding, BlackBoxDoctorPage>(
     `${vesselId}|${windowDays}`,
-    (pageNumber, pageSize) => getVesselBlackBoxDoctor(vesselId, { windowDays, pageNumber, pageSize }),
+    (pageNumber, pageSize) => getVesselBlackBoxDoctor(vesselId, { windowDays, ...pageAt(pageNumber, pageSize) }),
     10,
   );
   const page = paged.result;

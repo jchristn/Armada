@@ -7,8 +7,9 @@ import {
   type VesselCleanupInventory,
   type VesselCleanupItemResult,
   type VesselCleanupResource,
-} from '../../api/client';
-import type { EnumerationResult } from '../../types/models';
+} from '@armada/client';
+import { readPages } from '@armada/client/paging';
+import type { EnumerationResult } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { formatBytes } from '../../lib/format';
 import ConfirmDialog from '../shared/ConfirmDialog';
@@ -70,11 +71,11 @@ export default function VesselCleanupModal({ vesselId, vesselName, open, onClose
   const [selectingAll, setSelectingAll] = useState(false);
 
   // Page 1 replaces the group; later pages append (Load more), keeping the server's exact totals.
-  const loadGroup = useCallback(async (disposition: VesselCleanupDisposition, pageNumber: number) => {
-    const page = await listVesselCleanupResources(vesselId, { pageNumber, pageSize: CLEANUP_GROUP_PAGE_SIZE, status: disposition });
+  const loadGroup = useCallback(async (disposition: VesselCleanupDisposition, continuationToken?: string) => {
+    const page = await listVesselCleanupResources(vesselId, { maxResults: CLEANUP_GROUP_PAGE_SIZE, continuationToken, status: disposition });
     setPages(prev => {
       const existing = prev[disposition];
-      if (pageNumber <= 1 || !existing) return { ...prev, [disposition]: page };
+      if (!continuationToken || !existing) return { ...prev, [disposition]: page };
       return { ...prev, [disposition]: { ...page, objects: [...existing.objects, ...(page.objects ?? [])] } };
     });
   }, [vesselId]);
@@ -82,7 +83,7 @@ export default function VesselCleanupModal({ vesselId, vesselName, open, onClose
   const loadGroups = useCallback(async (summary: VesselCleanupInventory) => {
     setPages(EMPTY_PAGES);
     if (summary.resourceCount === 0) return;
-    await Promise.all(GROUPS.map(g => loadGroup(g.disposition, 1)));
+    await Promise.all(GROUPS.map(g => loadGroup(g.disposition)));
   }, [loadGroup]);
 
   const scan = useCallback(async () => {
@@ -134,11 +135,8 @@ export default function VesselCleanupModal({ vesselId, vesselName, open, onClose
     setError('');
     try {
       const next = new Map<string, number | null>();
-      for (let pageNumber = 1; pageNumber <= MAX_SELECT_ALL_PAGES; pageNumber++) {
-        const page = await listVesselCleanupResources(vesselId, { pageNumber, pageSize: SELECT_ALL_PAGE_SIZE, status: 'Safe' });
-        for (const r of page.objects ?? []) next.set(r.key, r.sizeBytes);
-        if (!page.objects?.length || pageNumber >= page.totalPages) break;
-      }
+      const all = await readPages((page) => listVesselCleanupResources(vesselId, { ...page, status: 'Safe' }), { maxResults: SELECT_ALL_PAGE_SIZE, maxPages: MAX_SELECT_ALL_PAGES });
+      for (const r of all.flatMap((page) => page.objects ?? [])) next.set(r.key, r.sizeBytes);
       setSelected(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -298,9 +296,9 @@ export default function VesselCleanupModal({ vesselId, vesselName, open, onClose
                       </tbody>
                     </table></div>
                   )}
-                  {page && page.pageNumber < page.totalPages && (
+                  {page?.continuationToken && (
                     <div className="vessel-cleanup-pager" style={{ marginTop: '0.4rem' }}>
-                      <button type="button" className="btn btn-sm" disabled={running} onClick={() => void loadGroup(group.disposition, page.pageNumber + 1)}>{t('Load more')}</button>
+                      <button type="button" className="btn btn-sm" disabled={running} onClick={() => void loadGroup(group.disposition, page.continuationToken ?? undefined)}>{t('Load more')}</button>
                     </div>
                   )}
                 </section>

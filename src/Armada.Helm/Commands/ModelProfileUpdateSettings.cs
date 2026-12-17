@@ -39,10 +39,10 @@ namespace Armada.Helm.Commands
         [CommandOption("--output-repair-attempts <N>")]
         public int? OutputRepairAttempts { get; set; }
 
-        /// <summary>Recovery: resumes after which a task failure goes to the persona escalation ladder (0-10).</summary>
-        [Description("Recovery: escalate after this many resumes (0-10; -1 clears)")]
-        [CommandOption("--escalate-after-resumes <N>")]
-        public int? EscalateAfterResumes { get; set; }
+        /// <summary>Recovery: resumes after which a task failure goes to the employee tier-up ladder (0-10).</summary>
+        [Description("Recovery: tier up after this many resumes (0-10; -1 clears)")]
+        [CommandOption("--tier-up-after-resumes <N>")]
+        public int? TierUpAfterResumes { get; set; }
 
         /// <summary>Timeouts: stall threshold in minutes.</summary>
         [Description("Timeouts: stall threshold in minutes (-1 clears)")]

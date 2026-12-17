@@ -1,15 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMission, getMissionWaits, getVesselConcurrency, getVoyageTree, listMissionSummaries } from '../../api/client';
+import { getMission, getMissionWaits, getVesselConcurrency, getVoyageTree, listMissionSummaries } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { MissionSummary, MissionTreeNode, VesselConcurrency, VoyageTree } from '../../types/models';
+import type { MissionSummary, MissionTreeNode, VesselConcurrency, VoyageTree } from '@armada/client/types/models';
 import VoyageMissionTree, { countRunning, treeIsInformative } from './VoyageMissionTree';
 import MissionWaitsCard from './MissionWaitsCard';
 import MissionHierarchyCard from './MissionHierarchyCard';
 import VesselConcurrencyCard from '../vessels/VesselConcurrencyCard';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getVoyageTree: vi.fn(), getMissionWaits: vi.fn(), getMission: vi.fn(), listMissionSummaries: vi.fn(), getVesselConcurrency: vi.fn(),
 }));
 vi.mock('../../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
@@ -20,7 +20,7 @@ const locale = {
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => locale }));
 
 function summary(id: string, title: string, status: string, extra: Partial<MissionSummary> = {}): MissionSummary {
-  return { id, title, status, tenantId: null, userId: null, voyageId: 'vyg_1', vesselId: 'vsl_1', captainId: null, priority: 100, parentMissionId: null, persona: null,
+  return { id, title, status, tenantId: null, userId: null, voyageId: 'vyg_1', vesselId: 'vsl_1', captainId: null, priority: 100, parentMissionId: null, employee: null,
     dependsOnMissionId: null, branchName: null, dockId: null, processId: null, prUrl: null, commitHash: null, failureReason: null, requiresReview: false,
     reviewDenyAction: 'RetryStage', reviewComment: null, reviewedByUserId: null, reviewRequestedUtc: null, reviewedUtc: null, descriptionLength: 0,
     diffSnapshotLength: 0, agentOutputLength: 0, createdUtc: '2026-11-05T10:00:00Z', startedUtc: null, completedUtc: null, totalRuntimeMs: null,
@@ -70,7 +70,7 @@ describe('voyage mission tree', () => {
 
 describe('mission waits and hierarchy', () => {
   it('summarizes an ongoing wait and lists the history', async () => {
-    vi.mocked(getMissionWaits).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 2, totalMs: 1, objects: [
+    vi.mocked(getMissionWaits).mockResolvedValue({ success: true, totalRecords: 2, totalMs: 1, objects: [
       { id: 'mwi_1', tenantId: null, missionId: 'msn_c', vesselId: null, voyageId: null, captainId: null, gate: 'Parent', startedUtc: '2026-11-05T10:00:00Z', endedUtc: '2026-11-05T10:05:00Z', detail: 'ParentNotFinished' },
       { id: 'mwi_2', tenantId: null, missionId: 'msn_c', vesselId: null, voyageId: null, captainId: null, gate: 'CaptainSlot', startedUtc: '2026-11-05T10:05:00Z', endedUtc: '2026-11-05T10:08:00Z', detail: null },
     ] });
@@ -82,15 +82,15 @@ describe('mission waits and hierarchy', () => {
   });
 
   it('hides the waits card when nothing was recorded', async () => {
-    vi.mocked(getMissionWaits).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 0, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(getMissionWaits).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     const { container } = render(<MemoryRouter><MissionWaitsCard missionId="msn_x" /></MemoryRouter>);
-    await waitFor(() => expect(getMissionWaits).toHaveBeenCalledWith('msn_x', 1, 100));
+    await waitFor(() => expect(getMissionWaits).toHaveBeenCalledWith('msn_x', { maxResults: 100 }));
     expect(container.querySelector('[data-testid="mission-waits"]')).toBeNull();
   });
 
   it('shows the parent chain and the children with their branch markers', async () => {
     vi.mocked(getMission).mockImplementation(async (id: string) => ({ id, title: id === 'msn_p' ? 'Parent work' : 'Grandparent work', parentMissionId: id === 'msn_p' ? 'msn_g' : null }) as never);
-    vi.mocked(listMissionSummaries).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 50, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [fork] });
+    vi.mocked(listMissionSummaries).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [fork] });
     render(<MemoryRouter><MissionHierarchyCard mission={{ id: 'msn_c', parentMissionId: 'msn_p', lastUpdateUtc: 'x' }} /></MemoryRouter>);
     expect(await screen.findByText('Grandparent work')).toHaveAttribute('href', '/missions/msn_g');
     expect(screen.getByText('Parent work')).toHaveAttribute('href', '/missions/msn_p');

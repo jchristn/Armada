@@ -28,9 +28,9 @@ namespace Test.Shared.Infrastructure
             List<InboxItem> items = new List<InboxItem>();
             for (int pageNumber = 1; pageNumber <= 1000; pageNumber++)
             {
-                EnumerationResult<InboxItem> page = await inbox.EnumerateAsync(auth, new EnumerationQuery { PageNumber = pageNumber, PageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<InboxItem> page = await inbox.EnumerateAsync(auth, new EnumerationQuery { Skip = (pageNumber - 1) * 100, MaxResults = 100 }).ConfigureAwait(false);
                 items.AddRange(page.Objects);
-                if (page.Objects.Count == 0 || pageNumber >= page.TotalPages) break;
+                if (page.Objects.Count == 0 || page.ContinuationToken == null) break;
             }
 
             return items;

@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import UsageMissionDrilldown from './UsageMissionDrilldown';
-import { getUsageMissions } from '../../api/client';
-import type { UsageMissionResult, UsageMissionRow } from '../../types/models';
+import { getUsageMissions } from '@armada/client';
+import type { UsageMissionResult, UsageMissionRow } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({ getUsageMissions: vi.fn() }));
+vi.mock('@armada/client', () => ({ getUsageMissions: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {
@@ -29,7 +29,7 @@ function row(overrides: Partial<UsageMissionRow> = {}): UsageMissionRow {
 
 function result(objects: UsageMissionRow[], coverage: Partial<UsageMissionResult['coverage']> = {}): UsageMissionResult {
   return {
-    success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, objects, totalMs: 1,
+    success: true, totalRecords: objects.length, objects, totalMs: 1,
     coverage: { unattributedRecords: 0, excludedUnattributedRecords: 0, nonMissionRecords: 0, missionRecords: objects.length, knownCostRecords: 0, seriesTruncated: false, warning: null, ...coverage },
   };
 }
@@ -49,10 +49,20 @@ describe('UsageMissionDrilldown', () => {
     await waitFor(() => expect(getUsageMissions).toHaveBeenCalledTimes(1));
     expect(vi.mocked(getUsageMissions).mock.calls[0][0]).toEqual({
       from: SELECTION.from, to: SELECTION.to, provider: 'anthropic', accountKey: 'acct_1234567890abcdef', hostId: 'hbr_laptop',
-      sortBy: 'totalTokens', sortDirection: 'descending', pageNumber: 1, pageSize: 25,
+      sortBy: 'totalTokens', sortDirection: 'descending', maxResults: 25,
     });
     expect(screen.getByRole('heading', { name: `Missions completed ${SELECTION.from} to ${SELECTION.to}` })).toBeInTheDocument();
     expect(screen.getByText('Provider anthropic, account acct_123..., host hbr_laptop')).toBeInTheDocument();
+  });
+
+  it('takes over the page size of a server that returns fewer missions than asked for', async () => {
+    vi.mocked(getUsageMissions).mockImplementation(async (filter) => ({ ...result([row()]), totalRecords: 250, maxResults: Math.min(filter?.maxResults ?? 10, 100) }));
+    renderDrilldown();
+    await waitFor(() => expect(getUsageMissions).toHaveBeenCalledTimes(1));
+    const size = await waitFor(() => screen.getAllByRole('combobox').find((box) => within(box).queryByRole('option', { name: /^250/ })) as HTMLSelectElement);
+    fireEvent.change(size, { target: { value: '250' } });
+    await waitFor(() => expect(size.value).toBe('100'));
+    expect(vi.mocked(getUsageMissions).mock.calls.map((call) => call[0]?.maxResults)).toEqual([25, 250, 100]);
   });
 
   it('sends no account or host filter for a provider-wide selection', async () => {
@@ -106,7 +116,7 @@ describe('UsageMissionDrilldown', () => {
     renderDrilldown();
     await waitFor(() => expect(screen.getByRole('link', { name: 'Fix the parser' })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /^Cost/ }));
-    await waitFor(() => expect(getUsageMissions).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'cost', sortDirection: 'descending', pageNumber: 1 })));
+    await waitFor(() => expect(getUsageMissions).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'cost', sortDirection: 'descending' })));
     fireEvent.click(screen.getByRole('button', { name: /^Cost/ }));
     await waitFor(() => expect(getUsageMissions).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'cost', sortDirection: 'ascending' })));
   });

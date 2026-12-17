@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { createPipeline, createVoyage, deletePipeline, getPipeline, listPersonas, updatePipeline } from '@dashboard/api/client';
-import type { Pipeline } from '@dashboard/types/models';
+import { createPipeline, createVoyage, deletePipeline, getPipeline, updatePipeline } from '@armada/client';
+import type { Pipeline } from '@armada/client/types/models';
 import { buildPipelineDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';
@@ -14,7 +14,8 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param } from '../../resource/links';
-import { ALL, useReference, useVessels } from '../../resource/lookups';
+import { useVessels } from '../../resource/lookups';
+import { useEmployees } from '../../resource/employees';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { scopeBadge, useViewer } from './common';
 import { blankStage, moveStage, stageEntries, stageFields, stageFromValues, stagesPayload, stageValues, type StageEntry } from './pipelineForm';
@@ -38,7 +39,7 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
   const router = useRouter();
   const viewer = useViewer();
   const { confirm, dialog } = useConfirm('pipeline-confirm');
-  const personaNames = useReference(() => listPersonas(ALL)).map((p) => p.name);
+  const employeeNames = useEmployees().map((p) => p.name);
   const vessels = useVessels();
   const [editing, setEditing] = useState(false);
   const [stage, setStage] = useState<{ index: number; entry: StageEntry } | null>(null);
@@ -128,9 +129,9 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
       <FieldCard title={t('Stages')} testID="pipeline-stages">
         {stages.length === 0 ? <AppText muted style={resourceStyles.pad}>{t('No stages defined.')}</AppText> : stages.map((s, i) => (
           <ResourceRow
-            key={`${i}-${s.personaName}`}
+            key={`${i}-${s.employeeName}`}
             testID={`pipeline-stage-${i}`}
-            title={`${i + 1}. ${s.personaName}`}
+            title={`${i + 1}. ${s.employeeName}`}
             subtitle={[s.isOptional ? t('Optional') : null, s.requiresReview ? `${t('Review')}: ${t('Required')} (${s.reviewDenyAction === 'FailPipeline' ? t('Fail pipeline') : t('Retry stage')})` : null, s.description || null].filter(Boolean).join(' \u2022 ') || null}
             onPress={canManage ? () => setStage({ index: i, entry: s }) : undefined}
             actions={canManage ? [
@@ -164,7 +165,7 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
         open={stage !== null}
         title={t('Stages')}
         initial={stage ? stageValues(stage.entry) : {}}
-        fields={(v) => stageFields(t, personaNames, v)}
+        fields={(v) => stageFields(t, employeeNames, v)}
         submitLabel={t('Save')}
         onClose={() => setStage(null)}
         onSubmit={async (v) => {

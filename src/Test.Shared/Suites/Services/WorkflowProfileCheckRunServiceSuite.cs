@@ -407,8 +407,7 @@ namespace Test.Shared.Suites.Services
                         TenantId = "ten_retry",
                         UserId = "usr_retry",
                         VesselId = vessel.Id,
-                        PageNumber = 1,
-                        PageSize = 10
+                        MaxResults = 10
                     }).ConfigureAwait(false);
                     AssertEqual(2L, allRuns.TotalRecords);
                 }

@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// What a dispatch, voyage assignment, persona priority or pipeline stage asks for when choosing a captain:
+    /// What a dispatch, voyage assignment, employee priority or pipeline stage asks for when choosing a captain:
     /// a specific captain, any captain on a runtime login, or any captain of a runtime, with an optional selection
     /// strategy (null uses the server setting) and whether to wait for a match instead of falling back.
     /// Not thread safe.

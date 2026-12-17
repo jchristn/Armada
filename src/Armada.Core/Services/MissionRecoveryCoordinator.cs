@@ -319,7 +319,7 @@ namespace Armada.Core.Services
             // A rescue is a standalone Worker that lands on its own. That suits standalone implementation work only: a
             // review, planning or recording stage has no code for a Worker to fix, and a pipeline stage has its own rework
             // and repair inside its voyage, which a rescue landed beside it would bypass (including its Judge).
-            if (!String.IsNullOrEmpty(mission.Persona) && !PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Worker)) return false;
+            if (DutyResolver.OfOrBuild(mission) != DutyEnum.Build) return false;
 
             // A rescue's failure belongs to the incident that dispatched it, which retries within its budget. If that
             // incident is gone (purging the original mission removes it and clears RescueOfMissionId), rescuing the rescue
@@ -384,33 +384,33 @@ namespace Armada.Core.Services
             rescue.WorkerEnvelope = original.WorkerEnvelope;
             rescue.RescueOfMissionId = original.Id;
             rescue.IsRescue = true;
-            rescue.Persona = PersonaCatalog.Worker;
+            await new StageEmployeeResolver(_Database).AssignBuildAsync(rescue, original, token).ConfigureAwait(false);
             rescue.Mode = MissionModeEnum.Implementation;
             rescue.Tier = original.Tier;
             rescue.Priority = Math.Max(0, original.Priority - 50);
             rescue.Title = "[Rescue] " + original.Title;
 
             // RS-5.8: the first rescue retries at the original's tier. From the second on, the captain whose rescue just
-            // failed is excluded: the rescue is pinned to the escalation selector's choice (the Worker ladder, or a
+            // failed is excluded: the rescue is pinned to the tier-up selector's choice (the Worker ladder, or a
             // strictly higher tier). With no such captain it stays unpinned, bounded by the rescue budget.
             Mission lastAttempt = previousRescues.LastOrDefault(r => r.Status == MissionStatusEnum.Failed || r.Status == MissionStatusEnum.LandingFailed) ?? original;
             if (previousRescues.Count > 0)
             {
                 string? failedCaptainId = lastAttempt.CaptainId ?? original.CaptainId;
-                EscalationChoice? choice = await CaptainEscalationSelector.ChooseAsync(_Database, rescue, failedCaptainId, new List<Mission>(), token).ConfigureAwait(false);
-                // A strict target is a promise about who runs the work: an escalation outside it is not taken.
+                TierUpChoice? choice = await CaptainTierUpSelector.ChooseAsync(_Database, rescue, failedCaptainId, new List<Mission>(), token).ConfigureAwait(false);
+                // A strict target is a promise about who runs the work: a tier-up outside it is not taken.
                 if (choice != null && rescue.CaptainTarget != null && rescue.CaptainTarget.Strict && !CaptainTargetResolver.Matches(rescue.CaptainTarget, choice.Captain))
                 {
-                    _Logging.Info(_Header + "rescue of " + original.Id + " keeps its strict target (" + rescue.CaptainTarget.Describe() + "); not escalating to " + choice.Captain.Name);
+                    _Logging.Info(_Header + "rescue of " + original.Id + " keeps its strict target (" + rescue.CaptainTarget.Describe() + "); not tiering up to " + choice.Captain.Name);
                     choice = null;
                 }
                 if (choice != null)
                 {
                     rescue.RequestedCaptainId = choice.Captain.Id;
-                    rescue.EscalatedFromCaptainId = failedCaptainId;
+                    rescue.TieredUpFromCaptainId = failedCaptainId;
                     if (!String.IsNullOrEmpty(failedCaptainId))
-                        rescue.EscalatedFromLoginId = (await _Database.Captains.ReadAsync(failedCaptainId, token).ConfigureAwait(false))?.LoginId;
-                    rescue.EscalationCount = 1;
+                        rescue.TieredUpFromLoginId = (await _Database.Captains.ReadAsync(failedCaptainId, token).ConfigureAwait(false))?.LoginId;
+                    rescue.TierUpCount = 1;
                     _Logging.Info(_Header + "rescue of " + original.Id + " goes to " + choice.Captain.Name + " (" + choice.Describe() + "), not " + (failedCaptainId ?? "the failed captain"));
                 }
                 else
@@ -496,11 +496,11 @@ namespace Armada.Core.Services
             return brief;
         }
 
-        // The failed attempt's output tail and black box hint (RS-5.8, reusing the RS-5.7 escalation memory), as a brief
+        // The failed attempt's output tail and black box hint (RS-5.8, reusing the RS-5.7 tier-up memory), as a brief
         // section ending in a blank line, or an empty string when nothing is known.
         private async Task<string> RenderLastAttemptAsync(Mission attempt, CancellationToken token)
         {
-            EscalationMemory memory = new EscalationMemory(attempt.FailureReason ?? String.Empty, BlackBoxSweeper.InferStep(attempt), attempt.FailureKind ?? FailureKindMapper.FromMission(attempt));
+            TierUpMemory memory = new TierUpMemory(attempt.FailureReason ?? String.Empty, BlackBoxSweeper.InferStep(attempt), attempt.FailureKind ?? FailureKindMapper.FromMission(attempt));
             if (!String.IsNullOrEmpty(attempt.CaptainId))
             {
                 Captain? captain = await _Database.Captains.ReadAsync(attempt.CaptainId!, token).ConfigureAwait(false);
@@ -508,9 +508,9 @@ namespace Armada.Core.Services
                 memory.FromModel = String.IsNullOrWhiteSpace(captain?.Model) ? null : captain!.Model;
             }
             if (!String.IsNullOrWhiteSpace(attempt.AgentOutput))
-                memory.OutputTail = _Redactor.Redact(BlackBoxLimits.Tail(attempt.AgentOutput!.TrimEnd(), EscalationMemoryRenderer.MaxOutputTailChars));
-            EscalationMemoryRenderer.ApplyHint(memory);
-            string facts = EscalationMemoryRenderer.RenderFacts(memory);
+                memory.OutputTail = _Redactor.Redact(BlackBoxLimits.Tail(attempt.AgentOutput!.TrimEnd(), TierUpMemoryRenderer.MaxOutputTailChars));
+            TierUpMemoryRenderer.ApplyHint(memory);
+            string facts = TierUpMemoryRenderer.RenderFacts(memory);
             if (facts.Length == 0) return String.Empty;
             string who = memory.FromCaptainName == null ? "" : " by " + memory.FromCaptainName + (memory.FromModel == null ? "" : " (" + memory.FromModel + ")");
             string header = "## Last Failed Attempt\n" + (attempt.IsRescue ? "Rescue " + attempt.Id + who + " failed: " + Trim(attempt.FailureReason, 1500) + "\n" : "Mission " + attempt.Id + who + ".\n");
@@ -521,7 +521,7 @@ namespace Armada.Core.Services
         {
             List<Incident> results = new List<Incident>();
             // Only recovery incidents (those with a FailureKind), filtered and paged in the database.
-            IncidentQuery query = new IncidentQuery { PageNumber = 1, PageSize = 200, HasFailureKind = true };
+            IncidentQuery query = new IncidentQuery { MaxResults = 200, HasFailureKind = true };
 
             while (true)
             {
@@ -530,8 +530,7 @@ namespace Armada.Core.Services
                 {
                     if (!String.IsNullOrEmpty(incident.FailureKind)) results.Add(incident);
                 }
-                if (page.Objects.Count < query.PageSize) break;
-                query.PageNumber += 1;
+                if (!query.MoveNext(page)) break;
             }
 
             return results;

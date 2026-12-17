@@ -40,7 +40,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "get_mission_attempts",
-                "Get a mission's attempt history: its recovery counters (redispatchAttempts, outputRepairAttempts, noOpRedispatchAttempts, stallRecoveryAttempts, and per cause modelTimeoutRecoveries, processExitRecoveries, admiralRestartRecoveries, hostLostRecoveries), escalation state (escalationCount, escalatedFromCaptainId, escalatedFromModel, tier, reworkEscalated), persona and mode, and every recorded attempt oldest first with captain, model, disposition (Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, Pending), failureKind, runtimeFailureKind, contractRepairKind, isRepair, escalated, nextCaptainId, judgeVerdict and timing.",
+                "Get a mission's attempt history: its recovery counters (redispatchAttempts, outputRepairAttempts, noOpRedispatchAttempts, stallRecoveryAttempts, and per cause modelTimeoutRecoveries, processExitRecoveries, admiralRestartRecoveries, hostLostRecoveries), tier-up state (tierUpCount, tieredUpFromCaptainId, tieredUpFromModel, tier, reworkTieredUp), employee and mode, and every recorded attempt oldest first with captain, model, disposition (Completed, Relaunched, OutputRepair, TieredUp, Failed, Interrupted, Cancelled, Pending), failureKind, runtimeFailureKind, contractRepairKind, isRepair, tiered up, nextCaptainId, judgeVerdict and timing.",
                 new
                 {
                     type = "object",
@@ -57,7 +57,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "get_reliability_summary",
-                "Pipeline reliability per (model, persona) over a window from stage outcomes: attempts, completed, failed, relaunched, repairs, escalations, unclassified, completionRate, unclassifiedRate, failureKinds, runtimeFailureKinds and medianDurationMs, plus totals. Window defaults to the last 14 days (at most 90); production attempts only unless includeEvaluation. Sorted and paged on the server.",
+                "Pipeline reliability per (model, employee) over a window from stage outcomes: attempts, completed, failed, relaunched, repairs, tier-ups, unclassified, completionRate, unclassifiedRate, failureKinds, runtimeFailureKinds and medianDurationMs, plus totals. Window defaults to the last 14 days (at most 90); production attempts only unless includeEvaluation. Sorted and paged on the server.",
                 new
                 {
                     type = "object",
@@ -65,15 +65,17 @@ namespace Armada.Server.Mcp.Tools
                     {
                         tenantId = new { type = "string", description = "Tenant filter (global admins only)" },
                         model = new { type = "string", description = "Model (exact, case-insensitive)" },
-                        persona = new { type = "string", description = "Persona name (exact, case-insensitive)" },
+                        employee = new { type = "string", description = "Employee ID or name" },
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty" },
                         vesselId = new { type = "string", description = "Vessel filter (vsl_ prefix)" },
                         includeEvaluation = new { type = "boolean", description = "Include battery and evaluation attempts (default false)" },
                         fromUtc = new { type = "string", description = "Ended at or after (ISO 8601 UTC; default 14 days before toUtc)" },
                         toUtc = new { type = "string", description = "Ended before (ISO 8601 UTC; default now)" },
                         sort = new { type = "string", @enum = Enum.GetNames<ReliabilitySortEnum>(), description = "Sort field (default Attempts)" },
                         descending = new { type = "boolean", description = "Sort descending (default true)" },
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-1000, default 50)" }
+                        maxResults = McpPagingSchema.MaxResults(50),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 async (args) =>
@@ -85,7 +87,8 @@ namespace Armada.Server.Mcp.Tools
                     {
                         TenantId = request.TenantId,
                         Model = request.Model,
-                        Persona = request.Persona,
+                        Employee = request.Employee,
+                        Duty = request.Duty,
                         VesselId = request.VesselId,
                         IncludeEvaluation = request.IncludeEvaluation ?? false,
                         FromUtc = ParseUtc(request.FromUtc, "fromUtc"),
@@ -99,8 +102,7 @@ namespace Armada.Server.Mcp.Tools
                         query.Sort = sort;
                     }
 
-                    if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-                    if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+                    request.ApplyTo(query);
                     return (object)await service.GetSummaryAsync(caller, query).ConfigureAwait(false);
                 });
 
@@ -112,8 +114,9 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        pageNumber = new { type = "integer", description = "Page number (default 1)" },
-                        pageSize = new { type = "integer", description = "Page size (1-100, default 10)" }
+                        maxResults = McpPagingSchema.MaxResults(10, 100),
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
                     }
                 },
                 (args) =>
@@ -121,7 +124,7 @@ namespace Armada.Server.Mcp.Tools
                     if (service == null) return Task.FromResult((object)McpToolError.Unavailable(UnavailableMessage));
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     BatteryPackListArgs request = Read<BatteryPackListArgs>(args);
-                    return Task.FromResult((object)service.ListGateReports(caller, request.PageNumber, request.PageSize));
+                    return Task.FromResult((object)service.ListGateReports(caller, request.ApplyTo(new GateReportQuery())));
                 });
 
             register(

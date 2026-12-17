@@ -6,12 +6,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="wwwroot\**\*" />
+    <EmbeddedResource Include="Dashboard\NotBuilt.html" LogicalName="Armada.Server.DashboardNotBuilt.html" />
+  </ItemGroup>
+
+  <!-- The i18n catalog and the logos belong to every client, so they live in Armada.Core/Resources. The Admiral serves
+       them under /dashboard/i18n and /dashboard/img (and /img); they are not part of the React build. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Armada.Core\Resources\i18n\armada.json" LogicalName="Armada.Server.DashboardShared.i18n.armada.json" />
+    <EmbeddedResource Include="..\Armada.Core\Resources\img\*" LogicalName="Armada.Server.DashboardShared.img.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Ship the React dashboard build (src/Armada.Dashboard/dist, not committed; build it first) next to the server binary (dashboard/), so packaged installs
-       (NuGet tool, .pkg, .deb/.rpm, .msi) serve it at /dashboard instead of the legacy embedded pages. It stays
-       outside the single-file bundle; when dist/ has not been built it is skipped. -->
+       (NuGet tool, .pkg, .deb/.rpm, .msi) serve it at /dashboard. It stays outside the single-file bundle; when
+       dist/ has not been built it is skipped, and /dashboard says that the dashboard is not built. -->
   <ItemGroup Condition="Exists('..\Armada.Dashboard\dist\index.html')">
     <None Include="..\Armada.Dashboard\dist\**\*"
           Link="dashboard\%(RecursiveDir)%(Filename)%(Extension)"
@@ -39,7 +46,7 @@
     <PackageReference Include="PolyPrompt" Version="5.0.1" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.13" />
     <PackageReference Include="Watson" Version="7.3.1" />
-    <PackageReference Include="Voltaic" Version="2.4.0" />
+    <PackageReference Include="Voltaic" Version="2.7.0" />
     <PackageReference Include="SyslogLogging" Version="2.4.1" />
     <PackageReference Include="Radiant" Version="0.1.3" />
   </ItemGroup>

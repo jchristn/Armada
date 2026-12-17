@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Filters for listing CLI permission rules (newest first). Every filter is optional.
     /// </summary>
-    public class CliPermissionRuleQuery
+    public class CliPermissionRuleQuery : PagedQuery
     {
         #region Public-Members
 

@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { WebSocketMessage } from '../types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { NotificationProvider, useNotifications, type Notification as StoredNotification } from '../context/NotificationContext';
 import {
   MAX_NOTIFICATIONS,

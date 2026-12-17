@@ -131,8 +131,8 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 Captain captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("dock-missing")).ConfigureAwait(false);
                 Voyage voyage = await db.Voyages.CreateAsync(new Voyage("dock-missing") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
-                Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker" }).ConfigureAwait(false);
-                Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
+                Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker" }).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
 
                 AssertFalse(await h.Missions.TryAssignAsync(worker, vessel).ConfigureAwait(false));
 
@@ -237,12 +237,12 @@ namespace Test.Shared.Suites.Services
                 Voyage voyage = await db.Voyages.CreateAsync(new Voyage("continuity") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                 Mission upstream = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it")
                 {
-                    VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.Complete,
+                    VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.Complete,
                     BranchName = "armada/continuity", CommitHash = "2222222222222222222222222222222222222222"
                 }).ConfigureAwait(false);
                 Mission downstream = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it")
                 {
-                    VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = upstream.Id, BranchName = "armada/continuity"
+                    VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = upstream.Id, BranchName = "armada/continuity"
                 }).ConfigureAwait(false);
 
                 AssertFalse(await h.Missions.TryAssignAsync(downstream, vessel).ConfigureAwait(false));
@@ -271,12 +271,12 @@ namespace Test.Shared.Suites.Services
                 await CaptainAssignmentFixture.CreateAsync(db, new Captain("continuity-ok")).ConfigureAwait(false);
                 Mission upstream = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it")
                 {
-                    VesselId = vessel.Id, Persona = "Worker", Status = MissionStatusEnum.Complete,
+                    VesselId = vessel.Id, EmployeeName = "Worker", Status = MissionStatusEnum.Complete,
                     BranchName = "armada/continuity-ok", CommitHash = "4444444444444444444444444444444444444444"
                 }).ConfigureAwait(false);
                 Mission downstream = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it")
                 {
-                    VesselId = vessel.Id, Persona = "Judge", DependsOnMissionId = upstream.Id, BranchName = "armada/continuity-ok"
+                    VesselId = vessel.Id, EmployeeName = "Judge", DependsOnMissionId = upstream.Id, BranchName = "armada/continuity-ok"
                 }).ConfigureAwait(false);
 
                 AssertTrue(await h.Missions.TryAssignAsync(downstream, vessel).ConfigureAwait(false));
@@ -299,7 +299,7 @@ namespace Test.Shared.Suites.Services
                 Mission worker = await CreateRunningMissionAsync(testDb, h, vessel, voyage, captain, "Worker", false).ConfigureAwait(false);
                 await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it")
                 {
-                    VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id
+                    VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id
                 }).ConfigureAwait(false);
 
                 await h.Missions.HandleCompletionAsync(captain, worker.Id).ConfigureAwait(false);
@@ -535,8 +535,8 @@ namespace Test.Shared.Suites.Services
                 DatabaseDriver db = testDb.Driver;
                 VoyageService voyages = new VoyageService(CreateLogging(), db);
                 Voyage voyage = await db.Voyages.CreateAsync(new Voyage("in-flight") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
-                await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
-                Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
 
                 List<Voyage> closed = await voyages.CheckCompletionsAsync(id => id == judge.Id).ConfigureAwait(false);
                 AssertEqual(0, closed.Count, "the Judge's completion may still schedule a repair or rework");
@@ -631,12 +631,12 @@ namespace Test.Shared.Suites.Services
                 Voyage voyage = await db.Voyages.CreateAsync(new Voyage("recovery") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                 Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it")
                 {
-                    VoyageId = voyage.Id, Persona = "Judge", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/recovery",
+                    VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/recovery",
                     AgentOutput = "I looked at it and it seems fine."
                 }).ConfigureAwait(false);
                 Mission recorder = await db.Missions.CreateAsync(new Mission("[Recorder] Record", "Record it")
                 {
-                    VoyageId = voyage.Id, Persona = "Recorder", DependsOnMissionId = judge.Id
+                    VoyageId = voyage.Id, EmployeeName = "Recorder", DependsOnMissionId = judge.Id
                 }).ConfigureAwait(false);
 
                 int redriven = await h.Missions.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
@@ -687,7 +687,7 @@ namespace Test.Shared.Suites.Services
                 Mission? repaired = await db.Missions.ReadAsync(judge.Id).ConfigureAwait(false);
                 AssertEqual(1, repaired!.OutputRepairAttempts);
                 AssertContains("Output Contract section at the end of these instructions", Armada.Core.Services.MissionNotes.EffectiveDescription(repaired), "RS-6.11: the repair note points at the contract the instructions state once");
-                AssertContains("Spec Conflict", Armada.Core.Services.StageOutputContract.For(Armada.Core.PersonaCatalog.Judge), "the stated Judge contract names the section");
+                AssertContains("Spec Conflict", Armada.Core.Services.StageOutputContract.For(DutyEnum.Judge), "the stated Judge contract names the section");
             }));
 
             cases.Add(CaseAsync("stop_signals_gracefully_then_forces", "Stopping a local agent asks it to exit first and force-kills only one that ignores the request", TestTags.Reliability, async () =>
@@ -1105,17 +1105,17 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(result.IsBlocking);
             }));
 
-            cases.Add(CaseAsync("stage_check_result_skips_review_personas_and_missing_docks", "Review personas and missions without a dock report Skipped with their reasons", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("stage_check_result_skips_review_employees_and_missing_docks", "Review employees and missions without a dock report Skipped with their reasons", TestTags.Negative, async () =>
             {
                 using StageCheckFixture fx = await StageCheckFixture.CreateAsync("exit 3").ConfigureAwait(false);
                 await fx.CommitStageChangeAsync("notes.txt", "stage work").ConfigureAwait(false);
 
-                fx.Mission.Persona = "Judge";
+                fx.Mission.EmployeeName = "Judge";
                 StageCheckResult judge = await fx.Missions.CheckStageWorkAsync(fx.Mission, fx.Captain).ConfigureAwait(false);
                 AssertEqual(StageCheckStatusEnum.Skipped, judge.Status);
-                AssertEqual(StageCheckReasonEnum.ReviewPersona, judge.Reason);
+                AssertEqual(StageCheckReasonEnum.ReviewEmployee, judge.Reason);
 
-                fx.Mission.Persona = "Worker";
+                fx.Mission.EmployeeName = "Worker";
                 fx.Mission.DockId = null;
                 StageCheckResult noDock = await fx.Missions.CheckStageWorkAsync(fx.Mission, fx.Captain).ConfigureAwait(false);
                 AssertEqual(StageCheckStatusEnum.Skipped, noDock.Status);
@@ -1277,16 +1277,16 @@ namespace Test.Shared.Suites.Services
             return await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
         }
 
-        private static async Task<Mission> CreateRunningMissionAsync(TestDatabase testDb, Harness h, Vessel vessel, Voyage voyage, Captain captain, string persona, bool requiresReview)
+        private static async Task<Mission> CreateRunningMissionAsync(TestDatabase testDb, Harness h, Vessel vessel, Voyage voyage, Captain captain, string employee, bool requiresReview)
         {
-            Mission mission = new Mission("[" + persona + "] Task", "Do the task");
+            Mission mission = new Mission("[" + employee + "] Task", "Do the task");
             mission.VesselId = vessel.Id;
             mission.VoyageId = voyage.Id;
-            mission.Persona = persona;
+            mission.EmployeeName = employee;
             mission.RequiresReview = requiresReview;
             mission.Status = MissionStatusEnum.InProgress;
             mission.CaptainId = captain.Id;
-            mission.BranchName = "armada/resilience/" + persona.ToLowerInvariant();
+            mission.BranchName = "armada/resilience/" + employee.ToLowerInvariant();
             mission = await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
 
             Dock dock = new Dock(vessel.Id);
@@ -1396,7 +1396,7 @@ namespace Test.Shared.Suites.Services
                 File.WriteAllText(Path.Combine(metadata, dock.Id + ".start"), start + "\n");
 
                 fx.Captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("frontier", AgentRuntimeEnum.ClaudeCode) { State = CaptainStateEnum.Working }).ConfigureAwait(false);
-                fx.Mission = await db.Missions.CreateAsync(new Mission("Work", "Do it") { VesselId = vessel.Id, DockId = dock.Id, Persona = "Worker", Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
+                fx.Mission = await db.Missions.CreateAsync(new Mission("Work", "Do it") { VesselId = vessel.Id, DockId = dock.Id, EmployeeName = "Worker", Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
                 return fx;
             }
 

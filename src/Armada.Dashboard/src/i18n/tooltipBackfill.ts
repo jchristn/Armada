@@ -220,7 +220,7 @@ function withDisabled(ctx: Context, element: Element, text: string): string {
 /** Longest help text carried into a generated title. */
 const MAX_HINT_LENGTH = 260;
 
-/** A class token naming a field's visible help text ("form-help", "settings-hint", "persona-priority-help"). */
+/** A class token naming a field's visible help text ("form-help", "settings-hint", "employee-priority-help"). */
 const HINT_TOKEN = /^(form-help|field-help|form-hint|field-hint|settings-hint|help-text|hint-text)$|-(help|hint)$/;
 
 /** Containers that group one control with its label and help text. */

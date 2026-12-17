@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Playbook } from '../types/models';
+import type { Playbook } from '@armada/client/types/models';
 import { activePlaybooksOf, availablePlaybooks, playbookOptionsForRow } from './playbookSelection';
 import { userScopeLabel } from './userScope';
 

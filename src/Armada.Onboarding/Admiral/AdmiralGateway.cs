@@ -74,7 +74,7 @@ namespace Armada.Onboarding.Admiral
         {
             using (ArmadaClient client = CreateClient(null, false))
             {
-                CoreModels.TenantLookupResult? result = await CallAsync(() => client.Auth.LookupTenantsAsync(email, 1, 100, token)).ConfigureAwait(false);
+                CoreModels.TenantLookupResult? result = await CallAsync(() => client.Auth.LookupTenantsAsync(email, new CoreModels.PagedQuery { MaxResults = 100 }, token)).ConfigureAwait(false);
                 if (result == null) return new List<TenantChoice>();
                 return result.Tenants.Select(t => new TenantChoice { Id = t.Id, Name = t.Name }).ToList();
             }
@@ -294,7 +294,7 @@ namespace Armada.Onboarding.Admiral
         {
             using (ArmadaClient client = CreateClient(userToken, false))
             {
-                CoreModels.EnumerationResult<CoreModels.UserMaster>? page = await CallAsync(() => client.Users.EnumerateAsync(new CoreModels.EnumerationQuery { PageSize = 1000 }, token)).ConfigureAwait(false);
+                CoreModels.EnumerationResult<CoreModels.UserMaster>? page = await CallAsync(() => client.Users.EnumerateAsync(new CoreModels.EnumerationQuery { MaxResults = 1000 }, token)).ConfigureAwait(false);
                 if (page == null) return new List<AdmiralUser>();
                 return page.Objects.Select(ToUser).ToList();
             }
@@ -352,7 +352,7 @@ namespace Armada.Onboarding.Admiral
         {
             using (ArmadaClient client = CreateClient(userToken, false))
             {
-                CoreModels.EnumerationResult<CoreModels.Credential>? page = await CallAsync(() => client.Credentials.EnumerateAsync(new CoreModels.EnumerationQuery { PageSize = 1000 }, token)).ConfigureAwait(false);
+                CoreModels.EnumerationResult<CoreModels.Credential>? page = await CallAsync(() => client.Credentials.EnumerateAsync(new CoreModels.EnumerationQuery { MaxResults = 1000 }, token)).ConfigureAwait(false);
                 if (page == null) return new List<AdmiralCredential>();
                 return page.Objects.Select(c => ToCredential(c, false)).ToList();
             }
@@ -448,7 +448,7 @@ namespace Armada.Onboarding.Admiral
         {
             using (ArmadaClient client = CreateClient(userToken, false))
             {
-                ArmadaPageQuery query = new ArmadaPageQuery(1, Math.Clamp(count, 1, 100)).With("status", "Failed");
+                ArmadaPageQuery query = new ArmadaPageQuery(Math.Clamp(count, 1, 100)).With("status", "Failed");
                 CoreModels.EnumerationResult<CoreModels.Mission>? page = await CallAsync(() => client.Missions.ListAsync(query, token)).ConfigureAwait(false);
                 if (page == null) return new List<string>();
                 return page.Objects.Select(m => m.Id).ToList();

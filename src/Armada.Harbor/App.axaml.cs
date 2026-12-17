@@ -38,6 +38,7 @@ namespace Armada.Harbor
                     case HarborLinkStateEnum.Connecting: return "Connecting to " + server + "...";
                     case HarborLinkStateEnum.Disconnected: return "Disconnected from " + server + " (retrying)";
                     case HarborLinkStateEnum.Error: return "Cannot reach " + server + " (retrying)";
+                    case HarborLinkStateEnum.Refused: return Armada.Core.Harbor.HarborRefusalText.Tray(server, _Window.RefusalReason);
                     default: return "Not connected";
                 }
             }
@@ -593,7 +594,7 @@ namespace Armada.Harbor
         {
             List<string> activity = _Window?.RecentActivity(_DiagnosticsActivityLines) ?? new List<string>();
             HarborLinkStateEnum state = _Window?.LinkState ?? HarborLinkStateEnum.Idle;
-            return HarborDiagnostics.Build(_Settings!, state, _Window?.McpUrl, _Session?.Admiral, activity);
+            return HarborDiagnostics.Build(_Settings!, state, _Window?.McpUrl, _Session?.Admiral, activity, _Window?.RefusalReason);
         }
 
         private async Task CopyAsync(string text, string what)

@@ -83,6 +83,9 @@ namespace Armada.Server
         /// <summary>The server's app.</summary>
         internal Webserver App { get; set; } = null!;
 
+        /// <summary>The server's OpenAPI document.</summary>
+        internal OpenApi.OpenApiEndpoint OpenApi { get; set; } = null!;
+
         /// <summary>The server's mcp server.</summary>
         internal McpHttpServer McpServer { get; set; } = null!;
 
@@ -110,8 +113,17 @@ namespace Armada.Server
         /// <summary>The server's prompt template service.</summary>
         internal IPromptTemplateService PromptTemplateService { get; set; } = null!;
 
-        /// <summary>The server's persona seed service.</summary>
-        internal PersonaSeedService PersonaSeedService { get; set; } = null!;
+        /// <summary>The server's employee seed service.</summary>
+        internal PipelineSeedService PipelineSeedService { get; set; } = null!;
+
+        /// <summary>The server's organization tree, which holds the depth limit.</summary>
+        internal OrganizationTreeService OrganizationTree { get; set; } = null!;
+
+        /// <summary>The server's employee service, the one owner of employee writes.</summary>
+        internal EmployeeService Employees { get; set; } = null!;
+
+        /// <summary>The server's seeding of the built-in organization of each tenant.</summary>
+        internal EmployeeSeedService EmployeeSeeds { get; set; } = null!;
 
         /// <summary>The server's log rotation.</summary>
         internal LogRotationService LogRotation { get; set; } = null!;
@@ -133,6 +145,7 @@ namespace Armada.Server
 
         /// <summary>The server's remote dashboard relay.</summary>
         internal RemoteDashboardRelayService RemoteDashboardRelay { get; set; } = null!;
+        internal RelayedTrafficGuard RelayedTraffic { get; } = new RelayedTrafficGuard();
 
         /// <summary>The server's planning sessions.</summary>
         internal PlanningSessionCoordinator PlanningSessions { get; set; } = null!;
@@ -290,23 +303,29 @@ namespace Armada.Server
         /// <summary>The server's login rate limiter.</summary>
         internal LoginRateLimiter LoginRateLimiter { get; set; } = null!;
 
-        /// <summary>Tenant provisioning for the hosted platform (1.8.0).</summary>
+        /// <summary>Tenant provisioning for the hosted platform (2.0.0).</summary>
         internal TenantProvisioningService TenantProvisioning { get; set; } = null!;
 
-        /// <summary>Tenant data exports (1.8.0).</summary>
+        /// <summary>Tenant data exports (2.0.0).</summary>
         internal TenantExportService TenantExports { get; set; } = null!;
 
-        /// <summary>Tenant delete and purge (1.8.0).</summary>
+        /// <summary>Tenant delete and purge (2.0.0).</summary>
         internal TenantPurgeService TenantPurge { get; set; } = null!;
 
-        /// <summary>Per-tenant request budget in hosted mode (1.8.0).</summary>
+        /// <summary>Per-tenant request budget in hosted mode (2.0.0).</summary>
         internal TenantRequestRateLimiter TenantRateLimiter { get; set; } = null!;
 
-        /// <summary>Hosted-platform housekeeping (1.8.0).</summary>
+        /// <summary>Hosted-platform housekeeping (2.0.0).</summary>
         internal TenantLifecycleSweeper TenantSweeper { get; set; } = null!;
 
         /// <summary>The hosted-platform housekeeping loop.</summary>
         internal Task TenantSweepTask { get; set; } = Task.CompletedTask;
+
+        /// <summary>The mark of requests the socket dispatcher sends.</summary>
+        internal WebSocketCommandOrigin SocketCommandOrigin { get; } = new WebSocketCommandOrigin();
+
+        /// <summary>The loop that checks the credentials of open sockets.</summary>
+        internal Task SocketCredentialTask { get; set; } = Task.CompletedTask;
 
         /// <summary>The server's authorization service.</summary>
         internal IAuthorizationService AuthorizationService { get; set; } = null!;

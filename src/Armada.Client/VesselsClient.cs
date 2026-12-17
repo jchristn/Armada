@@ -224,10 +224,10 @@ namespace Armada.Client
         {
             VesselBranchesResult result = new VesselBranchesResult { VesselId = id };
             bool first = true;
-            List<Armada.Core.Models.BranchInfo> all = await ArmadaPaging.ReadAllAsync<Armada.Core.Models.BranchInfo>(async (pageNumber, pageToken) =>
+            List<Armada.Core.Models.BranchInfo> all = await ArmadaPaging.ReadAllAsync<Armada.Core.Models.BranchInfo, PagedQuery>(new PagedQuery(), async (query, pageToken) =>
             {
                 BranchEnumerationResult? page = await _Transport.PostAsync<BranchEnumerationResult>($"/api/v1/vessels/{ArmadaQueryString.Escape(id)}/branches/enumerate",
-                    new { PageNumber = pageNumber, PageSize = 1000 }, null, pageToken).ConfigureAwait(false);
+                    new { query.MaxResults, query.ContinuationToken }, null, pageToken).ConfigureAwait(false);
                 if (first && page != null)
                 {
                     first = false;
@@ -254,7 +254,7 @@ namespace Armada.Client
         public async Task<int> GetBranchCountAsync(string id, CancellationToken token = default)
         {
             BranchEnumerationResult? page = await _Transport.PostAsync<BranchEnumerationResult>($"/api/v1/vessels/{ArmadaQueryString.Escape(id)}/branches/enumerate",
-                new { PageNumber = 1, PageSize = 1 }, null, token).ConfigureAwait(false);
+                new { MaxResults = 1 }, null, token).ConfigureAwait(false);
             return page == null ? 0 : (int)Math.Min(page.TotalRecords, Int32.MaxValue);
         }
 

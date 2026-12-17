@@ -153,6 +153,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             if (String.IsNullOrWhiteSpace(objectiveRefinementSessionId)) throw new ArgumentNullException(nameof(objectiveRefinementSessionId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(objectiveRefinementSessionId);
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             using (NpgsqlConnection conn = _Driver.CreateConnection())
             {

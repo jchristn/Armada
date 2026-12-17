@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit C# method stubs for Armada.Client from the dashboard's api/client.ts.
+"""Emit C# method stubs for Armada.Client from the TypeScript client (sdk/typescript/src/api/client.ts).
 
 Usage:
   python3 scripts/tui/generate-client-methods.py --out <dir>      # write <Area>Client.cs sub-client files into <dir>
@@ -28,7 +28,7 @@ AREA_FILES = {
     "Memories": "Memories", "Ask Armada": "Ask", "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)": "Ask",
     "Needs-you inbox": "Inbox", "Environments": "Environments", "Deployments": "Deployments",
     "Incidents": "Incidents", "Runbooks": "Runbooks", "Releases": "Releases", "Check Runs": "CheckRuns",
-    "Personas": "Personas", "Pipelines": "Pipelines", "Docks": "Docks", "Signals": "Signals",
+    "Pipelines": "Pipelines", "Docks": "Docks", "Signals": "Signals",
     "Status / Health": "Status", "Settings": "Server", "Server": "Server", "Backup / Restore": "Server",
     "Generic entity lookup": "Entities", "Vessel Import": "VesselImport", "Fleet Actions": "FleetActions",
 }
@@ -92,7 +92,7 @@ def cs_param(p):
     p = p.strip()
     if p.startswith("opts?"):
         return None, None
-    m = re.match(r"^params\?: \{ pageNumber\?: number; pageSize\?: number; filters\?: Record<string, string> \}$", p)
+    m = re.match(r"^params\?: \{ .*filters\?: Record<string, string> \}$", p)
     if m:
         return "ArmadaPageQuery? query = null", "query"
     m = re.match(r"^(\w+) = (\d+)$", p)

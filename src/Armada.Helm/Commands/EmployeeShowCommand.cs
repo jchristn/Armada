@@ -1,0 +1,39 @@
+namespace Armada.Helm.Commands
+{
+    using System;
+    using System.Collections.Generic;
+    using System.ComponentModel;
+    using System.Globalization;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// Show an employee's captain priorities and tier-up ladder.
+    /// </summary>
+    [Description("Show an employee's captain priorities and tier-up ladder")]
+    public class EmployeeShowCommand : EmployeeCommandBase<EmployeeNameSettings>
+    {
+        /// <inheritdoc />
+        public override async Task<int> ExecuteAsync(CommandContext context, EmployeeNameSettings settings, CancellationToken cancellationToken)
+        {
+            Employee? employee = await ReadEmployeeAsync(settings.Name).ConfigureAwait(false);
+            if (IsJsonMode(settings))
+            {
+                WriteJson(employee);
+                return 0;
+            }
+
+            if (employee == null)
+            {
+                AnsiConsole.MarkupLine("[red]Employee not found.[/]");
+                return 1;
+            }
+
+            EmployeeRendering.Write(employee, await EmployeeLoginAccountsAsync(employee).ConfigureAwait(false));
+            return 0;
+        }
+    }
+}

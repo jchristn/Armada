@@ -47,11 +47,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
             using SqliteCommand cmd = conn.CreateCommand();
             cmd.CommandText = @"INSERT INTO project_profiles
                 (id, tenant_id, user_id, name, description, scope, ownership_scope, fleet_id, vessel_id, is_default, active,
-                 default_pipeline_id, workflow_profile_id, persona_overrides_json, skills_json,
+                 default_pipeline_id, workflow_profile_id, employee_overrides_json, skills_json,
                  created_utc, last_update_utc)
                 VALUES
                 (@id, @tenant_id, @user_id, @name, @description, @scope, @ownership_scope, @fleet_id, @vessel_id, @is_default, @active,
-                 @default_pipeline_id, @workflow_profile_id, @persona_overrides_json, @skills_json,
+                 @default_pipeline_id, @workflow_profile_id, @employee_overrides_json, @skills_json,
                  @created_utc, @last_update_utc);";
             AddParameters(cmd, profile);
             await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -102,7 +102,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 active = @active,
                 default_pipeline_id = @default_pipeline_id,
                 workflow_profile_id = @workflow_profile_id,
-                persona_overrides_json = @persona_overrides_json,
+                employee_overrides_json = @employee_overrides_json,
                 skills_json = @skills_json,
                 last_update_utc = @last_update_utc
                 WHERE id = @id;";
@@ -154,21 +154,14 @@ namespace Armada.Core.Database.Sqlite.Implementations
             {
                 cmd.CommandText = "SELECT * FROM project_profiles" + whereClause +
                     " ORDER BY is_default DESC, last_update_utc DESC, name ASC, id ASC" +
-                    " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                 foreach (SqliteParameter parameter in parameters) cmd.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.Value));
                 using SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await reader.ReadAsync(token).ConfigureAwait(false))
                     results.Add(FromReader(reader));
             }
 
-            return new EnumerationResult<ProjectProfile>
-            {
-                PageNumber = query.PageNumber,
-                PageSize = query.PageSize,
-                TotalRecords = totalCount,
-                TotalPages = query.PageSize > 0 ? (int)Math.Ceiling((double)totalCount / query.PageSize) : 0,
-                Objects = results
-            };
+            return EnumerationResult<ProjectProfile>.Create(query, results, totalCount);
         }
 
         /// <inheritdoc />
@@ -270,7 +263,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             cmd.Parameters.AddWithValue("@active", profile.Active ? 1 : 0);
             cmd.Parameters.AddWithValue("@default_pipeline_id", (object?)profile.DefaultPipelineId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@workflow_profile_id", (object?)profile.WorkflowProfileId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@persona_overrides_json", Serialize(profile.PersonaOverrides));
+            cmd.Parameters.AddWithValue("@employee_overrides_json", Serialize(profile.EmployeeOverrides));
             cmd.Parameters.AddWithValue("@skills_json", Serialize(profile.Skills));
             cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(profile.CreatedUtc));
             cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(profile.LastUpdateUtc));
@@ -299,7 +292,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 profile.Scope = scope;
                 profile.OwnershipScope = System.Enum.TryParse<Armada.Core.Enums.ScopeEnum>(reader["ownership_scope"]?.ToString(), true, out Armada.Core.Enums.ScopeEnum __os) ? __os : Armada.Core.Enums.ScopeEnum.TenantWide;
 
-            profile.PersonaOverrides = Deserialize<List<PersonaOverride>>(SqliteDatabaseDriver.NullableString(reader["persona_overrides_json"]), profile.Id, "persona_overrides_json") ?? new List<PersonaOverride>();
+            profile.EmployeeOverrides = Deserialize<List<EmployeeOverride>>(SqliteDatabaseDriver.NullableString(reader["employee_overrides_json"]), profile.Id, "employee_overrides_json") ?? new List<EmployeeOverride>();
             profile.Skills = Deserialize<List<string>>(SqliteDatabaseDriver.NullableString(reader["skills_json"]), profile.Id, "skills_json") ?? new List<string>();
             return profile;
         }

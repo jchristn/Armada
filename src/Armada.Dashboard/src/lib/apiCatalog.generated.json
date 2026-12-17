@@ -1,5 +1,5 @@
 {
- "contractVersion": "1.0",
+ "contractVersion": "2.0",
  "routes": [
   {
    "method": "get",
@@ -214,7 +214,7 @@
    "path": "/api/v1/authenticate",
    "summary": "Authenticate and get session token",
    "tag": "Authentication",
-   "requestType": "",
+   "requestType": "AuthenticateRequest",
    "auth": "NoAuthRequired"
   },
   {
@@ -222,7 +222,7 @@
    "path": "/api/v1/onboarding",
    "summary": "Self-register a new user",
    "tag": "Authentication",
-   "requestType": "",
+   "requestType": "OnboardingRequest",
    "auth": "NoAuthRequired"
   },
   {
@@ -262,7 +262,7 @@
    "path": "/api/v1/restore",
    "summary": "Restore from backup",
    "tag": "Backup",
-   "requestType": "",
+   "requestType": "string",
    "auth": "AdminOnly"
   },
   {
@@ -859,10 +859,10 @@
   },
   {
    "method": "post",
-   "path": "/api/v1/captain-selection/persona-priorities/preview",
-   "summary": "Preview persona captain priorities",
+   "path": "/api/v1/captain-selection/employee-priorities/preview",
+   "summary": "Preview employee captain priorities",
    "tag": "Captain selection",
-   "requestType": "PersonaPriorityPreviewRequest",
+   "requestType": "EmployeePriorityPreviewRequest",
    "auth": "Authenticated"
   },
   {
@@ -1190,7 +1190,7 @@
    "path": "/api/v1/credentials",
    "summary": "Create credential",
    "tag": "Credentials",
-   "requestType": "",
+   "requestType": "Credential",
    "auth": "Authenticated"
   },
   {
@@ -1222,7 +1222,7 @@
    "path": "/api/v1/credentials/{id}",
    "summary": "Update credential (admin only)",
    "tag": "Credentials",
-   "requestType": "",
+   "requestType": "Credential",
    "auth": "Authenticated"
   },
   {
@@ -1368,6 +1368,86 @@
    "tag": "Docks",
    "requestType": "",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees",
+   "summary": "Create an employee",
+   "tag": "Employees",
+   "requestType": "EmployeeCreateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/by-name/{name}",
+   "summary": "Get an employee by name",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/enumerate",
+   "summary": "Enumerate employees",
+   "tag": "Employees",
+   "requestType": "EmployeeEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/employees/{id}",
+   "summary": "Retire an employee",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}",
+   "summary": "Get an employee",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}",
+   "summary": "Update an employee",
+   "tag": "Employees",
+   "requestType": "EmployeeUpdateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/duties",
+   "summary": "Get an employee's duties",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/revisions/enumerate",
+   "summary": "Enumerate an employee's revisions",
+   "tag": "Employees",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/revisions/{number}",
+   "summary": "Get a revision",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/revisions/{number}/rollback",
+   "summary": "Roll an employee back",
+   "tag": "Employees",
+   "requestType": "EmployeeChangeNote",
+   "auth": "Authenticated"
   },
   {
    "method": "get",
@@ -1558,7 +1638,7 @@
    "path": "/api/v1/server/rebuild",
    "summary": "[Experimental] Rebuild the Admiral server",
    "tag": "Experimental",
-   "requestType": "",
+   "requestType": "ServerRebuildRequest",
    "auth": "AdminOnly"
   },
   {
@@ -1776,22 +1856,6 @@
    "tag": "Fleets",
    "requestType": "Fleet",
    "auth": "TenantAdmin"
-  },
-  {
-   "method": "get",
-   "path": "/openapi.json",
-   "summary": "",
-   "tag": "General",
-   "requestType": "",
-   "auth": "NoAuthRequired"
-  },
-  {
-   "method": "get",
-   "path": "/swagger",
-   "summary": "",
-   "tag": "General",
-   "requestType": "",
-   "auth": "NoAuthRequired"
   },
   {
    "method": "get",
@@ -2699,50 +2763,18 @@
   },
   {
    "method": "get",
-   "path": "/api/v1/personas",
-   "summary": "List personas",
-   "tag": "Personas",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/personas",
-   "summary": "Create a persona",
-   "tag": "Personas",
-   "requestType": "Persona",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/personas/enumerate",
-   "summary": "Enumerate personas",
-   "tag": "Personas",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "delete",
-   "path": "/api/v1/personas/{name}",
-   "summary": "Delete a persona",
-   "tag": "Personas",
+   "path": "/api/v1/organization/tree",
+   "summary": "Get the organization tree",
+   "tag": "Organization",
    "requestType": "",
    "auth": "Authenticated"
   },
   {
    "method": "get",
-   "path": "/api/v1/personas/{name}",
-   "summary": "Get a persona by name",
-   "tag": "Personas",
+   "path": "/api/v1/organization/tree/{id}",
+   "summary": "Get the tree below an employee",
+   "tag": "Organization",
    "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "put",
-   "path": "/api/v1/personas/{name}",
-   "summary": "Update a persona",
-   "tag": "Personas",
-   "requestType": "PersonaUpdateRequest",
    "auth": "Authenticated"
   },
   {
@@ -2987,8 +3019,8 @@
   },
   {
    "method": "get",
-   "path": "/api/v1/project-profiles/{id}/persona-preview/{persona}",
-   "summary": "Preview a persona prompt for a project profile",
+   "path": "/api/v1/project-profiles/{id}/employee-preview/{employee}",
+   "summary": "Preview an employee prompt for a project profile",
    "tag": "ProjectProfiles",
    "requestType": "",
    "auth": "Authenticated"
@@ -3188,7 +3220,7 @@
   {
    "method": "get",
    "path": "/api/v1/reliability/summary",
-   "summary": "Reliability per model and persona",
+   "summary": "Reliability per model and employee",
    "tag": "Reliability",
    "requestType": "",
    "auth": "Authenticated"
@@ -3542,7 +3574,7 @@
    "path": "/api/v1/settings",
    "summary": "Update server settings",
    "tag": "Settings",
-   "requestType": "",
+   "requestType": "SettingsUpdateRequest",
    "auth": "AdminOnly"
   },
   {
@@ -3747,6 +3779,22 @@
   },
   {
    "method": "get",
+   "path": "/openapi.json",
+   "summary": "Get this OpenAPI document",
+   "tag": "Status",
+   "requestType": "",
+   "auth": "NoAuthRequired"
+  },
+  {
+   "method": "get",
+   "path": "/swagger",
+   "summary": "Read the API in Swagger UI",
+   "tag": "Status",
+   "requestType": "",
+   "auth": "NoAuthRequired"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/storage",
    "summary": "Read cached storage inventory",
    "tag": "Storage",
@@ -3798,7 +3846,7 @@
    "path": "/api/v1/tenants",
    "summary": "Create tenant (admin only)",
    "tag": "Tenants",
-   "requestType": "",
+   "requestType": "TenantCreateRequest",
    "auth": "AdminOnly"
   },
   {
@@ -3830,7 +3878,7 @@
    "path": "/api/v1/tenants/{id}",
    "summary": "Update tenant (admin only)",
    "tag": "Tenants",
-   "requestType": "",
+   "requestType": "TenantMetadata",
    "auth": "AdminOnly"
   },
   {
@@ -4038,7 +4086,7 @@
    "path": "/api/v1/users",
    "summary": "Create user (admin only)",
    "tag": "Users",
-   "requestType": "",
+   "requestType": "UserUpsertRequest",
    "auth": "TenantAdmin"
   },
   {
@@ -4078,7 +4126,7 @@
    "path": "/api/v1/users/{id}",
    "summary": "Update user (admin only)",
    "tag": "Users",
-   "requestType": "",
+   "requestType": "UserUpsertRequest",
    "auth": "Authenticated"
   },
   {
@@ -4238,7 +4286,7 @@
    "path": "/api/v1/vessels/{id}/branches/merge",
    "summary": "Merge a vessel branch into another",
    "tag": "Vessels",
-   "requestType": "",
+   "requestType": "BranchMergeRequest",
    "auth": "TenantAdmin"
   },
   {
@@ -4246,7 +4294,7 @@
    "path": "/api/v1/vessels/{id}/branches/push",
    "summary": "Push a vessel branch",
    "tag": "Vessels",
-   "requestType": "",
+   "requestType": "BranchActionRequest",
    "auth": "TenantAdmin"
   },
   {

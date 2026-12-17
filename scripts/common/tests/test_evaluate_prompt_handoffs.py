@@ -49,14 +49,14 @@ class EvaluationTests(unittest.TestCase):
 
     def test_live_pair_has_fixed_captain_task_and_distinct_prompt_hashes(self):
         calls = []
-        case = {'id': 'worker', 'persona': 'persona.worker', 'kind': 'report',
+        case = {'id': 'worker', 'employee': 'employee.worker', 'kind': 'report',
                 'baselinePrompt': 'Worker base', 'task': 'Same task', 'checks': ['blocker']}
         def chat(base, token, captain, message):
             calls.append({'captain': captain, 'message': message})
             return {'Success': True, 'Model': 'fixed-model', 'Reply': 'blocker', 'Metrics': {'ToolCallCount': 0}}
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / 'result.json'
-            result = MODULE.evaluate([case], {'persona.worker': '\nImproved'}, 'http://test', 'secret', 'test-captain', output, chat)
+            result = MODULE.evaluate([case], {'employee.worker': '\nImproved'}, 'http://test', 'secret', 'test-captain', output, chat)
             self.assertEqual(2, len(calls))
             self.assertEqual('test-captain', calls[0]['captain'])
             self.assertEqual('test-captain', calls[1]['captain'])
@@ -72,11 +72,11 @@ class EvaluationTests(unittest.TestCase):
         def chat(base, token, captain, message):
             calls.append(message)
             return {'Success': True, 'Model': str(len(calls)), 'Reply': 'ok'}
-        case = {'id': 'worker', 'persona': 'persona.worker', 'kind': 'report',
+        case = {'id': 'worker', 'employee': 'employee.worker', 'kind': 'report',
                 'baselinePrompt': 'Base', 'task': 'Same', 'checks': ['ok']}
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(RuntimeError):
-                MODULE.evaluate([case], {'persona.worker': 'new'}, 'http://test', 'secret', 'captain', Path(folder) / 'out.json', chat)
+                MODULE.evaluate([case], {'employee.worker': 'new'}, 'http://test', 'secret', 'captain', Path(folder) / 'out.json', chat)
 
     def test_downstream_receives_only_description_and_fixed_worker_prompt(self):
         calls = []
@@ -84,12 +84,12 @@ class EvaluationTests(unittest.TestCase):
         def chat(base, token, captain, message):
             calls.append(message)
             return {'Success': True, 'Model': 'fixed', 'Reply': plan if len(calls) < 3 else 'AC-1'}
-        cases = [{'id': 'architect', 'persona': 'persona.architect', 'kind': 'architect',
+        cases = [{'id': 'architect', 'employee': 'employee.architect', 'kind': 'architect',
                   'baselinePrompt': 'Architect base', 'task': 'UPSTREAM-ONLY', 'checks': ['AC-1']},
-                 {'id': 'worker', 'persona': 'persona.worker', 'kind': 'report',
+                 {'id': 'worker', 'employee': 'employee.worker', 'kind': 'report',
                   'baselinePrompt': 'Fixed worker', 'task': 'Other', 'checks': ['AC-1']}]
         with tempfile.TemporaryDirectory() as folder:
-            result = MODULE.evaluate(cases, {'persona.architect': 'new architect', 'persona.worker': 'new worker'},
+            result = MODULE.evaluate(cases, {'employee.architect': 'new architect', 'employee.worker': 'new worker'},
                                      'http://test', 'secret', 'captain', Path(folder) / 'out.json', chat)
         self.assertIn('Fixed worker', calls[2])
         self.assertNotIn('UPSTREAM-ONLY', calls[2])

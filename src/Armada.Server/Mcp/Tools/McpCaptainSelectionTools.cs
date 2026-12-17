@@ -13,7 +13,8 @@ namespace Armada.Server.Mcp.Tools
         public static void Register(RegisterToolDelegate register, CaptainSelectionAccessService? selections, UsageSelectionConfigurationService? configuration)
         {
             JsonSerializerOptions options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            object missionSchema = new { type = "object", properties = new { missionId = new { type = "string" }, pageNumber = new { type = "integer", minimum = 1 }, pageSize = new { type = "integer", minimum = 1, maximum = 1000 } }, required = new[] { "missionId" } };
+            // The tool reads one record. The two page arguments were always ignored and go with the other 1.x names (AG-1.19).
+            object missionSchema = new { type = "object", properties = new { missionId = new { type = "string" } }, required = new[] { "missionId" } };
             register("authorize_captain_selection_recovery", "Authorize or revoke preferred-captain fallback and a soft-reserve exception for a Pending mission. Requires tenant/system administrator, expectedRevision and a reason. Hard quota, cooldown, strict assignment, scope and capacity remain enforced.",
                 new { type = "object", properties = new { missionId = new { type = "string" }, recovery = new { type = "object", properties = new { expectedRevision = new { type = "integer", minimum = 0 }, allowFallback = new { type = "boolean" }, reserveException = new { type = "boolean" }, reason = new { type = "string", minLength = 1, maxLength = 512 } }, required = new[] { "expectedRevision", "reason" } } }, required = new[] { "missionId", "recovery" } }, async args => {
                     if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
@@ -25,45 +26,44 @@ namespace Armada.Server.Mcp.Tools
             object previewSchema = new { type = "object", properties = new {
                 missionId = new { type = "string", description = "Visible mission to preview; omit to preview a target without a mission" },
                 target = McpCaptainTargetSchema.Build("Captain target to preview when missionId is omitted (any Claude Code, lowest usage Codex, a login, a captain)"),
-                persona = new { type = "string", description = "Routing persona when missionId is omitted, for example Worker or Judge" },
+                employee = new { type = "string", description = "Routing employee when missionId is omitted, for example Worker or Judge" },
                 vesselId = new { type = "string", description = "Vessel the work would run on when missionId is omitted" },
                 tier = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.CaptainTierEnum>(), description = "Fallback tier when missionId is omitted" },
-                pageNumber = new { type = "integer", minimum = 1 }, pageSize = new { type = "integer", minimum = 1, maximum = 1000 } } };
-            register("preview_captain_selection", "Read-only current-state comparison using the configured strategy and shared routing/eligibility. With missionId it previews that mission; without it, it previews a captain target (and optional persona, vessel, tier) and returns who would run now and the runner-up. Does not capture, persist, claim or launch.", previewSchema,
+                maxResults = McpPagingSchema.MaxResults(25), skip = McpPagingSchema.Skip, continuationToken = McpPagingSchema.ContinuationToken } };
+            register("preview_captain_selection", "Read-only current-state comparison using the configured strategy and shared routing/eligibility. With missionId it previews that mission; without it, it previews a captain target (and optional employee, vessel, tier) and returns who would run now and the runner-up. Does not capture, persist, claim or launch.", previewSchema,
                 async args => {
                     if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
                     CaptainSelectionToolArgs request = Read(args, options);
                     if (String.IsNullOrWhiteSpace(request.MissionId))
-                        return await selections.PreviewTargetAsync(McpToolHelpers.ResolveCallerContext(), new CaptainTargetPreviewRequest { Target = request.Target, Persona = request.Persona, VesselId = request.VesselId, Tier = request.Tier, PageSize = request.PageSize }).ConfigureAwait(false);
-                    return await selections.PreviewAsync(McpToolHelpers.ResolveCallerContext(), request.MissionId, request.PageNumber, request.PageSize).ConfigureAwait(false);
+                        return await selections.PreviewTargetAsync(McpToolHelpers.ResolveCallerContext(), request.ApplyTo(new CaptainTargetPreviewRequest { Target = request.Target, Employee = request.Employee, Duty = request.Duty, VesselId = request.VesselId, Tier = request.Tier })).ConfigureAwait(false);
+                    return await selections.PreviewAsync(McpToolHelpers.ResolveCallerContext(), request.MissionId, request.ApplyTo(new PagedQuery(25))).ConfigureAwait(false);
                 });
-            object priorityPreviewSchema = new { type = "object", properties = new {
-                persona = new { type = "string", description = "Persona whose captain priorities to preview, for example Worker or Judge; omit for Worker" },
-                captainPriorities = McpPersonaTools.PrioritySchema,
-                priorityAvailability = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.PersonaPriorityAvailabilityEnum>(), description = "Availability policy to preview; omit for the persona's saved policy" },
-                priorityExhaustion = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.PersonaPriorityExhaustionEnum>(), description = "Exhaustion policy to preview; omit for the persona's saved policy" },
+            object employeePreviewSchema = new { type = "object", properties = new {
+                employee = new { type = "string", description = "Employee ID or name; omit for one that does not exist yet" },
+                duty = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.DutyEnum>(), description = "Duty of the work (default: the employee's first)" },
+                captainPriorities = new { type = "array", items = new { type = "object" }, description = "Unsaved list to count in place of the stored one; entries as in create_employee" },
+                priorityAvailability = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.EmployeePriorityAvailabilityEnum>() },
+                priorityExhaustion = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.EmployeePriorityExhaustionEnum>() },
                 vesselId = new { type = "string", description = "Vessel the work would run on" },
-                tier = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.CaptainTierEnum>(), description = "Fallback tier the work would ask for" },
-                tenantId = new { type = "string", description = "Tenant to count captains in (global administrator only)" } } };
-            register("preview_persona_priorities", "Read-only \"matches now\" for a persona's captain priorities: for each row of the saved list, or of an unsaved captainPriorities list sent while editing, matchCount (captains in scope that match), eligibleCount (passing the router's eligibility rules now) and freeCount (eligible with a free slot within capacity limits), with considered, reasonCode and the selectedIndex dispatch would draw from. Never writes, reserves or launches.", priorityPreviewSchema,
+                tier = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.CaptainTierEnum>() },
+                tenantId = new { type = "string", description = "Global administrator only" } } };
+            register("preview_employee_priorities", "For each captain priority of an employee, or of an unsaved list: how many captains match, may do the work now, and are free. selectedIndex is the row dispatch would draw from. Writes nothing.", employeePreviewSchema,
                 async args => {
                     if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
-                    PersonaPriorityPreviewRequest request;
-                    try { request = args == null ? new PersonaPriorityPreviewRequest() : JsonSerializer.Deserialize<PersonaPriorityPreviewRequest>(args.Value, options) ?? new PersonaPriorityPreviewRequest(); }
-                    catch (JsonException) { throw new ArgumentException("Invalid persona priority preview arguments."); }
-                    return await selections.PreviewPersonaPrioritiesAsync(McpToolHelpers.ResolveCallerContext(), request).ConfigureAwait(false);
+                    EmployeePriorityPreviewRequest request = args == null ? new EmployeePriorityPreviewRequest() : JsonSerializer.Deserialize<EmployeePriorityPreviewRequest>(args.Value, options) ?? new EmployeePriorityPreviewRequest();
+                    return await selections.PreviewEmployeePrioritiesAsync(McpToolHelpers.ResolveCallerContext(), request, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
             register("get_captain_selection_history", "Page a visible mission's retained selection decisions. Optional query filters trigger, outcome and UTC time range before counts.",
-                new { type = "object", properties = new { missionId = new { type = "string" }, query = new { type = "object" } }, required = new[] { "missionId" } }, async args => {
+                new { type = "object", properties = new { missionId = new { type = "string" }, query = new { type = "object", description = "Filters and paging", properties = new { trigger = new { type = "string" }, outcome = new { type = "string" }, fromUtc = new { type = "string" }, toUtc = new { type = "string" }, maxResults = McpPagingSchema.MaxResults(25), skip = McpPagingSchema.Skip, continuationToken = McpPagingSchema.ContinuationToken } } }, required = new[] { "missionId" } }, async args => {
                     if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
                     CaptainSelectionToolArgs request = Read(args, options);
                     return await selections.HistoryAsync(McpToolHelpers.ResolveCallerContext(), request.MissionId ?? throw new ArgumentException("missionId is required."), request.Query ?? new CaptainSelectionHistoryQuery()).ConfigureAwait(false);
                 });
             register("get_captain_selection_decision", "Read an immutable decision, recorded policy, scoped candidate page, per-reason counts of unlisted candidates and runtime model evidence. tenantId override requires a global administrator.",
-                new { type = "object", properties = new { decisionId = new { type = "string" }, tenantId = new { type = "string" }, pageNumber = new { type = "integer", minimum = 1 }, pageSize = new { type = "integer", minimum = 1, maximum = 1000 } }, required = new[] { "decisionId" } }, async args => {
+                new { type = "object", properties = new { decisionId = new { type = "string" }, tenantId = new { type = "string" }, maxResults = McpPagingSchema.MaxResults(25), skip = McpPagingSchema.Skip, continuationToken = McpPagingSchema.ContinuationToken }, required = new[] { "decisionId" } }, async args => {
                     if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
                     CaptainSelectionToolArgs request = Read(args, options);
-                    return await selections.DetailAsync(McpToolHelpers.ResolveCallerContext(), request.DecisionId ?? throw new ArgumentException("decisionId is required."), request.TenantId, request.PageNumber, request.PageSize).ConfigureAwait(false);
+                    return await selections.DetailAsync(McpToolHelpers.ResolveCallerContext(), request.DecisionId ?? throw new ArgumentException("decisionId is required."), request.TenantId, request.ApplyTo(new PagedQuery(25))).ConfigureAwait(false);
                 });
             register("get_usage_selection_settings", "Read the effective server-wide captain-selection policy, live revision, strategies and override metadata. Requires global administrator.", new { type = "object", properties = new { } }, args => {
                 RequireAdministrator();
@@ -89,7 +89,7 @@ namespace Armada.Server.Mcp.Tools
             {
                 mode = new { type = "string", @enum = new[] { "Disabled", "Observe", "Enforce" }, @default = "Observe" },
                 strategy = new { type = "string", @enum = new[] { "FirstAvailable", "MostRemainingAllowance", "MostUsedAllowance", "Fastest" }, @default = "FirstAvailable",
-                    description = "Existing qualified routing order, greatest remaining headroom, most utilized eligible account, or lowest observed stage duration for the persona (Fastest). Safety/capacity/reserve gates always apply." },
+                    description = "Existing qualified routing order, greatest remaining headroom, most utilized eligible account, or lowest observed stage duration for the employee (Fastest). Safety/capacity/reserve gates always apply." },
                 unknownUsageBehavior = new { type = "string", @enum = new[] { "AllowDeprioritized", "Wait" }, @default = "AllowDeprioritized" },
                 reservePercent = new { type = "number", minimum = 0, maximum = 95, @default = 10 },
                 comfortableHeadroomPercent = new { type = "number", minimum = 1, maximum = 100, @default = 30, description = "Must exceed reservePercent." },

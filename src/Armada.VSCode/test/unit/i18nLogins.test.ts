@@ -12,7 +12,7 @@ import '../../src/surfaces/resources/resourceCatalog';
 
 // out/test/unit -> the extension root, and the Admiral's shared catalog beside it.
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Server', 'wwwroot', 'i18n', 'armada.json');
+const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
 /** Files whose literal t('...') arguments are runtime login strings. */
 const SOURCES = ['src/surfaces/ops/captainTargets.ts', 'src/surfaces/ops/loginCommands.ts'];
 

@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { evaluateVesselHealth, getJob, listJobs } from '../../api/client';
-import type { Job } from '../../types/models';
+import { evaluateVesselHealth, getJob, listJobs } from '@armada/client';
+import type { Job } from '@armada/client/types/models';
 import { describeEvaluationStart, HEALTH_JOB_NAME, useHealthEvaluation } from './useHealthEvaluation';
 import { onlyCallArgs } from '../../test/mockCalls';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   evaluateVesselHealth: vi.fn(),
   getJob: vi.fn(),
   listJobs: vi.fn(),
@@ -48,7 +48,7 @@ describe('describeEvaluationStart', () => {
 
 describe('useHealthEvaluation', () => {
   beforeEach(() => {
-    vi.mocked(listJobs).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 0, totalMs: 0, objects: [] });
+    vi.mocked(listJobs).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 0, objects: [] });
   });
   afterEach(() => vi.clearAllMocks());
 
@@ -90,20 +90,20 @@ describe('useHealthEvaluation', () => {
 
   it('discover() picks up a scheduled evaluation already in progress', async () => {
     vi.mocked(listJobs).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 2, totalMs: 0,
+      success: true, totalRecords: 2, totalMs: 0,
       objects: [{ ...job('Running', 10, 'job_sched') }, { ...job('Succeeded', 100, 'job_old') }],
     });
     vi.mocked(getJob).mockResolvedValue(job('Running', 10, 'job_sched'));
     const { result } = renderHook(() => useHealthEvaluation({ pollMs: 1000 }));
     await act(async () => { await result.current.discover(); });
-    expect(listJobs).toHaveBeenCalledWith({ kind: 'Report', pageSize: 25 });
+    expect(listJobs).toHaveBeenCalledWith({ kind: 'Report', maxResults: 25 });
     expect(result.current.running).toBe(true);
     await waitFor(() => expect(getJob).toHaveBeenCalledWith('job_sched'));
   });
 
   it('discover() records the last finished evaluation when none is running', async () => {
     vi.mocked(listJobs).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 0,
+      success: true, totalRecords: 1, totalMs: 0,
       objects: [{ ...job('Succeeded', 100, 'job_old') }],
     });
     const { result } = renderHook(() => useHealthEvaluation());

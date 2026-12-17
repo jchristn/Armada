@@ -85,13 +85,13 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
-        /// Last persona dispatched per vessel ID (null when none was passed).
+        /// Last employee dispatched per vessel ID (null when none was passed).
         /// </summary>
-        public Dictionary<string, string?> PersonasByVessel
+        public Dictionary<string, string?> EmployeesByVessel
         {
             get
             {
-                lock (_Lock) return new Dictionary<string, string?>(_Personas);
+                lock (_Lock) return new Dictionary<string, string?>(_Employees);
             }
         }
 
@@ -111,7 +111,7 @@ namespace Test.Shared.Infrastructure
         private readonly object _Lock = new object();
         private readonly Dictionary<string, FleetActionVoyageOutcomeEnum> _Outcomes = new Dictionary<string, FleetActionVoyageOutcomeEnum>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _Prompts = new Dictionary<string, string>(StringComparer.Ordinal);
-        private readonly Dictionary<string, string?> _Personas = new Dictionary<string, string?>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string?> _Employees = new Dictionary<string, string?>(StringComparer.Ordinal);
         private readonly List<string> _Order = new List<string>();
         private readonly List<string> _Cancelled = new List<string>();
         private int _MaxActive = 0;
@@ -136,11 +136,11 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc />
-        public Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? persona, CancellationToken token = default)
+        public Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? employee, CancellationToken token = default)
         {
             lock (_Lock)
             {
-                _Personas[vessel.Id] = persona;
+                _Employees[vessel.Id] = employee;
                 _Counter++;
                 string id = "vyg_stub" + _Counter.ToString("D4");
                 _Outcomes[id] = FleetActionVoyageOutcomeEnum.Running;
@@ -153,17 +153,17 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc />
-        public Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? persona, RunApprovalOptions? approvalOptions, CancellationToken token = default)
+        public Task<string> DispatchAsync(Vessel vessel, string title, string prompt, string? pipelineId, string? employee, RunApprovalOptions? approvalOptions, CancellationToken token = default)
         {
             lock (_Lock) ApprovalsByVessel[vessel.Id] = approvalOptions?.Snapshot();
-            return DispatchAsync(vessel, title, prompt, pipelineId, persona, token);
+            return DispatchAsync(vessel, title, prompt, pipelineId, employee, token);
         }
 
         /// <inheritdoc />
         public Task<string> DispatchAsync(FleetActionMissionDispatch dispatch, CancellationToken token = default)
         {
             lock (_Lock) DispatchesByVessel[dispatch.Vessel.Id] = dispatch;
-            return DispatchAsync(dispatch.Vessel, dispatch.Title, dispatch.Prompt, dispatch.PipelineId, dispatch.Persona, dispatch.ApprovalOptions, token);
+            return DispatchAsync(dispatch.Vessel, dispatch.Title, dispatch.Prompt, dispatch.PipelineId, dispatch.EmployeeName, dispatch.ApprovalOptions, token);
         }
 
         /// <inheritdoc />

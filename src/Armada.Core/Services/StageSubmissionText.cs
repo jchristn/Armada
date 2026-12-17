@@ -93,25 +93,25 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The last valid submission in a stage output, re-checked against the persona's contract, or null.
+        /// The last valid submission in a stage output, re-checked against the duty's contract, or null.
         /// </summary>
         /// <param name="output">Stage output.</param>
-        /// <param name="persona">Persona of the stage.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>The submission, or null.</returns>
-        public static StageSubmissionEnvelope? Read(string? output, string? persona)
+        public static StageSubmissionEnvelope? Read(string? output, DutyEnum duty)
         {
-            return Read(output, persona, out _);
+            return Read(output, duty, out _);
         }
 
         /// <summary>
-        /// The last valid submission in a stage output, re-checked against the persona's contract, or null; also returns
+        /// The last valid submission in a stage output, re-checked against the duty's contract, or null; also returns
         /// the id its block names.
         /// </summary>
         /// <param name="output">Stage output.</param>
-        /// <param name="persona">Persona of the stage.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <param name="id">The id the block names, or null.</param>
         /// <returns>The submission, or null.</returns>
-        public static StageSubmissionEnvelope? Read(string? output, string? persona, out string? id)
+        public static StageSubmissionEnvelope? Read(string? output, DutyEnum duty, out string? id)
         {
             id = null;
             if (String.IsNullOrEmpty(output) || !output.Contains(BoundaryMarker, StringComparison.Ordinal)) return null;
@@ -124,7 +124,7 @@ namespace Armada.Core.Services
                 if (envelope == null) continue;
                 string? arguments = ArgumentsJson(envelope);
                 if (arguments == null) continue;
-                StageSubmissionCheck check = StageSubmissionValidator.Check(envelope.Kind, persona, arguments, Constants.DefaultMaxHierarchyDepth);
+                StageSubmissionCheck check = StageSubmissionValidator.Check(envelope.Kind, duty, arguments, Constants.DefaultMaxHierarchyDepth);
                 if (!check.Accepted) continue;
                 id = blocks[i].Id;
                 return check.Submission;
@@ -137,18 +137,18 @@ namespace Armada.Core.Services
         /// output itself with any submission block removed.
         /// </summary>
         /// <param name="output">Stage output.</param>
-        /// <param name="persona">Persona of the stage.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>The text to parse.</returns>
-        public static string? Effective(string? output, string? persona)
+        public static string? Effective(string? output, DutyEnum duty)
         {
             if (String.IsNullOrEmpty(output) || !output.Contains(BoundaryMarker, StringComparison.Ordinal)) return output;
-            StageSubmissionEnvelope? envelope = Read(output, persona);
-            if (envelope != null) return Render(envelope, persona);
+            StageSubmissionEnvelope? envelope = Read(output, duty);
+            if (envelope != null) return Render(envelope);
             return WithoutBlocks(output);
         }
 
         /// <summary>
-        /// What the parsers read for a mission: <see cref="Effective"/> of its output and persona.
+        /// What the parsers read for a mission: <see cref="Effective"/> of its output and duty.
         /// </summary>
         /// <param name="mission">Mission.</param>
         /// <returns>The text to parse.</returns>
@@ -156,7 +156,7 @@ namespace Armada.Core.Services
         public static string? EffectiveOutput(Mission mission)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
-            return Effective(mission.AgentOutput, mission.Persona);
+            return Effective(mission.AgentOutput, DutyResolver.OfOrBuild(mission));
         }
 
         /// <summary>
@@ -180,13 +180,12 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// The canonical text of a submission, in the form the existing parsers read: the plan in an armada-plan fence, or
-        /// the persona's sections, findings, evidence and final verdict or result line.
+        /// the sections, findings, evidence and final verdict or result line.
         /// </summary>
         /// <param name="envelope">Validated submission.</param>
-        /// <param name="persona">Persona of the stage.</param>
         /// <returns>Canonical text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when envelope is null.</exception>
-        public static string Render(StageSubmissionEnvelope envelope, string? persona)
+        public static string Render(StageSubmissionEnvelope envelope)
         {
             if (envelope == null) throw new ArgumentNullException(nameof(envelope));
             StringBuilder text = new StringBuilder();
@@ -201,7 +200,7 @@ namespace Armada.Core.Services
                     RenderVerdict(envelope.Verdict!, text);
                     break;
                 case StageSubmissionKindEnum.Result:
-                    RenderResult(envelope.Result!, persona, text);
+                    RenderResult(envelope.Result!, text);
                     break;
             }
             return text.ToString();
@@ -277,7 +276,7 @@ namespace Armada.Core.Services
             text.Append(StageOutputContract.VerdictMarker).Append(' ').Append(verdict.Verdict).Append('\n');
         }
 
-        private static void RenderResult(StageResultSubmission result, string? persona, StringBuilder text)
+        private static void RenderResult(StageResultSubmission result, StringBuilder text)
         {
             foreach (StageReportSection section in result.Sections) Section(text, section.Heading.Trim(), section.Body);
             RenderFindings(result.Findings, text);

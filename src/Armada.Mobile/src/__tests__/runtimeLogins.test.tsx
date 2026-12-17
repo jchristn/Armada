@@ -1,11 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
-import * as client from '@dashboard/api/client';
-import { ApiError } from '@dashboard/api/client';
+import * as client from '@armada/client';
+import { ApiError } from '@armada/client';
 import { translateTemplate } from '@dashboard/i18n/catalog';
 import { emptyTargetDraft } from '@dashboard/lib/captainTarget';
 import { voyageCaptainAssignments } from '@dashboard/lib/voyageDetail';
-import type { Captain, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn, UsageSnapshotView, WebSocketMessage } from '@dashboard/types/models';
+import type { Captain, CaptainAssignmentOverride, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn, UsageSnapshotView, WebSocketMessage } from '@armada/client/types/models';
 import { CaptainTargetPicker } from '../components/app/CaptainTargetPicker';
 import { DispatchForm as AskDispatchForm } from '../components/ask/DispatchForm';
 import { useNotifications, notificationHref } from '../notifications/NotificationContext';
@@ -17,7 +17,7 @@ import { LoginsTab, activeLoginFilters } from '../screens/captains/logins/Logins
 import { RuntimeLoginDetailScreen } from '../screens/captains/logins/RuntimeLoginDetailScreen';
 import { captainCountText, loginBadgeTone, loginErrorText, loginNeedsSignIn, loginRoute } from '../screens/captains/logins/loginsModel';
 import { loginUsageSpoken, loginUsageText } from '../screens/captains/logins/LoginUsageBars';
-import { PersonaPrioritySheet } from '../screens/configuration/PersonaPrioritySheet';
+import { EmployeePrioritySheet } from '../screens/organization/EmployeePrioritySheet';
 import { VoyageCreateScreen } from '../screens/operations/VoyageCreateScreen';
 import { AssignmentBlockerCard } from '../screens/operations/mission/MissionCards';
 import { explanationLines, hasExplanation } from '../screens/operations/mission/SelectionExplanationView';
@@ -27,7 +27,7 @@ import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 import { AppText } from '../components/ui';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const mockAuth = { tenantAdmin: true };
@@ -71,7 +71,7 @@ function snapshot(fiveHourUsed: number | null, weeklyUsed: number | null): Usage
 function captain(over: Partial<Captain> = {}): Captain {
   return {
     id: 'cpt_ada', tenantId: 'ten_1', name: 'Ada', runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null,
-    systemInstructions: null, model: null, allowedPersonas: null, preferredPersona: null, state: 'Idle', processId: null, recoveryAttempts: 0,
+    systemInstructions: null, model: null, allowedDuties: [], state: 'Idle', processId: null, recoveryAttempts: 0,
     lastHeartbeatUtc: NOW, createdUtc: NOW, lastUpdateUtc: NOW, ...over,
   };
 }
@@ -307,7 +307,7 @@ describe('captain target picker', () => {
     await fireEvent.press(screen.getByTestId('target-runtime'));
     await fireEvent.press(await screen.findByTestId('target-runtime-option-ClaudeCode'));
     await waitFor(() => expect(api.previewCaptainTargetSelection).toHaveBeenCalledWith(
-      { target: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, pageSize: 5 }, expect.anything()));
+      { target: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, maxResults: 5 }, expect.anything()));
     await waitFor(() => expect(screen.getByTestId('target-preview-text')).toHaveTextContent(
       'Will run on Claude Code, Ada as personal@example.com (62% of the limit left) Plenty left. Runner-up: Bob'));
     await fireEvent.press(screen.getByTestId('target-mode'));
@@ -353,7 +353,7 @@ describe('captain target picker', () => {
   it('Create Voyage sends the voyage-wide choice as an all-steps assignment and a mission\'s own target', async () => {
     api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'api' } as never]));
     api.listPipelines.mockResolvedValue(page([]));
-    api.listPersonas.mockResolvedValue(page([]));
+    api.enumerateEmployees.mockResolvedValue(page([]));
     api.getSettings.mockResolvedValue({} as never);
     api.previewCaptainTargetSelection.mockResolvedValue(SELECTED_PREVIEW);
     api.createVoyage.mockResolvedValue({ id: 'vyg_1' } as never);
@@ -371,32 +371,32 @@ describe('captain target picker', () => {
     await fireEvent.press(await screen.findByTestId('voyage-mission-target-0-captain-option-cpt_bob'));
     await act(async () => { await fireEvent.press(screen.getByTestId('voyage-create-submit')); });
     expect(api.createVoyage).toHaveBeenCalledWith(expect.objectContaining({
-      captainAssignments: [{ persona: '*', strictCaptain: true, loginId: 'rlg_personal' }],
+      captainAssignments: [{ employeeName: '*', strictCaptain: true, loginId: 'rlg_personal' }],
       missions: [expect.objectContaining({ title: 'Docs', captainTarget: { kind: 'Captain', captainId: 'cpt_bob', strict: false } })],
     }));
   });
 });
 
-describe('persona priorities', () => {
-  it('matches on a captain and a login and saves the persona strategy', async () => {
+describe('employee priorities', () => {
+  it('matches on a captain and a login and saves the employee strategy', async () => {
     const onSave = jest.fn(async () => undefined);
-    // "Matches now" is the router's own count for the unsaved list (POST persona-priorities/preview).
-    api.previewPersonaPriorities.mockImplementation(async (body) => ({
-      persona: 'Worker', personaFound: true, unsaved: true, priorityAvailability: 'FallThrough', priorityExhaustion: 'Wait', generalFallback: false,
+    // "Matches now" is the router's own count for the unsaved list (POST employee-priorities/preview).
+    api.previewEmployeePriorities.mockImplementation(async (body) => ({
+      employeeId: null, employeeName: 'Worker', duty: 'Build', unsaved: true, priorityAvailability: 'FallThrough', priorityExhaustion: 'Wait', generalFallback: false,
       selectedIndex: 0, captainCount: 2, evaluatedUtc: '',
       priorities: (body.captainPriorities ?? []).map((priority, index) => {
         const n = priority.loginId === 'rlg_work' ? 0 : 1;
         return { index, priority, considered: true, matchCount: n, eligibleCount: n, freeCount: n, reasonCode: null };
       }),
     }));
-    await renderScreen(<PersonaPrioritySheet persona={{ name: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }} onClose={() => undefined} onSave={onSave} />);
+    await renderScreen(<EmployeePrioritySheet employee={{ name: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }} onClose={() => undefined} onSave={onSave} />);
     await waitFor(() => expect(screen.getByTestId('priority-matches-0')).toHaveTextContent('Matches now: 1 captain, 1 can take work, 1 free'));
-    expect(api.previewPersonaPriorities).toHaveBeenCalledWith(expect.objectContaining({ persona: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }), expect.anything());
+    expect(api.previewEmployeePriorities).toHaveBeenCalledWith(expect.objectContaining({ employee: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }), expect.anything());
     await fireEvent.press(screen.getByTestId('priority-login-0'));
     await fireEvent.press(await screen.findByTestId('priority-login-0-option-rlg_work'));
     expect(await screen.findByText('Matches no captain today')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('persona-strategy'));
-    await fireEvent.press(await screen.findByTestId('persona-strategy-option-MostRemainingAllowance'));
+    await fireEvent.press(screen.getByTestId('employee-strategy'));
+    await fireEvent.press(await screen.findByTestId('employee-strategy-option-MostRemainingAllowance'));
     await act(async () => { await fireEvent.press(screen.getByText('Save')); });
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       captainPriorities: [{ runtime: 'ClaudeCode', loginId: 'rlg_work' }], selectionStrategy: 'MostRemainingAllowance',
@@ -405,17 +405,15 @@ describe('persona priorities', () => {
 });
 
 describe('voyage assignments and mission explanations', () => {
-  it('reads assignment rows first and the legacy JSON only when there are none', () => {
-    const rows = [{ persona: 'Worker', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance' as const, strictCaptain: true }];
-    const json = JSON.stringify([{ Persona: 'Judge', CaptainId: 'cpt_ada', FallbackTier: 'Standard' }]);
-    expect(voyageCaptainAssignments({ captainAssignments: rows, captainOverridesJson: json })).toEqual(rows);
-    const legacy = voyageCaptainAssignments({ captainAssignments: [], captainOverridesJson: json });
-    expect(legacy[0]).toMatchObject({ persona: 'Judge', captainId: 'cpt_ada' });
+  it('reads and describes assignment rows', () => {
+    const rows = [{ employeeName: 'Worker', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance' as const, strictCaptain: true }];
+    expect(voyageCaptainAssignments({ captainAssignments: rows })).toEqual(rows);
+    const pinned: CaptainAssignmentOverride = { employeeName: 'Judge', captainId: 'cpt_ada', fallbackTier: 'Standard' };
     expect(assignmentText(rows[0], t)).toBe('Lowest usage of Claude Code (strict)');
-    expect(assignmentText(legacy[0], t, { captainName: () => 'Ada' })).toBe('Captain Ada, fallback: Standard');
-    expect(assignmentText({ persona: 'Worker', loginId: 'rlg_personal' }, t, { loginName: () => 'personal@example.com' })).toBe('Any captain on personal@example.com');
-    expect(assignmentPath({ persona: 'Worker', loginId: 'rlg_personal' })).toBe('/captains/logins/rlg_personal');
-    expect(assignmentPath(legacy[0])).toBe('/captains/cpt_ada');
+    expect(assignmentText(pinned, t, { captainName: () => 'Ada' })).toBe('Captain Ada, fallback: Standard');
+    expect(assignmentText({ employeeName: 'Worker', loginId: 'rlg_personal' }, t, { loginName: () => 'personal@example.com' })).toBe('Any captain on personal@example.com');
+    expect(assignmentPath({ employeeName: 'Worker', loginId: 'rlg_personal' })).toBe('/captains/logins/rlg_personal');
+    expect(assignmentPath(pinned)).toBe('/captains/cpt_ada');
     expect(assignmentPath(rows[0])).toBeNull();
   });
 

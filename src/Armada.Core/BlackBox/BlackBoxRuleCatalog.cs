@@ -784,8 +784,8 @@ namespace Armada.Core.BlackBox
                     Key = "captain-model",
                     Setting = "CaptainModel",
                     Scope = BlackBoxConfigSourceEnum.Captain,
-                    Rationale = "{captainModel|This model} did not follow Armada's output contract; route this persona to a model that does (persona CaptainPriorities).",
-                    HowToApply = "update_persona with CaptainPriorities that list a stronger model first."
+                    Rationale = "{captainModel|This model} did not follow Armada's output contract; route this employee to a model that does (employee CaptainPriorities).",
+                    HowToApply = "update_employee with CaptainPriorities that list a stronger model first."
                 })
                 .Recover(new BlackBoxRulePath { Key = "restart", Title = "Restart the mission", Steps = { RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "A fresh attempt follows the contract." })
                 .Heals(Heal(BlackBoxSelfHealableEnum.Yes,
@@ -868,12 +868,12 @@ namespace Armada.Core.BlackBox
                 {
                     Key = "fallback-captain",
                     Setting = "CaptainPriorities",
-                    Scope = BlackBoxConfigSourceEnum.Persona,
-                    Rationale = "Add a fallback captain on another account or runtime through the persona's CaptainPriorities so work continues when one account is exhausted.",
-                    HowToApply = "update_persona {\"name\": \"{persona|Worker}\", \"captainPriorities\": [...]} with a second runtime or model."
+                    Scope = BlackBoxConfigSourceEnum.Employee,
+                    Rationale = "Add a fallback captain on another account or runtime through the employee's CaptainPriorities so work continues when one account is exhausted.",
+                    HowToApply = "update_employee {\"name\": \"{employee|Worker}\", \"captainPriorities\": [...]} with a second runtime or model."
                 })
                 .Recover(new BlackBoxRulePath { Key = "wait-restart", Title = "Wait for the quarantine to expire, then restart", Preconditions = { "The account's usage window has reset." }, Steps = { RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The mission runs again once the limit resets." })
-                .Recover(new BlackBoxRulePath { Key = "other-captain", Title = "Restart on another captain", Steps = { BlackBoxRuleStep.Manual("Make another captain eligible for {persona|this persona} (or release {captainName|this captain})."), RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "Another captain takes the mission." }));
+                .Recover(new BlackBoxRulePath { Key = "other-captain", Title = "Restart on another captain", Steps = { BlackBoxRuleStep.Manual("Make another captain eligible for {employee|this employee} (or release {captainName|this captain})."), RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "Another captain takes the mission." }));
 
             rules.Add(new BlackBoxRule("BBX-EXEC-004", "Authentication failure", r => BlackBoxRuleFacts.RuntimeKind(r) == RuntimeFailureKindEnum.AuthFailure || BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.AuthFailure)
                 .In(BlackBoxPhaseEnum.Execution)
@@ -1007,11 +1007,11 @@ namespace Armada.Core.BlackBox
                 {
                     Key = "captain-priorities",
                     Setting = "CaptainPriorities",
-                    Scope = BlackBoxConfigSourceEnum.Persona,
-                    Rationale = "Persona {persona|of the mission} has no captain that is idle, allowed and not quarantined; add one or widen its CaptainPriorities.",
-                    HowToApply = "create_captain, or update_persona with broader CaptainPriorities."
+                    Scope = BlackBoxConfigSourceEnum.Employee,
+                    Rationale = "Employee {employee|of the mission} has no captain that is idle, allowed and not quarantined; add one or widen its CaptainPriorities.",
+                    HowToApply = "create_captain, or update_employee with broader CaptainPriorities."
                 })
-                .Recover(new BlackBoxRulePath { Key = "add-captain-restart", Title = "Make a captain available, then restart", Steps = { BlackBoxRuleStep.Manual("Add or release a captain that can run {persona|this persona}."), RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "A captain takes the mission." }));
+                .Recover(new BlackBoxRulePath { Key = "add-captain-restart", Title = "Make a captain available, then restart", Steps = { BlackBoxRuleStep.Manual("Add or release a captain that can run {employee|this employee}."), RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "A captain takes the mission." }));
 
             rules.Add(new BlackBoxRule("BBX-DISP-002", "Dispatch deferred or refused", r => BlackBoxRuleFacts.Phase(r) == BlackBoxPhaseEnum.Dispatch)
                 .In(BlackBoxPhaseEnum.Dispatch)

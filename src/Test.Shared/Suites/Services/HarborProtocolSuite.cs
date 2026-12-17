@@ -55,7 +55,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("handshake_ack_roundtrips", "HandshakeAck round-trips", TestTags.Positive, () =>
             {
-                HarborHandshakeAck message = new HarborHandshakeAck { Accepted = true, McpBaseUrl = "http://127.0.0.1:7891/mcp" };
+                HarborHandshakeAck message = new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true, McpBaseUrl = "http://127.0.0.1:7891/mcp" };
                 HarborHandshakeAck typed = AssertType<HarborHandshakeAck>(RoundTrip(message));
                 AssertTrue(typed.Accepted, "Expected Accepted to survive.");
                 AssertEqual("http://127.0.0.1:7891/mcp", typed.McpBaseUrl);

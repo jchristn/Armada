@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { BackHandler, Text } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { MissionSummary, Signal } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { MissionSummary, Signal } from '@armada/client/types/models';
 import { useHardwareBack } from '../navigation/useHardwareBack';
 import { MissionsHubScreen } from '../screens/operations/MissionsHubScreen';
 import { SignalsList } from '../screens/operations/SignalsList';
@@ -10,7 +10,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => ({
+jest.mock('@armada/client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
 }));
 // Focus effects run like effects here (the screens are rendered focused, outside a navigator).
@@ -56,7 +56,7 @@ beforeEach(() => {
 function summary(id: string): MissionSummary {
   return {
     id, tenantId: null, userId: null, voyageId: null, vesselId: 'vsl_1', captainId: null, title: `Mission ${id}`, status: 'Pending',
-    priority: 100, parentMissionId: null, persona: null, dependsOnMissionId: null, branchName: null, dockId: null,
+    priority: 100, parentMissionId: null, employeeName: null, dependsOnMissionId: null, branchName: null, dockId: null,
     processId: null, prUrl: null, commitHash: null, failureReason: null, requiresReview: false, reviewDenyAction: 'RetryStage',
     reviewComment: null, reviewedByUserId: null, reviewRequestedUtc: null, reviewedUtc: null, descriptionLength: 0,
     diffSnapshotLength: 0, agentOutputLength: 0, createdUtc: '2026-10-07T10:00:00Z', startedUtc: null, completedUtc: null,
@@ -111,7 +111,7 @@ describe('hardware back in list selection modes', () => {
     const voyage = {
       id: 'vyg_1', tenantId: 'default', title: 'Gateway hardening', description: null, status: 'InProgress',
       createdUtc: '2026-10-04T00:00:00Z', completedUtc: null, lastUpdateUtc: '2026-10-04T00:00:00Z',
-      autoPush: null, autoCreatePullRequests: null, autoMergePullRequests: null, landingMode: null,
+      autoMergePullRequests: null, landingMode: null,
     };
     api.listVoyages.mockResolvedValue(page([voyage]) as never);
     api.listVessels.mockResolvedValue(page([]) as never);

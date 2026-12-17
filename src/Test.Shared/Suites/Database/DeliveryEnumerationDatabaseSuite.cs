@@ -56,9 +56,8 @@ namespace Test.Shared.Suites.Database
                 List<DateTime> seenUpdated = new List<DateTime>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    EnumerationResult<Incident> result = await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_pg", PageNumber = page, PageSize = 2 }).ConfigureAwait(false);
+                    EnumerationResult<Incident> result = await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_pg", Skip = (page - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
                     AssertEqual(5L, result.TotalRecords, "total for the tenant only");
-                    AssertEqual(3, result.TotalPages, "pages");
                     AssertEqual(page < 3 ? 2 : 1, result.Objects.Count, "page " + page + " size");
                     seen.AddRange(result.Objects.Select(item => item.Id));
                     seenUpdated.AddRange(result.Objects.Select(item => item.LastUpdateUtc));
@@ -71,16 +70,16 @@ namespace Test.Shared.Suites.Database
                     AssertTrue(seenUpdated[i - 1] >= seenUpdated[i], "newest first at position " + i);
                 List<string> again = new List<string>();
                 for (int page = 1; page <= 3; page++)
-                    again.AddRange((await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_pg", PageNumber = page, PageSize = 2 }).ConfigureAwait(false)).Objects.Select(item => item.Id));
+                    again.AddRange((await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_pg", Skip = (page - 1) * 2, MaxResults = 2 }).ConfigureAwait(false)).Objects.Select(item => item.Id));
                 AssertEqual(String.Join(",", seen), String.Join(",", again), "the same order on every read");
 
-                EnumerationResult<Incident> past = await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_pg", PageNumber = 9, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<Incident> past = await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_pg", Skip = 16, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
                 AssertEqual(5L, past.TotalRecords, "past the end keeps the total");
 
-                IncidentQuery clamped = new IncidentQuery { PageSize = 5000, PageNumber = -3 };
-                AssertEqual(1000, clamped.PageSize, "page size normalized to the maximum");
-                AssertEqual(1, clamped.PageNumber, "page number normalized to 1");
+                IncidentQuery clamped = new IncidentQuery { MaxResults = 5000, Skip = -3 };
+                AssertEqual(1000, clamped.Limit, "page size normalized to the maximum");
+                AssertEqual(0, clamped.Offset, "page number normalized to 1");
             }));
 
             cases.Add(CaseAsync("incidents_filter_and_scope_in_the_database", "Incident filters (status, severity, failure kind, search) and tenant/user scope apply before counting", TestTags.Positive, async () =>
@@ -121,7 +120,7 @@ namespace Test.Shared.Suites.Database
                 Incident? reread = await db.Incidents.ReadAsync(open.Id).ConfigureAwait(false);
                 AssertEqual(IncidentStatusEnum.Mitigated, reread!.Status, "update persisted");
                 AssertEqual("msn_1,msn_2", String.Join(",", reread.RescueMissionIds), "list persisted");
-                AssertEqual(open.Id, (await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_f", PageSize = 1 }).ConfigureAwait(false)).Objects[0].Id, "newest update first");
+                AssertEqual(open.Id, (await db.Incidents.EnumerateAsync(new IncidentQuery { TenantId = "ten_f", MaxResults = 1 }).ConfigureAwait(false)).Objects[0].Id, "newest update first");
 
                 AssertTrue(await db.Incidents.DeleteAsync(open.Id).ConfigureAwait(false), "deleted");
                 AssertEqual(2L, await db.Incidents.CountAsync().ConfigureAwait(false), "count after delete");
@@ -140,11 +139,11 @@ namespace Test.Shared.Suites.Database
 
                 await db.RunbookExecutions.CreateAsync(NewExecution("ten_rx", "usr_rx", "rbk_two", "Rollback drill", _Base.AddMinutes(5))).ConfigureAwait(false);
 
-                EnumerationResult<RunbookExecution> first = await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery { TenantId = "ten_rx", RunbookId = "rbk_one", PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<RunbookExecution> first = await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery { TenantId = "ten_rx", RunbookId = "rbk_one", MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, first.TotalRecords, "runbook filter");
                 AssertEqual(2, first.Objects.Count, "page");
                 AssertEqual("Release run 2", first.Objects[0].Title, "newest first");
-                EnumerationResult<RunbookExecution> second = await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery { TenantId = "ten_rx", RunbookId = "rbk_one", PageSize = 2, PageNumber = 2 }).ConfigureAwait(false);
+                EnumerationResult<RunbookExecution> second = await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery { TenantId = "ten_rx", RunbookId = "rbk_one", MaxResults = 2, Skip = 2 }).ConfigureAwait(false);
                 AssertEqual(1, second.Objects.Count, "final page");
                 AssertEqual(1L, (await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery { TenantId = "ten_rx", Status = RunbookExecutionStatusEnum.Completed }).ConfigureAwait(false)).TotalRecords, "status");
                 AssertEqual(1L, (await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery { TenantId = "ten_rx", Search = "drill" }).ConfigureAwait(false)).TotalRecords, "search");
@@ -164,17 +163,17 @@ namespace Test.Shared.Suites.Database
                 // An underscore in the filter must match literally, not as a single-character wildcard.
                 await db.Playbooks.CreateAsync(NewPlaybook("ten_rb", "usr_rb_a", "d-lookalike.md", ScopeEnum.TenantWide, "wpXdeploy_1", "Lookalike")).ConfigureAwait(false);
 
-                EnumerationResult<Playbook> all = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<Playbook> all = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(4L, all.TotalRecords, "tenant admin view");
                 AssertEqual("a-deploy.md,b-private.md", String.Join(",", all.Objects.Select(p => p.FileName)), "file-name order");
 
-                EnumerationResult<Playbook> visible = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", VisibleToUserId = "usr_rb_a", PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<Playbook> visible = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", VisibleToUserId = "usr_rb_a", MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual("a-deploy.md,b-private.md,d-lookalike.md", String.Join(",", visible.Objects.Select(p => p.FileName)), "tenant-wide plus own");
 
-                EnumerationResult<Playbook> byProfile = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", WorkflowProfileId = "wp_deploy_1", PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<Playbook> byProfile = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", WorkflowProfileId = "wp_deploy_1", MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual("a-deploy.md,c-theirs.md", String.Join(",", byProfile.Objects.Select(p => p.FileName)), "metadata filter, literal underscore");
 
-                EnumerationResult<Playbook> bySearch = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", Search = "PRIVATE STEPS", PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<Playbook> bySearch = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", Search = "PRIVATE STEPS", MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(1L, bySearch.TotalRecords, "search reads content and ignores case");
 
                 EnumerationResult<Playbook> inactive = await db.Runbooks.EnumerateAsync(new RunbookQuery { TenantId = "ten_rb", Active = false }).ConfigureAwait(false);
@@ -196,10 +195,9 @@ namespace Test.Shared.Suites.Database
                 await db.PushDevices.CreateAsync(NewDevice("ten_pd", "usr_other", _Base)).ConfigureAwait(false);
                 PushDeviceQuery scope = new PushDeviceQuery { TenantId = "ten_pd", UserId = "usr_pd" };
 
-                EnumerationResult<PushDevice> first = await db.PushDevices.EnumeratePageAsync(scope, new EnumerationQuery { PageSize = 2 }).ConfigureAwait(false);
-                EnumerationResult<PushDevice> second = await db.PushDevices.EnumeratePageAsync(scope, new EnumerationQuery { PageSize = 2, PageNumber = 2 }).ConfigureAwait(false);
+                EnumerationResult<PushDevice> first = await db.PushDevices.EnumeratePageAsync(scope, new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
+                EnumerationResult<PushDevice> second = await db.PushDevices.EnumeratePageAsync(scope, new EnumerationQuery { MaxResults = 2, Skip = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, first.TotalRecords, "owner total");
-                AssertEqual(2, first.TotalPages, "pages");
                 AssertEqual(String.Join(",", ids), String.Join(",", first.Objects.Concat(second.Objects).Select(d => d.Id)), "oldest first across pages");
                 AssertEqual(4L, (await db.PushDevices.EnumeratePageAsync(new PushDeviceQuery { TenantId = "ten_pd" }, new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "tenant scope");
             }));
@@ -214,11 +212,10 @@ namespace Test.Shared.Suites.Database
                 await CreateTenantWithUserAsync(db, "ten_lk_c", "Charlie", email, true).ConfigureAwait(false);
                 await CreateTenantWithUserAsync(db, "ten_lk_off", "Inactive", email, false).ConfigureAwait(false);
 
-                EnumerationResult<TenantListEntry> first = await db.Users.EnumerateTenantsByEmailAsync(email, new EnumerationQuery { PageSize = 2 }).ConfigureAwait(false);
-                EnumerationResult<TenantListEntry> second = await db.Users.EnumerateTenantsByEmailAsync(email, new EnumerationQuery { PageSize = 2, PageNumber = 2 }).ConfigureAwait(false);
-                EnumerationResult<TenantListEntry> third = await db.Users.EnumerateTenantsByEmailAsync(email, new EnumerationQuery { PageSize = 2, PageNumber = 3 }).ConfigureAwait(false);
+                EnumerationResult<TenantListEntry> first = await db.Users.EnumerateTenantsByEmailAsync(email, new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
+                EnumerationResult<TenantListEntry> second = await db.Users.EnumerateTenantsByEmailAsync(email, new EnumerationQuery { MaxResults = 2, Skip = 2 }).ConfigureAwait(false);
+                EnumerationResult<TenantListEntry> third = await db.Users.EnumerateTenantsByEmailAsync(email, new EnumerationQuery { MaxResults = 2, Skip = 4 }).ConfigureAwait(false);
                 AssertEqual(3L, first.TotalRecords, "inactive tenant excluded");
-                AssertEqual(2, first.TotalPages, "pages");
                 AssertEqual("Alpha,Bravo,Charlie", String.Join(",", first.Objects.Concat(second.Objects).Select(t => t.Name)), "name order");
                 AssertEqual(0, third.Objects.Count, "past the end");
                 AssertEqual(0L, (await db.Users.EnumerateTenantsByEmailAsync("nobody-" + email, new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "unknown email");

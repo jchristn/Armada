@@ -10,4 +10,4 @@ links: ["dashboard-i18n"]
 version: "1"
 salience: "0.5"
 ---
-The dashboard security strings added in W1 (password change screen, default-credentials banner, Ask auto-approve toggle, token-shown-once dialog, vessel auto-approve field, login rate-limit message) have no entries in src/Armada.Server/wwwroot/i18n/armada.json, so they show in English for every locale. Owner: W6.6 (i18n). Status 2026-10-04: open. Add catalog phrases when touching these strings.
+The dashboard security strings added in W1 (password change screen, default-credentials banner, Ask auto-approve toggle, token-shown-once dialog, vessel auto-approve field, login rate-limit message) have no entries in src/Armada.Core/Resources/i18n/armada.json, so they show in English for every locale. Owner: W6.6 (i18n). Status 2026-10-04: open. Add catalog phrases when touching these strings.

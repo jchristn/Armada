@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Enums;
     using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -214,12 +215,12 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("output_contract_names_lenses_and_case", "The output contract names the three lenses and the affected-case rule", TestTags.Positive, () =>
             {
-                string contract = StageOutputContract.For(PersonaCatalog.Judge);
+                string contract = StageOutputContract.For(DutyEnum.Judge);
                 AssertContains("Correctness", contract);
                 AssertContains("Blast Radius", contract);
                 AssertContains("Source Fidelity", contract);
                 AssertContains("Affected Case", contract);
-                AssertFalse(StageOutputContract.RoleSummary(PersonaCatalog.Judge).Contains("--no-restore"), "toolchain advice lives in the .NET workflow profile");
+                AssertFalse(StageOutputContract.RoleSummary(DutyEnum.Judge).Contains("--no-restore"), "toolchain advice lives in the .NET workflow profile");
                 AssertContains("--no-restore", WorkflowProfileTemplates.DotNetValidationGuidance);
             }));
 

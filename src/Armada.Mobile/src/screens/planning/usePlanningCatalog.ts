@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { listCaptains, listFleets, listPipelines, listVessels } from '@dashboard/api/client';
-import type { Captain, Fleet, Pipeline, Vessel } from '@dashboard/types/models';
+import { listCaptains, listFleets, listPipelines, listVessels } from '@armada/client';
+import type { Captain, Fleet, Pipeline, Vessel } from '@armada/client/types/models';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { useLiveResource } from '../../build/useLiveResource';
 
@@ -16,7 +16,7 @@ export interface PlanningCatalog {
   pipelineName: (id: string | null) => string;
 }
 
-const ALL = { pageSize: 9999 };
+const ALL = { maxResults: 9999 };
 
 /**
  * Captains (live: reloaded on captain.changed so readiness to plan stays current), fleets, vessels (by name), and

@@ -130,22 +130,24 @@ namespace Armada.Tui.Screens.Operations
             _Screen.Call(async (c, t) =>
             {
                 MissionSelectionLoad load = new MissionSelectionLoad();
+                PagedQuery paging = new GridQuery { PageNumber = page, PageSize = PageSize }.Paging;
                 load.Summary = await c.CaptainSelection.GetAsync(id, t).ConfigureAwait(false);
                 if (view == MissionSelectionViewEnum.History)
                 {
-                    CaptainSelectionHistoryQuery query = new CaptainSelectionHistoryQuery { PageNumber = page, PageSize = PageSize, Outcome = outcome };
+                    CaptainSelectionHistoryQuery query = new CaptainSelectionHistoryQuery { Outcome = outcome };
+                    query.CopyPagingFrom(paging);
                     load.History = await c.CaptainSelection.GetHistoryAsync(id, query, t).ConfigureAwait(false);
                 }
                 else if (view == MissionSelectionViewEnum.Preview)
                 {
-                    load.Preview = await c.CaptainSelection.PreviewAsync(id, page, PageSize, t).ConfigureAwait(false);
+                    load.Preview = await c.CaptainSelection.PreviewAsync(id, paging, t).ConfigureAwait(false);
                 }
                 else
                 {
                     CaptainSelectionDecisionView? target = load.Summary?.CurrentAttempt ?? load.Summary?.LatestDecision;
                     string? detailId = decisionId ?? target?.Id;
                     string? detailTenant = decisionId != null ? tenantId : target?.TenantId;
-                    if (detailId != null) load.Detail = await c.CaptainSelection.GetDecisionAsync(detailId, detailTenant, page, PageSize, t).ConfigureAwait(false);
+                    if (detailId != null) load.Detail = await c.CaptainSelection.GetDecisionAsync(detailId, detailTenant, paging, t).ConfigureAwait(false);
                 }
 
                 string? loginId = view == MissionSelectionViewEnum.Preview ? load.Preview?.SelectedLoginId
@@ -376,11 +378,16 @@ namespace Armada.Tui.Screens.Operations
             Invalidate();
         }
 
+        private static int Pages(long? records)
+        {
+            return Armada.Client.ArmadaPaging.Window(1, PageSize, records ?? 0).TotalPages;
+        }
+
         private int TotalPages()
         {
-            if (View == MissionSelectionViewEnum.History) return History?.TotalPages ?? 1;
-            if (View == MissionSelectionViewEnum.Preview) return Preview?.Candidates?.TotalPages ?? 1;
-            return Detail?.Candidates?.TotalPages ?? 1;
+            if (View == MissionSelectionViewEnum.History) return Pages(History?.TotalRecords);
+            if (View == MissionSelectionViewEnum.Preview) return Pages(Preview?.Candidates?.TotalRecords);
+            return Pages(Detail?.Candidates?.TotalRecords);
         }
 
         private OpsDocument Build(OpsDocument doc)
@@ -552,8 +559,8 @@ namespace Armada.Tui.Screens.Operations
 
         private string PageSuffix<T>(EnumerationResult<T>? page)
         {
-            if (page == null || page.TotalPages <= 1) return "";
-            return "  " + _Screen.Tr("usageSelection.page", LocalizationArgs.Of("page", page.PageNumber, "pages", page.TotalPages));
+            if (page == null || Pages(page.TotalRecords) <= 1) return "";
+            return "  " + _Screen.Tr("usageSelection.page", LocalizationArgs.Of("page", (page.Skip ?? 0) / PageSize + 1, "pages", Pages(page.TotalRecords)));
         }
 
         // The status bar truncates on narrow terminals, so the panel repeats its own keys inline (see GetKeyHints).

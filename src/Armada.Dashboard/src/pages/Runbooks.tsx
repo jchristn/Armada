@@ -8,8 +8,8 @@ import {
   listRunbookExecutions,
   listRunbooks,
   listWorkflowProfiles,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   CheckRunType,
   DeploymentEnvironment,
@@ -19,7 +19,7 @@ import type {
   RunbookUpsertRequest,
   WorkflowProfile,
   ScopeEnum,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';

@@ -9,7 +9,7 @@ namespace Armada.Server.Hosting
 
     /// <summary>
     /// The Admiral server's <see cref="IAdmiralNotifications"/> (R17-3.1): a finished voyage goes to the mission landing
-    /// handler, an escalation to push notifications, a concurrency event to the owning tenant's sockets. Each target is
+    /// handler, a tier-up to push notifications, a concurrency event to the owning tenant's sockets. Each target is
     /// resolved on each call; one that does not exist yet is skipped. Thread safety: every member is safe to call from
     /// any thread.
     /// </summary>
@@ -51,9 +51,9 @@ namespace Armada.Server.Hosting
         }
 
         /// <inheritdoc />
-        public void MissionEscalated(Mission mission, Captain? captain)
+        public void MissionTieredUp(Mission mission, Captain? captain)
         {
-            _Push()?.OnMissionEscalated(mission, captain?.Name);
+            _Push()?.OnMissionTieredUp(mission, captain?.Name);
         }
 
         /// <inheritdoc />

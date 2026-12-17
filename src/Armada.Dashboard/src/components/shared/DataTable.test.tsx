@@ -123,7 +123,7 @@ describe('DataTable column chooser', () => {
   });
 
   it('reads the hidden columns an older build stored in the table preferences entry', () => {
-    localStorage.setItem(`armada_table_${KEY}`, JSON.stringify({ pageSize: 50, hiddenColumns: ['repo'], defaultsVersion: 0 }));
+    localStorage.setItem(`armada_table_${KEY}`, JSON.stringify({ maxResults: 50, hiddenColumns: ['repo'], defaultsVersion: 0 }));
     render(<DataTable tableKey={KEY} columns={columns()} rows={ROWS} rowKey={(r) => r.id} />);
     expect(headers()).toEqual(['Name', 'ID', 'Created', 'Actions']);
   });

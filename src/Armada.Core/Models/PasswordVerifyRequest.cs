@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// Body of POST /api/v1/users/verify-password (1.8.0, sysadmin only).
+    /// Body of POST /api/v1/users/verify-password (2.0.0, sysadmin only).
     /// </summary>
     public class PasswordVerifyRequest
     {

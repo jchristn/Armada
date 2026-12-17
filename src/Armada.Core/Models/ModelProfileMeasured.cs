@@ -55,13 +55,13 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Battery counts per persona, each with one count per pack, ordered by persona.
+        /// Battery counts per employee, each with one count per pack, ordered by employee.
         /// </summary>
-        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per persona scored")]
-        public List<ModelProfileMeasuredPersona> Personas
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per employee scored")]
+        public List<ModelProfileMeasuredEmployee> Employees
         {
-            get => _Personas;
-            set => _Personas = value ?? new List<ModelProfileMeasuredPersona>();
+            get => _Employees;
+            set => _Employees = value ?? new List<ModelProfileMeasuredEmployee>();
         }
 
         #endregion
@@ -73,7 +73,7 @@ namespace Armada.Core.Models
 
         private List<string> _PackIds = new List<string>();
         private List<ModelProfileMeasuredCount> _Probes = new List<ModelProfileMeasuredCount>();
-        private List<ModelProfileMeasuredPersona> _Personas = new List<ModelProfileMeasuredPersona>();
+        private List<ModelProfileMeasuredEmployee> _Employees = new List<ModelProfileMeasuredEmployee>();
 
         #endregion
 
@@ -123,9 +123,9 @@ namespace Armada.Core.Models
                 measured.Probes.Add(count);
             }
 
-            foreach (ModelEvaluationPersonaOutcome outcome in report.PersonaOutcomes.OrderBy(o => o.Persona, StringComparer.Ordinal))
+            foreach (ModelEvaluationEmployeeOutcome outcome in report.EmployeeOutcomes.OrderBy(o => o.EmployeeName, StringComparer.Ordinal))
             {
-                ModelProfileMeasuredPersona persona = new ModelProfileMeasuredPersona { Persona = outcome.Persona };
+                ModelProfileMeasuredEmployee employee = new ModelProfileMeasuredEmployee { EmployeeName = outcome.EmployeeName };
                 SortedDictionary<string, ModelProfileMeasuredCount> byPack = new SortedDictionary<string, ModelProfileMeasuredCount>(StringComparer.Ordinal);
                 foreach (ModelEvaluationCount task in outcome.Tasks)
                 {
@@ -139,8 +139,8 @@ namespace Armada.Core.Models
                     Add(count, task);
                 }
 
-                persona.Packs = byPack.Values.ToList();
-                measured.Personas.Add(persona);
+                employee.Packs = byPack.Values.ToList();
+                measured.Employees.Add(employee);
             }
 
             return measured;

@@ -8,15 +8,16 @@ namespace Armada.Server.Dashboard
 
     /// <summary>
     /// Serves static files for the web dashboard.
-    /// Checks an external directory first (React build output),
-    /// then falls back to embedded wwwroot resources (legacy dashboard, not the React dashboard).
+    /// Checks an external directory first (React build output), then the embedded files every client shares: the i18n
+    /// catalog and the logos (src/Armada.Core/Resources). The React build carries neither.
     /// </summary>
     public static class StaticFileHandler
     {
         #region Private-Members
 
         private static readonly Assembly _Assembly = typeof(StaticFileHandler).Assembly;
-        private static readonly string _Prefix = "Armada.Server.wwwroot.";
+        private static readonly string _Prefix = "Armada.Server.DashboardShared.";
+        private static readonly string _NotBuiltResource = "Armada.Server.DashboardNotBuilt.html";
 
         private static readonly Dictionary<string, string> _ContentTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -45,7 +46,7 @@ namespace Armada.Server.Dashboard
 
         /// <summary>
         /// Set the external dashboard directory path.
-        /// When set, files are served from this directory before falling back to embedded legacy resources.
+        /// When set, files are served from this directory before falling back to the embedded shared files.
         /// </summary>
         /// <param name="path">Absolute path to the dashboard build output directory (e.g., dist/).</param>
         public static void SetExternalPath(string? path)
@@ -62,7 +63,7 @@ namespace Armada.Server.Dashboard
 
         /// <summary>
         /// Try to read a static file for the given URL path.
-        /// Checks external dashboard directory first, then falls back to embedded legacy resources.
+        /// Checks external dashboard directory first, then falls back to the embedded shared files.
         /// </summary>
         /// <param name="urlPath">URL path (e.g., "/dashboard/index.html").</param>
         /// <param name="content">File content bytes.</param>
@@ -97,7 +98,7 @@ namespace Armada.Server.Dashboard
                     return true;
             }
 
-            // Fall back to embedded resources
+            // Fall back to the embedded shared files
             return TryGetEmbeddedFile(relativePath, out content, out contentType);
         }
 
@@ -106,11 +107,29 @@ namespace Armada.Server.Dashboard
         /// </summary>
         /// <param name="content">File content bytes.</param>
         /// <param name="contentType">MIME content type.</param>
-        /// <returns>True if index.html was found.</returns>
+        /// <returns>True if index.html was found; false when the dashboard is not built.</returns>
         public static bool TryGetIndex(out byte[] content, out string contentType)
         {
             EnsureExternalPathResolved();
             return TryGetFile("/dashboard/index.html", out content, out contentType);
+        }
+
+        /// <summary>
+        /// The HTML page served at /dashboard when there is no React build. It says how to build one.
+        /// </summary>
+        /// <returns>UTF-8 HTML.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the page is missing from the assembly.</exception>
+        public static byte[] GetNotBuiltPage()
+        {
+            using (Stream? stream = _Assembly.GetManifestResourceStream(_NotBuiltResource))
+            {
+                if (stream == null) throw new InvalidOperationException("Embedded resource " + _NotBuiltResource + " is missing.");
+                using (MemoryStream ms = new MemoryStream())
+                {
+                    stream.CopyTo(ms);
+                    return ms.ToArray();
+                }
+            }
         }
 
         /// <summary>

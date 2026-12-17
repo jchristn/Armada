@@ -7,8 +7,10 @@ namespace Armada.Client
     using System.Threading.Tasks;
     using Armada.Client.Http;
     using Armada.Client.Models;
+    using Armada.Core.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// VesselImport API calls (dashboard <c>api/client.ts</c> parity).
@@ -35,7 +37,7 @@ namespace Armada.Client
         /// <summary>
         /// Dashboard <c>browseVesselImport</c>: GET /api/v1/vessels/import/browse (path sent base64url-encoded; null lists the allowed roots).
         /// </summary>
-        /// One page of the directory (TotalRecords, TotalPages, and Truncated describe the rest); use
+        /// One page of the directory (TotalRecords, ContinuationToken, and Truncated describe the rest); use
         /// <see cref="BrowseAllAsync"/> to read every entry.
         /// <param name="path">Directory on the Admiral host, or null.</param>
         /// <param name="page">Paging (page size 1 to 1000); null is the server default (first page of 10).</param>
@@ -47,11 +49,7 @@ namespace Armada.Client
         {
             List<string> parts = new List<string>();
             if (!String.IsNullOrEmpty(path)) parts.Add("path=" + ArmadaQueryString.Base64Url(path));
-            if (page != null)
-            {
-                parts.Add("pageNumber=" + page.PageNumber);
-                parts.Add("pageSize=" + page.PageSize);
-            }
+            parts.AddRange(PagingArguments.Parts(page));
 
             return _Transport.GetAsync<VesselBrowseResult>("/api/v1/vessels/import/browse" + (parts.Count == 0 ? "" : "?" + String.Join("&", parts)), null, token);
         }
@@ -68,18 +66,21 @@ namespace Armada.Client
         [DashboardExport("browseAllVesselImport")]
         public async Task<VesselBrowseResult?> BrowseAllAsync(string? path = null, CancellationToken token = default)
         {
-            VesselBrowseResult? first = await BrowseAsync(path, new EnumerationQuery { PageNumber = 1, PageSize = 1000 }, token).ConfigureAwait(false);
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize };
+            VesselBrowseResult? first = await BrowseAsync(path, query, token).ConfigureAwait(false);
             if (first == null) return null;
-            int pages = Math.Min(first.TotalPages, 100);
-            for (int pageNumber = 2; pageNumber <= pages; pageNumber++)
+            string? position = first.ContinuationToken;
+            for (int page = 2; page <= ArmadaPaging.DefaultMaxPages && query.MoveNext(position); page++)
             {
                 token.ThrowIfCancellationRequested();
-                VesselBrowseResult? next = await BrowseAsync(path, new EnumerationQuery { PageNumber = pageNumber, PageSize = 1000 }, token).ConfigureAwait(false);
-                if (next == null || next.Entries.Count == 0) break;
+                VesselBrowseResult? next = await BrowseAsync(path, query, token).ConfigureAwait(false);
+                if (next == null) break;
                 first.Entries.AddRange(next.Entries);
+                position = next.ContinuationToken;
             }
 
-            if (first.TotalPages > pages) first.Truncated = true;
+            if (!String.IsNullOrEmpty(position)) first.Truncated = true;
+            first.ContinuationToken = null;
             return first;
         }
 

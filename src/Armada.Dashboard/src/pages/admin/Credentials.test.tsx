@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import Credentials from './Credentials';
-import { listCredentials, listTenants, listUsers } from '../../api/client';
-import type { Credential } from '../../types/models';
+import { listCredentials, listTenants, listUsers } from '@armada/client';
+import type { Credential } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -13,7 +13,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listCredentials: vi.fn(),
   listUsers: vi.fn(),
   listTenants: vi.fn(),
@@ -37,7 +37,7 @@ const credential: Credential = {
 };
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects } as never;
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects } as never;
 }
 
 describe('Credentials table', () => {

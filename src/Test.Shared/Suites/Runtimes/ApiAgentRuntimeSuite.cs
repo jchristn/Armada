@@ -187,7 +187,7 @@ namespace Test.Shared.Suites.Runtimes
                     Dictionary<string, string> env = new Dictionary<string, string>
                     {
                         [StageSubmissionTools.ToolEnvironmentVariable] = StageSubmissionTools.SubmitVerdict,
-                        [StageSubmissionTools.PersonaEnvironmentVariable] = PersonaCatalog.Judge
+                        [StageSubmissionTools.DutyEnvironmentVariable] = nameof(DutyEnum.Judge)
                     };
                     await runtime.StartAsync(dir, "Review the change.", env).ConfigureAwait(false);
                     AssertTrue(exited.Wait(TimeSpan.FromSeconds(10)), "the run ends");
@@ -200,7 +200,7 @@ namespace Test.Shared.Suites.Runtimes
                     AssertTrue(done[1].Ok == true, "the corrected call is accepted");
                     string output = String.Join("\n", stdout);
                     AssertContains(StageSubmissionText.BoundaryMarker + " verdict native-", output);
-                    AssertEqual(JudgeVerdictEnum.Pass, JudgeVerdictParser.Parse(StageSubmissionText.Effective(output, PersonaCatalog.Judge)), "the Admiral reads the submitted PASS");
+                    AssertEqual(JudgeVerdictEnum.Pass, JudgeVerdictParser.Parse(StageSubmissionText.Effective(output, DutyEnum.Judge)), "the Admiral reads the submitted PASS");
                 }
                 finally { Cleanup(dir); }
             }));
@@ -222,7 +222,7 @@ namespace Test.Shared.Suites.Runtimes
                     runtime.OnProcessExited += (pid, value) => { code = value ?? -1; exited.Set(); };
                     Dictionary<string, string> env = RequireCompletionLine();
                     env[StageSubmissionTools.ToolEnvironmentVariable] = StageSubmissionTools.SubmitResult;
-                    env[StageSubmissionTools.PersonaEnvironmentVariable] = PersonaCatalog.Worker;
+                    env[StageSubmissionTools.DutyEnvironmentVariable] = nameof(DutyEnum.Build);
                     await runtime.StartAsync(dir, "Add the guard.", env).ConfigureAwait(false);
                     AssertTrue(exited.Wait(TimeSpan.FromSeconds(10)), "the run ends");
                     AssertEqual(0, code, "the forced submission completes the run without a completion line");
@@ -593,11 +593,11 @@ namespace Test.Shared.Suites.Runtimes
                 AssertEqual(1, collision.Stub.Requests.Count(r => r.Method == "tools/call" && r.Params!.Name == "armada_discover_mcp_tools"));
             }));
 
-            cases.Add(CaseAsync("judge_launch_exposes_persona_scope", "A Judge launch shows its declared Armada tools up front, defers the rest, and keeps them callable", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("judge_launch_exposes_employee_scope", "A Judge launch shows its declared Armada tools up front, defers the rest, and keeps them callable", TestTags.Positive, async () =>
             {
                 // The Armada tools named in captain prompts, mixed into a larger catalog.
                 List<string> armadaTools = new List<string> { "get_handoff_artifact", "search_memory", "mission_status", "update_vessel_context", "get_mission_log", "voyage_status", "create_memory" };
-                string scope = PersonaToolScope.Format(PersonaToolScope.ForPersona(PersonaCatalog.Judge));
+                string scope = DutyToolScope.Format(DutyToolScope.ForDuty(DutyEnum.Judge));
                 CatalogRun run = await RunCatalogAsync(50, new[] { CatalogCall("voyage_status", "{}") }, toolScope: scope, extraNames: armadaTools).ConfigureAwait(false);
                 List<string> first = run.Client.ToolHistory[0];
                 foreach (string name in new[] { "get_handoff_artifact", "search_memory", "mission_status", "update_vessel_context", "get_mission_log" })
@@ -609,9 +609,9 @@ namespace Test.Shared.Suites.Runtimes
                 AssertEqual(1, run.Stub.Requests.Count(r => r.Method == "tools/call" && r.Params!.Name == "voyage_status"), "a permitted tool outside the scope stays callable");
             }));
 
-            cases.Add(CaseAsync("persona_scope_applies_to_small_catalogs", "A declared scope defers even a catalog under the eager threshold; no scope keeps the threshold", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_scope_applies_to_small_catalogs", "A declared scope defers even a catalog under the eager threshold; no scope keeps the threshold", TestTags.Positive, async () =>
             {
-                string scope = PersonaToolScope.Format(PersonaToolScope.ForPersona(PersonaCatalog.Worker));
+                string scope = DutyToolScope.Format(DutyToolScope.ForDuty(DutyEnum.Build));
                 CatalogRun scoped = await RunCatalogAsync(10, Array.Empty<ToolCall>(), toolScope: scope, extraNames: new[] { "search_memory" }).ConfigureAwait(false);
                 AssertTrue(scoped.Client.ToolNames.Contains("search_memory"));
                 AssertEqual(0, scoped.Client.ToolNames.Count(n => n.StartsWith("remote_", StringComparison.Ordinal)));
@@ -628,7 +628,7 @@ namespace Test.Shared.Suites.Runtimes
                         System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(System.Text.Json.JsonSerializer.Serialize(t.ParametersSchema)) ?? new Dictionary<string, object>()))
                     .ToList();
                 long measured = ApiContextCompactor.EstimateToolTokens(builtIn);
-                long estimate = PersonaToolScope.BuiltInToolSchemaTokens;
+                long estimate = DutyToolScope.BuiltInToolSchemaTokens;
                 AssertTrue(estimate >= measured * 3 / 4 && estimate <= measured * 5 / 4, "estimate " + estimate + " within 25% of measured " + measured);
                 return Task.CompletedTask;
             }));
@@ -646,24 +646,24 @@ namespace Test.Shared.Suites.Runtimes
                 return Task.CompletedTask;
             }));
 
-            cases.Add(CaseAsync("persona_tool_scope_declared_per_persona", "Each persona has a declared scope; custom personas get the common tools; the variable round-trips", TestTags.Positive, () =>
+            cases.Add(CaseAsync("employee_tool_scope_declared_per_employee", "Each employee has a declared scope; custom employees get the common tools; the variable round-trips", TestTags.Positive, () =>
             {
-                List<string> judge = PersonaToolScope.ForPersona(PersonaCatalog.Judge);
-                List<string> recorder = PersonaToolScope.ForPersona(PersonaCatalog.Recorder);
-                List<string> custom = PersonaToolScope.ForPersona("Security Reviewer");
+                List<string> judge = DutyToolScope.ForDuty(DutyEnum.Judge);
+                List<string> recorder = DutyToolScope.ForDuty(DutyEnum.Record);
+                List<string> custom = DutyToolScope.ForDuty(DutyEnum.General);
                 AssertTrue(judge.Contains("get_mission_log") && !judge.Contains("create_memory"));
                 AssertTrue(recorder.Contains("create_memory") && recorder.Contains("voyage_status"));
-                AssertEqual(PersonaToolScope.CommonTools.Count, custom.Count);
-                // A mission without a persona is a Worker, so it is also shown the Worker's submit tool (RS-6.2).
-                List<string> unnamed = PersonaToolScope.ForPersona(null);
-                AssertEqual(PersonaToolScope.CommonTools.Count + 1, unnamed.Count);
+                AssertEqual(DutyToolScope.CommonTools.Count, custom.Count);
+                // A mission without an employee is a Worker, so it is also shown the Worker's submit tool (RS-6.2).
+                List<string> unnamed = DutyToolScope.ForDuty(DutyResolver.OfNameOrBuild(null));
+                AssertEqual(DutyToolScope.CommonTools.Count + 1, unnamed.Count);
                 AssertEqual(StageSubmissionTools.SubmitResult, unnamed[unnamed.Count - 1]);
                 AssertTrue(judge.Contains(StageSubmissionTools.SubmitVerdict), "the Judge is shown its submit tool");
-                HashSet<string>? parsed = PersonaToolScope.Parse(PersonaToolScope.Format(judge));
+                HashSet<string>? parsed = DutyToolScope.Parse(DutyToolScope.Format(judge));
                 AssertNotNull(parsed);
                 AssertTrue(parsed!.SetEquals(judge));
-                AssertNull(PersonaToolScope.Parse(" , "));
-                AssertNull(PersonaToolScope.Parse(null));
+                AssertNull(DutyToolScope.Parse(" , "));
+                AssertNull(DutyToolScope.Parse(null));
                 return Task.CompletedTask;
             }));
 
@@ -1449,7 +1449,7 @@ namespace Test.Shared.Suites.Runtimes
                 runtime.OnToolEvent += (pid, e) => events.Add(e);
                 runtime.OnProcessExited += (pid, value) => { exitCode = value ?? -1; exited.Set(); };
                 Dictionary<string, string> environment = new Dictionary<string, string> { ["ARMADA_MCP_URL"] = "http://stub.invalid/mcp" };
-                if (toolScope != null) environment[PersonaToolScope.EnvironmentVariable] = toolScope;
+                if (toolScope != null) environment[DutyToolScope.EnvironmentVariable] = toolScope;
                 await runtime.StartAsync(dir, "exercise catalog", environment).ConfigureAwait(false);
                 AssertTrue(exited.Wait(TimeSpan.FromSeconds(10)), "catalog loop must finish");
                 AssertEqual(0, exitCode);

@@ -13,6 +13,8 @@ namespace Armada.Server.Routes
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Server.Mcp.Tools;
+    using Armada.Server.OpenApi;
+    using Armada.Server.Responses;
 
     /// <summary>
     /// REST API routes for backup management.
@@ -74,7 +76,7 @@ namespace Armada.Server.Routes
                 return null;
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiResponses.File("ZIP archive", "application/zip"))
                 .WithTag("Backup")
                 .WithSummary("Download backup")
                 .WithDescription("Creates and streams a ZIP backup of the database and settings.")
@@ -103,7 +105,7 @@ namespace Armada.Server.Routes
                 {
                     await File.WriteAllBytesAsync(tempZipPath, body).ConfigureAwait(false);
                     string? originalFilename = req.Http.Request.Headers.Get("X-Original-Filename");
-                    object result = await McpToolHelpers.PerformRestoreAsync(_database, _settings, tempZipPath, originalFilename).ConfigureAwait(false);
+                    BackupRestoreResult result = await McpToolHelpers.PerformRestoreAsync(_database, _settings, tempZipPath, originalFilename).ConfigureAwait(false);
                     return result;
                 }
                 catch (BackupValidationException ex)
@@ -122,9 +124,10 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<BackupRestoreResult>("What was restored"))
                 .WithTag("Backup")
                 .WithSummary("Restore from backup")
+                .WithRequestBody(OpenApiResponses.FileBody("The ZIP archive", "application/zip"))
                 .WithDescription("Accepts a ZIP backup file in the request body and restores the database and settings. Server restart recommended after restore.")
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));

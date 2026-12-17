@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { AskActionProposal, AskMessage, CliPermissionRequest } from '@dashboard/types/models';
+import type { AskActionProposal, AskMessage, CliPermissionRequest } from '@armada/client/types/models';
 import { formatTurnDuration, toolCallsToEvents } from '@dashboard/lib/askFormat';
 import { askTurnStatistics } from '@dashboard/lib/chatMetrics';
 import { useLocale } from '../../i18n/LocaleContext';

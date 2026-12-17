@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Tenants from './Tenants';
-import { createTenant, listTenants } from '../../api/client';
+import { createTenant, listTenants } from '@armada/client';
 import { onlyCallArgs } from '../../test/mockCalls';
-import type { TenantCreateRequest, TenantCreateResult } from '../../types/models';
+import type { TenantCreateRequest, TenantCreateResult } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -12,8 +12,8 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('../../api/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../api/client')>();
+vi.mock('@armada/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@armada/client')>();
   return {
     ...actual,
     listTenants: vi.fn(),
@@ -68,7 +68,7 @@ async function openCreate() {
 describe('Tenants create admin password', () => {
   beforeEach(() => {
     vi.mocked(listTenants).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [],
+      success: true, totalRecords: 0, totalMs: 1, objects: [],
     } as Awaited<ReturnType<typeof listTenants>>);
     vi.mocked(createTenant).mockReset();
     window.localStorage.clear();
@@ -141,7 +141,7 @@ describe('Tenants table', () => {
 
   it('keeps the toolbar (refresh, auto-refresh, columns) when there are no tenants, and locks Name and ID', async () => {
     vi.mocked(listTenants).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [],
+      success: true, totalRecords: 0, totalMs: 1, objects: [],
     } as Awaited<ReturnType<typeof listTenants>>);
     const { container } = render(<Tenants />);
     expect(await screen.findByText('No tenants found.')).toBeInTheDocument();

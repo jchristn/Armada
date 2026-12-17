@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Runbook execution enumeration filters.
     /// </summary>
-    public class RunbookExecutionQuery
+    public class RunbookExecutionQuery : PagedQuery
     {
         /// <summary>
         /// Tenant filter; the service sets it from the caller's scope.
@@ -44,31 +44,10 @@ namespace Armada.Core.Models
         public string? Search { get; set; } = null;
 
         /// <summary>
-        /// One-based page number. Values below 1 are normalized to 1.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber
+        public RunbookExecutionQuery() : base(50)
         {
-            get => _PageNumber;
-            set => _PageNumber = value < 1 ? 1 : value;
         }
-
-        /// <summary>
-        /// Page size. Default 50, minimum 1, maximum 1000; values outside the range are normalized to the nearest bound.
-        /// </summary>
-        public int PageSize
-        {
-            get => _PageSize;
-            set => _PageSize = value < CollectionLimits.MinPageSize
-                ? CollectionLimits.MinPageSize
-                : (value > CollectionLimits.MaxPageSize ? CollectionLimits.MaxPageSize : value);
-        }
-
-        /// <summary>
-        /// Zero-based row offset of the page.
-        /// </summary>
-        public int Offset => (PageNumber - 1) * PageSize;
-
-        private int _PageNumber = 1;
-        private int _PageSize = 50;
     }
 }

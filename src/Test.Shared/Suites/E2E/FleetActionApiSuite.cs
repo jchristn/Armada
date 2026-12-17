@@ -64,7 +64,7 @@ namespace Test.Shared.Suites.E2E
             cases.Add(CaseAsync("enumerate_lists_builtins", "Enumerate lists every seeded built-in, also for a regular user", TestTags.Positive, async () =>
             {
                 await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                HttpResponseMessage response = await _RegularA!.PostAsync("/api/v1/fleet-actions/enumerate", JsonHelper.ToJsonContent(new { pageSize = 50 })).ConfigureAwait(false);
+                HttpResponseMessage response = await _RegularA!.PostAsync("/api/v1/fleet-actions/enumerate", JsonHelper.ToJsonContent(new { maxResults = 50 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, response);
                 EnumerationResult<FleetAction> result = await JsonHelper.DeserializeAsync<EnumerationResult<FleetAction>>(response).ConfigureAwait(false);
                 AssertEqual(FleetActionSeedService.BuildDefaults(OperatingSystem.IsWindows()).Count, result.Objects.Count(a => a.IsBuiltIn), "built-ins");
@@ -155,7 +155,7 @@ namespace Test.Shared.Suites.E2E
                 string rawRunBody = await rawRun.Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertFalse(rawRunBody.Contains("\"Targets\"", StringComparison.Ordinal), "the run read does not embed its targets");
                 HttpResponseMessage firstPage = await _AdminA!.PostAsync("/api/v1/fleet-action-runs/" + _RunId + "/targets/enumerate",
-                    JsonHelper.ToJsonContent(new { pageSize = 1 })).ConfigureAwait(false);
+                    JsonHelper.ToJsonContent(new { maxResults = 1 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, firstPage);
                 EnumerationResult<FleetActionRunTargetSummary> firstTargets = await JsonHelper.DeserializeAsync<EnumerationResult<FleetActionRunTargetSummary>>(firstPage).ConfigureAwait(false);
                 AssertEqual(1, firstTargets.Objects.Count);
@@ -171,7 +171,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(summary.Id, target.Id);
 
                 HttpResponseMessage targetsPage = await _AdminA!.PostAsync("/api/v1/fleet-action-runs/" + _RunId + "/targets/enumerate",
-                    JsonHelper.ToJsonContent(new { pageSize = 10 })).ConfigureAwait(false);
+                    JsonHelper.ToJsonContent(new { maxResults = 10 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, targetsPage);
             }));
 

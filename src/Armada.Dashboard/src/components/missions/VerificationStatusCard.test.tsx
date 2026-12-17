@@ -8,7 +8,7 @@ it('explains verification and repair waiting without implying an agent is runnin
 });
 
 it('has a translated explanation in every supported non-English locale', async () => {
-  const { default: source } = await import('../../../../Armada.Server/wwwroot/i18n/armada.json?raw');
+  const { default: source } = await import('../../../../Armada.Core/Resources/i18n/armada.json?raw');
   const catalog = JSON.parse(source);
   const key = 'Checks may be queued or running. Verification does not reserve a captain execution slot; any repair waits for available capacity.';
   for (const pack of Object.values(catalog.locales) as { phrases: Record<string, string> }[]) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listBlackBox } from '@dashboard/api/client';
-import type { BlackBoxEntrySummary } from '@dashboard/types/blackbox';
+import { listBlackBox } from '@armada/client';
+import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
@@ -37,7 +37,7 @@ export function BlackBoxForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
 
   useEffect(() => {
     let active = true;
-    listBlackBox({ pageSize: RECENT_BLACKBOX_ENTRIES, isCurrent: true, subjectType: 'Mission', order: 'CreatedDescending' })
+    listBlackBox({ maxResults: RECENT_BLACKBOX_ENTRIES, isCurrent: true, subjectType: 'Mission', order: 'CreatedDescending' })
       .then((page) => { if (active) setEntries((page?.objects ?? []).filter((e) => !!e.missionId)); })
       .catch(() => { /* the mission id can still be typed */ })
       .finally(() => { if (active) setLoading(false); });

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { apiErrorMessage, getRuntimeLogin, getRuntimeLoginSignIn, getRuntimeLoginUsage, isApiStatus, listHarbors, listRuntimeLoginCaptains } from '../api/client';
-import type { Captain, Harbor, RuntimeLogin, RuntimeLoginSignIn, RuntimeLoginUsage } from '../types/models';
+import { apiErrorMessage, getRuntimeLogin, getRuntimeLoginSignIn, getRuntimeLoginUsage, isApiStatus, listHarbors, listRuntimeLoginCaptains } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { Captain, Harbor, RuntimeLogin, RuntimeLoginSignIn, RuntimeLoginUsage } from '@armada/client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import CopyButton from '../components/shared/CopyButton';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
@@ -85,9 +86,9 @@ export default function RuntimeLoginDetail() {
 
   const loadCaptains = useCallback(async () => {
     try {
-      const page = await listRuntimeLoginCaptains(id, captainPage, captainPageSize);
+      const page = await listRuntimeLoginCaptains(id, pageAt(captainPage, captainPageSize));
       setCaptains(page.objects ?? []);
-      setCaptainTotals({ pages: page.totalPages || 1, records: page.totalRecords || 0 });
+      setCaptainTotals({ pages: pageCount(page.totalRecords, captainPageSize), records: page.totalRecords || 0 });
       setCaptainsError('');
     } catch (err: unknown) {
       setCaptains([]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTargetPreviewRequest, previewBlockAdvice, summarizePreview } from './captainTargetPreview';
 import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget } from './pipelineStageTargets';
 import { emptyTargetDraft } from './captainTarget';
-import type { Captain, CaptainSelectionPreview, PipelineStage, RuntimeLogin } from '../types/models';
+import type { Captain, CaptainSelectionPreview, PipelineStage, RuntimeLogin } from '@armada/client/types/models';
 
 const captains = [
   { id: 'cpt_a', name: 'claude-1', runtime: 'ClaudeCode', loginId: 'rlg_p', login: null },
@@ -11,14 +11,14 @@ const captains = [
 const logins = [{ id: 'rlg_p', name: 'Personal', accountEmail: 'personal@example.com' }] as RuntimeLogin[];
 
 function preview(extra: Partial<CaptainSelectionPreview>): CaptainSelectionPreview {
-  return { missionId: '', mode: 'Enforce', strategy: 'FirstAvailable', evaluatedUtc: '', reasonCode: 'SelectedByRouting', candidates: { success: true, pageNumber: 1, pageSize: 5, totalPages: 1, totalRecords: 0, totalMs: 0, objects: [] }, ...extra };
+  return { missionId: '', mode: 'Enforce', strategy: 'FirstAvailable', evaluatedUtc: '', reasonCode: 'SelectedByRouting', candidates: { success: true, totalRecords: 0, totalMs: 0, objects: [] }, ...extra };
 }
 
 describe('target preview request', () => {
-  it('is null for an incomplete draft and drops the wildcard persona', () => {
+  it('is null for an incomplete draft and drops the wildcard employee', () => {
     expect(buildTargetPreviewRequest(emptyTargetDraft('login'))).toBeNull();
-    expect(buildTargetPreviewRequest({ ...emptyTargetDraft('login'), loginId: 'rlg_p' }, { persona: '*' })).toEqual({ target: { kind: 'Login', loginId: 'rlg_p', strict: true }, pageSize: 5 });
-    expect(buildTargetPreviewRequest(emptyTargetDraft('auto'), { persona: 'Judge', vesselId: 'vsl_1' })).toEqual({ target: null, pageSize: 5, persona: 'Judge', vesselId: 'vsl_1' });
+    expect(buildTargetPreviewRequest({ ...emptyTargetDraft('login'), loginId: 'rlg_p' }, { employee: '*' })).toEqual({ target: { kind: 'Login', loginId: 'rlg_p', strict: true }, maxResults: 5 });
+    expect(buildTargetPreviewRequest(emptyTargetDraft('auto'), { employee: 'Judge', vesselId: 'vsl_1' })).toEqual({ target: null, maxResults: 5, employee: 'Judge', vesselId: 'vsl_1' });
   });
 });
 
@@ -29,7 +29,7 @@ describe('preview summary', () => {
   });
 
   it('uses the captain login summary and candidate rows when the preview omits fields', () => {
-    const s = summarizePreview(preview({ hypotheticalCaptainId: 'cpt_b', candidates: { success: true, pageNumber: 1, pageSize: 5, totalPages: 1, totalRecords: 1, totalMs: 0, objects: [
+    const s = summarizePreview(preview({ hypotheticalCaptainId: 'cpt_b', candidates: { success: true, totalRecords: 1, totalMs: 0, objects: [
       { captainId: 'cpt_b', captainName: 'claude-2', captainAvailable: true, band: 'Comfortable', reasonCode: '', canSelect: true, availablePercent: 80, rank: 1, actualSelection: false, hypotheticalSelection: true },
     ] } }), captains, logins);
     expect(s).toMatchObject({ kind: 'selected', loginText: 'work@example.net', band: 'Comfortable', availablePercent: 80, runnerUpName: null });
@@ -49,18 +49,18 @@ describe('preview summary', () => {
 });
 
 describe('pipeline stage targets', () => {
-  const stage = (id: string, order: number, extra: Partial<PipelineStage> = {}): PipelineStage => ({ id, pipelineId: 'ppl_1', order, personaName: order === 1 ? 'Worker' : 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', ...extra });
+  const stage = (id: string, order: number, extra: Partial<PipelineStage> = {}): PipelineStage => ({ id, pipelineId: 'ppl_1', order, employeeName: order === 1 ? 'Worker' : 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', ...extra });
 
   it('round-trips a stage target through the form and payload', () => {
     const target = { kind: 'Runtime' as const, runtime: 'Codex', strategy: 'MostRemainingAllowance' as const, strict: true };
     expect(stageFormFromStage(stage('s1', 1, { captainTarget: target })).captainTarget).toEqual(target);
-    expect(buildPipelineStagesPayload([{ ...emptyStageForm(), personaName: ' Judge ', captainTarget: target }, emptyStageForm()]))
-      .toEqual([{ personaName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', order: 1, captainTarget: target, firstResponseTimeoutMs: null, stageBudgetMinutes: null, overrunAction: null }]);
+    expect(buildPipelineStagesPayload([{ ...emptyStageForm(), employeeName: ' Judge ', captainTarget: target }, emptyStageForm()]))
+      .toEqual([{ employeeName: 'Judge', employeeId: null, duty: null, isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', order: 1, captainTarget: target, firstResponseTimeoutMs: null, stageBudgetMinutes: null, overrunAction: null }]);
   });
 
   it('replaces only one stage target and keeps the order', () => {
     const target = { kind: 'Login' as const, loginId: 'rlg_p', strict: true };
     const payload = stagesWithTarget([stage('s2', 2), stage('s1', 1)], 's2', target);
-    expect(payload.map((p) => [p.personaName, p.order, p.captainTarget])).toEqual([['Worker', 1, null], ['Judge', 2, target]]);
+    expect(payload.map((p) => [p.employeeName, p.order, p.captainTarget])).toEqual([['Worker', 1, null], ['Judge', 2, target]]);
   });
 });

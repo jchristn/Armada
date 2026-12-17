@@ -91,8 +91,8 @@ namespace Test.Shared.Suites.E2E
 
                 EnumerationResult<BlackBoxEntrySummary> entries = await GetJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/missions/" + _Mission.Id + "/blackbox/entries").ConfigureAwait(false);
                 AssertEqual(1L, entries.TotalRecords, "one attempt");
-                AssertEqual(10, entries.PageSize, "default page size 10");
-                EnumerationResult<BlackBoxEntrySummary> viaPost = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/missions/" + _Mission.Id + "/blackbox/entries/enumerate", new { PageSize = 5 }).ConfigureAwait(false);
+                AssertEqual(10, entries.MaxResults, "default page size 10");
+                EnumerationResult<BlackBoxEntrySummary> viaPost = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/missions/" + _Mission.Id + "/blackbox/entries/enumerate", new { MaxResults = 5 }).ConfigureAwait(false);
                 AssertEqual(_EntryId, viaPost.Objects.Single().Id, "POST twin");
             }));
 
@@ -144,10 +144,10 @@ namespace Test.Shared.Suites.E2E
                 await ExpectErrorAsync(ua, HttpMethod.Get, "/api/v1/blackbox/" + _EntryId + "/sections/Bogus", null, HttpStatusCode.BadRequest, "InvalidArgument", "section").ConfigureAwait(false);
                 await ExpectErrorAsync(ua, HttpMethod.Get, "/api/v1/blackbox/" + _EntryId + "/sections/Unknown", null, HttpStatusCode.BadRequest, "InvalidArgument", "section").ConfigureAwait(false);
 
-                EnumerationResult<BlackBoxObjectSummary> objects = await GetJsonAsync<EnumerationResult<BlackBoxObjectSummary>>(ua, "/api/v1/blackbox/" + _EntryId + "/objects?pageSize=100").ConfigureAwait(false);
+                EnumerationResult<BlackBoxObjectSummary> objects = await GetJsonAsync<EnumerationResult<BlackBoxObjectSummary>>(ua, "/api/v1/blackbox/" + _EntryId + "/objects?maxResults=100").ConfigureAwait(false);
                 AssertTrue(objects.Objects.Any(o => o.Name == BlackBoxObjectNames.Record), "record.json listed");
                 AssertTrue(objects.Objects.Any(o => o.Name == BigObjectName), "big object listed");
-                EnumerationResult<BlackBoxObjectSummary> objectsPost = await PostJsonAsync<EnumerationResult<BlackBoxObjectSummary>>(ua, "/api/v1/blackbox/" + _EntryId + "/objects/enumerate", new { PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObjectSummary> objectsPost = await PostJsonAsync<EnumerationResult<BlackBoxObjectSummary>>(ua, "/api/v1/blackbox/" + _EntryId + "/objects/enumerate", new { MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(1, objectsPost.Objects.Count, "POST twin page of one");
                 AssertEqual(objects.TotalRecords, objectsPost.TotalRecords, "same total");
 
@@ -243,10 +243,10 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(_EntryId, list.Objects.Single().Id, "GET list with filters");
                 EnumerationResult<BlackBoxEntrySummary> enumerated = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/blackbox/enumerate", new { MissionId = _Mission.Id, Step = "ScopeViolation" }).ConfigureAwait(false);
                 AssertEqual(_EntryId, enumerated.Objects.Single().Id, "POST enumerate with enum filter");
-                EnumerationResult<BlackBoxEntrySummary> zero = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/blackbox/enumerate", new { PageSize = 0 }).ConfigureAwait(false);
-                AssertEqual(1, zero.PageSize, "page size 0 is normalized to 1 (docs/ENUMERATION.md)");
-                EnumerationResult<BlackBoxEntrySummary> big = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/blackbox/enumerate?pageSize=1001", new { }).ConfigureAwait(false);
-                AssertEqual(1000, big.PageSize, "page size 1001 is normalized to 1000");
+                EnumerationResult<BlackBoxEntrySummary> zero = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/blackbox/enumerate", new { MaxResults = 0 }).ConfigureAwait(false);
+                AssertEqual(1, zero.MaxResults, "page size 0 is normalized to 1 (docs/ENUMERATION.md)");
+                EnumerationResult<BlackBoxEntrySummary> big = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/blackbox/enumerate?maxResults=1001", new { }).ConfigureAwait(false);
+                AssertEqual(1000, big.MaxResults, "page size 1001 is normalized to 1000");
                 await ExpectErrorAsync(ua, HttpMethod.Get, "/api/v1/blackbox?phase=NotAPhase", null, HttpStatusCode.BadRequest, "InvalidArgument", "phase").ConfigureAwait(false);
                 await ExpectErrorAsync(ua, HttpMethod.Get, "/api/v1/blackbox?pinned=maybe", null, HttpStatusCode.BadRequest, "InvalidArgument", "pinned").ConfigureAwait(false);
 
@@ -260,11 +260,11 @@ namespace Test.Shared.Suites.E2E
                 await ExpectErrorAsync(ua, HttpMethod.Post, "/api/v1/blackbox/search", new { Query = "" }, HttpStatusCode.BadRequest, "InvalidArgument", null).ConfigureAwait(false);
                 await ExpectErrorAsync(ua, HttpMethod.Post, "/api/v1/blackbox/search", new { Query = new string('q', 201) }, HttpStatusCode.BadRequest, "InvalidArgument", null).ConfigureAwait(false);
 
-                EnumerationResult<BlackBoxHotspot> hotspots = await PostJsonAsync<EnumerationResult<BlackBoxHotspot>>(ua, "/api/v1/blackbox/hotspots/enumerate", new { PageSize = 10, Role = "OutOfScope" }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxHotspot> hotspots = await PostJsonAsync<EnumerationResult<BlackBoxHotspot>>(ua, "/api/v1/blackbox/hotspots/enumerate", new { MaxResults = 10, Role = "OutOfScope" }).ConfigureAwait(false);
                 AssertTrue(hotspots.Objects.Any(h => h.Directory.StartsWith("src", StringComparison.Ordinal)), "out-of-scope directory is a hotspot: " + String.Join(",", hotspots.Objects.Select(h => h.Directory)));
-                EnumerationResult<BlackBoxFingerprintSummary> fingerprints = await PostJsonAsync<EnumerationResult<BlackBoxFingerprintSummary>>(ua, "/api/v1/blackbox/fingerprints/enumerate", new { PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxFingerprintSummary> fingerprints = await PostJsonAsync<EnumerationResult<BlackBoxFingerprintSummary>>(ua, "/api/v1/blackbox/fingerprints/enumerate", new { MaxResults = 10 }).ConfigureAwait(false);
                 AssertTrue(fingerprints.Objects.Any(f => f.LatestEntryId == _EntryId || f.Count >= 1), "fingerprints");
-                EnumerationResult<BlackBoxHotspot> foreignHotspots = await PostJsonAsync<EnumerationResult<BlackBoxHotspot>>(b, "/api/v1/blackbox/hotspots/enumerate", new { PageSize = 10, Role = "OutOfScope" }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxHotspot> foreignHotspots = await PostJsonAsync<EnumerationResult<BlackBoxHotspot>>(b, "/api/v1/blackbox/hotspots/enumerate", new { MaxResults = 10, Role = "OutOfScope" }).ConfigureAwait(false);
                 AssertEqual(0L, foreignHotspots.TotalRecords, "hotspots are tenant scoped");
 
                 BlackBoxBundleResult markdown = await PostJsonAsync<BlackBoxBundleResult>(ua, "/api/v1/blackbox/bundle", new { MissionId = _Mission.Id, Max = 5, AllFailures = true }).ConfigureAwait(false);
@@ -283,7 +283,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(BlackBoxNoteAuthorKindEnum.Operator, note.AuthorKind, "operator by default");
                 EnumerationResult<BlackBoxNote> notes = await GetJsonAsync<EnumerationResult<BlackBoxNote>>(ua, "/api/v1/blackbox/" + _EntryId + "/notes").ConfigureAwait(false);
                 AssertTrue(notes.Objects.Any(n => n.Id == note.Id), "note listed");
-                EnumerationResult<BlackBoxNote> notesPost = await PostJsonAsync<EnumerationResult<BlackBoxNote>>(ua, "/api/v1/blackbox/" + _EntryId + "/notes/enumerate", new { PageSize = 1 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxNote> notesPost = await PostJsonAsync<EnumerationResult<BlackBoxNote>>(ua, "/api/v1/blackbox/" + _EntryId + "/notes/enumerate", new { MaxResults = 1 }).ConfigureAwait(false);
                 AssertEqual(1, notesPost.Objects.Count, "POST twin");
                 string brief = await GetTextAsync(ua, "/api/v1/blackbox/" + _EntryId + "/brief").ConfigureAwait(false);
                 AssertContains("Operator note " + _Marker, brief, "briefs include the newest notes");
@@ -456,9 +456,9 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(dry2.Plan.Count, run.StepResults.Count, "one result per step");
                 await ExpectErrorAsync(a, HttpMethod.Post, route, new { DryRun = false, ConfirmToken = dry2.ConfirmToken }, HttpStatusCode.Conflict, confirmation, null).ConfigureAwait(false);
 
-                EnumerationResult<BlackBoxNote> notes = await GetJsonAsync<EnumerationResult<BlackBoxNote>>(a, "/api/v1/blackbox/" + target.EntryId + "/notes?pageSize=50").ConfigureAwait(false);
+                EnumerationResult<BlackBoxNote> notes = await GetJsonAsync<EnumerationResult<BlackBoxNote>>(a, "/api/v1/blackbox/" + target.EntryId + "/notes?maxResults=50").ConfigureAwait(false);
                 AssertTrue(notes.Objects.Any(n => n.AuthorKind == BlackBoxNoteAuthorKindEnum.Operator), "REST recovery runs are noted as Operator: " + String.Join(" | ", notes.Objects.Select(n => n.AuthorKind + " " + n.Body)));
-                EnumerationResult<ArmadaEvent> events = await GetJsonAsync<EnumerationResult<ArmadaEvent>>(_Fx.AuthClient, "/api/v1/events?type=blackbox.recovery_run&pageSize=100").ConfigureAwait(false);
+                EnumerationResult<ArmadaEvent> events = await GetJsonAsync<EnumerationResult<ArmadaEvent>>(_Fx.AuthClient, "/api/v1/events?type=blackbox.recovery_run&maxResults=100").ConfigureAwait(false);
                 AssertTrue(events.Objects.Any(e => e.EntityId == target.EntryId), "blackbox.recovery_run emitted for the entry");
             }));
 
@@ -486,7 +486,7 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(section.Record.Scope, "scope section");
                 await ErrorAsync(client, "read_blackbox_section", new { entryId = _EntryId, section = "Nope" }, McpToolErrorCodeEnum.InvalidArgument, null).ConfigureAwait(false);
 
-                EnumerationResult<BlackBoxObjectSummary> objects = await OkAsync<EnumerationResult<BlackBoxObjectSummary>>(client, "list_blackbox_objects", new { entryId = _EntryId, pageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxObjectSummary> objects = await OkAsync<EnumerationResult<BlackBoxObjectSummary>>(client, "list_blackbox_objects", new { entryId = _EntryId, maxResults = 100 }).ConfigureAwait(false);
                 AssertTrue(objects.Objects.Any(o => o.Name == BigObjectName), "objects listed");
 
                 long offset = 0;
@@ -513,14 +513,14 @@ namespace Test.Shared.Suites.E2E
 
                 EnumerationResult<BlackBoxEntrySummary> entries = await OkAsync<EnumerationResult<BlackBoxEntrySummary>>(client, "list_blackbox_entries", new { missionId = _Mission.Id }).ConfigureAwait(false);
                 AssertEqual(_EntryId, entries.Objects.Single().Id, "list_blackbox_entries");
-                AssertEqual(10, entries.PageSize, "default page size 10");
+                AssertEqual(10, entries.MaxResults, "default page size 10");
                 EnumerationResult<BlackBoxEntrySummary> searched = await OkAsync<EnumerationResult<BlackBoxEntrySummary>>(client, "search_blackbox", new { query = _Marker }).ConfigureAwait(false);
                 AssertTrue(searched.Objects.Any(o => o.Id == _EntryId), "search_blackbox");
                 await ErrorAsync(client, "list_blackbox_entries", new { phase = "NotAPhase" }, McpToolErrorCodeEnum.InvalidArgument, null).ConfigureAwait(false);
                 EnumerationResult<BlackBoxNote> notes = await OkAsync<EnumerationResult<BlackBoxNote>>(client, "list_blackbox_notes", new { entryId = _EntryId }).ConfigureAwait(false);
                 AssertTrue(notes.TotalRecords >= 0, "list_blackbox_notes");
-                await OkAsync<EnumerationResult<BlackBoxHotspot>>(client, "list_blackbox_hotspots", new { pageSize = 5 }).ConfigureAwait(false);
-                await OkAsync<EnumerationResult<BlackBoxFingerprintSummary>>(client, "list_blackbox_fingerprints", new { pageSize = 5 }).ConfigureAwait(false);
+                await OkAsync<EnumerationResult<BlackBoxHotspot>>(client, "list_blackbox_hotspots", new { maxResults = 5 }).ConfigureAwait(false);
+                await OkAsync<EnumerationResult<BlackBoxFingerprintSummary>>(client, "list_blackbox_fingerprints", new { maxResults = 5 }).ConfigureAwait(false);
                 BlackBoxBundleResult bundle = await OkAsync<BlackBoxBundleResult>(client, "get_blackbox_bundle", new { missionId = _Mission.Id, max = 1, allFailures = true }).ConfigureAwait(false);
                 AssertEqual(1, bundle.EntryCount, "bundle");
                 EnumerationResult<BlackBoxEntrySummary> viaEnumerate = await OkAsync<EnumerationResult<BlackBoxEntrySummary>>(client, "enumerate", new { entityType = "blackbox", missionId = _Mission.Id }).ConfigureAwait(false);
@@ -589,7 +589,7 @@ namespace Test.Shared.Suites.E2E
                     BlackBoxRecoveryRunResult run = await OkAsync<BlackBoxRecoveryRunResult>(admin, "run_blackbox_recovery", new { entryId = target.EntryId, pathId = target.PathId, dryRun = false, confirmToken = dry.ConfirmToken }).ConfigureAwait(false);
                     AssertFalse(run.DryRun, "MCP real run");
                     await ErrorAsync(admin, "run_blackbox_recovery", new { entryId = target.EntryId, pathId = target.PathId, dryRun = false, confirmToken = dry.ConfirmToken }, McpToolErrorCodeEnum.Conflict, BlackBoxConfirmationException.ErrorCode).ConfigureAwait(false);
-                    EnumerationResult<BlackBoxNote> notes = await OkAsync<EnumerationResult<BlackBoxNote>>(admin, "list_blackbox_notes", new { entryId = target.EntryId, pageSize = 50 }).ConfigureAwait(false);
+                    EnumerationResult<BlackBoxNote> notes = await OkAsync<EnumerationResult<BlackBoxNote>>(admin, "list_blackbox_notes", new { entryId = target.EntryId, maxResults = 50 }).ConfigureAwait(false);
                     AssertTrue(notes.Objects.Any(n => n.AuthorKind == BlackBoxNoteAuthorKindEnum.Agent), "MCP recovery runs are noted as Agent");
                     await ErrorAsync(admin, "apply_blackbox_recommendation", new { entryId = target.EntryId, recommendationId = "no-such-recommendation" }, McpToolErrorCodeEnum.NotFound, BlackBoxNotFoundException.ErrorCode).ConfigureAwait(false);
                 }
@@ -840,17 +840,17 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient ua = _UserA!.CreateClient(_Fx.BaseUrl);
                 using HttpClient b = _AdminB!.CreateClient(_Fx.BaseUrl);
 
-                EnumerationResult<BlackBoxResilienceGap> gaps = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(ua, "/api/v1/blackbox/resilience-gaps/enumerate", new { PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxResilienceGap> gaps = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(ua, "/api/v1/blackbox/resilience-gaps/enumerate", new { MaxResults = 10 }).ConfigureAwait(false);
                 BlackBoxResilienceGap gap = gaps.Objects.Single(g => g.LatestEntryId == entryId);
                 AssertTrue(gap.Occurrences >= 1, "occurrences");
                 AssertEqual(BlackBoxSelfHealableEnum.Yes, gap.SelfHealable, "self-healable");
                 AssertNotNull(gap.TopProposedChange, "top proposed change");
                 AssertFalse(gaps.Objects.Any(g => g.LatestEntryId == _EntryId), "the out-of-scope scope violation is not a gap");
-                EnumerationResult<BlackBoxResilienceGap> capped = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(ua, "/api/v1/blackbox/resilience-gaps/enumerate", new { PageSize = 500 }).ConfigureAwait(false);
-                AssertTrue(capped.PageSize <= BlackBoxLimits.MaxResilienceGapPageSize, "page size capped at 50: " + capped.PageSize);
-                EnumerationResult<BlackBoxResilienceGap> page2 = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(ua, "/api/v1/blackbox/resilience-gaps/enumerate", new { PageSize = 1, PageNumber = 2 }).ConfigureAwait(false);
-                AssertEqual(2, page2.PageNumber, "paged");
-                EnumerationResult<BlackBoxResilienceGap> foreign = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(b, "/api/v1/blackbox/resilience-gaps/enumerate", new { PageSize = 50 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxResilienceGap> capped = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(ua, "/api/v1/blackbox/resilience-gaps/enumerate", new { MaxResults = 500 }).ConfigureAwait(false);
+                AssertTrue(capped.MaxResults <= BlackBoxLimits.MaxResilienceGapPageSize, "page size capped at 50: " + capped.MaxResults);
+                EnumerationResult<BlackBoxResilienceGap> page2 = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(ua, "/api/v1/blackbox/resilience-gaps/enumerate", new { MaxResults = 1, Skip = 1 }).ConfigureAwait(false);
+                AssertEqual(1, page2.Skip, "paged");
+                EnumerationResult<BlackBoxResilienceGap> foreign = await PostJsonAsync<EnumerationResult<BlackBoxResilienceGap>>(b, "/api/v1/blackbox/resilience-gaps/enumerate", new { MaxResults = 50 }).ConfigureAwait(false);
                 AssertFalse(foreign.Objects.Any(g => g.LatestEntryId == entryId), "another tenant never sees the gap");
                 await ExpectErrorAsync(ua, HttpMethod.Post, "/api/v1/blackbox/resilience-gaps/enumerate", new { CreatedAfter = DateTime.UtcNow, CreatedBefore = DateTime.UtcNow.AddDays(-1) }, HttpStatusCode.BadRequest, "InvalidArgument", null).ConfigureAwait(false);
 
@@ -878,10 +878,10 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(handoff.Record.Handoff, "MCP Handoff section");
                 EnumerationResult<BlackBoxEntrySummary> scoped = await OkAsync<EnumerationResult<BlackBoxEntrySummary>>(client, "list_blackbox_entries", new { missionId = mission.Id, resilienceScope = true }).ConfigureAwait(false);
                 AssertEqual(entryId, scoped.Objects.Single().Id, "list_blackbox_entries resilienceScope");
-                EnumerationResult<BlackBoxResilienceGap> toolGaps = await OkAsync<EnumerationResult<BlackBoxResilienceGap>>(client, "list_blackbox_resilience_gaps", new { pageSize = 200 }).ConfigureAwait(false);
+                EnumerationResult<BlackBoxResilienceGap> toolGaps = await OkAsync<EnumerationResult<BlackBoxResilienceGap>>(client, "list_blackbox_resilience_gaps", new { maxResults = 200 }).ConfigureAwait(false);
                 AssertTrue(toolGaps.Objects.Any(g => g.LatestEntryId == entryId), "list_blackbox_resilience_gaps");
-                AssertTrue(toolGaps.PageSize <= BlackBoxLimits.MaxResilienceGapPageSize, "MCP page size capped");
-                EnumerationResult<BlackBoxResilienceGap> otherGaps = await OkAsync<EnumerationResult<BlackBoxResilienceGap>>(other, "list_blackbox_resilience_gaps", new { pageSize = 50 }).ConfigureAwait(false);
+                AssertTrue(toolGaps.MaxResults <= BlackBoxLimits.MaxResilienceGapPageSize, "MCP page size capped");
+                EnumerationResult<BlackBoxResilienceGap> otherGaps = await OkAsync<EnumerationResult<BlackBoxResilienceGap>>(other, "list_blackbox_resilience_gaps", new { maxResults = 50 }).ConfigureAwait(false);
                 AssertFalse(otherGaps.Objects.Any(g => g.LatestEntryId == entryId), "MCP gaps are tenant scoped");
                 await RefusedAsync(client, "list_blackbox_resilience_gaps", new { resolution = "Maybe" }).ConfigureAwait(false);
                 string review = await RawMcpAsync(_UserA!, "prompts/get", new { name = "review_blackbox", arguments = new { missionId = mission.Id } }).ConfigureAwait(false);
@@ -1025,7 +1025,7 @@ namespace Test.Shared.Suites.E2E
         private async Task ExpectOneStatusChangedAsync(string missionId, MissionStatusEnum status, MissionStatusEnum previous, string label)
         {
             using DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false);
-            EnumerationResult<ArmadaEvent> page = await db.Events.EnumerateAsync(new EnumerationQuery { MissionId = missionId, EventType = "mission.status_changed", PageSize = 50 }).ConfigureAwait(false);
+            EnumerationResult<ArmadaEvent> page = await db.Events.EnumerateAsync(new EnumerationQuery { MissionId = missionId, EventType = "mission.status_changed", MaxResults = 50 }).ConfigureAwait(false);
             AssertEqual(1, page.Objects.Count, label + ": exactly one mission.status_changed per transition");
             MissionStatusChangedPayload payload = JsonHelper.Deserialize<MissionStatusChangedPayload>(page.Objects[0].Payload!);
             AssertEqual(status, payload.Status, label + ": Status");

@@ -94,8 +94,7 @@ namespace Armada.Core.Models
                 request.SortBy = source.SortBy;
             }
 
-            request.PageNumber = query.PageNumber;
-            request.PageSize = query.PageSize;
+            request.CopyPagingFrom(query);
             request.Order = query.Order;
             request.CreatedAfter = query.CreatedAfter;
             request.CreatedBefore = query.CreatedBefore;

@@ -314,7 +314,7 @@ namespace Test.Shared.Suites.Services
         private static async Task<List<BlackBoxObjectRef>> RefsAsync(TestDatabase t, string entryId)
         {
             BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(entryId).ConfigureAwait(false))!;
-            return (await t.Driver.BlackBoxObjects.EnumerateAsync(entryId, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false)).Objects.Select(o => BlackBoxObjectRepository.RefOf(entry, o)).ToList();
+            return (await t.Driver.BlackBoxObjects.EnumerateAsync(entryId, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false)).Objects.Select(o => BlackBoxObjectRepository.RefOf(entry, o)).ToList();
         }
 
         private static string? Expiry(BlackBoxEntry? entry)

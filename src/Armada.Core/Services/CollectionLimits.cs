@@ -53,6 +53,12 @@ namespace Armada.Core.Services
         public const int MaxLinkedIds = 1000;
 
         /// <summary>
+        /// Most employees one manager may have as direct reports, not counting retired ones. A hire or a move that would
+        /// exceed it is refused.
+        /// </summary>
+        public const int MaxDirectReports = 1000;
+
+        /// <summary>
         /// Most buckets one summary or history read may produce. A window and bucket size that would produce more is
         /// rejected; widen the bucket or narrow the window.
         /// </summary>
@@ -179,7 +185,7 @@ namespace Armada.Core.Services
         /// <param name="items">Every item, already ordered.</param>
         /// <returns>The requested page.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="query"/> is null.</exception>
-        public static EnumerationResult<T> Page<T>(EnumerationQuery query, IEnumerable<T>? items)
+        public static EnumerationResult<T> Page<T>(PagedQuery query, IEnumerable<T>? items)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
             return EnumerationResult<T>.Page(query, items == null ? new List<T>() : items.ToList());

@@ -7,9 +7,9 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Keeps stored stage values for members a pipeline update omitted. A pipeline update replaces the stage list, and a
-    /// client that edits only, say, the persona order must not lose each stage's description, captain target, review
+    /// client that edits only, say, the employee order must not lose each stage's description, captain target, review
     /// settings or optional flag. Each incoming stage is matched to a stored stage by id (when sent and found), else by
-    /// order (when sent), else by position; a match by order or position counts only when the persona is the same, so a
+    /// order (when sent), else by position; a match by order or position counts only when the employee is the same, so a
     /// different stage never inherits another stage's settings. For every member the caller omitted, the matched stored
     /// value is copied. A sent member, including an explicit null CaptainTarget, always wins. Pure and thread safe.
     /// </summary>
@@ -63,7 +63,7 @@ namespace Armada.Core.Services
             if (sent.OrderSent && sent.Order.HasValue) candidate = ordered.FirstOrDefault(s => s.Order == sent.Order.Value);
             else if (index < ordered.Count) candidate = ordered[index];
             if (candidate == null) return null;
-            return String.Equals(candidate.PersonaName, incoming.PersonaName, StringComparison.OrdinalIgnoreCase) ? candidate : null;
+            return String.Equals(candidate.EmployeeName, incoming.EmployeeName, StringComparison.OrdinalIgnoreCase) ? candidate : null;
         }
 
         #endregion

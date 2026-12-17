@@ -6,6 +6,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Client;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
     using Armada.Helm.Infrastructure;
@@ -62,23 +63,13 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
-        /// Read every target of a run by walking the bounded target pages (a run has at most
+        /// Read every target of a run by following the continuation token (a run has at most
         /// CollectionLimits.MaxRequestItems targets, so this is a few requests).
         /// </summary>
         private async Task<List<FleetActionRunTargetSummary>> ReadTargetsAsync(string runId)
         {
-            List<FleetActionRunTargetSummary> all = new List<FleetActionRunTargetSummary>();
-            for (int pageNumber = 1; ; pageNumber++)
-            {
-                FleetActionTargetEnumerateRequest query = new FleetActionTargetEnumerateRequest { PageNumber = pageNumber, PageSize = 500 };
-                EnumerationResult<FleetActionRunTargetSummary>? page = await PostAsync<EnumerationResult<FleetActionRunTargetSummary>>(
-                    "/api/v1/fleet-action-runs/" + runId + "/targets/enumerate", query).ConfigureAwait(false);
-                if (page == null || page.Objects.Count == 0) break;
-                all.AddRange(page.Objects);
-                if (pageNumber >= page.TotalPages) break;
-            }
-
-            return all;
+            return await ArmadaPaging.ReadAllAsync(new FleetActionTargetEnumerateRequest(), (query, ct) => PostAsync<EnumerationResult<FleetActionRunTargetSummary>>(
+                "/api/v1/fleet-action-runs/" + runId + "/targets/enumerate", query)).ConfigureAwait(false);
         }
     }
 }

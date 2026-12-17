@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.Services
     /// <summary>
     /// Descriptors for the <see cref="PromptTemplateService"/>: seeding built-in defaults, resolving
     /// database and embedded-fallback templates, embedded content guarantees for mission rules and
-    /// review personas, placeholder rendering, reset-to-default, and listing (all and by category).
+    /// review employees, placeholder rendering, reset-to-default, and listing (all and by category).
     /// Each case builds a fresh SQLite store.
     /// </summary>
     public sealed class PromptTemplateServiceSuite : IArmadaTestSuite
@@ -37,6 +37,34 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(CaseAsync("launch_prompt_is_removed_unless_edited", "Seeding deletes an untouched agent.launch_prompt row and keeps an edited one as a custom template", TestTags.Positive, async () =>
+            {
+                foreach (string content in new[] { "Mission: {MissionTitle}\n\n{MissionDescription}", "Mine: {MissionTitle}" })
+                {
+                    using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                    {
+                        PromptTemplate stored = new PromptTemplate("agent.launch_prompt", content);
+                        stored.TenantId = Armada.Core.Constants.DefaultTenantId;
+                        stored.Category = "agent";
+                        stored.IsBuiltIn = true;
+                        await testDb.Driver.PromptTemplates.CreateAsync(stored).ConfigureAwait(false);
+
+                        await new PromptTemplateService(testDb.Driver, new LoggingModule()).SeedDefaultsAsync().ConfigureAwait(false);
+
+                        PromptTemplate? after = await testDb.Driver.PromptTemplates.ReadByNameAsync("agent.launch_prompt").ConfigureAwait(false);
+                        if (!content.StartsWith("Mine", StringComparison.Ordinal))
+                        {
+                            AssertNull(after, "an untouched row is deleted");
+                            continue;
+                        }
+
+                        AssertNotNull(after, "an edited row is kept");
+                        AssertEqual(content, after!.Content, "content");
+                        AssertFalse(after.IsBuiltIn, "no longer built in");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("seed_defaults_creates_all_built_in_templates", "Seed defaults creates all built-in templates", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
@@ -53,14 +81,14 @@ namespace Test.Shared.Suites.Services
                     // Verify some known template names exist
                     List<string> names = templates.Select(t => t.Name).ToList();
                     AssertTrue(names.Contains("mission.rules"), "Should contain mission.rules");
-                    AssertTrue(names.Contains("agent.launch_prompt"), "Should contain agent.launch_prompt");
-                    AssertTrue(names.Contains("persona.worker"), "Should contain persona.worker");
-                    AssertTrue(names.Contains("persona.architect"), "Should contain persona.architect");
-                    AssertTrue(names.Contains("persona.product_manager"), "Should contain persona.product_manager");
-                    AssertTrue(names.Contains("persona.usability_engineer"), "Should contain persona.usability_engineer");
-                    AssertTrue(names.Contains("persona.judge"), "Should contain persona.judge");
-                    PromptTemplate worker = templates.Find(t => t.Name == "persona.worker")!;
-                    worker.Content = PersonaPromptImprovements.Briefs[worker.Name];
+                    AssertFalse(names.Contains("agent.launch_prompt"), "2.0.0 removed agent.launch_prompt");
+                    AssertTrue(names.Contains("employee.worker"), "Should contain employee.worker");
+                    AssertTrue(names.Contains("employee.architect"), "Should contain employee.architect");
+                    AssertTrue(names.Contains("employee.product_manager"), "Should contain employee.product_manager");
+                    AssertTrue(names.Contains("employee.usability_engineer"), "Should contain employee.usability_engineer");
+                    AssertTrue(names.Contains("employee.judge"), "Should contain employee.judge");
+                    PromptTemplate worker = templates.Find(t => t.Name == "employee.worker")!;
+                    worker.Content = EmployeePromptImprovements.Briefs[worker.Name];
                     await testDb.Driver.PromptTemplates.UpdateAsync(worker).ConfigureAwait(false);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     worker = (await testDb.Driver.PromptTemplates.ReadByNameAsync(worker.Name).ConfigureAwait(false))!;
@@ -68,7 +96,7 @@ namespace Test.Shared.Suites.Services
                     worker.Content = "Operator custom guidance";
                     await testDb.Driver.PromptTemplates.UpdateAsync(worker).ConfigureAwait(false);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    AssertEqual(worker.Content, (await testDb.Driver.PromptTemplates.ReadByNameAsync(worker.Name).ConfigureAwait(false))!.Content, "custom persona overrides survive");
+                    AssertEqual(worker.Content, (await testDb.Driver.PromptTemplates.ReadByNameAsync(worker.Name).ConfigureAwait(false))!.Content, "custom employee overrides survive");
                 }
             }));
 
@@ -140,8 +168,8 @@ namespace Test.Shared.Suites.Services
                 AssertContains(CaptainBlockedContract.SignalLine, template.Content, "seeded with the blocked line");
                 AssertFalse(template.Content.Contains(StageOutputContract.ResultMarker, StringComparison.Ordinal), "result lines live in the output contract");
                 string current = template.Content;
-                string withContract = PersonaPromptImprovements.PreviousTemplates["mission.progress_signals.v1"];
-                foreach (string previous in new[] { withContract, withContract.Replace(CaptainBlockedContract.PreviousSignalLine, String.Empty) })
+                string withContract = EmployeePromptImprovements.PreviousTemplates["mission.progress_signals.v1"];
+                foreach (string previous in new[] { withContract, withContract.Replace(CaptainBlockedContract.PreviousSignalLine, String.Empty), current.Replace(CaptainBlockedContract.SignalLine, CaptainBlockedContract.SignalLineBefore20) })
                 {
                     template.Content = previous;
                     await testDb.Driver.PromptTemplates.UpdateAsync(template).ConfigureAwait(false);
@@ -149,6 +177,7 @@ namespace Test.Shared.Suites.Services
                     template = (await testDb.Driver.PromptTemplates.ReadByNameAsync(template.Name).ConfigureAwait(false))!;
                     AssertEqual(current, template.Content, "the previous shipped default is upgraded");
                 }
+                AssertContains(CaptainBlockedContract.PreviousSignalLine, withContract, "the line is written as it was shipped");
                 template.Content = template.Content.Replace(CaptainBlockedContract.SignalLine, String.Empty) + "Operator customization";
                 await testDb.Driver.PromptTemplates.UpdateAsync(template).ConfigureAwait(false);
                 await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -216,30 +245,30 @@ namespace Test.Shared.Suites.Services
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
 
-                    PromptTemplate? judge = await service.ResolveAsync("persona.judge").ConfigureAwait(false);
+                    PromptTemplate? judge = await service.ResolveAsync("employee.judge").ConfigureAwait(false);
                     AssertNotNull(judge, "Judge template should resolve");
-                    string judgeContract = StageOutputContract.For("Judge");
+                    string judgeContract = StageOutputContract.For(DutyEnum.Judge);
                     AssertFalse(judge!.Content.Contains("[ARMADA:", StringComparison.Ordinal), "Judge template leaves the verdict to the output contract");
                     AssertContains("## Correctness", judgeContract, "Judge contract should require a Correctness lens section");
                     AssertContains("## Blast Radius", judgeContract, "Judge contract should require a Blast Radius lens section");
                     AssertContains("## Source Fidelity", judgeContract, "Judge contract should require a Source Fidelity lens section");
                     AssertContains("## Affected Case", judgeContract, "Judge contract should require a concrete affected case to block");
 
-                    PromptTemplate? testEngineer = await service.ResolveAsync("persona.test_engineer").ConfigureAwait(false);
+                    PromptTemplate? testEngineer = await service.ResolveAsync("employee.test_engineer").ConfigureAwait(false);
                     AssertNotNull(testEngineer, "Test engineer template should resolve");
                     AssertContains("negative or edge-path test", testEngineer!.Content, "Test engineer template should require negative-path coverage");
-                    AssertContains("## Coverage Added", StageOutputContract.For("Test Engineer"), "Test engineer contract should request a coverage summary section");
+                    AssertContains("## Coverage Added", StageOutputContract.For(DutyEnum.Test), "Test engineer contract should request a coverage summary section");
                     AssertContains("residual risk", testEngineer.Content, "Test engineer template should require residual risk notes");
 
-                    PromptTemplate? productManager = await service.ResolveAsync("persona.product_manager").ConfigureAwait(false);
+                    PromptTemplate? productManager = await service.ResolveAsync("employee.product_manager").ConfigureAwait(false);
                     AssertNotNull(productManager, "Product manager template should resolve");
-                    AssertContains("## Product Vision", StageOutputContract.For("Product Manager"), "Product manager contract should require a Product Vision section");
-                    AssertContains("## Future Readiness", StageOutputContract.For("Product Manager"), "Product manager contract should require a Future Readiness section");
+                    AssertContains("## Product Vision", StageOutputContract.For(DutyEnum.Specify), "Product manager contract should require a Product Vision section");
+                    AssertContains("## Future Readiness", StageOutputContract.For(DutyEnum.Specify), "Product manager contract should require a Future Readiness section");
 
-                    PromptTemplate? usabilityEngineer = await service.ResolveAsync("persona.usability_engineer").ConfigureAwait(false);
+                    PromptTemplate? usabilityEngineer = await service.ResolveAsync("employee.usability_engineer").ConfigureAwait(false);
                     AssertNotNull(usabilityEngineer, "Usability engineer template should resolve");
-                    AssertContains("## Usability", StageOutputContract.For("Usability Engineer"), "Usability engineer contract should require a Usability section");
-                    AssertContains("## Consistency", StageOutputContract.For("Usability Engineer"), "Usability engineer contract should require a Consistency section");
+                    AssertContains("## Usability", StageOutputContract.For(DutyEnum.ReviewUsability), "Usability engineer contract should require a Usability section");
+                    AssertContains("## Consistency", StageOutputContract.For(DutyEnum.ReviewUsability), "Usability engineer contract should require a Consistency section");
                 }
             }));
 
@@ -258,8 +287,9 @@ namespace Test.Shared.Suites.Services
                         { "MissionTitle", "Test" },
                         { "MissionDescription", "A test mission description." }
                     };
+                    await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("unit.render", "Mission: {MissionTitle}\n\n{MissionDescription}")).ConfigureAwait(false);
 
-                    string rendered = await service.RenderAsync("agent.launch_prompt", parameters).ConfigureAwait(false);
+                    string rendered = await service.RenderAsync("unit.render", parameters).ConfigureAwait(false);
                     AssertContains("Test", rendered, "Rendered output should contain substituted MissionTitle");
                     AssertContains("A test mission description.", rendered, "Rendered output should contain substituted MissionDescription");
                 }
@@ -320,12 +350,12 @@ namespace Test.Shared.Suites.Services
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
 
-                    List<PromptTemplate> personaTemplates = await service.ListAsync("persona").ConfigureAwait(false);
-                    AssertTrue(personaTemplates.Count > 0, "Should have at least one persona template");
+                    List<PromptTemplate> employeeTemplates = await service.ListAsync("employee").ConfigureAwait(false);
+                    AssertTrue(employeeTemplates.Count > 0, "Should have at least one employee template");
 
-                    foreach (PromptTemplate template in personaTemplates)
+                    foreach (PromptTemplate template in employeeTemplates)
                     {
-                        AssertEqual("persona", template.Category, "Category for template " + template.Name);
+                        AssertEqual("employee", template.Category, "Category for template " + template.Name);
                     }
                 }
             }));
@@ -405,9 +435,8 @@ namespace Test.Shared.Suites.Services
                     AssertContains("You cannot ask the operator questions during a mission", rules!.Content, "new installs: missions decide");
 
                     string askScope = PromptTemplateService._AskSystemScopeDefault;
-                    string rulesLegacy = PromptTemplateService._MissionRulesLegacyDefault;
+                    string rulesLegacy = MissionSectionDefaults.PreviousRules;
                     AssertFalse(askScope.Contains("## Making decisions"), "the earlier Ask default lacks the guidance");
-                    AssertFalse(rulesLegacy.Contains("You cannot ask the operator"), "the earlier rules lack the guidance");
 
                     ask.Content = askScope;
                     rules.Content = rulesLegacy;
@@ -478,13 +507,13 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("persona_execution_upgrade_preserves_customization", "Untouched persona defaults upgrade once while operator edits and non-built-in templates remain unchanged", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_execution_upgrade_preserves_customization", "Untouched employee defaults upgrade once while operator edits and non-built-in templates remain unchanged", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    Dictionary<string, string> previous = service._PreviousPersonaContents;
+                    Dictionary<string, string> previous = service._PreviousEmployeeContents;
                     foreach (KeyValuePair<string, string> entry in previous)
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(entry.Key).ConfigureAwait(false))!;
@@ -495,16 +524,16 @@ namespace Test.Shared.Suites.Services
                     foreach (KeyValuePair<string, string> entry in previous)
                     {
                         PromptTemplate legacy = (await testDb.Driver.PromptTemplates.ReadByNameAsync(entry.Key).ConfigureAwait(false))!;
-                        string recall = entry.Key == "persona.recorder" ? String.Empty
+                        string recall = entry.Key == "employee.recorder" ? String.Empty
                             : PromptTemplateService._MemoryRecallGuidance;
-                        legacy.Content = PersonaPromptImprovements.Apply(entry.Key, entry.Value + recall);
+                        legacy.Content = EmployeePromptImprovements.Apply(entry.Key, entry.Value + recall);
                         await testDb.Driver.PromptTemplates.UpdateAsync(legacy).ConfigureAwait(false);
                     }
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in previous.Keys)
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                        AssertContains(PersonaPromptImprovements.Marker, row.Content, name + " upgraded");
+                        AssertContains(EmployeePromptImprovements.Marker, row.Content, name + " upgraded");
                         string upgraded = row.Content;
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -515,15 +544,15 @@ namespace Test.Shared.Suites.Services
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                         AssertEqual(upgraded + "\nOperator-specific instructions.", row.Content, name + " operator customization preserved");
                         PromptTemplate reset = (await service.ResetToDefaultAsync(name).ConfigureAwait(false))!;
-                        AssertContains(PersonaPromptImprovements.Marker, reset.Content, name + " reset uses improved default");
+                        AssertContains(EmployeePromptImprovements.Marker, reset.Content, name + " reset uses improved default");
                     }
-                    PromptTemplate worker = (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.worker").ConfigureAwait(false))!;
-                    worker.Content = previous["persona.worker"];
+                    PromptTemplate worker = (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.worker").ConfigureAwait(false))!;
+                    worker.Content = previous["employee.worker"];
                     worker.IsBuiltIn = false;
                     await testDb.Driver.PromptTemplates.UpdateAsync(worker).ConfigureAwait(false);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    worker = (await testDb.Driver.PromptTemplates.ReadByNameAsync("persona.worker").ConfigureAwait(false))!;
-                    AssertEqual(previous["persona.worker"], worker.Content, "non-built-in content not upgraded");
+                    worker = (await testDb.Driver.PromptTemplates.ReadByNameAsync("employee.worker").ConfigureAwait(false))!;
+                    AssertEqual(previous["employee.worker"], worker.Content, "non-built-in content not upgraded");
                 }
             }));
 
@@ -533,15 +562,15 @@ namespace Test.Shared.Suites.Services
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    foreach (string name in new[] { "persona.architect", "persona.worker", "persona.judge" })
+                    foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                        row.Content = PersonaPromptImprovements.PreviousBriefs[name];
+                        row.Content = EmployeePromptImprovements.PreviousBriefs[name];
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                         AssertEqual(service.GetEmbeddedDefault(name), row.Content, name + " previous brief upgraded");
-                        row.Content = PersonaPromptImprovements.PreviousBriefs[name] + "Operator-specific instruction";
+                        row.Content = EmployeePromptImprovements.PreviousBriefs[name] + "Operator-specific instruction";
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -556,15 +585,15 @@ namespace Test.Shared.Suites.Services
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    foreach (string name in new[] { "persona.architect", "persona.worker", "persona.judge" })
+                    foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                        row.Content = PersonaPromptImprovements.RecentBriefs[name];
+                        row.Content = EmployeePromptImprovements.RecentBriefs[name];
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                         AssertEqual(service.GetEmbeddedDefault(name), row.Content, name + " previous brief upgraded");
-                        row.Content = PersonaPromptImprovements.RecentBriefs[name] + "Operator-specific instruction";
+                        row.Content = EmployeePromptImprovements.RecentBriefs[name] + "Operator-specific instruction";
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -579,15 +608,15 @@ namespace Test.Shared.Suites.Services
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    foreach (string name in new[] { "persona.architect", "persona.worker", "persona.judge" })
+                    foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                        row.Content = PersonaPromptImprovements.EvidenceBriefs[name];
+                        row.Content = EmployeePromptImprovements.EvidenceBriefs[name];
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                         AssertEqual(service.GetEmbeddedDefault(name), row.Content, name + " previous brief upgraded");
-                        row.Content = PersonaPromptImprovements.EvidenceBriefs[name] + "Operator-specific instruction";
+                        row.Content = EmployeePromptImprovements.EvidenceBriefs[name] + "Operator-specific instruction";
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -602,15 +631,15 @@ namespace Test.Shared.Suites.Services
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    foreach (string name in new[] { "persona.architect", "persona.worker", "persona.judge" })
+                    foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                        row.Content = PersonaPromptImprovements.DecisionBriefs[name];
+                        row.Content = EmployeePromptImprovements.DecisionBriefs[name];
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                         AssertEqual(service.GetEmbeddedDefault(name), row.Content, name + " previous brief upgraded");
-                        row.Content = PersonaPromptImprovements.DecisionBriefs[name] + "Operator-specific instruction";
+                        row.Content = EmployeePromptImprovements.DecisionBriefs[name] + "Operator-specific instruction";
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -625,15 +654,15 @@ namespace Test.Shared.Suites.Services
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    foreach (string name in new[] { "persona.architect", "persona.worker", "persona.judge", "persona.test_engineer" })
+                    foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge", "employee.test_engineer" })
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                        row.Content = PersonaPromptImprovements.ScopedBriefs[name];
+                        row.Content = EmployeePromptImprovements.ScopedBriefs[name];
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                         AssertEqual(service.GetEmbeddedDefault(name), row.Content, name + " previous brief upgraded");
-                        row.Content = PersonaPromptImprovements.ScopedBriefs[name] + "Operator-specific instruction";
+                        row.Content = EmployeePromptImprovements.ScopedBriefs[name] + "Operator-specific instruction";
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -648,9 +677,9 @@ namespace Test.Shared.Suites.Services
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    foreach (string name in new[] { "persona.architect", "persona.worker" })
+                    foreach (string name in new[] { "employee.architect", "employee.worker" })
                     {
-                        foreach (string untouched in new[] { PersonaPromptImprovements.ConcurrencyBriefs[name], PromptTemplateService.ShippedPersonaContent(name, PersonaPromptImprovements.ConcurrencyBriefs[name]) })
+                        foreach (string untouched in new[] { EmployeePromptImprovements.ConcurrencyBriefs[name], PromptTemplateService.ShippedEmployeeContent(name, EmployeePromptImprovements.ConcurrencyBriefs[name]) })
                         {
                             PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                             row.Content = untouched;
@@ -660,7 +689,7 @@ namespace Test.Shared.Suites.Services
                             AssertEqual(service.GetEmbeddedDefault(name), row.Content, name + " untouched v6 brief upgraded");
                         }
                         PromptTemplate edited = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                        edited.Content = PersonaPromptImprovements.ConcurrencyBriefs[name] + "Operator-specific instruction";
+                        edited.Content = EmployeePromptImprovements.ConcurrencyBriefs[name] + "Operator-specific instruction";
                         await testDb.Driver.PromptTemplates.UpdateAsync(edited).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         edited = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -668,27 +697,27 @@ namespace Test.Shared.Suites.Services
                     }
                     foreach (PromptVariantEnum variant in new[] { PromptVariantEnum.Lean, PromptVariantEnum.Compact })
                     {
-                        string variantName = MissionPromptBuilder.GetPersonaVariantTemplateName("persona.architect", variant);
+                        string variantName = MissionPromptBuilder.GetEmployeeVariantTemplateName("employee.architect", variant);
                         PromptTemplate stored = (await testDb.Driver.PromptTemplates.ReadByNameAsync(variantName).ConfigureAwait(false))!;
-                        stored.Content = PersonaPromptVariants.GetPreviousContents("persona.architect", variant)[0];
+                        stored.Content = EmployeePromptVariants.GetPreviousContents("employee.architect", variant)[0];
                         await testDb.Driver.PromptTemplates.UpdateAsync(stored).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         stored = (await testDb.Driver.PromptTemplates.ReadByNameAsync(variantName).ConfigureAwait(false))!;
-                        AssertEqual(PersonaPromptVariants.GetContent("persona.architect", variant), stored.Content, variantName + " untouched previous variant upgraded");
+                        AssertEqual(EmployeePromptVariants.GetContent("employee.architect", variant), stored.Content, variantName + " untouched previous variant upgraded");
                         AssertFalse(stored.Content.Contains("contractVersion", StringComparison.Ordinal), variantName + " leaves the plan format to the output contract");
-                        stored.Content = PersonaPromptVariants.GetPreviousContents("persona.architect", variant)[0] + "\nKeep mine.";
+                        stored.Content = EmployeePromptVariants.GetPreviousContents("employee.architect", variant)[0] + "\nKeep mine.";
                         await testDb.Driver.PromptTemplates.UpdateAsync(stored).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         stored = (await testDb.Driver.PromptTemplates.ReadByNameAsync(variantName).ConfigureAwait(false))!;
                         AssertTrue(stored.Content.EndsWith("Keep mine."), variantName + " edited variant kept");
                     }
-                    string architect = service.GetEmbeddedDefault("persona.architect")!;
+                    string architect = service.GetEmbeddedDefault("employee.architect")!;
                     AssertFalse(architect.Contains("contractVersion", StringComparison.Ordinal), "the plan format lives in the output contract");
-                    AssertContains("\"contractVersion\": 4", StageOutputContract.For("Architect"));
+                    AssertContains("\"contractVersion\": 4", StageOutputContract.For(DutyEnum.Plan));
                     AssertContains("ownedPaths", architect);
                     AssertContains("{MaxParallelMissionsPerVoyage}", architect);
                     AssertFalse(architect.Contains("dependsOn"), "the v4 architect names parent, not dependsOn");
-                    AssertContains("sibling missions may run alongside you", service.GetEmbeddedDefault("persona.worker")!);
+                    AssertContains("sibling missions may run alongside you", service.GetEmbeddedDefault("employee.worker")!);
                 }
             }));
 
@@ -701,7 +730,7 @@ namespace Test.Shared.Suites.Services
                     const string name = "mission.merge_conflict_avoidance";
                     PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                     AssertEqual(MergeConflictPrompt.Default, row.Content, "seeded with the ownership text");
-                    foreach (string shipped in new[] { MergeConflictPrompt.LegacyDefault, MergeConflictPrompt.PreviousDefault })
+                    foreach (string shipped in new[] { MergeConflictPrompt.PreviousDefault })
                     {
                         row.Content = shipped;
                         await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
@@ -709,7 +738,7 @@ namespace Test.Shared.Suites.Services
                         row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                         AssertEqual(MergeConflictPrompt.Default, row.Content, "an untouched earlier default upgrades");
                     }
-                    row.Content = MergeConflictPrompt.LegacyDefault + "\nOur own rule.";
+                    row.Content = MergeConflictPrompt.PreviousDefault + "\nOur own rule.";
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -726,13 +755,13 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("persona_guidance_rendered_for_limited_tools", "All persona briefs carry tool honesty; role-specific evidence and implementation contracts render without changing output protocols", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_guidance_rendered_for_limited_tools", "All employee briefs carry tool honesty; role-specific evidence and implementation contracts render without changing output protocols", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    foreach (string name in PersonaPromptImprovements.Additions.Keys)
+                    foreach (string name in EmployeePromptImprovements.Additions.Keys)
                     {
                         string rendered = await service.RenderAsync(name, new Dictionary<string, string> { ["MissionDescription"] = "A bounded offline task", ["Diff"] = "a verified diff", ["PreviousStageOutput"] = "supplied evidence" }).ConfigureAwait(false);
                         AssertTrue(rendered.Length < 2400, name + " stays succinct");
@@ -741,29 +770,29 @@ namespace Test.Shared.Suites.Services
                         AssertContains("Never claim an inspection", rendered, name + " evidence honesty");
                         AssertFalse(rendered.Contains("{MissionDescription}"), name + " objective rendered");
                     }
-                    string architect = service.GetEmbeddedDefault("persona.architect")!;
+                    string architect = service.GetEmbeddedDefault("employee.architect")!;
                     AssertContains("Each description must stand alone", architect, "self-contained fan-out description");
-                    AssertContains("validationCommands", StageOutputContract.For("Architect"), "executable checks are part of the typed plan");
-                    AssertContains("Exact commands", StageOutputContract.For("Architect"), "executable checks retain concrete commands");
-                    AssertContains("armada-plan", StageOutputContract.For("Architect"), "plan protocol preserved");
+                    AssertContains("validationCommands", StageOutputContract.For(DutyEnum.Plan), "executable checks are part of the typed plan");
+                    AssertContains("Exact commands", StageOutputContract.For(DutyEnum.Plan), "executable checks retain concrete commands");
+                    AssertContains("armada-plan", StageOutputContract.For(DutyEnum.Plan), "plan protocol preserved");
                     AssertContains("Scope exclusions", architect, "bounded architect scope");
                     AssertContains("Invariants", architect, "shared invariants");
                     AssertContains("final integration slice", architect, "end-to-end acceptance");
-                    string worker = service.GetEmbeddedDefault("persona.worker")!;
+                    string worker = service.GetEmbeddedDefault("employee.worker")!;
                     AssertContains("substantial redesign", worker, "worker returns design blockers");
                     AssertContains("each acceptance ID", worker, "criterion evidence handoff");
                     AssertContains("changed files", worker, "worker handoff");
-                    AssertContains("precise blocker", worker, "bounded escalation");
-                    string product = service.GetEmbeddedDefault("persona.product_manager")!;
+                    AssertContains("precise blocker", worker, "bounded tier-up");
+                    string product = service.GetEmbeddedDefault("employee.product_manager")!;
                     AssertContains("publication/access date", product, "dated research evidence");
                     AssertContains("stable identifiers", product, "measurable acceptance criteria");
-                    string testEngineer = service.GetEmbeddedDefault("persona.test_engineer")!;
+                    string testEngineer = service.GetEmbeddedDefault("employee.test_engineer")!;
                     AssertContains("weaken/delete assertions", testEngineer, "production defect honesty");
                     AssertContains("named tests", testEngineer, "requirement mapping");
-                    AssertContains("smallest corrective action", service.GetEmbeddedDefault("persona.judge")!, "actionable judge repair");
-                    AssertContains("file/line references", service.GetEmbeddedDefault("persona.linter")!, "linter locations");
+                    AssertContains("smallest corrective action", service.GetEmbeddedDefault("employee.judge")!, "actionable judge repair");
+                    AssertContains("file/line references", service.GetEmbeddedDefault("employee.linter")!, "linter locations");
                     AssertFalse(worker.Contains("[ARMADA:", StringComparison.Ordinal), "the worker completion line lives in the output contract");
-                    AssertContains("[ARMADA:RESULT] COMPLETE", StageOutputContract.For("Worker"), "worker completion protocol preserved");
+                    AssertContains("[ARMADA:RESULT] COMPLETE", StageOutputContract.For(DutyEnum.Build), "worker completion protocol preserved");
                 }
             }));
 

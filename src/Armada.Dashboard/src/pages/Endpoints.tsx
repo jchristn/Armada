@@ -1,7 +1,7 @@
-import { duplicateModelEndpoint } from '../api/client';
+import { duplicateModelEndpoint } from '@armada/client';
 import { duplicateDisplayName } from '../lib/duplicates';
 import { defaultInferenceOptions, parseAllowedTools, streamingModeOf, validateInferenceOptions, withStreamingMode } from '../lib/inferenceOptions';
-import type { InferenceOptions, InferenceStreamingMode } from '../types/models';
+import type { InferenceOptions, InferenceStreamingMode } from '@armada/client/types/models';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -13,8 +13,8 @@ import {
   deleteModelEndpoint,
   validateModelEndpoint,
   healthCheckModelEndpoints,
-} from '../api/client';
-import type { ModelEndpoint, ModelEndpointAuthType, ModelEndpointKind, ModelProvider, ModelEndpointProbeResult, ScopeEnum } from '../types/models';
+} from '@armada/client';
+import type { ModelEndpoint, ModelEndpointAuthType, ModelEndpointKind, ModelProvider, ModelEndpointProbeResult, ScopeEnum } from '@armada/client/types/models';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';
 import ScopeSelect from '../components/shared/ScopeSelect';
@@ -712,7 +712,7 @@ export default function Endpoints() {
                 <input type="checkbox" checked={createLinkedCaptain} onChange={e => setCreateLinkedCaptain(e.target.checked)} />
                 <span>{t('Create a captain for this endpoint')}</span>
               </label>
-              <p className="text-dim">{t('Create an API Endpoint captain when saving, ready to select in Ask Armada and persona priorities.')}</p>
+              <p className="text-dim">{t('Create an API Endpoint captain when saving, ready to select in Ask Armada and employee priorities.')}</p>
               {createLinkedCaptain && <label>{t('Captain name')}
                 <input value={captainName} placeholder={form.name} onChange={e => setCaptainName(e.target.value)} />
               </label>}

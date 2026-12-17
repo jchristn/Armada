@@ -1,23 +1,14 @@
-import { Navigate, useLocation, useParams } from 'react-router-dom';
-import { BLACKBOX_SECTION_PARAM } from '../lib/navTargets';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { ApiError, getEmployeeByName } from '@armada/client';
+import { EmptyState, ErrorState, LoadingState } from './shared/StateBlocks';
+import { useLocale } from '../context/LocaleContext';
 
 /**
- * Redirects for pages that became hub tabs (v1.2.0 nav consolidation). Plain `<Navigate>` drops the query string and
- * router state, so these keep both: deep links such as `/cli-permissions?request=cpr_1` and Planning handoffs that
- * carry their draft in `location.state` arrive at the new tab intact. Links should use `lib/navTargets` directly.
+ * Redirects for the addresses that 2.x still keeps after a page moved: personas (now employees), planning and signals.
+ * The addresses that 1.2.0 folded into tabs open Not Found since 2.0.0. Plain `<Navigate>` drops the query string and
+ * router state, so these keep both: a Planning handoff that carries its draft in `location.state` arrives intact.
  */
-
-/** `/cli-permissions[?tab=rules&request=...]` -> Settings > CLI Tool Permissions; the old `tab` becomes `section`. */
-export function CliPermissionsRedirect() {
-  const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const section = params.get('tab');
-  params.delete('tab');
-  const next = new URLSearchParams({ tab: 'cli-permissions' });
-  if (section) next.set('section', section);
-  params.forEach((value, key) => next.set(key, value));
-  return <Navigate to={`/server?${next.toString()}`} state={location.state} replace />;
-}
 
 /** `/planning` and `/planning/:id` -> Dispatch > Planning, keeping the session id, the query, and the router state. */
 export function PlanningRedirect() {
@@ -31,18 +22,6 @@ export function PlanningRedirect() {
   return <Navigate to={`/dispatch?${next.toString()}`} state={location.state} replace />;
 }
 
-/** `/blackbox[?tab=fingerprints&vesselId=...]` -> Missions > Black Box; the old `tab` becomes `bbtab`, filters are kept. */
-export function BlackBoxRedirect() {
-  const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const section = params.get('tab');
-  params.delete('tab');
-  const next = new URLSearchParams({ tab: 'blackbox' });
-  if (section) next.set(BLACKBOX_SECTION_PARAM, section);
-  params.forEach((value, key) => { if (!next.has(key)) next.set(key, value); });
-  return <Navigate to={`/missions?${next.toString()}`} state={location.state} replace />;
-}
-
 /** Retired list URLs retain filters, hashes and navigation state while opening their canonical hub. */
 export function LegacyPageRedirect({ to }: { to: string }) {
   const location = useLocation();
@@ -51,4 +30,33 @@ export function LegacyPageRedirect({ to }: { to: string }) {
   target.searchParams.forEach((value, key) => params.set(key, value));
   const query = params.toString();
   return <Navigate to={`${target.pathname}${query ? `?${query}` : ''}${target.hash || location.hash}`} state={location.state} replace />;
+}
+
+/** `/personas/:name` -> the employee that the persona became, found by its name. */
+export function PersonaRedirect() {
+  const { t } = useLocale();
+  const { name = '' } = useParams();
+  const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [problem, setProblem] = useState<'missing' | 'failed' | null>(null);
+
+  const resolve = useCallback(async () => {
+    setProblem(null);
+    try {
+      setEmployeeId((await getEmployeeByName(name)).id);
+    } catch (err: unknown) {
+      setProblem(err instanceof ApiError && err.status === 404 ? 'missing' : 'failed');
+    }
+  }, [name]);
+  useEffect(() => { void resolve(); }, [resolve]);
+
+  if (employeeId) return <Navigate to={`/employees/${encodeURIComponent(employeeId)}`} replace />;
+  if (problem === 'failed') return <ErrorState message={t('Failed to load employee.')} onRetry={() => void resolve()} />;
+  if (problem === 'missing') {
+    return (
+      <EmptyState title={t('Employee not found.')} actions={<Link className="btn btn-primary" to="/organization?tab=employees">{t('Open Employees')}</Link>}>
+        {t('Personas became employees in Armada 2.0.0, and no employee is called {{name}}.', { name })}
+      </EmptyState>
+    );
+  }
+  return <LoadingState />;
 }

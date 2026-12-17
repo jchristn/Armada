@@ -166,7 +166,7 @@ namespace Test.Shared.Suites.Services
                 AssertNotNull(result.Snapshot, "the snapshot is returned to both captains");
                 AssertEqual(first.Id, result.Snapshot!.CaptainId, "the triggering captain is recorded, not the account owner");
 
-                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 };
+                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 };
                 EnumerationResult<UsageSnapshot> snapshots = await fixture.Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
                 AssertEqual(1, snapshots.Objects.Count, "one attempt stores one snapshot for the group");
 
@@ -259,8 +259,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(fixture.Executor.Result.AccountKey, resultB.Snapshot.AccountKey, "tenant B records the same observed account key");
 
                 // Enumeration and member links are tenant-scoped: neither tenant sees the other's rows.
-                EnumerationResult<UsageSnapshot> snapshotsA = await fixture.Database.UsageSnapshots.EnumerateAsync(new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 }).ConfigureAwait(false);
-                EnumerationResult<UsageSnapshot> snapshotsB = await fixture.Database.UsageSnapshots.EnumerateAsync(new UsageSnapshotQuery { TenantId = SecondTenantId, PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<UsageSnapshot> snapshotsA = await fixture.Database.UsageSnapshots.EnumerateAsync(new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 }).ConfigureAwait(false);
+                EnumerationResult<UsageSnapshot> snapshotsB = await fixture.Database.UsageSnapshots.EnumerateAsync(new UsageSnapshotQuery { TenantId = SecondTenantId, MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(1, snapshotsA.Objects.Count, "tenant A enumerates exactly its own snapshot");
                 AssertEqual(1, snapshotsB.Objects.Count, "tenant B enumerates exactly its own snapshot");
                 AssertEqual(resultA.Snapshot.Id, snapshotsA.Objects[0].Id, "tenant A's enumeration is its snapshot");
@@ -452,7 +452,7 @@ namespace Test.Shared.Suites.Services
 
                 UsageCaptureAttemptResult freshResult = await AwaitAsync(fresh.Completion).ConfigureAwait(false);
                 AssertTrue(freshResult.Persisted, "the fresh attempt commits its snapshot");
-                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 };
+                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 };
                 EnumerationResult<UsageSnapshot> snapshots = await restarted.Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
                 AssertEqual(1, snapshots.Objects.Count, "only the fresh attempt stored a snapshot");
             }));
@@ -481,7 +481,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("SettingsGenerationChanged", result.DiscardedReason, "the discard names the generation change");
                 AssertNull(fixture.Service.NextEligibleUtc(group.GroupKey), "a discarded result does not reschedule the group");
 
-                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 };
+                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 };
                 EnumerationResult<UsageSnapshot> snapshots = await fixture.Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
                 AssertEqual(0, snapshots.Objects.Count, "no snapshot was committed for the discarded attempt");
 
@@ -790,7 +790,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("LeaseExpired", job.ErrorReason, "the job names the lease expiry");
                 }
 
-                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 };
+                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 };
                 EnumerationResult<UsageSnapshot> snapshots = await fixture.Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
                 AssertEqual(0, snapshots.Objects.Count, "no snapshot is committed for an expired lease");
             }));
@@ -821,7 +821,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(JobStatusEnum.Failed, job!.Status, "the discarded attempt's job fails");
                 AssertEqual("CaptureDisabled", job.ErrorReason, "the job names the disabled switch");
 
-                UsageSnapshotQuery snapshots = new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 };
+                UsageSnapshotQuery snapshots = new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 };
                 AssertEqual(0, (await fixture.Database.UsageSnapshots.EnumerateAsync(snapshots).ConfigureAwait(false)).Objects.Count, "no snapshot was committed while capture was disabled");
 
                 // A tick that observes the switch off cancels the work it still has in flight: the probe
@@ -905,7 +905,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("NoMembers", noMembers.ErrorReason, "the job names the empty group");
 
                 // The disabled attempt's result is never written: the earlier snapshot is still the last one.
-                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 };
+                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 };
                 EnumerationResult<UsageSnapshot> snapshots = await fixture.Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
                 AssertEqual(1, snapshots.Objects.Count, "only the attributed snapshot exists");
             }));
@@ -1254,7 +1254,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(autoGroup.ConfigurationRevision, host.ConfigurationRevision, "the host context carries the configuration revision the answer is applied against");
                 AssertEqual(fixture.Clock.Now(), host.DispatchedUtc, "the host context records the dispatch time on the shared clock");
 
-                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, PageSize = 10 };
+                UsageSnapshotQuery query = new UsageSnapshotQuery { TenantId = TenantId, MaxResults = 10 };
                 EnumerationResult<UsageSnapshot> snapshots = await fixture.Database.UsageSnapshots.EnumerateAsync(query).ConfigureAwait(false);
                 AssertEqual(1, snapshots.Objects.Count, "the answer the host returned is the snapshot that was stored");
                 AssertEqual(autoGroup.HostId, snapshots.Objects[0].HostId, "the stored snapshot belongs to the host the probe ran on");

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Mission, MissionSummary } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Mission, MissionSummary } from '@armada/client/types/models';
 import { StyleSheet } from 'react-native';
 import MissionRoute from '../app/(app)/(work)/missions/[id]';
 import { MissionDetail, missionDetailTab } from '../screens/operations/MissionDetail';
@@ -11,7 +11,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => ({
+jest.mock('@armada/client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   listCheckRuns: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
   listDeployments: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
@@ -29,7 +29,7 @@ const api = client as jest.Mocked<typeof client>;
 function summary(id: string, overrides: Partial<MissionSummary> = {}): MissionSummary {
   return {
     id, tenantId: null, userId: null, voyageId: null, vesselId: 'vsl_1', captainId: null, title: `Mission ${id}`, status: 'InProgress',
-    priority: 100, parentMissionId: null, persona: null, dependsOnMissionId: null, branchName: `armada/${id}`, dockId: null,
+    priority: 100, parentMissionId: null, employeeName: null, dependsOnMissionId: null, branchName: `armada/${id}`, dockId: null,
     processId: null, prUrl: null, commitHash: null, failureReason: null, requiresReview: false, reviewDenyAction: 'RetryStage',
     reviewComment: null, reviewedByUserId: null, reviewRequestedUtc: null, reviewedUtc: null, descriptionLength: 0,
     diffSnapshotLength: 0, agentOutputLength: 0, createdUtc: '2026-10-07T10:00:00Z', startedUtc: null, completedUtc: null,
@@ -72,7 +72,7 @@ describe('Missions list', () => {
   it('loads, pages endlessly, searches, and filters by status on the server', async () => {
     api.listMissionSummaries.mockImplementation(async (params) => {
       if (params?.filters?.status === 'Failed') return page([summary('msn_f', { status: 'Failed' })]);
-      if (params?.pageNumber === 2) return { ...page([summary('msn_26')], 26), pageNumber: 2 };
+      if (params?.continuationToken) return { ...page([summary('msn_26')], 26), continuationToken: null };
       return page(Array.from({ length: 25 }, (_v, i) => summary(`msn_${i + 1}`, { title: i === 0 ? 'Fix login' : `Mission ${i + 1}` })), 26);
     });
     await renderScreen(<MissionsHubScreen />);
@@ -80,7 +80,7 @@ describe('Missions list', () => {
     expect(screen.getByTestId('missions-list-count')).toHaveTextContent('Showing 25 of 26');
     await act(async () => { fireEvent(screen.getByTestId('missions-list'), 'onEndReached'); });
     await waitFor(() => expect(screen.getByTestId('missions-list-count')).toHaveTextContent('Showing 26 of 26'));
-    expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ pageNumber: 2, pageSize: 25, filters: {} });
+    expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, continuationToken: 'page_2', filters: {} });
 
     await fireEvent.changeText(screen.getByTestId('missions-search'), 'login');
     expect(screen.getByTestId('mission-row-msn_1')).toBeTruthy();
@@ -93,7 +93,7 @@ describe('Missions list', () => {
     await fireEvent.changeText(screen.getByTestId('missions-filter-status-search'), 'Failed');
     await fireEvent.press(await screen.findByTestId('missions-filter-status-option-Failed'));
     expect(await screen.findByTestId('mission-row-msn_f')).toBeTruthy();
-    expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, filters: { status: 'Failed' } });
+    expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, filters: { status: 'Failed' } });
   });
 
   it('row actions restart, retry landing, transition, and purge after confirmation', async () => {

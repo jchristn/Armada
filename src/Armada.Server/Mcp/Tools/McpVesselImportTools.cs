@@ -76,7 +76,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.HarborNotSupported);
                     }
-                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                     {
                         return (object)McpToolError.FromException(ex, VesselImportRequestException.CodeFor(ex));
                     }
@@ -167,7 +167,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.BatchBusy);
                     }
-                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                     {
                         return (object)McpToolError.FromException(ex, VesselImportRequestException.CodeFor(ex));
                     }
@@ -229,7 +229,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.BatchBusy);
                     }
-                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                     {
                         return (object)McpToolError.FromException(ex, VesselImportRequestException.CodeFor(ex));
                     }
@@ -307,7 +307,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.BatchBusy);
                     }
-                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                    catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                     {
                         return (object)McpToolError.FromException(ex, VesselImportRequestException.CodeFor(ex));
                     }

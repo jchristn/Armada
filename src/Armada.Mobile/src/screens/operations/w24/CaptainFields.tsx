@@ -1,4 +1,4 @@
-import type { Captain, CaptainTier } from '@dashboard/types/models';
+import type { Captain, CaptainTier } from '@armada/client/types/models';
 import { SelectField } from '../../../components/ui';
 import type { Translate } from '../../../i18n/LocaleContext';
 import { useLocale } from '../../../i18n/LocaleContext';

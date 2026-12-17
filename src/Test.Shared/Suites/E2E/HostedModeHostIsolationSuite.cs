@@ -12,7 +12,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Hosted mode host isolation (1.8.0) against a running hosted Admiral: a tenant cannot make the Admiral's host run a
+    /// Hosted mode host isolation (2.0.0) against a running hosted Admiral: a tenant cannot make the Admiral's host run a
     /// command, read or write its files, or send a request to an internal address, over REST or MCP. Vessel paths, local
     /// repository URLs, workspace commands, check runs, fleet action commands, health, git status, runtime logins without a
     /// Harbor, folder import and merge test commands are refused or kept off the host, and model endpoints at loopback or
@@ -352,7 +352,7 @@ namespace Test.Shared.Suites.E2E
             string targets = runBody;
             for (int i = 0; i < 40; i++)
             {
-                HttpResponseMessage response = await client.PostAsync("/api/v1/fleet-action-runs/" + run!.RunId + "/targets/enumerate", JsonHelper.ToJsonContent(new { PageSize = 50 })).ConfigureAwait(false);
+                HttpResponseMessage response = await client.PostAsync("/api/v1/fleet-action-runs/" + run!.RunId + "/targets/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 50 })).ConfigureAwait(false);
                 targets = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 if (!targets.Contains("\"Status\":\"Pending\"", StringComparison.Ordinal) && !targets.Contains("\"Status\":\"Running\"", StringComparison.Ordinal)) break;
                 await Task.Delay(250).ConfigureAwait(false);

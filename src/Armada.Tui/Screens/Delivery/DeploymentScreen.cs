@@ -271,7 +271,7 @@ namespace Armada.Tui.Screens.Delivery
         {
             try
             {
-                EnumerationResult<RunbookExecution>? result = await Context.Client.Runbooks.ListExecutionsAsync(new RunbookExecutionQuery { DeploymentId = id, PageSize = 500 }, token).ConfigureAwait(false);
+                EnumerationResult<RunbookExecution>? result = await Context.Client.Runbooks.ListExecutionsAsync(new RunbookExecutionQuery { DeploymentId = id, MaxResults = 500 }, token).ConfigureAwait(false);
                 return result?.Objects ?? new List<RunbookExecution>();
             }
             catch (ArmadaApiException)

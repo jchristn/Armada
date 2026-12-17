@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { BlackBoxCascadeGraph, BlackBoxNearbySuccess, BlackBoxTimelineItem, MissionOverlapPreview } from '@dashboard/types/blackbox';
-import type { AskQuickAction, Voyage } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { BlackBoxCascadeGraph, BlackBoxNearbySuccess, BlackBoxTimelineItem, MissionOverlapPreview } from '@armada/client/types/blackbox';
+import type { AskQuickAction, Voyage } from '@armada/client/types/models';
 import BlackBoxEntryRoute from '../app/(app)/(work)/blackbox/[id]';
 import { Composer } from '../components/ask/Composer';
 import { blackBoxFormArguments } from '../components/ask/BlackBoxForm';
@@ -30,7 +30,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => ({
+jest.mock('@armada/client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   getVesselReadiness: jest.fn(async () => null),
   listCheckRuns: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
@@ -39,10 +39,10 @@ jest.mock('@dashboard/api/client', () => ({
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
-const { ApiError } = jest.requireActual('@dashboard/api/client') as typeof client;
+const { ApiError } = jest.requireActual('@armada/client') as typeof client;
 
-function pageOf<T>(objects: T[], totalRecords: number, pageNumber = 1, pageSize = 10) {
-  return { success: true, pageNumber, pageSize, totalPages: Math.max(1, Math.ceil(totalRecords / pageSize)), totalRecords, objects, totalMs: 1 };
+function pageOf<T>(objects: T[], totalRecords: number, continuationToken: string | null = null) {
+  return { success: true, totalRecords, objects, totalMs: 1, continuationToken };
 }
 
 function timelineItem(n: number, overrides: Partial<BlackBoxTimelineItem> = {}): BlackBoxTimelineItem {
@@ -90,7 +90,7 @@ beforeEach(() => {
   api.listVessels.mockResolvedValue(page([{ id: 'vsl_a', name: 'api' }]) as never);
   api.listPipelines.mockResolvedValue(page([]) as never);
   api.listCaptains.mockResolvedValue(page([]) as never);
-  api.listPersonas.mockResolvedValue(page([]) as never);
+  api.enumerateEmployees.mockResolvedValue(page([]) as never);
   api.listPlaybooks.mockResolvedValue(page([]) as never);
 });
 
@@ -167,15 +167,15 @@ describe('black box entry screen insight sections', () => {
 
   it('pages the combined timeline and links rows to their entities', async () => {
     api.getBlackBoxTimeline
-      .mockResolvedValueOnce({ ...pageOf(Array.from({ length: 10 }, (_, i) => timelineItem(i)), 12), entryId: 'bbx_1', sources: [], truncated: false })
-      .mockResolvedValueOnce({ ...pageOf([timelineItem(10), timelineItem(11, { source: 'Harbor', entityId: null })], 12, 2), entryId: 'bbx_1', sources: [], truncated: false });
+      .mockResolvedValueOnce({ ...pageOf(Array.from({ length: 10 }, (_, i) => timelineItem(i)), 12, 'page_2'), entryId: 'bbx_1', sources: [], truncated: false })
+      .mockResolvedValueOnce({ ...pageOf([timelineItem(10), timelineItem(11, { source: 'Harbor', entityId: null })], 12), entryId: 'bbx_1', sources: [], truncated: false });
     await renderEntry();
     await waitFor(() => expect(screen.getByTestId('bbx-timeline-9')).toBeTruthy());
-    expect(api.getBlackBoxTimeline).toHaveBeenCalledWith('bbx_1', { pageNumber: 1, pageSize: 10 });
+    expect(api.getBlackBoxTimeline).toHaveBeenCalledWith('bbx_1', { maxResults: 10 });
     expect(screen.getByTestId('bbx-timeline-count')).toHaveTextContent('Showing 10 of 12');
     await act(async () => { await fireEvent.press(screen.getByTestId('bbx-timeline-more')); });
     await waitFor(() => expect(screen.getByTestId('bbx-timeline-11')).toBeTruthy());
-    expect(api.getBlackBoxTimeline).toHaveBeenLastCalledWith('bbx_1', { pageNumber: 2, pageSize: 10 });
+    expect(api.getBlackBoxTimeline).toHaveBeenLastCalledWith('bbx_1', { maxResults: 10, continuationToken: 'page_2' });
     expect(screen.queryByTestId('bbx-timeline-more')).toBeNull();
     await act(async () => { await fireEvent.press(screen.getByTestId('bbx-timeline-0')); });
     expect(mockRouter.push).toHaveBeenCalledWith('/missions/msn_1');
@@ -203,7 +203,7 @@ describe('black box entry screen insight sections', () => {
     api.listBlackBoxNearbySuccesses.mockResolvedValue(pageOf([SUCCESS], 1) as never);
     await renderEntry();
     await waitFor(() => expect(screen.getByTestId('bbx-nearby-0')).toBeTruthy());
-    expect(api.listBlackBoxNearbySuccesses).toHaveBeenCalledWith('bbx_1', { pageNumber: 1, pageSize: 10 });
+    expect(api.listBlackBoxNearbySuccesses).toHaveBeenCalledWith('bbx_1', { maxResults: 10 });
     expect(screen.getByTestId('bbx-nearby-0')).toHaveTextContent(/Tidy the login form/);
     expect(screen.getByTestId('bbx-nearby-0')).toHaveTextContent(/-1.3h/);
     expect(screen.getByTestId('bbx-nearby-0')).toHaveTextContent(/2 overlapping file\(s\)/);

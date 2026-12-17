@@ -22,10 +22,10 @@ MOBILE = os.path.join(ROOT, "src", "Armada.Mobile")
 APP_DIR = os.path.join(MOBILE, "src", "app")
 TABS_DIR = os.path.join(APP_DIR, "(app)")
 
-# Workstream (archive/MOBILE_APP_PLAN.md) per first path segment of a dashboard route.
+# Workstream (archive/MOBILE_APP_PLAN.md, or the item of AGENTS_PLAN.md) per first path segment of a dashboard route.
 WORKSTREAMS = {
-    "": "W2.1", "dashboard": "W2.1",
-    "ask": "W1.1", "inbox": "W1.3", "notifications": "W1.4",
+    "": "W2.1",
+    "ask": "W1.1", "inbox": "W1.3",
     "missions": "W2.2", "voyages": "W2.3", "blackbox": "W2.2",
     "dispatch": "W2.4", "merge-queue": "W2.4", "docks": "W2.4", "signals": "W2.4", "events": "W2.4",
     "vessels": "W3.1", "workspace": "W3.1",
@@ -33,18 +33,18 @@ WORKSTREAMS = {
     "planning": "W3.3", "backlog": "W3.3", "objectives": "W3.3",
     "delivery": "W4.1", "checks": "W4.1", "environments": "W4.1", "deployments": "W4.1", "releases": "W4.1",
     "incidents": "W4.1", "runbooks": "W4.1",
-    "configuration": "W4.2", "personas": "W4.2", "pipelines": "W4.2", "prompt-templates": "W4.2",
+    "configuration": "W4.2", "pipelines": "W4.2", "prompt-templates": "W4.2",
     "playbooks": "W4.2", "workflow-profiles": "W4.2", "project-profiles": "W4.2", "skills": "W4.2",
-    "activity": "W4.3", "history": "W4.3", "requests": "W4.3", "jobs": "W4.3",
-    "cli-permissions": "W4.4", "api-explorer": "W4.4", "server": "W4.4", "admin": "W4.4", "doctor": "W4.4",
-    "settings": "W4.4", "storage": "W4.4",
+    "organization": "AG-1.30", "employees": "AG-1.30", "personas": "AG-1.30",
+    "activity": "W4.3", "requests": "W4.3",
+    "api-explorer": "W4.4", "server": "W4.4",
 }
 
 # Workstream that ships the redirects and the navigation shell.
 NAV_WORKSTREAM = "W0.5"
 
-# Nav section key (lib/navModel.ts) -> bottom tab. Since the v1.2.0 nav consolidation Activity (and its /history,
-# /requests, /events, /signals, /jobs family) sits in OPERATIONS and Delivery in BUILD, so those screens live in the
+# Nav section key (lib/navModel.ts) -> bottom tab. Since the v1.2.0 nav consolidation Activity (and its family of
+# detail pages) sits in OPERATIONS and Delivery in BUILD, so those screens live in the
 # Work tab's stack; the More tab keeps CONFIGURATION and SYSTEM.
 SECTION_TABS = {
     "operations": "work", "fleet": "work",
@@ -52,7 +52,7 @@ SECTION_TABS = {
 }
 
 # Checked before the nav sections (Needs You lives in OPERATIONS on the dashboard, but in Approvals on mobile).
-TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/inbox": "approvals", "/notifications": "approvals", "/": "work", "/dashboard": "work"}
+TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/inbox": "approvals", "/": "work"}
 
 # Mobile-only routes (status "extension" in the manifest): pattern -> (tab, file, note).
 EXTENSION_ROUTES = {
@@ -111,12 +111,12 @@ def app_patterns(pattern):
 
 
 TITLE_OVERRIDES = {
-    "/ask/:threadId": "Ask Armada", "/cli-permissions": "CLI Tool Permissions", "/api-explorer/:operationId": "API Explorer", "/planning/:id": "Planning Session",
+    "/ask/:threadId": "Ask Armada", "/api-explorer/:operationId": "API Explorer", "/planning/:id": "Planning Session",
     "/voyages/create": "Create Voyage", "/releases/new": "New Release", "/prompt-templates/create": "New Prompt Template",
     "/vessels/import": "Import Vessels", "/vessels/health": "Vessel Health", "/vessels/:id/onboarding": "Vessel Onboarding",
     "/vessels/:id/history": "View History", "/merge-queue/:id": "Merge Queue Entry", "/fleet-actions/runs/:id": "Fleet Action Run",
     "/workspace/:vesselId": "Workspace", "/workspace/:vesselId/:panel": "Workspace", "/checks/:id": "Check Run",
-    "/doctor": "Diagnostics", "/backlog/:id": "Backlog Item", "/blackbox": "Black Box", "/blackbox/:id": "Black Box Entry",
+    "/backlog/:id": "Backlog Item", "/blackbox/:id": "Black Box Entry",
 }
 
 

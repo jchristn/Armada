@@ -171,14 +171,14 @@ namespace Armada.Core.BlackBox
         private async Task SweepMissionsAsync(BlackBoxCaptureModeEnum mode, DateTime? since, int max, int pageSize, BlackBoxBackfillResult result, CancellationToken token)
         {
             HashSet<string> attempted = new HashSet<string>(StringComparer.Ordinal);
-            int page = 1;
+            int skip = 0;
             while (attempted.Count < max)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<string> ids = await _Database.BlackBoxEntries.EnumerateUncapturedMissionIdsAsync(since, new EnumerationQuery { PageNumber = page, PageSize = pageSize }, token).ConfigureAwait(false);
+                EnumerationResult<string> ids = await _Database.BlackBoxEntries.EnumerateUncapturedMissionIdsAsync(since, new EnumerationQuery { Skip = skip, MaxResults = pageSize }, token).ConfigureAwait(false);
                 if (ids.Objects.Count == 0) break;
                 List<string> fresh = ids.Objects.Where(id => !attempted.Contains(id)).ToList();
-                if (fresh.Count == 0) { page++; continue; }
+                if (fresh.Count == 0) { skip += pageSize; continue; }
                 foreach (string id in fresh)
                 {
                     if (attempted.Count >= max) break;
@@ -202,14 +202,14 @@ namespace Armada.Core.BlackBox
         private async Task SweepVoyagesAsync(BlackBoxCaptureModeEnum mode, DateTime? since, int max, int pageSize, BlackBoxBackfillResult result, CancellationToken token)
         {
             HashSet<string> attempted = new HashSet<string>(StringComparer.Ordinal);
-            int page = 1;
+            int skip = 0;
             while (attempted.Count < max)
             {
                 token.ThrowIfCancellationRequested();
-                EnumerationResult<string> ids = await _Database.BlackBoxEntries.EnumerateUncapturedVoyageIdsAsync(since, new EnumerationQuery { PageNumber = page, PageSize = pageSize }, token).ConfigureAwait(false);
+                EnumerationResult<string> ids = await _Database.BlackBoxEntries.EnumerateUncapturedVoyageIdsAsync(since, new EnumerationQuery { Skip = skip, MaxResults = pageSize }, token).ConfigureAwait(false);
                 if (ids.Objects.Count == 0) break;
                 List<string> fresh = ids.Objects.Where(id => !attempted.Contains(id)).ToList();
-                if (fresh.Count == 0) { page++; continue; }
+                if (fresh.Count == 0) { skip += pageSize; continue; }
                 foreach (string id in fresh)
                 {
                     if (attempted.Count >= max) break;
@@ -232,7 +232,7 @@ namespace Armada.Core.BlackBox
 
         private async Task RequeueAsync(int pageSize, BlackBoxBackfillResult result, CancellationToken token)
         {
-            EnumerationResult<BlackBoxEntry> retry = await _Database.BlackBoxEntries.EnumerateRetryableAsync(DateTime.UtcNow, _Settings.BlackBox.Sweeper.MaxEnrichmentAttempts, new EnumerationQuery { PageSize = pageSize }, token).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> retry = await _Database.BlackBoxEntries.EnumerateRetryableAsync(DateTime.UtcNow, _Settings.BlackBox.Sweeper.MaxEnrichmentAttempts, new EnumerationQuery { MaxResults = pageSize }, token).ConfigureAwait(false);
             foreach (BlackBoxEntry entry in retry.Objects)
             {
                 if (_Queue!.Enqueue(entry.Id)) result.EnrichmentRequeued++;
@@ -242,7 +242,7 @@ namespace Armada.Core.BlackBox
                 State = BlackBoxStateEnum.Captured,
                 CreatedBefore = DateTime.UtcNow - StaleCapturedAfter,
                 Order = EnumerationOrderEnum.CreatedAscending,
-                PageSize = pageSize
+                MaxResults = pageSize
             };
             EnumerationResult<BlackBoxEntry> captured = await _Database.BlackBoxEntries.EnumerateAsync(stale, token).ConfigureAwait(false);
             foreach (BlackBoxEntry entry in captured.Objects)

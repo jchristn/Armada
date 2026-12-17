@@ -1,0 +1,57 @@
+namespace Armada.Core.Enums
+{
+    using System.Text.Json.Serialization;
+
+    /// <summary>
+    /// What an employee does in a stage. The duty, and never the employee's name, decides the output contract, the tool
+    /// scope and the recovery behavior.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum DutyEnum
+    {
+        /// <summary>
+        /// A free-form result with no output contract.
+        /// </summary>
+        General,
+
+        /// <summary>
+        /// Breaks work into a typed plan.
+        /// </summary>
+        Plan,
+
+        /// <summary>
+        /// Writes requirements.
+        /// </summary>
+        Specify,
+
+        /// <summary>
+        /// Changes a repository.
+        /// </summary>
+        Build,
+
+        /// <summary>
+        /// Writes and runs tests.
+        /// </summary>
+        Test,
+
+        /// <summary>
+        /// Checks style.
+        /// </summary>
+        Lint,
+
+        /// <summary>
+        /// Reviews usability.
+        /// </summary>
+        ReviewUsability,
+
+        /// <summary>
+        /// Verifies the work of others and gives a verdict.
+        /// </summary>
+        Judge,
+
+        /// <summary>
+        /// Records memories.
+        /// </summary>
+        Record
+    }
+}

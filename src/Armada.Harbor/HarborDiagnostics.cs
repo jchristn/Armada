@@ -41,8 +41,9 @@ namespace Armada.Harbor
         /// <param name="mcpUrl">MCP URL from the last handshake, or null.</param>
         /// <param name="admiral">Local Admiral paths, or null when not resolved yet.</param>
         /// <param name="recentActivity">Most recent activity log lines, oldest first.</param>
+        /// <param name="refusal">Why the last handshake was refused, or null.</param>
         /// <returns>Report text.</returns>
-        public static string Build(HarborAppSettings settings, HarborLinkStateEnum linkState, string? mcpUrl, LocalAdmiralInfo? admiral, IReadOnlyList<string> recentActivity)
+        public static string Build(HarborAppSettings settings, HarborLinkStateEnum linkState, string? mcpUrl, LocalAdmiralInfo? admiral, IReadOnlyList<string> recentActivity, string? refusal = null)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
 
@@ -60,6 +61,7 @@ namespace Armada.Harbor
             sb.AppendLine("Tenant:           " + (String.IsNullOrWhiteSpace(settings.TenantId) ? "none" : settings.TenantId));
             sb.AppendLine("Max jobs:         " + settings.MaxConcurrentJobs);
             sb.AppendLine("Link state:       " + linkState);
+            if (!String.IsNullOrWhiteSpace(refusal)) sb.AppendLine("Link refused:     " + refusal);
             sb.AppendLine("MCP URL:          " + (String.IsNullOrEmpty(mcpUrl) ? "-" : mcpUrl));
             sb.AppendLine();
 

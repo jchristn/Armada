@@ -79,7 +79,7 @@ namespace Armada.Core.Services
             long total = 0;
             foreach (MissionStatusEnum status in ActiveStatuses)
             {
-                EnumerationResult<Mission> page = await ReadAsync(tenantId, vesselId, status, 1, 1, token).ConfigureAwait(false);
+                EnumerationResult<Mission> page = await ReadAsync(tenantId, ActiveQuery(vesselId, status, 1), token).ConfigureAwait(false);
                 total += page.TotalRecords;
             }
 
@@ -99,27 +99,26 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(vesselId)) throw new ArgumentNullException(nameof(vesselId));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(vesselId);
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
 
-            // Each status contributes at most Offset + PageSize rows to the merged page; read only that many from each,
+            // Each status contributes at most Offset + Limit rows to the merged page; read only that many from each,
             // in bounded pages, never the whole table.
-            int needed = query.Offset + query.PageSize;
+            int needed = query.Offset + query.Limit;
             long total = 0;
             List<Mission> candidates = new List<Mission>();
             foreach (MissionStatusEnum status in ActiveStatuses)
             {
                 int read = 0;
-                int pageNumber = 1;
+                EnumerationQuery window = ActiveQuery(vesselId, status, Math.Min(CollectionLimits.MaxPageSize, needed));
                 while (read < needed)
                 {
                     token.ThrowIfCancellationRequested();
-                    int pageSize = Math.Min(CollectionLimits.MaxPageSize, needed);
-                    EnumerationResult<Mission> page = await ReadAsync(tenantId, vesselId, status, pageNumber, pageSize, token).ConfigureAwait(false);
-                    if (pageNumber == 1) total += page.TotalRecords;
+                    EnumerationResult<Mission> page = await ReadAsync(tenantId, window, token).ConfigureAwait(false);
+                    if (read == 0) total += page.TotalRecords;
                     candidates.AddRange(page.Objects);
                     read += page.Objects.Count;
-                    if (page.Objects.Count < pageSize || pageNumber >= page.TotalPages) break;
-                    pageNumber++;
+                    if (!window.MoveNext(page)) break;
                 }
             }
 
@@ -127,16 +126,11 @@ namespace Armada.Core.Services
                 .OrderByDescending(m => m.CreatedUtc)
                 .ThenByDescending(m => m.Id, StringComparer.Ordinal)
                 .Skip(query.Offset)
-                .Take(query.PageSize)
+                .Take(query.Limit)
                 .Select(ToActiveMission)
                 .ToList();
 
-            EnumerationResult<WorkspaceActiveMission> result = new EnumerationResult<WorkspaceActiveMission>();
-            result.PageNumber = query.PageNumber;
-            result.PageSize = query.PageSize;
-            result.TotalRecords = total;
-            result.TotalPages = (int)Math.Ceiling((double)total / query.PageSize);
-            result.Objects = rows;
+            EnumerationResult<WorkspaceActiveMission> result = EnumerationResult<WorkspaceActiveMission>.Create(query, rows, total);
             result.TotalMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2);
             return result;
         }
@@ -168,16 +162,19 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private Task<EnumerationResult<Mission>> ReadAsync(string? tenantId, string vesselId, MissionStatusEnum status, int pageNumber, int pageSize, CancellationToken token)
+        private static EnumerationQuery ActiveQuery(string vesselId, MissionStatusEnum status, int maxResults)
         {
-            EnumerationQuery query = new EnumerationQuery
+            return new EnumerationQuery
             {
                 VesselId = vesselId,
                 Status = status.ToString(),
-                PageNumber = pageNumber,
-                PageSize = pageSize,
+                MaxResults = maxResults,
                 Order = EnumerationOrderEnum.CreatedDescending
             };
+        }
+
+        private Task<EnumerationResult<Mission>> ReadAsync(string? tenantId, EnumerationQuery query, CancellationToken token)
+        {
             return String.IsNullOrEmpty(tenantId)
                 ? _Database.Missions.EnumerateAsync(query, token)
                 : _Database.Missions.EnumerateAsync(tenantId, query, token);

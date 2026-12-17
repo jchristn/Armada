@@ -162,7 +162,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<long> EntryCountAsync(TestDatabase t, string missionId)
         {
-            EnumerationResult<BlackBoxEntry> page = await t.Driver.BlackBoxEntries.EnumerateByMissionAsync(missionId, null, new EnumerationQuery { PageSize = 50 }).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> page = await t.Driver.BlackBoxEntries.EnumerateByMissionAsync(missionId, null, new EnumerationQuery { MaxResults = 50 }).ConfigureAwait(false);
             return page.TotalRecords;
         }
 

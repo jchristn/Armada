@@ -1,14 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { CliPermissionRequest, CliPermissionRule } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { CliPermissionRequest, CliPermissionRule } from '@armada/client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
-import CliRoute from '../app/(app)/(more)/cli-permissions';
 import ServerRoute from '../app/(app)/(more)/server';
 import { ruleDraftError, ruleTarget } from '../screens/system/CliPermissionsHub';
 import { emit, page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 const t = (text: string, params?: Record<string, string | number | null | undefined>) =>
@@ -22,12 +21,12 @@ function request(over: Partial<CliPermissionRequest> = {}): CliPermissionRequest
 }
 const RULE: CliPermissionRule = { id: 'cpl_1', tenantId: 'ten_1', scope: 'Vessel', vesselId: 'vsl_1', pattern: 'Bash(git status:*)', action: 'Allow', description: 'status', createdUtc: '2026-10-01T00:00:00Z' } as CliPermissionRule;
 
-const ROUTES = { '(more)/_layout': MoreLayout, '(more)/more': () => null, '(more)/setup': () => null, '(more)/server': ServerRoute, '(more)/cli-permissions': CliRoute };
+const ROUTES = { '(more)/_layout': MoreLayout, '(more)/more': () => null, '(more)/setup': () => null, '(more)/server': ServerRoute };
 
 beforeEach(async () => {
   await resetW4();
   jest.clearAllMocks();
-  api.listCliPermissionRequests.mockResolvedValue([request()]);
+  api.listCliPermissionRequests.mockResolvedValue(page([request()]) as never);
   api.listCliPermissionRules.mockResolvedValue([RULE]);
   api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'armada' }]) as never);
   api.listCaptains.mockResolvedValue(page([{ id: 'cpt_1', name: 'Ada' }]) as never);
@@ -48,8 +47,8 @@ describe('CLI Tool Permissions', () => {
   it('lists pending requests and reloads on CLI permission events', async () => {
     const h = await renderW4Routes(ROUTES, '/server?tab=cli-permissions');
     await waitFor(() => expect(screen.getByTestId('cli-permission-cpr_1')).toBeTruthy());
-    expect(api.listCliPermissionRequests).toHaveBeenCalledWith({ status: 'Pending', limit: 200 });
-    api.listCliPermissionRequests.mockResolvedValue([]);
+    expect(api.listCliPermissionRequests).toHaveBeenCalledWith({ status: 'Pending', maxResults: 200 });
+    api.listCliPermissionRequests.mockResolvedValue(page([]) as never);
     await emit(h, { type: 'cli_permission.resolved', data: {} });
     await waitFor(() => expect(screen.getByText('No CLI tool requests are waiting.')).toBeTruthy());
   });
@@ -102,21 +101,6 @@ describe('CLI Tool Permissions', () => {
     await waitFor(() => expect(screen.getByTestId('cli-rule-row-cpl_1')).toBeTruthy());
     expect(h.getPathname()).toBe('/server');
     expect(h.getSearchParams()).toEqual(expect.objectContaining({ tab: 'cli-permissions', section: 'rules' }));
-  });
-
-  it('redirects the old /cli-permissions route, keeping ?request= (push and inbox links)', async () => {
-    api.getCliPermissionRequest.mockResolvedValue(request({ id: 'cpr_9', status: 'Allowed', summaryText: 'npm test' }));
-    const h = await renderW4Routes(ROUTES, '/cli-permissions?request=cpr_9');
-    await waitFor(() => expect(h.getPathname()).toBe('/server'));
-    expect(h.getSearchParams()).toEqual(expect.objectContaining({ tab: 'cli-permissions', request: 'cpr_9' }));
-    await waitFor(() => expect(screen.getByTestId('cli-request-highlighted')).toBeTruthy());
-  });
-
-  it('redirects the old /cli-permissions?tab=rules to the Rules sub-section', async () => {
-    const h = await renderW4Routes(ROUTES, '/cli-permissions?tab=rules');
-    await waitFor(() => expect(h.getPathname()).toBe('/server'));
-    expect(h.getSearchParams()).toEqual(expect.objectContaining({ tab: 'cli-permissions', section: 'rules' }));
-    await waitFor(() => expect(screen.getByTestId('cli-rule-row-cpl_1')).toBeTruthy());
   });
 
   it('regular users cannot create or edit rules', async () => {

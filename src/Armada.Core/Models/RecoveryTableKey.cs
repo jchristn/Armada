@@ -24,7 +24,7 @@ namespace Armada.Core.Models
         public RecoveryBudgetStateEnum Budget { get; set; } = RecoveryBudgetStateEnum.Within;
 
         /// <summary>The kind of stage.</summary>
-        public RecoveryPersonaKindEnum PersonaKind { get; set; } = RecoveryPersonaKindEnum.Work;
+        public RecoveryDutyKindEnum DutyKind { get; set; } = RecoveryDutyKindEnum.Work;
 
         #endregion
 
@@ -36,7 +36,7 @@ namespace Armada.Core.Models
         /// <returns>The description.</returns>
         public override string ToString()
         {
-            return Status + "/" + LandingMode + "/" + Cause + "/" + Budget + "/" + PersonaKind;
+            return Status + "/" + LandingMode + "/" + Cause + "/" + Budget + "/" + DutyKind;
         }
 
         #endregion

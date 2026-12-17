@@ -513,7 +513,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await link.ConnectAsync(token).ConfigureAwait(false);
                 await link.SendAsync(Armada.Core.Harbor.HarborProtocol.Serialize(new Armada.Core.Harbor.HarborHandshake
-                { HarborId = harborId, Name = "Rollout Harbor", Capabilities = new List<HarborCapability> { new HarborCapability { Name = Armada.Core.Harbor.HarborProtocol.DockCapability } }, LiveJobIds = new List<string> { "rollout-existing-job" }, JobOutboxEpoch = "unchanged-harbor-process" }), token).ConfigureAwait(false);
+                { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = harborId, Name = "Rollout Harbor", Capabilities = new List<HarborCapability> { new HarborCapability { Name = Armada.Core.Harbor.HarborProtocol.DockCapability } }, LiveJobIds = new List<string> { "rollout-existing-job" }, JobOutboxEpoch = "unchanged-harbor-process" }), token).ConfigureAwait(false);
                 Armada.Core.Harbor.HarborMessage message = Armada.Core.Harbor.HarborProtocol.Deserialize((await link.ReceiveAsync(token).ConfigureAwait(false))!);
                 AssertTrue(message is Armada.Core.Harbor.HarborHandshakeAck, "real endpoint accepts reconnect");
                 Armada.Core.Harbor.HarborHandshakeAck ack = (Armada.Core.Harbor.HarborHandshakeAck)message;

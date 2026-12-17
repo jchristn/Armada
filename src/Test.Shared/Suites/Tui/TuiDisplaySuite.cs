@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.Tui
                 foreach (int width in new int[] { 80, 100, 120, 160 })
                 {
                     StubHttpHandler stub = TuiOpsMissionsSuite.Stub();
-                    stub.Json("GET", "/api/v1/missions/summaries", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"msn_01JABCDEFGHJKMNPQRSTVWXYZ4\",\"Title\":\"" + title + "\",\"Status\":\"InProgress\",\"Priority\":100,\"VesselId\":\"vsl_demo\",\"CaptainId\":\"cpt_1\",\"BranchName\":\"armada/landing-retry\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T10:00:00Z\"}]}");
+                    stub.Json("GET", "/api/v1/missions/summaries", "{\"Success\":true,\"MaxResults\":25,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"msn_01JABCDEFGHJKMNPQRSTVWXYZ4\",\"Title\":\"" + title + "\",\"Status\":\"InProgress\",\"Priority\":100,\"VesselId\":\"vsl_demo\",\"CaptainId\":\"cpt_1\",\"BranchName\":\"armada/landing-retry\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T10:00:00Z\"}]}");
                     using (TuiTestHost host = TuiCase.SignedIn(width, 30, "/missions", stub))
                     {
                         AssertTrue(host.WaitForText("Refactor the"), "row shown at " + width);

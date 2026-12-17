@@ -1,13 +1,13 @@
 import { useDuplicateRequest } from '../lib/useDuplicateRequest';
-import { getVessel } from '../api/client';
+import { getVessel } from '@armada/client';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { listVessels, listFleets, listPipelines, createVessel, deleteVessel } from '../api/client';
+import { listVessels, listFleets, listPipelines, createVessel, deleteVessel } from '@armada/client';
 import { useVesselSyncStatus } from '../lib/useVesselSyncStatus';
-import { listAll } from '../api/paging';
+import { listAll } from '@armada/client/paging';
 import BranchesModal from '../components/vessels/BranchesModal';
 import VesselCleanupModal from '../components/vessels/VesselCleanupModal';
-import type { Fleet, Vessel, Pipeline } from '../types/models';
+import type { Fleet, Vessel, Pipeline } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingValue from '../components/shared/LoadingValue';
 import ActionMenu from '../components/shared/ActionMenu';
@@ -197,7 +197,7 @@ export default function Vessels() {
       params.set('fleetId', vessel.fleetId);
     }
 
-    navigate(`/backlog?${params.toString()}`);
+    navigate(`/dispatch?tab=backlog&${params.toString()}`);
   }
 
   useDuplicateRequest(async id => { await handleDuplicate(await getVessel(id)); }, error => setError(error instanceof Error ? error.message : t('Duplicate failed.')));

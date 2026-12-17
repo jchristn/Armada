@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
     using SyslogLogging;
 
     /// <summary>
@@ -99,7 +100,7 @@ namespace Armada.Server.Routes
                 {
                     return Error(req, 403, ApiResultEnum.Forbidden, "Directory cannot be read: " + ex.Message, VesselImportCodes.PathNotAllowed, path);
                 }
-                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), path);
                 }
@@ -107,10 +108,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessel Import")
                 .WithSummary("Browse directories for import")
-                .WithDescription("Lists one page of the browsable subdirectories of a directory on the Admiral host by name, flagging git repositories and worktrees (only the page is inspected). Without a path, lists the allowed roots (Import.AllowedRoots, or the user profile directory when none are configured). Excluded and dot-prefixed names are skipped. PageNumber, PageSize, TotalPages, and TotalRecords describe the directory; Truncated is set when it has more entries than the browse examines. Requires TenantAdmin.")
+                .WithDescription("Lists one page of the browsable subdirectories of a directory on the Admiral host by name, flagging git repositories and worktrees (only the page is inspected). Without a path, lists the allowed roots (Import.AllowedRoots, or the user profile directory when none are configured). Excluded and dot-prefixed names are skipped. ContinuationToken and TotalRecords describe the directory; Truncated is set when it has more entries than the browse examines. Requires TenantAdmin.")
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Directory to list, base64url-encoded (UTF-8). A plain absolute path is also accepted. Omit to list the allowed roots.", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithResponse(200, OpenApiJson.For<VesselBrowseResult>("Directory listing"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin, or the path is outside the allowed roots"))
@@ -144,7 +144,7 @@ namespace Armada.Server.Routes
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, ex.Message, VesselImportCodes.HarborNotSupported, null);
                 }
-                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }
@@ -187,7 +187,7 @@ namespace Armada.Server.Routes
                 {
                     return Error(req, 409, ApiResultEnum.Conflict, ex.Message, VesselImportCodes.BatchBusy, null);
                 }
-                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }
@@ -221,7 +221,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessel Import")
                 .WithSummary("Enumerate import batches")
-                .WithDescription("Paged import history for the caller's tenant, newest first by default. Honors pageNumber, pageSize, order, createdAfter, createdBefore, and status.")
+                .WithDescription("Paged import history for the caller's tenant, newest first by default. Honors maxResults, skip, continuationToken, order, createdAfter, createdBefore, and status.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselImportBatch>>("Page of batches"))
                 .WithSecurity("ApiKey"));
@@ -291,7 +291,7 @@ namespace Armada.Server.Routes
                 {
                     return Error(req, 409, ApiResultEnum.Conflict, ex.Message, VesselImportCodes.BatchBusy, null);
                 }
-                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }
@@ -333,7 +333,7 @@ namespace Armada.Server.Routes
                 {
                     return Error(req, 409, ApiResultEnum.Conflict, ex.Message, VesselImportCodes.BatchBusy, null);
                 }
-                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }

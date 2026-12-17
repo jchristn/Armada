@@ -183,6 +183,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (string.IsNullOrEmpty(email)) throw new ArgumentNullException(nameof(email));
             query ??= new EnumerationQuery();
+            query.BindTo(email);
 
             const string fromWhere = " FROM users u INNER JOIN tenants t ON t.id = u.tenant_id"
                 + " WHERE u.email = @email AND t.active = 1 AND t.id <> @system_id";
@@ -203,7 +204,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = "SELECT t.id AS tenant_id, t.name AS tenant_name" + fromWhere
-                        + " ORDER BY t.name ASC, t.id ASC" + " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                        + " ORDER BY t.name ASC, t.id ASC" + " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     cmd.Parameters.AddWithValue("@email", email);
                     cmd.Parameters.AddWithValue("@system_id", Armada.Core.Constants.SystemTenantId);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
@@ -310,6 +311,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (string.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(tenantId);
 
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
@@ -349,8 +351,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = "SELECT * FROM users" + whereClause +
-                        " ORDER BY created_utc " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                        " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
+                        " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -403,8 +405,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = "SELECT * FROM users" + whereClause +
-                        " ORDER BY created_utc " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                        " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
+                        " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {

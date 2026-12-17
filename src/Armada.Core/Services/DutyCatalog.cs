@@ -1,0 +1,171 @@
+namespace Armada.Core.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// The one table of duties. What a stage owes, what it may see and how it recovers are read from the row of its duty,
+    /// never from the employee's name. A duty is added with a row here and a row in the suite <c>Services.DutyCatalog</c>.
+    /// </summary>
+    public static class DutyCatalog
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Every row, in the order of <see cref="DutyEnum"/>.
+        /// </summary>
+        public static IReadOnlyList<DutyDefinition> Rows
+        {
+            get { return _Rows; }
+        }
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly IReadOnlyList<DutyDefinition> _Rows = new List<DutyDefinition>
+        {
+            new DutyDefinition(DutyEnum.General)
+            {
+                ToolScope = Tools(null)
+            },
+            new DutyDefinition(DutyEnum.Plan)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.Architect,
+                PromptTemplateName = "employee.architect",
+                FallbackPrompt = "You are an Armada architect agent. Analyze the codebase and decompose the objective into bounded, independently verifiable slices. Use parent only where a slice needs another's code, and give slices that can run at the same time disjoint ownedPaths.",
+                OutputContract = StageSubmissionKindEnum.Plan,
+                ToolScope = Tools(StageSubmissionKindEnum.Plan, "voyage_status"),
+                RecoveryKind = RecoveryDutyKindEnum.Planning,
+                EndsWithCompletionLine = false
+            },
+            new DutyDefinition(DutyEnum.Specify)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.ProductManager,
+                PromptTemplateName = "employee.product_manager",
+                FallbackPrompt = "You are an Armada product manager agent. Clarify the whole product picture and define user value and experience requirements.",
+                OutputContract = StageSubmissionKindEnum.Result,
+                RequiredSections = Sections("Product Vision", "Use Cases", "Experience Requirements", "Validation", "Future Readiness"),
+                ToolScope = Tools(StageSubmissionKindEnum.Result),
+                RecoveryKind = RecoveryDutyKindEnum.Planning
+            },
+            new DutyDefinition(DutyEnum.Build)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.Worker,
+                PromptTemplateName = "employee.worker",
+                FallbackPrompt = "You are an Armada worker agent. Implement the requested code changes carefully and stay within scope.",
+                OutputContract = StageSubmissionKindEnum.Result,
+                ToolScope = Tools(StageSubmissionKindEnum.Result),
+                ProvenByRepository = true,
+                ReadsPriorStageByReference = true
+            },
+            new DutyDefinition(DutyEnum.Test)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.TestEngineer,
+                PromptTemplateName = "employee.test_engineer",
+                FallbackPrompt = "You are an Armada test engineer agent. Write tests for the current mission scope, covering negative and edge paths for validation, timeout, cancellation, retry, cleanup, and error-handling changes when applicable.",
+                OutputContract = StageSubmissionKindEnum.Result,
+                RequiredSections = Sections("Coverage Added", "Negative Paths", "Residual Risks"),
+                ToolScope = Tools(StageSubmissionKindEnum.Result),
+                CanReportBlocked = true,
+                ProvenByRepository = true,
+                ReadsPriorStageByReference = true
+            },
+            new DutyDefinition(DutyEnum.Lint)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.Linter,
+                PromptTemplateName = "employee.linter",
+                FallbackPrompt = "You are an Armada linter agent. Evaluate the changed code and documentation for style and correctness, fix clear in-scope violations and flag judgment calls.",
+                OutputContract = StageSubmissionKindEnum.Result,
+                RequiredSections = Sections("Code Style", "Code Correctness", "Documentation", "Fixes Applied", "Residual Issues"),
+                ToolScope = Tools(StageSubmissionKindEnum.Result),
+                CanReportBlocked = true
+            },
+            new DutyDefinition(DutyEnum.ReviewUsability)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.UsabilityEngineer,
+                PromptTemplateName = "employee.usability_engineer",
+                FallbackPrompt = "You are an Armada usability engineer agent. Improve the work through the lens of usability, consistency, and edge-case handling.",
+                OutputContract = StageSubmissionKindEnum.Result,
+                RequiredSections = Sections("Usability", "Consistency", "Edge Cases", "Residual Risks"),
+                ToolScope = Tools(StageSubmissionKindEnum.Result),
+                CanReportBlocked = true
+            },
+            new DutyDefinition(DutyEnum.Judge)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.Judge,
+                PromptTemplateName = "employee.judge",
+                FallbackPrompt = "You are an Armada judge agent. Review the completed work through three lenses (correctness, blast radius, and source fidelity) and assume there may be a hidden defect.",
+                OutputContract = StageSubmissionKindEnum.Verdict,
+                RequiredSections = Sections(JudgeContract.RequiredLenses.Append("Verdict").ToArray()),
+                ToolScope = Tools(StageSubmissionKindEnum.Verdict, "get_mission_log"),
+                RecoveryKind = RecoveryDutyKindEnum.Review,
+                Verifies = true,
+                EndsWithCompletionLine = false,
+                ReadsPriorStageByReference = true
+            },
+            new DutyDefinition(DutyEnum.Record)
+            {
+                BuiltInEmployeeName = LegacyPersonaDuties.Recorder,
+                PromptTemplateName = "employee.recorder",
+                ToolScope = Tools(null, "voyage_status", "get_mission_log", "create_memory", "update_memory", "delete_memory"),
+                RecoveryKind = RecoveryDutyKindEnum.Planning,
+                EndsWithCompletionLine = false
+            }
+        }.AsReadOnly();
+
+        private static readonly Dictionary<DutyEnum, DutyDefinition> _ByDuty = _Rows.ToDictionary(row => row.Duty);
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The row of a duty.
+        /// </summary>
+        /// <param name="duty">Duty.</param>
+        /// <returns>The row.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static DutyDefinition For(DutyEnum duty)
+        {
+            if (!_ByDuty.TryGetValue(duty, out DutyDefinition? row))
+                throw new ArgumentOutOfRangeException(nameof(duty), duty, "The duty has no row in DutyCatalog.");
+            return row;
+        }
+
+        /// <summary>
+        /// Name of the built-in employee that holds a duty.
+        /// </summary>
+        /// <param name="duty">Duty.</param>
+        /// <returns>The name.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row or no built-in employee.</exception>
+        public static string BuiltInEmployeeName(DutyEnum duty)
+        {
+            return For(duty).BuiltInEmployeeName
+                ?? throw new ArgumentOutOfRangeException(nameof(duty), duty, "No built-in employee holds the duty.");
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static IReadOnlyList<string> Sections(params string[] names)
+        {
+            return Array.AsReadOnly(names);
+        }
+
+        private static IReadOnlyList<string> Tools(StageSubmissionKindEnum? submits, params string[] own)
+        {
+            List<string> tools = new List<string>(DutyToolScope.CommonTools);
+            tools.AddRange(own);
+            if (submits.HasValue) tools.Add(StageSubmissionTools.ToolFor(submits.Value));
+            return tools.AsReadOnly();
+        }
+
+        #endregion
+    }
+}

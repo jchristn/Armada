@@ -33,6 +33,9 @@ MANIFEST = os.path.join(MOBILE, "parity.json")
 STATUSES = ["implemented", "planned", "not-applicable", "extension"]
 
 # client.ts area (section header) -> workstream that builds the screens calling it.
+# Pages with tabs of their own that no dashboard route opens directly (CLI Tool Permissions is a tab of Settings).
+TAB_PAGE_WORKSTREAMS = {"CliPermissions": "W4.4"}
+
 AREA_WORKSTREAMS = {
     "Battery packs": "W3.2", "Usage": "W3.2",
     "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)": "W1.1", "Ask Armada": "W1.1",
@@ -45,7 +48,7 @@ AREA_WORKSTREAMS = {
     "Objectives": "W3.3", "Planning Sessions": "W3.3",
     "Deployments": "W4.1", "Environments": "W4.1", "Releases": "W4.1", "Incidents": "W4.1", "Runbooks": "W4.1",
     "Check Runs": "W4.1",
-    "Personas": "W4.2", "Pipelines": "W4.2", "Prompt Templates": "W4.2", "Playbooks": "W4.2", "Skills directory": "W4.2",
+    "Employees and the organization (2.0.0)": "AG-1.30", "Pipelines": "W4.2", "Prompt Templates": "W4.2", "Playbooks": "W4.2", "Skills directory": "W4.2",
     "Memories": "W4.2", "Workflow Profiles": "W4.2", "Project profiles": "W4.2", "Harbors (host runners)": "W4.2",
     "Model endpoints (embedding/inference)": "W4.2",
     "Request History": "W4.3", "History": "W4.3", "Background jobs": "W4.3",
@@ -108,7 +111,7 @@ def generate(old):
 
     for page, key, label in tabs():
         route, param = HUB_PAGES[page]
-        add("tab", page + ":" + key, "planned", route + "?" + param + "=" + key, WORKSTREAMS[first_segment(route)], label)
+        add("tab", page + ":" + key, "planned", route + "?" + param + "=" + key, TAB_PAGE_WORKSTREAMS.get(page) or WORKSTREAMS[first_segment(route)], label)
 
     for area, name, kind, text in server_exports():
         if name in IMPLEMENTED_API:

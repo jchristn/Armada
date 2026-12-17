@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Users from './Users';
-import { ApiError, listUsers, updateUser } from '../../api/client';
+import { ApiError, listUsers, updateUser } from '@armada/client';
 import { onlyCallArgs } from '../../test/mockCalls';
-import type { UserMaster, UserUpsertRequest } from '../../types/models';
+import type { UserMaster, UserUpsertRequest } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -12,8 +12,8 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('../../api/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../api/client')>();
+vi.mock('@armada/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@armada/client')>();
   return {
     ...actual,
     listUsers: vi.fn(),
@@ -83,7 +83,7 @@ function save() {
 describe('Users edit form password change', () => {
   beforeEach(() => {
     vi.mocked(listUsers).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 2, totalMs: 1, objects: [self, other],
+      success: true, totalRecords: 2, totalMs: 1, objects: [self, other],
     } as Awaited<ReturnType<typeof listUsers>>);
     vi.mocked(updateUser).mockReset();
     vi.mocked(updateUser).mockResolvedValue(self);
@@ -155,7 +155,7 @@ describe('Users table', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.mocked(listUsers).mockResolvedValue({
-      success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 2, totalMs: 1, objects: [self, other],
+      success: true, totalRecords: 2, totalMs: 1, objects: [self, other],
     } as Awaited<ReturnType<typeof listUsers>>);
   });
 

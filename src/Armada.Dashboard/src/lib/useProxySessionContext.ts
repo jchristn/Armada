@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getProxySessionContext, type ProxySessionContext } from '../api/client';
+import { getProxySessionContext, type ProxySessionContext } from '@armada/client';
 
 export function useProxySessionContext() {
   const [proxyContext, setProxyContext] = useState<ProxySessionContext | null>(null);

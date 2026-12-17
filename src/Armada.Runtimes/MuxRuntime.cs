@@ -95,24 +95,18 @@ namespace Armada.Runtimes
         {
             MuxCaptainOptions? options = CaptainRuntimeOptions.GetMuxOptions(captain);
 
-            // ML-2.6: the 1.6.0 upgrade binds a Mux captain to a login made from its configDirectory option and keeps the
-            // option for one release. When the option names the bound login's own directory, the login supplies it
-            // (MUX_CONFIG_DIR) and the option is ignored; an option naming another directory is still refused.
-            Armada.Runtimes.Logins.RuntimeLoginLaunchPlan boundPlan = ActiveLoginPlan;
-            if (options != null && boundPlan.IsBound && !String.IsNullOrWhiteSpace(options.ConfigDirectory))
-            {
-                string? optionDirectory = Armada.Runtimes.Logins.RuntimeLoginDirectory.Resolve(options.ConfigDirectory, LoginPlanner.Platform);
-                if (optionDirectory != null && LoginPlanner.Platform.PathsEqual(optionDirectory, boundPlan.ConfigDirectory))
-                    options.ConfigDirectory = null;
-            }
+            // 2.0.0 removed the configDirectory option. A bound login supplies the directory (MUX_CONFIG_DIR); without one the
+            // captain would silently run with the host's own Mux configuration, so the launch is refused instead.
+            Armada.Runtimes.Logins.RuntimeLoginLaunchPlan loginPlan = ActiveLoginPlan;
+            if (!loginPlan.IsBound && RemovedMuxConfigDirectory.Read(captain) is string removedDirectory)
+                throw new InvalidOperationException("Captain " + captain!.Name + " still names the Mux config directory " + removedDirectory
+                    + " in its runtime options, which 2.0.0 no longer reads. Create a Mux runtime login for that directory and bind the captain to it.");
 
             string? effort = ReasoningEffortTranslator.ToMuxEffort(captain?.ReasoningEffort);
             List<string> args = MuxCommandBuilder.BuildPrintArguments(workingDirectory, prompt, model, finalMessageFilePath, options, effort, ShowThinking, PermissionPrompt);
 
-            // A bound login's MUX_CONFIG_DIR is its directory: load that directory's mcp-servers.json, not the host's. A
-            // config directory option on a bound captain is refused by the launch's argument check.
-            Armada.Runtimes.Logins.RuntimeLoginLaunchPlan loginPlan = ActiveLoginPlan;
-            if (loginPlan.IsBound && String.IsNullOrWhiteSpace(options?.ConfigDirectory))
+            // A bound login's MUX_CONFIG_DIR is its directory: load that directory's mcp-servers.json, not the host's.
+            if (loginPlan.IsBound)
             {
                 int existing = args.IndexOf("--mcp-config");
                 if (existing >= 0 && existing + 1 < args.Count) args.RemoveRange(existing, 2);

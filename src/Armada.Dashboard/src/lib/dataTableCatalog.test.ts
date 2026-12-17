@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import dataTableSource from '../components/shared/DataTable.tsx?raw';
 import chooserSource from '../components/shared/ColumnChooser.tsx?raw';
 import paginationSource from '../components/shared/Pagination.tsx?raw';

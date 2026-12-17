@@ -32,9 +32,9 @@ namespace Armada.Core.Database.Interfaces
 
         /// <summary>
         /// Enumerate the targets of a run within a tenant with paging, optionally filtered by status, ordered by
-        /// vessel name then identifier. pageNumber is clamped to at least 1 and pageSize to 1 through 1000.
+        /// vessel name then identifier.
         /// </summary>
-        Task<EnumerationResult<FleetActionRunTarget>> EnumerateByRunAsync(string tenantId, string runId, FleetActionTargetStatusEnum? status, int pageNumber, int pageSize, CancellationToken token = default);
+        Task<EnumerationResult<FleetActionRunTarget>> EnumerateByRunAsync(string tenantId, string runId, FleetActionTargetStatusEnum? status, PagedQuery query, CancellationToken token = default);
 
         /// <summary>
         /// Read every target of a run (any tenant), ordered by vessel name then identifier. Used by the runner.

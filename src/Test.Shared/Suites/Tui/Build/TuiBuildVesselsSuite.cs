@@ -158,7 +158,7 @@ namespace Test.Shared.Suites.Tui.Build
             cases.Add(TuiCase.Sync(Suite, "merge_and_push", "A MergeAndPush vessel shows its short label and filter, and the form sends MergeAndPush on create and edit", () =>
             {
                 StubHttpHandler stub = Stub();
-                stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":9999,\"TotalPages\":1,\"TotalRecords\":2,\"Objects\":[" + BuildStubs.Vessel("vsl_demo", "DemoRepo", "flt_web", "MergeAndPush") + "," + BuildStubs.Vessel("vsl_api", "ApiRepo", "flt_web", "PullRequest") + "]}");
+                stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"MaxResults\":9999,\"TotalRecords\":2,\"Objects\":[" + BuildStubs.Vessel("vsl_demo", "DemoRepo", "flt_web", "MergeAndPush") + "," + BuildStubs.Vessel("vsl_api", "ApiRepo", "flt_web", "PullRequest") + "]}");
                 stub.Json("POST", "/api/v1/vessels", "{\"Id\":\"vsl_new\",\"Name\":\"NewRepo\",\"RepoUrl\":\"https://x/new.git\",\"DefaultBranch\":\"main\",\"LandingMode\":\"MergeAndPush\"}");
                 stub.Json("PUT", "/api/v1/vessels/vsl_api", BuildStubs.Vessel("vsl_api", "ApiRepo", "flt_web", "MergeAndPush"));
                 using (TuiTestHost host = TuiCase.SignedIn(180, 50, "/vessels", stub))
@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.Tui.Build
                             ? "{\"Key\":\"dock:dck_2\",\"ResourceType\":\"Dock\",\"Disposition\":\"InUse\",\"Reason\":\"Mission is running.\",\"Identity\":\"dck_2\",\"MissionId\":\"msn_2\",\"MissionStatus\":\"InProgress\"}"
                             : "";
                     int count = objects.Length == 0 ? 0 : objects.Count(ch => ch == '{');
-                    return StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"PageNumber\":1,\"PageSize\":50,\"TotalPages\":1,\"TotalRecords\":" + count + ",\"Objects\":[" + objects + "]}");
+                    return StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"MaxResults\":50,\"TotalRecords\":" + count + ",\"Objects\":[" + objects + "]}");
                 });
                 stub.Json("POST", "/api/v1/vessels/vsl_demo/cleanup", "{\"Results\":[{\"Key\":\"dock:dck_1\",\"ResourceType\":\"Dock\",\"Identity\":\"dck_1\",\"Status\":\"Deleted\",\"Message\":\"Removed.\"},{\"Key\":\"branch:armada/old\",\"ResourceType\":\"Branch\",\"Identity\":\"armada/old\",\"Status\":\"Deleted\",\"Message\":\"Removed.\"}]," +
                     "\"Deleted\":2,\"Skipped\":0,\"Failed\":0,\"Inventory\":{\"VesselId\":\"vsl_demo\",\"ResourceCount\":0}}");
@@ -373,11 +373,11 @@ namespace Test.Shared.Suites.Tui.Build
             StubHttpHandler stub = BuildStubs.Server();
             stub.Json("GET", "/api/v1/vessels/vsl_demo/git-status", "{\"VesselId\":\"vsl_demo\",\"CommitsAhead\":2,\"CommitsBehind\":0}");
             stub.Json("GET", "/api/v1/vessels/vsl_api/git-status", "{\"VesselId\":\"vsl_api\",\"CommitsAhead\":0,\"CommitsBehind\":0}");
-            stub.Json("POST", "/api/v1/vessels/vsl_demo/branches/enumerate", "{\"VesselId\":\"vsl_demo\",\"DefaultBranch\":\"main\",\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":3,\"Objects\":[" +
+            stub.Json("POST", "/api/v1/vessels/vsl_demo/branches/enumerate", "{\"VesselId\":\"vsl_demo\",\"DefaultBranch\":\"main\",\"MaxResults\":1000,\"TotalRecords\":3,\"Objects\":[" +
                 "{\"Name\":\"main\",\"IsDefault\":true,\"IsCurrent\":true,\"CommitHash\":\"abc1234\",\"CommitSubject\":\"Initial\"}," +
                 "{\"Name\":\"feature/x\",\"Ahead\":2,\"Behind\":1,\"CommitHash\":\"def5678\",\"CommitSubject\":\"Fix parser\"}," +
                 "{\"Name\":\"armada/msn_1\",\"Ahead\":1}]}");
-            stub.Json("POST", "/api/v1/vessels/vsl_api/branches/enumerate", "{\"VesselId\":\"vsl_api\",\"DefaultBranch\":\"main\",\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"main\",\"IsDefault\":true}]}");
+            stub.Json("POST", "/api/v1/vessels/vsl_api/branches/enumerate", "{\"VesselId\":\"vsl_api\",\"DefaultBranch\":\"main\",\"MaxResults\":1000,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"main\",\"IsDefault\":true}]}");
             stub.On("DELETE", "/api/v1/vessels/vsl_demo", b => BuildStubs.NoContent());
             stub.On("DELETE", "/api/v1/vessels/vsl_api", b => BuildStubs.NoContent());
             stub.Json("GET", "/api/v1/missions/summaries", "{\"Success\":true,\"Objects\":[{\"Id\":\"msn_9\",\"Title\":\"Fix parser task\",\"Status\":\"Complete\",\"CaptainId\":\"cpt_1\",\"BranchName\":\"armada/fix\",\"CreatedUtc\":\"2026-10-01T10:00:00Z\"}],\"TotalRecords\":1}");

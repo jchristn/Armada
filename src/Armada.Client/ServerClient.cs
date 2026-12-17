@@ -60,19 +60,7 @@ namespace Armada.Client
         [DashboardExport("listAllStorageHosts")]
         public async Task<List<StorageHostReport>> ListAllStorageHostsAsync(CancellationToken token = default)
         {
-            List<StorageHostReport> hosts = new List<StorageHostReport>();
-            int page = 1;
-            while (true)
-            {
-                token.ThrowIfCancellationRequested();
-                EnumerationResult<StorageHostReport>? result = await ListStorageHostsAsync(new EnumerationQuery { PageNumber = page, PageSize = 100 }, token).ConfigureAwait(false);
-                if (result == null || result.Objects == null || result.Objects.Count == 0) break;
-                hosts.AddRange(result.Objects);
-                if (page >= result.TotalPages) break;
-                page++;
-            }
-
-            return hosts;
+            return await ArmadaPaging.ReadAllAsync<StorageHostReport, EnumerationQuery>(new EnumerationQuery(), (query, ct) => ListStorageHostsAsync(query, ct), ArmadaPaging.DefaultMaxPages, token).ConfigureAwait(false);
         }
 
         /// <summary>Request bounded background collection. Exact counts are opt-in; concurrent requests coalesce.</summary>

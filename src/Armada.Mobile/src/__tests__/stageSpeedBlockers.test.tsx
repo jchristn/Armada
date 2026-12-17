@@ -1,22 +1,22 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { CaptainStageSpeed, StageDurationObservation, VoyageBlocker, VoyageBlockerReport } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { CaptainStageSpeed, StageDurationObservation, VoyageBlocker, VoyageBlockerReport } from '@armada/client/types/models';
 import { CaptainStageSpeedSection, StageSpeedBadge } from '../screens/captains/StageSpeed';
 import { VoyageBlockerBadge, VoyageBlockerSection } from '../screens/operations/voyage/VoyageBlockerSection';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 
-function observation(persona: string, extra: Partial<StageDurationObservation> = {}): StageDurationObservation {
-  return { captainId: 'cpt_1', persona, samples: 6, p50Ms: 90000, p95Ms: 300000, ranked: true, fleetMedianMs: 15000, slow: false, ...extra };
+function observation(employeeName: string, extra: Partial<StageDurationObservation> = {}): StageDurationObservation {
+  return { captainId: 'cpt_1', employeeName, samples: 6, p50Ms: 90000, p95Ms: 300000, ranked: true, fleetMedianMs: 15000, slow: false, ...extra };
 }
 
 function blocker(missionId: string, reason: VoyageBlocker['reason'], actions: VoyageBlocker['actions'] = [], extra: Partial<VoyageBlocker> = {}): VoyageBlocker {
   return {
-    reason, missionId, missionTitle: `Stage ${missionId}`, persona: 'Worker', missionStatus: 'WorkProduced', detailCode: null, captainId: null,
+    reason, missionId, missionTitle: `Stage ${missionId}`, employeeName: 'Worker', missionStatus: 'WorkProduced', detailCode: null, captainId: null,
     sinceUtc: '2026-12-01T00:00:00Z', estimatedClearUtc: null, summary: `Summary of ${missionId}.`, actions, ...extra,
   };
 }
@@ -35,9 +35,9 @@ const CHOOSE = { kind: 'ChooseCaptain' as const, method: 'POST', path: '/api/v1/
 beforeEach(() => jest.clearAllMocks());
 
 describe('stage speed', () => {
-  it('shows each persona\'s p50 and p95 and marks a slow persona', async () => {
+  it('shows each employee\'s p50 and p95 and marks a slow employee', async () => {
     const speed: CaptainStageSpeed = { captainId: 'cpt_1', window: 20, slow: true, computedUtc: '2026-12-01T00:00:00Z',
-      personas: [observation('Worker', { slow: true }), observation('Judge', { p50Ms: 30000, p95Ms: 45000, samples: 3 })] };
+      employees: [observation('Worker', { slow: true }), observation('Judge', { p50Ms: 30000, p95Ms: 45000, samples: 3 })] };
     api.getCaptainStageSpeed.mockResolvedValue(speed);
     await renderScreen(<CaptainStageSpeedSection captainId="cpt_1" />);
     const worker = await screen.findByTestId('captain-stage-speed-Worker');

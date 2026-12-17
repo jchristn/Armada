@@ -1,7 +1,6 @@
 namespace Armada.Server.Routes
 {
     using System;
-    using System.Globalization;
     using System.Text.Json;
     using System.Threading.Tasks;
     using WatsonWebserver;
@@ -12,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST routes for Evaluate (probe-only Quick model probes of a captain or a model endpoint) and the runs it records.
@@ -72,9 +72,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("ModelProbes")
                 .WithSummary("Evaluate a captain")
-                .WithDescription("Starts an Evaluate. Quick (the default): mechanical probes (output contract, served context, ASCII and format rules, tool calling, speed, determinism) run through the captain's own runtime as Harbor jobs. Full: the Quick probes plus a fixture battery run (packs: default those matching the languages of the tenant's repositories; personas: default all the captain is allowed), then an evaluator captain (default the highest-tier idle captain of a different model family; a same-family evaluator only when no other is idle, with a warning) grades the subjective attempts and writes strengths and weaknesses from the mechanical counts, which are validated; a narrative that does not parse or cites wrong counts is rejected with the reason and the mechanical report kept. A complete Full report is recorded as an advisory model profile revision; nothing changes routing, persona captain lists or prompts. Returns the queued run at once; poll GET /api/v1/model-probe-runs/{id}. Evaluation work is flagged isEvaluation and never counts in production scorecards or alerts; it has its own token budget and concurrency limit (per inference host). Global admins and tenant admins of the captain's tenant only (403 otherwise).")
+                .WithDescription("Starts an Evaluate. Quick (the default): mechanical probes (output contract, served context, ASCII and format rules, tool calling, speed, determinism) run through the captain's own runtime as Harbor jobs. Full: the Quick probes plus a fixture battery run (packs: default those matching the languages of the tenant's repositories; employees: default all the captain is allowed), then an evaluator captain (default the highest-tier idle captain of a different model family; a same-family evaluator only when no other is idle, with a warning) grades the subjective attempts and writes strengths and weaknesses from the mechanical counts, which are validated; a narrative that does not parse or cites wrong counts is rejected with the reason and the mechanical report kept. A complete Full report is recorded as an advisory model profile revision; nothing changes routing, employee captain lists or prompts. Returns the queued run at once; poll GET /api/v1/model-probe-runs/{id}. Evaluation work is flagged isEvaluation and never counts in production scorecards or alerts; it has its own token budget and concurrency limit (per inference host). Global admins and tenant admins of the captain's tenant only (403 otherwise).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
-                .WithRequestBody(OpenApiJson.BodyFor<EvaluateCaptainRequest>("Depth (Quick, the default, or Full) and, for Full, evaluatorCaptainId, packs, personas and runCount", false))
+                .WithRequestBody(OpenApiJson.BodyFor<EvaluateCaptainRequest>("Depth (Quick, the default, or Full) and, for Full, evaluatorCaptainId, packs, employees and runCount", false))
                 .WithResponse(201, OpenApiJson.For<ModelProbeRun>("The queued run"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
@@ -103,7 +103,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Evaluate a model endpoint")
                 .WithDescription("Starts an Evaluate of a model endpoint through the API endpoint runtime (a transient captain that is never saved). Returns the queued run at once. Quick: any caller who can read the endpoint (GET /api/v1/model-endpoints/{id}); 404 otherwise. Full (probes, fixture battery through a captain that drives the endpoint, evaluator grading; see POST /api/v1/captains/{id}/evaluate): global admins and tenant admins only (403 otherwise).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model endpoint ID (mep_ prefix)"))
-                .WithRequestBody(OpenApiJson.BodyFor<EvaluateCaptainRequest>("Depth (Quick, the default, or Full) and, for Full, evaluatorCaptainId, packs, personas and runCount", false))
+                .WithRequestBody(OpenApiJson.BodyFor<EvaluateCaptainRequest>("Depth (Quick, the default, or Full) and, for Full, evaluatorCaptainId, packs, employees and runCount", false))
                 .WithResponse(201, OpenApiJson.For<ModelProbeRun>("The queued run"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Full Evaluate by a caller who is not an admin"))
@@ -132,8 +132,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("captainId", "Captain filter (cpt_ prefix)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("modelEndpointId", "Model endpoint filter (mep_ prefix)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Queued, Running, Completed, or Failed", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1-1000, default 100)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProbeRun>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -155,7 +154,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("ModelProbes")
                 .WithSummary("Enumerate model probe runs")
-                .WithDescription("One page of quick model probe runs visible to the caller, newest first. The JSON body (ModelProbeRunQuery) carries TenantId (global admins only), CaptainId, ModelEndpointId, Status, PageNumber, and PageSize (1-1000, default 100).")
+                .WithDescription("One page of quick model probe runs visible to the caller, newest first. The JSON body (ModelProbeRunQuery) carries TenantId (global admins only), CaptainId, ModelEndpointId, Status, MaxResults (1-1000, default 100), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<ModelProbeRunQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProbeRun>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -233,10 +232,7 @@ namespace Armada.Server.Routes
                 query.Status = parsed;
             }
 
-            int? pageNumber = ParseInt(value("pageNumber"), "pageNumber");
-            if (pageNumber.HasValue) query.PageNumber = pageNumber.Value;
-            int? pageSize = ParseInt(value("pageSize"), "pageSize");
-            if (pageSize.HasValue) query.PageSize = pageSize.Value;
+            query.ApplyPagingQuerystring(value);
             return query;
         }
 
@@ -267,14 +263,6 @@ namespace Armada.Server.Routes
                 Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized,
                 Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required"
             };
-        }
-
-        private static int? ParseInt(string? value, string name)
-        {
-            string? text = Blank(value);
-            if (text == null) return null;
-            if (!Int32.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed)) throw new ArgumentException("Invalid " + name + ": " + text);
-            return parsed;
         }
 
         private static string? Blank(string? value)

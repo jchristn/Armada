@@ -167,7 +167,7 @@ namespace Armada.Core.Services.Push
         /// <param name="caller">Caller.</param>
         /// <param name="userId">User filter, or null for the caller.</param>
         /// <param name="tenantId">Tenant filter (global admins only), or null.</param>
-        /// <param name="page">Paging (PageNumber, PageSize 1 to 1000).</param>
+        /// <param name="page">Paging (MaxResults 1 to 1000, Skip, ContinuationToken).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of devices (masked), oldest first.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="page"/> is null.</exception>

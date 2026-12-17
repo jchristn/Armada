@@ -98,7 +98,7 @@ namespace Test.Shared.Suites.Services
                         {
                             connections.StorageReportReceived = inventory.Receive;
                             string id = "hbr_storage_test";
-                            await connections.OnHandshakeAsync(new HarborHandshake { HarborId = id, Name = "Storage Harbor", MaxConcurrentJobs = 1 }, "ten_default", "usr_default", (_, _) => Task.CompletedTask, ct).ConfigureAwait(false);
+                            await connections.OnHandshakeAsync(new HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = id, Name = "Storage Harbor", MaxConcurrentJobs = 1 }, "ten_default", "usr_default", (_, _) => Task.CompletedTask, ct).ConfigureAwait(false);
                             inventory.RequestRefresh(); await WaitAsync(inventory, ct).ConfigureAwait(false);
                             StorageHostReport remote = new StorageHostReport { HostId = "spoof", MeasuredUtc = DateTime.UtcNow, Status = "Complete", Locations = new List<StorageLocation> { new StorageLocation { Path = "/remote/logs", Category = "Logs/harbor", Bytes = 42, Status = "Complete" } } };
                             HarborHeartbeat heartbeat = new HarborHeartbeat { StorageReport = remote };
@@ -119,10 +119,10 @@ namespace Test.Shared.Suites.Services
                             StorageSnapshot totals = inventory.Read();
                             AssertEqual(totals.Hosts.Count, totals.HostCount, "host count");
                             AssertFalse(System.Text.Json.JsonSerializer.Serialize(totals).Contains("\"Hosts\":[", StringComparison.Ordinal), "no embedded host list");
-                            Armada.Core.Models.EnumerationResult<StorageHostReport> first = inventory.EnumerateHosts(new Armada.Core.Models.EnumerationQuery { PageNumber = 1, PageSize = 1 });
+                            Armada.Core.Models.EnumerationResult<StorageHostReport> first = inventory.EnumerateHosts(new Armada.Core.Models.EnumerationQuery { MaxResults = 1 });
                             AssertEqual("admiral", first.Objects.Single().HostId, "Admiral first");
                             AssertEqual((long)totals.HostCount, first.TotalRecords, "exact total");
-                            Armada.Core.Models.EnumerationResult<StorageHostReport> second = inventory.EnumerateHosts(new Armada.Core.Models.EnumerationQuery { PageNumber = 2, PageSize = 1 });
+                            Armada.Core.Models.EnumerationResult<StorageHostReport> second = inventory.EnumerateHosts(new Armada.Core.Models.EnumerationQuery { Skip = 1, MaxResults = 1 });
                             AssertEqual(id, second.Objects.Single().HostId, "then the Harbor");
                         }
                     }

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateBlackBoxFingerprints, getBlackBoxFingerprintTrend } from '../../api/client';
-import type { BlackBoxFingerprintSummary, BlackBoxFingerprintTrend, BlackBoxResolution } from '../../types/blackbox';
-import type { Vessel } from '../../types/models';
+import { enumerateBlackBoxFingerprints, getBlackBoxFingerprintTrend } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { BlackBoxFingerprintSummary, BlackBoxFingerprintTrend, BlackBoxResolution } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_RESOLUTIONS } from '../../lib/blackbox';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -64,10 +65,10 @@ export default function BlackBoxFingerprintsTab({ vessels }: { vessels: Vessel[]
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await enumerateBlackBoxFingerprints({ pageNumber, pageSize, vesselId: vesselId || undefined, resolution: resolution || undefined });
+      const result = await enumerateBlackBoxFingerprints({ ...pageAt(pageNumber, pageSize), vesselId: vesselId || undefined, resolution: resolution || undefined });
       setRows(result.objects ?? []);
       setTotalRecords(result.totalRecords ?? 0);
-      setTotalPages(Math.max(1, result.totalPages ?? 1));
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setError('');
     } catch (err: unknown) {
       setError(t('Fingerprints could not be loaded: {{message}}', { message: err instanceof Error ? err.message : String(err) }));

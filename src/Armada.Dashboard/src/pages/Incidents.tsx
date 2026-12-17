@@ -10,8 +10,8 @@ import {
   listIncidents,
   listReleases,
   listVessels,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Deployment,
   DeploymentEnvironment,
@@ -21,7 +21,7 @@ import type {
   IncidentUpsertRequest,
   Release,
   Vessel,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { Persona, Pipeline } from '../types/models';
+import type { Employee, Pipeline } from '@armada/client/types/models';
 import {
-  ALL_STEPS_PERSONA,
+  ALL_STEPS_EMPLOYEE,
   buildDispatchVoyageRequest,
   captainAssignmentOverrides,
   dispatchPrefillNotice,
-  effectiveStepPersonas,
+  effectiveStepEmployees,
   hasDispatchPrefill,
   parseDispatchPriority,
-  pipelineStepPersonas,
+  pipelineStepEmployees,
   seedStepAssignments,
 } from './dispatchRequest';
 import { parseDockGitAnchors } from './dockAnchors';
@@ -16,29 +16,29 @@ import { formatEventPayload } from './eventPayload';
 import { buildEnqueueMergeRequest, emptyEnqueueMergeForm } from './mergeQueueForm';
 import { formatInputProvider, readinessLabel, readinessTone } from './readiness';
 import { SIGNAL_TYPES, buildSendSignalRequest, formatSignalPayload, signalListFilters } from './signals';
-import type { VesselReadinessResult } from '../types/models';
+import type { VesselReadinessResult } from '@armada/client/types/models';
 
 const pipeline = {
   id: 'ppl_1',
   name: 'Reviewed',
   stages: [
-    { id: 's2', pipelineId: 'ppl_1', order: 2, personaName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
-    { id: 's1', pipelineId: 'ppl_1', order: 1, personaName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
-    { id: 's3', pipelineId: 'ppl_1', order: 3, personaName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 's2', pipelineId: 'ppl_1', order: 2, employeeName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 's1', pipelineId: 'ppl_1', order: 1, employeeName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 's3', pipelineId: 'ppl_1', order: 3, employeeName: 'Worker', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
   ],
 } as unknown as Pipeline;
 
 describe('dispatchRequest', () => {
-  it('lists distinct step personas in stage order, or the wildcard step', () => {
-    expect(pipelineStepPersonas(pipeline)).toEqual(['Worker', 'Judge']);
-    expect(pipelineStepPersonas(null)).toEqual([]);
-    expect(effectiveStepPersonas([])).toEqual([ALL_STEPS_PERSONA]);
-    expect(effectiveStepPersonas(['Worker'])).toEqual(['Worker']);
+  it('lists distinct step employees in stage order, or the wildcard step', () => {
+    expect(pipelineStepEmployees(pipeline)).toEqual(['Worker', 'Judge']);
+    expect(pipelineStepEmployees(null)).toEqual([]);
+    expect(effectiveStepEmployees([])).toEqual([ALL_STEPS_EMPLOYEE]);
+    expect(effectiveStepEmployees(['Worker'])).toEqual(['Worker']);
   });
 
-  it('seeds new steps from persona defaults and keeps existing choices', () => {
-    const personas = [{ name: 'Worker', defaultCaptainId: 'cpt_w' }, { name: 'Judge' }] as unknown as Persona[];
-    const seeded = seedStepAssignments({ Judge: { captainId: 'cpt_j', fallbackTier: 'Premium' } }, ['Worker', 'Judge'], personas);
+  it('seeds new steps from employee defaults and keeps existing choices', () => {
+    const employees = [{ name: 'Worker', defaultCaptainId: 'cpt_w' }, { name: 'Judge' }] as unknown as Employee[];
+    const seeded = seedStepAssignments({ Judge: { captainId: 'cpt_j', fallbackTier: 'Premium' } }, ['Worker', 'Judge'], employees);
     expect(seeded).toEqual({
       Worker: { captainId: 'cpt_w', fallbackTier: null },
       Judge: { captainId: 'cpt_j', fallbackTier: 'Premium' },
@@ -82,8 +82,8 @@ describe('dispatchRequest', () => {
     expect(full.pipeline).toBe('Reviewed');
     expect(full.selectedPlaybooks).toHaveLength(1);
     expect(full.captainAssignments).toEqual([
-      { persona: 'Worker', captainId: 'cpt_1', fallbackTier: null },
-      { persona: 'Judge', captainId: null, fallbackTier: 'Standard' },
+      { employeeName: 'Worker', captainId: 'cpt_1', fallbackTier: null },
+      { employeeName: 'Judge', captainId: null, fallbackTier: 'Standard' },
     ]);
     expect(captainAssignmentOverrides({ x: { captainId: null, fallbackTier: null } })).toEqual([]);
   });

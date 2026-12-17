@@ -3,15 +3,16 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
     /// The one place that turns a captain target into a candidate set and resolves which target and strategy route a
     /// mission. Precedence (docs/CAPTAIN_ROUTING.md): the mission's own target (or requested captain), then the voyage
-    /// assignment for the mission's persona, then the pipeline stage's target, then the persona's captain priorities,
-    /// then the persona's default captain, then the general buckets. A strategy comes from the first of those layers that
-    /// sets one, then the persona's selection strategy, then the server setting. Stateless and thread safe.
+    /// assignment for the mission's employee, then the pipeline stage's target, then the employee's captain priorities,
+    /// then the employee's default captain, then the general buckets. A strategy comes from the first of those layers that
+    /// sets one, then the employee's selection strategy, then the server setting. Stateless and thread safe.
     /// </summary>
     public static class CaptainTargetResolver
     {
@@ -73,26 +74,28 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The voyage assignment that applies to a persona: an exact persona match wins; a wildcard ("*" or empty)
+        /// The voyage assignment that applies to an employee: an exact employee match wins; a wildcard ("*" or empty)
         /// assignment is the fallback. Null when none applies.
         /// </summary>
         /// <param name="assignments">The voyage's assignments.</param>
-        /// <param name="routingPersona">The mission's routing persona.</param>
+        /// <param name="routingEmployeeName">The mission's routing employee.</param>
+        /// <param name="employeeId">Identifier of that employee, or null. It matches after a rename too.</param>
         /// <returns>The assignment, or null.</returns>
         /// <exception cref="ArgumentNullException">The assignment list is null.</exception>
-        public static CaptainAssignmentOverride? ChooseAssignment(IReadOnlyList<CaptainAssignmentOverride> assignments, string routingPersona)
+        public static CaptainAssignmentOverride? ChooseAssignment(IReadOnlyList<CaptainAssignmentOverride> assignments, string routingEmployeeName, string? employeeId = null)
         {
             if (assignments == null) throw new ArgumentNullException(nameof(assignments));
             CaptainAssignmentOverride? wildcard = null;
             foreach (CaptainAssignmentOverride assignment in assignments)
             {
                 if (assignment == null) continue;
-                if (String.IsNullOrEmpty(assignment.Persona) || assignment.Persona == "*")
+                if (String.IsNullOrEmpty(assignment.EmployeeName) || assignment.EmployeeName == "*")
                 {
                     wildcard ??= assignment;
                     continue;
                 }
-                if (PersonaCatalog.Matches(assignment.Persona, routingPersona)) return assignment;
+                if (employeeId != null && assignment.EmployeeId == employeeId) return assignment;
+                if (LegacyPersonaDuties.Matches(assignment.EmployeeName, routingEmployeeName)) return assignment;
             }
             return wildcard;
         }
@@ -101,12 +104,12 @@ namespace Armada.Core.Services
         /// Resolve the target and strategy that route a mission, in the documented precedence order.
         /// </summary>
         /// <param name="mission">Mission (its <see cref="Mission.CaptainTarget"/>, source and requested captain).</param>
-        /// <param name="assignment">The voyage assignment for the mission's persona, or null.</param>
-        /// <param name="persona">The mission's routing persona definition, or null.</param>
+        /// <param name="assignment">The voyage assignment for the mission's employee, or null.</param>
+        /// <param name="employee">The mission's routing employee definition, or null.</param>
         /// <param name="serverStrategy">The server-wide usage selection strategy.</param>
         /// <returns>The resolution.</returns>
         /// <exception cref="ArgumentNullException">The mission is null.</exception>
-        public static CaptainRoutingResolution Resolve(Mission mission, CaptainAssignmentOverride? assignment, Persona? persona, CaptainSelectionStrategyEnum serverStrategy)
+        public static CaptainRoutingResolution Resolve(Mission mission, CaptainAssignmentOverride? assignment, Employee? employee, CaptainSelectionStrategyEnum serverStrategy)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             CaptainRoutingResolution resolution = new CaptainRoutingResolution();
@@ -115,9 +118,9 @@ namespace Armada.Core.Services
             CaptainTarget? voyageTarget = assignment?.ToTarget();
             string? requested = String.IsNullOrEmpty(mission.RequestedCaptainId) ? null : mission.RequestedCaptainId;
 
-            if (requested != null && (missionTarget == null || missionTarget.Kind == CaptainTargetKindEnum.Captain || mission.EscalationCount > 0))
+            if (requested != null && (missionTarget == null || missionTarget.Kind == CaptainTargetKindEnum.Captain || mission.TierUpCount > 0))
             {
-                // A requested captain (from the dispatch, a voyage captain assignment, or an escalation) routes first.
+                // A requested captain (from the dispatch, a voyage captain assignment, or a tier-up) routes first.
                 bool fromVoyage = missionTarget == null && assignment != null && String.Equals(assignment.CaptainId, requested, StringComparison.Ordinal);
                 resolution.Target = missionTarget != null && missionTarget.Kind == CaptainTargetKindEnum.Captain && String.Equals(missionTarget.CaptainId, requested, StringComparison.Ordinal)
                     ? missionTarget.Copy()
@@ -139,18 +142,18 @@ namespace Armada.Core.Services
                 resolution.Target = stageTarget.Copy();
                 resolution.TargetSource = CaptainTargetSourceEnum.Stage;
             }
-            else if (persona != null && (persona.CaptainPriorities.Count > 0 || !String.IsNullOrEmpty(persona.DefaultCaptainId)))
+            else if (employee != null && (employee.CaptainPriorities.Count > 0 || !String.IsNullOrEmpty(employee.DefaultCaptainId)))
             {
-                resolution.TargetSource = CaptainTargetSourceEnum.Persona;
-                if (persona.CaptainPriorities.Count == 0)
-                    resolution.Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Captain, CaptainId = persona.DefaultCaptainId };
+                resolution.TargetSource = CaptainTargetSourceEnum.Employee;
+                if (employee.CaptainPriorities.Count == 0)
+                    resolution.Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Captain, CaptainId = employee.DefaultCaptainId };
             }
 
             // The strategy comes from the first layer that sets one, in the same precedence order.
             if (missionTarget?.Strategy != null) SetStrategy(resolution, missionTarget.Strategy.Value, CaptainTargetSourceEnum.Mission);
             else if (assignment?.Strategy != null) SetStrategy(resolution, assignment.Strategy.Value, CaptainTargetSourceEnum.Voyage);
             else if (stageTarget?.Strategy != null) SetStrategy(resolution, stageTarget.Strategy.Value, CaptainTargetSourceEnum.Stage);
-            else if (persona?.SelectionStrategy != null) SetStrategy(resolution, persona.SelectionStrategy.Value, CaptainTargetSourceEnum.Persona);
+            else if (employee?.SelectionStrategy != null) SetStrategy(resolution, employee.SelectionStrategy.Value, CaptainTargetSourceEnum.Employee);
             else SetStrategy(resolution, serverStrategy, CaptainTargetSourceEnum.Server);
             return resolution;
         }

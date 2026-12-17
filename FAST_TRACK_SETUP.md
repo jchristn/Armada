@@ -89,7 +89,7 @@ In whichever agent you're using, ask:
 
 > Do you have access to Armada via MCP?
 
-Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, personas, playbooks, signals, status, backup, restore). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches.
+Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, employees, playbooks, signals, status, backup, restore). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches.
 
 ## Step 2: Point the agent at your code
 
@@ -170,8 +170,7 @@ Under the hood the agent calls `create_captain` once per captain. The fields tha
 | `runtime` | One of `ClaudeCode`, `Codex`, `Gemini`, `Antigravity`, `Cursor`, `Mux`, `OpenCode`, `Pi`, `ApiEndpoint`, `Custom`. Required for dispatch routing. |
 | `model` | Specific model identifier your runtime CLI accepts. Optional - runtime defaults if omitted. Armada validates it before saving. |
 | `systemInstructions` | Text injected into every mission prompt for this captain. The right place to enforce playbook usage and compile-clean discipline. |
-| `preferredPersona` | Optional; routing prefers this captain when missions match the persona (e.g. `Worker`, `Architect`, `Judge`). |
-| `allowedPersonas` | JSON array; if set, the captain only takes missions whose persona is on the list. |
+| `allowedDuties` | Optional list of duties, for example `["Build", "Test"]`. If set, the captain only takes missions with one of them. The duties are in [docs/DUTIES.md](docs/DUTIES.md). |
 
 If you have more than one account for a harness, say two Claude subscriptions or a Codex subscription and a Codex API key, register a runtime login for each and pass its `loginId` to `create_captain`. The captain then runs as that account instead of whatever the machine is signed in to, its usage is tracked per account, and a limit on one account leaves captains on the other alone. Without a login a captain uses the host's default sign-in, which is fine for one account per harness. Setup, including the sign-in commands for each OS, is in [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md).
 
@@ -199,11 +198,11 @@ Compile clean (no errors, no warnings) before reporting work complete. Prefer ex
 - **Claude Code** - pin an Opus model for heavy work and a Sonnet or Haiku model for cheaper passes or fast triage. Multiple captains is fine: e.g. one named "Claude Code (Opus)" and another "Claude Code (Sonnet, fast)".
 - **Codex** - runs against OpenAI models. Codex auto-selects without an explicit model identifier; pass it only if you want to pin behavior.
 - **Gemini** - runtime `Gemini`; pin a specific Gemini model if you care about which version answers. Note that Gemini's tool-calling shape differs from Claude/OpenAI - your system instructions don't need to change but expect different cadence.
-- **Cursor** - runtime `Cursor` (the `cursor-agent` CLI). To keep a captain on review work only, give it a tight `allowedPersonas` (e.g. only `Judge`) so it doesn't pick up bulk work.
+- **Cursor** - runtime `Cursor` (the `cursor-agent` CLI). To keep a captain on review work only, set `allowedDuties` to `["Judge"]` so it doesn't pick up bulk work.
 
 - **Open models** - runtime `ApiEndpoint` with a model endpoint pointing at Ollama, vLLM, LM Studio or an
   OpenAI-compatible proxy. Leave the endpoint's context length unset if the server reports it: Armada reads the served
-  window and sizes the prompt to fit. Put the open model on the lowest rung of a persona's escalation ladder, with
+  window and sizes the prompt to fit. Put the open model on the lowest rung of an employee's ladder, with
   GPT-6.1 and Opus above it, so work it cannot finish moves up instead of failing. See
   [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md).
 
@@ -256,7 +255,7 @@ If you'd rather hand the whole thing to the agent in one shot, the minimal promp
 ## What "done" looks like
 
 - `enumerate entityType=fleets` returns your fleets.
-- `enumerate entityType=vessels pageSize=100` returns every vessel with non-zero `ProjectContextLength` and `StyleGuideLength`.
+- `enumerate entityType=vessels maxResults=100` returns every vessel with non-zero `ProjectContextLength` and `StyleGuideLength`.
 - `enumerate entityType=captains` returns one row per agent harness you registered (Claude Code, Codex, Gemini, Cursor as appropriate), each with a `Runtime` and non-empty system-instructions length.
 - `enumerate entityType=playbooks` returns the markdown set you loaded.
 - Any new repos that needed initialization show a `main` branch on GitHub with the initial commit.

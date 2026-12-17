@@ -35,7 +35,7 @@ namespace Armada.Core.Models
         /// <summary>True when a transient outage is younger than the policy's grace period.</summary>
         public bool WithinOutageGrace { get; set; } = false;
 
-        /// <summary>True when escalation on an open endpoint breaker is on and the captain's endpoint breaker is open.</summary>
+        /// <summary>True when tier-up on an open endpoint breaker is on and the captain's endpoint breaker is open.</summary>
         public bool EndpointBreakerOpen { get; set; } = false;
 
         /// <summary>True when the captain emitted a tool call the server could not parse twice in a row.</summary>
@@ -53,11 +53,11 @@ namespace Armada.Core.Models
         /// <summary>Judge rework rounds this Worker slice has had.</summary>
         public int ReworkRounds { get; set; } = 0;
 
-        /// <summary>Escalation hops this Worker slice has had (in place and escalated rework rounds).</summary>
-        public int Escalations { get; set; } = 0;
+        /// <summary>Tier-up hops this Worker slice has had (in place and tiered-up rework rounds).</summary>
+        public int TierUps { get; set; } = 0;
 
-        /// <summary>Most escalation hops allowed (MaxEscalations).</summary>
-        public int MaxEscalations { get; set; } = 0;
+        /// <summary>Most tier-up hops allowed (MaxTierUps).</summary>
+        public int MaxTierUps { get; set; } = 0;
 
         /// <summary>True when the rework produced the same rejected commit as an earlier round.</summary>
         public bool ReworkSameCommit { get; set; } = false;

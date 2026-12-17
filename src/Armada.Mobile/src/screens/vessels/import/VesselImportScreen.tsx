@@ -10,8 +10,8 @@ import {
   listCaptains,
   listFleets,
   listPipelines,
-} from '@dashboard/api/client';
-import type { Captain, Fleet, Pipeline, VesselImportBatch, VesselImportFleetRecommendation, VesselImportHint, VesselImportItem } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Captain, Fleet, Pipeline, VesselImportBatch, VesselImportFleetRecommendation, VesselImportHint, VesselImportItem } from '@armada/client/types/models';
 import { importErrorLabel, isBatchBusy } from '@dashboard/lib/vesselImportLabels';
 import { EMPTY_CATEGORIZATION, IMPORT_POLL_MS, parseMaxDepth, parsePastedPaths, validateCategorization, type CategorizationOptions } from '@dashboard/lib/vesselImport';
 import { ActionRow, SwitchField } from '../../../build/fields';
@@ -210,8 +210,8 @@ export function VesselImportScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the batch named by the route once; it sets loading state first
     if (initialBatchId) void openBatch(initialBatchId);
     let cancelled = false;
-    listFleets({ pageSize: 9999 }).then((r) => { if (!cancelled) setFleets(r?.objects ?? []); }).catch(() => undefined);
-    listPipelines({ pageSize: 9999 }).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
+    listFleets({ maxResults: 9999 }).then((r) => { if (!cancelled) setFleets(r?.objects ?? []); }).catch(() => undefined);
+    listPipelines({ maxResults: 9999 }).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
     return () => { cancelled = true; };
     // The route's batch is read once when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,7 +223,7 @@ export function VesselImportScreen() {
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a fetch on opt-in; it sets loading state first
     setCaptainsLoading(true);
-    listCaptains({ pageSize: 9999 })
+    listCaptains({ maxResults: 9999 })
       .then((r) => { if (!cancelled) setCaptains((r?.objects ?? []).filter((c) => !tenantId || c.tenantId === tenantId)); })
       .catch(() => undefined)
       .finally(() => { if (!cancelled) setCaptainsLoading(false); });

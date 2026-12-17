@@ -54,7 +54,7 @@ namespace Test.Shared.Suites.Services
                     return Task.CompletedTask;
                 };
 
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_remote", Name = "Rig", ProtocolVersion = "1.0" }, "ten_r", "usr_r", simulated).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_remote", Name = "Rig", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "ten_r", "usr_r", simulated).ConfigureAwait(false);
 
                 RemoteHostCommandExecutor executor = new RemoteHostCommandExecutor(manager, "hbr_remote");
                 HostCommandResult result = await executor.RunAsync(new HostCommandRequest
@@ -77,7 +77,7 @@ namespace Test.Shared.Suites.Services
 
                 // A silent Harbor: it accepts the send but never replies.
                 HarborSendDelegate silent = (message, token) => Task.CompletedTask;
-                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_silent", Name = "Rig", ProtocolVersion = "1.0" }, "ten_s", "usr_s", silent).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(new HarborHandshake { HarborId = "hbr_silent", Name = "Rig", ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version }, "ten_s", "usr_s", silent).ConfigureAwait(false);
 
                 RemoteHostCommandExecutor executor = new RemoteHostCommandExecutor(manager, "hbr_silent");
                 HostCommandResult result = await executor.RunAsync(new HostCommandRequest

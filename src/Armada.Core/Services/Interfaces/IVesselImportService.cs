@@ -55,7 +55,7 @@ namespace Armada.Core.Services.Interfaces
         Task<VesselImportBatchDetail?> ReadBatchAsync(string tenantId, string batchId, CancellationToken token = default);
 
         /// <summary>
-        /// Enumerate the tenant's batches, newest first by default. Honors PageNumber, PageSize, Order, CreatedAfter,
+        /// Enumerate the tenant's batches, newest first by default. Honors MaxResults, Skip, ContinuationToken, Order, CreatedAfter,
         /// CreatedBefore, and Status.
         /// </summary>
         /// <param name="tenantId">Caller's tenant.</param>

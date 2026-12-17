@@ -1,26 +1,26 @@
-import type { MissionSummary, MissionTreeNode, VoyageTree } from '../types/models';
+import type { MissionSummary, MissionTreeNode, VoyageTree } from '@armada/client/types/models';
 
 /**
  * Pure helpers for a voyage's mission tree (GET /api/v1/voyages/{id}/tree), shared by the dashboard and the mobile app.
  */
 
 const RUNNING = new Set(['Assigned', 'InProgress']);
-const PERSONA_SUFFIX = /\s*\[([^\]]+)\]\s*$/;
+const EMPLOYEE_SUFFIX = /\s*\[([^\]]+)\]\s*$/;
 
-/** "Add the table [Worker]" reads "Add the table"; the persona shows as the first stage instead. */
+/** "Add the table [Worker]" reads "Add the table"; the employee shows as the first stage instead. */
 export function baseTitle(title: string): string {
-  return title.replace(PERSONA_SUFFIX, '') || title;
+  return title.replace(EMPLOYEE_SUFFIX, '') || title;
 }
 
-/** The stage's persona: the trailing "[Judge]" of its title, else its persona, else "Stage". */
+/** The stage's employee: the trailing "[Judge]" of its title, else its employee, else "Stage". */
 export function stageLabel(stage: MissionSummary): string {
-  const match = PERSONA_SUFFIX.exec(stage.title);
-  return match ? match[1] : stage.persona || 'Stage';
+  const match = EMPLOYEE_SUFFIX.exec(stage.title);
+  return match ? match[1] : stage.employeeName || 'Stage';
 }
 
-/** True when a row should show its pipeline: it has later stages or a persona-tagged title. */
+/** True when a row should show its pipeline: it has later stages or an employee-tagged title. */
 export function hasPipeline(node: MissionTreeNode): boolean {
-  return node.stages.length > 0 || PERSONA_SUFFIX.test(node.mission.title);
+  return node.stages.length > 0 || EMPLOYEE_SUFFIX.test(node.mission.title);
 }
 
 /** The integration mission runs after every other pipeline, so it is listed last at its level. */

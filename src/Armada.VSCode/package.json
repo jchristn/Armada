@@ -1,8 +1,8 @@
 {
   "name": "armada-ai",
   "displayName": "Armada AI",
-  "description": "Armada in VS Code: connect to your Armada Admiral, navigate every Armada area, and work the mission and voyage black box (failures, FIX THIS briefs, recovery, timelines, attempt diffs, overlap previews, conflict decorations) with live updates.",
-  "version": "1.8.0",
+  "description": "Armada in VS Code: connect to your Armada Admiral, navigate every Armada area, see your organization of employees, and work the mission and voyage black box (failures, FIX THIS briefs, recovery, timelines, attempt diffs, overlap previews, conflict decorations) with live updates.",
+  "version": "2.0.0",
   "publisher": "LatticeAI",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -199,6 +199,13 @@
           "contextualTitle": "Ask Armada"
         },
         {
+          "id": "armadaOrganization",
+          "name": "Organization",
+          "icon": "media/icon.png",
+          "contextualTitle": "Armada: Organization",
+          "visibility": "collapsed"
+        },
+        {
           "id": "armadaNav",
           "name": "Manage",
           "icon": "media/icon.png",
@@ -249,6 +256,16 @@
         "view": "armadaConversations",
         "when": "armada.connected && !armada.conversations.filtered",
         "contents": "No conversations yet. Ask Armada anything in the chat above.\n[New Conversation](command:armada.conversations.new)"
+      },
+      {
+        "view": "armadaOrganization",
+        "contents": "Connecting to the Armada Admiral...",
+        "when": "armada.connectionState == connecting"
+      },
+      {
+        "view": "armadaOrganization",
+        "contents": "Connect to an Armada Admiral to see its employees and who reports to whom.\n[Connect](command:armada.connect)",
+        "when": "!armada.connected && armada.connectionState != connecting"
       }
     ],
     "commands": [
@@ -1051,6 +1068,38 @@
         "command": "armada.page.openList",
         "title": "Open List Page",
         "category": "Armada"
+      },
+      {
+        "command": "armada.organization.refresh",
+        "title": "Refresh Organization",
+        "category": "Armada",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "armada.employee.create",
+        "title": "New Employee...",
+        "category": "Armada",
+        "icon": "$(add)"
+      },
+      {
+        "command": "armada.employee.open",
+        "title": "Open Employee...",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.employee.edit",
+        "title": "Edit Employee...",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.employee.actions",
+        "title": "Employee Actions...",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.employee.retire",
+        "title": "Retire Employee...",
+        "category": "Armada"
       }
     ],
     "menus": {
@@ -1535,6 +1584,30 @@
         {
           "command": "armada.page.openList",
           "when": "false"
+        },
+        {
+          "command": "armada.organization.refresh",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.create",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.open",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.edit",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.actions",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.retire",
+          "when": "armada.connected"
         }
       ],
       "view/title": [
@@ -1742,6 +1815,16 @@
           "command": "armada.conversations.refresh",
           "when": "view == armadaConversations && armada.connected",
           "group": "navigation@5"
+        },
+        {
+          "command": "armada.employee.create",
+          "when": "view == armadaOrganization && armada.connected",
+          "group": "navigation@1"
+        },
+        {
+          "command": "armada.organization.refresh",
+          "when": "view == armadaOrganization && armada.connected",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [
@@ -2184,6 +2267,26 @@
           "command": "armada.conversations.delete",
           "when": "view == armadaConversations && viewItem =~ /armadaConversation\\b/",
           "group": "9_delete@1"
+        },
+        {
+          "command": "armada.employee.open",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\b/",
+          "group": "1_open@1"
+        },
+        {
+          "command": "armada.employee.edit",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\b/",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "armada.employee.actions",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\b/",
+          "group": "2_edit@2"
+        },
+        {
+          "command": "armada.employee.retire",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.own\\b/",
+          "group": "9_retire@1"
         }
       ]
     }
@@ -2193,7 +2296,7 @@
     "bundle": "node esbuild.mjs --production",
     "build": "npm run typecheck && npm run bundle",
     "lint": "eslint . --max-warnings 0 && npm run lint:shared",
-    "lint:shared": "cd .. && node Armada.VSCode/node_modules/eslint/bin/eslint.js --max-warnings 0 --config Armada.VSCode/eslint.dashboard-shared.config.mjs Armada.Dashboard/src",
+    "lint:shared": "cd ../.. && node src/Armada.VSCode/node_modules/eslint/bin/eslint.js --max-warnings 0 --config src/Armada.VSCode/eslint.dashboard-shared.config.mjs src/Armada.Dashboard/src sdk/typescript/src",
     "compile-tests": "node esbuild.mjs --tests",
     "test": "npm run compile-tests && node --require ./out/test/setup.js --test \"out/test/unit/**/*.test.js\"",
     "test:integration": "npm run build && npm run compile-tests && node ./out/test/integration/runTest.js",
@@ -2201,6 +2304,7 @@
     "vscode:prepublish": "npm run build"
   },
   "devDependencies": {
+    "@armada/client": "file:../../sdk/typescript",
     "@types/node": "22.20.4",
     "@types/vscode": "1.101.0",
     "@typescript-eslint/eslint-plugin": "8.71.1",

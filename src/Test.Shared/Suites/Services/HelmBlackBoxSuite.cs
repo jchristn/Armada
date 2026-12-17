@@ -115,15 +115,15 @@ namespace Test.Shared.Suites.Services
                 BlackBoxUiFixture fx = BlackBoxUiFixture.Load();
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    stub.Replies["POST /api/v1/blackbox/enumerate"] = StubAdmiralReply.Json("{\"Success\":true,\"PageNumber\":2,\"PageSize\":10,\"TotalPages\":2,\"TotalRecords\":11,\"Objects\":[" + fx.SummaryJson() + "]}");
-                    HelmCliRun run = await Run(stub, "blackbox", "list", "--vessel", "vsl_1", "--triage", "user-config", "--kind", "landingconflict", "--since", "30d", "--page", "2", "--page-size", "10", "--json").ConfigureAwait(false);
+                    stub.Replies["POST /api/v1/blackbox/enumerate"] = StubAdmiralReply.Json("{\"Success\":true,\"Skip\":10,\"MaxResults\":10,\"TotalRecords\":11,\"Objects\":[" + fx.SummaryJson() + "]}");
+                    HelmCliRun run = await Run(stub, "blackbox", "list", "--vessel", "vsl_1", "--triage", "user-config", "--kind", "landingconflict", "--since", "30d", "--skip", "10", "--max-results", "10", "--json").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError);
                     BlackBoxEnumerateRequest sent = Body<BlackBoxEnumerateRequest>(stub, "POST", "/api/v1/blackbox/enumerate");
                     AssertEqual("vsl_1", sent.VesselId);
                     AssertEqual(BlackBoxTriageEnum.UserConfig, sent.Triage);
                     AssertEqual(MissionFailureKindEnum.LandingConflict, sent.Kind);
-                    AssertEqual(2, sent.PageNumber);
-                    AssertEqual(10, sent.PageSize);
+                    AssertEqual(10, sent.Offset);
+                    AssertEqual(10, sent.Limit);
                     AssertTrue(sent.CreatedAfter.HasValue && Math.Abs((DateTime.UtcNow.AddDays(-30) - sent.CreatedAfter.Value).TotalMinutes) < 5, "since 30d: " + sent.CreatedAfter);
                     AssertContains(fx.EntryId, run.StandardOutput, "page JSON on stdout");
                     HelmCliRun table = await Run(stub, "blackbox", "list").ConfigureAwait(false);
@@ -216,7 +216,7 @@ namespace Test.Shared.Suites.Services
                 {
                     using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                     {
-                        stub.Replies["GET /api/v1/blackbox/bbx_1/objects"] = StubAdmiralReply.Json("{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"git-status.txt\",\"ContentType\":\"text/plain\",\"ContentEncoding\":\"identity\",\"SizeBytes\":20,\"UncompressedBytes\":20}]}");
+                        stub.Replies["GET /api/v1/blackbox/bbx_1/objects"] = StubAdmiralReply.Json("{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"git-status.txt\",\"ContentType\":\"text/plain\",\"ContentEncoding\":\"identity\",\"SizeBytes\":20,\"UncompressedBytes\":20}]}");
                         StubAdmiralReply chunk = StubAdmiralReply.Text(" M src/a.cs\n", "text/plain");
                         chunk.Headers["X-BlackBox-Offset"] = "10";
                         chunk.Headers["X-BlackBox-Total-Bytes"] = "20";

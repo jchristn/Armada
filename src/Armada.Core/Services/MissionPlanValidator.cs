@@ -75,11 +75,6 @@ namespace Armada.Core.Services
                 Add(result.Errors, PlanFindingCodeEnum.UnknownParentKey, position, prefix + "parentKey '" + parentKey + "' is not the key of an earlier mission in this dispatch");
                 return null;
             }
-            if (node.DependsOn.HasValue)
-            {
-                Add(result.Errors, PlanFindingCodeEnum.DependsOnRemoved, position, prefix + "dependsOn is no longer supported; write parent " + node.DependsOn.Value + " instead");
-                return null;
-            }
             return node.Parent;
         }
 

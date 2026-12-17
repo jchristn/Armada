@@ -37,6 +37,11 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public string MissionId { get; set; } = "";
 
+        /// <summary>
+        /// Further seeded ids by the route segment before them, for example "threads".
+        /// </summary>
+        public Dictionary<string, string> Resources { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
         #endregion
 
         #region Public-Methods
@@ -71,7 +76,7 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
-        /// Arguments for a read-only MCP tool: each id argument the seed can fill, plus pageSize 1000 when the tool pages.
+        /// Arguments for a read-only MCP tool: each id argument the seed can fill, plus maxResults 1000 when the tool pages.
         /// </summary>
         /// <param name="tool">Tool.</param>
         /// <returns>Arguments.</returns>
@@ -84,7 +89,7 @@ namespace Test.Shared.Infrastructure
             {
                 string? value = ValueForName(argument.Name);
                 if (value != null) result[argument.Name] = value;
-                else if (argument.Name == "pageSize") result[argument.Name] = 1000;
+                else if (argument.Name == "maxResults") result[argument.Name] = 1000;
                 else if (argument.Name.StartsWith("include", StringComparison.Ordinal) && argument.Type == "boolean") result[argument.Name] = true;
             }
 
@@ -105,7 +110,7 @@ namespace Test.Shared.Infrastructure
                 case "captains": return CaptainId;
                 case "voyages": return VoyageId;
                 case "missions": return MissionId;
-                default: return null;
+                default: return Resources.GetValueOrDefault(resource);
             }
         }
 

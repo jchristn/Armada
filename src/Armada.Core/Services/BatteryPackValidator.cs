@@ -5,12 +5,13 @@ namespace Armada.Core.Services
     using System.IO;
     using System.Linq;
     using System.Text.RegularExpressions;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
     /// Validates a battery pack manifest against the schema in battery/README.md: required fields, identifiers, known
-    /// personas, files that exist inside the pack, and the fields each grader type needs.
+    /// employees, files that exist inside the pack, and the fields each grader type needs.
     /// </summary>
     public static class BatteryPackValidator
     {
@@ -27,13 +28,9 @@ namespace Armada.Core.Services
         public const string ArmadaPlanSchema = "armada-plan";
 
         /// <summary>
-        /// Personas a task may test.
+        /// Employees a task may test: the built-in ones.
         /// </summary>
-        public static readonly IReadOnlyList<string> Personas = new List<string>
-        {
-            PersonaCatalog.Worker, PersonaCatalog.Architect, PersonaCatalog.ProductManager, PersonaCatalog.UsabilityEngineer,
-            PersonaCatalog.TestEngineer, PersonaCatalog.Judge, PersonaCatalog.Linter, PersonaCatalog.Recorder
-        };
+        public static readonly IReadOnlyList<string> Employees = DutyCatalog.Rows.Where(row => row.BuiltInEmployeeName != null).Select(row => row.BuiltInEmployeeName!).ToList();
 
         /// <summary>
         /// Judge verdicts a SeededSet grader may expect.
@@ -172,9 +169,9 @@ namespace Armada.Core.Services
             else if (!taskIds.Add(task.Id)) errors.Add(where + ".id is used twice.");
             if (String.IsNullOrWhiteSpace(task.Title)) errors.Add(where + ".title is required.");
             if (String.IsNullOrWhiteSpace(task.Prompt)) errors.Add(where + ".prompt is required.");
-            if (String.IsNullOrWhiteSpace(task.Persona)) errors.Add(where + ".persona is required.");
-            else if (!Personas.Any(p => PersonaCatalog.Matches(p, task.Persona)))
-                errors.Add(where + ".persona '" + task.Persona + "' is not one of " + String.Join(", ", Personas) + ".");
+            if (String.IsNullOrWhiteSpace(task.EmployeeName)) errors.Add(where + ".employee is required.");
+            else if (!Employees.Any(p => LegacyPersonaDuties.Matches(p, task.EmployeeName)))
+                errors.Add(where + ".employee '" + task.EmployeeName + "' is not one of " + String.Join(", ", Employees) + ".");
 
             for (int i = 0; i < task.Attachments.Count; i++)
                 CheckFile(errors, packDirectory, task.Attachments[i], where + ".attachments[" + i + "]");

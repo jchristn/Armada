@@ -1,0 +1,225 @@
+from __future__ import annotations
+
+import datetime
+from collections.abc import Mapping
+from typing import Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
+from ..wire import camel_names, utc_text
+
+T = TypeVar("T", bound="TenantEntitlements")
+
+_WIRE_NAMES = camel_names(
+    "TenantId",
+    "LastUpdateUtc",
+    "PlanName",
+    "MaxUsers",
+    "MaxCaptains",
+    "MaxHarbors",
+    "MaxVessels",
+    "MaxConcurrentMissions",
+    "RetentionDays",
+)
+
+
+@_attrs_define
+class TenantEntitlements:
+    """
+    Attributes:
+        tenant_id (str):
+        last_update_utc (datetime.datetime):
+        plan_name (None | str | Unset):
+        max_users (int | None | Unset):
+        max_captains (int | None | Unset):
+        max_harbors (int | None | Unset):
+        max_vessels (int | None | Unset):
+        max_concurrent_missions (int | None | Unset):
+        retention_days (int | None | Unset):
+    """
+
+    tenant_id: str
+    last_update_utc: datetime.datetime
+    plan_name: None | str | Unset = UNSET
+    max_users: int | None | Unset = UNSET
+    max_captains: int | None | Unset = UNSET
+    max_harbors: int | None | Unset = UNSET
+    max_vessels: int | None | Unset = UNSET
+    max_concurrent_missions: int | None | Unset = UNSET
+    retention_days: int | None | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        tenant_id = self.tenant_id
+
+        last_update_utc = utc_text(self.last_update_utc)
+
+        plan_name: None | str | Unset
+        if isinstance(self.plan_name, Unset):
+            plan_name = UNSET
+        else:
+            plan_name = self.plan_name
+
+        max_users: int | None | Unset
+        if isinstance(self.max_users, Unset):
+            max_users = UNSET
+        else:
+            max_users = self.max_users
+
+        max_captains: int | None | Unset
+        if isinstance(self.max_captains, Unset):
+            max_captains = UNSET
+        else:
+            max_captains = self.max_captains
+
+        max_harbors: int | None | Unset
+        if isinstance(self.max_harbors, Unset):
+            max_harbors = UNSET
+        else:
+            max_harbors = self.max_harbors
+
+        max_vessels: int | None | Unset
+        if isinstance(self.max_vessels, Unset):
+            max_vessels = UNSET
+        else:
+            max_vessels = self.max_vessels
+
+        max_concurrent_missions: int | None | Unset
+        if isinstance(self.max_concurrent_missions, Unset):
+            max_concurrent_missions = UNSET
+        else:
+            max_concurrent_missions = self.max_concurrent_missions
+
+        retention_days: int | None | Unset
+        if isinstance(self.retention_days, Unset):
+            retention_days = UNSET
+        else:
+            retention_days = self.retention_days
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "TenantId": tenant_id,
+                "LastUpdateUtc": last_update_utc,
+            }
+        )
+        if plan_name is not UNSET:
+            field_dict["PlanName"] = plan_name
+        if max_users is not UNSET:
+            field_dict["MaxUsers"] = max_users
+        if max_captains is not UNSET:
+            field_dict["MaxCaptains"] = max_captains
+        if max_harbors is not UNSET:
+            field_dict["MaxHarbors"] = max_harbors
+        if max_vessels is not UNSET:
+            field_dict["MaxVessels"] = max_vessels
+        if max_concurrent_missions is not UNSET:
+            field_dict["MaxConcurrentMissions"] = max_concurrent_missions
+        if retention_days is not UNSET:
+            field_dict["RetentionDays"] = retention_days
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
+        tenant_id = d.pop("TenantId")
+
+        last_update_utc = datetime.datetime.fromisoformat(d.pop("LastUpdateUtc"))
+
+        def _parse_plan_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        plan_name = _parse_plan_name(d.pop("PlanName", UNSET))
+
+        def _parse_max_users(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_users = _parse_max_users(d.pop("MaxUsers", UNSET))
+
+        def _parse_max_captains(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_captains = _parse_max_captains(d.pop("MaxCaptains", UNSET))
+
+        def _parse_max_harbors(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_harbors = _parse_max_harbors(d.pop("MaxHarbors", UNSET))
+
+        def _parse_max_vessels(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_vessels = _parse_max_vessels(d.pop("MaxVessels", UNSET))
+
+        def _parse_max_concurrent_missions(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_concurrent_missions = _parse_max_concurrent_missions(d.pop("MaxConcurrentMissions", UNSET))
+
+        def _parse_retention_days(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        retention_days = _parse_retention_days(d.pop("RetentionDays", UNSET))
+
+        tenant_entitlements = cls(
+            tenant_id=tenant_id,
+            last_update_utc=last_update_utc,
+            plan_name=plan_name,
+            max_users=max_users,
+            max_captains=max_captains,
+            max_harbors=max_harbors,
+            max_vessels=max_vessels,
+            max_concurrent_missions=max_concurrent_missions,
+            retention_days=retention_days,
+        )
+
+        tenant_entitlements.additional_properties = d
+        return tenant_entitlements
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

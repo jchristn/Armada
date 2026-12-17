@@ -42,11 +42,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 {
                     cmd.CommandText = @"INSERT INTO project_profiles
                         (id, tenant_id, user_id, name, description, scope, ownership_scope, fleet_id, vessel_id, is_default, active,
-                         default_pipeline_id, workflow_profile_id, persona_overrides_json, skills_json,
+                         default_pipeline_id, workflow_profile_id, employee_overrides_json, skills_json,
                          created_utc, last_update_utc)
                         VALUES
                         (@id, @tenant_id, @user_id, @name, @description, @scope, @ownership_scope, @fleet_id, @vessel_id, @is_default, @active,
-                         @default_pipeline_id, @workflow_profile_id, @persona_overrides_json, @skills_json,
+                         @default_pipeline_id, @workflow_profile_id, @employee_overrides_json, @skills_json,
                          @created_utc, @last_update_utc);";
                     AddParameters(cmd, profile);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -106,7 +106,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         active = @active,
                         default_pipeline_id = @default_pipeline_id,
                         workflow_profile_id = @workflow_profile_id,
-                        persona_overrides_json = @persona_overrides_json,
+                        employee_overrides_json = @employee_overrides_json,
                         skills_json = @skills_json,
                         last_update_utc = @last_update_utc
                         WHERE id = @id;";
@@ -142,8 +142,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<ProjectProfile>> EnumerateAsync(ProjectProfileQuery query, CancellationToken token = default)
         {
             query ??= new ProjectProfileQuery();
-            int pageSize = query.PageSize <= 0 ? 25 : query.PageSize;
-            int offset = query.PageNumber <= 1 ? 0 : (query.PageNumber - 1) * pageSize;
 
             using (NpgsqlConnection conn = _Driver.CreateConnection())
             {
@@ -168,8 +166,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.CommandText = "SELECT * FROM project_profiles" + whereClause
                         + " ORDER BY is_default DESC, last_update_utc DESC, name ASC, id ASC LIMIT @page_size OFFSET @offset;";
                     foreach (NpgsqlParameter parameter in parameters) cmd.Parameters.Add(CloneParameter(parameter));
-                    cmd.Parameters.AddWithValue("@page_size", pageSize);
-                    cmd.Parameters.AddWithValue("@offset", offset);
+                    cmd.Parameters.AddWithValue("@page_size", query.Limit);
+                    cmd.Parameters.AddWithValue("@offset", query.Offset);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -177,14 +175,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     }
                 }
 
-                return new EnumerationResult<ProjectProfile>
-                {
-                    PageNumber = query.PageNumber,
-                    PageSize = pageSize,
-                    TotalRecords = totalCount,
-                    TotalPages = pageSize > 0 ? (int)Math.Ceiling((double)totalCount / pageSize) : 0,
-                    Objects = results
-                };
+                return EnumerationResult<ProjectProfile>.Create(query, results, totalCount);
             }
         }
 
@@ -290,7 +281,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@active", profile.Active);
             cmd.Parameters.AddWithValue("@default_pipeline_id", (object?)profile.DefaultPipelineId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@workflow_profile_id", (object?)profile.WorkflowProfileId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@persona_overrides_json", Serialize(profile.PersonaOverrides));
+            cmd.Parameters.AddWithValue("@employee_overrides_json", Serialize(profile.EmployeeOverrides));
             cmd.Parameters.AddWithValue("@skills_json", Serialize(profile.Skills));
             PostgresqlCommandHelper.AddDate(cmd, "@created_utc", profile.CreatedUtc);
             PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", profile.LastUpdateUtc);
@@ -319,7 +310,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 profile.Scope = scope;
                 profile.OwnershipScope = System.Enum.TryParse<Armada.Core.Enums.ScopeEnum>(reader["ownership_scope"]?.ToString(), true, out Armada.Core.Enums.ScopeEnum __os) ? __os : Armada.Core.Enums.ScopeEnum.TenantWide;
 
-            profile.PersonaOverrides = Deserialize<List<PersonaOverride>>(NullableString(reader["persona_overrides_json"]), profile.Id, "persona_overrides_json") ?? new List<PersonaOverride>();
+            profile.EmployeeOverrides = Deserialize<List<EmployeeOverride>>(NullableString(reader["employee_overrides_json"]), profile.Id, "employee_overrides_json") ?? new List<EmployeeOverride>();
             profile.Skills = Deserialize<List<string>>(NullableString(reader["skills_json"]), profile.Id, "skills_json") ?? new List<string>();
             return profile;
         }

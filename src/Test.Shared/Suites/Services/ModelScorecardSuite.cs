@@ -78,7 +78,7 @@ namespace Test.Shared.Suites.Services
                 await AddAsync(db, Outcome("msn_int", 1, StageDispositionEnum.Interrupted, null, 1)).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_usage", 1, StageDispositionEnum.Failed, null, 1, o => o.RuntimeFailureKind = RuntimeFailureKindEnum.UsageLimit)).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_pend", 1, StageDispositionEnum.Pending, null, 1)).ConfigureAwait(false);
-                await AddAsync(db, Outcome("msn_te", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 1, o => o.Persona = PersonaCatalog.TestEngineer)).ConfigureAwait(false);
+                await AddAsync(db, Outcome("msn_te", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 1, o => o.EmployeeName = LegacyPersonaDuties.TestEngineer)).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_manual", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 1, o =>
                 {
                     o.FailureKind = MissionFailureKindEnum.Infra;
@@ -89,7 +89,7 @@ namespace Test.Shared.Suites.Services
                 await AddAsync(db, Outcome("msn_other", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 1, o => o.Model = "gpt-oss:120b")).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_ctx", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 1, o => o.ContextTokens = 32768)).ConfigureAwait(false);
 
-                ModelScorecard card = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "worker" }).ConfigureAwait(false);
+                ModelScorecard card = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "worker" }).ConfigureAwait(false);
                 AssertEqual(1, Removed(card, ModelScorecardService.RuleEvaluation), "evaluation");
                 AssertEqual(1, Removed(card, ModelScorecardService.RuleNotTheModel), "not the model");
                 AssertEqual(1, Removed(card, ModelScorecardService.RuleInfra), "infra");
@@ -115,19 +115,19 @@ namespace Test.Shared.Suites.Services
                 ModelProfile profile = await CreateProfileAsync(db, "1.4.1").ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_u", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 1, o => o.SuspectedCause = FailureCauseEnum.Unknown)).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_m", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 2, o => o.SuspectedCause = FailureCauseEnum.Mixed)).ConfigureAwait(false);
-                await AddAsync(db, Outcome("msn_c", 1, StageDispositionEnum.Escalated, StageCheckStatusEnum.Failed, 3, o => o.SuspectedCause = FailureCauseEnum.Capability)).ConfigureAwait(false);
+                await AddAsync(db, Outcome("msn_c", 1, StageDispositionEnum.TieredUp, StageCheckStatusEnum.Failed, 3, o => o.SuspectedCause = FailureCauseEnum.Capability)).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_n", 1, StageDispositionEnum.Failed, StageCheckStatusEnum.Failed, 4, o => o.FailureKind = MissionFailureKindEnum.TestFail)).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_p", 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, 5)).ConfigureAwait(false);
 
-                ModelScorecardGroup group = (await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false)).Groups.Single();
+                ModelScorecardGroup group = (await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false)).Groups.Single();
                 AssertRate(Metric(group, "cause.Unknown"), 1, 4);
                 AssertRate(Metric(group, "cause.Mixed"), 1, 4);
                 AssertRate(Metric(group, "cause.Capability"), 1, 4);
                 AssertRate(Metric(group, "cause.Unclassified"), 1, 4);
                 AssertRate(Metric(group, "cause.Protocol"), 0, 4);
                 AssertEqual(0.0, Metric(group, "cause.Protocol").Lower, "lower at 0");
-                AssertRate(Metric(group, "escalations.away"), 1, 5);
-                AssertRate(Metric(group, "escalations.priorWorkUnknown"), 1, 1);
+                AssertRate(Metric(group, "tierUps.away"), 1, 5);
+                AssertRate(Metric(group, "tierUps.priorWorkUnknown"), 1, 1);
                 AssertRate(Metric(group, "firstPassSuccess"), 1, 5);
             }));
 
@@ -144,8 +144,8 @@ namespace Test.Shared.Suites.Services
                 await AddAsync(db, Outcome("msn_w2", 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, 3)).ConfigureAwait(false);
                 await AddAsync(db, Judge("msn_j2", "msn_w2", "Pass", 2.9)).ConfigureAwait(false);
                 await AddAsync(db, Judge("msn_j2e", "msn_w2", "Fail", 2.8, o => o.IsEvaluation = true)).ConfigureAwait(false);
-                // Escalated away; another model finished it, and the Judge rejected that captain's work.
-                await AddAsync(db, Outcome("msn_w3", 1, StageDispositionEnum.Escalated, StageCheckStatusEnum.Failed, 3, o =>
+                // Tiered up away; another model finished it, and the Judge rejected that captain's work.
+                await AddAsync(db, Outcome("msn_w3", 1, StageDispositionEnum.TieredUp, StageCheckStatusEnum.Failed, 3, o =>
                 {
                     o.NextCaptainId = "cpt_big";
                     o.FinishedByOutcomeId = "sto_finish";
@@ -163,7 +163,7 @@ namespace Test.Shared.Suites.Services
                 })).ConfigureAwait(false);
                 await AddAsync(db, Judge("msn_j3", "msn_w3", "Fail", 2.9)).ConfigureAwait(false);
 
-                ModelScorecard card = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false);
+                ModelScorecard card = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false);
                 ModelScorecardGroup group = card.Groups.Single();
                 AssertEqual(1, Removed(card, ModelScorecardService.RuleJudgeVerdictOtherCaptain), "verdict on the finishing captain's work");
                 AssertEqual(1, Removed(card, ModelScorecardService.RuleJudgeVerdictExcluded), "evaluation verdict");
@@ -172,10 +172,10 @@ namespace Test.Shared.Suites.Services
                 AssertRate(Metric(group, "judge.fail"), 0, 2);
                 AssertRate(Metric(group, "firstPassSuccess"), 1, 3);
                 AssertRate(Metric(group, "acceptedResults"), 1, 3);
-                AssertRate(Metric(group, "escalations.away"), 1, 3);
-                AssertRate(Metric(group, "escalations.nextFinished"), 1, 1);
-                AssertRate(Metric(group, "escalations.priorWorkKept"), 1, 1);
-                AssertRate(Metric(group, "escalations.priorWorkReplaced"), 0, 1);
+                AssertRate(Metric(group, "tierUps.away"), 1, 3);
+                AssertRate(Metric(group, "tierUps.nextFinished"), 1, 1);
+                AssertRate(Metric(group, "tierUps.priorWorkKept"), 1, 1);
+                AssertRate(Metric(group, "tierUps.priorWorkReplaced"), 0, 1);
                 ModelScorecardMetric categories = Metric(group, "judge.findingCategories");
                 AssertFalse(categories.Available, "finding categories are not recorded");
                 AssertNotNull(categories.UnavailableReason, "reason");
@@ -191,7 +191,7 @@ namespace Test.Shared.Suites.Services
                 for (int i = 0; i < 70; i++)
                     await AddAsync(db, Outcome("msn_d" + i.ToString("D2"), 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, i + 0.5)).ConfigureAwait(false);
 
-                ModelScorecardRequest minimal = JsonSerializer.Deserialize<ModelScorecardRequest>("{\"persona\":\"Worker\"}", new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+                ModelScorecardRequest minimal = JsonSerializer.Deserialize<ModelScorecardRequest>("{\"employee\":\"Worker\"}", new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
                 ModelScorecard byDefault = await ComputeAsync(db, profile, minimal).ConfigureAwait(false);
                 AssertEqual(30, byDefault.WindowDays, "default days");
                 AssertEqual(50, byDefault.WindowMissions, "default missions");
@@ -199,23 +199,23 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Days", byDefault.WindowLimitedBy, "days bound the default window");
                 AssertEqual(_Now.AddDays(-30), byDefault.WindowStartUtc, "start");
 
-                ModelScorecard fewMissions = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker", WindowMissions = 10 }).ConfigureAwait(false);
+                ModelScorecard fewMissions = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker", WindowMissions = 10 }).ConfigureAwait(false);
                 AssertEqual(10, fewMissions.Missions, "mission limit");
                 AssertEqual("Missions", fewMissions.WindowLimitedBy, "missions bound the window");
                 AssertTrue(fewMissions.OldestCountedUtc.HasValue && fewMissions.OldestCountedUtc.Value > _Now.AddDays(-10), "the newest ten missions are kept");
 
-                ModelScorecard longWindow = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker", WindowDays = 90 }).ConfigureAwait(false);
+                ModelScorecard longWindow = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker", WindowDays = 90 }).ConfigureAwait(false);
                 AssertEqual(50, longWindow.Missions, "default mission limit applies in a 90 day window");
                 AssertEqual("Missions", longWindow.WindowLimitedBy, "limited by missions");
 
-                ModelScorecard shortWindow = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker", WindowDays = 5, WindowMissions = 500 }).ConfigureAwait(false);
+                ModelScorecard shortWindow = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker", WindowDays = 5, WindowMissions = 500 }).ConfigureAwait(false);
                 AssertEqual(5, shortWindow.Missions, "five days");
 
                 ModelScorecardService service = new ModelScorecardService(db, QuietLogging());
-                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest(), _Now), "persona is required").ConfigureAwait(false);
-                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest { Persona = "Worker", WindowDays = 0 }, _Now), "windowDays 0").ConfigureAwait(false);
-                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest { Persona = "Worker", WindowDays = 366 }, _Now), "windowDays 366").ConfigureAwait(false);
-                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest { Persona = "Worker", WindowMissions = 501 }, _Now), "windowMissions 501").ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest(), _Now), "employee is required").ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest { Employee = "Worker", WindowDays = 0 }, _Now), "windowDays 0").ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest { Employee = "Worker", WindowDays = 366 }, _Now), "windowDays 366").ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentException>(() => service.ComputeAsync(profile, new ModelScorecardRequest { Employee = "Worker", WindowMissions = 501 }, _Now), "windowMissions 501").ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("revisions_separate_unless_compatible", "Revisions are separate groups; marking them compatible pools them; an outcome matching no revision is its own group", TestTags.Positive, async () =>
@@ -238,7 +238,7 @@ namespace Test.Shared.Suites.Services
                 await AddAsync(db, Outcome("msn_r2", 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, 5, o => o.RuntimeVersion = "2.0.1")).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_r3", 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, 4, o => o.RuntimeVersion = "3.0.0")).ConfigureAwait(false);
 
-                ModelScorecard separate = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false);
+                ModelScorecard separate = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false);
                 AssertEqual(3, separate.Groups.Count, "two revisions plus unmatched");
                 AssertEqual(first.Id, separate.Groups[0].RevisionIds.Single(), "oldest revision first");
                 AssertFalse(separate.Groups[0].Pooled, "not pooled");
@@ -249,7 +249,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, separate.Groups[2].Missions, "the 3.x attempt matches no revision");
 
                 await db.ModelProfiles.SetCompatibleWithAsync(first.Id, new List<string> { second.Id }).ConfigureAwait(false);
-                ModelScorecard pooled = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false);
+                ModelScorecard pooled = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false);
                 AssertEqual(2, pooled.Groups.Count, "pooled revisions plus unmatched");
                 AssertTrue(pooled.Groups[0].Pooled, "pooled");
                 AssertEqual(2, pooled.Groups[0].RevisionIds.Count, "both revisions");
@@ -264,7 +264,7 @@ namespace Test.Shared.Suites.Services
                 ModelProfile profile = await CreateProfileAsync(db, "1.4.1").ConfigureAwait(false);
 
                 // No outcomes at all: every rate is 0 of 0 with the whole interval, cost is unavailable.
-                ModelScorecardGroup empty = (await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false)).Groups.Single();
+                ModelScorecardGroup empty = (await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false)).Groups.Single();
                 ModelScorecardMetric emptyFirst = Metric(empty, "firstPassSuccess");
                 AssertRate(emptyFirst, 0, 0);
                 AssertNull(emptyFirst.Rate, "no rate without trials");
@@ -273,15 +273,15 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(Metric(empty, "cost.tokensPerAcceptedResult").Available, "no accepted results");
                 AssertEqual("No accepted results in the window.", Metric(empty, "cost.tokensPerAcceptedResult").UnavailableReason);
 
-                // Fallback: another model tried first (1000 ms) and escalated; ours finished (2000 ms).
-                await AddAsync(db, Outcome("msn_fb", 1, StageDispositionEnum.Escalated, StageCheckStatusEnum.Failed, 6, o =>
+                // Fallback: another model tried first (1000 ms) and tiered up; ours finished (2000 ms).
+                await AddAsync(db, Outcome("msn_fb", 1, StageDispositionEnum.TieredUp, StageCheckStatusEnum.Failed, 6, o =>
                 {
                     o.Model = "small-model";
                     o.DurationMs = 1000;
                 })).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_fb", 2, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, 5.9, o => o.DurationMs = 2000)).ConfigureAwait(false);
 
-                ModelScorecardGroup noTokens = (await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false)).Groups.Single();
+                ModelScorecardGroup noTokens = (await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false)).Groups.Single();
                 AssertRate(Metric(noTokens, "acceptedResults"), 1, 1);
                 AssertRate(Metric(noTokens, "firstPassSuccess"), 0, 0);
                 ModelScorecardMetric missingTokens = Metric(noTokens, "cost.tokensPerAcceptedResult");
@@ -294,7 +294,7 @@ namespace Test.Shared.Suites.Services
                 // Rework: round 0 (ours, 10 s, 1000 tokens) rejected by the Judge; round 1 (ours, 20 s, 500 tokens) accepted.
                 await AddAsync(db, Outcome("msn_w0", 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, 4, o => o.DurationMs = 10000)).ConfigureAwait(false);
                 await AddAsync(db, Judge("msn_jr", "msn_w0", "NeedsRevision", 3.9)).ConfigureAwait(false);
-                Mission rework = new Mission("Rework 1: slice") { Id = "msn_w1r", Persona = PersonaCatalog.Worker, ReworkRound = 1, DependsOnMissionId = "msn_jr" };
+                Mission rework = new Mission("Rework 1: slice") { Id = "msn_w1r", EmployeeName = LegacyPersonaDuties.Worker, ReworkRound = 1, DependsOnMissionId = "msn_jr" };
                 await db.Missions.CreateAsync(rework).ConfigureAwait(false);
                 await AddAsync(db, Outcome("msn_w1r", 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Passed, 3, o =>
                 {
@@ -305,7 +305,7 @@ namespace Test.Shared.Suites.Services
                 await db.TokenUsage.CreateAsync(Usage("msn_w1r", 400)).ConfigureAwait(false);
                 await db.TokenUsage.CreateAsync(Usage("msn_w1r", 100)).ConfigureAwait(false);
 
-                ModelScorecardGroup group = (await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false)).Groups.Single();
+                ModelScorecardGroup group = (await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false)).Groups.Single();
                 AssertRate(Metric(group, "acceptedResults"), 2, 3);
                 AssertRate(Metric(group, "firstPassSuccess"), 0, 1);
                 ModelScorecardMetric tokens = Metric(group, "cost.tokensPerAcceptedResult");
@@ -340,7 +340,7 @@ namespace Test.Shared.Suites.Services
                     o.VesselId = "vsl_other";
                 })).ConfigureAwait(false);
 
-                ModelScorecardGroup group = (await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker" }).ConfigureAwait(false)).Groups.Single();
+                ModelScorecardGroup group = (await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker" }).ConfigureAwait(false)).Groups.Single();
                 AssertEqual(6, group.Attempts, "attempts");
                 AssertRate(Metric(group, "stageCheck.passed"), 1, 6);
                 AssertRate(Metric(group, "stageCheck.failed"), 1, 6);
@@ -355,7 +355,7 @@ namespace Test.Shared.Suites.Services
                 AssertRate(Metric(group, "stalls.exhausted"), 1, 6);
                 AssertRate(Metric(group, "firstPassSuccess"), 0, 4);
 
-                ModelScorecard vessel = await ComputeAsync(db, profile, new ModelScorecardRequest { Persona = "Worker", VesselId = "vsl_other" }).ConfigureAwait(false);
+                ModelScorecard vessel = await ComputeAsync(db, profile, new ModelScorecardRequest { Employee = "Worker", VesselId = "vsl_other" }).ConfigureAwait(false);
                 AssertEqual("vsl_other", vessel.VesselId, "vessel echoed");
                 AssertEqual(1, vessel.Missions, "only the other vessel's mission");
             }));
@@ -398,7 +398,7 @@ namespace Test.Shared.Suites.Services
                 MissionId = missionId,
                 VesselId = "vsl_sc",
                 CaptainId = "cpt_small",
-                Persona = PersonaCatalog.Worker,
+                EmployeeName = LegacyPersonaDuties.Worker,
                 Attempt = attempt,
                 Runtime = AgentRuntimeEnum.Mux,
                 ModelProvider = "Ollama",
@@ -421,13 +421,13 @@ namespace Test.Shared.Suites.Services
         {
             StageOutcome judge = Outcome(missionId, 1, StageDispositionEnum.Completed, StageCheckStatusEnum.Skipped, daysAgo, o =>
             {
-                o.Persona = PersonaCatalog.Judge;
+                o.EmployeeName = LegacyPersonaDuties.Judge;
                 o.Model = "claude-opus";
                 o.Runtime = AgentRuntimeEnum.ClaudeCode;
                 o.CaptainId = "cpt_judge";
                 o.JudgeVerdict = verdict;
                 o.ReviewedMissionId = reviewedMissionId;
-                o.StageCheckReason = StageCheckReasonEnum.ReviewPersona;
+                o.StageCheckReason = StageCheckReasonEnum.ReviewEmployee;
             });
             change?.Invoke(judge);
             return judge;

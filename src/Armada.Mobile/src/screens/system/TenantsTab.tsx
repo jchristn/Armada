@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createTenant, deleteTenant, listTenants, updateTenant, apiErrorMessage } from '@dashboard/api/client';
-import type { TenantCreateRequest, TenantMetadata } from '@dashboard/types/models';
+import { createTenant, deleteTenant, listTenants, updateTenant, apiErrorMessage } from '@armada/client';
+import type { TenantCreateRequest, TenantMetadata } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, bool, str } from '../../components/resource/FormSheet';

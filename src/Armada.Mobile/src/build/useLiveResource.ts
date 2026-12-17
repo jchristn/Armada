@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { useSocket } from '../socket/SocketContext';
 
 /** Which WebSocket messages make a screen reload: event type prefixes ("vessel.") or a predicate. */

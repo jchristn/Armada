@@ -4,7 +4,7 @@ namespace Armada.Server.Mcp
     /// MCP tool arguments for searching memories. Used by the Recorder to find existing memories to
     /// consolidate against before writing.
     /// </summary>
-    public class MemorySearchArgs
+    public class MemorySearchArgs : PagingArgs
     {
         /// <summary>
         /// Optional case-insensitive substring matched across content, summary-adjacent content, topic, and tags.
@@ -25,15 +25,5 @@ namespace Armada.Server.Mcp
         /// Optional vessel filter (matches either the association or the provenance vessel).
         /// </summary>
         public string? VesselId { get; set; }
-
-        /// <summary>
-        /// Page number (1-based). Defaults to 1.
-        /// </summary>
-        public int? PageNumber { get; set; }
-
-        /// <summary>
-        /// Page size. Defaults to the enumeration default.
-        /// </summary>
-        public int? PageSize { get; set; }
     }
 }

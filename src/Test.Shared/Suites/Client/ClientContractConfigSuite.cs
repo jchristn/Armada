@@ -14,7 +14,7 @@ namespace Test.Shared.Suites.Client
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Armada.Client contract against a live server: configuration (personas, pipelines, prompt templates, skills,
+    /// Armada.Client contract against a live server: configuration (employees, pipelines, prompt templates, skills,
     /// project and workflow profiles, memories, harbors, model endpoints, playbooks), administration (tenants, users,
     /// credentials, password change), and server settings, OpenAPI, backup download, rebuild status, and Mux endpoints.
     /// </summary>
@@ -43,31 +43,27 @@ namespace Test.Shared.Suites.Client
                 await AssertThrowsAsync<ArmadaApiException>(() => c.Voyages.CreateAsync(new VoyageCreateRequest { Title = "Bad countdown", ApprovalOptions = new RunApprovalOptions { TimeoutSeconds = 1 } }));
             }));
 
-            cases.Add(Case("personas_pipelines_prompts", "Persona, pipeline, and prompt template create, get, update, reset, delete", async (c, fx) =>
+            cases.Add(Case("employees_pipelines_prompts", "Employee, pipeline, and prompt template create, get, update, reset, delete", async (c, fx) =>
             {
                 string s = ClientContract.Suffix();
-                Persona builtIn = (await c.Personas.ListAsync())!.Objects.First();
-                Persona persona = (await c.Personas.CreateAsync(new Persona("ContractPersona" + s, builtIn.PromptTemplateName) { Description = "contract" }))!;
-                AssertEqual("ContractPersona" + s, (await c.Personas.GetAsync(persona.Name))?.Name, "get persona");
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex, MinimumTier = CaptainTierEnum.Premium });
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint, Model = "gpt-oss:120b", Endpoint = "mep_specific" });
-                persona.PriorityAvailability = PersonaPriorityAvailabilityEnum.WaitForFirstPriority;
-                persona.PriorityExhaustion = PersonaPriorityExhaustionEnum.Wait;
-                await c.Personas.UpdateAsync(persona.Name, persona);
-                Persona routedPersona = (await c.Personas.GetAsync(persona.Name))!;
-                AssertEqual(2, routedPersona.CaptainPriorities.Count, "SDK round-trips ordered priorities");
-                AssertEqual(AgentRuntimeEnum.Codex, routedPersona.CaptainPriorities[0].Runtime, "SDK preserves first runtime");
-                AssertEqual("mep_specific", routedPersona.CaptainPriorities[1].Endpoint, "SDK preserves specific API endpoint");
-                AssertEqual("gpt-oss:120b", routedPersona.CaptainPriorities[1].Model, "SDK preserves model");
-                AssertEqual(PersonaPriorityAvailabilityEnum.WaitForFirstPriority, routedPersona.PriorityAvailability, "SDK preserves availability policy");
-                persona.CaptainPriorities.Clear();
-                AssertEqual(0, (await c.Personas.UpdateAsync(persona.Name, persona))!.CaptainPriorities.Count, "SDK clears hierarchy with empty list");
-                persona.Description = "updated";
-                AssertEqual("updated", (await c.Personas.UpdateAsync(persona.Name, persona))?.Description, "update persona");
-                persona.StageBudgetMinutes = 30;
-                AssertEqual(30, (await c.Personas.UpdateAsync(persona.Name, persona))?.StageBudgetMinutes, "SDK sets a persona budget");
-                persona.StageBudgetMinutes = null;
-                AssertNull((await c.Personas.UpdateAsync(persona.Name, persona))?.StageBudgetMinutes, "SDK clears a persona budget with null (the TUI's blank field)");
+                Employee builtIn = (await c.Employees.EnumerateAsync())!.Objects.First();
+                Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "ContractEmployee" + s, PromptTemplateName = builtIn.PromptTemplateName, Duties = new List<DutyEnum> { DutyEnum.General }, Description = "contract" }))!;
+                AssertEqual("ContractEmployee" + s, (await c.Employees.GetByNameAsync(employee.Name))?.Name, "get employee");
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex, MinimumTier = CaptainTierEnum.Premium });
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ApiEndpoint, Model = "gpt-oss:120b", Endpoint = "mep_specific" });
+                employee.PriorityAvailability = EmployeePriorityAvailabilityEnum.WaitForFirstPriority;
+                employee.PriorityExhaustion = EmployeePriorityExhaustionEnum.Wait;
+                await c.Employees.UpdateAsync(employee.Id, new EmployeeUpdateRequest { CaptainPriorities = employee.CaptainPriorities, PriorityAvailability = employee.PriorityAvailability, PriorityExhaustion = employee.PriorityExhaustion });
+                Employee routedEmployee = (await c.Employees.GetAsync(employee.Id))!;
+                AssertEqual(2, routedEmployee.CaptainPriorities.Count, "SDK round-trips ordered priorities");
+                AssertEqual(AgentRuntimeEnum.Codex, routedEmployee.CaptainPriorities[0].Runtime, "SDK preserves first runtime");
+                AssertEqual("mep_specific", routedEmployee.CaptainPriorities[1].Endpoint, "SDK preserves specific API endpoint");
+                AssertEqual("gpt-oss:120b", routedEmployee.CaptainPriorities[1].Model, "SDK preserves model");
+                AssertEqual(EmployeePriorityAvailabilityEnum.WaitForFirstPriority, routedEmployee.PriorityAvailability, "SDK preserves availability policy");
+                AssertEqual(0, (await c.Employees.UpdateAsync(employee.Id, new EmployeeUpdateRequest { CaptainPriorities = new List<EmployeeCaptainPriority>() }))!.CaptainPriorities.Count, "SDK clears hierarchy with empty list");
+                AssertEqual("updated", (await c.Employees.UpdateAsync(employee.Id, new EmployeeUpdateRequest { Description = "updated" }))?.Description, "update employee");
+                AssertEqual(30, (await c.Employees.UpdateAsync(employee.Id, new EmployeeUpdateRequest { StageBudgetMinutes = 30 }))?.StageBudgetMinutes, "SDK sets an employee budget");
+                AssertNull((await c.Employees.UpdateAsync(employee.Id, new EmployeeUpdateRequest { StageBudgetMinutesPresent = true }))?.StageBudgetMinutes, "SDK clears an employee budget with null (the TUI's blank field)");
 
                 Pipeline pipeline = new Pipeline("ContractPipeline" + s);
                 pipeline.Stages.Add(new PipelineStage(1, "Worker"));
@@ -96,8 +92,7 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(0, unlimited.MaxArchitectSlices, "0 (unlimited) is stored");
                 AssertEqual(0, unlimited.MaxParallelSlices, "0 (no slice limit) is stored");
                 await c.Pipelines.DeleteAsync(createdPipeline.Name);
-                await c.Personas.DeleteAsync(persona.Name);
-                await ClientContract.ExpectErrorAsync(() => c.Personas.GetAsync(persona.Name), "persona deleted", 404, 404);
+                AssertEqual(EmployeeStatusEnum.Retired, (await c.Employees.RetireAsync(employee.Id))?.Status, "retire employee");
 
                 PromptTemplate builtInTemplate = (await c.PromptTemplates.ListAsync())!.Objects.First(t => t.IsBuiltIn);
                 PromptTemplate? template = await c.PromptTemplates.GetAsync(builtInTemplate.Name);
@@ -136,7 +131,7 @@ namespace Test.Shared.Suites.Client
                 MemoryEnumerateRequest memoryQuery = new MemoryEnumerateRequest();
                 memoryQuery.Search = "Contract memory " + s;
                 memoryQuery.SortBy = MemorySortEnum.Updated;
-                memoryQuery.PageSize = 5;
+                memoryQuery.MaxResults = 5;
                 EnumerationResult<Memory> enumerated = (await c.Memories.EnumerateAsync(memoryQuery))!;
                 AssertEqual(1L, enumerated.TotalRecords, "enumerate memories total");
                 AssertEqual(createdMemory.Id, enumerated.Objects.Single().Id, "enumerate memories match");
@@ -145,7 +140,7 @@ namespace Test.Shared.Suites.Client
 
                 Playbook playbook = (await c.Playbooks.CreateAsync(new Playbook { FileName = "contract-" + s + ".md", Content = "# Steps" }))!;
                 AssertEqual(playbook.FileName, (await c.Playbooks.GetAsync(playbook.Id))?.FileName, "get playbook");
-                AssertTrue((await c.Playbooks.ListAsync(new ArmadaPageQuery(1, 100)))!.Objects.Any(p => p.Id == playbook.Id), "list playbooks");
+                AssertTrue((await c.Playbooks.ListAsync(new ArmadaPageQuery(100)))!.Objects.Any(p => p.Id == playbook.Id), "list playbooks");
                 await c.Playbooks.DeleteAsync(playbook.Id);
             }));
 
@@ -164,8 +159,8 @@ namespace Test.Shared.Suites.Client
                 createdProject.Description = "updated";
                 AssertEqual("updated", (await c.ProjectProfiles.UpdateAsync(createdProject.Id, createdProject))?.Description, "update project profile");
                 AssertNotNull(await c.ProjectProfiles.ResolveForVesselAsync(setup.Vessel.Id, createdProject.Id), "resolve project profile");
-                PersonaPromptPreview? preview = await c.ProjectProfiles.PreviewPersonaPromptAsync(createdProject.Id, "Worker");
-                AssertEqual("Worker", preview?.PersonaName, "persona preview");
+                EmployeePromptPreview? preview = await c.ProjectProfiles.PreviewEmployeePromptAsync(createdProject.Id, "Worker");
+                AssertEqual("Worker", preview?.EmployeeName, "employee preview");
                 await c.ProjectProfiles.DeleteAsync(createdProject.Id);
 
                 WorkflowProfile workflow = new WorkflowProfile();
@@ -209,9 +204,9 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(60, metrics?.BucketCount ?? 0, "1h in 1-minute buckets");
                 AssertEqual(3, metrics?.Slots.MaxConcurrentJobs ?? 0, "capacity in the slot series");
                 AssertEqual("24h", (await c.Harbors.GetMetricsAsync(harbor.Id))?.Range, "24h by default");
-                EnumerationResult<HarborJobRecord>? jobs = await c.Harbors.ListJobsAsync(harbor.Id, true, new ArmadaPageQuery { PageNumber = 1, PageSize = 5 });
+                EnumerationResult<HarborJobRecord>? jobs = await c.Harbors.ListJobsAsync(harbor.Id, true, new ArmadaPageQuery { MaxResults = 5 });
                 AssertEqual(0L, jobs?.TotalRecords ?? -1, "a new Harbor has no recorded jobs");
-                AssertEqual(5, jobs?.PageSize ?? 0, "the page size is echoed");
+                AssertEqual(5, jobs?.MaxResults ?? 0, "the page size is echoed");
                 await AssertThrowsAsync<ArmadaApiException>(() => c.Harbors.StopJobAsync(harbor.Id, "hjob_missing"));
                 await c.Harbors.DeleteAsync(harbor.Id);
 
@@ -326,7 +321,7 @@ namespace Test.Shared.Suites.Client
                 {
                     MuxEndpointPage? mux = await c.MuxEndpoints.ListAsync(muxDir);
                     AssertNotNull(mux, "mux list reply");
-                    MuxEndpointPage? muxPage = await c.MuxEndpoints.EnumerateAsync(muxDir, 1, 5);
+                    MuxEndpointPage? muxPage = await c.MuxEndpoints.EnumerateAsync(muxDir, new PagedQuery { MaxResults = 5 });
                     AssertNotNull(await c.MuxEndpoints.ListAllAsync(muxDir), "mux picker list");
                     AssertNotNull(muxPage, "mux page reply");
                 }

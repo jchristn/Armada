@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { createIncident, deleteIncident, getIncident, listRunbookExecutions, rollbackDeployment, updateIncident } from '@dashboard/api/client';
-import type { Incident, RunbookExecution } from '@dashboard/types/models';
+import { createIncident, deleteIncident, getIncident, listRunbookExecutions, rollbackDeployment, updateIncident } from '@armada/client';
+import type { Incident, RunbookExecution } from '@armada/client/types/models';
 import { buildIncidentPrompt } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
@@ -12,7 +12,7 @@ import { AppText } from '../../components/ui/AppText';
 import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/legacyRedirects';
+import { planningHref } from '../../navigation/hubLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param, prefillQuery } from '../../resource/links';
 import { ALL, useNameMap, useVessels } from '../../resource/lookups';

@@ -2,10 +2,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import UsageSparkline from './UsageSparkline';
-import { getUsageSeries } from '../../api/client';
-import type { UsageSeriesPoint, UsageSnapshotView } from '../../types/models';
+import { getUsageSeries } from '@armada/client';
+import type { UsageSeriesPoint, UsageSnapshotView } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({ getUsageSeries: vi.fn() }));
+vi.mock('@armada/client', () => ({ getUsageSeries: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = { locale: 'en', t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params) };

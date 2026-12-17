@@ -1,5 +1,5 @@
-import { enumerateMissionPullRequestChecks, enumerateMissionPullRequestReviews, getMissionGitHubPullRequest } from '../api/client';
-import type { GitHubPullRequestCheck, GitHubPullRequestDetail, GitHubPullRequestReview } from '../types/models';
+import { enumerateMissionPullRequestChecks, enumerateMissionPullRequestReviews, getMissionGitHubPullRequest } from '@armada/client';
+import type { GitHubPullRequestCheck, GitHubPullRequestDetail, GitHubPullRequestReview } from '@armada/client/types/models';
 
 /** Reviews and checks shown per pull request; the detail's counts say how many there are in all. */
 export const PULL_REQUEST_LIST_PAGE_SIZE = 10;
@@ -15,8 +15,8 @@ export interface PullRequestEvidence {
 export async function loadPullRequestEvidence(missionId: string): Promise<PullRequestEvidence> {
   const detail = await getMissionGitHubPullRequest(missionId);
   const [reviews, checks] = await Promise.all([
-    detail.reviewCount > 0 ? enumerateMissionPullRequestReviews(missionId, { pageSize: PULL_REQUEST_LIST_PAGE_SIZE }).catch(() => null) : Promise.resolve(null),
-    detail.checkCount > 0 ? enumerateMissionPullRequestChecks(missionId, { pageSize: PULL_REQUEST_LIST_PAGE_SIZE }).catch(() => null) : Promise.resolve(null),
+    detail.reviewCount > 0 ? enumerateMissionPullRequestReviews(missionId, { maxResults: PULL_REQUEST_LIST_PAGE_SIZE }).catch(() => null) : Promise.resolve(null),
+    detail.checkCount > 0 ? enumerateMissionPullRequestChecks(missionId, { maxResults: PULL_REQUEST_LIST_PAGE_SIZE }).catch(() => null) : Promise.resolve(null),
   ]);
   return { detail, reviews: reviews?.objects ?? [], checks: checks?.objects ?? [] };
 }

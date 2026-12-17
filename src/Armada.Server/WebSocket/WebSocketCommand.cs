@@ -1,61 +1,76 @@
 namespace Armada.Server.WebSocket
 {
-    using Armada.Core.Models;
+    using System.Collections.Generic;
+    using System.Text.Json.Nodes;
 
     /// <summary>
-    /// Envelope for WebSocket commands sent by clients.
-    /// Covers all command shapes: ID-based, query-based, and status transitions.
+    /// A client message on the command route. docs/WEBSOCKET_API.md describes how its fields fill the route of the command.
     /// </summary>
     public class WebSocketCommand
     {
         /// <summary>
-        /// Command action name (e.g. "list_fleets", "create_fleet").
+        /// Command name.
         /// </summary>
-        public string Action { get; set; } = "";
+        public string? Action { get; set; } = null;
 
         /// <summary>
-        /// Entity identifier (used by get, update, delete, transition commands).
+        /// Value the client chooses; the reply repeats it.
         /// </summary>
-        public string? Id { get; set; }
+        public string? RequestId { get; set; } = null;
 
         /// <summary>
-        /// Status value (used by transition_mission_status).
+        /// First parameter of the path: an id, or a name where the route takes one.
         /// </summary>
-        public string? Status { get; set; }
+        public string? Id { get; set; } = null;
 
         /// <summary>
-        /// Captain identifier (used by stop_captain).
+        /// Parameters of the path by name.
         /// </summary>
-        public string? CaptainId { get; set; }
+        public Dictionary<string, string>? Path { get; set; } = null;
 
         /// <summary>
-        /// Enumeration query (used by list commands).
+        /// Query string of the route, or the body of a list route.
         /// </summary>
-        public EnumerationQuery? Query { get; set; }
+        public JsonObject? Query { get; set; } = null;
 
         /// <summary>
-        /// Entity type for enumerate command (e.g. "fleets", "missions", "merge_queue").
+        /// Body of the route.
         /// </summary>
-        public string? EntityType { get; set; }
+        public JsonNode? Data { get; set; } = null;
 
         /// <summary>
-        /// Number of log lines to return (used by get_mission_log, get_captain_log).
+        /// Entity type of enumerate.
         /// </summary>
-        public int? Lines { get; set; }
+        public string? EntityType { get; set; } = null;
 
         /// <summary>
-        /// Offset for log pagination (used by get_mission_log, get_captain_log).
+        /// Status, for the commands of 1.8.0 that take it here.
         /// </summary>
-        public int? Offset { get; set; }
+        public string? Status { get; set; } = null;
 
         /// <summary>
-        /// File path (used by restore command).
+        /// Captain id, for the commands of 1.8.0 that take it here.
         /// </summary>
-        public string? FilePath { get; set; }
+        public string? CaptainId { get; set; } = null;
 
         /// <summary>
-        /// Output path (used by backup command).
+        /// Number of log lines.
         /// </summary>
-        public string? OutputPath { get; set; }
+        public int? Lines { get; set; } = null;
+
+        /// <summary>
+        /// Log line offset.
+        /// </summary>
+        public int? Offset { get; set; } = null;
+
+        /// <summary>
+        /// Path of the backup to restore, on the Admiral's host.
+        /// </summary>
+        public string? FilePath { get; set; } = null;
+
+        /// <summary>
+        /// Path to write the backup to, on the Admiral's host.
+        /// </summary>
+        public string? OutputPath { get; set; } = null;
     }
 }

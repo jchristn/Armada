@@ -3,8 +3,9 @@ import { Text } from 'react-native';
 import { matchesLive, useLiveResource } from '../build/useLiveResource';
 import { usePagedList } from '../build/usePagedList';
 import { BuildProviders, buildSockets, deliver, page } from '../test/buildFixtures';
+import type { PageParams } from '@armada/client/types/models';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 describe('matchesLive', () => {
   it('matches type prefixes or a predicate', () => {
@@ -36,7 +37,7 @@ describe('useLiveResource', () => {
   });
 });
 
-function Paged({ load }: { load: (p: number, s: number) => Promise<ReturnType<typeof page<string>>> }) {
+function Paged({ load }: { load: (params: PageParams) => Promise<ReturnType<typeof page<string>>> }) {
   const list = usePagedList(load, [], { pageSize: 2, live: ['fleet.'] });
   return (
     <>
@@ -49,15 +50,16 @@ function Paged({ load }: { load: (p: number, s: number) => Promise<ReturnType<ty
 describe('usePagedList', () => {
   it('appends pages, stops at the end, and reloads every shown row live', async () => {
     const all = ['a', 'b', 'c', 'd', 'e'];
-    const load = jest.fn(async (pageNumber: number, pageSize: number) => {
-      const start = (pageNumber - 1) * pageSize;
-      return page(all.slice(start, start + pageSize), { pageNumber, pageSize, totalRecords: all.length, totalPages: Math.ceil(all.length / pageSize) });
+    const load = jest.fn(async (params: PageParams) => {
+      const start = Number(params.continuationToken ?? 0);
+      const end = start + (params.maxResults ?? 10);
+      return page(all.slice(start, end), { totalRecords: all.length, continuationToken: end < all.length ? String(end) : null });
     });
     await render(<BuildProviders><Paged load={load} /></BuildProviders>);
     await waitFor(() => expect(screen.getByTestId('items')).toHaveTextContent('a,b'));
     await fireEvent.press(screen.getByTestId('more'));
     await waitFor(() => expect(screen.getByTestId('items')).toHaveTextContent('a,b,c,d'));
-    expect(load).toHaveBeenLastCalledWith(2, 2);
+    expect(load).toHaveBeenLastCalledWith({ maxResults: 2, continuationToken: '2' });
     await fireEvent.press(screen.getByTestId('more'));
     await waitFor(() => expect(screen.getByTestId('more')).toHaveTextContent('end'));
     expect(screen.getByTestId('items')).toHaveTextContent('a,b,c,d,e');
@@ -65,6 +67,6 @@ describe('usePagedList', () => {
     await act(async () => { buildSockets()[0]?.open(); });
     await act(async () => deliver({ type: 'fleet.changed' }));
     await waitFor(() => expect(screen.getByTestId('items')).toHaveTextContent('A,b,c,d,e'));
-    expect(load).toHaveBeenLastCalledWith(1, 6);
+    expect(load).toHaveBeenLastCalledWith({ maxResults: 6 });
   });
 });

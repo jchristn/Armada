@@ -14,7 +14,7 @@ namespace Armada.Tui.Screens.Configuration
     /// <summary>
     /// Project profile forms shared by the list and detail screens (dashboard <c>ProjectProfiles.tsx</c> modal and
     /// <c>ProjectProfileDetail.tsx</c> override editor): name, description, scope, visibility, fleet, vessel, default
-    /// pipeline, workflow profile, skills, default, and active; and the persona override editor (persona, prompt
+    /// pipeline, workflow profile, skills, default, and active; and the employee override editor (employee, prompt
     /// template, enabled, additional instructions). Use on the UI loop thread.
     /// </summary>
     public static class ProjectProfileForms
@@ -120,7 +120,7 @@ namespace Armada.Tui.Screens.Configuration
                 payload.DefaultPipelineId = EntityUi.Blank(pipeline.Value);
                 payload.WorkflowProfileId = EntityUi.Blank(workflow.Value);
                 payload.Skills = EntityUi.SplitLines(skills.Value);
-                if (existing == null) payload.PersonaOverrides = new List<PersonaOverride>();
+                if (existing == null) payload.EmployeeOverrides = new List<EmployeeOverride>();
                 saved = existing != null
                     ? await context.Client.ProjectProfiles.UpdateAsync(existing.Id, payload, ct).ConfigureAwait(false)
                     : await context.Client.ProjectProfiles.CreateAsync(payload, ct).ConfigureAwait(false);
@@ -137,41 +137,41 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <summary>
-        /// One-line summary of a persona override.
+        /// One-line summary of an employee override.
         /// </summary>
         /// <param name="context">Context.</param>
         /// <param name="o">Override.</param>
         /// <returns>Summary.</returns>
-        public static string DescribeOverride(TuiContext context, PersonaOverride o)
+        public static string DescribeOverride(TuiContext context, EmployeeOverride o)
         {
-            string text = (o.Enabled ? "[x] " : "[ ] ") + o.PersonaName;
+            string text = (o.Enabled ? "[x] " : "[ ] ") + o.EmployeeName;
             if (!String.IsNullOrEmpty(o.PromptTemplateName)) text += "  -> " + o.PromptTemplateName;
             if (!String.IsNullOrEmpty(o.AdditionalInstructions)) text += "  + " + context.Loc.T("Additional Instructions");
             return text;
         }
 
         /// <summary>
-        /// Open the persona override editor.
+        /// Open the employee override editor.
         /// </summary>
         /// <param name="context">Context.</param>
         /// <param name="existing">Override to edit, or null for a new Architect override.</param>
-        /// <param name="personaNames">Persona names to offer.</param>
+        /// <param name="employeeNames">Employee names to offer.</param>
         /// <param name="onDone">Callback with the edited override.</param>
-        public static void EditOverride(TuiContext context, PersonaOverride? existing, IEnumerable<string> personaNames, Action<PersonaOverride> onDone)
+        public static void EditOverride(TuiContext context, EmployeeOverride? existing, IEnumerable<string> employeeNames, Action<EmployeeOverride> onDone)
         {
             EntityForm form = new EntityForm(context);
-            string current = existing?.PersonaName ?? "Architect";
-            List<string> names = ProfileFormSupport.KnownPersonas.Concat(personaNames ?? Enumerable.Empty<string>()).Concat(new[] { current }).Distinct(StringComparer.Ordinal).ToList();
-            SelectField<string> persona = form.Select("Persona", names.Select(n => new SelectOption<string>(n, n)), current, null, true);
-            InputField template = form.Text("Prompt Template Name", existing?.PromptTemplateName, "persona.architect");
+            string current = existing?.EmployeeName ?? "Architect";
+            List<string> names = ProfileFormSupport.KnownEmployees.Concat(employeeNames ?? Enumerable.Empty<string>()).Concat(new[] { current }).Distinct(StringComparer.Ordinal).ToList();
+            SelectField<string> employee = form.Select("Employee", names.Select(n => new SelectOption<string>(n, n)), current, null, true);
+            InputField template = form.Text("Prompt Template Name", existing?.PromptTemplateName, "employee.architect");
             CheckField enabled = form.Check("Enabled", existing?.Enabled ?? true);
             TextAreaField instructions = form.Area("Additional Instructions", existing?.AdditionalInstructions, 4);
             form.MarkClean();
-            PersonaOverride? result = null;
+            EmployeeOverride? result = null;
             EntityUi.ShowForm(context, existing != null ? "Edit Override" : "Add Override", form, "Save", ct =>
             {
-                PersonaOverride o = new PersonaOverride();
-                o.PersonaName = (persona.Value ?? current).Trim();
+                EmployeeOverride o = new EmployeeOverride();
+                o.EmployeeName = (employee.Value ?? current).Trim();
                 o.PromptTemplateName = EntityUi.Blank(template.Value);
                 o.AdditionalInstructions = EntityUi.Blank(instructions.Value);
                 o.Enabled = enabled.Value;

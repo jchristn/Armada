@@ -6,7 +6,7 @@ import {
   listReleases,
   listVessels,
   listWorkflowProfiles,
-} from '../api/client';
+} from '@armada/client';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -16,7 +16,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   listReleases: vi.fn(),
   listVessels: vi.fn(),
   listWorkflowProfiles: vi.fn(),
@@ -48,9 +48,6 @@ describe('Releases', () => {
   beforeEach(() => {
     vi.mocked(listReleases).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [
@@ -79,9 +76,6 @@ describe('Releases', () => {
 
     vi.mocked(listVessels).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [
@@ -94,9 +88,6 @@ describe('Releases', () => {
 
     vi.mocked(listWorkflowProfiles).mockResolvedValue({
       success: true,
-      pageNumber: 1,
-      pageSize: 9999,
-      totalPages: 1,
       totalRecords: 1,
       totalMs: 1,
       objects: [

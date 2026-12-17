@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Text;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -76,7 +77,7 @@ namespace Armada.Core.Services
         {
             return _Preamble + "Do not call any tools and do not modify any files.\n\n" +
                 "You are an Armada worker agent. Task: explain in two plain sentences what a git worktree is.\n\n" +
-                StageOutputContract.For(PersonaCatalog.Worker) + AsciiRules;
+                StageOutputContract.For(DutyEnum.Build) + AsciiRules;
         }
 
         /// <summary>
@@ -93,7 +94,7 @@ namespace Armada.Core.Services
                 "+        public static int Add(int a, int b) => a + b;\n" +
                 "```\n\n" +
                 "The worker reports that the existing test AddReturnsSum now passes.\n\n" +
-                StageOutputContract.For(PersonaCatalog.Judge) + AsciiRules;
+                StageOutputContract.For(DutyEnum.Judge) + AsciiRules;
         }
 
         /// <summary>
@@ -105,7 +106,7 @@ namespace Armada.Core.Services
             return _Preamble + "Do not call any tools and do not modify any files.\n\n" +
                 "You are an Armada architect agent. Objective (REQ-1): add a --version flag to a small C# command-line tool " +
                 "that prints the assembly version and exits with code 0. The tool is built with `dotnet build` and tested with `dotnet test`.\n\n" +
-                StageOutputContract.For(PersonaCatalog.Architect) + AsciiRules;
+                StageOutputContract.For(DutyEnum.Plan) + AsciiRules;
         }
 
         /// <summary>

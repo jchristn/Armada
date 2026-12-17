@@ -14,7 +14,7 @@ import {
   stopServer,
   type BranchInfo,
   type RebuildStatus,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import {
   getMcpConfigHttp,
   getMcpConfigStdio,

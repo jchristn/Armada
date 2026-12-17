@@ -3,7 +3,7 @@ namespace Armada.Onboarding.Admiral
     using System;
 
     /// <summary>
-    /// Tenant usage summary (1.8.0).
+    /// Tenant usage summary (2.0.0).
     /// </summary>
     public class TenantUsage
     {

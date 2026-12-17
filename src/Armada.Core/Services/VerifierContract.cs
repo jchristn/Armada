@@ -2,6 +2,8 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
     /// Structured blocking outcome for verifier stages (Test Engineer, Linter, Usability Engineer), HF-25. A verifier that
@@ -24,15 +26,14 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Whether a persona is a verifier stage that can report a blocking outcome.
+        /// Whether a duty can report a blocking outcome (<see cref="DutyDefinition.CanReportBlocked"/>).
         /// </summary>
-        /// <param name="persona">The persona name.</param>
-        /// <returns>True for Test Engineer, Linter and Usability Engineer.</returns>
-        public static bool Applies(string? persona)
+        /// <param name="duty">Duty of the stage.</param>
+        /// <returns>True for Test, Lint and ReviewUsability.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static bool Applies(DutyEnum duty)
         {
-            return PersonaCatalog.Matches(persona, PersonaCatalog.TestEngineer)
-                || PersonaCatalog.Matches(persona, PersonaCatalog.Linter)
-                || PersonaCatalog.Matches(persona, PersonaCatalog.UsabilityEngineer);
+            return DutyCatalog.For(duty).CanReportBlocked;
         }
 
         /// <summary>

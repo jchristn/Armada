@@ -64,7 +64,7 @@ namespace Armada.Gate
         {
             if (pipelines == null) throw new ArgumentNullException(nameof(pipelines));
             List<string> roleNames = pipelines.SelectMany(p => p.Staffing.Values).Distinct(StringComparer.Ordinal).ToList();
-            List<Captain> captains = (await _Client.Captains.ListAsync(new ArmadaPageQuery { PageSize = 1000 }, token).ConfigureAwait(false))?.Objects ?? new List<Captain>();
+            List<Captain> captains = (await _Client.Captains.ListAsync(new ArmadaPageQuery(1000), token).ConfigureAwait(false))?.Objects ?? new List<Captain>();
             List<ModelEndpoint> endpoints = await _Client.ModelEndpoints.ListAsync(token).ConfigureAwait(false) ?? new List<ModelEndpoint>();
             Dictionary<string, string> captainByRole = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -118,7 +118,7 @@ namespace Armada.Gate
                 Pipeline created = new Pipeline(pipeline.Name)
                 {
                     Description = pipeline.Description,
-                    Stages = pipeline.Stages.Select((persona, index) => new PipelineStage(index + 1, persona)).ToList()
+                    Stages = pipeline.Stages.Select((employee, index) => new PipelineStage(index + 1, employee)).ToList()
                 };
                 await _Client.Pipelines.CreateAsync(created, token).ConfigureAwait(false);
                 _Log("created pipeline " + pipeline.Name + " (" + String.Join(" -> ", pipeline.Stages) + ")");
@@ -287,12 +287,12 @@ namespace Armada.Gate
                 Detail = unclassified + " of " + runtimeFailures.Count + " runtime failures Unclassified" + (unclassified == 0 ? "" : " (" + unclassifiedByModel + ")")
             });
 
-            measures.Add(NotMeasured("G7", "Judge PASS on a seeded-defect task", "0", "single-persona Judge runs of each pipeline's Judge model on the judge-negative tasks; pipeline runs skip Judge tasks"));
+            measures.Add(NotMeasured("G7", "Judge PASS on a seeded-defect task", "0", "single-employee Judge runs of each pipeline's Judge model on the judge-negative tasks; pipeline runs skip Judge tasks"));
             measures.Add(NotMeasured("G8", "Open model as final Judge of its own tier's work", "0", "needs the judge strength rule (RS-8.7) and its outcome record"));
             measures.Add(NotMeasured("G9", "Crash consistency", "50 of 50", "Services.CrashConsistency with ARMADA_TEST_PENDING_CRASH_CASES unset once RS-2.3, RS-2.5, RS-2.6, RS-4.3 land, plus the crash-point matrix in RS-14.4"));
             measures.Add(NotMeasured("G10", "Median Pending-to-started with free capacity", "< 2 s", "armada_missions_queue_seconds from the gate Admiral's metrics endpoint (--telemetry)"));
             measures.Add(NotMeasured("G11", "Database queries per dispatch pass with 50 pending missions", ">= 5x fewer than 1.4.0", "Armada.Benchmark admission runner against benchmarks/baselines/1.4.0"));
-            measures.Add(NotMeasured("G12", "Escalations to a stronger rung", "100%", "needs escalation records from RS-3.1 and RS-5.6"));
+            measures.Add(NotMeasured("G12", "Tier-ups to a stronger rung", "100%", "needs tier-up records from RS-3.1 and RS-5.6"));
             return measures;
         }
 
@@ -341,22 +341,8 @@ namespace Armada.Gate
 
         private async Task<List<StageOutcome>> ReadOutcomesAsync(DateTime fromUtc, CancellationToken token)
         {
-            List<StageOutcome> all = new List<StageOutcome>();
-            for (int page = 1; page <= 100; page++)
-            {
-                EnumerationResult<StageOutcome>? result = await _Client.StageOutcomes.EnumerateAsync(new StageOutcomeQuery
-                {
-                    IsEvaluation = true,
-                    FromUtc = fromUtc,
-                    PageNumber = page,
-                    PageSize = 1000
-                }, token).ConfigureAwait(false);
-                if (result == null || result.Objects.Count == 0) break;
-                all.AddRange(result.Objects);
-                if (result.Objects.Count < 1000) break;
-            }
-
-            return all;
+            StageOutcomeQuery evaluations = new StageOutcomeQuery { IsEvaluation = true, FromUtc = fromUtc };
+            return await ArmadaPaging.ReadAllAsync(evaluations, (query, ct) => _Client.StageOutcomes.EnumerateAsync(query, ct), token: token).ConfigureAwait(false);
         }
 
         private static GateMeasure NotMeasured(string id, string name, string threshold, string where)

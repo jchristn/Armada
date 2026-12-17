@@ -17,7 +17,7 @@ namespace Armada.Core.Services
     /// Carries out what the recovery owner decided for a stage that overran its time (R17-4.4, R17-4.5, R17-4.6): the
     /// health loop asks it about a running stage's budget, the process exit handler about a first-response timeout.
     /// A reroute keeps the work (committed to the stage's branch), excludes the slow captain for this stage and requeues
-    /// it; an escalation goes through <see cref="MissionEscalationService"/>; a hold leaves the stage Blocked for a person.
+    /// it; a tier-up goes through <see cref="MissionTierUpService"/>; a hold leaves the stage Blocked for a person.
     /// </summary>
     internal sealed class StageOverrunHandler
     {
@@ -25,7 +25,7 @@ namespace Armada.Core.Services
 
         internal const string OverBudgetEvent = "mission.stage_over_budget";
         internal const string ReroutedEvent = "mission.stage_rerouted";
-        internal const string EscalatedEvent = "mission.stage_escalated_for_time";
+        internal const string TieredUpEvent = "mission.stage_tiered_up_for_time";
 
         // The reason prefix of a stage held for a person; the blocker explainer (Phase 6) reads the failure kind, not this.
         internal const string HeldReasonPrefix = "Over budget: no other captain can take this stage";
@@ -70,7 +70,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Health loop (R17-4.4): when a running stage used its budget, stop its process and carry out the overrun action.
         /// </summary>
-        /// <returns>True when the stage no longer runs on this captain (rerouted, escalated, held or failed).</returns>
+        /// <returns>True when the stage no longer runs on this captain (rerouted, tiered up, held or failed).</returns>
         internal async Task<bool> CheckBudgetAsync(Captain captain, Mission mission, StageTimeSettings settings, CancellationToken token)
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
@@ -138,12 +138,12 @@ namespace Armada.Core.Services
             StageAttemptCapture capture, CancellationToken token)
         {
             DateTime now = _Admiral.UtcNow();
-            StageRerouteOptions options = settings.OverrunAction == StageOverrunActionEnum.RerouteThenEscalate
+            StageRerouteOptions options = settings.OverrunAction == StageOverrunActionEnum.RerouteThenTierUp
                 ? await _Missions.EvaluateRerouteAsync(mission, captain.Id, token).ConfigureAwait(false)
                 : new StageRerouteOptions();
-            bool canEscalate = settings.OverrunAction == StageOverrunActionEnum.RerouteThenEscalate && !options.AlternativeEligible
-                && await _Missions.ChooseEscalationAsync(mission, captain.Id, token).ConfigureAwait(false) != null;
-            StageOverrunVerdict verdict = _Admiral.WorkRecovery.DecideOverrun(mission, settings, trigger, options, canEscalate, now);
+            bool canTierUp = settings.OverrunAction == StageOverrunActionEnum.RerouteThenTierUp && !options.AlternativeEligible
+                && await _Missions.ChooseTierUpAsync(mission, captain.Id, token).ConfigureAwait(false) != null;
+            StageOverrunVerdict verdict = _Admiral.WorkRecovery.DecideOverrun(mission, settings, trigger, options, canTierUp, now);
 
             if (verdict.Action == WorkRecoveryActionEnum.NoAction)
             {
@@ -171,8 +171,8 @@ namespace Armada.Core.Services
                     if (await RerouteAsync(captain, mission, verdict, options, now, token).ConfigureAwait(false)) return true;
                     break;
 
-                case WorkRecoveryActionEnum.Escalate:
-                    if (await EscalateAsync(captain, mission, verdict, capture, now, token).ConfigureAwait(false)) return true;
+                case WorkRecoveryActionEnum.TierUp:
+                    if (await TierUpAsync(captain, mission, verdict, capture, now, token).ConfigureAwait(false)) return true;
                     break;
             }
 
@@ -253,26 +253,26 @@ namespace Armada.Core.Services
             return true;
         }
 
-        private async Task<bool> EscalateAsync(Captain captain, Mission mission, StageOverrunVerdict verdict, StageAttemptCapture capture, DateTime now, CancellationToken token)
+        private async Task<bool> TierUpAsync(Captain captain, Mission mission, StageOverrunVerdict verdict, StageAttemptCapture capture, DateTime now, CancellationToken token)
         {
-            EscalationMemory memory = new EscalationMemory("Stage over its time: " + verdict.Reason, BlackBoxStepEnum.MaxRuntime, MissionFailureKindEnum.MaxRuntimeExceeded);
+            TierUpMemory memory = new TierUpMemory("Stage over its time: " + verdict.Reason, BlackBoxStepEnum.MaxRuntime, MissionFailureKindEnum.MaxRuntimeExceeded);
             mission.FirstResponseTimeouts = 0;
             int elapsedMinutes = ElapsedMinutes(mission, now);
             long elapsedMs = mission.StageElapsedMs;
             DateTime? segmentStarted = mission.StageSegmentStartedUtc;
             StartFreshBudget(mission);
-            if (!await _Admiral.ProcessExits.TryEscalateAsync(captain, mission, memory, capture, token).ConfigureAwait(false))
+            if (!await _Admiral.ProcessExits.TryTierUpAsync(captain, mission, memory, capture, token).ConfigureAwait(false))
             {
-                // Nothing to escalate to: the stage is held with the time it used.
+                // Nothing to tier up to: the stage is held with the time it used.
                 mission.StageElapsedMs = elapsedMs;
                 mission.StageSegmentStartedUtc = segmentStarted;
                 return false;
             }
-            Mission? escalated = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+            Mission? tieredUp = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
             string? toName = null;
-            if (!String.IsNullOrEmpty(escalated?.RequestedCaptainId))
-                toName = (await _Database.Captains.ReadAsync(escalated!.RequestedCaptainId!, token).ConfigureAwait(false))?.Name;
-            await EmitAsync(EscalatedEvent, "Escalated for time from " + captain.Name + ": " + verdict.Reason + ": " + mission.Title, captain, escalated ?? mission, verdict, toName, now, token, elapsedMinutes).ConfigureAwait(false);
+            if (!String.IsNullOrEmpty(tieredUp?.RequestedCaptainId))
+                toName = (await _Database.Captains.ReadAsync(tieredUp!.RequestedCaptainId!, token).ConfigureAwait(false))?.Name;
+            await EmitAsync(TieredUpEvent, "Tiered up for time from " + captain.Name + ": " + verdict.Reason + ": " + mission.Title, captain, tieredUp ?? mission, verdict, toName, now, token, elapsedMinutes).ConfigureAwait(false);
             _Admiral.RequestDispatch();
             return true;
         }
@@ -303,7 +303,7 @@ namespace Armada.Core.Services
         }
 
         // The mission no longer points at the dock once requeued, so the dock is reclaimed through a copy that still does;
-        // a refused reclaim (unlanded work under lease) leaves the dock in place, as for an escalation.
+        // a refused reclaim (unlanded work under lease) leaves the dock in place, as for a tier-up.
         private async Task ReclaimAsync(Captain captain, Mission mission, string? dockId, CancellationToken token)
         {
             if (String.IsNullOrEmpty(dockId)) return;
@@ -312,7 +312,7 @@ namespace Armada.Core.Services
             await _Admiral.Recovery.ReclaimDockAsync(captain, holder, token).ConfigureAwait(false);
         }
 
-        // A reroute or escalation for time gives the next captain the stage's full budget: the clock covers one captain's
+        // A reroute or tier-up for time gives the next captain the stage's full budget: the clock covers one captain's
         // attempt (and its relaunches), so a stage that used its budget on one captain is not over budget on the next the
         // moment it starts. Clearing the open segment first keeps the requeue's transition from adding it back.
         private static void StartFreshBudget(Mission mission)

@@ -4,7 +4,7 @@ namespace Armada.Onboarding.Admiral
     using Armada.Onboarding.Enums;
 
     /// <summary>
-    /// Tenant as the 1.8.0 Admiral returns it, with its state.
+    /// Tenant as the 2.0.0 Admiral returns it, with its state.
     /// </summary>
     public class AdmiralTenant
     {

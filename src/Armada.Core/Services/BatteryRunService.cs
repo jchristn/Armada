@@ -118,12 +118,11 @@ namespace Armada.Core.Services
         /// <summary>
         /// One page of packs, valid or not, ordered by pack directory name. Only the page's manifests are read.
         /// </summary>
-        /// <param name="pageNumber">Page number (1-based).</param>
-        /// <param name="pageSize">Page size (1 to 1000).</param>
+        /// <param name="query">Paging.</param>
         /// <returns>One page of packs.</returns>
-        public EnumerationResult<BatteryPack> ListPacks(int pageNumber, int pageSize)
+        public EnumerationResult<BatteryPack> ListPacks(PagedQuery query)
         {
-            return _Catalog.LoadPage(pageNumber, pageSize);
+            return _Catalog.LoadPage(query);
         }
 
         /// <summary>
@@ -191,7 +190,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Start a battery run whose tasks render the given persona prompt variant. Validates the packs and resolves (or
+        /// Start a battery run whose tasks render the given employee prompt variant. Validates the packs and resolves (or
         /// creates, when asked) each fixture vessel before returning the queued run; the tasks run in the background.
         /// A variant other than Current is recorded in the run's configuration (and so its configuration revision).
         /// </summary>
@@ -225,7 +224,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Start a battery run for a Full Evaluate: as the other overloads, plus a persona filter, a token budget, a
+        /// Start a battery run for a Full Evaluate: as the other overloads, plus an employee filter, a token budget, a
         /// cancellation token and the shared evaluation slot (see <see cref="BatteryRunOptions"/>). A run stopped by the
         /// cancellation token or the budget ends Cancelled with what finished kept, and its open mission is cancelled.
         /// </summary>
@@ -243,7 +242,7 @@ namespace Armada.Core.Services
         /// <returns>The queued run.</returns>
         /// <exception cref="ArgumentNullException">Thrown when captain or packIds is null.</exception>
         /// <exception cref="ArgumentException">Thrown for no packs, an unknown or malformed pack, a run count outside 1 to 10,
-        /// an undefined prompt variant, a persona filter no task of the packs matches, or a missing fixture vessel that was
+        /// an undefined prompt variant, an employee filter no task of the packs matches, or a missing fixture vessel that was
         /// not asked to be created.</exception>
         public async Task<BatteryRun> StartAsync(
             Captain captain,
@@ -283,19 +282,19 @@ namespace Armada.Core.Services
                 Pipeline? pipeline = await _Database.Pipelines.ReadByNameAsync(options!.Pipeline!, token).ConfigureAwait(false);
                 if (pipeline == null) throw new ArgumentException("Unknown pipeline '" + options.Pipeline + "'.", nameof(options));
                 if (options.CaptainOverrides == null || options.CaptainOverrides.Count == 0)
-                    throw new ArgumentException("A pipeline battery run needs a captain for each persona (CaptainOverrides).", nameof(options));
+                    throw new ArgumentException("A pipeline battery run needs a captain for each employee (CaptainOverrides).", nameof(options));
                 foreach (CaptainAssignmentOverride entry in options.CaptainOverrides)
                 {
-                    if (String.IsNullOrWhiteSpace(entry.Persona)) throw new ArgumentException("Each captain override names a persona.", nameof(options));
+                    if (String.IsNullOrWhiteSpace(entry.EmployeeName)) throw new ArgumentException("Each captain override names an employee.", nameof(options));
                     if (String.IsNullOrWhiteSpace(entry.CaptainId) || await _Database.Captains.ReadAsync(entry.CaptainId!, token).ConfigureAwait(false) == null)
-                        throw new ArgumentException("Unknown captain '" + entry.CaptainId + "' for persona " + entry.Persona + ".", nameof(options));
+                        throw new ArgumentException("Unknown captain '" + entry.CaptainId + "' for employee " + entry.EmployeeName + ".", nameof(options));
                     entry.StrictCaptain = true;
                 }
             }
 
             int tasksPerRun = packs.Sum(p => p.Manifest!.Tasks.Count(t => Selected(t, options)));
             if (tasksPerRun == 0)
-                throw new ArgumentException("No task of the packs tests the selected personas (" + String.Join(", ", options?.Personas ?? new List<string>()) + ").", nameof(options));
+                throw new ArgumentException("No task of the packs tests the selected employees (" + String.Join(", ", options?.Employees ?? new List<string>()) + ").", nameof(options));
 
             string runTenant = captain.TenantId ?? tenantId ?? Constants.DefaultTenantId;
             Dictionary<string, Vessel> vessels = new Dictionary<string, Vessel>(StringComparer.Ordinal);
@@ -492,7 +491,7 @@ namespace Armada.Core.Services
             {
                 while (true)
                 {
-                    BatteryRunQuery query = new BatteryRunQuery { Status = status, PageNumber = 1, PageSize = 100 };
+                    BatteryRunQuery query = new BatteryRunQuery { Status = status, MaxResults = 100 };
                     EnumerationResult<BatteryRun> page = await _Database.BatteryRuns.EnumerateAsync(query, token).ConfigureAwait(false);
                     List<BatteryRun> stale = page.Objects.FindAll(r => !_Running.ContainsKey(r.Id));
                     if (stale.Count == 0) break;
@@ -647,7 +646,7 @@ namespace Armada.Core.Services
                 PackVersion = pack.Manifest!.Version,
                 TaskId = task.Id ?? String.Empty,
                 TaskTitle = task.Title,
-                Persona = task.Persona,
+                EmployeeName = task.EmployeeName,
                 Grader = task.Grader?.Type ?? BatteryGraderTypeEnum.Command,
                 Attempt = attempt,
                 VesselId = vessel.Id
@@ -678,7 +677,7 @@ namespace Armada.Core.Services
                         captain,
                         "[" + pack.Id + "/" + task.Id + " #" + attempt + "] " + task.Title,
                         BuildDescription(pack, task),
-                        PersonaCatalog.NormalizeName(task.Persona),
+                        LegacyPersonaDuties.NormalizeName(task.EmployeeName),
                         timeoutMinutes * 60000)
                     {
                         PromptVariant = promptVariant,
@@ -691,6 +690,7 @@ namespace Armada.Core.Services
                     if (dispatched.Cancelled || options.Cancellation.IsCancellationRequested) return null;
                     result.VoyageId = dispatched.VoyageId;
                     result.MissionId = dispatched.Mission?.Id;
+                    result.EmployeeId = dispatched.Mission?.EmployeeId;
                     result.MissionStatus = dispatched.Mission?.Status.ToString();
                     result.Output = Cap(dispatched.Mission?.AgentOutput);
 
@@ -772,9 +772,9 @@ namespace Armada.Core.Services
 
         private static bool Selected(BatteryTaskDefinition task, BatteryRunOptions? options)
         {
-            if (!String.IsNullOrWhiteSpace(options?.Pipeline) && !PersonaCatalog.Matches(task.Persona, PersonaCatalog.Worker)) return false;
-            if (options?.Personas == null || options.Personas.Count == 0) return true;
-            return options.Personas.Any(p => PersonaCatalog.Matches(p, task.Persona));
+            if (!String.IsNullOrWhiteSpace(options?.Pipeline) && DutyResolver.OfName(task.EmployeeName) != DutyEnum.Build) return false;
+            if (options?.Employees == null || options.Employees.Count == 0) return true;
+            return options.Employees.Any(p => LegacyPersonaDuties.Matches(p, task.EmployeeName));
         }
 
         private static string? StopReasonFor(BatteryRunOptions options)
@@ -842,7 +842,7 @@ namespace Armada.Core.Services
             {
                 ["armadaVersion"] = _ArmadaVersion,
                 ["pipeline"] = run.Pipeline,
-                ["captainOverrides"] = captainOverrides?.Select(o => new Dictionary<string, object?>(StringComparer.Ordinal) { ["persona"] = o.Persona, ["captainId"] = o.CaptainId }).ToList(),
+                ["captainOverrides"] = captainOverrides?.Select(o => new Dictionary<string, object?>(StringComparer.Ordinal) { ["employee"] = o.EmployeeName, ["captainId"] = o.CaptainId }).ToList(),
                 ["runCount"] = run.RunCount,
                 ["seed"] = run.Seed,
                 ["captain"] = new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -868,7 +868,7 @@ namespace Armada.Core.Services
                 }).ToList()
             };
 
-            // The effective persona prompt variant, recorded only when it is not Current so a Current run keeps the
+            // The effective employee prompt variant, recorded only when it is not Current so a Current run keeps the
             // configuration revision it had before variants existed.
             PromptVariantEnum effectiveVariant = promptVariant ?? PromptVariantResolver.FromCaptain(captain) ?? PromptVariantEnum.Current;
             if (effectiveVariant != PromptVariantEnum.Current) configuration["promptVariant"] = effectiveVariant.ToString();

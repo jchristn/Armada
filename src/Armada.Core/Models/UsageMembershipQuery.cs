@@ -8,7 +8,7 @@ namespace Armada.Core.Models
     /// account group did this captain belong to at this time", which is how token records and snapshots are
     /// attributed; a lookup never rewrites history to a captain's current account.
     /// </summary>
-    public class UsageMembershipQuery
+    public class UsageMembershipQuery : PagedQuery
     {
         /// <summary>
         /// Tenant, or null for every tenant (global admin only).
@@ -47,13 +47,10 @@ namespace Armada.Core.Models
         public bool OpenOnly { get; set; } = false;
 
         /// <summary>
-        /// Page number, 1 or more.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size, 1 to 1000.
-        /// </summary>
-        public int PageSize { get; set; } = 100;
+        public UsageMembershipQuery() : base(100)
+        {
+        }
     }
 }

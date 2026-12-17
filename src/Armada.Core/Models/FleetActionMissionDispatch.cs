@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// One Mission fleet action target to dispatch: the rendered prompt and how the voyage runs (pipeline, persona,
+    /// One Mission fleet action target to dispatch: the rendered prompt and how the voyage runs (pipeline, employee,
     /// approval snapshot, mission mode, and landing mode).
     /// </summary>
     public class FleetActionMissionDispatch
@@ -36,9 +36,19 @@ namespace Armada.Core.Models
         public string? PipelineId { get; set; } = null;
 
         /// <summary>
-        /// Optional persona name.
+        /// Optional employee name.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for the employee's first.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// The run's approval snapshot, or null.

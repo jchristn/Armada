@@ -12,8 +12,8 @@ import {
   listVessels,
   renameWorkspaceEntry,
   saveWorkspaceFile,
-} from '@dashboard/api/client';
-import type { Vessel, VesselReadinessResult, WorkspaceActiveMission, WorkspaceFileResponse, WorkspaceStatusResult, WorkspaceTreeEntry } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Vessel, VesselReadinessResult, WorkspaceActiveMission, WorkspaceFileResponse, WorkspaceStatusResult, WorkspaceTreeEntry } from '@armada/client/types/models';
 import { readinessLabel, readinessTone, readinessBranchSummary, readinessDriftSummary } from '@dashboard/lib/readiness';
 import {
   buildWorkspaceContextSnippet,
@@ -37,7 +37,7 @@ import { AppText, Banner, BottomSheet, Button, ConfirmDialog, EmptyState, Icon, 
 import { Disclosure } from '../../components/ui/Disclosure';
 import { SelectField } from '../../components/ui/SelectSheet';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/legacyRedirects';
+import { planningHref } from '../../navigation/hubLinks';
 import { useLayout } from '../../navigation/useLayout';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -124,7 +124,7 @@ export function WorkspaceScreen({ vesselId, initialPanel = 'files' }: { vesselId
   useEffect(() => {
     let cancelled = false;
     void rememberWorkspaceVessel(vesselId);
-    listVessels({ pageSize: 9999 }).then((r) => { if (!cancelled) setVessels(r?.objects ?? []); }).catch((e: unknown) => { if (!cancelled) setError(errorMessage(e)); });
+    listVessels({ maxResults: 9999 }).then((r) => { if (!cancelled) setVessels(r?.objects ?? []); }).catch((e: unknown) => { if (!cancelled) setError(errorMessage(e)); });
     getVesselReadiness(vesselId).then((r) => { if (!cancelled) setReadiness(r ?? null); }).catch(() => { if (!cancelled) setReadiness(null); });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load of the vessel's workspace; status and tree are set from the fetch
     void refresh().finally(() => { if (!cancelled) setLoading(false); });

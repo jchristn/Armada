@@ -223,7 +223,7 @@ namespace Test.Shared.Suites.Tui
                     CaptainTargetSelector selector = new CaptainTargetSelector(host.Tui.Context);
                     selector.PreviewDelayMilliseconds = 0;
                     selector.VesselId = () => "vsl_demo";
-                    selector.Persona = () => "Worker";
+                    selector.Employee = () => "Worker";
                     selector.LoadLogins();
                     AssertTrue(host.PumpUntil(() => selector.Logins.Count == 1), "logins loaded");
                     AssertFalse(selector.PreviewLine.Visible, "no preview line for Default routing");
@@ -240,7 +240,7 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, sent.Target.Strategy, "lowest usage");
                     AssertTrue(sent.Target.Strict, "strict by default");
                     AssertEqual("vsl_demo", sent.VesselId, "vessel");
-                    AssertEqual("Worker", sent.Persona, "persona");
+                    AssertEqual("Worker", sent.Employee, "employee");
 
                     CaptainSelectionPreview waiting = new CaptainSelectionPreview { ReasonCode = UsageSelectionReasonCodes.LoginSignedOut, EvaluatedUtc = DateTime.UtcNow };
                     stub.Json("POST", "/api/v1/captain-selection/preview", ArmadaJson.Serialize(waiting));
@@ -331,7 +331,7 @@ namespace Test.Shared.Suites.Tui
                 current.Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = true };
                 current.TargetSource = CaptainTargetSourceEnum.Voyage;
                 current.EffectiveStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance;
-                current.StrategySource = CaptainTargetSourceEnum.Persona;
+                current.StrategySource = CaptainTargetSourceEnum.Employee;
                 current.SelectedLoginId = "rlg_found";
                 current.SelectedBand = UsageSelectionBandEnum.Comfortable;
                 current.SelectedAvailablePercent = 62;
@@ -350,7 +350,7 @@ namespace Test.Shared.Suites.Tui
                     string frame = host.Screen();
                     TuiUxCaptureSuite.Save(host, "mission-selection-panel-180x60");
                     TuiCase.Contains(frame, "Lowest usage Claude Code, strict  (Voyage assignment)", "target and source");
-                    TuiCase.Contains(frame, "from Persona", "strategy source");
+                    TuiCase.Contains(frame, "from Employee", "strategy source");
                     TuiCase.Contains(frame, "foundation (foundation@example.org)", "login name and account");
                     TuiCase.Contains(frame, "62% left", "remaining percent");
                     TuiCase.Contains(frame, "Comfortable", "band");
@@ -399,7 +399,7 @@ namespace Test.Shared.Suites.Tui
             CaptainSelectionDecisionView old = Decision("csd_old", "Historical captain", CaptainSelectionOutcomes.Waiting);
             stub.Json("GET", "/api/v1/captain-selection-decisions/csd_old", ArmadaJson.Serialize(Detail(old)));
             EnumerationResult<CaptainSelectionDecisionView> history = EnumerationResult<CaptainSelectionDecisionView>.Create(
-                new EnumerationQuery { PageNumber = 1, PageSize = 10 }, new List<CaptainSelectionDecisionView> { current, old }, 2);
+                new EnumerationQuery { MaxResults = 10 }, new List<CaptainSelectionDecisionView> { current, old }, 2);
             stub.Json("GET", Base + "/history", ArmadaJson.Serialize(history));
             CaptainSelectionPreview preview = new CaptainSelectionPreview { MissionId = MissionId, Mode = UsageSelectionModeEnum.Enforce,
                 Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom,
@@ -424,7 +424,7 @@ namespace Test.Shared.Suites.Tui
                 OmittedCandidates = new List<CaptainSelectionOmittedReason> { new CaptainSelectionOmittedReason { ReasonCode = UsageSelectionReasonCodes.UsageStale, Count = 812 } } };
 
         private static EnumerationResult<CaptainSelectionCandidateView> Candidates()
-            => EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 10 }, new List<CaptainSelectionCandidateView>
+            => EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { MaxResults = 10 }, new List<CaptainSelectionCandidateView>
             {
                 new CaptainSelectionCandidateView { CaptainId = "cpt_alpha", CaptainName = "Alpha captain", Model = "opus", Rank = 1, CanSelect = true, CaptainAvailable = true,
                     Band = UsageSelectionBandEnum.Comfortable, ReasonCode = UsageSelectionReasonCodes.SufficientHeadroom, AvailablePercent = 58, ActualSelection = true, HypotheticalSelection = true },

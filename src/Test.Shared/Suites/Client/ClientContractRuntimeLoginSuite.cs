@@ -51,9 +51,9 @@ namespace Test.Shared.Suites.Client
                 await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode }), "duplicate name", 409, 409);
                 await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = "endpoint-" + ClientContract.Suffix(), Runtime = AgentRuntimeEnum.ApiEndpoint }), "not a harness", 400, 400);
 
-                EnumerationResult<RuntimeLogin> listed = (await c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode, PageSize = 5 }))!;
+                EnumerationResult<RuntimeLogin> listed = (await c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode, MaxResults = 5 }))!;
                 AssertEqual(1, (int)listed.TotalRecords, "list filtered by name and runtime");
-                AssertEqual(5, listed.PageSize, "page size sent");
+                AssertEqual(5, listed.MaxResults, "page size sent");
                 EnumerationResult<RuntimeLogin> codex = (await c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { Name = name, Runtime = AgentRuntimeEnum.Codex }))!;
                 AssertEqual(0, (int)codex.TotalRecords, "runtime filter sent");
                 EnumerationResult<RuntimeLogin> enumerated = (await c.RuntimeLogins.EnumerateAsync(new RuntimeLoginQuery { Name = name, Active = true }))!;
@@ -105,13 +105,13 @@ namespace Test.Shared.Suites.Client
                 EnumerationResult<Captain> filtered = (await c.Captains.ListAsync(new ArmadaPageQuery { Filters = new Dictionary<string, string> { ["loginId"] = login.Id } }))!;
                 AssertEqual(captain.Id, filtered.Objects.Single().Id, "captain list loginId filter");
 
-                EnumerationResult<Captain> bound = (await c.RuntimeLogins.GetCaptainsAsync(login.Id, 1, 10))!;
+                EnumerationResult<Captain> bound = (await c.RuntimeLogins.GetCaptainsAsync(login.Id, new PagedQuery { MaxResults = 10 }))!;
                 AssertEqual(captain.Id, bound.Objects.Single().Id, "bound captains page");
-                AssertEqual(10, bound.PageSize, "page size sent");
-                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.GetCaptainsAsync(login.Id, 1, 5000), "page size out of range", 400, 400);
-                EnumerationResult<Captain> enumeratedBound = (await c.RuntimeLogins.EnumerateCaptainsAsync(login.Id, new EnumerationQuery { PageNumber = 1, PageSize = 5 }))!;
+                AssertEqual(10, bound.MaxResults, "page size sent");
+                AssertEqual(1000, (await c.RuntimeLogins.GetCaptainsAsync(login.Id, new PagedQuery { MaxResults = 5000 }))!.MaxResults, "an oversized request gets the maximum");
+                EnumerationResult<Captain> enumeratedBound = (await c.RuntimeLogins.EnumerateCaptainsAsync(login.Id, new EnumerationQuery { MaxResults = 5 }))!;
                 AssertEqual(captain.Id, enumeratedBound.Objects.Single().Id, "bound captains enumerate");
-                AssertEqual(5, enumeratedBound.PageSize, "enumerate page size sent");
+                AssertEqual(5, enumeratedBound.MaxResults, "enumerate page size sent");
 
                 RuntimeLoginUsage usage = (await c.RuntimeLogins.GetUsageAsync(login.Id))!;
                 AssertEqual(login.Id, usage.LoginId, "usage login");
@@ -232,8 +232,8 @@ namespace Test.Shared.Suites.Client
                 CaptainSelectionPreview preview = (await c.CaptainSelection.PreviewAsync(new CaptainTargetPreviewRequest
                 {
                     Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance },
-                    Persona = "Worker",
-                    PageSize = 5
+                    Employee = "Worker",
+                    MaxResults = 5
                 }))!;
                 AssertTrue(preview.IsPreview, "preview");
                 AssertEqual("", preview.MissionId, "no mission");
@@ -241,19 +241,19 @@ namespace Test.Shared.Suites.Client
                 await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewAsync(new CaptainTargetPreviewRequest { Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = "rlg_missing" } }), "unknown login", 404, 404);
             }));
 
-            cases.Add(Case("persona_priority_preview", "Persona priority preview: per-row match, eligible and free counts for an unsaved list; invalid matchers are 400", async (c, fx) =>
+            cases.Add(Case("employee_priority_preview", "Employee priority preview: per-row match, eligible and free counts for an unsaved list; invalid matchers are 400", async (c, fx) =>
             {
-                PersonaPriorityPreview preview = (await c.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest
+                EmployeePriorityPreview preview = (await c.CaptainSelection.PreviewEmployeePrioritiesAsync(new EmployeePriorityPreviewRequest
                 {
-                    Persona = "Worker",
-                    CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode }, new PersonaCaptainPriority { LoginId = "rlg_missing" } }
+                    Employee = "Worker",
+                    CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode }, new EmployeeCaptainPriority { LoginId = "rlg_missing" } }
                 }))!;
                 AssertTrue(preview.Unsaved, "an unsaved list");
                 AssertEqual(2, preview.Priorities.Count, "one row per matcher");
                 AssertEqual(0, preview.Priorities[1].MatchCount, "an unknown login matches nothing");
                 AssertEqual("NoMatchingCaptain", preview.Priorities[1].ReasonCode, "reason");
                 AssertTrue(preview.Priorities.All(r => r.FreeCount <= r.EligibleCount && r.EligibleCount <= r.MatchCount), "free within eligible within matching");
-                await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest { CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority() } }), "matcher with no fields", 400, 400);
+                await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewEmployeePrioritiesAsync(new EmployeePriorityPreviewRequest { CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority() } }), "matcher with no fields", 400, 400);
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: runtime logins and target preview", cases: cases);
@@ -269,7 +269,7 @@ namespace Test.Shared.Suites.Client
             RequestHistoryEntry? entry = null;
             for (int attempt = 0; attempt < 30 && entry == null; attempt++)
             {
-                HttpResponseMessage page = await fx.AuthClient.GetAsync("/api/v1/request-history?route=" + Uri.EscapeDataString(route) + "&pageSize=250").ConfigureAwait(false);
+                HttpResponseMessage page = await fx.AuthClient.GetAsync("/api/v1/request-history?route=" + Uri.EscapeDataString(route) + "&maxResults=250").ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, page, "request history");
                 EnumerationResult<RequestHistoryEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<RequestHistoryEntry>>(page).ConfigureAwait(false);
                 entry = result.Objects.FirstOrDefault(e => e.Route.Contains(loginId, StringComparison.Ordinal));

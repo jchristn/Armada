@@ -15,9 +15,9 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// A pipeline update that resends the stages without a member (for example the Pipelines list saving only the persona
+    /// A pipeline update that resends the stages without a member (for example the Pipelines list saving only the employee
     /// order) keeps each stage's stored description, captain target and review settings on REST, MCP and WebSocket. A sent
-    /// member always wins, an explicit null CaptainTarget clears it, and a stage whose persona changed inherits nothing.
+    /// member always wins, an explicit null CaptainTarget clears it, and a stage whose employee changed inherits nothing.
     /// </summary>
     public sealed class PipelineStagePreserveSuite : IArmadaTestSuite
     {
@@ -36,13 +36,13 @@ namespace Test.Shared.Suites.E2E
                     new List<string> { TestTags.EndToEnd }));
             }
 
-            cases.Add(new TestCaseDescriptor(SuiteId, "sent_members_win_and_persona_change_inherits_nothing",
-                "Over REST a sent description wins, an explicit null CaptainTarget clears the target, and a stage with another persona inherits nothing",
+            cases.Add(new TestCaseDescriptor(SuiteId, "sent_members_win_and_employee_change_inherits_nothing",
+                "Over REST a sent description wins, an explicit null CaptainTarget clears the target, and a stage with another employee inherits nothing",
                 async (CancellationToken ct) => await SentWinsAsync().ConfigureAwait(false),
                 new List<string> { TestTags.EndToEnd }));
 
             cases.Add(new TestCaseDescriptor(SuiteId, "merge_matches_by_id_order_and_position",
-                "PipelineStageMerge matches by id, then order, then position, and only for the same persona",
+                "PipelineStageMerge matches by id, then order, then position, and only for the same employee",
                 (CancellationToken ct) => { MergeUnit(); return Task.CompletedTask; },
                 new List<string> { TestTags.Positive }));
 
@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.E2E
                 case "rest":
                 {
                     using HttpClient rest = fx.CreateRestClient(true);
-                    object body = new { Stages = new object[] { new { Order = 1, PersonaName = "Worker" }, new { Order = 2, PersonaName = "Judge" } } };
+                    object body = new { Stages = new object[] { new { Order = 1, EmployeeName = "Worker" }, new { Order = 2, EmployeeName = "Judge" } } };
                     using HttpResponseMessage put = await rest.PutAsync("/api/v1/pipelines/" + name, JsonHelper.ToJsonContent(body)).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.OK, put, "REST update");
                     break;
@@ -69,7 +69,7 @@ namespace Test.Shared.Suites.E2E
                 case "mcp":
                 {
                     using HttpClient mcp = fx.CreateMcpClient(true);
-                    string text = await McpTestCalls.CallToolAsync(mcp, "update_pipeline", new { name = name, stages = new object[] { new { personaName = "Worker" }, new { personaName = "Judge" } } }).ConfigureAwait(false);
+                    string text = await McpTestCalls.CallToolAsync(mcp, "update_pipeline", new { name = name, stages = new object[] { new { employeeName = "Worker" }, new { employeeName = "Judge" } } }).ConfigureAwait(false);
                     AssertFalse(text.Contains("\"errorCode\"", StringComparison.OrdinalIgnoreCase), "MCP update: " + text);
                     break;
                 }
@@ -77,7 +77,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     Uri rest = new Uri(fx.BaseUrl);
                     using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false);
-                    await ws.SendAsync(new { Route = "command", action = "update_pipeline", id = name, data = new { Stages = new object[] { new { Order = 1, PersonaName = "Worker" }, new { Order = 2, PersonaName = "Judge" } } } }).ConfigureAwait(false);
+                    await ws.SendAsync(new { Route = "command", action = "update_pipeline", id = name, data = new { Stages = new object[] { new { Order = 1, EmployeeName = "Worker" }, new { Order = 2, EmployeeName = "Judge" } } } }).ConfigureAwait(false);
                     string? reply = await ws.WaitForAsync(m => m.Contains("\"update_pipeline\"") && (m.Contains("command.result") || m.Contains("command.error"))).ConfigureAwait(false);
                     AssertNotNull(reply, "WebSocket reply");
                     AssertContains("command.result", reply!, "WebSocket update succeeded");
@@ -86,8 +86,8 @@ namespace Test.Shared.Suites.E2E
             }
 
             Pipeline after = await ReadAsync(fx, name).ConfigureAwait(false);
-            PipelineStage worker = after.Stages.Single(s => s.PersonaName == "Worker");
-            PipelineStage judge = after.Stages.Single(s => s.PersonaName == "Judge");
+            PipelineStage worker = after.Stages.Single(s => s.EmployeeName == "Worker");
+            PipelineStage judge = after.Stages.Single(s => s.EmployeeName == "Judge");
             AssertEqual("Write the change", worker.Description, surface + ": the Worker description is kept");
             AssertNotNull(worker.CaptainTarget, surface + ": the Worker target is kept");
             AssertEqual(CaptainTargetKindEnum.Runtime, worker.CaptainTarget!.Kind, surface + ": target kind");
@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.E2E
             string name = "preserve-sent-" + Guid.NewGuid().ToString("N").Substring(0, 6);
             await CreateAsync(fx, name).ConfigureAwait(false);
             using HttpClient rest = fx.CreateRestClient(true);
-            string body = "{\"Stages\":[{\"Order\":1,\"PersonaName\":\"Worker\",\"Description\":\"New words\",\"CaptainTarget\":null},{\"Order\":2,\"PersonaName\":\"Architect\"}]}";
+            string body = "{\"Stages\":[{\"Order\":1,\"EmployeeName\":\"Worker\",\"Description\":\"New words\",\"CaptainTarget\":null},{\"Order\":2,\"EmployeeName\":\"Architect\"}]}";
             using HttpResponseMessage put = await rest.PutAsync("/api/v1/pipelines/" + name, new StringContent(body, System.Text.Encoding.UTF8, "application/json")).ConfigureAwait(false);
             AssertStatusCode(HttpStatusCode.OK, put, "REST update");
             Pipeline after = await ReadAsync(fx, name).ConfigureAwait(false);
@@ -111,8 +111,8 @@ namespace Test.Shared.Suites.E2E
             PipelineStage second = after.Stages.Single(s => s.Order == 2);
             AssertEqual("New words", worker.Description, "a sent description wins");
             AssertNull(worker.CaptainTarget, "an explicit null target clears it");
-            AssertEqual("Architect", second.PersonaName);
-            AssertNull(second.Description, "a stage with another persona inherits no description");
+            AssertEqual("Architect", second.EmployeeName);
+            AssertNull(second.Description, "a stage with another employee inherits no description");
             AssertFalse(second.RequiresReview, "nor the review flag");
         }
 
@@ -136,13 +136,13 @@ namespace Test.Shared.Suites.E2E
 
             List<PipelineStage> reordered = new List<PipelineStage> { new PipelineStage(1, "Judge") };
             PipelineStageMerge.PreserveOmitted(stored, reordered, new List<PipelineStageFieldPresence> { new PipelineStageFieldPresence() });
-            AssertNull(reordered[0].Description, "a position whose persona changed inherits nothing");
+            AssertNull(reordered[0].Description, "a position whose employee changed inherits nothing");
 
             List<PipelineStage> unknown = new List<PipelineStage> { new PipelineStage(1, "Worker") };
             PipelineStageMerge.PreserveOmitted(stored, unknown, null);
             AssertNull(unknown[0].Description, "without presence nothing is merged");
 
-            PipelineStagesPresence parsed = JsonHelper.Deserialize<PipelineStagesPresence>("{\"Stages\":[{\"PersonaName\":\"Worker\",\"CaptainTarget\":null}]}");
+            PipelineStagesPresence parsed = JsonHelper.Deserialize<PipelineStagesPresence>("{\"Stages\":[{\"EmployeeName\":\"Worker\",\"CaptainTarget\":null}]}");
             AssertTrue(parsed.Stages![0].CaptainTargetSent, "an explicit null counts as sent");
             AssertFalse(parsed.Stages[0].DescriptionSent, "an omitted member does not");
         }
@@ -155,8 +155,8 @@ namespace Test.Shared.Suites.E2E
                 Name = name,
                 Stages = new object[]
                 {
-                    new { Order = 1, PersonaName = "Worker", Description = "Write the change", CaptainTarget = new { Kind = "Runtime", Runtime = "ClaudeCode" } },
-                    new { Order = 2, PersonaName = "Judge", Description = "Review the change", RequiresReview = true, ReviewDenyAction = "FailPipeline" }
+                    new { Order = 1, EmployeeName = "Worker", Description = "Write the change", CaptainTarget = new { Kind = "Runtime", Runtime = "ClaudeCode" } },
+                    new { Order = 2, EmployeeName = "Judge", Description = "Review the change", RequiresReview = true, ReviewDenyAction = "FailPipeline" }
                 }
             };
             using HttpResponseMessage created = await rest.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(body)).ConfigureAwait(false);

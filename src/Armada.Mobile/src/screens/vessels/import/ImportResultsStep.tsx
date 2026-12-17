@@ -1,11 +1,11 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { VesselImportBatch, VesselImportItem, VesselImportOutcome } from '@dashboard/types/models';
+import type { VesselImportBatch, VesselImportItem, VesselImportOutcome } from '@armada/client/types/models';
 import { OUTCOMES, OUTCOME_META, batchStatusBadge, outcomeBadge, outcomeReasonLabel } from '@dashboard/lib/vesselImportLabels';
 import { AppText, Banner, Button, StatusBadge } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
-import { JOBS_PATH } from '../../../navigation/legacyRedirects';
+import { JOBS_PATH } from '../../../navigation/hubLinks';
 import { useTheme } from '../../../theme/ThemeContext';
 import { radius, spacing, typography } from '../../../theme/typography';
 import { ChipGroup } from '../health/ChipGroup';

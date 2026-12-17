@@ -17,7 +17,7 @@ namespace Test.Shared.Suites.E2E
 
     /// <summary>
     /// A routing setting that names a captain or runtime login that does not exist is refused on every surface (ML-5):
-    /// persona priority and escalation ladder matchers, pipeline stage targets (create and update), mission captain
+    /// employee priority and tier-up ladder matchers, pipeline stage targets (create and update), mission captain
     /// targets and voyage targets and captain assignments answer 400 over REST, InvalidArgument over MCP and a
     /// WebSocket InvalidArgument error, with a message naming the field and the id. Known ids are accepted.
     /// </summary>
@@ -41,8 +41,8 @@ namespace Test.Shared.Suites.E2E
             foreach (string surface in new[] { "rest", "mcp", "ws" })
             {
                 string s = surface;
-                cases.Add(new TestCaseDescriptor(Suite, s + "_persona_matchers", s.ToUpperInvariant() + ": persona priorities and escalation ladder refuse unknown captain and login ids on create and update",
-                    async ct => await PersonaAsync(s).ConfigureAwait(false)));
+                cases.Add(new TestCaseDescriptor(Suite, s + "_employee_matchers", s.ToUpperInvariant() + ": employee priorities and tier-up ladder refuse unknown captain and login ids on create and update",
+                    async ct => await EmployeeAsync(s).ConfigureAwait(false)));
                 cases.Add(new TestCaseDescriptor(Suite, s + "_pipeline_stage_targets", s.ToUpperInvariant() + ": pipeline stage CaptainTarget refuses unknown captain and login ids on create and update",
                     async ct => await PipelineAsync(s).ConfigureAwait(false)));
                 cases.Add(new TestCaseDescriptor(Suite, s + "_mission_target", s.ToUpperInvariant() + ": mission CaptainTarget refuses an unknown captain or login",
@@ -61,31 +61,31 @@ namespace Test.Shared.Suites.E2E
 
         #region Private-Methods
 
-        private static async Task PersonaAsync(string surface)
+        private static async Task EmployeeAsync(string surface)
         {
             using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
             await fx.StartAsync().ConfigureAwait(false);
             using DatabaseDriver db = await OpenAsync(fx).ConfigureAwait(false);
-            Captain captain = await db.Captains.CreateAsync(new Captain("ref-captain")).ConfigureAwait(false);
+            Captain captain = await db.Captains.CreateAsync(new Captain("ref-captain") { TenantId = Armada.Core.Constants.SystemTenantId }).ConfigureAwait(false);
             RuntimeLogin login = await CreateLoginAsync(db, captain.TenantId, "ref-login").ConfigureAwait(false);
-            PersonaSurface api = new PersonaSurface(fx, surface);
+            EmployeeSurface api = new EmployeeSurface(fx, surface);
 
-            AssertEqual("invalid", await api.CreateAsync(new { Name = "ref-unknown-captain", PromptTemplateName = "persona.worker", CaptainPriorities = new[] { new { CaptainId = "cpt_missing_ref" } } }).ConfigureAwait(false), "unknown priority captain on create");
-            AssertEqual("invalid", await api.CreateAsync(new { Name = "ref-unknown-login", PromptTemplateName = "persona.worker", EscalationLadder = new[] { new { LoginId = "rlg_missing_ref" } } }).ConfigureAwait(false), "unknown ladder login on create");
-            AssertNull(await db.Personas.ReadByNameAsync("ref-unknown-captain").ConfigureAwait(false), "a refused create stores nothing");
+            AssertEqual("invalid", await api.CreateAsync(new { Name = "ref-unknown-captain", PromptTemplateName = "employee.worker", CaptainPriorities = new[] { new { CaptainId = "cpt_missing_ref" } } }).ConfigureAwait(false), "unknown priority captain on create");
+            AssertEqual("invalid", await api.CreateAsync(new { Name = "ref-unknown-login", PromptTemplateName = "employee.worker", Ladder = new[] { new { LoginId = "rlg_missing_ref" } } }).ConfigureAwait(false), "unknown ladder login on create");
+            AssertNull(await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "ref-unknown-captain").ConfigureAwait(false), "a refused create stores nothing");
 
             AssertEqual("ok", await api.CreateAsync(new
             {
-                Name = "ref-known", PromptTemplateName = "persona.worker",
+                Name = "ref-known", PromptTemplateName = "employee.worker",
                 CaptainPriorities = new object[] { new { CaptainId = captain.Id }, new { LoginId = login.Id } },
-                EscalationLadder = new object[] { new { LoginId = login.Id } }
+                Ladder = new object[] { new { LoginId = login.Id } }
             }).ConfigureAwait(false), "known ids are accepted");
 
             AssertEqual("invalid", await api.UpdateAsync("ref-known", new { CaptainPriorities = new[] { new { LoginId = "rlg_missing_ref" } } }).ConfigureAwait(false), "unknown priority login on update");
-            AssertEqual("invalid", await api.UpdateAsync("ref-known", new { EscalationLadder = new[] { new { CaptainId = "cpt_missing_ref" } } }).ConfigureAwait(false), "unknown ladder captain on update");
-            Persona stored = (await db.Personas.ReadByNameAsync("ref-known").ConfigureAwait(false))!;
+            AssertEqual("invalid", await api.UpdateAsync("ref-known", new { Ladder = new[] { new { CaptainId = "cpt_missing_ref" } } }).ConfigureAwait(false), "unknown ladder captain on update");
+            Employee stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "ref-known").ConfigureAwait(false))!;
             AssertEqual(captain.Id, stored.CaptainPriorities[0].CaptainId, "a refused update changes nothing");
-            AssertEqual(login.Id, stored.EscalationLadder[0].LoginId, "a refused update keeps the ladder");
+            AssertEqual(login.Id, stored.Ladder[0].LoginId, "a refused update keeps the ladder");
         }
 
         private static async Task PipelineAsync(string surface)
@@ -147,7 +147,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Title = "ref-voyage-assignment", VesselId = vessel.Id,
                 Missions = new[] { new { Title = "m1", Description = "d1" } },
-                CaptainAssignments = new[] { new { Persona = "Worker", CaptainId = "cpt_missing_ref" } }
+                CaptainAssignments = new[] { new { EmployeeName = "Worker", CaptainId = "cpt_missing_ref" } }
             })).ConfigureAwait(false);
             string assignmentBody = await assignment.Content.ReadAsStringAsync().ConfigureAwait(false);
             AssertEqual(HttpStatusCode.BadRequest, assignment.StatusCode, assignmentBody);
@@ -177,7 +177,7 @@ namespace Test.Shared.Suites.E2E
             {
                 title = "ref-voyage-assignment", vesselId = vessel.Id,
                 missions = new[] { new { title = "m1", description = "d1" } },
-                captainAssignments = new[] { new { persona = "Worker", loginId = "rlg_missing_ref" } }
+                captainAssignments = new[] { new { employeeName = "Worker", loginId = "rlg_missing_ref" } }
             }).ConfigureAwait(false);
             AssertContains("rlg_missing_ref", assignment, "the assignment names the login");
             AssertContains("not found", assignment, "the error says the login was not found");
@@ -192,7 +192,7 @@ namespace Test.Shared.Suites.E2E
                 case "rest":
                 {
                     using HttpClient rest = fx.CreateRestClient(true);
-                    object body = new { Name = name, Stages = new[] { new { Order = 1, PersonaName = "Worker", CaptainTarget = target } } };
+                    object body = new { Name = name, Stages = new[] { new { Order = 1, EmployeeName = "Worker", CaptainTarget = target } } };
                     using HttpResponseMessage response = create
                         ? await rest.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(body)).ConfigureAwait(false)
                         : await rest.PutAsync("/api/v1/pipelines/" + name, JsonHelper.ToJsonContent(body)).ConfigureAwait(false);
@@ -206,14 +206,14 @@ namespace Test.Shared.Suites.E2E
                     string text = await McpTestCalls.CallToolAsync(mcp, create ? "create_pipeline" : "update_pipeline", new
                     {
                         name = name,
-                        stages = new[] { new { personaName = "Worker", captainTarget = Lower(target) } }
+                        stages = new[] { new { employeeName = "Worker", captainTarget = Lower(target) } }
                     }).ConfigureAwait(false);
                     return FromText(text);
                 }
                 default:
                 {
                     string action = create ? "create_pipeline" : "update_pipeline";
-                    object data = new { Name = name, Stages = new[] { new { Order = 1, PersonaName = "Worker", CaptainTarget = target } } };
+                    object data = new { Name = name, Stages = new[] { new { Order = 1, EmployeeName = "Worker", CaptainTarget = target } } };
                     return FromText(await SendAsync(fx, action, create ? null : name, data).ConfigureAwait(false));
                 }
             }
@@ -261,7 +261,7 @@ namespace Test.Shared.Suites.E2E
 
         private static string FromText(string reply)
         {
-            if (reply.Contains("InvalidArgument")) return "invalid: " + reply;
+            if (reply.Contains("InvalidArgument") || reply.Contains("\"code\":\"BadRequest\"")) return "invalid: " + reply;
             if (reply.Contains("command.error") || reply.Contains("ErrorCode")) return "error: " + reply;
             return "ok";
         }

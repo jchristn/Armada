@@ -47,7 +47,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// Start an Evaluate of a captain with every parameter: depth and, for Full, the evaluator captain, packs, personas
+        /// Start an Evaluate of a captain with every parameter: depth and, for Full, the evaluator captain, packs, employees
         /// and run count. Returns the queued run at once.
         /// </summary>
         /// <param name="captainId">Captain ID (cpt_ prefix).</param>

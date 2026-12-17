@@ -135,7 +135,7 @@ namespace Armada.Core.Services
             {
                 MissionId = mission.Id,
                 MissionTitle = mission.Title,
-                Persona = mission.Persona,
+                EmployeeName = mission.EmployeeName,
                 MissionStatus = mission.Status,
                 CaptainId = mission.CaptainId,
                 SinceUtc = mission.LastUpdateUtc

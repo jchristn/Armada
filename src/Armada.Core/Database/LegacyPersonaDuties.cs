@@ -1,0 +1,114 @@
+namespace Armada.Core.Database
+{
+    using System;
+    using Armada.Core.Enums;
+
+    /// <summary>
+    /// The built-in persona names of 1.x, their normalization, and the duty each one implies. The upgrade gives a persona's
+    /// employee its duty from here. Behavior is never decided by these names: it is decided by the duty's row in
+    /// <see cref="Armada.Core.Services.DutyCatalog"/>.
+    /// </summary>
+    public static class LegacyPersonaDuties
+    {
+        /// <summary>
+        /// Worker persona name.
+        /// </summary>
+        public const string Worker = "Worker";
+
+        /// <summary>
+        /// Architect persona name.
+        /// </summary>
+        public const string Architect = "Architect";
+
+        /// <summary>
+        /// Product manager persona name.
+        /// </summary>
+        public const string ProductManager = "Product Manager";
+
+        /// <summary>
+        /// Usability engineer persona name.
+        /// </summary>
+        public const string UsabilityEngineer = "Usability Engineer";
+
+        /// <summary>
+        /// Canonical test engineer persona name.
+        /// </summary>
+        public const string TestEngineer = "Test Engineer";
+
+        /// <summary>
+        /// Legacy test engineer persona name used by older builds.
+        /// </summary>
+        public const string LegacyTestEngineer = "TestEngineer";
+
+        /// <summary>
+        /// Judge persona name.
+        /// </summary>
+        public const string Judge = "Judge";
+
+        /// <summary>
+        /// Linter persona name. Evaluates the mission's changed code and documentation for style and
+        /// correctness, corrects clear in-scope violations, and reports what it found and fixed.
+        /// </summary>
+        public const string Linter = "Linter";
+
+        /// <summary>
+        /// Recorder persona name. Reviews a voyage's conversation and distills durable memories
+        /// (episodic/semantic/procedural) into the vessel model context, the Armada memory store, and any
+        /// external memory facilities.
+        /// </summary>
+        public const string Recorder = "Recorder";
+
+        /// <summary>
+        /// Normalize a persona name to the canonical built-in display name when applicable.
+        /// </summary>
+        /// <param name="persona">Persona name.</param>
+        /// <returns>Canonical persona name, or the trimmed original name for unknown personas.</returns>
+        public static string NormalizeName(string? persona)
+        {
+            if (String.IsNullOrWhiteSpace(persona)) return String.Empty;
+
+            string trimmed = persona.Trim();
+            if (String.Equals(trimmed, LegacyTestEngineer, StringComparison.OrdinalIgnoreCase))
+                return TestEngineer;
+
+            return trimmed;
+        }
+
+        /// <summary>
+        /// Compare two persona names using canonical normalization.
+        /// </summary>
+        /// <param name="left">First persona name.</param>
+        /// <param name="right">Second persona name.</param>
+        /// <returns>True if both names refer to the same persona.</returns>
+        public static bool Matches(string? left, string? right)
+        {
+            string normalizedLeft = NormalizeName(left);
+            string normalizedRight = NormalizeName(right);
+
+            if (String.IsNullOrEmpty(normalizedLeft) || String.IsNullOrEmpty(normalizedRight))
+                return false;
+
+            return String.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// The duty a persona name of 1.x implies. This is the only place a name becomes a duty; running code asks
+        /// <see cref="Armada.Core.Services.DutyResolver"/>.
+        /// </summary>
+        /// <param name="personaName">Persona name, or null.</param>
+        /// <returns>The built-in persona's duty, or <see cref="DutyEnum.General"/> for a custom or blank name.</returns>
+        public static DutyEnum DutyFor(string? personaName)
+        {
+            if (Matches(personaName, Worker)) return DutyEnum.Build;
+            if (Matches(personaName, Architect)) return DutyEnum.Plan;
+            if (Matches(personaName, ProductManager)) return DutyEnum.Specify;
+            if (Matches(personaName, TestEngineer)) return DutyEnum.Test;
+            if (Matches(personaName, Linter)) return DutyEnum.Lint;
+            if (Matches(personaName, UsabilityEngineer)) return DutyEnum.ReviewUsability;
+            if (Matches(personaName, Judge)) return DutyEnum.Judge;
+            if (Matches(personaName, Recorder)) return DutyEnum.Record;
+            return DutyEnum.General;
+        }
+
+    }
+}

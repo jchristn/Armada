@@ -28,7 +28,7 @@ namespace Armada.Core.Models
         public WorkerEnvelopeOutcomeEnum Outcome { get; set; } = WorkerEnvelopeOutcomeEnum.Waiting;
 
         /// <summary>
-        /// Captain assigned (Assigned or Escalated), or null.
+        /// Captain assigned (Assigned or Tiered up), or null.
         /// </summary>
         public string? CaptainId { get; set; } = null;
 
@@ -38,12 +38,12 @@ namespace Armada.Core.Models
         public string? CaptainName { get; set; } = null;
 
         /// <summary>
-        /// Effective tier of the escalated captain, or null.
+        /// Effective tier of the tiered-up captain, or null.
         /// </summary>
         public CaptainTierEnum? CaptainTier { get; set; } = null;
 
         /// <summary>
-        /// Highest tier among the captains normal routing would have used that meet the envelope (an escalation picks a
+        /// Highest tier among the captains normal routing would have used that meet the envelope (a tier-up picks a
         /// stronger one), or null when none does.
         /// </summary>
         public CaptainTierEnum? BaselineTier { get; set; } = null;

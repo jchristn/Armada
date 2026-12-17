@@ -158,6 +158,60 @@ reply text cannot fake a tool card). A JSON line counts as a protocol event only
 
 Gemini, Cursor, and ApiEndpoint ignore the setting.
 
+## Harness limits
+
+What each agent CLI tolerates, for features that hold a tool call open, add tool servers, or give a run its own token.
+Measured on macOS on 2026-12-16 against a local MCP server whose `wait` tool answers after 900 seconds: Claude Code
+2.1.350, Codex 0.173.0, OpenCode 2.2.0, pi 1.4.0 (driven by a scripted model), Antigravity 1.5.20 and Mux 3.0.0. Gemini
+CLI 0.68.0 refused the test account ("no longer supported for Gemini Code Assist for individuals") and Cursor was not
+installed, so their rows come from their own code, their documentation and the launch notes above. Nothing here was
+measured on a Harbor.
+
+| Runtime | Longest silent tool call | How to raise it |
+|---------|--------------------------|-----------------|
+| Claude Code | 60 s when the server sends nothing at all, 300 s when it streams comments | Both `MCP_TOOL_TIMEOUT` and `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (900 s passed). The first alone stops at 300 s. Progress notifications also keep the call open, and a stdio server had no limit within 900 s |
+| Codex | 300 s. Progress does not extend it | `tool_timeout_sec` on the server entry (900 s passed) |
+| Gemini | 600 s by its own constant, not run | `timeout` on the server entry |
+| Cursor | Not measured | Not known |
+| Mux | 60 s. Neither comments nor progress extend it | Nothing: the limit is a constant in Mux |
+| OpenCode | No limit within 900 s | Not needed |
+| pi | 60 s | `timeout` on the server entry, or progress notifications. Above 300 s the server must also start its answer early, or pi's HTTP client gives up |
+| Antigravity | 180 s | No flag found |
+| ApiEndpoint | 100 s | Armada's own client: the `McpToolClient` timeout, at most 600 s |
+| Custom | Whatever the registered runtime does | |
+
+| Runtime | Extra MCP servers per run | Its own token per run | Passes its environment to an MCP server it starts | Can be kept from the host's Armada entry |
+|---------|---------------------------|-----------------------|---------------------------------------------------|------------------------------------------|
+| Claude Code | `--mcp-config` | Yes | Yes | Yes, `--strict-mcp-config` |
+| Codex | `-c mcp_servers.<name>=...` | Yes | No: name each variable in the entry's `env_vars` | Yes, by turning the entry off with `-c` |
+| Gemini | Project or system settings file | Yes | Yes | Yes, `--allowed-mcp-server-names` |
+| Cursor | Project `.cursor/mcp.json` | Yes | Not measured | Yes, by redefining the entry |
+| Mux | `--mcp-config` | Yes | Yes | Yes, `--strict-mcp-config` |
+| OpenCode | `OPENCODE_CONFIG_CONTENT` | Yes | Yes | Yes, by turning the entry off |
+| pi | Project `.pi/mcp.json` with `--approve` | Yes | Yes | Yes, by redefining the entry |
+| Antigravity | No: only the login's `config/mcp_config.json` | Not over HTTP, which sends `${VAR}` as written. A stdio server it starts does inherit the run's environment | Yes | No |
+| ApiEndpoint | Only Armada's own server today | Yes | Starts none | Yes, it reads no host file |
+| Custom | No | No | | No |
+
+| Runtime | Resume a session | Approval gating | Read-only mode Armada can force | After a refusal for lack of authority |
+|---------|------------------|-----------------|---------------------------------|---------------------------------------|
+| Claude Code | `--resume <id>`, works | Yes | `--tools Read,Glob,Grep`. No file was written and MCP tools stay | Reported it and went on |
+| Codex | `codex exec resume <id>`, works | Yes | `--sandbox read-only`. No file was written and MCP tools stay | Reported it and went on |
+| Gemini | `--resume`, `--session-id`, not run | Yes | `--approval-mode plan`, not run | Not measured |
+| Cursor | Not measured | Yes | Not known | Not measured |
+| Mux | `--resume <id>`, works | Yes | `--sandbox read-only`. No file was written, and every MCP tool is hidden with the rest | Reported it and went on |
+| OpenCode | `--session <id>`, works | Yes | `permission` with `edit` and `bash` set to `deny`. No file was written and MCP tools stay | Tried the same tool on the other server once, then went on |
+| pi | `--session-id <id>`, not run | Yes | `--tools read,grep,find,ls`. The model is offered only those, and MCP tools stay when the server's exposure is `direct` | Scripted model, so not measured |
+| Antigravity | `--conversation <id>`, works | No | `--mode plan` wrote no file, but it had not answered after 100 s | Reported it and went on |
+| ApiEndpoint | No | Yes | The endpoint's `ReadOnlyTools` policy, which also removes Armada's MCP tools | Depends on the model |
+| Custom | No | No | No | |
+
+Variables and files reach a CLI on the Admiral through the launch environment and the per-launch files above. On a Harbor
+the launch request carries the variables, and the Harbor writes the same files next to the process.
+
+pi 1.4 offers the tools of a server only through its `codemode` tool unless the entry says `"exposure": "direct"` or
+`"deferred"`. Armada's per-run entry uses `deferred`.
+
 ## Where interactive turns run
 
 Ask Armada turns and narrations, direct captain chat, planning turns and summaries, objective refinement, and vessel
@@ -376,7 +430,7 @@ mux print [--config-dir <dir>] [--mcp-config <dir>/mcp-servers.json] [--effort <
     [--temperature <t>] [--max-tokens <n>] [--system-prompt <path>] --working-directory <dir> <prompt>
 ```
 
-Mux is the most configurable runtime because its per-captain options (config directory, endpoint, base URL, adapter
+Mux is the most configurable runtime because its per-captain options (endpoint, base URL, adapter
 type, temperature, max tokens, system prompt path, approval policy) are stored on the captain and passed through.
 `--mcp-config` is added whenever `mcp-servers.json` exists in the Mux config directory (`--config-dir`, then
 `MUX_CONFIG_DIR`, then `~/.mux`). An empty, `auto`, or `autoapprove` approval policy becomes `--yolo`; anything else is passed as
@@ -386,9 +440,9 @@ on/off `autoApprove` switch. Isolated launches keep `MUX_CONFIG_DIR` where the l
 `endpoints.json`) and pass a scoped `mcp-servers.json` with `--mcp-config` and `--strict-mcp-config`; for a mission with a
 mission-scoped token that document authenticates with the token (API-key auth in `X-Token`).
 Mux is the one CLI runtime that takes the prompt as a positional argument (the last one) rather than on stdin.
-The per-captain `configDirectory` option is deprecated in 1.6.0: migration 145 turned each distinct Mux config
-directory into a runtime login and bound its captains, and the option is still read for one release (see
-[archive/DEPRECATION.md](../archive/DEPRECATION.md)).
+The per-captain `configDirectory` option was removed in 2.0.0. A Mux captain with a config directory of its own is bound
+to a Mux runtime login that names it (see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md)); a captain that still carries the
+option and has no login is refused at launch and when saved, with a message that says so.
 
 Guides: [INSTRUCTIONS_FOR_MUX.md](INSTRUCTIONS_FOR_MUX.md), [MUX_AS_ORCHESTRATOR.md](MUX_AS_ORCHESTRATOR.md).
 
@@ -446,13 +500,14 @@ exposes its tools to the model. Ask turns always supply them; missions supply th
 on (the default), and otherwise a mission run by an API-endpoint captain has the coding tools only.
 
 A run ends when the model replies without calling a tool. The Admiral sets `ARMADA_REQUIRES_COMPLETION_LINE=1` on
-mission launches whose persona must end with `[ARMADA:RESULT] COMPLETE` (every persona except Judge, Architect and
+mission launches whose employee must end with `[ARMADA:RESULT] COMPLETE` (every employee except Judge, Architect and
 Recorder, which end with a verdict, a plan or a record). With it set, a reply without that line gets a nudge to finish;
 bold, backticked or bulleted forms of the line are accepted. The variable travels to Harbors in the launch environment.
 
-Since 1.5.0 a mission launch also names the stage's submit tool (`ARMADA_SUBMIT_TOOL`, with the persona in
-`ARMADA_SUBMIT_PERSONA`), and the loop offers it as a native tool: `armada_submit_plan` for the Architect,
-`armada_submit_verdict` for the Judge, `armada_submit_result` for the other contract personas (see
+Since 1.5.0 a mission launch also names the stage's submit tool (`ARMADA_SUBMIT_TOOL`, with the
+stage's duty in `ARMADA_SUBMIT_DUTY`; 1.x sent the persona's name in `ARMADA_SUBMIT_PERSONA`), and the loop offers it as
+a native tool: `armada_submit_plan` for the Architect,
+`armada_submit_verdict` for the Judge, `armada_submit_result` for the other contract employees (see
 [MCP API](MCP_API.md#stage-submissions)). The runtime checks each call with the Admiral's validator and returns the
 errors in the same turn, so the model fixes the submission instead of the stage being rerun. A valid call is forwarded to
 the Admiral's MCP tool when the run has MCP access, which stores it at once; without MCP it is written into the run's
@@ -464,7 +519,7 @@ marker text decides as before. A structured-output (`response_format: json_schem
 inference client Armada uses does not expose it.
 
 Armada's MCP catalog has about 270 tools, and their schemas are resent on every model turn (about 62,000 input tokens
-for the whole catalog). A mission launch therefore names the few Armada tools its persona uses in
+for the whole catalog). A mission launch therefore names the few Armada tools its employee uses in
 `ARMADA_MCP_TOOL_SCOPE` (see [MCP API](MCP_API.md#mission-scoped-captain-calls)); those are sent up front (about 700 to
 900 tokens, 1,800 for the Recorder) and the rest stay available through `armada_discover_mcp_tools`. Without a scope
 (Ask turns), a catalog of more than 32 tools is deferred behind discovery as before. The context-window check that
@@ -481,7 +536,7 @@ Since 1.5.0 the loop also absorbs three common open-model tool-calling failures:
   `tool_not_allowed` is kept for a tool the endpoint's inference policy turns off.
 - **Repeated identical calls.** After `repeatedToolCallLimit` (default 3) identical calls in a row, each further result
   carries a note that the result will not change; twice that many ends the run as `degenerate_output`, a task failure
-  that escalation can route to another captain.
+  that tier-up can route to another captain.
 
 ## Mission progress streaming
 

@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Fleets", null);
             table.AddColumn("Id");
             table.AddColumn("Name");

@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import catalogSource from '../../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 import componentSource from './AskSettings.tsx?raw';
 import AskSettings, { ASK_DEFAULTS } from './AskSettings';
-import { updateSettings } from '../../api/client';
+import { updateSettings } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
-import type { AskSettingsData } from '../../types/models';
+import type { AskSettingsData } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   updateSettings: vi.fn(),
 }));
 

@@ -185,7 +185,7 @@ namespace Armada.Tui.Screens.Build
             if (_Rows[group].Count >= _Totals[group]) return;
             int page = _PagesLoaded[group] + 1;
             Busy = "page";
-            _Screen.Call((c, t) => c.Vessels.ListCleanupResourcesAsync(_VesselId, PageQuery(group, page, GroupPageSize), t), result =>
+            _Screen.Call((c, t) => c.Vessels.ListCleanupResourcesAsync(_VesselId, PageQuery(group, (page - 1) * GroupPageSize, GroupPageSize), t), result =>
             {
                 Busy = "";
                 if (result == null) return;
@@ -394,11 +394,11 @@ namespace Armada.Tui.Screens.Build
             }
         }
 
-        private static EnumerationQuery PageQuery(VesselCleanupDispositionEnum group, int pageNumber, int pageSize)
+        private static EnumerationQuery PageQuery(VesselCleanupDispositionEnum group, int skip, int maxResults)
         {
             EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = pageNumber;
-            query.PageSize = pageSize;
+            query.Skip = skip;
+            query.MaxResults = maxResults;
             query.Status = group.ToString();
             return query;
         }
@@ -416,23 +416,15 @@ namespace Armada.Tui.Screens.Build
             if (snapshot.Inventory == null || snapshot.Inventory.ResourceCount == 0) return;
             foreach (VesselCleanupDispositionEnum d in Groups())
             {
-                EnumerationResult<VesselCleanupResource>? page = await client.Vessels.ListCleanupResourcesAsync(_VesselId, PageQuery(d, 1, GroupPageSize), token).ConfigureAwait(false);
+                EnumerationResult<VesselCleanupResource>? page = await client.Vessels.ListCleanupResourcesAsync(_VesselId, PageQuery(d, 0, GroupPageSize), token).ConfigureAwait(false);
                 if (page != null) snapshot.Pages[d] = page;
             }
         }
 
         private async Task<List<VesselCleanupResource>> ReadAllSafeAsync(ArmadaClient client, CancellationToken token)
         {
-            List<VesselCleanupResource> all = new List<VesselCleanupResource>();
-            for (int pageNumber = 1; pageNumber <= _MaxSelectAllPages; pageNumber++)
-            {
-                EnumerationResult<VesselCleanupResource>? page = await client.Vessels.ListCleanupResourcesAsync(_VesselId, PageQuery(VesselCleanupDispositionEnum.Safe, pageNumber, _SelectAllPageSize), token).ConfigureAwait(false);
-                if (page?.Objects == null || page.Objects.Count == 0) break;
-                all.AddRange(page.Objects);
-                if (pageNumber >= page.TotalPages) break;
-            }
-
-            return all;
+            EnumerationQuery safe = PageQuery(VesselCleanupDispositionEnum.Safe, 0, _SelectAllPageSize);
+            return await ArmadaPaging.ReadAllAsync(safe, (query, ct) => client.Vessels.ListCleanupResourcesAsync(_VesselId, query, ct), _MaxSelectAllPages, token).ConfigureAwait(false);
         }
 
         private async Task<VesselCleanupSnapshot> RunAsync(ArmadaClient client, List<string> keys, CancellationToken token)

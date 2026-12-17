@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMission, listMissionSummaries } from '../../api/client';
-import type { Mission, MissionSummary } from '../../types/models';
+import { getMission, listMissionSummaries } from '@armada/client';
+import type { Mission, MissionSummary } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
 import { baseTitle } from './VoyageMissionTree';
@@ -35,7 +35,7 @@ export default function MissionHierarchyCard({ mission }: MissionHierarchyCardPr
     }
     setAncestors(chain);
     try {
-      const page = await listMissionSummaries({ pageNumber: 1, pageSize: 50, filters: { parentMissionId: mission.id, order: 'CreatedAscending' } });
+      const page = await listMissionSummaries({ maxResults: 50, filters: { parentMissionId: mission.id, order: 'CreatedAscending' } });
       setChildren(page.objects || []);
       setChildTotal(page.totalRecords || 0);
     } catch {

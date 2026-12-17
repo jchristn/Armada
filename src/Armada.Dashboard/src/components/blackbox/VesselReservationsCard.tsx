@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { listVesselReservations } from '../../api/client';
-import type { VesselReservation, VesselReservationPage } from '../../types/blackbox';
+import { listVesselReservations } from '@armada/client';
+import { pageAt } from '@armada/client/paging';
+import type { VesselReservation, VesselReservationPage } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -16,7 +17,7 @@ export default function VesselReservationsCard({ vesselId, serializeOverlappingM
   const { t, formatDateTime } = useLocale();
   const paged = usePagedInsight<VesselReservation, VesselReservationPage>(
     vesselId,
-    (pageNumber, pageSize) => listVesselReservations(vesselId, { pageNumber, pageSize }),
+    (pageNumber, pageSize) => listVesselReservations(vesselId, pageAt(pageNumber, pageSize)),
     10,
   );
   const page = paged.result;

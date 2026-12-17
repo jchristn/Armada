@@ -3,12 +3,13 @@ import { activeHubTab } from '../components/app/HubTabs';
 import { activeFilterCount } from '../components/app/FilterSheet';
 import { isEmptyDiff } from '../components/app/DiffView';
 import { errorMessage } from '../data/errors';
-import { hasMorePages, mergePage } from '../data/pagedList';
+import { mergePage } from '../data/pagedList';
 import { usePagedList } from '../data/usePagedList';
 import { useQuery } from '../data/useQuery';
 import { matchesLivePrefixes } from '../data/useLiveRefresh';
 import { nameFrom } from '../data/useNameLookups';
 import { statusTone } from '../lib/statusTone';
+import type { PageParams } from '@armada/client/types/models';
 
 interface Row { id: string }
 const rows = (...ids: string[]): Row[] => ids.map((id) => ({ id }));
@@ -21,18 +22,10 @@ function deferred<T>() {
 }
 
 describe('paged list helpers', () => {
-  it('page 1 replaces, later pages append without duplicates', () => {
-    expect(mergePage(rows('a'), rows('x', 'y'), 1, (r) => r.id)).toEqual(rows('x', 'y'));
-    expect(mergePage(rows('a', 'b'), rows('b', 'c'), 2, (r) => r.id)).toEqual(rows('a', 'b', 'c'));
+  it('pages append without duplicates', () => {
+    expect(mergePage(rows('a', 'b'), rows('b', 'c'), (r) => r.id)).toEqual(rows('a', 'b', 'c'));
     const same = rows('a');
-    expect(mergePage(same, rows('a'), 2, (r) => r.id)).toBe(same);
-  });
-
-  it('knows when more pages exist', () => {
-    expect(hasMorePages(null, 1)).toBe(false);
-    expect(hasMorePages({ totalPages: 3 }, 1)).toBe(true);
-    expect(hasMorePages({ totalPages: 3 }, 3)).toBe(false);
-    expect(hasMorePages({ totalPages: 0 }, 1)).toBe(false);
+    expect(mergePage(same, rows('a'), (r) => r.id)).toBe(same);
   });
 });
 
@@ -103,10 +96,11 @@ describe('useQuery', () => {
 
 describe('usePagedList', () => {
   it('loads pages endlessly and reloads everything shown in one request', async () => {
-    const fetchPage = jest.fn(async (pageNumber: number, pageSize: number) => {
+    const fetchPage = jest.fn(async (page: PageParams) => {
       const all = rows('a', 'b', 'c', 'd', 'e');
-      const start = (pageNumber - 1) * pageSize;
-      return { objects: all.slice(start, start + pageSize), totalRecords: all.length, totalPages: Math.ceil(all.length / pageSize), pageNumber };
+      const start = Number(page.continuationToken ?? 0);
+      const end = start + (page.maxResults ?? 10);
+      return { objects: all.slice(start, end), totalRecords: all.length, continuationToken: end < all.length ? String(end) : null };
     });
     const { result } = await renderHook(() => usePagedList(fetchPage, (r: Row) => r.id, [], 2));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
@@ -114,29 +108,29 @@ describe('usePagedList', () => {
     await act(async () => { await result.current.loadMore(); });
     expect(result.current.items.map((r) => r.id)).toEqual(['a', 'b', 'c', 'd']);
     await act(async () => { await result.current.reload(); });
-    expect(fetchPage).toHaveBeenLastCalledWith(1, 4);
+    expect(fetchPage).toHaveBeenLastCalledWith({ maxResults: 4 });
     expect(result.current.items).toHaveLength(4);
     expect(result.current.hasMore).toBe(true);
     await act(async () => { await result.current.loadMore(); });
-    expect(fetchPage).toHaveBeenLastCalledWith(3, 2);
+    expect(fetchPage).toHaveBeenLastCalledWith({ maxResults: 2, continuationToken: '4' });
     expect(result.current.items.map((r) => r.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(result.current.hasMore).toBe(false);
   });
 
   it('starts over when the filters change', async () => {
-    const pending = deferred<{ objects: Row[]; totalRecords: number; totalPages: number; pageNumber: number }>();
-    const fetchPage = jest.fn(async (_p: number, _s: number, status: string) => (
-      status ? pending.promise : { objects: rows('x', 'y'), totalRecords: 2, totalPages: 1, pageNumber: 1 }));
+    const pending = deferred<{ objects: Row[]; totalRecords: number }>();
+    const fetchPage = jest.fn(async (_page: PageParams, status: string) => (
+      status ? pending.promise : { objects: rows('x', 'y'), totalRecords: 2 }));
     const { result, rerender } = await renderHook(
-      ({ status }: { status: string }) => usePagedList((p, s) => fetchPage(p, s, status), (r: Row) => r.id, [status], 25),
+      ({ status }: { status: string }) => usePagedList((page) => fetchPage(page, status), (r: Row) => r.id, [status], 25),
       { initialProps: { status: '' } },
     );
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     await rerender({ status: 'Failed' });
     expect(result.current.loading).toBe(true);
-    await act(async () => { pending.resolve({ objects: rows('f'), totalRecords: 1, totalPages: 1, pageNumber: 1 }); });
+    await act(async () => { pending.resolve({ objects: rows('f'), totalRecords: 1 }); });
     expect(result.current.loading).toBe(false);
     expect(result.current.items.map((r) => r.id)).toEqual(['f']);
-    expect(fetchPage).toHaveBeenLastCalledWith(1, 25, 'Failed');
+    expect(fetchPage).toHaveBeenLastCalledWith({ maxResults: 25 }, 'Failed');
   });
 });

@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listFleets, listVessels, listPipelines, createFleet, updateFleet, deleteFleet, apiErrorMessage } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Fleet, Vessel, Pipeline } from '../types/models';
+import { listFleets, listVessels, listPipelines, createFleet, updateFleet, deleteFleet, apiErrorMessage } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Fleet, Vessel, Pipeline } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -241,7 +241,7 @@ export default function Fleets() {
               <select title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Worker stage.')} value={form.defaultPipelineId} onChange={e => setForm({ ...form, defaultPipelineId: e.target.value })}>
                 <option value="">{t('None (WorkerOnly)')}</option>
                 {pipelines.map(p => (
-                  <option key={p.id} value={p.id}>{p.name} ({p.stages.map(s => s.personaName).join(' -> ')})</option>
+                  <option key={p.id} value={p.id}>{p.name} ({p.stages.map(s => s.employeeName).join(' -> ')})</option>
                 ))}
               </select>
             </label>

@@ -50,7 +50,7 @@ namespace Armada.Core.Services
         private static readonly LandingModeEnum[] _AllModes = Enum.GetValues<LandingModeEnum>();
         private static readonly LandingModeEnum[] _LandingModes = _AllModes.Where(m => m != LandingModeEnum.None).ToArray();
         private static readonly RecoveryBudgetStateEnum[] _AnyBudget = Enum.GetValues<RecoveryBudgetStateEnum>();
-        private static readonly RecoveryPersonaKindEnum[] _AnyKind = Enum.GetValues<RecoveryPersonaKindEnum>();
+        private static readonly RecoveryDutyKindEnum[] _AnyKind = Enum.GetValues<RecoveryDutyKindEnum>();
         private static readonly RecoveryBudgetStateEnum[] _Within = { RecoveryBudgetStateEnum.Within };
         private static readonly RecoveryBudgetStateEnum[] _Exhausted = { RecoveryBudgetStateEnum.Exhausted };
 
@@ -77,18 +77,15 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The stage kind of a persona: Judge reviews; Architect, ProductManager and Recorder plan or record; every other
-        /// persona, including custom ones, does the work.
+        /// The stage kind of a duty (<see cref="DutyDefinition.RecoveryKind"/>): Judge reviews; Plan, Specify and Record plan
+        /// or record; every other duty does the work.
         /// </summary>
-        /// <param name="persona">Persona name, or null.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <returns>The kind.</returns>
-        public static RecoveryPersonaKindEnum PersonaKindOf(string? persona)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static RecoveryDutyKindEnum KindOf(DutyEnum duty)
         {
-            if (PersonaCatalog.Matches(persona, PersonaCatalog.Judge)) return RecoveryPersonaKindEnum.Review;
-            if (PersonaCatalog.Matches(persona, PersonaCatalog.Architect) || PersonaCatalog.Matches(persona, PersonaCatalog.ProductManager)
-                || PersonaCatalog.Matches(persona, PersonaCatalog.Recorder))
-                return RecoveryPersonaKindEnum.Planning;
-            return RecoveryPersonaKindEnum.Work;
+            return DutyCatalog.For(duty).RecoveryKind;
         }
 
         /// <summary>
@@ -146,8 +143,8 @@ namespace Armada.Core.Services
             RecoveryCauseEnum[] hostLost = { RecoveryCauseEnum.HostLost };
             RecoveryCauseEnum[] noOp = { RecoveryCauseEnum.NoOp };
             RecoveryCauseEnum[] afterRun = { RecoveryCauseEnum.ModelTimeout, RecoveryCauseEnum.ProcessExit, RecoveryCauseEnum.HostLost };
-            RecoveryPersonaKindEnum[] work = { RecoveryPersonaKindEnum.Work };
-            RecoveryPersonaKindEnum[] notWork = { RecoveryPersonaKindEnum.Review, RecoveryPersonaKindEnum.Planning };
+            RecoveryDutyKindEnum[] work = { RecoveryDutyKindEnum.Work };
+            RecoveryDutyKindEnum[] notWork = { RecoveryDutyKindEnum.Review, RecoveryDutyKindEnum.Planning };
             const string UsedUp = "{cause} used up ({used} of {limit}{history}).";
 
             return new List<RecoveryTableRow>
@@ -161,8 +158,8 @@ namespace Armada.Core.Services
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
                 new RecoveryTableRow("stage_failure_relaunch", stopped, _AllModes, stageFailure, _Within, _AnyKind,
                     WorkRecoveryActionEnum.Relaunch, "mission.resumed", null),
-                new RecoveryTableRow("stage_failure_escalate", stopped, _AllModes, stageFailure, _Exhausted, work,
-                    WorkRecoveryActionEnum.Escalate, "mission.escalated", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
+                new RecoveryTableRow("stage_failure_tier_up", stopped, _AllModes, stageFailure, _Exhausted, work,
+                    WorkRecoveryActionEnum.TierUp, "mission.tiered_up", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
                 new RecoveryTableRow("stage_failure_fail", stopped, _AllModes, stageFailure, _Exhausted, notWork,
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
                 new RecoveryTableRow("host_lost_relaunch", stopped, _AllModes, hostLost, _Within, _AnyKind,
@@ -186,8 +183,8 @@ namespace Armada.Core.Services
                     WorkRecoveryActionEnum.NoAction, null, null),
                 new RecoveryTableRow("no_op_requeue", workProduced, _AllModes, noOp, _Within, work,
                     WorkRecoveryActionEnum.Requeue, "mission.redispatched", null),
-                new RecoveryTableRow("no_op_escalate", workProduced, _AllModes, noOp, _Exhausted, work,
-                    WorkRecoveryActionEnum.Escalate, "mission.escalated", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
+                new RecoveryTableRow("no_op_tier_up", workProduced, _AllModes, noOp, _Exhausted, work,
+                    WorkRecoveryActionEnum.TierUp, "mission.tiered_up", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
                 new RecoveryTableRow("no_op_not_a_work_stage", workProduced, _AllModes, noOp, _AnyBudget, notWork,
                     WorkRecoveryActionEnum.NoAction, null, null),
                 new RecoveryTableRow("no_op_settled", settled, _AllModes, noOp, _AnyBudget, _AnyKind,

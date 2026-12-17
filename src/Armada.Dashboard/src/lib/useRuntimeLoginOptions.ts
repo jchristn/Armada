@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listHarbors, listRuntimeLogins } from '../api/client';
-import { fetchAllPages } from '../api/paging';
-import type { Harbor, RuntimeLogin } from '../types/models';
+import { listHarbors, listRuntimeLogins } from '@armada/client';
+import { fetchAllPages } from '@armada/client/paging';
+import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
 
-/** Every login and Harbor the caller can see, for pickers (Login field, persona Login matcher, Captains filter). */
+/** Every login and Harbor the caller can see, for pickers (Login field, employee Login matcher, Captains filter). */
 export interface RuntimeLoginOptions {
   logins: RuntimeLogin[];
   harbors: Harbor[];
@@ -22,7 +22,7 @@ export function useRuntimeLoginOptions(enabled = true): RuntimeLoginOptions {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await fetchAllPages((pageNumber, pageSize) => listRuntimeLogins({ pageNumber, pageSize, sortBy: 'Name' }), { maxPages: 20 });
+      const result = await fetchAllPages((page) => listRuntimeLogins({ ...page, sortBy: 'Name' }), { maxPages: 20 });
       setLogins(result.objects ?? []);
       setFailed(false);
     } catch {

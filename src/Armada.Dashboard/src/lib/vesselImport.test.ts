@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Captain, VesselImportFleetRecommendation } from '../types/models';
+import type { Captain, VesselImportFleetRecommendation } from '@armada/client/types/models';
 import {
   EMPTY_CATEGORIZATION,
   IMPORT_LANDING_MODES,

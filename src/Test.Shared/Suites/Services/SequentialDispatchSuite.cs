@@ -176,10 +176,11 @@ namespace Test.Shared.Suites.Services
                 DatabaseDriver db = fixture.Driver;
                 ServiceSet services = CreateServices(CreateLogging(), db, CreateSettings(), new StubGitService());
                 TestFixture work = await SetupFixtureAsync(db, captainCount: 1, missionCount: 2);
-                string persona = "WaitProbe" + Guid.NewGuid().ToString("N").Substring(0, 8);
                 Mission waiting = work.Missions[1];
-                waiting.Persona = persona;
+                waiting.EmployeeName = "Judge";
                 await db.Missions.UpdateAsync(waiting);
+                // Set only here, and a measurement is made in the flow that assigns, so other missions are told apart.
+                AsyncLocal<bool> probing = new AsyncLocal<bool> { Value = true };
                 List<string> gateWaits = new List<string>();
                 List<string> slotWaits = new List<string>();
                 List<string> queueWaits = new List<string>();
@@ -196,8 +197,8 @@ namespace Test.Shared.Suites.Services
                     lock (gateWaits)
                     {
                         if (instrument.Name == "armada.missions.gate_wait_seconds") gateWaits.Add(labels["gate"]);
-                        else if (instrument.Name == "armada.missions.slot_wait_seconds" && labels["persona"] == persona) slotWaits.Add(labels["gate_last"]);
-                        else if (instrument.Name == "armada.missions.queue_seconds" && labels["persona"] == persona) queueWaits.Add(persona);
+                        else if (instrument.Name == "armada.missions.slot_wait_seconds" && probing.Value && labels["duty"] == "Judge") slotWaits.Add(labels["gate_last"]);
+                        else if (instrument.Name == "armada.missions.queue_seconds" && probing.Value && labels["duty"] == "Judge") queueWaits.Add(labels["duty"]);
                     }
                 });
                 listener.SetMeasurementEventCallback<int>((instrument, value, tags, state) =>

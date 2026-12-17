@@ -3,13 +3,13 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { VesselHealth, VesselHealthDetail } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { PageParams, VesselHealth, VesselHealthDetail } from '@armada/client/types/models';
 import * as auth from '../auth/AuthContext';
 import { VesselHealthTab, filtersFromParams } from '../screens/vessels/health/VesselHealthTab';
 import { BuildProviders, buildSockets, page } from '../test/buildFixtures';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 const realUseAuth = auth.useAuth;
@@ -66,9 +66,9 @@ describe('vessel health tab', () => {
     api.listJobs.mockResolvedValue(page([]));
     api.getVesselHealth.mockResolvedValue(detail());
     // Two dependency rows over two pages: the sheet must load the second page explicitly.
-    api.listVesselDependencies.mockImplementation(async (_id: string, p?: { pageNumber?: number }) => ({
-      pageNumber: p?.pageNumber ?? 1, pageSize: 100, totalPages: 2, totalRecords: 2,
-      objects: [(p?.pageNumber ?? 1) === 1
+    api.listVesselDependencies.mockImplementation(async (_id: string, p?: PageParams) => ({
+      totalRecords: 2, continuationToken: p?.continuationToken ? null : 'page_2',
+      objects: [!p?.continuationToken
         ? { vesselId: 'vsl_1', ecosystem: 'npm', packageName: 'left-pad', currentVersion: '1.0.0', latestVersion: '2.0.0', drift: 'Major', isVulnerable: false }
         : { vesselId: 'vsl_1', ecosystem: 'npm', packageName: 'right-pad', currentVersion: '1.0.0', latestVersion: '1.1.0', drift: 'Minor', isVulnerable: false }],
     }) as never);
@@ -82,7 +82,7 @@ describe('vessel health tab', () => {
   it('lists vessels with their statuses and filters by a summary tile', async () => {
     await renderHealth('/vessels/health?overall=Warn');
     await waitFor(() => expect(screen.getByText('demo-api')).toBeTruthy());
-    expect(lastRequest()).toMatchObject({ OverallStatus: ['Warn'], PageNumber: 1 });
+    expect(lastRequest()).toMatchObject({ OverallStatus: ['Warn'] });
     expect(screen.getByText('Vulnerabilities: Fail')).toBeTruthy();
     expect(screen.queryByTestId('health-evaluate-all')).toBeNull();
 
@@ -117,7 +117,7 @@ describe('vessel health tab', () => {
     await waitFor(() => expect(api.getVesselHealth).toHaveBeenCalledWith('vsl_1'));
     await act(async () => { await fireEvent.press(screen.getByTestId('hub-tab-dependencies')); });
     await waitFor(() => expect(screen.getByText('left-pad')).toBeTruthy());
-    expect(api.listVesselDependencies).toHaveBeenCalledWith('vsl_1', { pageNumber: 1, pageSize: 100 });
+    expect(api.listVesselDependencies).toHaveBeenCalledWith('vsl_1', { maxResults: 100, continuationToken: null });
     expect(screen.queryByText('right-pad')).toBeNull();
     await act(async () => { await fireEvent.press(screen.getByTestId('health-dependencies-more')); });
     await waitFor(() => expect(screen.getByText('right-pad')).toBeTruthy());

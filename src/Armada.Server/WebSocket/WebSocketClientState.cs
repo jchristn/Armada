@@ -22,7 +22,23 @@ namespace Armada.Server.WebSocket
         /// <summary>
         /// The identity that authenticated the upgrade. Never null and always authenticated.
         /// </summary>
-        public AuthContext Auth { get; }
+        public AuthContext Auth
+        {
+            get { return _Auth; }
+        }
+
+        /// <summary>
+        /// Credential the socket signed in with, or null when the host authenticated the client itself.
+        /// </summary>
+        public WebSocketClientCredential? Credential { get; }
+
+        /// <summary>
+        /// Address of the client.
+        /// </summary>
+        public string ClientAddress
+        {
+            get { return Session.RemoteIp ?? String.Empty; }
+        }
 
         /// <summary>
         /// Tenant of the connected identity.
@@ -54,6 +70,12 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Whether the socket came through the remote-access Proxy. What it asks for is then limited to what the Proxy
+        /// passes (see <see cref="RelayedTrafficGuard"/>). Default false.
+        /// </summary>
+        public bool IsRelayed { get; set; } = false;
+
+        /// <summary>
         /// UTC time the socket connected.
         /// </summary>
         public DateTime ConnectedUtc { get; } = DateTime.UtcNow;
@@ -63,6 +85,7 @@ namespace Armada.Server.WebSocket
         #region Private-Members
 
         private volatile bool _AllTenants = false;
+        private volatile AuthContext _Auth;
 
         #endregion
 
@@ -73,13 +96,29 @@ namespace Armada.Server.WebSocket
         /// </summary>
         /// <param name="session">WebSocket session.</param>
         /// <param name="auth">Authenticated identity.</param>
+        /// <param name="credential">Credential the identity came from, or null.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the identity is not authenticated.</exception>
-        public WebSocketClientState(WebSocketSession session, AuthContext auth)
+        public WebSocketClientState(WebSocketSession session, AuthContext auth, WebSocketClientCredential? credential = null)
         {
             Session = session ?? throw new ArgumentNullException(nameof(session));
-            Auth = auth ?? throw new ArgumentNullException(nameof(auth));
+            _Auth = auth ?? throw new ArgumentNullException(nameof(auth));
             if (!auth.IsAuthenticated) throw new ArgumentException("A WebSocket client must be authenticated.", nameof(auth));
+            Credential = credential;
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Take the identity the credential resolves to now.
+        /// </summary>
+        /// <param name="auth">Identity.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="auth"/> is null.</exception>
+        public void Refresh(AuthContext auth)
+        {
+            _Auth = auth ?? throw new ArgumentNullException(nameof(auth));
         }
 
         #endregion

@@ -14,7 +14,7 @@ import {
   type AskLocalCommand,
 } from './askCommands';
 import { DEFAULT_QUICK_ACTIONS } from './askQuickActions';
-import type { Captain } from '../types/models';
+import type { Captain } from '@armada/client/types/models';
 
 const catalog = buildCommandCatalog(DEFAULT_QUICK_ACTIONS);
 const local = (name: string): AskLocalCommand => LOCAL_COMMANDS.find((c) => c.name === name)!;

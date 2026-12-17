@@ -101,7 +101,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual("Buckets", error.Data!.Field, "field");
                 }
 
-                using (HttpResponseMessage first = await fx.AuthClient.PostAsync("/api/v1/request-history/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1 })).ConfigureAwait(false))
+                using (HttpResponseMessage first = await fx.AuthClient.PostAsync("/api/v1/request-history/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1 })).ConfigureAwait(false))
                 {
                     EnumerationResult<RequestHistoryEntry> page = await JsonHelper.DeserializeAsync<EnumerationResult<RequestHistoryEntry>>(first).ConfigureAwait(false);
                     AssertTrue(page.Objects.Count == 1, "an entry exists to protect");
@@ -136,14 +136,13 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(HttpStatusCode.Created, user.StatusCode, "user");
                 }
 
-                TenantLookupResult first = await LookupAsync(fx, new { Email = email, PageNumber = 1, PageSize = 2 }).ConfigureAwait(false);
+                TenantLookupResult first = await LookupAsync(fx, new { Email = email, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, first.TotalRecords, "total");
-                AssertEqual(2, first.TotalPages, "pages");
                 AssertEqual(2, first.Tenants.Count, "first page");
-                TenantLookupResult second = await LookupAsync(fx, new { Email = email, PageNumber = 2, PageSize = 2 }).ConfigureAwait(false);
+                TenantLookupResult second = await LookupAsync(fx, new { Email = email, Skip = 2, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(1, second.Tenants.Count, "final page");
                 AssertEqual(3, first.Tenants.Concat(second.Tenants).Select(t => t.Id).Distinct().Count(), "no overlap");
-                TenantLookupResult past = await LookupAsync(fx, new { Email = email, PageNumber = 5, PageSize = 2 }).ConfigureAwait(false);
+                TenantLookupResult past = await LookupAsync(fx, new { Email = email, Skip = 8, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Tenants.Count, "past the end");
                 AssertEqual(3L, past.TotalRecords, "past the end keeps the total");
             }));
@@ -199,7 +198,7 @@ namespace Test.Shared.Suites.E2E
                 List<string> seen = new List<string>();
                 for (int page = 1; page <= 3; page++)
                 {
-                    using HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/incidents/enumerate", JsonHelper.ToJsonContent(new { Search = marker, PageNumber = page, PageSize = 2 })).ConfigureAwait(false);
+                    using HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/incidents/enumerate", JsonHelper.ToJsonContent(new { Search = marker, Skip = (page - 1) * 2, MaxResults = 2 })).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, response.StatusCode, "page " + page);
                     EnumerationResult<Incident> result = await JsonHelper.DeserializeAsync<EnumerationResult<Incident>>(response).ConfigureAwait(false);
                     AssertEqual(3L, result.TotalRecords, "total");
@@ -219,12 +218,12 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(HttpStatusCode.Created, started.StatusCode, "execution " + i);
                 }
 
-                using HttpResponseMessage executions = await fx.AuthClient.PostAsync("/api/v1/runbook-executions/enumerate", JsonHelper.ToJsonContent(new { RunbookId = runbook.Id, PageNumber = 2, PageSize = 2 })).ConfigureAwait(false);
+                using HttpResponseMessage executions = await fx.AuthClient.PostAsync("/api/v1/runbook-executions/enumerate", JsonHelper.ToJsonContent(new { RunbookId = runbook.Id, Skip = 2, MaxResults = 2 })).ConfigureAwait(false);
                 EnumerationResult<RunbookExecution> second = await JsonHelper.DeserializeAsync<EnumerationResult<RunbookExecution>>(executions).ConfigureAwait(false);
                 AssertEqual(3L, second.TotalRecords, "execution total");
                 AssertEqual(1, second.Objects.Count, "final execution page");
 
-                using HttpResponseMessage runbooks = await fx.AuthClient.PostAsync("/api/v1/runbooks/enumerate", JsonHelper.ToJsonContent(new { Search = marker, PageSize = 1 })).ConfigureAwait(false);
+                using HttpResponseMessage runbooks = await fx.AuthClient.PostAsync("/api/v1/runbooks/enumerate", JsonHelper.ToJsonContent(new { Search = marker, MaxResults = 1 })).ConfigureAwait(false);
                 EnumerationResult<Runbook> runbookPage = await JsonHelper.DeserializeAsync<EnumerationResult<Runbook>>(runbooks).ConfigureAwait(false);
                 AssertEqual(1L, runbookPage.TotalRecords, "runbook search total");
                 AssertEqual(runbook.Id, runbookPage.Objects[0].Id, "runbook found");

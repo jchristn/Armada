@@ -133,6 +133,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(HarborProtocol.Serialize(undeclared).IndexOf("expectedExitCodes", StringComparison.Ordinal) < 0, "absent when not declared");
 
                 FakeTransport transport = new FakeTransport();
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
                 transport.Enqueue(HarborProtocol.Serialize(declared));
                 transport.Enqueue(HarborProtocol.Serialize(undeclared));
                 List<HarborLogEntry> entries = new List<HarborLogEntry>();

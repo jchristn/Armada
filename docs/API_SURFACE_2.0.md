@@ -1,0 +1,1624 @@
+# Armada API Surface 2.0
+
+> **Type:** reference (generated). Do not edit by hand: run `scripts/common/generate-api-surface.sh`, which boots a throwaway
+> Admiral and rewrites this file and `docs/api-surface-2.0.json` from the running code. The `E2E.ApiContract`
+> test compares the live surface to the JSON file and fails on removals and incompatible changes. What the
+> promise covers, and how items are deprecated, marked experimental, and graduated, is in
+> [COMPATIBILITY.md](COMPATIBILITY.md).
+
+Items marked **experimental** are excluded from the 2.0 compatibility promise. Authorization levels are the
+declared requirements from `RouteAuthorizationRegistry` and `McpToolAuthorizationRegistry`: `NoAuthRequired`,
+`Authenticated`, `TenantAdmin` (tenant administrator or global administrator), `AdminOnly` (global
+administrator).
+
+Client contract version: `2.0` (reported as `ContractVersion` by
+`GET /api/v1/status/health`; clients compare its major part with their own).
+
+## Contents
+
+- [Counts](#counts)
+- [REST API](#rest-api)
+- [MCP tools](#mcp-tools)
+- [WebSocket](#websocket)
+- [CLI](#cli)
+- [Settings](#settings)
+
+## Counts
+
+| Surface | Total | Experimental |
+|---|---|---|
+| REST routes | 588 | 15 |
+| MCP tools | 302 | 8 |
+| WebSocket endpoints | 2 | 1 |
+| WebSocket commands | 426 | 0 |
+| WebSocket event types | 90 | 0 |
+| CLI commands | 134 | 0 |
+| Settings keys | 413 | 12 |
+
+## REST API
+
+Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are `ApiErrorResponse` (see
+[REST_API.md](REST_API.md)). Type names are the OpenAPI schema names (`GET /openapi.json`).
+
+| Method | Route | Auth | Request | Responses | Status |
+|---|---|---|---|---|---|
+| PUT | `/api/v1/account/password` | Authenticated | `PasswordChangeRequest` | 200 `WhoAmIResult`, 400 |  |
+| POST | `/api/v1/activity/synthetic` | AdminOnly | `SyntheticActivityRequest` | 200 `SyntheticActivityResult`, 400 |  |
+| GET | `/api/v1/ask/quick-actions` | Authenticated |  | 200 `List<AskQuickAction>` |  |
+| POST | `/api/v1/ask/threads` | Authenticated | `AskThreadCreateRequest` (optional) | 201 `AskThread`, 400 |  |
+| POST | `/api/v1/ask/threads/delete/multiple` | Authenticated | `DeleteMultipleRequest` | 200 `AskThreadDeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/ask/threads/enumerate` | Authenticated | `AskThreadEnumerateRequest` (optional) | 200 `EnumerationResult<AskThread>` |  |
+| DELETE | `/api/v1/ask/threads/{id}` | Authenticated |  | 204, 404 |  |
+| GET | `/api/v1/ask/threads/{id}` | Authenticated |  | 200 `AskThreadDetail`, 404 |  |
+| PUT | `/api/v1/ask/threads/{id}` | Authenticated | `AskThreadUpdateRequest` | 200 `AskThread`, 400, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/actions` | Authenticated | `AskActionRequest` | 200 `AskActionProposal`, 400 |  |
+| POST | `/api/v1/ask/threads/{id}/cancel` | Authenticated |  | 200 `AskTurnCancelResult`, 404, 409 `ApiErrorResponse` |  |
+| PUT | `/api/v1/ask/threads/{id}/cli-permission-policy` | Authenticated | `CliPermissionPolicyUpdateRequest` | 200 `AskThread`, 403 `ApiErrorResponse`, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/messages` | Authenticated | `AskMessageSendRequest` | 202 `AskMessageSendResponse` |  |
+| POST | `/api/v1/ask/threads/{id}/messages/enumerate` | Authenticated | `AskMessageEnumerateRequest` (optional) | 200 `AskMessagePage`, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/messages/{messageId}/tool-calls/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<AskMessageToolCall>`, 400, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/proposals/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<AskActionProposal>`, 400, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/proposals/{pid}/approve` | Authenticated |  | 200 `AskActionProposal` |  |
+| POST | `/api/v1/ask/threads/{id}/proposals/{pid}/reject` | Authenticated |  | 200 `AskActionProposal` |  |
+| POST | `/api/v1/ask/threads/{id}/read` | Authenticated |  | 200 `AskThread`, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/summarize` | Authenticated |  | 202 `AskMessageSendResponse` |  |
+| POST | `/api/v1/ask/threads/{id}/turn/tool-calls/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<AskMessageToolCall>`, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/unread` | Authenticated |  | 200 `AskThread`, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/work/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<AskTrackedWork>`, 400, 404 |  |
+| GET | `/api/v1/ask/threads/{id}/work/{workId}` | Authenticated |  | 200 `AskWorkSnapshot`, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/work/{workId}/missions/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<AskWorkMissionSnapshot>`, 400, 404 |  |
+| POST | `/api/v1/ask/threads/{id}/work/{workId}/targets/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<AskWorkTargetSnapshot>`, 400, 404 |  |
+| POST | `/api/v1/authenticate` | NoAuthRequired | `AuthenticateRequest` (optional) | 200 `AuthenticateResult`, 401 `AuthenticateResult`, 403 `AuthenticateResult` |  |
+| GET | `/api/v1/backlog` | Authenticated |  | 200 `EnumerationResult<Objective>` |  |
+| POST | `/api/v1/backlog` | TenantAdmin | `ObjectiveUpsertRequest` | 201 `Objective` |  |
+| POST | `/api/v1/backlog/enumerate` | Authenticated | `ObjectiveQuery` (optional) | 200 `EnumerationResult<Objective>` |  |
+| POST | `/api/v1/backlog/reorder` | TenantAdmin | `ObjectiveReorderRequest` | 200 `ObjectiveReorderResult`, 400 |  |
+| DELETE | `/api/v1/backlog/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/backlog/{id}` | Authenticated |  | 200 `Objective`, 404 |  |
+| PUT | `/api/v1/backlog/{id}` | TenantAdmin | `ObjectiveUpsertRequest` | 200 `Objective`, 404 |  |
+| POST | `/api/v1/backlog/{id}/refinement-sessions` | TenantAdmin | `ObjectiveRefinementSessionCreateRequest` | 201 `ObjectiveRefinementSessionDetail`, 400, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/backlog/{id}/refinement-sessions/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<ObjectiveRefinementSession>`, 404 |  |
+| GET | `/api/v1/backup` | AdminOnly |  | 200 `string`, 400 |  |
+| GET | `/api/v1/battery/packs` | Authenticated |  | 200 `EnumerationResult<BatteryPackInfo>`, 400 |  |
+| POST | `/api/v1/battery/packs` | AdminOnly | `BatteryPackEditRequest` | 200 `BatteryPackDetail`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/battery/packs/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<BatteryPackInfo>`, 400 |  |
+| DELETE | `/api/v1/battery/packs/{packId}` | AdminOnly |  | 200 `BatteryPackDeleteResult`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/battery/packs/{packId}` | Authenticated |  | 200 `BatteryPackDetail`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| DELETE | `/api/v1/battery/packs/{packId}/files` | AdminOnly |  | 200 `BatteryPackDetail`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/battery/packs/{packId}/files` | Authenticated |  | 200 `BatteryPackTextFile`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| PUT | `/api/v1/battery/packs/{packId}/files` | AdminOnly | `BatteryPackTextFile` | 200 `BatteryPackDetail`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| PUT | `/api/v1/battery/packs/{packId}/manifest` | AdminOnly | `BatteryPackEditRequest` | 200 `BatteryPackDetail`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/battery/packs/{packId}/validate` | Authenticated |  | 200 `BatteryPackInfo`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/battery/runs` | Authenticated |  | 200 `EnumerationResult<BatteryRun>`, 400 |  |
+| POST | `/api/v1/battery/runs` | TenantAdmin | `BatteryRunRequest` | 201 `BatteryRun`, 400, 403 `ApiErrorResponse`, 404 |  |
+| POST | `/api/v1/battery/runs/enumerate` | Authenticated | `BatteryRunQuery` (optional) | 200 `EnumerationResult<BatteryRun>`, 400 |  |
+| GET | `/api/v1/battery/runs/{id}` | Authenticated |  | 200 `BatteryRun`, 404 |  |
+| POST | `/api/v1/battery/runs/{id}/cancel` | TenantAdmin | `BatteryRunCancelRequest` (optional) | 200 `BatteryRun`, 400, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/battery/runs/{id}/results` | Authenticated |  | 200 `EnumerationResult<BatteryTaskResult>`, 400, 404 |  |
+| POST | `/api/v1/battery/runs/{id}/results/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<BatteryTaskResult>`, 400, 404 |  |
+| GET | `/api/v1/blackbox` | Authenticated |  | 200 `EnumerationResult<BlackBoxEntrySummary>`, 400 |  |
+| POST | `/api/v1/blackbox/backfill` | AdminOnly | `BlackBoxBackfillRequest` (optional) | 200 `BlackBoxBackfillResult`, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/bundle` | Authenticated | `BlackBoxBundleRequest` (optional) | 200 `BlackBoxBundleResult`, 400 |  |
+| POST | `/api/v1/blackbox/delete` | TenantAdmin | `BlackBoxDeleteManyRequest` | 200 `BlackBoxDeleteResult`, 400 `ApiErrorResponse`, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/enumerate` | Authenticated | `BlackBoxEnumerateRequest` (optional) | 200 `EnumerationResult<BlackBoxEntrySummary>`, 400 |  |
+| POST | `/api/v1/blackbox/fingerprints/enumerate` | Authenticated | `BlackBoxFingerprintEnumerateRequest` (optional) | 200 `EnumerationResult<BlackBoxFingerprintSummary>`, 400 |  |
+| GET | `/api/v1/blackbox/fingerprints/{fingerprint}/trend` | Authenticated |  | 200 `BlackBoxFingerprintTrend`, 400 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/gc` | AdminOnly | `BlackBoxGcRunRequest` (optional) | 200 `BlackBoxGcReport`, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/hotspots/enumerate` | Authenticated | `BlackBoxHotspotEnumerateRequest` (optional) | 200 `EnumerationResult<BlackBoxHotspot>`, 400 |  |
+| POST | `/api/v1/blackbox/purge` | AdminOnly | `BlackBoxPurgeRequest` (optional) | 200 `BlackBoxPurgeResult`, 403 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/recovery-stats` | Authenticated |  | 200 `EnumerationResult<BlackBoxRecoveryStat>` |  |
+| POST | `/api/v1/blackbox/recovery-stats/enumerate` | Authenticated | `BlackBoxRecoveryStatsRequest` (optional) | 200 `EnumerationResult<BlackBoxRecoveryStat>`, 400 |  |
+| POST | `/api/v1/blackbox/resilience-gaps/enumerate` | Authenticated | `BlackBoxResilienceGapRequest` (optional) | 200 `EnumerationResult<BlackBoxResilienceGap>`, 400 |  |
+| GET | `/api/v1/blackbox/retention` | TenantAdmin |  | 200 `BlackBoxRetentionStatus`, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/search` | Authenticated | `BlackBoxSearchRequest` | 200 `EnumerationResult<BlackBoxEntrySummary>`, 400 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/storage` | AdminOnly |  | 200 `BlackBoxStorageStatus`, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/storage/migrate` | AdminOnly | `BlackBoxStorageMigrationRequest` | 200 `BlackBoxStorageMigrationJob`, 400 `ApiErrorResponse`, 403 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/blackbox/storage/migrations/{id}` | AdminOnly |  | 200 `BlackBoxStorageMigrationJob`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| DELETE | `/api/v1/blackbox/{id}` | TenantAdmin |  | 200 `BlackBoxDeleteResult`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}` | Authenticated |  | 200 `BlackBoxEntry`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}/brief` | Authenticated |  | 200 `string`, 304, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}/diff/{otherId}` | Authenticated |  | 200 `BlackBoxAttemptDiff`, 400, 404 |  |
+| GET | `/api/v1/blackbox/{id}/download` | Authenticated |  | 200 `string`, 304, 404 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/export-fixture` | AdminOnly | `BlackBoxFixtureExportRequest` (optional) | 200 `BlackBoxFixture`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}/nearby-successes` | Authenticated |  | 200 `EnumerationResult<BlackBoxNearbySuccess>`, 404 |  |
+| POST | `/api/v1/blackbox/{id}/nearby-successes/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<BlackBoxNearbySuccess>`, 400, 404 |  |
+| GET | `/api/v1/blackbox/{id}/notes` | Authenticated |  | 200 `EnumerationResult<BlackBoxNote>`, 404 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/notes` | Authenticated | `BlackBoxNoteAddRequest` | 200 `BlackBoxNote`, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/notes/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<BlackBoxNote>`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}/objects` | Authenticated |  | 200 `EnumerationResult<BlackBoxObjectSummary>`, 404 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/objects/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<BlackBoxObjectSummary>`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}/objects/{name}` | Authenticated |  | 200 `string`, 304, 400 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 410 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/pin` | Authenticated |  | 200 `BlackBoxEntry`, 404 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/reanalyze` | TenantAdmin |  | 200 `BlackBoxEntry`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/recommendations/{recommendationId}/apply` | Authenticated | `BlackBoxRecommendationApplyRequest` (optional) | 200 `BlackBoxRecommendationApplyResult`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/recovery/{pathId}` | Authenticated | `BlackBoxRecoveryRunRequest` (optional) | 200 `BlackBoxRecoveryRunResult`, 400 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/blackbox/{id}/resolve` | Authenticated | `BlackBoxResolveRequest` | 200 `BlackBoxEntry`, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}/sections/{section}` | Authenticated |  | 200 `BlackBoxSectionResult`, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/blackbox/{id}/timeline` | Authenticated |  | 200 `BlackBoxTimelinePage`, 404 |  |
+| POST | `/api/v1/blackbox/{id}/timeline/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `BlackBoxTimelinePage`, 400, 404 |  |
+| POST | `/api/v1/blackbox/{id}/unpin` | Authenticated |  | 200 `BlackBoxEntry`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/captain-selection-decisions/{id}` | Authenticated |  | 200 `CaptainSelectionDecisionDetail`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/captain-selection-decisions/{id}/candidates` | Authenticated |  | 200 `EnumerationResult<CaptainSelectionCandidateView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/captain-selection-decisions/{id}/candidates/enumerate` | Authenticated | `CaptainSelectionHistoryQuery` (optional) | 200 `EnumerationResult<CaptainSelectionCandidateView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/captain-selection/employee-priorities/preview` | Authenticated | `EmployeePriorityPreviewRequest` (optional) | 200 `EmployeePriorityPreview`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| POST | `/api/v1/captain-selection/preview` | Authenticated | `CaptainTargetPreviewRequest` (optional) | 200 `CaptainSelectionPreview`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/captains` | Authenticated |  | 200 `EnumerationResult<Captain>` |  |
+| POST | `/api/v1/captains` | TenantAdmin | `Captain` | 201 `Captain`, 400, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/captains/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/captains/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Captain>` |  |
+| POST | `/api/v1/captains/stop-all` | TenantAdmin |  | 200 `OperationStatus`, 409 `ApiErrorResponse` |  |
+| DELETE | `/api/v1/captains/{id}` | TenantAdmin |  | 204, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/captains/{id}` | Authenticated |  | 200 `Captain`, 404 |  |
+| PUT | `/api/v1/captains/{id}` | TenantAdmin | `Captain` | 200 `Captain`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/captains/{id}/chat` | TenantAdmin | `CaptainChatRequest` | 200 `CaptainChatResponse` |  |
+| PUT | `/api/v1/captains/{id}/cli-permission-policy` | TenantAdmin | `CliPermissionPolicyUpdateRequest` | 200 `Captain`, 403 `ApiErrorResponse`, 404 |  |
+| POST | `/api/v1/captains/{id}/evaluate` | TenantAdmin | `EvaluateCaptainRequest` (optional) | 201 `ModelProbeRun`, 400, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/captains/{id}/first-response` | Authenticated |  | 200 `FirstResponseObservation`, 404 |  |
+| GET | `/api/v1/captains/{id}/log` | Authenticated |  | 200 `CaptainLogPage`, 404 |  |
+| GET | `/api/v1/captains/{id}/stage-speed` | Authenticated |  | 200 `CaptainStageSpeed`, 404 |  |
+| POST | `/api/v1/captains/{id}/stop` | TenantAdmin |  | 200 `CaptainStopResult`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/captains/{id}/tools` | Authenticated |  | 200 `CaptainToolAccessResult`, 400, 404 |  |
+| POST | `/api/v1/captains/{id}/tools/enumerate` | Authenticated | `CaptainToolsQuery` (optional) | 200 `CaptainToolAccessResult`, 400, 404 |  |
+| POST | `/api/v1/captains/{id}/unquarantine` | TenantAdmin |  | 200 `Captain or CaptainNotQuarantined`, 404 |  |
+| POST | `/api/v1/captains/{id}/usage/capture` | TenantAdmin | `UsageCaptureArgs` (optional) | 200 `EnumerationResult<UsageSnapshotView>`, 202 `UsageCaptureReceipt`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/check-runs` | Authenticated |  | 200 `EnumerationResult<CheckRun>` |  |
+| POST | `/api/v1/check-runs` | TenantAdmin | `CheckRunRequest` | 201 `CheckRun` |  |
+| POST | `/api/v1/check-runs/enumerate` | Authenticated | `CheckRunQuery` (optional) | 200 `EnumerationResult<CheckRun>` |  |
+| POST | `/api/v1/check-runs/import` | TenantAdmin | `CheckRunImportRequest` | 201 `CheckRun` |  |
+| POST | `/api/v1/check-runs/sync/github-actions` | TenantAdmin | `GitHubActionsSyncRequest` | 200 `GitHubActionsSyncResult` |  |
+| DELETE | `/api/v1/check-runs/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/check-runs/{id}` | Authenticated |  | 200 `CheckRun`, 404 |  |
+| POST | `/api/v1/check-runs/{id}/retry` | TenantAdmin |  | 201 `CheckRun`, 404 |  |
+| POST | `/api/v1/cli-permissions/requests/enumerate` | Authenticated | `CliPermissionRequestEnumerateRequest` (optional) | 200 `EnumerationResult<CliPermissionRequest>`, 400 |  |
+| GET | `/api/v1/cli-permissions/requests/{id}` | Authenticated |  | 200 `CliPermissionRequest`, 404 |  |
+| POST | `/api/v1/cli-permissions/requests/{id}/decide` | Authenticated | `CliPermissionDecisionRequest` | 200 `CliPermissionRequest`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/cli-permissions/rules` | TenantAdmin | `CliPermissionRule` | 201 `CliPermissionRule`, 400 |  |
+| POST | `/api/v1/cli-permissions/rules/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<CliPermissionRule>` |  |
+| DELETE | `/api/v1/cli-permissions/rules/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/cli-permissions/rules/{id}` | Authenticated |  | 200 `CliPermissionRule`, 404 |  |
+| PUT | `/api/v1/cli-permissions/rules/{id}` | TenantAdmin | `CliPermissionRule` | 200 `CliPermissionRule`, 400, 404 |  |
+| GET | `/api/v1/credentials` | Authenticated |  | 200 `EnumerationResult<Credential>` |  |
+| POST | `/api/v1/credentials` | Authenticated | `Credential` | 201 `Credential`, 400 |  |
+| POST | `/api/v1/credentials/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Credential>` |  |
+| DELETE | `/api/v1/credentials/{id}` | Authenticated |  | 200 `SuccessResult`, 404 |  |
+| GET | `/api/v1/credentials/{id}` | Authenticated |  | 200 `Credential`, 404 |  |
+| PUT | `/api/v1/credentials/{id}` | Authenticated | `Credential` | 200 `Credential`, 400, 404 |  |
+| GET | `/api/v1/deployments` | Authenticated |  | 200 `EnumerationResult<Deployment>` |  |
+| POST | `/api/v1/deployments` | TenantAdmin | `DeploymentUpsertRequest` | 201 `Deployment` |  |
+| POST | `/api/v1/deployments/enumerate` | Authenticated | `DeploymentQuery` (optional) | 200 `EnumerationResult<Deployment>` |  |
+| DELETE | `/api/v1/deployments/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/deployments/{id}` | Authenticated |  | 200 `Deployment`, 404 |  |
+| PUT | `/api/v1/deployments/{id}` | TenantAdmin | `DeploymentUpsertRequest` | 200 `Deployment`, 404 |  |
+| POST | `/api/v1/deployments/{id}/approve` | TenantAdmin | `DeploymentApprovalBody` (optional) | 200 `Deployment`, 404 |  |
+| POST | `/api/v1/deployments/{id}/deny` | TenantAdmin | `DeploymentApprovalBody` (optional) | 200 `Deployment`, 404 |  |
+| POST | `/api/v1/deployments/{id}/rollback` | TenantAdmin |  | 200 `Deployment`, 404 |  |
+| POST | `/api/v1/deployments/{id}/verify` | TenantAdmin |  | 200 `Deployment`, 404 |  |
+| GET | `/api/v1/docks` | Authenticated |  | 200 `EnumerationResult<Dock>` |  |
+| POST | `/api/v1/docks/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/docks/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Dock>` |  |
+| DELETE | `/api/v1/docks/{id}` | TenantAdmin |  | 204, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/docks/{id}` | Authenticated |  | 200 `Dock`, 404 |  |
+| DELETE | `/api/v1/docks/{id}/purge` | TenantAdmin |  | 200 `DockOperationResult`, 404 |  |
+| POST | `/api/v1/docks/{id}/repair` | TenantAdmin |  | 200 `DockOperationResult`, 404 |  |
+| POST | `/api/v1/docks/{id}/unstick` | TenantAdmin |  | 200 `DockOperationResult`, 404 |  |
+| GET | `/api/v1/doctor` | Authenticated |  | 200 `List<DoctorCheckResult>` |  |
+| POST | `/api/v1/employees` | Authenticated | `EmployeeCreateRequest` | 201 `Employee`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/employees/by-name/{name}` | Authenticated |  | 200 `Employee`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| POST | `/api/v1/employees/enumerate` | Authenticated | `EmployeeEnumerateRequest` (optional) | 200 `EnumerationResult<Employee>`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| DELETE | `/api/v1/employees/{id}` | Authenticated |  | 200 `Employee`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/employees/{id}` | Authenticated |  | 200 `Employee`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| PUT | `/api/v1/employees/{id}` | Authenticated | `EmployeeUpdateRequest` | 200 `Employee`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/employees/{id}/duties` | Authenticated |  | 200 `EmployeeDuties`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| POST | `/api/v1/employees/{id}/revisions/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<EmployeeRevision>`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| GET | `/api/v1/employees/{id}/revisions/{number}` | Authenticated |  | 200 `EmployeeRevision`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | Authenticated | `EmployeeChangeNote` (optional) | 200 `Employee`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/environments` | Authenticated |  | 200 `EnumerationResult<DeploymentEnvironment>` |  |
+| POST | `/api/v1/environments` | TenantAdmin | `DeploymentEnvironmentUpsertRequest` | 201 `DeploymentEnvironment` |  |
+| POST | `/api/v1/environments/enumerate` | Authenticated | `DeploymentEnvironmentQuery` (optional) | 200 `EnumerationResult<DeploymentEnvironment>` |  |
+| DELETE | `/api/v1/environments/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/environments/{id}` | Authenticated |  | 200 `DeploymentEnvironment`, 404 |  |
+| PUT | `/api/v1/environments/{id}` | TenantAdmin | `DeploymentEnvironmentUpsertRequest` | 200 `DeploymentEnvironment`, 404 |  |
+| GET | `/api/v1/events` | Authenticated |  | 200 `EnumerationResult<ArmadaEvent>` |  |
+| POST | `/api/v1/events/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/events/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<ArmadaEvent>` |  |
+| DELETE | `/api/v1/events/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/events/{id}` | Authenticated |  | 200 `ArmadaEvent`, 404 |  |
+| GET | `/api/v1/failure-cause-rules` | Authenticated |  | 200 `EnumerationResult<FailureCauseRule>` |  |
+| POST | `/api/v1/failure-cause-rules` | Authenticated | `FailureCauseRule` | 201 `FailureCauseRule`, 400, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/failure-cause-rules/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<FailureCauseRule>`, 400 |  |
+| DELETE | `/api/v1/failure-cause-rules/{id}` | Authenticated |  | 204, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/failure-cause-rules/{id}` | Authenticated |  | 200 `FailureCauseRule`, 404 |  |
+| PUT | `/api/v1/failure-cause-rules/{id}` | Authenticated | `FailureCauseRule` | 200 `FailureCauseRule`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/fleet-action-runs/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<FleetActionRun>` |  |
+| GET | `/api/v1/fleet-action-runs/{id}` | Authenticated |  | 200 `FleetActionRunDetail`, 404 |  |
+| POST | `/api/v1/fleet-action-runs/{id}/cancel` | TenantAdmin |  | 200 `FleetActionRun`, 404 |  |
+| POST | `/api/v1/fleet-action-runs/{id}/targets/enumerate` | Authenticated | `FleetActionTargetEnumerateRequest` (optional) | 200 `EnumerationResult<FleetActionRunTargetSummary>`, 404 |  |
+| GET | `/api/v1/fleet-action-runs/{id}/targets/{targetId}` | Authenticated |  | 200 `FleetActionRunTarget`, 404 |  |
+| POST | `/api/v1/fleet-actions` | TenantAdmin | `FleetActionUpsertRequest` | 201 `FleetAction` |  |
+| POST | `/api/v1/fleet-actions/enumerate` | Authenticated | `FleetActionEnumerateRequest` (optional) | 200 `EnumerationResult<FleetAction>` |  |
+| POST | `/api/v1/fleet-actions/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult` |  |
+| DELETE | `/api/v1/fleet-actions/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/fleet-actions/{id}` | Authenticated |  | 200 `FleetAction`, 404 |  |
+| PUT | `/api/v1/fleet-actions/{id}` | TenantAdmin | `FleetActionUpsertRequest` | 200 `FleetAction`, 404 |  |
+| POST | `/api/v1/fleet-actions/{id}/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult`, 404 |  |
+| GET | `/api/v1/fleets` | Authenticated |  | 200 `EnumerationResult<Fleet>` |  |
+| POST | `/api/v1/fleets` | TenantAdmin | `Fleet` | 201 `Fleet`, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/fleets/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/fleets/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Fleet>` |  |
+| DELETE | `/api/v1/fleets/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/fleets/{id}` | Authenticated |  | 200 `FleetDetailResponse`, 404 |  |
+| PUT | `/api/v1/fleets/{id}` | TenantAdmin | `Fleet` | 200 `Fleet`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/handoff-artifacts/{id}` | Authenticated |  | 200 `HandoffArtifact`, 404 |  |
+| POST | `/api/v1/harbors` | Authenticated | `Harbor` | 201 `Harbor`, 400 | experimental |
+| POST | `/api/v1/harbors/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Harbor>` | experimental |
+| DELETE | `/api/v1/harbors/{id}` | Authenticated |  | 204, 404 | experimental |
+| GET | `/api/v1/harbors/{id}` | Authenticated |  | 200 `Harbor`, 404 | experimental |
+| PUT | `/api/v1/harbors/{id}` | Authenticated | `Harbor` | 200 `Harbor`, 400, 404 | experimental |
+| POST | `/api/v1/harbors/{id}/disable` | Authenticated |  | 200 `Harbor`, 404 | experimental |
+| POST | `/api/v1/harbors/{id}/enable` | Authenticated |  | 200 `Harbor`, 404 | experimental |
+| GET | `/api/v1/harbors/{id}/jobs` | Authenticated |  | 200 `EnumerationResult<HarborJobRecord>`, 404 | experimental |
+| POST | `/api/v1/harbors/{id}/jobs/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<HarborJobRecord>`, 404 | experimental |
+| POST | `/api/v1/harbors/{id}/jobs/{jobId}/stop` | TenantAdmin |  | 200 `HarborJobStopResult`, 202 `HarborJobStopResult`, 404, 409 `ApiErrorResponse` | experimental |
+| GET | `/api/v1/harbors/{id}/metrics` | Authenticated |  | 200 `HarborMetrics`, 400, 404 | experimental |
+| POST | `/api/v1/harbors/{id}/probe` | TenantAdmin | `HarborProbeRequest` (optional) | 200 `HostCommandResult`, 404, 409 `ApiErrorResponse` | experimental |
+| GET | `/api/v1/history` | Authenticated |  | 200 `EnumerationResult<HistoricalTimelineEntry>` |  |
+| POST | `/api/v1/history/enumerate` | Authenticated | `HistoricalTimelineQuery` (optional) | 200 `EnumerationResult<HistoricalTimelineEntry>` |  |
+| POST | `/api/v1/inbox/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<InboxItem>` |  |
+| GET | `/api/v1/incidents` | Authenticated |  | 200 `EnumerationResult<Incident>` |  |
+| POST | `/api/v1/incidents` | TenantAdmin | `IncidentUpsertRequest` | 201 `Incident` |  |
+| POST | `/api/v1/incidents/enumerate` | Authenticated | `IncidentQuery` (optional) | 200 `EnumerationResult<Incident>` |  |
+| DELETE | `/api/v1/incidents/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/incidents/{id}` | Authenticated |  | 200 `Incident`, 404 |  |
+| PUT | `/api/v1/incidents/{id}` | TenantAdmin | `IncidentUpsertRequest` | 200 `Incident`, 404 |  |
+| GET | `/api/v1/jobs` | Authenticated |  | 200 `EnumerationResult<Job>`, 400 |  |
+| POST | `/api/v1/jobs/enumerate` | Authenticated | `JobQuery` (optional) | 200 `EnumerationResult<Job>`, 400 |  |
+| GET | `/api/v1/jobs/{id}` | Authenticated |  | 200 `Job`, 404 |  |
+| POST | `/api/v1/jobs/{id}/cancel` | Authenticated |  | 200 `Job`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/memories` | Authenticated |  | 200 `EnumerationResult<Memory>` |  |
+| POST | `/api/v1/memories` | Authenticated | `Memory` | 201 `Memory`, 400 |  |
+| POST | `/api/v1/memories/enumerate` | Authenticated | `MemoryEnumerateRequest` (optional) | 200 `EnumerationResult<Memory>` |  |
+| DELETE | `/api/v1/memories/{id}` | Authenticated |  | 204, 404 |  |
+| GET | `/api/v1/memories/{id}` | Authenticated |  | 200 `Memory`, 404 |  |
+| PUT | `/api/v1/memories/{id}` | Authenticated | `Memory` | 200 `Memory`, 400, 404 |  |
+| GET | `/api/v1/merge-queue` | Authenticated |  | 200 `EnumerationResult<MergeEntry>` |  |
+| POST | `/api/v1/merge-queue` | TenantAdmin | `MergeEntry` | 201 `MergeEntry`, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/merge-queue/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<MergeEntry>` |  |
+| POST | `/api/v1/merge-queue/process` | TenantAdmin |  | 200 `OperationStatus` |  |
+| POST | `/api/v1/merge-queue/purge` | TenantAdmin | `PurgeMergeEntriesRequest` | 200 `MergeQueuePurgeResult`, 400 |  |
+| DELETE | `/api/v1/merge-queue/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/merge-queue/{id}` | Authenticated |  | 200 `MergeEntry`, 404 |  |
+| POST | `/api/v1/merge-queue/{id}/process` | TenantAdmin |  | 200 `MergeEntry`, 404 |  |
+| DELETE | `/api/v1/merge-queue/{id}/purge` | TenantAdmin |  | 200 `MergeEntryPurgeResult`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/metrics/concurrency` | Authenticated |  | 200 `ConcurrencyMetrics`, 400, 404 |  |
+| GET | `/api/v1/missions` | Authenticated |  | 200 `EnumerationResult<Mission>` |  |
+| POST | `/api/v1/missions` | TenantAdmin | `Mission` | 201 `Mission` |  |
+| POST | `/api/v1/missions/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/missions/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Mission>` |  |
+| GET | `/api/v1/missions/history` | Authenticated |  | 200 `MissionHistorySummaryResult`, 400 |  |
+| POST | `/api/v1/missions/lint-brief` | Authenticated | `BriefLintRequest` | 200 `BriefLintResult`, 400, 404 |  |
+| GET | `/api/v1/missions/summaries` | Authenticated |  | 200 `EnumerationResult<MissionSummary>` |  |
+| POST | `/api/v1/missions/summaries/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<MissionSummary>` |  |
+| DELETE | `/api/v1/missions/{id}` | TenantAdmin |  | 200 `Mission`, 404 |  |
+| GET | `/api/v1/missions/{id}` | Authenticated |  | 200 `Mission`, 404 |  |
+| PUT | `/api/v1/missions/{id}` | TenantAdmin | `Mission` | 200 `Mission`, 400, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/missions/{id}/attempts` | Authenticated |  | 200 `MissionAttemptHistory`, 404 |  |
+| GET | `/api/v1/missions/{id}/blackbox` | Authenticated |  | 200 `BlackBoxEntry`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/missions/{id}/blackbox/brief` | Authenticated |  | 200 `string`, 304, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/missions/{id}/blackbox/entries` | Authenticated |  | 200 `EnumerationResult<BlackBoxEntrySummary>`, 400 |  |
+| POST | `/api/v1/missions/{id}/blackbox/entries/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<BlackBoxEntrySummary>`, 400 |  |
+| GET | `/api/v1/missions/{id}/captain-selection` | Authenticated |  | 200 `CaptainSelectionSummary`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/missions/{id}/captain-selection/history` | Authenticated |  | 200 `EnumerationResult<CaptainSelectionDecisionView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/missions/{id}/captain-selection/history/enumerate` | Authenticated | `CaptainSelectionHistoryQuery` (optional) | 200 `EnumerationResult<CaptainSelectionDecisionView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/missions/{id}/captain-selection/preview` | Authenticated |  | 200 `CaptainSelectionPreview`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/missions/{id}/captain-selection/recovery` | TenantAdmin | `UsageSelectionRecoveryRequest` | 200 `UsageSelectionRecovery`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/missions/{id}/diff` | Authenticated |  | 200 `MissionDiff`, 404, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/missions/{id}/evaluate-autoland` | Authenticated |  | 200 `AutoLandDecision`, 400, 404 |  |
+| GET | `/api/v1/missions/{id}/github/pull-request` | Authenticated |  | 200 `GitHubPullRequestDetail`, 404 |  |
+| POST | `/api/v1/missions/{id}/github/pull-request/checks/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<GitHubPullRequestCheck>`, 400, 404 |  |
+| POST | `/api/v1/missions/{id}/github/pull-request/comments/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<GitHubPullRequestComment>`, 400, 404 |  |
+| POST | `/api/v1/missions/{id}/github/pull-request/reviews/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<GitHubPullRequestReview>`, 400, 404 |  |
+| GET | `/api/v1/missions/{id}/handoff-artifacts` | Authenticated |  | 200 `EnumerationResult<HandoffArtifact>`, 404 |  |
+| POST | `/api/v1/missions/{id}/handoff-artifacts/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<HandoffArtifact>`, 400, 404 |  |
+| GET | `/api/v1/missions/{id}/instructions` | Authenticated |  | 200 `MissionInstructions`, 404 |  |
+| GET | `/api/v1/missions/{id}/landing-preview` | Authenticated |  | 200 `LandingPreviewResult`, 400, 404 |  |
+| GET | `/api/v1/missions/{id}/log` | Authenticated |  | 200 `MissionLogPage`, 404 |  |
+| DELETE | `/api/v1/missions/{id}/purge` | TenantAdmin |  | 200 `MissionDeleteResult`, 404 |  |
+| POST | `/api/v1/missions/{id}/restart` | TenantAdmin | `MissionRestartRequest` (optional) | 200 `Mission`, 400, 404 |  |
+| POST | `/api/v1/missions/{id}/retry-landing` | TenantAdmin |  | 200 `MissionLandingResult`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/missions/{id}/review/approve` | TenantAdmin | `MissionReviewDecisionRequest` (optional) | 200 `Mission`, 400, 404 |  |
+| POST | `/api/v1/missions/{id}/review/deny` | TenantAdmin | `MissionReviewDecisionRequest` (optional) | 200 `Mission`, 400, 404 |  |
+| PUT | `/api/v1/missions/{id}/status` | TenantAdmin | `StatusTransitionRequest` | 200 `Mission`, 400, 404 |  |
+| GET | `/api/v1/missions/{id}/submissions` | Authenticated |  | 200 `List<StageSubmission>`, 404 |  |
+| GET | `/api/v1/missions/{id}/waits` | Authenticated |  | 200 `EnumerationResult<MissionWaitInterval>`, 404 |  |
+| POST | `/api/v1/missions/{id}/waits/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<MissionWaitInterval>`, 404 |  |
+| GET | `/api/v1/model-alerts` | Authenticated |  | 200 `EnumerationResult<ModelAlert>`, 400 |  |
+| POST | `/api/v1/model-alerts/enumerate` | Authenticated | `ModelAlertQuery` (optional) | 200 `EnumerationResult<ModelAlert>`, 400 |  |
+| POST | `/api/v1/model-alerts/evaluate` | Authenticated |  | 200 `ModelAlertEvaluation`, 403 `ApiErrorResponse` |  |
+| GET | `/api/v1/model-alerts/thresholds` | Authenticated |  | 200 `ModelAlertThresholds` |  |
+| PUT | `/api/v1/model-alerts/thresholds` | Authenticated | `ModelAlertThresholds` | 200 `ModelAlertThresholds`, 400, 403 `ApiErrorResponse` |  |
+| GET | `/api/v1/model-alerts/{id}` | Authenticated |  | 200 `ModelAlert`, 404 |  |
+| POST | `/api/v1/model-alerts/{id}/apply` | Authenticated | `ModelAlertApplyRequest` | 200 `ModelAlertApplyResult`, 400, 403 `ApiErrorResponse`, 404 |  |
+| POST | `/api/v1/model-alerts/{id}/ignore` | Authenticated | `ModelAlertIgnoreRequest` (optional) | 200 `ModelAlertApplyResult`, 400, 403 `ApiErrorResponse`, 404 |  |
+| POST | `/api/v1/model-endpoints` | Authenticated | `ModelEndpoint` | 201 `ModelEndpoint`, 400 |  |
+| POST | `/api/v1/model-endpoints/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<ModelEndpoint>` |  |
+| POST | `/api/v1/model-endpoints/health-check` | Authenticated |  | 200 `ModelEndpointHealthSweepResponse` |  |
+| DELETE | `/api/v1/model-endpoints/{id}` | Authenticated |  | 204, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/model-endpoints/{id}` | Authenticated |  | 200 `ModelEndpoint`, 404 |  |
+| PUT | `/api/v1/model-endpoints/{id}` | Authenticated | `ModelEndpoint` | 200 `ModelEndpoint`, 400, 404 |  |
+| POST | `/api/v1/model-endpoints/{id}/duplicate` | Authenticated | `ModelEndpoint` | 201 `ModelEndpoint`, 400, 403, 404 |  |
+| POST | `/api/v1/model-endpoints/{id}/evaluate` | Authenticated | `EvaluateCaptainRequest` (optional) | 201 `ModelProbeRun`, 400, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/model-endpoints/{id}/first-response` | Authenticated |  | 200 `FirstResponseObservation`, 404 |  |
+| POST | `/api/v1/model-endpoints/{id}/validate` | Authenticated |  | 200 `ModelEndpointProbeResult`, 404 |  |
+| GET | `/api/v1/model-probe-runs` | Authenticated |  | 200 `EnumerationResult<ModelProbeRun>`, 400 |  |
+| POST | `/api/v1/model-probe-runs/enumerate` | Authenticated | `ModelProbeRunQuery` (optional) | 200 `EnumerationResult<ModelProbeRun>`, 400 |  |
+| GET | `/api/v1/model-probe-runs/{id}` | Authenticated |  | 200 `ModelProbeRun`, 404 |  |
+| POST | `/api/v1/model-probe-runs/{id}/cancel` | TenantAdmin |  | 200 `ModelProbeRun`, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/model-profiles` | Authenticated |  | 200 `EnumerationResult<ModelProfile>`, 400 |  |
+| POST | `/api/v1/model-profiles/enumerate` | Authenticated | `ModelProfileQuery` (optional) | 200 `EnumerationResult<ModelProfile>`, 400 |  |
+| GET | `/api/v1/model-profiles/{id}` | Authenticated |  | 200 `ModelProfile`, 404 |  |
+| PUT | `/api/v1/model-profiles/{id}` | TenantAdmin | `ModelProfileUpdateRequest` | 200 `ModelProfile`, 400, 403 `ApiErrorResponse`, 404 |  |
+| PUT | `/api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with` | TenantAdmin | `ModelProfileCompatibilityRequest` | 200 `ModelProfileRevision`, 400, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/model-profiles/{id}/scorecard` | Authenticated |  | 200 `ModelScorecard`, 400, 404 |  |
+| DELETE | `/api/v1/objective-refinement-sessions/{id}` | TenantAdmin |  | 204, 404, 501 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/objective-refinement-sessions/{id}` | Authenticated |  | 200 `ObjectiveRefinementSessionDetail`, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/objective-refinement-sessions/{id}/apply` | TenantAdmin | `ObjectiveRefinementApplyRequest` (optional) | 200 `ObjectiveRefinementApplyResponse`, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/objective-refinement-sessions/{id}/messages` | TenantAdmin | `ObjectiveRefinementMessageRequest` | 200 `ObjectiveRefinementSessionDetail`, 400, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/objective-refinement-sessions/{id}/messages/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<ObjectiveRefinementMessage>`, 400, 404 |  |
+| POST | `/api/v1/objective-refinement-sessions/{id}/stop` | TenantAdmin |  | 200 `ObjectiveRefinementSessionDetail`, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/objective-refinement-sessions/{id}/summarize` | TenantAdmin | `ObjectiveRefinementSummaryRequest` (optional) | 200 `ObjectiveRefinementSummaryResponse`, 404, 501 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/objectives` | Authenticated |  | 200 `EnumerationResult<Objective>` |  |
+| POST | `/api/v1/objectives` | TenantAdmin | `ObjectiveUpsertRequest` | 201 `Objective` |  |
+| POST | `/api/v1/objectives/enumerate` | Authenticated | `ObjectiveQuery` (optional) | 200 `EnumerationResult<Objective>` |  |
+| POST | `/api/v1/objectives/import/github` | TenantAdmin | `GitHubObjectiveImportRequest` | 200 `Objective`, 201 `Objective` |  |
+| POST | `/api/v1/objectives/reorder` | TenantAdmin | `ObjectiveReorderRequest` | 200 `ObjectiveReorderResult`, 400 |  |
+| DELETE | `/api/v1/objectives/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/objectives/{id}` | Authenticated |  | 200 `Objective`, 404 |  |
+| PUT | `/api/v1/objectives/{id}` | TenantAdmin | `ObjectiveUpsertRequest` | 200 `Objective`, 404 |  |
+| POST | `/api/v1/objectives/{id}/refinement-sessions` | TenantAdmin | `ObjectiveRefinementSessionCreateRequest` | 201 `ObjectiveRefinementSessionDetail`, 400, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/objectives/{id}/refinement-sessions/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<ObjectiveRefinementSession>`, 404 |  |
+| POST | `/api/v1/onboarding` | NoAuthRequired | `OnboardingRequest` | 200 `OnboardingResult`, 400 `OnboardingResult`, 403 `OnboardingResult`, 409 `OnboardingResult` |  |
+| GET | `/api/v1/organization/tree` | Authenticated |  | 200 `EnumerationResult<OrganizationTreeNode>`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| GET | `/api/v1/organization/tree/{id}` | Authenticated |  | 200 `OrganizationTreeNode`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
+| GET | `/api/v1/pipelines` | Authenticated |  | 200 `EnumerationResult<Pipeline>` |  |
+| POST | `/api/v1/pipelines` | Authenticated | `Pipeline` | 201 `Pipeline`, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/pipelines/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Pipeline>` |  |
+| DELETE | `/api/v1/pipelines/{name}` | Authenticated |  | 204, 400, 404 |  |
+| GET | `/api/v1/pipelines/{name}` | Authenticated |  | 200 `Pipeline`, 404 |  |
+| PUT | `/api/v1/pipelines/{name}` | Authenticated | `Pipeline` | 200 `Pipeline`, 404 |  |
+| POST | `/api/v1/planning-sessions` | TenantAdmin | `PlanningSessionCreateRequest` | 201 `PlanningSessionDetail`, 400, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/planning-sessions/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<PlanningSession>` |  |
+| DELETE | `/api/v1/planning-sessions/{id}` | TenantAdmin |  | 204, 404, 501 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/planning-sessions/{id}` | Authenticated |  | 200 `PlanningSessionDetail`, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/planning-sessions/{id}/dispatch` | TenantAdmin | `PlanningSessionDispatchRequest` (optional) | 200 `Voyage`, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/planning-sessions/{id}/messages` | TenantAdmin | `PlanningSessionMessageRequest` | 200 `PlanningSessionDetail`, 400, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/planning-sessions/{id}/messages/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<PlanningSessionMessage>`, 400, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/planning-sessions/{id}/stop` | TenantAdmin |  | 200 `PlanningSessionDetail`, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/planning-sessions/{id}/stop-turn` | TenantAdmin |  | 200 `PlanningSessionDetail`, 404, 501 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/planning-sessions/{id}/summarize` | TenantAdmin | `PlanningSessionSummaryRequest` (optional) | 200 `PlanningSessionSummaryResponse`, 404, 501 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/playbooks` | Authenticated |  | 200 `EnumerationResult<Playbook>` |  |
+| POST | `/api/v1/playbooks` | TenantAdmin | `Playbook` | 201 `Playbook`, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/playbooks/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Playbook>` |  |
+| DELETE | `/api/v1/playbooks/{id}` | TenantAdmin |  | 200 `PlaybookDeleteResult`, 404 |  |
+| GET | `/api/v1/playbooks/{id}` | Authenticated |  | 200 `Playbook`, 404 |  |
+| PUT | `/api/v1/playbooks/{id}` | TenantAdmin | `Playbook` | 200 `Playbook`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/project-profiles` | Authenticated |  | 200 `EnumerationResult<ProjectProfile>` |  |
+| POST | `/api/v1/project-profiles` | Authenticated | `ProjectProfile` | 201 `ProjectProfile`, 400 |  |
+| POST | `/api/v1/project-profiles/enumerate` | Authenticated | `ProjectProfileQuery` (optional) | 200 `EnumerationResult<ProjectProfile>` |  |
+| GET | `/api/v1/project-profiles/resolve/vessels/{vesselId}` | Authenticated |  | 200 `ProjectProfileResolutionResult`, 404 |  |
+| POST | `/api/v1/project-profiles/validate` | Authenticated | `ProjectProfile` | 200 `ProjectProfileValidationResult` |  |
+| DELETE | `/api/v1/project-profiles/{id}` | Authenticated |  | 204, 404 |  |
+| GET | `/api/v1/project-profiles/{id}` | Authenticated |  | 200 `ProjectProfile`, 404 |  |
+| PUT | `/api/v1/project-profiles/{id}` | Authenticated | `ProjectProfile` | 200 `ProjectProfile`, 400, 404 |  |
+| GET | `/api/v1/project-profiles/{id}/employee-preview/{employee}` | Authenticated |  | 200 `EmployeePromptPreview`, 404 |  |
+| GET | `/api/v1/prompt-templates` | Authenticated |  | 200 `EnumerationResult<PromptTemplate>` |  |
+| POST | `/api/v1/prompt-templates` | Authenticated | `PromptTemplate` | 201 `PromptTemplate`, 400, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/prompt-templates/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<PromptTemplate>` |  |
+| GET | `/api/v1/prompt-templates/{name}` | Authenticated |  | 200 `PromptTemplate`, 404 |  |
+| PUT | `/api/v1/prompt-templates/{name}` | Authenticated | `PromptTemplate` | 200 `PromptTemplate`, 404 |  |
+| POST | `/api/v1/prompt-templates/{name}/reset` | Authenticated |  | 200 `PromptTemplate`, 404 |  |
+| POST | `/api/v1/push/devices` | Authenticated | `PushDeviceRegisterRequest` | 200 `PushDevice`, 201 `PushDevice`, 400, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/push/devices/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<PushDevice>`, 403 `ApiErrorResponse` |  |
+| DELETE | `/api/v1/push/devices/{id}` | Authenticated |  | 204, 404 |  |
+| PUT | `/api/v1/push/devices/{id}` | Authenticated | `PushDeviceUpdateRequest` | 200 `PushDevice`, 400, 404 |  |
+| POST | `/api/v1/push/devices/{id}/test` | Authenticated |  | 200 `PushTestResult`, 404 |  |
+| GET | `/api/v1/releases` | Authenticated |  | 200 `EnumerationResult<Release>` |  |
+| POST | `/api/v1/releases` | TenantAdmin | `ReleaseUpsertRequest` | 201 `Release` |  |
+| POST | `/api/v1/releases/enumerate` | Authenticated | `ReleaseQuery` (optional) | 200 `EnumerationResult<Release>` |  |
+| DELETE | `/api/v1/releases/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/releases/{id}` | Authenticated |  | 200 `Release`, 404 |  |
+| PUT | `/api/v1/releases/{id}` | TenantAdmin | `ReleaseUpsertRequest` | 200 `Release`, 404 |  |
+| POST | `/api/v1/releases/{id}/github/pull-requests/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<GitHubPullRequestDetail>`, 404 |  |
+| POST | `/api/v1/releases/{id}/refresh` | TenantAdmin |  | 200 `Release`, 404 |  |
+| GET | `/api/v1/reliability/gate-reports` | TenantAdmin |  | 200 `EnumerationResult<GateReport>`, 400, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/reliability/gate-reports` | AdminOnly | `GateReport` | 201 `GateReport`, 400, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/reliability/gate-reports/enumerate` | TenantAdmin | `GateReportQuery` (optional) | 200 `EnumerationResult<GateReport>`, 400, 403 `ApiErrorResponse` |  |
+| GET | `/api/v1/reliability/gate-reports/{id}` | TenantAdmin |  | 200 `GateReport`, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/reliability/summary` | Authenticated |  | 200 `ReliabilitySummary`, 400 |  |
+| GET | `/api/v1/request-history` | Authenticated |  | 200 `EnumerationResult<RequestHistoryEntry>` |  |
+| POST | `/api/v1/request-history/delete/by-filter` | TenantAdmin | `RequestHistoryQuery` (optional) | 200 `DeleteMultipleResult` |  |
+| POST | `/api/v1/request-history/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/request-history/enumerate` | Authenticated | `RequestHistoryQuery` (optional) | 200 `EnumerationResult<RequestHistoryEntry>` |  |
+| GET | `/api/v1/request-history/summary` | Authenticated |  | 200 `RequestHistorySummaryResult`, 400 |  |
+| DELETE | `/api/v1/request-history/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/request-history/{id}` | Authenticated |  | 200 `RequestHistoryRecord`, 404 |  |
+| POST | `/api/v1/restore` | AdminOnly | `string` | 200 `BackupRestoreResult`, 400 |  |
+| GET | `/api/v1/runbook-executions` | Authenticated |  | 200 `EnumerationResult<RunbookExecution>` |  |
+| POST | `/api/v1/runbook-executions/enumerate` | Authenticated | `RunbookExecutionQuery` (optional) | 200 `EnumerationResult<RunbookExecution>` |  |
+| DELETE | `/api/v1/runbook-executions/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/runbook-executions/{id}` | Authenticated |  | 200 `RunbookExecution`, 404 |  |
+| PUT | `/api/v1/runbook-executions/{id}` | TenantAdmin | `RunbookExecutionUpdateRequest` | 200 `RunbookExecution`, 404 |  |
+| GET | `/api/v1/runbooks` | Authenticated |  | 200 `EnumerationResult<Runbook>` |  |
+| POST | `/api/v1/runbooks` | TenantAdmin | `RunbookUpsertRequest` | 201 `Runbook` |  |
+| POST | `/api/v1/runbooks/enumerate` | Authenticated | `RunbookQuery` (optional) | 200 `EnumerationResult<Runbook>` |  |
+| DELETE | `/api/v1/runbooks/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/runbooks/{id}` | Authenticated |  | 200 `Runbook`, 404 |  |
+| PUT | `/api/v1/runbooks/{id}` | TenantAdmin | `RunbookUpsertRequest` | 200 `Runbook`, 404 |  |
+| POST | `/api/v1/runbooks/{id}/executions` | TenantAdmin | `RunbookExecutionStartRequest` (optional) | 201 `RunbookExecution`, 404 |  |
+| GET | `/api/v1/runtime-logins` | Authenticated |  | 200 `EnumerationResult<RuntimeLogin>`, 400 |  |
+| POST | `/api/v1/runtime-logins` | TenantAdmin | `RuntimeLoginRequest` | 201 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/adopt` | TenantAdmin | `RuntimeLoginAdoptRequest` | 201 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtime-logins/discover` | TenantAdmin |  | 200 `RuntimeLoginDiscoveryResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/enumerate` | Authenticated | `RuntimeLoginEnumerateRequest` (optional) | 200 `EnumerationResult<RuntimeLogin>`, 400 |  |
+| GET | `/api/v1/runtime-logins/summary` | Authenticated |  | 200 `RuntimeLoginOverview`, 400, 401 `ApiErrorResponse` |  |
+| DELETE | `/api/v1/runtime-logins/{id}` | TenantAdmin | `RuntimeLoginDeleteOptions` (optional) | 200 `RuntimeLoginDeleteResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtime-logins/{id}` | Authenticated |  | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| PUT | `/api/v1/runtime-logins/{id}` | TenantAdmin | `RuntimeLoginRequest` | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| PUT | `/api/v1/runtime-logins/{id}/api-key` | TenantAdmin | `RuntimeLoginApiKeyRequest` | 200 `RuntimeLoginApiKeyResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtime-logins/{id}/captains` | Authenticated |  | 200 `EnumerationResult<Captain>`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/{id}/captains/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Captain>`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/{id}/drain` | TenantAdmin |  | 200 `RuntimeLoginDrainResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/{id}/import` | TenantAdmin | `RuntimeLoginImportRequest` (optional) | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/{id}/open-terminal` | TenantAdmin |  | 200 `RuntimeLoginTerminalResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtime-logins/{id}/sign-in` | TenantAdmin |  | 200 `RuntimeLoginSignIn`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtime-logins/{id}/usage` | Authenticated |  | 200 `RuntimeLoginUsage`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/{id}/verify` | TenantAdmin |  | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtimes/installed` | Authenticated |  | 200 `AdmiralRuntimeInventory` |  |
+| GET | `/api/v1/runtimes/mux/endpoints` | Authenticated |  | 200 `MuxEndpointPage`, 400 `ApiErrorResponse or MuxEndpointPage`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtimes/mux/endpoints/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `MuxEndpointPage`, 400 `ApiErrorResponse or MuxEndpointPage`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtimes/mux/endpoints/{name}` | Authenticated |  | 200 `MuxEndpointShowResult`, 400 `ApiErrorResponse or MuxEndpointShowResult`, 404 `MuxEndpointShowResult`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/server/rebuild` | AdminOnly | `ServerRebuildRequest` (optional) | 200 `ServerRebuildStatus`, 409 `ApiErrorResponse` | experimental |
+| GET | `/api/v1/server/rebuild/status` | AdminOnly |  | 200 `ServerRebuildStatus or ServerRebuildNone` | experimental |
+| POST | `/api/v1/server/reset` | AdminOnly |  | 200 `ServerResetResult` |  |
+| POST | `/api/v1/server/restart` | AdminOnly |  | 200 `OperationStatus` |  |
+| POST | `/api/v1/server/rollback` | AdminOnly |  | 200 `ServerRebuildStatus`, 400 | experimental |
+| POST | `/api/v1/server/stop` | AdminOnly |  | 200 `OperationStatus` |  |
+| GET | `/api/v1/settings` | AdminOnly |  | 200 `ServerSettings` |  |
+| PUT | `/api/v1/settings` | AdminOnly | `SettingsUpdateRequest` | 200 `ServerSettings`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/signals` | Authenticated |  | 200 `EnumerationResult<Signal>` |  |
+| POST | `/api/v1/signals` | TenantAdmin | `Signal` | 201 `Signal` |  |
+| POST | `/api/v1/signals/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/signals/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Signal>` |  |
+| DELETE | `/api/v1/signals/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/signals/{id}` | Authenticated |  | 200 `Signal`, 404 |  |
+| PUT | `/api/v1/signals/{id}/read` | TenantAdmin |  | 200 `Signal`, 404 |  |
+| GET | `/api/v1/skills` | Authenticated |  | 200 `EnumerationResult<Skill>` |  |
+| POST | `/api/v1/skills` | Authenticated | `Skill` | 201 `Skill`, 400 |  |
+| POST | `/api/v1/skills/enumerate` | Authenticated | `SkillQuery` (optional) | 200 `EnumerationResult<Skill>` |  |
+| DELETE | `/api/v1/skills/{id}` | Authenticated |  | 204, 404 |  |
+| GET | `/api/v1/skills/{id}` | Authenticated |  | 200 `Skill`, 404 |  |
+| PUT | `/api/v1/skills/{id}` | Authenticated | `Skill` | 200 `Skill`, 404 |  |
+| GET | `/api/v1/stage-outcomes` | Authenticated |  | 200 `EnumerationResult<StageOutcome>`, 400 |  |
+| POST | `/api/v1/stage-outcomes/enumerate` | Authenticated | `StageOutcomeQuery` (optional) | 200 `EnumerationResult<StageOutcome>`, 400 |  |
+| POST | `/api/v1/stage-outcomes/reclassify` | TenantAdmin | `StageOutcomeQuery` (optional) | 200 `StageOutcomeReclassifyResult`, 400, 403 `ApiErrorResponse` |  |
+| GET | `/api/v1/stage-outcomes/{id}` | Authenticated |  | 200 `StageOutcome`, 404 |  |
+| PUT | `/api/v1/stage-outcomes/{id}/cause` | Authenticated | `StageOutcomeClassifyRequest` | 200 `StageOutcome`, 400, 404 |  |
+| POST | `/api/v1/stage-outcomes/{id}/rule` | Authenticated |  | 200 `FailureCauseRule`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/stage-speed` | Authenticated |  | 200 `StageSpeedReport` |  |
+| GET | `/api/v1/status` | Authenticated |  | 200 `ArmadaStatus` |  |
+| GET | `/api/v1/status/health` | NoAuthRequired |  | 200 `ServerHealth` |  |
+| GET | `/api/v1/storage` | AdminOnly |  | 200 `StorageSnapshot`, 401, 403 |  |
+| GET | `/api/v1/storage/hosts` | AdminOnly |  | 200 `EnumerationResult<StorageHostReport>`, 401, 403 |  |
+| POST | `/api/v1/storage/hosts/enumerate` | AdminOnly | `EnumerationQuery` (optional) | 200 `EnumerationResult<StorageHostReport>`, 400, 401, 403 |  |
+| POST | `/api/v1/storage/refresh` | AdminOnly | `StorageRefreshRequest` (optional) | 202 `StorageSnapshot`, 400, 401, 403 |  |
+| GET | `/api/v1/tenants` | AdminOnly |  | 200 `EnumerationResult<TenantMetadata>` |  |
+| POST | `/api/v1/tenants` | AdminOnly | `TenantCreateRequest` | 201 `TenantCreateResult`, 400, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/tenants/enumerate` | AdminOnly | `EnumerationQuery` (optional) | 200 `EnumerationResult<TenantMetadata>` |  |
+| POST | `/api/v1/tenants/lookup` | NoAuthRequired | `TenantLookupRequest` (optional) | 200 `TenantLookupResult`, 400 |  |
+| DELETE | `/api/v1/tenants/{id}` | AdminOnly |  | 200 `SuccessResult or TenantPurgeReceipt`, 404 |  |
+| GET | `/api/v1/tenants/{id}` | Authenticated |  | 200 `TenantMetadata`, 404 |  |
+| PUT | `/api/v1/tenants/{id}` | AdminOnly | `TenantMetadata` | 200 `TenantMetadata`, 400, 404 |  |
+| GET | `/api/v1/tenants/{id}/entitlements` | TenantAdmin |  | 200 `TenantEntitlements`, 404 |  |
+| PUT | `/api/v1/tenants/{id}/entitlements` | AdminOnly | `TenantEntitlements` | 200 `TenantEntitlements`, 400, 404 |  |
+| GET | `/api/v1/tenants/{id}/exports` | TenantAdmin |  | 200 `EnumerationResult<TenantExport>` |  |
+| POST | `/api/v1/tenants/{id}/exports` | TenantAdmin |  | 202 `TenantExport`, 404 |  |
+| POST | `/api/v1/tenants/{id}/exports/enumerate` | TenantAdmin | `EnumerationQuery` | 200 `EnumerationResult<TenantExport>` |  |
+| GET | `/api/v1/tenants/{id}/exports/{exportId}` | TenantAdmin |  | 200 `TenantExport`, 404 |  |
+| GET | `/api/v1/tenants/{id}/exports/{exportId}/download` | TenantAdmin |  | 200 `string`, 404 |  |
+| PUT | `/api/v1/tenants/{id}/state` | AdminOnly | `TenantStateRequest` | 200 `TenantMetadata`, 400, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/tenants/{id}/usage` | TenantAdmin |  | 200 `TenantUsageSummary`, 400, 404 |  |
+| GET | `/api/v1/token-usage` | Authenticated |  | 200 `EnumerationResult<TokenUsageRecord>` |  |
+| POST | `/api/v1/token-usage/delete/by-filter` | Authenticated | `TokenUsageQuery` (optional) | 200 `DeleteMultipleResult` |  |
+| POST | `/api/v1/token-usage/enumerate` | Authenticated | `TokenUsageQuery` (optional) | 200 `EnumerationResult<TokenUsageRecord>` |  |
+| GET | `/api/v1/token-usage/summary` | Authenticated |  | 200 `TokenUsageSummaryResult`, 400 |  |
+| POST | `/api/v1/token-usage/synthetic` | AdminOnly | `TokenUsageSyntheticRequest` | 200 `TokenUsageSyntheticResult`, 400, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/usage/latest` | Authenticated |  | 200 `EnumerationResult<UsageSnapshotView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/usage/latest/enumerate` | Authenticated | `UsageQuery` (optional) | 200 `EnumerationResult<UsageSnapshotView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/usage/missions` | Authenticated |  | 200 `UsageMissionResult`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/usage/missions/enumerate` | Authenticated | `UsageQuery` (optional) | 200 `UsageMissionResult`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/usage/pricing` | Authenticated |  | 200 `UsagePricingStatus`, 401 `ApiErrorResponse` |  |
+| POST | `/api/v1/usage/pricing/refresh` | AdminOnly |  | 200 `UsagePricingStatus`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse` |  |
+| GET | `/api/v1/usage/series` | Authenticated |  | 200 `UsageSeriesResult`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/usage/snapshots` | Authenticated |  | 200 `EnumerationResult<UsageSnapshotView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/usage/snapshots/enumerate` | Authenticated | `UsageQuery` (optional) | 200 `EnumerationResult<UsageSnapshotView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/users` | Authenticated |  | 200 `EnumerationResult<UserMaster>` |  |
+| POST | `/api/v1/users` | TenantAdmin | `UserUpsertRequest` | 201 `UserMaster`, 400, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/users/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<UserMaster>` |  |
+| POST | `/api/v1/users/verify-password` | AdminOnly | `PasswordVerifyRequest` | 200 `PasswordVerifyResult`, 400 |  |
+| DELETE | `/api/v1/users/{id}` | Authenticated |  | 200 `SuccessResult`, 404 |  |
+| GET | `/api/v1/users/{id}` | Authenticated |  | 200 `UserMaster`, 404 |  |
+| PUT | `/api/v1/users/{id}` | Authenticated | `UserUpsertRequest` | 200 `UserMaster`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/vessel-health/enumerate` | Authenticated | `VesselHealthEnumerateRequest` (optional) | 200 `EnumerationResult<VesselHealth>`, 400 |  |
+| POST | `/api/v1/vessel-health/evaluate` | TenantAdmin | `VesselHealthEvaluateRequest` (optional) | 202 `VesselHealthEvaluationStart`, 400, 404, 409 `VesselHealthEvaluationStart` |  |
+| GET | `/api/v1/vessel-health/summary` | Authenticated |  | 200 `VesselHealthSummary` |  |
+| GET | `/api/v1/vessels` | Authenticated |  | 200 `EnumerationResult<Vessel>` |  |
+| POST | `/api/v1/vessels` | TenantAdmin | `Vessel` | 201 `Vessel`, 400, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/vessels/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/vessels/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Vessel>` |  |
+| POST | `/api/v1/vessels/import` | TenantAdmin | `VesselImportRequest` | 200 `VesselImportResponse`, 202 `VesselImportResponse`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/vessels/import/batches/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<VesselImportBatch>` |  |
+| GET | `/api/v1/vessels/import/batches/{id}` | Authenticated |  | 200 `VesselImportBatchDetail`, 404 |  |
+| POST | `/api/v1/vessels/import/batches/{id}/categorize` | TenantAdmin | `VesselImportCategorizationRequest` (optional) | 202 `VesselImportBatch`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/vessels/import/batches/{id}/fleet-recommendations/apply` | TenantAdmin | `FleetRecommendationApplyRequest` | 200 `FleetRecommendationApplyResult`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/vessels/import/browse` | TenantAdmin |  | 200 `VesselBrowseResult`, 400, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/vessels/import/categorization/default-prompt` | TenantAdmin |  | 200 `FleetCategorizationDefaultPrompt`, 400, 403 `ApiErrorResponse` |  |
+| POST | `/api/v1/vessels/import/discover` | TenantAdmin | `VesselDiscoveryRequest` | 200 `VesselImportDiscoverResponse`, 202 `VesselImportDiscoverResponse`, 400, 403 `ApiErrorResponse` |  |
+| DELETE | `/api/v1/vessels/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/vessels/{id}` | Authenticated |  | 200 `Vessel`, 404 |  |
+| PUT | `/api/v1/vessels/{id}` | TenantAdmin | `Vessel` | 200 `Vessel`, 400, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/vessels/{id}/blackbox-doctor` | Authenticated |  | 200 `BlackBoxDoctorPage`, 400, 404 |  |
+| POST | `/api/v1/vessels/{id}/blackbox-doctor/enumerate` | Authenticated | `BlackBoxDoctorRequest` (optional) | 200 `BlackBoxDoctorPage`, 400, 404 |  |
+| POST | `/api/v1/vessels/{id}/branches/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `BranchEnumerationResult`, 404 |  |
+| POST | `/api/v1/vessels/{id}/branches/merge` | TenantAdmin | `BranchMergeRequest` | 200 `BranchMergeResponse`, 400, 404, 422 `ApiStatusErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/vessels/{id}/branches/push` | TenantAdmin | `BranchActionRequest` | 200 `BranchPushResponse`, 400, 404, 422 `ApiStatusErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/vessels/{id}/build-context` | TenantAdmin | `VesselBuildContextRequest` | 200 `Vessel`, 400, 404, 501 `ApiStatusErrorResponse`, 504 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/vessels/{id}/cleanup` | Authenticated |  | 200 `VesselCleanupInventory`, 404 |  |
+| POST | `/api/v1/vessels/{id}/cleanup` | TenantAdmin | `VesselCleanupRequest` | 200 `VesselCleanupResult`, 400, 404 |  |
+| GET | `/api/v1/vessels/{id}/cleanup/resources` | Authenticated |  | 200 `EnumerationResult<VesselCleanupResource>`, 400, 404 |  |
+| POST | `/api/v1/vessels/{id}/cleanup/resources/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<VesselCleanupResource>`, 400, 404 |  |
+| GET | `/api/v1/vessels/{id}/concurrency` | Authenticated |  | 200 `VesselConcurrency`, 404 |  |
+| PATCH | `/api/v1/vessels/{id}/context` | TenantAdmin | `Vessel` | 200 `Vessel`, 404 |  |
+| GET | `/api/v1/vessels/{id}/git-status` | Authenticated |  | 200 `VesselGitStatusResponse`, 404 |  |
+| GET | `/api/v1/vessels/{id}/health` | Authenticated |  | 200 `VesselHealthDetail`, 404 |  |
+| GET | `/api/v1/vessels/{id}/health/dependencies` | Authenticated |  | 200 `EnumerationResult<VesselDependency>`, 404 |  |
+| POST | `/api/v1/vessels/{id}/health/dependencies/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<VesselDependency>`, 400, 404 |  |
+| DELETE | `/api/v1/vessels/{id}/health/overrides/{criterion}` | TenantAdmin |  | 200 `VesselHealthDetail`, 404 |  |
+| PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | TenantAdmin | `VesselHealthOverrideRequest` | 200 `VesselHealthDetail`, 404 |  |
+| GET | `/api/v1/vessels/{id}/history/activity` | Authenticated |  | 200 `VesselCommitActivity`, 400 `ApiErrorResponse`, 404, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/vessels/{id}/history/commits` | Authenticated |  | 200 `VesselCommitPage`, 400 `ApiErrorResponse`, 404, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/vessels/{id}/landing-preview` | Authenticated |  | 200 `LandingPreviewResult`, 404 |  |
+| POST | `/api/v1/vessels/{id}/overlap-preview` | Authenticated | `MissionOverlapPreviewRequest` | 200 `MissionOverlapPreview`, 400, 404 |  |
+| GET | `/api/v1/vessels/{id}/readiness` | Authenticated |  | 200 `VesselReadinessResult`, 400, 404 |  |
+| GET | `/api/v1/vessels/{id}/reservations` | Authenticated |  | 200 `VesselReservationPage`, 404 |  |
+| POST | `/api/v1/vessels/{id}/reservations/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `VesselReservationPage`, 400, 404 |  |
+| GET | `/api/v1/voyages` | Authenticated |  | 200 `EnumerationResult<Voyage>` |  |
+| POST | `/api/v1/voyages` | TenantAdmin | `VoyageRequest` | 201 `Voyage`, 400, 404 |  |
+| POST | `/api/v1/voyages/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/voyages/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Voyage>` |  |
+| POST | `/api/v1/voyages/progress/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<VoyageProgress>`, 400 |  |
+| DELETE | `/api/v1/voyages/{id}` | TenantAdmin |  | 200 `VoyageCancelResult`, 404 |  |
+| GET | `/api/v1/voyages/{id}` | Authenticated |  | 200 `VoyageProgress`, 404 |  |
+| GET | `/api/v1/voyages/{id}/blackbox` | Authenticated |  | 200 `BlackBoxEntry`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/voyages/{id}/blackbox/brief` | Authenticated |  | 200 `string`, 304, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
+| GET | `/api/v1/voyages/{id}/blackbox/cascade` | Authenticated |  | 200 `BlackBoxCascadeGraph`, 404 |  |
+| GET | `/api/v1/voyages/{id}/blockers` | Authenticated |  | 200 `VoyageBlockerReport`, 404 |  |
+| DELETE | `/api/v1/voyages/{id}/purge` | TenantAdmin |  | 200 `VoyageDeleteResult`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/voyages/{id}/tree` | Authenticated |  | 200 `VoyageTree`, 404 |  |
+| GET | `/api/v1/whoami` | Authenticated |  | 200 `WhoAmIResult` |  |
+| GET | `/api/v1/workflow-profiles` | Authenticated |  | 200 `EnumerationResult<WorkflowProfile>` |  |
+| POST | `/api/v1/workflow-profiles` | TenantAdmin | `WorkflowProfile` | 201 `WorkflowProfile`, 400 |  |
+| POST | `/api/v1/workflow-profiles/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
+| POST | `/api/v1/workflow-profiles/enumerate` | Authenticated | `WorkflowProfileQuery` (optional) | 200 `EnumerationResult<WorkflowProfile>` |  |
+| GET | `/api/v1/workflow-profiles/preview/vessels/{vesselId}` | Authenticated |  | 200 `WorkflowProfileResolutionPreviewResult`, 404 |  |
+| GET | `/api/v1/workflow-profiles/resolve/vessels/{vesselId}` | Authenticated |  | 200 `WorkflowProfile`, 404 |  |
+| POST | `/api/v1/workflow-profiles/validate` | TenantAdmin | `WorkflowProfile` | 200 `WorkflowProfileValidationResult` |  |
+| DELETE | `/api/v1/workflow-profiles/{id}` | TenantAdmin |  | 204, 404 |  |
+| GET | `/api/v1/workflow-profiles/{id}` | Authenticated |  | 200 `WorkflowProfile`, 404 |  |
+| PUT | `/api/v1/workflow-profiles/{id}` | TenantAdmin | `WorkflowProfile` | 200 `WorkflowProfile`, 400, 404 |  |
+| GET | `/api/v1/workspace/vessels/{vesselId}/active-missions` | Authenticated |  | 200 `EnumerationResult<WorkspaceActiveMission>`, 404 |  |
+| POST | `/api/v1/workspace/vessels/{vesselId}/active-missions/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<WorkspaceActiveMission>`, 400, 404 |  |
+| GET | `/api/v1/workspace/vessels/{vesselId}/changes` | Authenticated |  | 200 `WorkspaceChangesResult`, 404 |  |
+| GET | `/api/v1/workspace/vessels/{vesselId}/diff` | Authenticated |  | 200 `WorkspaceDiffResult`, 404 |  |
+| POST | `/api/v1/workspace/vessels/{vesselId}/directory` | Authenticated | `WorkspaceCreateDirectoryRequest` | 201 `WorkspaceOperationResult`, 404 |  |
+| DELETE | `/api/v1/workspace/vessels/{vesselId}/entry` | Authenticated |  | 200 `WorkspaceOperationResult`, 400, 404 |  |
+| POST | `/api/v1/workspace/vessels/{vesselId}/exec` | TenantAdmin | `WorkspaceExecRequest` | 200 `WorkspaceExecResult`, 404 |  |
+| GET | `/api/v1/workspace/vessels/{vesselId}/file` | Authenticated |  | 200 `WorkspaceFileResponse`, 400, 404 |  |
+| PUT | `/api/v1/workspace/vessels/{vesselId}/file` | Authenticated | `WorkspaceSaveRequest` | 200 `WorkspaceSaveResult`, 404 |  |
+| POST | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | Authenticated |  | 200 `WorkspaceOpenTerminalResult`, 404 |  |
+| POST | `/api/v1/workspace/vessels/{vesselId}/rename` | Authenticated | `WorkspaceRenameRequest` | 200 `WorkspaceOperationResult`, 404 |  |
+| GET | `/api/v1/workspace/vessels/{vesselId}/search` | Authenticated |  | 200 `WorkspaceSearchResult`, 400, 404 |  |
+| GET | `/api/v1/workspace/vessels/{vesselId}/status` | Authenticated |  | 200 `WorkspaceStatusResult`, 404 |  |
+| GET | `/api/v1/workspace/vessels/{vesselId}/tree` | Authenticated |  | 200 `WorkspaceTreeResult`, 404 |  |
+| GET | `/openapi.json` | NoAuthRequired |  | 200 `JsonObject` |  |
+| GET | `/swagger` | NoAuthRequired |  | 200 `string` |  |
+
+## MCP tools
+
+Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API.md).
+
+| Tool | Auth | Arguments | Status |
+|---|---|---|---|
+| `add_vessel` | TenantAdmin | `auditCommand: string`, `autoApprove: boolean`, `defaultBranch: string`, `defaultPipelineId: string`, `enableModelContext: boolean`, `fleetId*: string`, `gitHubTokenOverride: string`, `lintCommand: string`, `maxParallelMissionsPerVoyage: integer`, `maxParallelVoyages: integer`, `name*: string`, `projectContext: string`, `repoUrl*: string`, `serializeOverlappingMissions: boolean`, `styleGuide: string`, `testCommand: string`, `workerEnvelope: object`, `workingDirectory: string` |  |
+| `annotate_blackbox` | Authenticated | `body*: string`, `entryId: string`, `missionId: string`, `voyageId: string` |  |
+| `apply_backlog_refinement_summary` | TenantAdmin | `endSession: boolean`, `markMessageSelected: boolean`, `messageId: string`, `promoteBacklogState: boolean`, `sessionId*: string` |  |
+| `apply_blackbox_recommendation` | Authenticated | `confirmToken: string`, `dryRun: boolean`, `entryId: string`, `missionId: string`, `recommendationId*: string`, `voyageId: string` |  |
+| `apply_fleet_recommendations` | TenantAdmin | `batchId*: string`, `fleets: array<object>` |  |
+| `apply_model_alert_action` | Authenticated | `action*: string`, `days: integer`, `id*: string` |  |
+| `approve_ask_proposal` | Authenticated | `proposalId*: string`, `threadId*: string` |  |
+| `approve_deployment` | TenantAdmin | `comment: string`, `deploymentId*: string` |  |
+| `approve_mission_review` | TenantAdmin | `comment: string`, `conditional: boolean`, `missionId*: string` |  |
+| `armada_submit_plan` | Authenticated | `contractVersion*: integer\|null`, `decisions: array<string>`, `missions*: array<object>`, `requirements: array<string>` |  |
+| `armada_submit_result` | Authenticated | `evidence: object`, `findings: array<object>`, `sections: array<object>`, `status*: string`, `summary*: string` |  |
+| `armada_submit_verdict` | Authenticated | `blastRadius*: string`, `correctness*: string`, `evidence: object`, `findings: array<object>`, `sourceFidelity*: string`, `specConflict: string`, `summary: string`, `verdict*: string` |  |
+| `authorize_captain_selection_recovery` | TenantAdmin | `missionId*: string`, `recovery*: object` |  |
+| `backup` | AdminOnly | `outputPath: string` |  |
+| `cancel_ask_turn` | Authenticated | `threadId*: string` |  |
+| `cancel_battery_run` | TenantAdmin | `id*: string`, `reason: string` |  |
+| `cancel_fleet_action_run` | TenantAdmin | `runId*: string` |  |
+| `cancel_merge` | TenantAdmin | `entryId*: string` |  |
+| `cancel_mission` | TenantAdmin | `missionId*: string` |  |
+| `cancel_model_probe_run` | TenantAdmin | `id*: string` |  |
+| `cancel_voyage` | TenantAdmin | `voyageId*: string` |  |
+| `capture_captain_usage` | TenantAdmin | `captainId*: string`, `harborId: string` |  |
+| `categorize_vessel_import` | TenantAdmin | `applyFleetsAutomatically: boolean`, `batchId*: string`, `captainId: string`, `prompt: string` |  |
+| `classify_stage_outcome` | Authenticated | `cause: string`, `note: string`, `outcomeId*: string` |  |
+| `cli_permission_prompt` | Authenticated | `input*: object`, `tool_name*: string`, `tool_use_id: string` |  |
+| `create_ask_thread` | Authenticated | `autoApprove: boolean`, `captainId: string`, `harborId: string`, `title: string`, `workingDirectory: string` |  |
+| `create_backlog_item` | TenantAdmin | `acceptanceCriteria: array<string>`, `backlogState: string`, `blockedByObjectiveIds: array<string>`, `category: string`, `checkRunIds: array<string>`, `deploymentIds: array<string>`, `description: string`, `dueUtc: string`, `effort: string`, `evidenceLinks: array<string>`, `fleetIds: array<string>`, `incidentIds: array<string>`, `kind: string`, `missionIds: array<string>`, `nonGoals: array<string>`, `owner: string`, `parentObjectiveId: string`, `planningSessionIds: array<string>`, `priority: string`, `rank: integer`, `refinementSessionIds: array<string>`, `refinementSummary: string`, `releaseIds: array<string>`, `rolloutConstraints: array<string>`, `status: string`, `suggestedPipelineId: string`, `tags: array<string>`, `targetVersion: string`, `title*: string`, `vesselIds: array<string>`, `voyageIds: array<string>` |  |
+| `create_backlog_planning_session` | TenantAdmin | `captainId*: string`, `fleetId: string`, `objectiveId*: string`, `pipelineId: string`, `selectedPlaybooks: array<object>`, `title: string`, `vesselId*: string` |  |
+| `create_backlog_refinement_session` | TenantAdmin | `captainId*: string`, `fleetId: string`, `initialMessage: string`, `objectiveId*: string`, `title: string`, `vesselId: string` |  |
+| `create_battery_pack` | AdminOnly | `manifestJson*: string`, `packId*: string` |  |
+| `create_captain` | TenantAdmin | `active: boolean`, `allowedDuties: array<string>`, `autoApprove: boolean`, `firstResponseTimeoutMs: integer`, `loginId: string`, `maxConcurrency: integer`, `model: string`, `modelEndpointId: string`, `muxAdapterType: string`, `muxApprovalPolicy: string`, `muxBaseUrl: string`, `muxEndpoint: string`, `muxMaxTokens: integer`, `muxSystemPromptPath: string`, `muxTemperature: number`, `name*: string`, `overrunAction: string`, `reasoningEffort: string`, `runtime: string`, `stageBudgetMinutes: integer`, `systemInstructions: string`, `tier: string` |  |
+| `create_cli_permission_rule` | TenantAdmin | `action*: string`, `captainId: string`, `description: string`, `pattern*: string`, `scope: string`, `tenantId: string`, `vesselId: string` |  |
+| `create_deployment` | TenantAdmin | `autoExecute: boolean`, `environmentId: string`, `environmentName: string`, `missionId: string`, `notes: string`, `releaseId: string`, `sourceRef: string`, `summary: string`, `title: string`, `vesselId: string`, `voyageId: string`, `workflowProfileId: string` |  |
+| `create_employee` | Authenticated | `captainPriorities: array<object>`, `defaultCaptainId: string\|null`, `description: string`, `duties: array<string>`, `evidence: array<string>`, `firstResponseTimeoutMs: integer\|null`, `ladder: array<object>`, `name*: string`, `overrunAction: string\|null`, `ownerUserId: string`, `parentEmployeeId: string\|null`, `priorityAvailability: string`, `priorityExhaustion: string`, `promptTemplateName: string`, `reason: string`, `scope: string`, `selectionStrategy: string\|null`, `shared: boolean`, `stageBudgetMinutes: integer\|null`, `title: string` |  |
+| `create_failure_cause_rule` | Authenticated | `cause*: string`, `description: string`, `enabled: boolean`, `match*: object`, `name*: string`, `priority: integer`, `tenantId: string` |  |
+| `create_fleet` | TenantAdmin | `description: string`, `name*: string` |  |
+| `create_fleet_action` | TenantAdmin | `applicabilityCommand: string`, `applicabilityCommandWindows: string`, `commandText: string`, `commandWindows: string`, `defaultConcurrency: integer`, `description: string`, `duty: string`, `employee: string`, `inputs: array<object>`, `kind: string`, `missionMode: string`, `name*: string`, `outputParser: string`, `pipelineId: string`, `promptTemplate: string`, `requiredTools: array<string>`, `requiresCleanWorkingTree: boolean`, `requiresNetwork: boolean`, `scanSourceActionKey: string`, `timeoutSeconds: integer` |  |
+| `create_harbor` | Authenticated | `enabled: boolean`, `maxConcurrentJobs: integer`, `name*: string` | experimental |
+| `create_memory` | Authenticated | `content*: string`, `key: string`, `salience: number`, `scope: string`, `sourceDetail: string`, `sourceKind: string`, `sourceMissionId: string`, `sourceVesselId: string`, `sourceVoyageId: string`, `summary: string`, `tags: array<string>`, `topic: string`, `type: string`, `vesselId: string` |  |
+| `create_mission` | TenantAdmin | `branchStrategy: string`, `captainTarget: object`, `description*: string`, `duty: string`, `employee: string`, `isEvaluation: boolean`, `mode: string`, `parentMissionId: string`, `requestedCaptainId: string`, `selectedPlaybooks: array<object>`, `tier: string`, `title*: string`, `vesselId*: string`, `voyageId: string`, `workerEnvelope: object` |  |
+| `create_model_endpoint` | Authenticated | `apiKey: string`, `authHeaderName: string`, `authQueryParameter: string`, `authType: string`, `authUsername: string`, `baseUrl*: string`, `dimensionality: integer`, `enabled: boolean`, `headers: array<object>`, `inferenceOptions: object`, `kind: string`, `model: string`, `name*: string`, `provider: string`, `timeoutMs: integer` |  |
+| `create_objective` | TenantAdmin | `acceptanceCriteria: array<string>`, `backlogState: string`, `blockedByObjectiveIds: array<string>`, `category: string`, `checkRunIds: array<string>`, `deploymentIds: array<string>`, `description: string`, `dueUtc: string`, `effort: string`, `evidenceLinks: array<string>`, `fleetIds: array<string>`, `incidentIds: array<string>`, `kind: string`, `missionIds: array<string>`, `nonGoals: array<string>`, `owner: string`, `parentObjectiveId: string`, `planningSessionIds: array<string>`, `priority: string`, `rank: integer`, `refinementSessionIds: array<string>`, `refinementSummary: string`, `releaseIds: array<string>`, `rolloutConstraints: array<string>`, `status: string`, `suggestedPipelineId: string`, `tags: array<string>`, `targetVersion: string`, `title*: string`, `vesselIds: array<string>`, `voyageIds: array<string>` |  |
+| `create_pipeline` | Authenticated | `description: string`, `judgeStrength: string`, `maxArchitectSlices: integer\|null`, `maxParallelSlices: integer\|null`, `name*: string`, `scope: string`, `stages*: array<object>` |  |
+| `create_playbook` | TenantAdmin | `active: boolean`, `content*: string`, `description: string`, `fileName*: string`, `scope: string` |  |
+| `create_prompt_template` | Authenticated | `active: boolean`, `category*: string`, `content*: string`, `description: string`, `name*: string`, `scope: string` |  |
+| `create_release` | TenantAdmin | `checkRunIds: array<string>`, `missionIds: array<string>`, `notes: string`, `status: string`, `summary: string`, `tagName: string`, `title: string`, `version: string`, `vesselId: string`, `voyageIds: array<string>`, `workflowProfileId: string` |  |
+| `create_runtime_login` | TenantAdmin | `active: boolean`, `apiKey: string`, `configDirectory: string`, `harborId: string`, `maxConcurrentMissions: integer`, `mode: string`, `name*: string`, `notes: string`, `runtime*: string` |  |
+| `create_workflow_profile` | TenantAdmin | `abbreviatedUnitTestCommand: string`, `active: boolean`, `buildCommand: string`, `changelogGenerationCommand: string`, `deploymentVerificationCommand: string`, `description: string`, `e2eTestCommand: string`, `environments: array<object>`, `expectedArtifacts: array<string>`, `fleetId: string`, `integrationTestCommand: string`, `isDefault: boolean`, `languageHints: array<string>`, `lintCommand: string`, `migrationCommand: string`, `name*: string`, `ownershipScope: string`, `packageCommand: string`, `performanceCommand: string`, `publishArtifactCommand: string`, `releaseVersioningCommand: string`, `requiredInputs: array<object>`, `rollbackVerificationCommand: string`, `scope: string`, `securityScanCommand: string`, `tenantId: string`, `unitTestCommand: string`, `vesselId: string` |  |
+| `decide_cli_permission_request` | Authenticated | `decision*: string`, `message: string`, `requestId*: string`, `rulePattern: string`, `ruleScope: string` |  |
+| `delete_ask_thread` | Authenticated | `threadId*: string` |  |
+| `delete_ask_threads` | Authenticated | `threadIds*: array<string>` |  |
+| `delete_backlog_item` | TenantAdmin | `objectiveId*: string` |  |
+| `delete_battery_pack` | AdminOnly | `packId*: string` |  |
+| `delete_battery_pack_file` | AdminOnly | `packId*: string`, `path*: string` |  |
+| `delete_blackbox_entries` | TenantAdmin | `entryIds*: array<string>` |  |
+| `delete_captain` | TenantAdmin | `captainId*: string` |  |
+| `delete_captains` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_cli_permission_rule` | TenantAdmin | `ruleId*: string` |  |
+| `delete_dock` | TenantAdmin | `dockId*: string` |  |
+| `delete_docks` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_event` | TenantAdmin | `eventId*: string` |  |
+| `delete_events` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_failure_cause_rule` | Authenticated | `ruleId*: string` |  |
+| `delete_fleet` | TenantAdmin | `fleetId*: string` |  |
+| `delete_fleet_action` | TenantAdmin | `actionId*: string` |  |
+| `delete_fleets` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_harbor` | Authenticated | `harborId*: string` | experimental |
+| `delete_memory` | Authenticated | `memoryId*: string` |  |
+| `delete_merge` | TenantAdmin | `entryId*: string` |  |
+| `delete_missions` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_model_endpoint` | Authenticated | `endpointId*: string` |  |
+| `delete_objective` | TenantAdmin | `objectiveId*: string` |  |
+| `delete_pipeline` | Authenticated | `name*: string` |  |
+| `delete_playbook` | TenantAdmin | `id*: string` |  |
+| `delete_runtime_login` | TenantAdmin | `loginId*: string`, `replacementLoginId: string`, `unbind: boolean` |  |
+| `delete_signals` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_vessel` | TenantAdmin | `vesselId*: string` |  |
+| `delete_vessels` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_voyages` | TenantAdmin | `ids*: array<string>` |  |
+| `delete_workflow_profile` | TenantAdmin | `id*: string` |  |
+| `delete_workflow_profiles` | TenantAdmin | `ids*: array<string>` |  |
+| `deny_mission_review` | TenantAdmin | `action: string`, `comment: string`, `missionId*: string` |  |
+| `diff_blackbox_entries` | Authenticated | `entryId*: string`, `otherEntryId*: string` |  |
+| `discover_runtime_logins` | TenantAdmin | `harborId: string` |  |
+| `discover_vessels` | TenantAdmin | `directories: array<string>`, `maxDepth: integer`, `roots: array<string>`, `runInBackground: boolean` |  |
+| `dispatch` | TenantAdmin | `approvalOptions: object`, `captainAssignments: array<object>`, `captainTarget: object`, `description: string`, `isEvaluation: boolean`, `landingMode: string`, `missions: array<object>`, `objectiveId: string`, `pipeline: string`, `pipelineId: string`, `selectedPlaybooks: array<object>`, `title*: string`, `vesselId: string` |  |
+| `dispatch_backlog_planning_session` | TenantAdmin | `captainTarget: object`, `description: string`, `messageId: string`, `sessionId*: string`, `title: string` |  |
+| `draft_failure_cause_rule` | Authenticated | `outcomeId*: string` |  |
+| `duplicate_model_endpoint` | Authenticated | `configuration*: object`, `endpointId*: string` |  |
+| `enqueue_merge` | TenantAdmin | `branchName*: string`, `missionId: string`, `priority: integer`, `targetBranch: string`, `testCommand: string`, `vesselId*: string` |  |
+| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `continuationToken: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `duty: string`, `employeeId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `loginId: string`, `maxConcurrency: integer`, `maxResults: integer`, `missionId: string`, `name: string`, `order: string`, `parentEmployeeId: string`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `skip: integer`, `sortBy: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
+| `evaluate_autoland` | Authenticated | `missionId*: string` |  |
+| `evaluate_captain` | Authenticated | `captainId: string`, `depth: string`, `employees: array<string>`, `evaluatorCaptainId: string`, `modelEndpointId: string`, `packs: array<string>`, `runCount: integer` |  |
+| `evaluate_model_alerts` | Authenticated |  |  |
+| `evaluate_vessel_health` | TenantAdmin | `fleetId: string`, `force: boolean`, `vesselIds: array<string>` |  |
+| `export_blackbox_fixture` | AdminOnly | `entryId: string`, `missionId: string`, `name: string`, `voyageId: string` |  |
+| `fleet_action_run_status` | Authenticated | `runId*: string` |  |
+| `get_ask_thread` | Authenticated | `threadId*: string` |  |
+| `get_ask_work` | Authenticated | `threadId*: string`, `workId*: string` |  |
+| `get_backlog_item` | Authenticated | `objectiveId*: string` |  |
+| `get_backlog_planning_session` | Authenticated | `sessionId*: string` |  |
+| `get_backlog_refinement_session` | Authenticated | `sessionId*: string` |  |
+| `get_battery_pack` | Authenticated | `packId*: string` |  |
+| `get_battery_run` | Authenticated | `id*: string` |  |
+| `get_blackbox` | Authenticated | `entryId: string`, `format: string`, `missionId: string`, `redactHosts: boolean`, `voyageId: string` |  |
+| `get_blackbox_bundle` | Authenticated | `allFailures: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `fingerprint: string`, `fleetId: string`, `format: string`, `isCurrent: boolean`, `kind: string`, `max: integer`, `missionId: string`, `path: string`, `phase: string`, `pinned: boolean`, `redactHosts: boolean`, `resilienceScope: boolean`, `resolution: string`, `state: string`, `step: string`, `subjectType: string`, `triage: string`, `vesselId: string`, `voyageId: string` |  |
+| `get_blackbox_fingerprint_trend` | Authenticated | `fingerprint*: string` |  |
+| `get_blackbox_recovery_stats` | Authenticated | `continuationToken: string`, `maxResults: integer`, `ruleId: string`, `skip: integer`, `vesselId: string` |  |
+| `get_blackbox_retention` | TenantAdmin |  |  |
+| `get_blackbox_storage` | AdminOnly |  |  |
+| `get_blackbox_timeline` | Authenticated | `continuationToken: string`, `entryId*: string`, `maxResults: integer`, `order: string`, `skip: integer` |  |
+| `get_captain` | Authenticated | `captainId*: string` |  |
+| `get_captain_first_response` | Authenticated | `captainId*: string` |  |
+| `get_captain_log` | Authenticated | `captainId*: string`, `lines: integer`, `offset: integer` |  |
+| `get_captain_selection` | Authenticated | `missionId*: string` |  |
+| `get_captain_selection_decision` | Authenticated | `continuationToken: string`, `decisionId*: string`, `maxResults: integer`, `skip: integer`, `tenantId: string` |  |
+| `get_captain_selection_history` | Authenticated | `missionId*: string`, `query: object` |  |
+| `get_captain_stage_speed` | Authenticated | `captainId*: string`, `duty: string`, `employee: string` |  |
+| `get_captain_tools` | Authenticated | `captainId*: string`, `continuationToken: string`, `maxResults: integer`, `refresh: boolean`, `skip: integer`, `sourceKind: string` |  |
+| `get_check_run` | Authenticated | `checkRunId*: string` |  |
+| `get_cli_permission_request` | Authenticated | `requestId*: string` |  |
+| `get_deployment` | Authenticated | `deploymentId*: string` |  |
+| `get_dock` | Authenticated | `dockId*: string` |  |
+| `get_employee` | Authenticated | `employeeId: string`, `name: string` |  |
+| `get_failure_cause_rule` | Authenticated | `ruleId*: string` |  |
+| `get_fleet` | Authenticated | `fleetId*: string` |  |
+| `get_gate_report` | TenantAdmin | `id*: string` |  |
+| `get_handoff_artifact` | Authenticated | `artifactId*: string` |  |
+| `get_harbor` | Authenticated | `harborId*: string` | experimental |
+| `get_harbor_metrics` | Authenticated | `harborId*: string`, `range: string` | experimental |
+| `get_memory` | Authenticated | `memoryId*: string` |  |
+| `get_merge_entry` | Authenticated | `entryId*: string` |  |
+| `get_mission_attempts` | Authenticated | `missionId*: string` |  |
+| `get_mission_diff` | Authenticated | `missionId*: string` |  |
+| `get_mission_log` | Authenticated | `formatted: boolean`, `lines: integer`, `missionId*: string`, `offset: integer` |  |
+| `get_mission_submissions` | Authenticated | `missionId*: string` |  |
+| `get_model_alert` | Authenticated | `id*: string` |  |
+| `get_model_alert_thresholds` | Authenticated |  |  |
+| `get_model_endpoint` | Authenticated | `endpointId*: string` |  |
+| `get_model_endpoint_first_response` | Authenticated | `endpointId*: string` |  |
+| `get_model_probe_run` | Authenticated | `id*: string` |  |
+| `get_model_profile` | Authenticated | `id*: string` |  |
+| `get_model_scorecard` | Authenticated | `duty: string`, `employee: string`, `id*: string`, `vesselId: string`, `windowDays: integer`, `windowMissions: integer` |  |
+| `get_objective` | Authenticated | `objectiveId*: string` |  |
+| `get_organization_tree` | Authenticated | `continuationToken: string`, `employeeId: string`, `includeRetired: boolean`, `maxResults: integer`, `skip: integer` |  |
+| `get_pipeline` | Authenticated | `name*: string` |  |
+| `get_playbook` | Authenticated | `id*: string` |  |
+| `get_prompt_template` | Authenticated | `name*: string` |  |
+| `get_release` | Authenticated | `releaseId*: string` |  |
+| `get_reliability_summary` | Authenticated | `continuationToken: string`, `descending: boolean`, `duty: string`, `employee: string`, `fromUtc: string`, `includeEvaluation: boolean`, `maxResults: integer`, `model: string`, `skip: integer`, `sort: string`, `tenantId: string`, `toUtc: string`, `vesselId: string` |  |
+| `get_runbook` | Authenticated | `runbookId*: string` |  |
+| `get_runbook_execution` | Authenticated | `runbookExecutionId*: string` |  |
+| `get_runtime_login` | Authenticated | `loginId*: string` |  |
+| `get_runtime_login_sign_in` | TenantAdmin | `loginId*: string` |  |
+| `get_runtime_logins_summary` | Authenticated | `active: boolean`, `harborId: string`, `name: string`, `runtime: string` |  |
+| `get_stage_outcome` | Authenticated | `outcomeId*: string` |  |
+| `get_stage_speed` | Authenticated | `duty: string`, `employee: string` |  |
+| `get_usage_pricing_status` | Authenticated |  |  |
+| `get_usage_selection_settings` | AdminOnly |  |  |
+| `get_vessel` | Authenticated | `vesselId*: string` |  |
+| `get_vessel_blackbox_doctor` | Authenticated | `continuationToken: string`, `maxResults: integer`, `skip: integer`, `vesselId*: string`, `windowDays: integer` |  |
+| `get_voyage_blackbox_cascade` | Authenticated | `voyageId*: string` |  |
+| `get_voyage_blockers` | Authenticated | `voyageId*: string` |  |
+| `get_workflow_profile` | Authenticated | `id*: string` |  |
+| `health_check_model_endpoints` | Authenticated |  |  |
+| `ignore_model_alert` | Authenticated | `days: integer`, `id*: string` |  |
+| `import_vessels` | TenantAdmin | `allNew: boolean`, `applyFleetsAutomatically: boolean`, `batchId*: string`, `captainId: string`, `categorize: boolean`, `defaultPipelineId: string`, `fleetId: string`, `landingMode: string`, `paths: array<string>`, `prompt: string` |  |
+| `lint_mission_brief` | Authenticated | `dependsOnMissionId: string`, `description: string`, `title: string`, `vesselId: string` |  |
+| `list_ask_messages` | Authenticated | `beforeSequence: integer`, `continuationToken: string`, `maxResults: integer`, `threadId*: string` |  |
+| `list_ask_proposals` | Authenticated | `continuationToken: string`, `maxResults: integer`, `order: string`, `skip: integer`, `status: string`, `threadId*: string` |  |
+| `list_ask_quick_actions` | Authenticated |  |  |
+| `list_ask_threads` | Authenticated | `continuationToken: string`, `includeArchived: boolean`, `maxResults: integer`, `search: string`, `skip: integer` |  |
+| `list_ask_tool_calls` | Authenticated | `continuationToken: string`, `maxResults: integer`, `messageId: string`, `order: string`, `skip: integer`, `threadId*: string` |  |
+| `list_ask_work` | Authenticated | `continuationToken: string`, `maxResults: integer`, `order: string`, `skip: integer`, `status: string`, `threadId*: string` |  |
+| `list_ask_work_missions` | Authenticated | `continuationToken: string`, `maxResults: integer`, `order: string`, `skip: integer`, `threadId*: string`, `workId*: string` |  |
+| `list_ask_work_targets` | Authenticated | `continuationToken: string`, `maxResults: integer`, `skip: integer`, `threadId*: string`, `workId*: string` |  |
+| `list_backlog` | Authenticated | `backlogState: string`, `category: string`, `continuationToken: string`, `effort: string`, `fleetId: string`, `kind: string`, `maxResults: integer`, `owner: string`, `parentObjectiveId: string`, `priority: string`, `search: string`, `skip: integer`, `status: string`, `targetVersion: string`, `vesselId: string` |  |
+| `list_backlog_planning_session_messages` | Authenticated | `continuationToken: string`, `maxResults: integer`, `order: string`, `sessionId*: string`, `skip: integer` |  |
+| `list_backlog_refinement_session_messages` | Authenticated | `continuationToken: string`, `maxResults: integer`, `order: string`, `sessionId*: string`, `skip: integer` |  |
+| `list_backlog_refinement_sessions` | Authenticated | `continuationToken: string`, `maxResults: integer`, `objectiveId*: string`, `skip: integer` |  |
+| `list_battery_packs` | Authenticated | `continuationToken: string`, `maxResults: integer`, `skip: integer` |  |
+| `list_battery_results` | Authenticated | `continuationToken: string`, `maxResults: integer`, `order: string`, `runId*: string`, `skip: integer`, `status: string` |  |
+| `list_battery_runs` | Authenticated | `captainId: string`, `continuationToken: string`, `maxResults: integer`, `skip: integer`, `status: string`, `tenantId: string` |  |
+| `list_blackbox_entries` | Authenticated | `captainId: string`, `continuationToken: string`, `createdAfter: string`, `createdBefore: string`, `fingerprint: string`, `fleetId: string`, `isCurrent: boolean`, `kind: string`, `maxResults: integer`, `missionId: string`, `order: string`, `path: string`, `phase: string`, `pinned: boolean`, `resilienceScope: boolean`, `resolution: string`, `skip: integer`, `state: string`, `step: string`, `subjectType: string`, `triage: string`, `vesselId: string`, `voyageId: string` |  |
+| `list_blackbox_fingerprints` | Authenticated | `continuationToken: string`, `createdAfter: string`, `createdBefore: string`, `maxResults: integer`, `order: string`, `resolution: string`, `skip: integer`, `vesselId: string` |  |
+| `list_blackbox_hotspots` | Authenticated | `continuationToken: string`, `createdAfter: string`, `createdBefore: string`, `maxResults: integer`, `order: string`, `role: string`, `skip: integer`, `vesselId: string` |  |
+| `list_blackbox_nearby_successes` | Authenticated | `continuationToken: string`, `entryId*: string`, `maxResults: integer`, `skip: integer` |  |
+| `list_blackbox_notes` | Authenticated | `continuationToken: string`, `entryId: string`, `maxResults: integer`, `missionId: string`, `order: string`, `skip: integer`, `voyageId: string` |  |
+| `list_blackbox_objects` | Authenticated | `continuationToken: string`, `entryId: string`, `maxResults: integer`, `missionId: string`, `order: string`, `skip: integer`, `voyageId: string` |  |
+| `list_blackbox_resilience_gaps` | Authenticated | `continuationToken: string`, `createdAfter: string`, `createdBefore: string`, `maxResults: integer`, `order: string`, `phase: string`, `resolution: string`, `skip: integer`, `vesselId: string` |  |
+| `list_failure_cause_rules` | Authenticated | `continuationToken: string`, `maxResults: integer`, `skip: integer` |  |
+| `list_gate_reports` | TenantAdmin | `continuationToken: string`, `maxResults: integer`, `skip: integer` |  |
+| `list_handoff_artifacts` | Authenticated | `continuationToken: string`, `maxResults: integer`, `missionId*: string`, `skip: integer` |  |
+| `list_harbor_jobs` | Authenticated | `continuationToken: string`, `harborId*: string`, `maxResults: integer`, `openOnly: boolean`, `skip: integer` | experimental |
+| `list_model_alerts` | Authenticated | `continuationToken: string`, `duty: string`, `employee: string`, `includeIgnored: boolean`, `maxResults: integer`, `profileId: string`, `skip: integer`, `status: string` |  |
+| `list_model_probe_runs` | Authenticated | `captainId: string`, `continuationToken: string`, `maxResults: integer`, `modelEndpointId: string`, `skip: integer`, `status: string` |  |
+| `list_model_profiles` | Authenticated | `continuationToken: string`, `maxResults: integer`, `model: string`, `provider: string`, `runtime: string`, `skip: integer` |  |
+| `list_objectives` | Authenticated | `backlogState: string`, `category: string`, `continuationToken: string`, `effort: string`, `fleetId: string`, `kind: string`, `maxResults: integer`, `owner: string`, `parentObjectiveId: string`, `priority: string`, `search: string`, `skip: integer`, `status: string`, `targetVersion: string`, `vesselId: string` |  |
+| `list_prompt_templates` | Authenticated | `category: string`, `continuationToken: string`, `maxResults: integer`, `skip: integer` |  |
+| `list_stage_outcomes` | Authenticated | `captainId: string`, `causeSource: string`, `continuationToken: string`, `disposition: string`, `duty: string`, `employee: string`, `fromUtc: string`, `isEvaluation: boolean`, `maxResults: integer`, `missionId: string`, `model: string`, `skip: integer`, `suspectedCause: string`, `tenantId: string`, `toUtc: string`, `vesselId: string`, `voyageId: string` |  |
+| `list_vessel_dependencies` | Authenticated | `continuationToken: string`, `maxResults: integer`, `skip: integer`, `vesselId*: string` |  |
+| `list_vessel_reservations` | Authenticated | `continuationToken: string`, `maxResults: integer`, `skip: integer`, `vesselId*: string` |  |
+| `list_voyage_progress` | Authenticated | `continuationToken: string`, `includeBlockers: boolean`, `maxResults: integer`, `order: string`, `skip: integer`, `status: string` |  |
+| `mark_ask_thread_read` | Authenticated | `threadId*: string` |  |
+| `mission_status` | Authenticated | `includeWaits: boolean`, `missionId*: string` |  |
+| `open_runtime_login_terminal` | TenantAdmin | `loginId*: string` |  |
+| `papercut_summary` | Authenticated | `category: string`, `limit: integer`, `minSeverity: string`, `scanLimit: integer`, `sinceHours: integer`, `ungrouped: boolean`, `vesselId: string` |  |
+| `pin_blackbox` | Authenticated | `entryId: string`, `missionId: string`, `pinned: boolean`, `voyageId: string` |  |
+| `preview_captain_selection` | Authenticated | `continuationToken: string`, `employee: string`, `maxResults: integer`, `missionId: string`, `skip: integer`, `target: object`, `tier: string`, `vesselId: string` |  |
+| `preview_employee_priorities` | Authenticated | `captainPriorities: array<object>`, `duty: string`, `employee: string`, `priorityAvailability: string`, `priorityExhaustion: string`, `tenantId: string`, `tier: string`, `vesselId: string` |  |
+| `preview_mission_overlap` | Authenticated | `dependsOnMissionId: string`, `description: string`, `excludeMissionId: string`, `title: string`, `vesselId*: string` |  |
+| `preview_workflow_profile` | Authenticated | `vesselId*: string`, `workflowProfileId: string` |  |
+| `process_merge_entry` | TenantAdmin | `entryId*: string` |  |
+| `process_merge_queue` | TenantAdmin |  |  |
+| `purge_blackbox` | AdminOnly | `captainId: string`, `createdAfter: string`, `createdBefore: string`, `dryRun: boolean`, `fingerprint: string`, `fleetId: string`, `includePinned: boolean`, `isCurrent: boolean`, `kind: string`, `maxEntries: integer`, `missionId: string`, `path: string`, `phase: string`, `pinned: boolean`, `resilienceScope: boolean`, `resolution: string`, `state: string`, `step: string`, `subjectType: string`, `triage: string`, `vesselId: string`, `voyageId: string` |  |
+| `purge_dock` | TenantAdmin | `dockId*: string` |  |
+| `purge_merge_entries` | TenantAdmin | `entryIds*: array<string>` |  |
+| `purge_merge_entry` | TenantAdmin | `entryId*: string` |  |
+| `purge_merge_queue` | TenantAdmin | `status: string`, `vesselId: string` |  |
+| `purge_mission` | TenantAdmin | `missionId*: string` |  |
+| `purge_voyage` | TenantAdmin | `voyageId*: string` |  |
+| `read_battery_pack_file` | Authenticated | `packId*: string`, `path*: string` |  |
+| `read_blackbox_object` | Authenticated | `entryId: string`, `length: integer`, `missionId: string`, `name*: string`, `offset: integer`, `voyageId: string` |  |
+| `read_blackbox_section` | Authenticated | `entryId: string`, `missionId: string`, `section*: string`, `voyageId: string` |  |
+| `reanalyze_blackbox` | TenantAdmin | `entryId: string`, `missionId: string`, `voyageId: string` |  |
+| `reclassify_stage_outcomes` | TenantAdmin | `captainId: string`, `causeSource: string`, `continuationToken: string`, `disposition: string`, `duty: string`, `employee: string`, `fromUtc: string`, `isEvaluation: boolean`, `maxResults: integer`, `missionId: string`, `model: string`, `skip: integer`, `suspectedCause: string`, `tenantId: string`, `toUtc: string`, `vesselId: string`, `voyageId: string` |  |
+| `reject_ask_proposal` | Authenticated | `proposalId*: string`, `threadId*: string` |  |
+| `release_captain` | TenantAdmin | `captainId*: string` |  |
+| `reorder_backlog_items` | TenantAdmin | `items*: array<object>` |  |
+| `reorder_objectives` | TenantAdmin | `items*: array<object>` |  |
+| `repair_dock` | TenantAdmin | `dockId*: string` |  |
+| `reset_prompt_template` | Authenticated | `name*: string` |  |
+| `resolve_blackbox` | Authenticated | `entryId: string`, `link: string`, `missionId: string`, `note: string`, `resolution*: string`, `voyageId: string` |  |
+| `resolve_workflow_profile` | Authenticated | `vesselId*: string`, `workflowProfileId: string` |  |
+| `restart_mission` | TenantAdmin | `description: string`, `missionId*: string`, `requestedCaptainId: string`, `stageBudgetMinutes: integer`, `title: string` |  |
+| `restore` | AdminOnly | `filePath*: string` |  |
+| `retire_employee` | Authenticated | `employeeId*: string`, `successorId: string` |  |
+| `retry_check_run` | TenantAdmin | `checkRunId*: string` |  |
+| `retry_landing` | TenantAdmin | `missionId*: string` |  |
+| `rollback_deployment` | TenantAdmin | `deploymentId*: string` |  |
+| `rollback_employee` | Authenticated | `employeeId*: string`, `evidence: array<string>`, `number*: integer`, `reason: string` |  |
+| `run_ask_quick_action` | Authenticated | `arguments: object`, `threadId*: string`, `toolName*: string` |  |
+| `run_battery` | Authenticated | `captainId*: string`, `captainOverrides: array<object>`, `createFixtureVessel: boolean`, `packs*: array<string>`, `pipeline: string`, `promptVariant: string`, `runCount: integer`, `seed: integer` |  |
+| `run_blackbox_gc` | AdminOnly | `dryRun: boolean` |  |
+| `run_blackbox_recovery` | Authenticated | `acknowledgeDataLoss: boolean`, `confirmToken: string`, `dryRun: boolean`, `entryId: string`, `missionId: string`, `pathId*: string`, `voyageId: string` |  |
+| `run_check` | TenantAdmin | `branchName: string`, `commandOverride: string`, `commitHash: string`, `environmentName: string`, `label: string`, `missionId: string`, `type*: string`, `vesselId*: string`, `voyageId: string`, `workflowProfileId: string` |  |
+| `run_fleet_action` | TenantAdmin | `actionId: string`, `applicabilityCommand: string`, `applicabilityCommandWindows: string`, `approvalOptions: object`, `commandText: string`, `commandWindows: string`, `concurrency: integer`, `fromRunId: string`, `fromTargetStatuses: array<string>`, `inputValues: object`, `inputs: array<object>`, `kind: string`, `missionMode: string`, `name: string`, `outputParser: string`, `pipelineId: string`, `promptTemplate: string`, `requiredTools: array<string>`, `requiresCleanWorkingTree: boolean`, `requiresNetwork: boolean`, `scanSourceActionKey: string`, `timeoutSeconds: integer`, `vesselIds: array<string>` |  |
+| `search_blackbox` | Authenticated | `captainId: string`, `continuationToken: string`, `createdAfter: string`, `createdBefore: string`, `fingerprint: string`, `fleetId: string`, `isCurrent: boolean`, `kind: string`, `maxResults: integer`, `missionId: string`, `order: string`, `path: string`, `phase: string`, `pinned: boolean`, `query*: string`, `resilienceScope: boolean`, `resolution: string`, `skip: integer`, `state: string`, `step: string`, `subjectType: string`, `triage: string`, `vesselId: string`, `voyageId: string` |  |
+| `search_memory` | Authenticated | `continuationToken: string`, `maxResults: integer`, `search: string`, `skip: integer`, `topic: string`, `type: string`, `vesselId: string` |  |
+| `send_ask_message` | Authenticated | `content*: string`, `showThinking: boolean`, `threadId*: string`, `waitSeconds: integer` |  |
+| `send_backlog_refinement_message` | TenantAdmin | `content*: string`, `sessionId*: string` |  |
+| `send_signal` | TenantAdmin | `captainId*: string`, `message*: string` |  |
+| `set_captain_cli_permission_policy` | TenantAdmin | `captainId*: string`, `policy: string` |  |
+| `set_harbor_enabled` | Authenticated | `enabled*: boolean`, `harborId*: string` | experimental |
+| `set_vessel_health_override` | TenantAdmin | `criterion*: string`, `note: string`, `remove: boolean`, `status: string`, `vesselId*: string` |  |
+| `start_runbook_execution` | TenantAdmin | `checkType: string`, `deploymentId: string`, `environmentId: string`, `environmentName: string`, `incidentId: string`, `notes: string`, `parameterValues: object`, `runbookId*: string`, `title: string`, `workflowProfileId: string` |  |
+| `status` | Authenticated |  |  |
+| `stop_all` | TenantAdmin |  |  |
+| `stop_backlog_refinement_session` | TenantAdmin | `sessionId*: string` |  |
+| `stop_captain` | TenantAdmin | `captainId*: string` |  |
+| `stop_harbor_job` | TenantAdmin | `harborId*: string`, `jobId*: string` | experimental |
+| `stop_server` | AdminOnly |  |  |
+| `summarize_ask_thread` | Authenticated | `threadId*: string` |  |
+| `summarize_backlog_refinement_session` | TenantAdmin | `messageId: string`, `sessionId*: string` |  |
+| `token_usage_summary` | Authenticated | `bucketMinutes: number`, `captainId: string`, `fromUtc: string`, `harborId: string`, `model: string`, `modelLimit: integer`, `runtime: string`, `sinceHours: integer`, `source: string`, `sourceId: string`, `toUtc: string`, `vesselId: string` |  |
+| `transition_mission_status` | TenantAdmin | `missionId*: string`, `status*: string` |  |
+| `unstick_dock` | TenantAdmin | `dockId*: string` |  |
+| `update_ask_thread` | Authenticated | `archived: boolean`, `autoApprove: boolean`, `captainId: string`, `clearCaptain: boolean`, `harborId: string`, `pinned: boolean`, `threadId*: string`, `title: string`, `workingDirectory: string` |  |
+| `update_backlog_item` | TenantAdmin | `acceptanceCriteria: array<string>`, `backlogState: string`, `blockedByObjectiveIds: array<string>`, `category: string`, `checkRunIds: array<string>`, `deploymentIds: array<string>`, `description: string`, `dueUtc: string`, `effort: string`, `evidenceLinks: array<string>`, `fleetIds: array<string>`, `incidentIds: array<string>`, `kind: string`, `missionIds: array<string>`, `nonGoals: array<string>`, `objectiveId*: string`, `owner: string`, `parentObjectiveId: string`, `planningSessionIds: array<string>`, `priority: string`, `rank: integer`, `refinementSessionIds: array<string>`, `refinementSummary: string`, `releaseIds: array<string>`, `rolloutConstraints: array<string>`, `status: string`, `suggestedPipelineId: string`, `tags: array<string>`, `targetVersion: string`, `title: string`, `vesselIds: array<string>`, `voyageIds: array<string>` |  |
+| `update_battery_pack_manifest` | AdminOnly | `manifestJson*: string`, `packId*: string` |  |
+| `update_captain` | TenantAdmin | `active: boolean`, `allowedDuties: array<string>`, `autoApprove: boolean`, `captainId*: string`, `firstResponseTimeoutMs: integer`, `loginId: string`, `maxConcurrency: integer`, `model: string`, `modelEndpointId: string`, `muxAdapterType: string`, `muxApprovalPolicy: string`, `muxBaseUrl: string`, `muxEndpoint: string`, `muxMaxTokens: integer`, `muxSystemPromptPath: string`, `muxTemperature: number`, `name: string`, `overrunAction: string`, `reasoningEffort: string`, `runtime: string`, `stageBudgetMinutes: integer`, `systemInstructions: string`, `tier: string` |  |
+| `update_cli_permission_rule` | TenantAdmin | `action*: string`, `description: string`, `pattern*: string`, `ruleId*: string` |  |
+| `update_employee` | Authenticated | `captainPriorities: array<object>`, `defaultCaptainId: string\|null`, `description: string`, `duties: array<string>`, `employeeId*: string`, `evidence: array<string>`, `firstResponseTimeoutMs: integer\|null`, `ladder: array<object>`, `name: string`, `overrunAction: string\|null`, `ownerUserId: string`, `parentEmployeeId: string\|null`, `priorityAvailability: string`, `priorityExhaustion: string`, `promptTemplateName: string`, `reason: string`, `scope: string`, `selectionStrategy: string\|null`, `shared: boolean`, `stageBudgetMinutes: integer\|null`, `title: string` |  |
+| `update_failure_cause_rule` | Authenticated | `cause: string`, `description: string`, `enabled: boolean`, `match: object`, `name: string`, `priority: integer`, `ruleId*: string` |  |
+| `update_fleet` | TenantAdmin | `defaultPipelineId: string`, `description: string`, `fleetId*: string`, `name: string` |  |
+| `update_fleet_action` | TenantAdmin | `actionId*: string`, `applicabilityCommand: string`, `applicabilityCommandWindows: string`, `commandText: string`, `commandWindows: string`, `defaultConcurrency: integer`, `description: string`, `duty: string`, `employee: string`, `inputs: array<object>`, `kind: string`, `missionMode: string`, `name: string`, `outputParser: string`, `pipelineId: string`, `promptTemplate: string`, `requiredTools: array<string>`, `requiresCleanWorkingTree: boolean`, `requiresNetwork: boolean`, `scanSourceActionKey: string`, `timeoutSeconds: integer` |  |
+| `update_harbor` | Authenticated | `enabled: boolean`, `harborId*: string`, `maxConcurrentJobs: integer`, `name: string` | experimental |
+| `update_memory` | Authenticated | `content: string`, `key: string`, `memoryId*: string`, `salience: number`, `scope: string`, `sourceDetail: string`, `summary: string`, `tags: array<string>`, `topic: string`, `type: string`, `vesselId: string` |  |
+| `update_mission` | TenantAdmin | `branchName: string`, `description: string`, `duty: string`, `employee: string`, `missionId*: string`, `mode: string`, `parentMissionId: string`, `prUrl: string`, `priority: integer`, `title: string`, `vesselId: string`, `voyageId: string`, `workerEnvelope: object` |  |
+| `update_model_alert_thresholds` | Authenticated | `defaults: object`, `overrides: array<object>` |  |
+| `update_model_endpoint` | Authenticated | `apiKey: string`, `authHeaderName: string`, `authQueryParameter: string`, `authType: string`, `authUsername: string`, `baseUrl: string`, `dimensionality: integer`, `enabled: boolean`, `endpointId*: string`, `headers: array<object>`, `inferenceOptions: object`, `kind: string`, `model: string`, `name: string`, `provider: string`, `timeoutMs: integer` |  |
+| `update_model_profile` | TenantAdmin | `capabilities: object`, `id*: string`, `notes: string`, `recovery: object`, `rendering: object`, `tiering: object`, `timeouts: object` |  |
+| `update_objective` | TenantAdmin | `acceptanceCriteria: array<string>`, `backlogState: string`, `blockedByObjectiveIds: array<string>`, `category: string`, `checkRunIds: array<string>`, `deploymentIds: array<string>`, `description: string`, `dueUtc: string`, `effort: string`, `evidenceLinks: array<string>`, `fleetIds: array<string>`, `incidentIds: array<string>`, `kind: string`, `missionIds: array<string>`, `nonGoals: array<string>`, `objectiveId*: string`, `owner: string`, `parentObjectiveId: string`, `planningSessionIds: array<string>`, `priority: string`, `rank: integer`, `refinementSessionIds: array<string>`, `refinementSummary: string`, `releaseIds: array<string>`, `rolloutConstraints: array<string>`, `status: string`, `suggestedPipelineId: string`, `tags: array<string>`, `targetVersion: string`, `title: string`, `vesselIds: array<string>`, `voyageIds: array<string>` |  |
+| `update_pipeline` | Authenticated | `description: string`, `maxArchitectSlices: integer\|null`, `maxParallelSlices: integer\|null`, `name*: string`, `stages: array<object>` |  |
+| `update_playbook` | TenantAdmin | `active: boolean`, `content: string`, `description: string`, `fileName: string`, `id*: string` |  |
+| `update_prompt_template` | Authenticated | `content*: string`, `description: string`, `name*: string` |  |
+| `update_runtime_login` | TenantAdmin | `active: boolean`, `apiKey: string`, `configDirectory: string`, `harborId: string`, `loginId*: string`, `maxConcurrentMissions: integer`, `mode: string`, `name: string`, `notes: string`, `runtime: string` |  |
+| `update_usage_selection_settings` | AdminOnly | `expectedRevision: integer`, `settings*: object` |  |
+| `update_vessel` | TenantAdmin | `auditCommand: string`, `autoApprove: boolean`, `autoLandEnabled: boolean`, `autoLandMaxFiles: integer`, `autoLandMaxLines: integer`, `autoLandPathAllowGlobs: array<string>`, `autoLandPathDenyGlobs: array<string>`, `clearAutoApprove: boolean`, `defaultBranch: string`, `defaultPipelineId: string`, `definitionOfDoneBuildCommand: string`, `definitionOfDoneEnabled: boolean`, `definitionOfDoneTestCommand: string`, `definitionOfDoneTimeoutSeconds: integer`, `enableModelContext: boolean`, `gitHubTokenOverride: string`, `landingMode: string`, `lintCommand: string`, `maxParallelMissionsPerVoyage: integer`, `maxParallelVoyages: integer`, `modelContext: string`, `name: string`, `projectContext: string`, `repoUrl: string`, `serializeOverlappingMissions: boolean`, `styleGuide: string`, `testCommand: string`, `vesselId*: string`, `workerEnvelope: object`, `workingDirectory: string` |  |
+| `update_vessel_context` | TenantAdmin | `modelContext: string`, `projectContext: string`, `styleGuide: string`, `vesselId*: string` |  |
+| `update_workflow_profile` | TenantAdmin | `abbreviatedUnitTestCommand: string`, `active: boolean`, `buildCommand: string`, `changelogGenerationCommand: string`, `deploymentVerificationCommand: string`, `description: string`, `e2eTestCommand: string`, `environments: array<object>`, `expectedArtifacts: array<string>`, `fleetId: string`, `id*: string`, `integrationTestCommand: string`, `isDefault: boolean`, `languageHints: array<string>`, `lintCommand: string`, `migrationCommand: string`, `name: string`, `ownershipScope: string`, `packageCommand: string`, `performanceCommand: string`, `publishArtifactCommand: string`, `releaseVersioningCommand: string`, `requiredInputs: array<object>`, `rollbackVerificationCommand: string`, `scope: string`, `securityScanCommand: string`, `unitTestCommand: string`, `vesselId: string` |  |
+| `usage_status` | Authenticated | `accountKey: string`, `captainId: string`, `continuationToken: string`, `from: string`, `harborId: string`, `hostId: string`, `maxResults: integer`, `provider: string`, `runtime: string`, `skip: integer`, `tenantId: string`, `to: string` |  |
+| `validate_battery_pack` | Authenticated | `packId*: string` |  |
+| `validate_model_endpoint` | Authenticated | `endpointId*: string` |  |
+| `validate_workflow_profile` | TenantAdmin | `abbreviatedUnitTestCommand: string`, `active: boolean`, `buildCommand: string`, `changelogGenerationCommand: string`, `deploymentVerificationCommand: string`, `description: string`, `e2eTestCommand: string`, `environments: array<object>`, `expectedArtifacts: array<string>`, `fleetId: string`, `integrationTestCommand: string`, `isDefault: boolean`, `languageHints: array<string>`, `lintCommand: string`, `migrationCommand: string`, `name*: string`, `ownershipScope: string`, `packageCommand: string`, `performanceCommand: string`, `publishArtifactCommand: string`, `releaseVersioningCommand: string`, `requiredInputs: array<object>`, `rollbackVerificationCommand: string`, `scope: string`, `securityScanCommand: string`, `unitTestCommand: string`, `vesselId: string` |  |
+| `verify_deployment` | TenantAdmin | `deploymentId*: string` |  |
+| `verify_runtime_login` | TenantAdmin | `loginId*: string` |  |
+| `vessel_concurrency` | Authenticated | `vesselId*: string` |  |
+| `vessel_health` | Authenticated | `vesselId*: string` |  |
+| `voyage_status` | Authenticated | `includeBlockers: boolean`, `summary: boolean`, `voyageId*: string` |  |
+| `voyage_tree` | Authenticated | `voyageId*: string` |  |
+| `write_battery_pack_file` | AdminOnly | `content*: string`, `packId*: string`, `path*: string` |  |
+
+## WebSocket
+
+Server-to-client messages are camelCase JSON; client field names are matched case-insensitively. See
+[WEBSOCKET_API.md](WEBSOCKET_API.md).
+
+### Endpoints
+
+| Name | Path | Status |
+|---|---|---|
+| dashboard | `/ws` |  |
+| harbor-link | `Harbor.LinkPath (default /v1.0/harbor/connect)` | experimental |
+
+### Messages
+
+- Client routes: `command`, `subscribe`
+- Client message fields: `action`, `allTenants`, `captainId`, `data`, `entityType`, `filePath`, `id`, `lines`, `offset`, `outputPath`, `path`, `query`, `requestId`, `route`, `status`
+- Event envelope fields: `type`, `message`, `data`, `timestamp`
+- Command reply fields (`command.result`, `command.error`): `type`, `action`, `requestId`, `statusCode`, `data`, `error`, `code`
+
+### Commands
+
+`adopt_runtime_login`, `annotate_blackbox`, `apply_blackbox_recommendation`, `apply_fleet_recommendations`, `apply_model_alert_action`, `approve_deployment`, `approve_mission_review`, `authorize_captain_selection_recovery`, `backfill_blackbox`, `backup`, `blackbox.brief`, `blackbox.get`, `blackbox.list`, `browse_vessel_import_directories`, `build_vessel_context`, `cancel_battery_run`, `cancel_fleet_action_run`, `cancel_job`, `cancel_merge`, `cancel_mission`, `cancel_model_probe_run`, `cancel_voyage`, `capture_captain_usage`, `categorize_vessel_import`, `chat_with_captain`, `classify_stage_outcome`, `clean_up_vessel`, `create_battery_pack`, `create_captain`, `create_cli_permission_rule`, `create_credential`, `create_deployment`, `create_employee`, `create_environment`, `create_failure_cause_rule`, `create_fleet`, `create_fleet_action`, `create_gate_report`, `create_harbor`, `create_incident`, `create_memory`, `create_mission`, `create_model_endpoint`, `create_objective`, `create_pipeline`, `create_playbook`, `create_project_profile`, `create_prompt_template`, `create_release`, `create_runbook`, `create_runtime_login`, `create_skill`, `create_tenant`, `create_tenant_export`, `create_user`, `create_vessel`, `create_voyage`, `create_workflow_profile`, `create_workspace_directory`, `decide_cli_permission_request`, `delete_battery_pack`, `delete_battery_pack_file`, `delete_blackbox_entries`, `delete_blackbox_entry`, `delete_captain`, `delete_captains`, `delete_check_run`, `delete_cli_permission_rule`, `delete_credential`, `delete_deployment`, `delete_dock`, `delete_docks`, `delete_environment`, `delete_event`, `delete_events`, `delete_failure_cause_rule`, `delete_fleet`, `delete_fleet_action`, `delete_fleets`, `delete_harbor`, `delete_incident`, `delete_memory`, `delete_missions`, `delete_model_endpoint`, `delete_objective`, `delete_pipeline`, `delete_playbook`, `delete_project_profile`, `delete_push_device`, `delete_release`, `delete_request_histories`, `delete_request_history`, `delete_request_history_by_filter`, `delete_runbook`, `delete_runbook_execution`, `delete_runtime_login`, `delete_skill`, `delete_tenant`, `delete_token_usage_by_filter`, `delete_user`, `delete_vessel`, `delete_vessel_health_override`, `delete_vessels`, `delete_voyages`, `delete_workflow_profile`, `delete_workflow_profiles`, `delete_workspace_entry`, `deny_deployment`, `deny_mission_review`, `diff_blackbox_entries`, `disable_harbor`, `discover_runtime_logins`, `discover_vessels`, `draft_failure_cause_rule`, `drain_runtime_login`, `duplicate_model_endpoint`, `enable_harbor`, `enqueue_merge`, `enumerate`, `evaluate_autoland`, `evaluate_captain`, `evaluate_model_alerts`, `evaluate_model_endpoint`, `evaluate_vessel_health`, `export_blackbox_fixture`, `fleet_action_run_status`, `generate_synthetic_activity`, `generate_synthetic_token_usage`, `get_battery_pack`, `get_battery_run`, `get_blackbox_bundle`, `get_blackbox_fingerprint_trend`, `get_blackbox_recovery_stats`, `get_blackbox_retention`, `get_blackbox_storage`, `get_blackbox_storage_migration`, `get_blackbox_timeline`, `get_captain`, `get_captain_first_response`, `get_captain_log`, `get_captain_selection`, `get_captain_selection_decision`, `get_captain_selection_history`, `get_captain_stage_speed`, `get_captain_tools`, `get_check_run`, `get_cli_permission_request`, `get_cli_permission_rule`, `get_concurrency_metrics`, `get_credential`, `get_deployment`, `get_dock`, `get_doctor`, `get_employee`, `get_employee_by_name`, `get_employee_duties`, `get_employee_revision`, `get_environment`, `get_event`, `get_failure_cause_rule`, `get_fleet`, `get_fleet_action`, `get_fleet_action_run_target`, `get_gate_report`, `get_handoff_artifact`, `get_harbor`, `get_harbor_metrics`, `get_incident`, `get_job`, `get_memory`, `get_merge_entry`, `get_mission`, `get_mission_attempts`, `get_mission_diff`, `get_mission_history`, `get_mission_instructions`, `get_mission_landing_preview`, `get_mission_log`, `get_mission_pull_request`, `get_mission_submissions`, `get_model_alert`, `get_model_alert_thresholds`, `get_model_endpoint`, `get_model_endpoint_first_response`, `get_model_probe_run`, `get_model_profile`, `get_model_scorecard`, `get_mux_endpoint`, `get_objective`, `get_organization_tree`, `get_pipeline`, `get_playbook`, `get_project_profile`, `get_prompt_template`, `get_release`, `get_reliability_summary`, `get_request_history`, `get_request_history_summary`, `get_runbook`, `get_runbook_execution`, `get_runtime_login`, `get_runtime_login_sign_in`, `get_runtime_login_usage`, `get_runtime_logins_summary`, `get_server_rebuild_status`, `get_settings`, `get_skill`, `get_stage_outcome`, `get_stage_speed`, `get_storage`, `get_tenant`, `get_tenant_entitlements`, `get_tenant_export`, `get_tenant_usage`, `get_usage_pricing_status`, `get_usage_series`, `get_user`, `get_vessel`, `get_vessel_activity_history`, `get_vessel_blackbox_doctor`, `get_vessel_cleanup`, `get_vessel_commit_history`, `get_vessel_git_status`, `get_vessel_health_summary`, `get_vessel_import_batch`, `get_vessel_import_default_prompt`, `get_vessel_landing_preview`, `get_vessel_readiness`, `get_voyage`, `get_voyage_blackbox_cascade`, `get_voyage_blockers`, `get_workflow_profile`, `get_workspace_changes`, `get_workspace_diff`, `get_workspace_file`, `get_workspace_status`, `get_workspace_tree`, `health_check_model_endpoints`, `ignore_model_alert`, `import_check_run`, `import_github_objectives`, `import_runtime_login`, `import_vessels`, `lint_mission_brief`, `list_battery_packs`, `list_battery_results`, `list_battery_runs`, `list_blackbox_fingerprints`, `list_blackbox_hotspots`, `list_blackbox_nearby_successes`, `list_blackbox_notes`, `list_blackbox_objects`, `list_blackbox_resilience_gaps`, `list_captain_selection_candidates`, `list_captains`, `list_cli_permission_requests`, `list_credentials`, `list_docks`, `list_environments`, `list_events`, `list_failure_cause_rules`, `list_fleets`, `list_gate_reports`, `list_handoff_artifacts`, `list_harbor_jobs`, `list_history`, `list_installed_runtimes`, `list_merge_queue`, `list_mission_blackbox_entries`, `list_mission_pull_request_checks`, `list_mission_pull_request_comments`, `list_mission_pull_request_reviews`, `list_mission_waits`, `list_missions`, `list_missions_summary`, `list_model_alerts`, `list_model_probe_runs`, `list_model_profiles`, `list_mux_endpoints`, `list_objectives`, `list_prompt_templates`, `list_push_devices`, `list_release_pull_requests`, `list_request_history`, `list_runtime_login_captains`, `list_runtime_logins`, `list_signals`, `list_stage_outcomes`, `list_storage_hosts`, `list_tenant_exports`, `list_tenants`, `list_token_usage`, `list_usage_missions`, `list_usage_snapshots`, `list_users`, `list_vessel_branches`, `list_vessel_cleanup_resources`, `list_vessel_dependencies`, `list_vessel_reservations`, `list_vessels`, `list_voyage_progress`, `list_voyages`, `list_workspace_active_missions`, `merge_vessel_branches`, `migrate_blackbox_storage`, `open_runtime_login_terminal`, `open_workspace_terminal`, `pin_blackbox`, `preview_captain_selection`, `preview_employee_priorities`, `preview_employee_prompt`, `preview_mission_captain_selection`, `preview_mission_overlap`, `preview_workflow_profile`, `probe_harbor`, `process_merge_entry`, `process_merge_queue`, `purge_blackbox`, `purge_dock`, `purge_merge_entries`, `purge_merge_entry`, `purge_mission`, `purge_voyage`, `push_vessel_branches`, `read_battery_pack_file`, `read_blackbox_section`, `reanalyze_blackbox`, `rebuild_server`, `reclassify_stage_outcomes`, `refresh_release`, `refresh_storage`, `refresh_usage_pricing`, `register_push_device`, `release_captain`, `rename_workspace_entry`, `reorder_objectives`, `repair_dock`, `reset_prompt_template`, `reset_server`, `resolve_blackbox`, `resolve_project_profile`, `resolve_workflow_profile`, `restart_mission`, `restart_server`, `restore`, `retire_employee`, `retry_check_run`, `retry_landing`, `rollback_deployment`, `rollback_employee`, `rollback_server`, `run_battery`, `run_blackbox_gc`, `run_blackbox_recovery`, `run_check`, `run_fleet_action`, `run_saved_fleet_action`, `run_workspace_command`, `save_workspace_file`, `search_blackbox`, `search_workspace`, `send_signal`, `set_captain_cli_permission_policy`, `set_model_profile_revision_compatibility`, `set_runtime_login_api_key`, `set_tenant_state`, `set_vessel_health_override`, `start_runbook_execution`, `status`, `stop_all`, `stop_captain`, `stop_harbor_job`, `stop_server`, `sync_github_actions`, `test_push_device`, `token_usage_summary`, `transition_mission_status`, `unpin_blackbox`, `unstick_dock`, `update_battery_pack_manifest`, `update_captain`, `update_cli_permission_rule`, `update_credential`, `update_deployment`, `update_employee`, `update_environment`, `update_failure_cause_rule`, `update_fleet`, `update_fleet_action`, `update_harbor`, `update_incident`, `update_memory`, `update_mission`, `update_model_alert_thresholds`, `update_model_endpoint`, `update_model_profile`, `update_objective`, `update_pipeline`, `update_playbook`, `update_project_profile`, `update_prompt_template`, `update_push_device`, `update_release`, `update_runbook`, `update_runbook_execution`, `update_runtime_login`, `update_settings`, `update_skill`, `update_tenant`, `update_tenant_entitlements`, `update_user`, `update_vessel`, `update_vessel_context`, `update_workflow_profile`, `usage_status`, `validate_battery_pack`, `validate_model_endpoint`, `validate_project_profile`, `validate_workflow_profile`, `verify_deployment`, `verify_runtime_login`, `vessel_concurrency`, `vessel_health`, `voyage_tree`, `whoami`, `write_battery_pack_file`
+
+### Events
+
+Generic events carry a `message` and the payload `{ entityType, entityId, captainId, missionId, vesselId, voyageId }`.
+
+| Type | Scope | Payload |
+|---|---|---|
+| `approval-needed` | tenant | `entityType`, `entityId`, `missionId`, `title`, `status`, `vesselId`, `voyageId`, `reviewRequestedUtc` |
+| `ask.chunk` | user | `threadId`, `turnId`, `delta` |
+| `ask.message` | user | `threadId`, `message` |
+| `ask.proposal` | user | `threadId`, `proposal` |
+| `ask.thinking` | user | `threadId`, `turnId`, `delta` |
+| `ask.thread` | user | `threadId`, `thread` |
+| `ask.tool` | user | `threadId`, `turnId`, `phase`, `id`, `name`, `arguments`, `ok`, `elapsedMs`, `result`, `permissionDenied` |
+| `ask.turn` | user | `threadId`, `turnId`, `state`, `messageId`, `error` |
+| `ask.work` | user | `threadId`, `trackedWorkId`, `snapshot`, `trackedWork` |
+| `blackbox.analyzed` | tenant | `BlackBoxAnalyzedPayload` + `entryId`, `missionId`, `voyageId`, `state`, `triage`, `rulesVersion` |
+| `blackbox.capture_failed` | tenant | `BlackBoxCaptureFailedPayload` + `missionId`, `voyageId`, `step`, `error` |
+| `blackbox.captured` | tenant | `BlackBoxCapturedPayload` + `entryId`, `missionId`, `voyageId`, `vesselId`, `phase`, `step`, `kind`, `attempt`, `captureMode` |
+| `blackbox.deleted` | tenant | `BlackBoxDeletedPayload` + `entryId`, `missionId`, `voyageId`, `reason` |
+| `blackbox.gc_completed` | tenant | `BlackBoxGcReport` + `dryRun`, `startedUtc`, `finishedUtc`, `durationMs`, `expired`, `evicted`, `cascaded`, `retriedDeletes`, `orphansRemoved`, `objectsMissing`, `bytesFreed`, `failures`, `candidateEntryIds`, `errors` |
+| `blackbox.recovery_run` | tenant | `BlackBoxRecoveryRunPayload` + `entryId`, `pathId`, `recommendationId`, `dryRun`, `succeeded`, `stepsRun`, `stepsFailed`, `userId` |
+| `blackbox.resolved` | tenant | `BlackBoxResolvedPayload` + `entryId`, `missionId`, `voyageId`, `resolution` |
+| `blackbox.storage_fallback` | tenant | `BlackBoxStorageFallbackPayload` + `entryId`, `from`, `to`, `error` |
+| `captain-selection.changed` | tenant | `missionId`, `voyageId`, `decisionId`, `outcome` |
+| `captain.batch_deleted` | tenant | generic |
+| `captain.changed` | tenant | `id`, `name`, `state`, `loginId` |
+| `captain.launched` | tenant | generic |
+| `check-run.changed` | tenant | `CheckRun` |
+| `cli_permission.requested` | approvers | `requestId`, `status`, `request` |
+| `cli_permission.resolved` | approvers | `requestId`, `status`, `request` |
+| `concurrency.limit_exceeded` | tenant | `ArmadaEvent` |
+| `deployment.changed` | tenant | `Deployment` |
+| `deployment.progress` | tenant | `id`, `title`, `status`, `verificationStatus`, `environmentId`, `environmentName`, `startedUtc`, `completedUtc`, `lastUpdateUtc` |
+| `dock.batch_deleted` | tenant | generic |
+| `dock.deleted` | tenant | generic |
+| `dock.purged` | tenant | generic |
+| `dock.repaired` | tenant | generic |
+| `dock.unstuck` | tenant | generic |
+| `employee.changed` | tenant | `employeeId`, `name`, `kind`, `status`, `parentEmployeeId`, `revisionId`, `changedUtc` |
+| `environment.health` | tenant | `environmentId`, `environmentName`, `id`, `title`, `status`, `verificationStatus`, `lastMonitoredUtc`, `lastRegressionAlertUtc`, `latestMonitoringSummary`, `monitoringFailureCount` |
+| `event.batch_deleted` | tenant | generic |
+| `event.deleted` | tenant | generic |
+| `fleet.batch_deleted` | tenant | generic |
+| `incident.changed` | tenant | `Incident` |
+| `login.changed` | tenant | `loginId`, `name`, `runtime`, `harborId`, `kind`, `status`, `captainId`, `changedUtc` |
+| `login.renewal_failed` | tenant | `ArmadaEvent` |
+| `merge.batch_purged` | tenant | generic |
+| `merge.purged` | tenant | generic |
+| `mission.activity` | tenant | `id`, `voyageId`, `activity` |
+| `mission.attempt_changed` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `employee`, `tier`, `tierUpCount`, `tieredUpFromCaptainId`, `tieredUpFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts`, `modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries` |
+| `mission.batch_deleted` | tenant | generic |
+| `mission.changed` | tenant | `id`, `title`, `status`, `voyageId`, `activity`, `employee`, `mode`, `captainId`, `tier`, `tierUpCount`, `redispatchAttempts`, `outputRepairAttempts` |
+| `mission.completed` | tenant | generic |
+| `mission.deleted` | tenant | generic |
+| `mission.landing_failed` | tenant | generic |
+| `mission.manual_complete_no_dock` | tenant | generic |
+| `mission.pull_request_open` | tenant | generic |
+| `mission.repaired` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `employee`, `tier`, `tierUpCount`, `tieredUpFromCaptainId`, `tieredUpFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts`, `modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries` |
+| `mission.restarted` | tenant | generic |
+| `mission.review_approved` | tenant | generic |
+| `mission.review_denied` | tenant | generic |
+| `mission.stage_over_budget` | tenant | generic |
+| `mission.stage_rerouted` | tenant | generic |
+| `mission.stage_tiered_up_for_time` | tenant | generic |
+| `mission.starving` | tenant | `ArmadaEvent` |
+| `mission.status_changed` | tenant | generic |
+| `mission.tiered_up` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `employee`, `tier`, `tierUpCount`, `tieredUpFromCaptainId`, `tieredUpFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts`, `modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries` |
+| `mission.waiting_gate_changed` | tenant | `MissionWaitGateChange` |
+| `mission.work_produced` | tenant | generic |
+| `objective-refinement-session.applied` | tenant | `sessionId`, `objectiveId`, `summary` |
+| `objective-refinement-session.changed` | tenant | `session` |
+| `objective-refinement-session.created` | tenant | generic |
+| `objective-refinement-session.deleted` | tenant | `sessionId`, `objectiveId` |
+| `objective-refinement-session.message.created` | tenant | `sessionId`, `objectiveId`, `message` |
+| `objective-refinement-session.message.updated` | tenant | `sessionId`, `objectiveId`, `message` |
+| `objective-refinement-session.stopped` | tenant | generic |
+| `objective-refinement-session.summary.created` | tenant | `sessionId`, `messageId`, `summary` |
+| `objective.changed` | tenant | `Objective` |
+| `planning-session.changed` | tenant | `session` |
+| `planning-session.created` | tenant | generic |
+| `planning-session.deleted` | tenant | `sessionId` |
+| `planning-session.dispatch.created` | tenant | `sessionId`, `voyageId`, `messageId` |
+| `planning-session.message.created` | tenant | `sessionId`, `message` |
+| `planning-session.message.updated` | tenant | `sessionId`, `message` |
+| `planning-session.stopped` | tenant | generic |
+| `planning-session.summary.created` | tenant | `sessionId`, `messageId`, `draft` |
+| `planning-session.thinking` | tenant | `sessionId`, `messageId`, `delta` |
+| `planning-session.tool` | tenant | `sessionId`, `messageId`, `phase`, `id`, `name`, `arguments`, `ok`, `elapsedMs`, `result` |
+| `runbook-execution.changed` | tenant | `RunbookExecution` |
+| `signal.batch_deleted` | tenant | generic |
+| `status.snapshot` | connection | `ArmadaStatus` + `allTenants` |
+| `usage.snapshot` | tenant | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
+| `vessel.batch_deleted` | tenant | generic |
+| `voyage.batch_deleted` | tenant | generic |
+| `voyage.changed` | tenant | `id`, `title`, `status` |
+| `voyage.deleted` | tenant | generic |
+
+## CLI
+
+Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Global options (`--help`,
+`--version`) are omitted.
+
+| Command | Arguments | Options |
+|---|---|---|
+| `armada action cancel` | `<run>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada action list` |  | `--continuation-token`, `--include-inactive`, `--json`, `--max-results`, `--profile`, `--runs`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada action run` | `<action>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--concurrency\|-c`, `--continuation-token`, `--fleet\|-f`, `--from-run`, `--from-status`, `--input\|-i`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada action status` | `<run>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada backlog create` |  | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--continuation-token`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--max-results`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--skip`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
+| `armada backlog delete` | `<backlog>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada backlog list` |  | `--backlog-state`, `--continuation-token`, `--effort`, `--fleet`, `--json`, `--kind`, `--max-results`, `--owner`, `--priority`, `--profile`, `--search\|-s`, `--server`, `--skip`, `--status`, `--target-version`, `--token`, `--verbose`, `--vessel` |
+| `armada backlog reorder` | `<backlog>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--rank\|-r`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada backlog show` | `<backlog>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada backlog update` | `<backlog>*` | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--continuation-token`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--max-results`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--skip`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
+| `armada battery cancel` | `<run>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada battery report` | `<report>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada battery runs` |  | `--captain`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
+| `armada blackbox backfill` |  | `--continuation-token`, `--json`, `--max`, `--max-results`, `--profile`, `--server`, `--since`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox bundle` |  | `--before`, `--captain`, `--continuation-token`, `--fingerprint`, `--format`, `--json`, `--kind`, `--max`, `--max-results`, `--mission`, `--output\|-o`, `--phase`, `--pinned`, `--profile`, `--redact-hosts`, `--resolution`, `--server`, `--since`, `--skip`, `--step`, `--token`, `--triage`, `--verbose`, `--vessel`, `--voyage` |
+| `armada blackbox cascade` | `<voyageId>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox cat` | `<id>*` `<name>*` | `--continuation-token`, `--json`, `--length`, `--max-results`, `--offset`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox delete` | `<ids>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox diff` | `<id>*` `<otherId>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox download` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--output\|-o`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox export-fixture` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--name`, `--output\|-o`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox gaps` |  | `--continuation-token`, `--json`, `--max-results`, `--phase`, `--profile`, `--resolution`, `--server`, `--since`, `--skip`, `--token`, `--verbose`, `--vessel` |
+| `armada blackbox gc` |  | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox list` |  | `--before`, `--captain`, `--continuation-token`, `--fingerprint`, `--json`, `--kind`, `--max-results`, `--mission`, `--phase`, `--pinned`, `--profile`, `--resolution`, `--server`, `--since`, `--skip`, `--step`, `--token`, `--triage`, `--verbose`, `--vessel`, `--voyage` |
+| `armada blackbox nearby` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox note` | `<id>*` `<text>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox objects` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox pin` | `<ids>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox purge` |  | `--before`, `--captain`, `--continuation-token`, `--execute`, `--fingerprint`, `--include-pinned`, `--json`, `--kind`, `--max`, `--max-results`, `--mission`, `--phase`, `--pinned`, `--profile`, `--resolution`, `--server`, `--since`, `--skip`, `--step`, `--token`, `--triage`, `--verbose`, `--vessel`, `--voyage`, `--yes\|-y` |
+| `armada blackbox recover` | `<id>*` `<pathId>*` | `--acknowledge-data-loss`, `--continuation-token`, `--execute`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada blackbox recovery-stats` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--rule`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel` |
+| `armada blackbox resolve` | `<id>*` | `--continuation-token`, `--json`, `--link`, `--max-results`, `--note`, `--profile`, `--resolution`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox retention` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox show` | `<id>*` | `--brief`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--redact-hosts`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox storage migrate` |  | `--batch-size`, `--continuation-token`, `--delete-source`, `--from`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--to`, `--token`, `--verbose` |
+| `armada blackbox storage migration` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox storage status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox timeline` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--newest-first`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox unpin` | `<ids>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada captain add` | `<name>*` | `--active`, `--continuation-token`, `--first-response-timeout`, `--json`, `--login`, `--max-results`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
+| `armada captain list` |  | `--continuation-token`, `--json`, `--login`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada captain remove` | `<captain>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada captain stop` | `<captain>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada captain stop-all` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada captain update` | `<captain>*` | `--active`, `--continuation-token`, `--first-response-timeout`, `--host-default`, `--json`, `--login`, `--max-results`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--name\|-n`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
+| `armada config init` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada config set` | `<key>*` `<value>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada config show` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada diff` | `<mission>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada doctor` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--upgrade-check`, `--verbose` |
+| `armada employee ladder` | `<name>*` | `--clear`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--rung`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee priorities` | `<name>*` | `--clear`, `--continuation-token`, `--json`, `--max-results`, `--priority`, `--profile`, `--server`, `--skip`, `--strategy`, `--token`, `--verbose` |
+| `armada employee revisions` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--number`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee rollback` | `<name>*` `<number>*` | `--continuation-token`, `--evidence`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee stage-time` | `<name>*` | `--continuation-token`, `--first-response-timeout`, `--json`, `--max-results`, `--overrun-action`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
+| `armada fleet add` | `<name>*` | `--continuation-token`, `--description\|-d`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada fleet list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada fleet remove` | `<fleet>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada go` | `<prompt>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--captain`, `--continuation-token`, `--json`, `--landing-mode`, `--log\|-l`, `--login`, `--max-results`, `--model`, `--no-strict`, `--profile`, `--repo\|-r`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--task\|-t`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada health` |  | `--continuation-token`, `--evaluate\|-e`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
+| `armada inbox` |  | `--continuation-token`, `--critical`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada log` | `<identifier>*` | `--continuation-token`, `--follow\|-f`, `--json`, `--lines\|-n`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada mcp install` |  | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--mcp-url`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes` |
+| `armada mcp remove` |  | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes` |
+| `armada mcp stdio` |  | `--profile`, `--server`, `--token` |
+| `armada mission attempts` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada mission cancel` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada mission create` | `<title>*` | `--branch-strategy`, `--captain`, `--continuation-token`, `--description\|-d`, `--duty`, `--employee`, `--json`, `--login`, `--max-files`, `--max-results`, `--max-steps`, `--min-context-tokens`, `--mode`, `--model`, `--no-strict`, `--parent`, `--priority\|-p`, `--profile`, `--require-tool`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
+| `armada mission failure` | `<id>*` | `--brief`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--redact-hosts`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada mission lint-brief` |  | `--brief`, `--brief-file`, `--continuation-token`, `--depends-on`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--title`, `--token`, `--verbose`, `--vessel`, `--voyage` |
+| `armada mission list` |  | `--captain\|-c`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
+| `armada mission restart` | `<mission>*` | `--captain`, `--continuation-token`, `--description\|-d`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--title\|-t`, `--token`, `--verbose` |
+| `armada mission retry` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada mission selection` | `<mission>*` | `--continuation-token`, `--decision`, `--history`, `--json`, `--max-results`, `--outcome`, `--preview`, `--profile`, `--server`, `--skip`, `--tenant`, `--token`, `--verbose` |
+| `armada mission selection-recovery` | `<mission>*` | `--allow-fallback`, `--expected-revision`, `--json`, `--profile`, `--reason`, `--reserve-exception`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada mission show` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada model-profile list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada model-profile show` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada model-profile update` | `<id>*` | `--continuation-token`, `--first-output-minutes`, `--json`, `--judge-rework-rounds`, `--max-results`, `--max-resumes`, `--max-runtime-minutes`, `--output-repair-attempts`, `--profile`, `--server`, `--skip`, `--stall-minutes`, `--tier`, `--tier-up-after-resumes`, `--token`, `--tool-wait-minutes`, `--transient-grace`, `--unclassified-resumes`, `--verbose` |
+| `armada org tree` | `<name>` | `--continuation-token`, `--include-retired`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada pipeline parallel-slices` | `<limit>` `<pipeline>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada pipeline slice-cap` | `<cap>` `<pipeline>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada pipeline stage-target` | `<pipeline>*` `<stage-order>` | `--captain`, `--clear`, `--continuation-token`, `--json`, `--login`, `--max-results`, `--model`, `--no-strict`, `--profile`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose` |
+| `armada pipeline stage-time` | `<pipeline>*` `<stage-order>` | `--continuation-token`, `--first-response-timeout`, `--json`, `--max-results`, `--overrun-action`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
+| `armada playbook add` | `<file-name>*` | `--content\|-c`, `--continuation-token`, `--description\|-d`, `--from-file\|-f`, `--inactive`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada playbook list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada playbook remove` | `<playbook>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada playbook show` | `<playbook>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada profile add` | `<name>*` | `--no-token`, `--server`, `--token`, `--use` |
+| `armada profile list` |  | `--json` |
+| `armada profile remove` | `<name>*` |  |
+| `armada profile use` | `<name>*` |  |
+| `armada reset` |  | `--continuation-token`, `--force\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada runtime-login add` | `<name>*` | `--api-key-stdin`, `--config-dir`, `--harbor`, `--json`, `--max-concurrent`, `--mode`, `--no-verify`, `--notes`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose`, `--verify` |
+| `armada runtime-login adopt` | `<name>*` | `--config-dir`, `--harbor`, `--json`, `--mode`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login discover` |  | `--harbor`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login drain` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login import` | `<login>*` | `--file`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login list` |  | `--admiral-host`, `--continuation-token`, `--harbor`, `--json`, `--max-results`, `--name`, `--profile`, `--runtime`, `--server`, `--skip`, `--sort`, `--status`, `--token`, `--verbose` |
+| `armada runtime-login open-terminal` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login remove` | `<login>*` | `--json`, `--profile`, `--replacement`, `--server`, `--token`, `--unbind`, `--verbose`, `--yes\|-y` |
+| `armada runtime-login set-key` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login show` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login sign-in` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login update` | `<login>*` | `--active`, `--config-dir`, `--json`, `--max-concurrent`, `--mode`, `--name\|-n`, `--notes`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login verify` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada server restart` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada server start` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada server status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada server stop` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada status` |  | `--all\|-a`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada tui` |  | `--profile`, `--route`, `--server`, `--token` |
+| `armada vessel add` | `<name>*` `<repoUrl>*` | `--branch\|-b`, `--continuation-token`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel concurrency` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel doctor` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--window-days` |
+| `armada vessel history` | `<vessel>*` | `--all`, `--before`, `--branch\|-b`, `--continuation-token`, `--from`, `--heatmap`, `--json`, `--limit\|-n`, `--max-results`, `--profile`, `--server`, `--skip`, `--to`, `--token`, `--verbose` |
+| `armada vessel import` | `<paths>` | `--apply`, `--captain`, `--categorize`, `--continuation-token`, `--depth`, `--dry-run`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--prompt-file`, `--root\|-r`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada vessel list` |  | `--continuation-token`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel overlap-preview` | `<vessel>*` | `--brief`, `--brief-file`, `--continuation-token`, `--depends-on`, `--exclude-mission`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--title`, `--token`, `--verbose` |
+| `armada vessel remove` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel reservations` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel update` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--serialize-overlapping-missions`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage cancel` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage cascade` | `<voyageId>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage create` | `<title>*` | `--captain`, `--continuation-token`, `--duty`, `--employee`, `--json`, `--login`, `--max-results`, `--mission\|-m`, `--mode`, `--model`, `--no-strict`, `--playbook\|-p`, `--profile`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada voyage failure` | `<id>*` | `--brief`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--redact-hosts`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
+| `armada voyage retry` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage show` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage tree` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage why` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada watch` |  | `--captain\|-c`, `--continuation-token`, `--interval\|-i`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+
+## Settings
+
+Keys of `settings.json` (camelCase; `[]` marks the fields of list elements). Defaults are shown for a fresh
+install with the home directory written as `~`; defaults are not frozen (see COMPATIBILITY.md).
+
+| Key | Type | Default | Status |
+|---|---|---|---|
+| `admiralPort` | int | `7890` |  |
+| `agents` | array<object> | `[{"runtime":"ClaudeCode","command":"claude","args":"--dangerously-skip-permis...` |  |
+| `agents[].args` | string | `""` |  |
+| `agents[].command` | string | `"claude"` |  |
+| `agents[].environment` | map<string,string> | `{}` |  |
+| `agents[].maxConcurrent` | int | `0` |  |
+| `agents[].runtime` | enum AgentRuntimeEnum (ClaudeCode\|Codex\|Gemini\|Cursor\|Mux\|OpenCode\|ApiEndpoint\|Custom\|Pi\|Antigravity) | `"ClaudeCode"` |  |
+| `agents[].supportsResume` | bool | `false` |  |
+| `allowDefaultCredentialsOnNetwork` | bool | `false` |  |
+| `allowSelfRegistration` | bool | `false` |  |
+| `apiKey` | string | `null` |  |
+| `architectSliceCapLarge` | int | `4` |  |
+| `architectSliceCapMedium` | int | `2` |  |
+| `architectSliceCapSmall` | int | `1` |  |
+| `ask` | object |  |  |
+| `ask.captainAutoApprove` | bool | `false` |  |
+| `ask.historyTurns` | int | `20` |  |
+| `ask.narrateMilestones` | bool | `true` |  |
+| `ask.narrationTimeoutSeconds` | int | `60` |  |
+| `ask.proposalExpiryMinutes` | int | `60` |  |
+| `ask.reportResultsOnCompletion` | bool | `true` |  |
+| `ask.trackerIntervalSeconds` | int | `5` |  |
+| `ask.turnTimeoutMinutes` | int | `15` |  |
+| `autoMergePullRequests` | bool | `false` |  |
+| `blackBox` | object |  |  |
+| `blackBox.captureTimeoutMs` | int | `2000` |  |
+| `blackBox.enabled` | bool | `true` |  |
+| `blackBox.hotspotReservationThreshold` | int | `3` |  |
+| `blackBox.insightIntervalSeconds` | int | `60` |  |
+| `blackBox.nearbySuccessWindowHours` | int | `24` |  |
+| `blackBox.retention` | object |  |  |
+| `blackBox.retention.deleteWithMission` | bool | `false` |  |
+| `blackBox.retention.deleteWithVessel` | bool | `true` |  |
+| `blackBox.retention.gcBatchSize` | int | `200` |  |
+| `blackBox.retention.gcIntervalMinutes` | int | `60` |  |
+| `blackBox.retention.keepLatestPerMission` | bool | `true` |  |
+| `blackBox.retention.maxEntriesPerVessel` | int | `1000` |  |
+| `blackBox.retention.maxTotalBytes` | long | `1073741824` |  |
+| `blackBox.retention.orphanGraceHours` | int | `24` |  |
+| `blackBox.retention.resolvedRetentionDays` | int | `30` |  |
+| `blackBox.retention.retentionDays` | int | `180` |  |
+| `blackBox.storage` | object |  |  |
+| `blackBox.storage.azureBlob` | object |  |  |
+| `blackBox.storage.azureBlob.accessKey` | string | `null` |  |
+| `blackBox.storage.azureBlob.accountName` | string | `null` |  |
+| `blackBox.storage.azureBlob.connectionString` | string | `null` |  |
+| `blackBox.storage.azureBlob.container` | string | `null` |  |
+| `blackBox.storage.azureBlob.endpoint` | string | `null` |  |
+| `blackBox.storage.cifs` | object |  |  |
+| `blackBox.storage.cifs.domain` | string | `null` |  |
+| `blackBox.storage.cifs.hostname` | string | `null` |  |
+| `blackBox.storage.cifs.password` | string | `null` |  |
+| `blackBox.storage.cifs.port` | int | `445` |  |
+| `blackBox.storage.cifs.preferEncryption` | bool | `true` |  |
+| `blackBox.storage.cifs.share` | string | `null` |  |
+| `blackBox.storage.cifs.username` | string | `null` |  |
+| `blackBox.storage.compress` | bool | `true` |  |
+| `blackBox.storage.disk` | object |  |  |
+| `blackBox.storage.disk.directory` | string | `null` |  |
+| `blackBox.storage.fallbackToDatabase` | bool | `true` |  |
+| `blackBox.storage.googleCloud` | object |  |  |
+| `blackBox.storage.googleCloud.bucket` | string | `null` |  |
+| `blackBox.storage.googleCloud.credentialsPath` | string | `null` |  |
+| `blackBox.storage.googleCloud.endpoint` | string | `null` |  |
+| `blackBox.storage.googleCloud.projectId` | string | `null` |  |
+| `blackBox.storage.keyPrefix` | string | `"armada/blackbox"` |  |
+| `blackBox.storage.maxEntryBytes` | int | `8388608` |  |
+| `blackBox.storage.maxEvidenceObjectBytes` | int | `1048576` |  |
+| `blackBox.storage.nfs` | object |  |  |
+| `blackBox.storage.nfs.exportPath` | string | `null` |  |
+| `blackBox.storage.nfs.groupId` | int | `0` |  |
+| `blackBox.storage.nfs.hostname` | string | `null` |  |
+| `blackBox.storage.nfs.mountPort` | int? | `null` |  |
+| `blackBox.storage.nfs.port` | int? | `null` |  |
+| `blackBox.storage.nfs.userId` | int | `0` |  |
+| `blackBox.storage.nfs.version` | int | `3` |  |
+| `blackBox.storage.s3` | object |  |  |
+| `blackBox.storage.s3.accessKey` | string | `null` |  |
+| `blackBox.storage.s3.bucket` | string | `null` |  |
+| `blackBox.storage.s3.endpoint` | string | `null` |  |
+| `blackBox.storage.s3.region` | string | `"us-east-1"` |  |
+| `blackBox.storage.s3.secretKey` | string | `null` |  |
+| `blackBox.storage.s3.usePathStyle` | bool | `true` |  |
+| `blackBox.storage.s3.useSsl` | bool | `true` |  |
+| `blackBox.storage.target` | enum BlackBoxStorageTargetEnum (Database\|Disk\|S3\|AzureBlob\|GoogleCloud\|Cifs\|Nfs\|Unknown) | `"Database"` |  |
+| `blackBox.successRetentionDays` | int | `7` |  |
+| `blackBox.summaryEndpointId` | string | `null` |  |
+| `blackBox.sweeper` | object |  |  |
+| `blackBox.sweeper.intervalSeconds` | int | `60` |  |
+| `blackBox.sweeper.maxEnrichmentAttempts` | int | `5` |  |
+| `blackBox.sweeper.pageSize` | int | `100` |  |
+| `blockDependentsOfFailedStages` | bool | `false` |  |
+| `branchCleanupPolicy` | enum BranchCleanupPolicyEnum (LocalOnly\|LocalAndRemote\|None) | `"LocalOnly"` |  |
+| `captainCrashLoopThreshold` | int | `3` |  |
+| `captainCrashLoopWindowMinutes` | int | `15` |  |
+| `captainQuarantineMinutes` | int | `15` |  |
+| `concurrency` | object |  |  |
+| `concurrency.admissionLockTimeoutSeconds` | int | `30` |  |
+| `concurrency.defaultCliCaptainMaxConcurrency` | int | `1` |  |
+| `concurrency.defaultEndpointCaptainMaxConcurrency` | int | `4` |  |
+| `concurrency.defaultVesselMaxParallelMissionsPerVoyage` | int | `4` |  |
+| `concurrency.defaultVesselMaxParallelVoyages` | int | `1` |  |
+| `concurrency.maxCaptainConcurrency` | int | `256` |  |
+| `concurrency.maxHierarchyDepth` | int | `4` |  |
+| `concurrency.starvationWarningMinutes` | int | `60` |  |
+| `concurrency.waitIntervalRetentionDays` | int | `90` |  |
+| `concurrencyRevision` | long | `0` |  |
+| `dashboardPath` | string | `null` |  |
+| `dataDirectory` | string | `"~/.armada"` |  |
+| `dataRetentionDays` | int | `30` |  |
+| `database` | object |  |  |
+| `database.confirmedBackupForSchemaVersion` | int | `0` |  |
+| `database.connectionIdleTimeoutSeconds` | int | `60` |  |
+| `database.connectionLifetimeSeconds` | int | `300` |  |
+| `database.databaseName` | string | `"armada"` |  |
+| `database.filename` | string | `"armada.db"` |  |
+| `database.hostname` | string | `"localhost"` |  |
+| `database.logQueries` | bool | `false` |  |
+| `database.maxPoolSize` | int | `25` |  |
+| `database.migrationBackupRetentionCount` | int | `5` |  |
+| `database.minPoolSize` | int | `1` |  |
+| `database.password` | string | `""` |  |
+| `database.port` | int | `0` |  |
+| `database.requireBackupConfirmationForMigrations` | bool | `false` |  |
+| `database.requireEncryption` | bool | `false` |  |
+| `database.schema` | string | `"public"` |  |
+| `database.type` | enum DatabaseTypeEnum (Sqlite\|Postgresql) | `"Sqlite"` |  |
+| `database.username` | string | `""` |  |
+| `databasePath` | string | `"~/.armada/armada.db"` |  |
+| `defaultRuntime` | string | `null` |  |
+| `deploymentMode` | enum DeploymentModeEnum (Local\|Split) | `"Local"` | experimental |
+| `docksDirectory` | string | `"~/.armada/docks"` |  |
+| `escalationRules` | array<object> | `[]` |  |
+| `escalationRules[].action` | enum EscalationActionEnum (Log\|Webhook) | `"Log"` |  |
+| `escalationRules[].cooldownMinutes` | int | `30` |  |
+| `escalationRules[].enabled` | bool | `true` |  |
+| `escalationRules[].thresholdMinutes` | int | `15` |  |
+| `escalationRules[].trigger` | enum EscalationTriggerEnum (CaptainStalled\|MissionOverdue\|MissionFailed\|RecoveryExhausted\|PoolExhausted) | `"CaptainStalled"` |  |
+| `escalationRules[].webhookUrl` | string | `null` |  |
+| `evaluation` | object |  |  |
+| `evaluation.batteryDirectory` | string | `null` |  |
+| `evaluation.batteryTaskTimeoutMinutes` | int | `60` |  |
+| `evaluation.dailyTokenBudget` | long | `2000000` |  |
+| `evaluation.dailyTokenBudgetPerHost` | long | `1000000` |  |
+| `evaluation.fullRunTimeoutMinutes` | int | `720` |  |
+| `evaluation.fullRunTokenBudget` | long | `3000000` |  |
+| `evaluation.maxConcurrentRuns` | int | `2` |  |
+| `evaluation.maxConcurrentRunsPerHost` | int | `1` |  |
+| `evaluation.probeTimeoutSeconds` | int | `600` |  |
+| `evaluation.runTokenBudget` | long | `250000` |  |
+| `excludeReviewAuthorsFromJudge` | bool | `false` |  |
+| `firstResponseObservationWindow` | int | `50` |  |
+| `firstResponseTimeoutMs` | int? | `null` |  |
+| `firstResponseTimeoutsPerOverrun` | int | `2` |  |
+| `fleetActions` | object |  |  |
+| `fleetActions.defaultTimeoutSeconds` | int | `300` |  |
+| `fleetActions.maxConcurrency` | int | `8` |  |
+| `fleetActions.maxOutputBytes` | int | `65536` |  |
+| `fleetActions.offline` | bool | `false` |  |
+| `fleetActions.offlineHarborIds` | array<string> | `[]` |  |
+| `fleetActions.runRetentionDays` | int | `30` |  |
+| `gitHubToken` | string | `null` |  |
+| `handoffBudgetTokens` | int | `4000` |  |
+| `harbor` | object |  | experimental |
+| `harbor.advertisedMcpBaseUrl` | string | `null` | experimental |
+| `harbor.defaultMaxJobsPerHarbor` | int | `4` | experimental |
+| `harbor.heartbeatIntervalSeconds` | int | `15` | experimental |
+| `harbor.heartbeatTimeoutSeconds` | int | `45` | experimental |
+| `harbor.linkPath` | string | `"/v1.0/harbor/connect"` | experimental |
+| `harbor.requireAuth` | bool | `false` | experimental |
+| `harborDisconnectGraceMinutes` | int | `60` |  |
+| `heartbeatIntervalSeconds` | int | `10` |  |
+| `hostedMode` | bool | `false` |  |
+| `import` | object |  |  |
+| `import.allowedRoots` | array<string> | `[]` |  |
+| `import.categorizationTimeoutMinutes` | int | `20` |  |
+| `import.excludedDirectoryNames` | array<string> | `["bin","obj","node_modules","dist",".git",".vs","packages","TestResults",".ar...` |  |
+| `import.inlineBatchLimit` | int | `25` |  |
+| `import.maxDepth` | int | `6` |  |
+| `isolateCaptainLaunch` | bool | `false` |  |
+| `judgeReworkRounds` | int | `2` |  |
+| `landingDeferralDeadlineHours` | int | `24` |  |
+| `landingMode` | enum LandingModeEnum (LocalMerge\|PullRequest\|MergeQueue\|None\|MergeAndPush)? | `"MergeAndPush"` |  |
+| `logDirectory` | string | `"~/.armada/logs"` |  |
+| `loginRateLimit` | object |  |  |
+| `loginRateLimit.enabled` | bool | `true` |  |
+| `loginRateLimit.lockoutMinutes` | int | `15` |  |
+| `loginRateLimit.maxFailuresPerAccount` | int | `10` |  |
+| `loginRateLimit.maxFailuresPerAddress` | int | `50` |  |
+| `loginRateLimit.maxLockoutMinutes` | int | `1440` |  |
+| `loginRateLimit.windowMinutes` | int | `15` |  |
+| `maxAdmiralRestartRecoveries` | int | `5` |  |
+| `maxCaptains` | int | `0` |  |
+| `maxConcurrentMissions` | int | `0` |  |
+| `maxHostLostRecoveries` | int | `3` |  |
+| `maxIdenticalProvisionFailures` | int | `8` |  |
+| `maxLandingRetries` | int | `3` |  |
+| `maxLogFileCount` | int | `5` |  |
+| `maxLogFileSizeBytes` | long | `10485760` |  |
+| `maxMissionRecoveryAttempts` | int | `2` |  |
+| `maxMissionRuntimeMinutes` | int | `240` |  |
+| `maxModelTimeoutRecoveries` | int | `3` |  |
+| `maxNoOpRedispatchAttempts` | int | `1` |  |
+| `maxOutputRepairAttempts` | int | `1` |  |
+| `maxParallelSlices` | int | `2` |  |
+| `maxProcessExitRecoveries` | int | `3` |  |
+| `maxRecoveryAttempts` | int | `3` |  |
+| `maxTierUps` | int | `2` |  |
+| `mcp` | object |  |  |
+| `mcp.allowUnauthenticatedLoopback` | bool | `true` |  |
+| `mcp.missionScopedTokens` | bool | `true` |  |
+| `mcp.toolCallsPerSecond` | int | `100` |  |
+| `mcpPort` | int | `7891` |  |
+| `mergeQueueBatchSize` | int | `1` |  |
+| `mergeQueueLeaseSeconds` | int | `900` |  |
+| `mergeQueueRequeueLimit` | int | `3` |  |
+| `mergeQueueTestCommand` | string | `null` |  |
+| `messageTemplates` | object |  |  |
+| `messageTemplates.commitMessageTemplate` | string | `"\nArmada-Mission-Id: {MissionId}\nArmada-Voyage-Id: {VoyageId}\nArmada-Capta...` |  |
+| `messageTemplates.enableCommitMetadata` | bool | `true` |  |
+| `messageTemplates.enablePrMetadata` | bool | `true` |  |
+| `messageTemplates.mergeCommitTemplate` | string | `"Merge armada mission: {BranchName}\n\nArmada-Mission-Id: {MissionId}\nArmada...` |  |
+| `messageTemplates.prDescriptionTemplate` | string | `"\n\n---\nCommitted by [Armada](https://github.com/jchristn/armada)\n- Missio...` |  |
+| `minAvailableMemoryBytesForLaunch` | long | `0` |  |
+| `minIdleCaptains` | int | `0` |  |
+| `modelAlerts` | object |  |  |
+| `modelAlerts.defaultIgnoreDays` | int | `7` |  |
+| `modelAlerts.enabled` | bool | `true` |  |
+| `modelAlerts.includeVessels` | bool | `false` |  |
+| `modelAlerts.intervalMinutes` | int | `60` |  |
+| `modelAlerts.pushEnabled` | bool | `false` |  |
+| `modelAlerts.thresholds` | object |  |  |
+| `modelAlerts.thresholds.defaults` | object |  |  |
+| `modelAlerts.thresholds.defaults.costMedianMultiplier` | double? | `null` |  |
+| `modelAlerts.thresholds.defaults.costMinAccepted` | int? | `null` |  |
+| `modelAlerts.thresholds.defaults.employee` | string | `null` |  |
+| `modelAlerts.thresholds.defaults.firstPassMinMissions` | int? | `null` |  |
+| `modelAlerts.thresholds.defaults.firstPassMinRate` | double? | `null` |  |
+| `modelAlerts.thresholds.defaults.protocolRepairMaxRate` | double? | `null` |  |
+| `modelAlerts.thresholds.defaults.protocolRepairMinAttempts` | int? | `null` |  |
+| `modelAlerts.thresholds.defaults.tierUpsInARow` | int? | `null` |  |
+| `modelAlerts.thresholds.overrides` | array<object> | `[]` |  |
+| `modelAlerts.thresholds.overrides[].costMedianMultiplier` | double? | `null` |  |
+| `modelAlerts.thresholds.overrides[].costMinAccepted` | int? | `null` |  |
+| `modelAlerts.thresholds.overrides[].employee` | string | `null` |  |
+| `modelAlerts.thresholds.overrides[].firstPassMinMissions` | int? | `null` |  |
+| `modelAlerts.thresholds.overrides[].firstPassMinRate` | double? | `null` |  |
+| `modelAlerts.thresholds.overrides[].protocolRepairMaxRate` | double? | `null` |  |
+| `modelAlerts.thresholds.overrides[].protocolRepairMinAttempts` | int? | `null` |  |
+| `modelAlerts.thresholds.overrides[].tierUpsInARow` | int? | `null` |  |
+| `notifications` | bool | `true` |  |
+| `outputRepairNormalizerCaptainId` | string | `null` |  |
+| `permissions` | object |  |  |
+| `permissions.allowOwnerApproval` | bool | `false` |  |
+| `permissions.askDefaultPolicy` | enum CliPermissionPolicyEnum (Refuse\|ApproveInArmada\|Bypass) | `"ApproveInArmada"` |  |
+| `permissions.missionDefaultPolicy` | enum CliPermissionPolicyEnum (Refuse\|ApproveInArmada\|Bypass) | `"Bypass"` |  |
+| `permissions.promptTimeoutSeconds` | int | `600` |  |
+| `permissions.timeoutDecision` | enum ApprovalTimeoutDecisionEnum (Deny\|Approve) | `"Deny"` |  |
+| `planningSessionAbandonmentTimeoutMinutes` | int | `240` |  |
+| `planningSessionInactivityTimeoutMinutes` | int | `60` |  |
+| `planningSessionRetentionDays` | int | `0` |  |
+| `portalUrl` | string | `null` |  |
+| `promptVariantCompactMaxContextTokens` | int | `32768` |  |
+| `promptVariantLeanMaxContextTokens` | int | `65536` |  |
+| `push` | object |  |  |
+| `push.categories` | array<enum PushCategoryEnum (AskProposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin)> | `["AskProposal","CliPermission","MissionReview","DeploymentApproval","MissionF...` |  |
+| `push.dedupeWindowSeconds` | int | `300` |  |
+| `push.enabled` | bool | `true` |  |
+| `push.expoAccessToken` | string | `null` |  |
+| `push.maxDevicesPerUser` | int | `10` |  |
+| `push.maxPerUserPerMinute` | int | `20` |  |
+| `rebuildSlotRetentionCount` | int | `3` | experimental |
+| `rebuildSupervisorHarborId` | string | `null` | experimental |
+| `remoteControl` | object |  |  |
+| `remoteControl.allowInvalidCertificates` | bool | `false` |  |
+| `remoteControl.connectTimeoutSeconds` | int | `15` |  |
+| `remoteControl.enabled` | bool | `false` |  |
+| `remoteControl.enrollmentToken` | string | `null` |  |
+| `remoteControl.heartbeatIntervalSeconds` | int | `30` |  |
+| `remoteControl.instanceId` | string | `null` |  |
+| `remoteControl.password` | string | `"armadaadmin"` |  |
+| `remoteControl.reconnectBaseDelaySeconds` | int | `5` |  |
+| `remoteControl.reconnectMaxDelaySeconds` | int | `60` |  |
+| `remoteControl.tunnelUrl` | string | `"http://proxy.armadago.ai:7893/tunnel"` |  |
+| `reposDirectory` | string | `"~/.armada/repos"` |  |
+| `repositoryHealth` | object |  |  |
+| `repositoryHealth.dependencyCommandTimeoutSeconds` | int | `120` |  |
+| `repositoryHealth.dependencyMaxAgeHours` | int | `24` |  |
+| `repositoryHealth.fetchBeforeEvaluate` | bool | `true` |  |
+| `repositoryHealth.intervalMinutes` | int | `360` |  |
+| `repositoryHealth.maxConcurrency` | int | `4` |  |
+| `repositoryHealth.missionWindowDays` | int | `7` |  |
+| `repositoryHealth.scoredCriteria` | array<enum VesselHealthCriterionEnum (GitDivergence\|WorkingTree\|Branches\|CommitRecency\|Dependencies\|Vulnerabilities\|TestInfrastructure\|ContinuousIntegration\|ArmadaReadiness\|MissionOutcomes\|Overall)> | `["GitDivergence","WorkingTree","Branches","Dependencies","Vulnerabilities","T...` |  |
+| `repositoryHealth.staleBranchDays` | int | `90` |  |
+| `repositoryHealth.thresholds` | object |  |  |
+| `repositoryHealth.thresholds.behindFail` | int | `21` |  |
+| `repositoryHealth.thresholds.behindWarn` | int | `1` |  |
+| `repositoryHealth.thresholds.missionFailureFail` | int | `3` |  |
+| `repositoryHealth.thresholds.missionFailureWarn` | int | `1` |  |
+| `repositoryHealth.thresholds.staleBranchFail` | int | `11` |  |
+| `repositoryHealth.thresholds.staleBranchWarn` | int | `4` |  |
+| `requestHistoryCaptureRequestHeaders` | bool | `true` |  |
+| `requestHistoryCaptureResponseHeaders` | bool | `true` |  |
+| `requestHistoryEnabled` | bool | `true` |  |
+| `requestHistoryExcludeRoutes` | array<string> | `["/api/v1/status/health","/api/v1/request-history"]` |  |
+| `requestHistoryMaxBodyBytes` | int | `32768` |  |
+| `requestHistoryRetentionDays` | int | `30` |  |
+| `requireHarborForLaunch` | bool | `false` | experimental |
+| `rest` | object |  |  |
+| `rest.hostname` | string | `"localhost"` |  |
+| `rest.ssl` | bool | `false` |  |
+| `retention` | object |  |  |
+| `retention.askThreadArchiveAfterDays` | int | `90` |  |
+| `retention.askThreadDeleteAfterDays` | int | `0` |  |
+| `retention.cliPermissionRequestRetentionDays` | int | `90` |  |
+| `retention.importBatchRetentionDays` | int | `90` |  |
+| `retention.jobRetentionDays` | int | `30` |  |
+| `reviewTimeoutMinutes` | int | `1440` |  |
+| `routingData` | object |  |  |
+| `routingData.halfLifeDays` | int | `14` |  |
+| `routingData.minimumSamples` | int | `20` |  |
+| `routingData.rankByOutcomes` | bool | `false` |  |
+| `routingData.suggestTiers` | bool | `false` |  |
+| `runtimeLogins` | object |  |  |
+| `runtimeLogins.admiralOpensSignInTerminal` | bool | `false` |  |
+| `runtimeLogins.antigravityKnownGoodVersions` | array<string> | `["1.5.7","1.5.18"]` |  |
+| `runtimeLogins.antigravityMinimumVersion` | string | `"1.5.7"` |  |
+| `runtimeLogins.antigravityProbeTimeoutSeconds` | int | `5` |  |
+| `runtimeLogins.expiryWarningDays` | int | `7` |  |
+| `runtimeLogins.identityDisplay` | enum RuntimeLoginIdentityDisplayEnum (Full\|Masked) | `"Full"` |  |
+| `runtimeLogins.launch` | object |  |  |
+| `runtimeLogins.launch.apiKeyFileName` | string | `"armada-api-key"` |  |
+| `runtimeLogins.launch.apiKeyVariables` | map<enum AgentRuntimeEnum (ClaudeCode\|Codex\|Gemini\|Cursor\|Mux\|OpenCode\|ApiEndpoint\|Custom\|Pi\|Antigravity),string> | `{"ClaudeCode":"ANTHROPIC_API_KEY","Codex":"OPENAI_API_KEY","Gemini":"GEMINI_A...` |  |
+| `runtimeLogins.launch.geminiForceFileStorage` | bool | `true` |  |
+| `runtimeLogins.launch.inheritedCredentialVariables` | array<string> | `["ANTHROPIC_API_KEY","ANTHROPIC_AUTH_TOKEN","ANTHROPIC_BASE_URL","ANTHROPIC_C...` |  |
+| `runtimeLogins.launch.maxApiKeyFileBytes` | int | `65536` |  |
+| `runtimeLogins.managedRoot` | string | `"~/.armada/logins"` |  |
+| `runtimeLogins.probeTimeoutSeconds` | int | `20` |  |
+| `runtimeLogins.renewalEnabled` | bool | `true` |  |
+| `runtimeLogins.renewalLeadMinutes` | int | `30` |  |
+| `runtimeLogins.usageRefreshMinutes` | int | `15` |  |
+| `runtimeLogins.verificationEnabled` | bool | `true` |  |
+| `runtimeLogins.verifyIntervalMinutes` | int | `60` |  |
+| `selfVesselId` | string | `null` | experimental |
+| `sessionTokenEncryptionKey` | string | `null` |  |
+| `stageBudgetMinutes` | int? | `null` |  |
+| `stageCheckConcurrencyPerHarbor` | int | `1` |  |
+| `stageCheckTimeoutMinutes` | int | `15` |  |
+| `stageDurationObservationWindow` | int | `50` |  |
+| `stageInstructionsByReference` | bool | `true` |  |
+| `stageOverrunAction` | enum StageOverrunActionEnum (RerouteThenTierUp\|WarnOnly\|Fail) | `"RerouteThenTierUp"` |  |
+| `stallThresholdMinutes` | int | `10` |  |
+| `storage` | object |  |  |
+| `storage.historyCapacity` | int | `288` |  |
+| `storage.intervalSeconds` | int | `300` |  |
+| `storage.largestFileLimit` | int | `20` |  |
+| `storage.maxEntries` | int | `250000` |  |
+| `storage.maxLocations` | int | `1000` |  |
+| `storage.timeoutSeconds` | int | `30` |  |
+| `syslogServers` | array<SyslogServer> | `[{"hostname":"127.0.0.1","port":514,"ipPort":"127.0.0.1:514"}]` |  |
+| `telemetry` | object |  |  |
+| `telemetry.enabled` | bool | `false` |  |
+| `telemetry.lokiEndpoint` | string | `null` |  |
+| `telemetry.otlpEndpoint` | string | `null` |  |
+| `telemetry.prometheusEnabled` | bool | `true` |  |
+| `telemetry.prometheusPort` | int | `9464` |  |
+| `telemetry.serviceName` | string | `"armada"` |  |
+| `tenantRateLimit` | object |  |  |
+| `tenantRateLimit.enabled` | bool | `true` |  |
+| `tenantRateLimit.requestsPerMinute` | int | `600` |  |
+| `terminalBell` | bool | `true` |  |
+| `tierUpOnOpenEndpointBreaker` | bool | `false` |  |
+| `timeoutScaleReferenceTokensPerSecond` | int | `30` |  |
+| `toolWaitHardLimitMinutes` | int | `60` |  |
+| `transientOutageGraceMinutes` | int | `10` |  |
+| `transientResumeDelaySeconds` | int | `5` |  |
+| `unclassifiedResumeLimit` | int | `1` |  |
+| `uniqueEmailAcrossTenants` | bool | `false` |  |
+| `usageCapture` | object |  |  |
+| `usageCapture.allowPtyFallback` | bool? | `null` |  |
+| `usageCapture.defaultsRevision` | int | `2` |  |
+| `usageCapture.enabled` | bool? | `null` |  |
+| `usageCapture.maximumBackoffSeconds` | int | `3600` |  |
+| `usageCapture.maximumConcurrentProbes` | int | `4` |  |
+| `usageCapture.maximumConcurrentProbesPerHost` | int | `1` |  |
+| `usageCapture.maximumExcerptBytes` | int | `2048` |  |
+| `usageCapture.minimumIntervalSeconds` | int | `60` |  |
+| `usageCapture.probeTimeoutSeconds` | int | `20` |  |
+| `usageCapture.rawSnapshotRetentionDays` | int | `7` |  |
+| `usageCapture.rollupRetentionDays` | int | `90` |  |
+| `usageSelection` | object |  |  |
+| `usageSelection.apiKeyWindowHours` | int | `5` |  |
+| `usageSelection.comfortableHeadroomPercent` | double | `30` |  |
+| `usageSelection.decisionRetentionDays` | int | `90` |  |
+| `usageSelection.maximumCandidates` | int | `1000` |  |
+| `usageSelection.maximumFreshnessSeconds` | int | `900` |  |
+| `usageSelection.maximumUnsettledSeconds` | int | `3600` |  |
+| `usageSelection.mode` | enum UsageSelectionModeEnum (Disabled\|Observe\|Enforce) | `"Observe"` |  |
+| `usageSelection.perAttemptReservationPercent` | double | `2` |  |
+| `usageSelection.providerCooldownSeconds` | int | `60` |  |
+| `usageSelection.reservePercent` | double | `10` |  |
+| `usageSelection.settlementLagSeconds` | int | `60` |  |
+| `usageSelection.strategy` | enum CaptainSelectionStrategyEnum (FirstAvailable\|MostRemainingAllowance\|MostUsedAllowance\|Fastest) | `"FirstAvailable"` |  |
+| `usageSelection.unknownRetrySeconds` | int | `60` |  |
+| `usageSelection.unknownUsageBehavior` | enum UsageUnknownBehaviorEnum (AllowDeprioritized\|Wait) | `"AllowDeprioritized"` |  |
+| `usageSelectionRevision` | long | `0` |  |
+| `verifyAllStageRuntimes` | bool | `true` |  |
+| `weathertop` | object |  |  |
+| `weathertop.baseUrl` | string | `"https://weathertop.info"` |  |
+| `weathertop.enabled` | bool | `true` |  |
+| `weathertop.refreshIntervalMinutes` | int | `60` |  |
+| `weathertop.requestTimeoutSeconds` | int | `15` |  |
+| `webSocketEnabled` | bool | `true` |  |

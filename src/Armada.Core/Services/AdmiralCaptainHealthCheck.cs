@@ -506,12 +506,12 @@ namespace Armada.Core.Services
         internal async Task FailStallRecoveryExhaustedAsync(Captain captain, Mission? mission, string stallReason, DateTime? outputHeartbeat, CancellationToken token)
         {
             // R17-2.3: the recovery owner decides; a work stage tries a stronger captain before it fails (the table's
-            // stage_failure_escalate row), and the reason names the cause that ran out (R17-2.6).
+            // stage_failure_tier_up row), and the reason names the cause that ran out (R17-2.6).
             WorkRecoveryVerdict? verdict = mission != null && RecoveryDecisionTable.StoppedStatuses.Contains(mission.Status)
                 ? _Admiral.WorkRecovery.Decide(mission, RecoveryCauseEnum.ModelTimeout, LandingModeEnum.MergeAndPush, stallReason.Trim().TrimEnd('.'))
                 : null;
-            if (mission != null && verdict?.Action == WorkRecoveryActionEnum.Escalate
-                && await _Admiral.ProcessExits.TryEscalateAsync(captain, mission, new EscalationMemory(stallReason, BlackBoxStepEnum.Stall), new StageAttemptCapture(), token).ConfigureAwait(false))
+            if (mission != null && verdict?.Action == WorkRecoveryActionEnum.TierUp
+                && await _Admiral.ProcessExits.TryTierUpAsync(captain, mission, new TierUpMemory(stallReason, BlackBoxStepEnum.Stall), new StageAttemptCapture(), token).ConfigureAwait(false))
             {
                 _Admiral.RequestDispatch();
                 return;
@@ -644,7 +644,7 @@ namespace Armada.Core.Services
                 captain = captain.ForMission(mission);
                 captain.RecoveryAttempts = mission.StallRecoveryAttempts;
                 EnumerationResult<ArmadaEvent> prior = await _Database.Events.EnumerateAsync(new EnumerationQuery
-                { MissionId = mission.Id, EventType = StageCheckEvents.EventType, PageSize = 1, Order = EnumerationOrderEnum.CreatedDescending }, token).ConfigureAwait(false);
+                { MissionId = mission.Id, EventType = StageCheckEvents.EventType, MaxResults = 1, Order = EnumerationOrderEnum.CreatedDescending }, token).ConfigureAwait(false);
                 StageCheckResult? check = null;
                 ArmadaEvent? saved = prior.Objects.FirstOrDefault();
                 if (saved?.Payload != null)
@@ -688,8 +688,8 @@ namespace Armada.Core.Services
                         after = resumed;
                         if (await _Admiral.ProcessExits.TryResumeInPlaceAsync(captain, resumed, failure, token).ConfigureAwait(false)) return;
                     }
-                    EscalationMemory checkMemory = new EscalationMemory(failure, BlackBoxStepEnum.StageCheck) { RuntimeFailureKind = RuntimeFailureKindEnum.TaskFailure, ExitCode = check.ExitCode };
-                    if (await _Admiral.ProcessExits.TryEscalateAsync(captain, after, checkMemory, capture, token).ConfigureAwait(false))
+                    TierUpMemory checkMemory = new TierUpMemory(failure, BlackBoxStepEnum.StageCheck) { RuntimeFailureKind = RuntimeFailureKindEnum.TaskFailure, ExitCode = check.ExitCode };
+                    if (await _Admiral.ProcessExits.TryTierUpAsync(captain, after, checkMemory, capture, token).ConfigureAwait(false))
                     { _Admiral.RequestDispatch(); return; }
                     await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, after, after.Id, failure, RuntimeFailureKindEnum.TaskFailure, token,
                         step: BlackBoxStepEnum.StageCheck, check: check, exitCode: 0).ConfigureAwait(false);

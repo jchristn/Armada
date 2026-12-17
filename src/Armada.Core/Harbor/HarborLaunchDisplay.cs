@@ -57,9 +57,20 @@ namespace Armada.Core.Harbor
         public string? CaptainModel { get; set; } = null;
 
         /// <summary>
-        /// Pipeline stage or persona the mission runs as (for example "Implement" or "Judge").
+        /// Pipeline stage or employee the mission runs as (for example "Implement" or "Judge").
         /// </summary>
         public string? Stage { get; set; } = null;
+
+        /// <summary>
+        /// Name of the employee the job works as, or null. <see cref="HarborJobInfo.FromLaunch"/> fills it from
+        /// <see cref="HarborLaunchRequest.EmployeeName"/> when the Admiral did not send it here.
+        /// </summary>
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// The duty the employee does in this job, or null; filled from <see cref="HarborLaunchRequest.Duty"/> the same way.
+        /// </summary>
+        public string? Duty { get; set; } = null;
 
         /// <summary>
         /// The mission's branch.
@@ -97,6 +108,8 @@ namespace Armada.Core.Harbor
                 CaptainName = CaptainName,
                 CaptainModel = CaptainModel,
                 Stage = Stage,
+                EmployeeName = EmployeeName,
+                Duty = Duty,
                 BranchName = BranchName,
                 AskThreadId = AskThreadId,
                 AskQuestion = AskQuestion
@@ -118,6 +131,8 @@ namespace Armada.Core.Harbor
                 && String.IsNullOrWhiteSpace(CaptainName)
                 && String.IsNullOrWhiteSpace(CaptainModel)
                 && String.IsNullOrWhiteSpace(Stage)
+                && String.IsNullOrWhiteSpace(EmployeeName)
+                && String.IsNullOrWhiteSpace(Duty)
                 && String.IsNullOrWhiteSpace(BranchName)
                 && String.IsNullOrWhiteSpace(AskThreadId)
                 && String.IsNullOrWhiteSpace(AskQuestion);

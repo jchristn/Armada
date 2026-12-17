@@ -6,7 +6,7 @@
   "graphTooltip": 0,
   "title": "Armada Pipeline Reliability",
   "uid": "armada-pipeline-reliability",
-  "description": "Per-attempt pipeline reliability by model and persona: completion, failure kinds, repairs, escalations, dispatch latency.",
+  "description": "Per-attempt pipeline reliability by model and duty: completion, failure kinds, repairs, tier-ups, dispatch latency.",
   "tags": [
     "armada",
     "reliability"
@@ -45,18 +45,18 @@
         "sort": 1
       },
       {
-        "name": "persona",
-        "label": "Persona",
+        "name": "duty",
+        "label": "Duty",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "armada-prometheus"
         },
         "query": {
-          "query": "label_values(armada_stage_outcomes_total, persona)",
-          "refId": "persona"
+          "query": "label_values(armada_stage_outcomes_total, duty)",
+          "refId": "duty"
         },
-        "definition": "label_values(armada_stage_outcomes_total, persona)",
+        "definition": "label_values(armada_stage_outcomes_total, duty)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
@@ -73,7 +73,7 @@
     {
       "type": "stat",
       "title": "Attempt completion rate",
-      "description": "Share of finished stage attempts in the time range that completed (disposition Completed), for the selected models and personas.",
+      "description": "Share of finished stage attempts in the time range that completed (disposition Completed), for the selected models and duties.",
       "datasource": {
         "type": "prometheus",
         "uid": "armada-prometheus"
@@ -86,7 +86,7 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(armada_stage_outcomes_total{disposition=\"Completed\", model=~\"$model\", persona=~\"$persona\"}[$__range])) / sum(increase(armada_stage_outcomes_total{disposition!=\"Pending\", model=~\"$model\", persona=~\"$persona\"}[$__range]))",
+          "expr": "sum(increase(armada_stage_outcomes_total{disposition=\"Completed\", model=~\"$model\", duty=~\"$duty\"}[$__range])) / sum(increase(armada_stage_outcomes_total{disposition!=\"Pending\", model=~\"$model\", duty=~\"$duty\"}[$__range]))",
           "refId": "A"
         }
       ],
@@ -113,15 +113,15 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(armada_stage_repairs_total{model=~\"$model\", persona=~\"$persona\"}[$__range]))",
+          "expr": "sum(increase(armada_stage_repairs_total{model=~\"$model\", duty=~\"$duty\"}[$__range]))",
           "refId": "A"
         }
       ]
     },
     {
       "type": "stat",
-      "title": "Escalations",
-      "description": "Stage attempts escalated to another captain in the time range.",
+      "title": "Tier-ups",
+      "description": "Stage attempts moved up to another captain in the time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "armada-prometheus"
@@ -134,7 +134,7 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(armada_stage_escalations_total{model=~\"$model\", persona=~\"$persona\"}[$__range]))",
+          "expr": "sum(increase(armada_stage_tier_ups_total{model=~\"$model\", duty=~\"$duty\"}[$__range]))",
           "refId": "A"
         }
       ]
@@ -182,7 +182,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (model) (rate(armada_stage_outcomes_total{disposition=\"Completed\", model=~\"$model\", persona=~\"$persona\"}[1h])) / sum by (model) (rate(armada_stage_outcomes_total{disposition!=\"Pending\", model=~\"$model\", persona=~\"$persona\"}[1h]))",
+          "expr": "sum by (model) (rate(armada_stage_outcomes_total{disposition=\"Completed\", model=~\"$model\", duty=~\"$duty\"}[1h])) / sum by (model) (rate(armada_stage_outcomes_total{disposition!=\"Pending\", model=~\"$model\", duty=~\"$duty\"}[1h]))",
           "legendFormat": "{{model}}",
           "refId": "A"
         }
@@ -196,8 +196,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Completion rate by persona",
-      "description": "Completed attempts divided by finished attempts per persona over a rolling hour.",
+      "title": "Completion rate by duty",
+      "description": "Completed attempts divided by finished attempts per duty over a rolling hour.",
       "datasource": {
         "type": "prometheus",
         "uid": "armada-prometheus"
@@ -210,8 +210,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (persona) (rate(armada_stage_outcomes_total{disposition=\"Completed\", model=~\"$model\", persona=~\"$persona\"}[1h])) / sum by (persona) (rate(armada_stage_outcomes_total{disposition!=\"Pending\", model=~\"$model\", persona=~\"$persona\"}[1h]))",
-          "legendFormat": "{{persona}}",
+          "expr": "sum by (duty) (rate(armada_stage_outcomes_total{disposition=\"Completed\", model=~\"$model\", duty=~\"$duty\"}[1h])) / sum by (duty) (rate(armada_stage_outcomes_total{disposition!=\"Pending\", model=~\"$model\", duty=~\"$duty\"}[1h]))",
+          "legendFormat": "{{duty}}",
           "refId": "A"
         }
       ],
@@ -238,7 +238,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (failure_kind) (increase(armada_stage_outcomes_total{failure_kind!=\"None\", model=~\"$model\", persona=~\"$persona\"}[1h]))",
+          "expr": "sum by (failure_kind) (increase(armada_stage_outcomes_total{failure_kind!=\"None\", model=~\"$model\", duty=~\"$duty\"}[1h]))",
           "legendFormat": "{{failure_kind}}",
           "refId": "A"
         }
@@ -260,7 +260,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (runtime_failure_kind) (increase(armada_stage_outcomes_total{runtime_failure_kind!=\"None\", model=~\"$model\", persona=~\"$persona\"}[1h]))",
+          "expr": "sum by (runtime_failure_kind) (increase(armada_stage_outcomes_total{runtime_failure_kind!=\"None\", model=~\"$model\", duty=~\"$duty\"}[1h]))",
           "legendFormat": "{{runtime_failure_kind}}",
           "refId": "A"
         }
@@ -282,7 +282,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (kind) (increase(armada_stage_repairs_total{model=~\"$model\", persona=~\"$persona\"}[1h]))",
+          "expr": "sum by (kind) (increase(armada_stage_repairs_total{model=~\"$model\", duty=~\"$duty\"}[1h]))",
           "legendFormat": "{{kind}}",
           "refId": "A"
         }
@@ -290,8 +290,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Escalations by model (per hour)",
-      "description": "Attempts escalated away from each model, by the failure kind that triggered the escalation.",
+      "title": "Tier-ups by model (per hour)",
+      "description": "Attempts moved up from each model, by the failure kind that triggered the tier-up.",
       "datasource": {
         "type": "prometheus",
         "uid": "armada-prometheus"
@@ -304,7 +304,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (model, failure_kind) (increase(armada_stage_escalations_total{model=~\"$model\", persona=~\"$persona\"}[1h]))",
+          "expr": "sum by (model, failure_kind) (increase(armada_stage_tier_ups_total{model=~\"$model\", duty=~\"$duty\"}[1h]))",
           "legendFormat": "{{model}} {{failure_kind}}",
           "refId": "A"
         }
@@ -359,7 +359,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, model) (rate(armada_stage_attempts_duration_seconds_bucket{model=~\"$model\", persona=~\"$persona\"}[15m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, model) (rate(armada_stage_attempts_duration_seconds_bucket{model=~\"$model\", duty=~\"$duty\"}[15m])))",
           "legendFormat": "{{model}}",
           "refId": "A"
         }

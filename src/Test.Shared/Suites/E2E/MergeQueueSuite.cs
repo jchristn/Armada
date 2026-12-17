@@ -267,7 +267,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
@@ -281,13 +281,11 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertNotNull(result.Objects);
-                Assert(result.PageNumber >= 0, "PageNumber should be present");
-                Assert(result.PageSize >= 0, "PageSize should be present");
-                Assert(result.TotalPages >= 0, "TotalPages should be present");
+                Assert(result.MaxResults >= 0, "MaxResults should be present");
                 Assert(result.TotalRecords >= 0, "TotalRecords should be present");
                 AssertTrue(result.Success);
             }));
@@ -303,7 +301,7 @@ namespace Test.Shared.Suites.E2E
 
                 await EnqueueAsync(authClient, missionId, vesselId, "feat/list-test").ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertTrue(result.Objects.Count >= 1);
@@ -325,7 +323,7 @@ namespace Test.Shared.Suites.E2E
                 await EnqueueAsync(authClient, missionId2, vesselId, "feat/multi-2").ConfigureAwait(false);
                 await EnqueueAsync(authClient, missionId3, vesselId, "feat/multi-3").ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertTrue(result.Objects.Count >= 3);
@@ -338,14 +336,13 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureQueueSeededAsync(authClient).ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10&pageNumber=1").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertEqual(10, result.Objects.Count);
                 AssertTrue(result.TotalRecords >= 25, "TotalRecords should be >= 25");
-                AssertTrue(result.TotalPages >= 3, "TotalPages should be >= 3");
-                AssertEqual(1, result.PageNumber);
-                AssertEqual(10, result.PageSize);
+                AssertEqual(0, result.Skip);
+                AssertEqual(10, result.MaxResults);
             }));
 
             cases.Add(CaseAsync("list_25_entries_page_size_10_page_2_returns_10", "List_25Entries_PageSize10_Page2_Returns10", TestTags.Positive, async () =>
@@ -355,11 +352,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureQueueSeededAsync(authClient).ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10&pageNumber=2").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10&skip=10").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_25_entries_page_size_10_page_3_returns_5", "List_25Entries_PageSize10_Page3_Returns5", TestTags.Positive, async () =>
@@ -369,11 +366,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureQueueSeededAsync(authClient).ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10&pageNumber=3").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10&skip=20").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertTrue(result.Objects.Count >= 5, "Page 3 should have at least 5 items");
-                AssertEqual(3, result.PageNumber);
+                AssertEqual(20, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_25_entries_page_size_10_page_4_beyond_last_page_returns_empty", "List_25Entries_PageSize10_Page4_BeyondLastPage_ReturnsEmpty", TestTags.Negative, async () =>
@@ -383,7 +380,7 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureQueueSeededAsync(authClient).ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10&pageNumber=999").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10&skip=9980").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertEqual(0, result.Objects.Count);
@@ -397,11 +394,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureQueueSeededAsync(authClient).ConfigureAwait(false);
 
-                HttpResponseMessage page1Response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=3&pageNumber=1").ConfigureAwait(false);
+                HttpResponseMessage page1Response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=3").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> page1Result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(page1Response).ConfigureAwait(false);
                 AssertEqual(3, page1Result.Objects.Count);
 
-                HttpResponseMessage page2Response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=3&pageNumber=2").ConfigureAwait(false);
+                HttpResponseMessage page2Response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=3&skip=3").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> page2Result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(page2Response).ConfigureAwait(false);
                 AssertTrue(page2Result.Objects.Count >= 2, "Page 2 should have at least 2 items");
 
@@ -427,7 +424,7 @@ namespace Test.Shared.Suites.E2E
                     createdIds.Add(entry.Id);
                 }
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 List<string> returnedIds = result.Objects.Select(obj => obj.Id).ToList();
@@ -449,9 +446,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertNotNull(result.Objects);
-                Assert(result.PageNumber >= 0, "PageNumber should be present");
-                Assert(result.PageSize >= 0, "PageSize should be present");
-                Assert(result.TotalPages >= 0, "TotalPages should be present");
+                Assert(result.MaxResults >= 0, "MaxResults should be present");
                 Assert(result.TotalRecords >= 0, "TotalRecords should be present");
                 AssertTrue(result.Success);
             }));
@@ -463,14 +458,13 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureQueueSeededAsync(authClient).ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.PostAsync("/api/v1/merge-queue/enumerate", JsonHelper.ToJsonContent(new { PageSize = 5, PageNumber = 2 })).ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.PostAsync("/api/v1/merge-queue/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 5, Skip = 5 })).ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
-                AssertEqual(5, result.PageSize);
+                AssertEqual(5, result.Skip);
+                AssertEqual(5, result.MaxResults);
                 AssertTrue(result.TotalRecords >= 15, "TotalRecords should be >= 15");
-                AssertTrue(result.TotalPages >= 3, "TotalPages should be >= 3");
             }));
 
             cases.Add(CaseAsync("enumerate_empty_returns_zero_records", "Enumerate_Empty_ReturnsZeroRecords", TestTags.Positive, async () =>
@@ -509,11 +503,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureQueueSeededAsync(authClient).ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.PostAsync("/api/v1/merge-queue/enumerate?pageSize=3", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.PostAsync("/api/v1/merge-queue/enumerate?maxResults=3", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 AssertEqual(3, result.Objects.Count);
-                AssertEqual(3, result.PageSize);
+                AssertEqual(3, result.MaxResults);
             }));
 
             cases.Add(CaseAsync("process_empty_queue_succeeds", "Process_EmptyQueue_Succeeds", TestTags.Positive, async () =>
@@ -560,7 +554,7 @@ namespace Test.Shared.Suites.E2E
 
                 await authClient.DeleteAsync("/api/v1/merge-queue/" + entryId).ConfigureAwait(false);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
 
                 bool foundCancelled = false;
@@ -598,7 +592,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
                 AssertTrue(result.Success);
             }));
@@ -608,7 +602,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?pageSize=10000").ConfigureAwait(false);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/merge-queue?maxResults=10000").ConfigureAwait(false);
                 EnumerationResult<MergeEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<MergeEntry>>(response).ConfigureAwait(false);
                 AssertTrue(result.TotalMs >= 0);
             }));

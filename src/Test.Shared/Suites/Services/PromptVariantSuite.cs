@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Linq;
     using System.Text.RegularExpressions;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -20,8 +21,8 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Persona prompt variants (Current, Lean, Compact; docs/MODEL_HETEROGENEITY.md Phase 4): the variant templates in
-    /// the template store, rendering per persona (Worker, Test Engineer, Judge, Architect) with acceptance criteria and
+    /// Employee prompt variants (Current, Lean, Compact; docs/MODEL_HETEROGENEITY.md Phase 4): the variant templates in
+    /// the template store, rendering per employee (Worker, Test Engineer, Judge, Architect) with acceptance criteria and
     /// project rules kept verbatim, the Lean contract repeated at the end, Current output unchanged byte for byte, and
     /// the selection order (voyage override, then captain option, then Current).
     /// </summary>
@@ -42,12 +43,12 @@ namespace Test.Shared.Suites.Services
 
         private const string ExistingRules = "# Repo rules\n\nREPO RULE: run `dotnet build src/Widgets.sln` before committing.\n";
 
-        private static readonly PersonaCase[] _Personas = new[]
+        private static readonly EmployeeCase[] _Employees = new[]
         {
-            new PersonaCase("Worker", "persona.worker", StageOutputContract.For("Worker")),
-            new PersonaCase("Test Engineer", "persona.test_engineer", StageOutputContract.For("Test Engineer")),
-            new PersonaCase("Judge", "persona.judge", StageOutputContract.For("Judge")),
-            new PersonaCase("Architect", "persona.architect", StageOutputContract.For("Architect"))
+            new EmployeeCase("Worker", "employee.worker", StageOutputContract.For(DutyEnum.Build)),
+            new EmployeeCase("Test Engineer", "employee.test_engineer", StageOutputContract.For(DutyEnum.Test)),
+            new EmployeeCase("Judge", "employee.judge", StageOutputContract.For(DutyEnum.Judge)),
+            new EmployeeCase("Architect", "employee.architect", StageOutputContract.For(DutyEnum.Plan))
         };
 
         private static readonly PromptVariantEnum[] _Variants = new[] { PromptVariantEnum.Current, PromptVariantEnum.Lean, PromptVariantEnum.Compact };
@@ -64,25 +65,25 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("variant_templates_are_listed_and_seeded", "Lean and Compact templates for every persona are built in, listed and seeded unchanged", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("variant_templates_are_listed_and_seeded", "Lean and Compact templates for every employee are built in, listed and seeded unchanged", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, CreateLogging());
                     List<string> names = templates.GetEmbeddedDefaultNames();
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    List<PromptTemplate> listed = await templates.ListAsync("persona").ConfigureAwait(false);
+                    List<PromptTemplate> listed = await templates.ListAsync("employee").ConfigureAwait(false);
 
-                    foreach (PersonaCase persona in _Personas)
+                    foreach (EmployeeCase employee in _Employees)
                     {
-                        AssertEqual(persona.TemplateName, MissionPromptBuilder.GetPersonaVariantTemplateName(persona.Name, PromptVariantEnum.Current), persona.Name + " Current is the persona's own template");
+                        AssertEqual(employee.TemplateName, MissionPromptBuilder.GetEmployeeVariantTemplateName(employee.Name, PromptVariantEnum.Current), employee.Name + " Current is the employee's own template");
                         foreach (PromptVariantEnum variant in new[] { PromptVariantEnum.Lean, PromptVariantEnum.Compact })
                         {
-                            string name = MissionPromptBuilder.GetPersonaVariantTemplateName(persona.Name, variant);
-                            AssertEqual(persona.TemplateName + "." + variant.ToString().ToLowerInvariant(), name, "variant template name");
-                            AssertEqual(name, MissionPromptBuilder.GetPersonaVariantTemplateName(persona.TemplateName, variant), "a persona template name maps to the same variant name");
+                            string name = MissionPromptBuilder.GetEmployeeVariantTemplateName(employee.Name, variant);
+                            AssertEqual(employee.TemplateName + "." + variant.ToString().ToLowerInvariant(), name, "variant template name");
+                            AssertEqual(name, MissionPromptBuilder.GetEmployeeVariantTemplateName(employee.TemplateName, variant), "an employee template name maps to the same variant name");
                             AssertTrue(names.Contains(name), name + " is a built-in template");
-                            AssertTrue(listed.Any(t => t.Name == name && t.IsBuiltIn), name + " is listed under the persona category");
+                            AssertTrue(listed.Any(t => t.Name == name && t.IsBuiltIn), name + " is listed under the employee category");
                             PromptTemplate? seeded = await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false);
                             AssertNotNull(seeded, name + " is seeded");
                             AssertEqual(templates.GetEmbeddedDefault(name), seeded!.Content, name + " is seeded without appended guidance");
@@ -91,71 +92,71 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("current_variant_renders_byte_for_byte_unchanged", "Current renders exactly the persona's own template, and the generated instructions do not change", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("current_variant_renders_byte_for_byte_unchanged", "Current renders exactly the employee's own template, and the generated instructions do not change", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     LoggingModule logging = CreateLogging();
                     MissionService service = CreateMissionService(logging, testDb.Driver, out IPromptTemplateService templates);
-                    foreach (PersonaCase persona in _Personas)
+                    foreach (EmployeeCase employee in _Employees)
                     {
-                        Fixture fixture = CreateFixture(persona.Name);
+                        Fixture fixture = CreateFixture(employee.Name);
                         Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(fixture.Mission, fixture.Vessel, fixture.Captain);
-                        string direct = StageOutputContract.AppendTo(persona.Name, await templates.RenderAsync(persona.TemplateName, templateParams).ConfigureAwait(false));
-                        string legacy = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona.Name, null, templateParams, templates).ConfigureAwait(false);
-                        string current = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona.Name, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
-                        AssertEqual(direct, legacy, persona.Name + " legacy overload renders the persona template and its contract");
-                        AssertEqual(direct, current, persona.Name + " Current renders the persona template and its contract byte for byte");
+                        string direct = StageOutputContract.AppendTo(DutyResolver.OfName(employee.Name), await templates.RenderAsync(employee.TemplateName, templateParams).ConfigureAwait(false));
+                        string legacy = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee.Name), employee.Name, null, templateParams, templates).ConfigureAwait(false);
+                        string current = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee.Name), employee.Name, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
+                        AssertEqual(direct, legacy, employee.Name + " legacy overload renders the employee template and its contract");
+                        AssertEqual(direct, current, employee.Name + " Current renders the employee template and its contract byte for byte");
 
                         string baseline = await GenerateAsync(service, fixture, null).ConfigureAwait(false);
                         string explicitCurrent = await GenerateAsync(service, fixture, "{\"promptVariant\":\"Current\"}").ConfigureAwait(false);
                         string otherOptions = await GenerateAsync(service, fixture, "{\"autoApprove\":false}").ConfigureAwait(false);
                         string unreadable = await GenerateAsync(service, fixture, "{\"promptVariant\":\"Huge\"}").ConfigureAwait(false);
                         string malformed = await GenerateAsync(service, fixture, "{not json").ConfigureAwait(false);
-                        // RS-6.11: the instructions carry the persona prompt without its contract and close with the contract.
-                        string directBody = await templates.RenderAsync(persona.TemplateName, templateParams).ConfigureAwait(false);
-                        AssertContains(directBody, baseline, persona.Name + " instructions carry the Current persona prompt");
-                        AssertTrue(baseline.TrimEnd().EndsWith(persona.Contract.TrimEnd(), StringComparison.Ordinal), persona.Name + " instructions close with the contract");
-                        AssertEqual(baseline, explicitCurrent, persona.Name + " explicit Current");
-                        AssertEqual(baseline, otherOptions, persona.Name + " options without a variant");
-                        AssertEqual(baseline, unreadable, persona.Name + " an unknown variant name falls back to Current");
-                        AssertEqual(baseline, malformed, persona.Name + " malformed options fall back to Current");
+                        // RS-6.11: the instructions carry the employee prompt without its contract and close with the contract.
+                        string directBody = await templates.RenderAsync(employee.TemplateName, templateParams).ConfigureAwait(false);
+                        AssertContains(directBody, baseline, employee.Name + " instructions carry the Current employee prompt");
+                        AssertTrue(baseline.TrimEnd().EndsWith(employee.Contract.TrimEnd(), StringComparison.Ordinal), employee.Name + " instructions close with the contract");
+                        AssertEqual(baseline, explicitCurrent, employee.Name + " explicit Current");
+                        AssertEqual(baseline, otherOptions, employee.Name + " options without a variant");
+                        AssertEqual(baseline, unreadable, employee.Name + " an unknown variant name falls back to Current");
+                        AssertEqual(baseline, malformed, employee.Name + " malformed options fall back to Current");
                     }
                 }
             }));
 
-            cases.Add(CaseAsync("variants_keep_acceptance_criteria_and_project_rules", "Every variant of every persona keeps the acceptance criteria and project rules verbatim and changes only the persona prompt", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("variants_keep_acceptance_criteria_and_project_rules", "Every variant of every employee keeps the acceptance criteria and project rules verbatim and changes only the employee prompt", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     MissionService service = CreateMissionService(CreateLogging(), testDb.Driver, out IPromptTemplateService templates);
-                    foreach (PersonaCase persona in _Personas)
+                    foreach (EmployeeCase employee in _Employees)
                     {
-                        Fixture fixture = CreateFixture(persona.Name);
+                        Fixture fixture = CreateFixture(employee.Name);
                         Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(fixture.Mission, fixture.Vessel, fixture.Captain);
-                        string currentPrompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona.Name, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
-                        string currentBody = await BodyAsync(persona.Name, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
+                        string currentPrompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee.Name), employee.Name, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
+                        string currentBody = await BodyAsync(employee.Name, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
                         string currentDoc = await GenerateAsync(service, fixture, null).ConfigureAwait(false);
 
                         foreach (PromptVariantEnum variant in _Variants)
                         {
-                            string label = persona.Name + " " + variant;
+                            string label = employee.Name + " " + variant;
                             string doc = await GenerateAsync(service, fixture, "{\"promptVariant\":\"" + variant + "\"}").ConfigureAwait(false);
-                            string prompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona.Name, null, variant, templateParams, templates).ConfigureAwait(false);
+                            string prompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee.Name), employee.Name, null, variant, templateParams, templates).ConfigureAwait(false);
 
                             AssertContains(AcceptanceCriteria, doc, label + " acceptance criteria");
                             AssertContains(ProjectContext, doc, label + " project context");
                             AssertContains(StyleGuide, doc, label + " style guide");
                             AssertContains("REPO RULE: run `dotnet build src/Widgets.sln` before committing.", doc, label + " repository rules");
-                            string body = await BodyAsync(persona.Name, variant, templateParams, templates).ConfigureAwait(false);
-                            AssertContains(body, doc, label + " persona prompt");
+                            string body = await BodyAsync(employee.Name, variant, templateParams, templates).ConfigureAwait(false);
+                            AssertContains(body, doc, label + " employee prompt");
                             AssertEqual(1, StageOutputContract.CountContracts(doc), label + " instructions state exactly one output contract");
-                            AssertContains(persona.Contract, doc, label + " instructions carry the generated contract");
-                            AssertEqual(currentDoc.Replace(currentBody, "<PERSONA>"), doc.Replace(body, "<PERSONA>"), label + " differs from Current only in the persona prompt");
+                            AssertContains(employee.Contract, doc, label + " instructions carry the generated contract");
+                            AssertEqual(currentDoc.Replace(currentBody, "<PERSONA>"), doc.Replace(body, "<PERSONA>"), label + " differs from Current only in the employee prompt");
 
                             if (variant != PromptVariantEnum.Current)
                             {
-                                AssertEqual(StageOutputContract.AppendTo(persona.Name, await templates.RenderAsync(MissionPromptBuilder.GetPersonaVariantTemplateName(persona.Name, variant), templateParams).ConfigureAwait(false)), prompt, label + " renders its variant template and the contract");
+                                AssertEqual(StageOutputContract.AppendTo(DutyResolver.OfName(employee.Name), await templates.RenderAsync(MissionPromptBuilder.GetEmployeeVariantTemplateName(employee.Name, variant), templateParams).ConfigureAwait(false)), prompt, label + " renders its variant template and the contract");
                                 AssertFalse(String.Equals(prompt, currentPrompt, StringComparison.Ordinal), label + " is not the Current prompt");
                             }
                         }
@@ -163,19 +164,19 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("every_persona_instructions_state_one_contract", "The generated instructions of every persona with a contract state it exactly once; the Recorder states none", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("every_employee_instructions_state_one_contract", "The generated instructions of every employee with a contract state it exactly once; the Recorder states none", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     MissionService service = CreateMissionService(CreateLogging(), testDb.Driver, out IPromptTemplateService templates);
-                    foreach (string persona in new[] { PersonaCatalog.Worker, PersonaCatalog.TestEngineer, PersonaCatalog.Judge, PersonaCatalog.Architect, PersonaCatalog.Linter, PersonaCatalog.ProductManager, PersonaCatalog.UsabilityEngineer, PersonaCatalog.Recorder })
+                    foreach (string employee in new[] { LegacyPersonaDuties.Worker, LegacyPersonaDuties.TestEngineer, LegacyPersonaDuties.Judge, LegacyPersonaDuties.Architect, LegacyPersonaDuties.Linter, LegacyPersonaDuties.ProductManager, LegacyPersonaDuties.UsabilityEngineer, LegacyPersonaDuties.Recorder })
                     {
-                        string doc = await GenerateAsync(service, CreateFixture(persona), null).ConfigureAwait(false);
-                        string contract = StageOutputContract.For(persona);
-                        AssertEqual(contract.Length == 0 ? 0 : 1, StageOutputContract.CountContracts(doc), persona + " contract count");
-                        if (contract.Length > 0) AssertContains(contract, doc, persona + " carries the generated contract");
-                        AssertFalse(doc.Contains("`[ARMADA:RESULT]", StringComparison.Ordinal) || doc.Contains("`[ARMADA:VERDICT]", StringComparison.Ordinal), persona + " shows no result or verdict marker in backticks");
-                        AssertFalse(doc.Contains("[ARMADA:MISSION]", StringComparison.Ordinal), persona + " shows only the versioned plan contract");
+                        string doc = await GenerateAsync(service, CreateFixture(employee), null).ConfigureAwait(false);
+                        string contract = StageOutputContract.For(DutyResolver.OfName(employee));
+                        AssertEqual(contract.Length == 0 ? 0 : 1, StageOutputContract.CountContracts(doc), employee + " contract count");
+                        if (contract.Length > 0) AssertContains(contract, doc, employee + " carries the generated contract");
+                        AssertFalse(doc.Contains("`[ARMADA:RESULT]", StringComparison.Ordinal) || doc.Contains("`[ARMADA:VERDICT]", StringComparison.Ordinal), employee + " shows no result or verdict marker in backticks");
+                        AssertFalse(doc.Contains("[ARMADA:MISSION]", StringComparison.Ordinal), employee + " shows only the versioned plan contract");
                     }
                 }
             }));
@@ -185,18 +186,18 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     MissionService service = CreateMissionService(CreateLogging(), testDb.Driver, out IPromptTemplateService templates);
-                    string contract = StageOutputContract.For(PersonaCatalog.Worker);
+                    string contract = StageOutputContract.For(DutyEnum.Build);
                     string task = "Return 404 for unknown widgets.\n\n" + AcceptanceCriteria;
                     Dictionary<string, string> kinds = new Dictionary<string, string>
                     {
                         ["first run"] = task,
-                        ["rework"] = task + ReworkPromptBuilder.BuildSection(1, PersonaCatalog.Judge),
-                        ["pre-1.5.0 rework"] = task + ReworkPromptBuilder.BuildSection(1, PersonaCatalog.Judge) + "\n### Output contract\n" + ReworkPromptBuilder.OutputContract + "\n",
+                        ["rework"] = task + ReworkPromptBuilder.BuildSection(1, LegacyPersonaDuties.Judge),
+                        ["pre-1.5.0 rework"] = task + ReworkPromptBuilder.BuildSection(1, LegacyPersonaDuties.Judge) + "\n### Output contract\n" + ReworkPromptBuilder.OutputContract + "\n",
                         ["rescue"] = "This is an autonomous RESCUE mission.\n\n## Original Mission\n" + task + "\n\nClose with a brief summary of the fix, followed by the completion line in the Output Contract section at the end of these instructions."
                     };
                     foreach (KeyValuePair<string, string> kind in kinds)
                     {
-                        Fixture fixture = CreateFixture(PersonaCatalog.Worker);
+                        Fixture fixture = CreateFixture(LegacyPersonaDuties.Worker);
                         fixture.Mission.Description = kind.Value;
                         string doc = await GenerateAsync(service, fixture, null).ConfigureAwait(false);
                         AssertEqual(1, StageOutputContract.CountContracts(doc), kind.Key + ": one contract heading");
@@ -212,7 +213,7 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     MissionService service = CreateMissionService(CreateLogging(), testDb.Driver, out IPromptTemplateService templates);
-                    Fixture unknown = CreateFixture(PersonaCatalog.Worker);
+                    Fixture unknown = CreateFixture(LegacyPersonaDuties.Worker);
                     string full = await GenerateAsync(service, unknown, null).ConfigureAwait(false);
                     AssertContains("## Papercuts", full, "an unknown context trims nothing");
 
@@ -221,7 +222,7 @@ namespace Test.Shared.Suites.Services
                     endpoint.Model = "small";
                     endpoint.InferenceOptions = new InferenceOptions { ContextLength = 4096 };
                     endpoint = await testDb.Driver.ModelEndpoints.CreateAsync(endpoint).ConfigureAwait(false);
-                    Fixture small = CreateFixture(PersonaCatalog.Worker);
+                    Fixture small = CreateFixture(LegacyPersonaDuties.Worker);
                     small.Captain.Runtime = AgentRuntimeEnum.ApiEndpoint;
                     small.Captain.ModelEndpointId = endpoint.Id;
                     string trimmed = await GenerateAsync(service, small, null).ConfigureAwait(false);
@@ -240,26 +241,26 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, CreateLogging());
-                    foreach (PersonaCase persona in _Personas)
+                    foreach (EmployeeCase employee in _Employees)
                     {
-                        Fixture fixture = CreateFixture(persona.Name);
+                        Fixture fixture = CreateFixture(employee.Name);
                         Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(fixture.Mission, fixture.Vessel, fixture.Captain);
-                        string current = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona.Name, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
-                        string lean = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona.Name, null, PromptVariantEnum.Lean, templateParams, templates).ConfigureAwait(false);
-                        string compact = await MissionPromptBuilder.ResolvePersonaPromptAsync(persona.Name, null, PromptVariantEnum.Compact, templateParams, templates).ConfigureAwait(false);
+                        string current = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee.Name), employee.Name, null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
+                        string lean = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee.Name), employee.Name, null, PromptVariantEnum.Lean, templateParams, templates).ConfigureAwait(false);
+                        string compact = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyResolver.OfName(employee.Name), employee.Name, null, PromptVariantEnum.Compact, templateParams, templates).ConfigureAwait(false);
 
                         foreach (string prompt in new[] { current, lean, compact })
                         {
-                            AssertTrue(prompt.EndsWith(persona.Contract, StringComparison.Ordinal), persona.Name + " ends with the generated contract");
-                            AssertEqual(1, StageOutputContract.CountContracts(prompt), persona.Name + " states the contract once");
+                            AssertTrue(prompt.EndsWith(employee.Contract, StringComparison.Ordinal), employee.Name + " ends with the generated contract");
+                            AssertEqual(1, StageOutputContract.CountContracts(prompt), employee.Name + " states the contract once");
                         }
-                        AssertFalse(Regex.IsMatch(lean, "\\b(MUST|CRITICAL|IMPORTANT|NEVER|ALWAYS)\\b"), persona.Name + " Lean has no emphasis wording");
-                        string leanTemplate = templates.GetEmbeddedDefault(MissionPromptBuilder.GetPersonaVariantTemplateName(persona.Name, PromptVariantEnum.Lean))!;
+                        AssertFalse(Regex.IsMatch(lean, "\\b(MUST|CRITICAL|IMPORTANT|NEVER|ALWAYS)\\b"), employee.Name + " Lean has no emphasis wording");
+                        string leanTemplate = templates.GetEmbeddedDefault(MissionPromptBuilder.GetEmployeeVariantTemplateName(employee.Name, PromptVariantEnum.Lean))!;
                         foreach (string line in leanTemplate.Split('\n'))
-                            AssertFalse(Regex.IsMatch(line, "\\.\\s+[A-Z]"), persona.Name + " Lean puts one demand on each line: " + line);
+                            AssertFalse(Regex.IsMatch(line, "\\.\\s+[A-Z]"), employee.Name + " Lean puts one demand on each line: " + line);
 
-                        AssertTrue(compact.Length < current.Length, persona.Name + " Compact (" + compact.Length + ") is shorter than Current (" + current.Length + ")");
-                        AssertTrue(compact.Length < lean.Length, persona.Name + " Compact (" + compact.Length + ") is shorter than Lean (" + lean.Length + ")");
+                        AssertTrue(compact.Length < current.Length, employee.Name + " Compact (" + compact.Length + ") is shorter than Current (" + current.Length + ")");
+                        AssertTrue(compact.Length < lean.Length, employee.Name + " Compact (" + compact.Length + ") is shorter than Lean (" + lean.Length + ")");
                     }
                 }
             }));
@@ -269,11 +270,11 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, CreateLogging());
-                    foreach (string templateName in new[] { "persona.test_engineer", "persona.judge" })
+                    foreach (string templateName in new[] { "employee.test_engineer", "employee.judge" })
                     {
                         foreach (PromptVariantEnum variant in _Variants)
                         {
-                            string content = templates.GetEmbeddedDefault(MissionPromptBuilder.GetPersonaVariantTemplateName(templateName, variant))!;
+                            string content = templates.GetEmbeddedDefault(MissionPromptBuilder.GetEmployeeVariantTemplateName(templateName, variant))!;
                             AssertContains("{PreviousStageOutput}", content, templateName + " " + variant);
                             AssertContains("{Diff}", content, templateName + " " + variant);
                         }
@@ -281,37 +282,37 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("explicit_templates_beat_the_variant_and_missing_variants_fall_back", "A project-profile template or a persona's own template beats the variant; a persona without a variant renders Current", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("explicit_templates_beat_the_variant_and_missing_variants_fall_back", "A project-profile template or an employee's own template beats the variant; an employee without a variant renders Current", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, CreateLogging());
-                    await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("custom.worker", "CUSTOM WORKER PROMPT") { Category = "persona" }).ConfigureAwait(false);
-                    await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("profile.worker", "PROFILE WORKER PROMPT") { Category = "persona" }).ConfigureAwait(false);
+                    await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("custom.worker", "CUSTOM WORKER PROMPT") { Category = "employee" }).ConfigureAwait(false);
+                    await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("profile.worker", "PROFILE WORKER PROMPT") { Category = "employee" }).ConfigureAwait(false);
                     Dictionary<string, string> templateParams = new Dictionary<string, string>();
 
-                    string personaOwn = await MissionPromptBuilder.ResolvePersonaPromptAsync("Worker", "custom.worker", PromptVariantEnum.Lean, templateParams, templates).ConfigureAwait(false);
-                    AssertEqual(StageOutputContract.AppendTo("Worker", "CUSTOM WORKER PROMPT"), personaOwn, "a persona's own (non-default) template beats the variant");
+                    string employeeOwn = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Build, "Worker", "custom.worker", PromptVariantEnum.Lean, templateParams, templates).ConfigureAwait(false);
+                    AssertEqual(StageOutputContract.AppendTo(DutyEnum.Build, "CUSTOM WORKER PROMPT"), employeeOwn, "an employee's own (non-default) template beats the variant");
 
-                    PersonaOverride profile = new PersonaOverride { PersonaName = "Worker", PromptTemplateName = "profile.worker", AdditionalInstructions = "PROFILE EXTRA" };
-                    string profiled = await MissionPromptBuilder.ResolvePersonaPromptAsync("Worker", null, PromptVariantEnum.Compact, templateParams, templates, profile).ConfigureAwait(false);
-                    AssertEqual(StageOutputContract.AppendTo("Worker", "PROFILE WORKER PROMPT\n\nPROFILE EXTRA"), profiled, "a project-profile template beats the variant");
+                    EmployeeOverride profile = new EmployeeOverride { EmployeeName = "Worker", PromptTemplateName = "profile.worker", AdditionalInstructions = "PROFILE EXTRA" };
+                    string profiled = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Build, "Worker", null, PromptVariantEnum.Compact, templateParams, templates, profile).ConfigureAwait(false);
+                    AssertEqual(StageOutputContract.AppendTo(DutyEnum.Build, "PROFILE WORKER PROMPT\n\nPROFILE EXTRA"), profiled, "a project-profile template beats the variant");
 
-                    PersonaOverride extraOnly = new PersonaOverride { PersonaName = "Worker", AdditionalInstructions = "PROFILE EXTRA" };
-                    string leanWithExtra = await MissionPromptBuilder.ResolvePersonaPromptAsync("Worker", "persona.worker", PromptVariantEnum.Lean, templateParams, templates, extraOnly).ConfigureAwait(false);
-                    AssertEqual(StageOutputContract.AppendTo("Worker", templates.GetEmbeddedDefault("persona.worker.lean") + "\n\nPROFILE EXTRA"), leanWithExtra, "the default template name takes the variant; profile instructions still append");
+                    EmployeeOverride extraOnly = new EmployeeOverride { EmployeeName = "Worker", AdditionalInstructions = "PROFILE EXTRA" };
+                    string leanWithExtra = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Build, "Worker", "employee.worker", PromptVariantEnum.Lean, templateParams, templates, extraOnly).ConfigureAwait(false);
+                    AssertEqual(StageOutputContract.AppendTo(DutyEnum.Build, templates.GetEmbeddedDefault("employee.worker.lean") + "\n\nPROFILE EXTRA"), leanWithExtra, "the default template name takes the variant; profile instructions still append");
 
-                    string linterLean = await MissionPromptBuilder.ResolvePersonaPromptAsync("Linter", null, PromptVariantEnum.Lean, templateParams, templates).ConfigureAwait(false);
-                    string linterCurrent = await MissionPromptBuilder.ResolvePersonaPromptAsync("Linter", null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
-                    AssertEqual(linterCurrent, linterLean, "a persona without a Lean template renders its Current template");
+                    string linterLean = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Lint, "Linter", null, PromptVariantEnum.Lean, templateParams, templates).ConfigureAwait(false);
+                    string linterCurrent = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Lint, "Linter", null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);
+                    AssertEqual(linterCurrent, linterLean, "an employee without a Lean template renders its Current template");
 
-                    string noStore = await MissionPromptBuilder.ResolvePersonaPromptAsync("Worker", null, PromptVariantEnum.Lean, templateParams, null).ConfigureAwait(false);
-                    string noStoreCurrent = await MissionPromptBuilder.ResolvePersonaPromptAsync("Worker", null, PromptVariantEnum.Current, templateParams, null).ConfigureAwait(false);
+                    string noStore = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Build, "Worker", null, PromptVariantEnum.Lean, templateParams, null).ConfigureAwait(false);
+                    string noStoreCurrent = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Build, "Worker", null, PromptVariantEnum.Current, templateParams, null).ConfigureAwait(false);
                     AssertEqual(noStoreCurrent, noStore, "without a template store every variant uses the built-in role summary");
                 }
             }));
 
-            cases.Add(Case("selection_order_voyage_then_captain_then_current", "Variant selection: voyage override (exact persona, then wildcard), then the captain option, then Current", TestTags.Positive, () =>
+            cases.Add(Case("selection_order_voyage_then_captain_then_current", "Variant selection: voyage override (exact employee, then wildcard), then the captain option, then Current", TestTags.Positive, () =>
             {
                 Captain plain = new Captain("plain");
                 Captain lean = new Captain("lean") { RuntimeOptionsJson = "{\"promptVariant\":\"Lean\",\"autoApprove\":false}" };
@@ -334,10 +335,10 @@ namespace Test.Shared.Suites.Services
                     new CaptainAssignmentOverride("Worker", null, null) { PromptVariant = PromptVariantEnum.Lean },
                     new CaptainAssignmentOverride("Judge", "cpt_x", null)
                 };
-                AssertEqual(PromptVariantEnum.Lean, PromptVariantResolver.Resolve("Worker", mixed, plain), "an exact persona override beats the wildcard");
-                AssertEqual(PromptVariantEnum.Lean, PromptVariantResolver.Resolve(null, mixed, plain), "a mission without a persona is a Worker");
+                AssertEqual(PromptVariantEnum.Lean, PromptVariantResolver.Resolve("Worker", mixed, plain), "an exact employee override beats the wildcard");
+                AssertEqual(PromptVariantEnum.Lean, PromptVariantResolver.Resolve(null, mixed, plain), "a mission without an employee is a Worker");
                 AssertEqual(PromptVariantEnum.Compact, PromptVariantResolver.Resolve("Judge", mixed, plain), "an exact override without a variant does not count; the wildcard applies");
-                AssertEqual(PromptVariantEnum.Compact, PromptVariantResolver.Resolve("Test Engineer", mixed, plain), "other personas take the wildcard");
+                AssertEqual(PromptVariantEnum.Compact, PromptVariantResolver.Resolve("Test Engineer", mixed, plain), "other employees take the wildcard");
 
                 List<CaptainAssignmentOverride> noVariant = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride("*", "cpt_x", null) { StrictCaptain = true } };
                 AssertEqual(PromptVariantEnum.Lean, PromptVariantResolver.Resolve("Worker", noVariant, lean), "a voyage override without a variant leaves the captain option");
@@ -349,15 +350,15 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("minimal_and_malformed_settings_resolve_to_current", "Minimally deserialized overrides and malformed captain options resolve safely", TestTags.Negative, () =>
             {
-                AssertNull(MissionService.DeserializeCaptainOverrides("[{\"Persona\":\"*\",\"CaptainId\":\"cpt_x\"}]").Single().PromptVariant, "an override without the field has no variant");
-                AssertEqual((PromptVariantEnum?)PromptVariantEnum.Lean, MissionService.DeserializeCaptainOverrides("[{\"Persona\":\"*\",\"PromptVariant\":\"Lean\"}]").Single().PromptVariant, "string variant");
-                AssertEqual(0, MissionService.DeserializeCaptainOverrides("[{\"Persona\":\"*\",\"PromptVariant\":\"Huge\"}]").Count, "an unknown variant makes the overrides unreadable (empty), as for any malformed override");
+                AssertNull(JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>("[{\"Employee\":\"*\",\"CaptainId\":\"cpt_x\"}]")!.Single().PromptVariant, "an override without the field has no variant");
+                AssertEqual((PromptVariantEnum?)PromptVariantEnum.Lean, JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>("[{\"Employee\":\"*\",\"PromptVariant\":\"Lean\"}]")!.Single().PromptVariant, "string variant");
+                AssertThrows<JsonException>(() => JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>("[{\"Employee\":\"*\",\"PromptVariant\":\"Huge\"}]"), "an unknown variant is refused");
 
-                List<CaptainAssignmentOverride> roundTrip = MissionService.DeserializeCaptainOverrides(MissionService.SerializeCaptainOverrides(new List<CaptainAssignmentOverride>
+                List<CaptainAssignmentOverride> roundTrip = JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>(JsonSerializer.Serialize(new List<CaptainAssignmentOverride>
                 {
                     new CaptainAssignmentOverride("Judge", "cpt_j", CaptainTierEnum.Premium) { PromptVariant = PromptVariantEnum.Compact, StrictCaptain = true }
-                }));
-                AssertEqual((PromptVariantEnum?)PromptVariantEnum.Compact, roundTrip.Single().PromptVariant, "the variant survives voyage persistence");
+                }))!;
+                AssertEqual((PromptVariantEnum?)PromptVariantEnum.Compact, roundTrip.Single().PromptVariant, "the variant survives JSON");
                 AssertEqual("cpt_j", roundTrip.Single().CaptainId, "the other override fields are unchanged");
 
                 List<CaptainAssignmentOverride> undefined = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride("*", null, null) { PromptVariant = (PromptVariantEnum)9 } };
@@ -439,26 +440,26 @@ namespace Test.Shared.Suites.Services
                     ModelProfile profile = new ModelProfile { Rendering = new ModelProfileRendering { Template = "Compact" } };
                     profile.Identity.Runtime = "ClaudeCode";
                     profile = await testDb.Driver.ModelProfiles.CreateAsync(profile, "rs83-" + Guid.NewGuid().ToString("N")).ConfigureAwait(false);
-                    Fixture byProfile = CreateFixture(PersonaCatalog.Worker);
+                    Fixture byProfile = CreateFixture(LegacyPersonaDuties.Worker);
                     byProfile.Captain.ModelProfileId = profile.Id;
                     Dictionary<string, string> profileParams = MissionPromptBuilder.BuildTemplateParams(byProfile.Mission, byProfile.Vessel, byProfile.Captain);
-                    string compact = await templates.RenderAsync("persona.worker.compact", profileParams).ConfigureAwait(false);
-                    string lean = await templates.RenderAsync("persona.worker.lean", profileParams).ConfigureAwait(false);
+                    string compact = await templates.RenderAsync("employee.worker.compact", profileParams).ConfigureAwait(false);
+                    string lean = await templates.RenderAsync("employee.worker.lean", profileParams).ConfigureAwait(false);
                     AssertContains(compact, await GenerateAsync(service, byProfile, null).ConfigureAwait(false), "the profile template renders Compact");
                     AssertContains(lean, await GenerateAsync(service, byProfile, "{\"promptVariant\":\"Lean\"}").ConfigureAwait(false), "the captain option beats the profile template");
 
                     ModelEndpoint endpoint = new ModelEndpoint { Name = "rs83-small", Model = "small", InferenceOptions = new InferenceOptions { ContextLength = 32768 } };
                     endpoint = await testDb.Driver.ModelEndpoints.CreateAsync(endpoint).ConfigureAwait(false);
-                    Fixture api = CreateFixture(PersonaCatalog.Worker);
+                    Fixture api = CreateFixture(LegacyPersonaDuties.Worker);
                     api.Captain.Runtime = AgentRuntimeEnum.ApiEndpoint;
                     api.Captain.ModelEndpointId = endpoint.Id;
                     Dictionary<string, string> apiParams = MissionPromptBuilder.BuildTemplateParams(api.Mission, api.Vessel, api.Captain);
-                    string apiCompact = await templates.RenderAsync("persona.worker.compact", apiParams).ConfigureAwait(false);
+                    string apiCompact = await templates.RenderAsync("employee.worker.compact", apiParams).ConfigureAwait(false);
                     AssertContains(apiCompact, await GenerateAsync(service, api, null).ConfigureAwait(false), "a 32768-token endpoint renders Compact automatically");
                     AssertFalse((await GenerateAsync(service, api, "{\"promptVariant\":\"Current\"}").ConfigureAwait(false)).Contains(apiCompact, StringComparison.Ordinal),
                         "an explicit Current option keeps Current");
 
-                    Fixture frontier = CreateFixture(PersonaCatalog.Worker);
+                    Fixture frontier = CreateFixture(LegacyPersonaDuties.Worker);
                     AssertFalse((await GenerateAsync(service, frontier, null).ConfigureAwait(false)).Contains(compact, StringComparison.Ordinal),
                         "a captain with no profile and no endpoint keeps Current");
                 }
@@ -470,29 +471,29 @@ namespace Test.Shared.Suites.Services
                 {
                     MissionService service = CreateMissionService(CreateLogging(), testDb.Driver, out IPromptTemplateService templates);
                     Voyage voyage = new Voyage("Variant voyage");
-                    voyage.CaptainOverridesJson = MissionService.SerializeCaptainOverrides(new List<CaptainAssignmentOverride>
+                    voyage.CaptainAssignments = new List<CaptainAssignmentOverride>
                     {
                         new CaptainAssignmentOverride("Judge", null, null) { PromptVariant = PromptVariantEnum.Compact }
-                    });
+                    };
                     voyage = await testDb.Driver.Voyages.CreateAsync(voyage).ConfigureAwait(false);
 
                     Fixture judge = CreateFixture("Judge");
                     judge.Mission.VoyageId = voyage.Id;
                     string judgeDoc = await GenerateAsync(service, judge, "{\"promptVariant\":\"Lean\"}").ConfigureAwait(false);
                     Dictionary<string, string> judgeParams = MissionPromptBuilder.BuildTemplateParams(judge.Mission, judge.Vessel, judge.Captain);
-                    AssertContains(await templates.RenderAsync("persona.judge.compact", judgeParams).ConfigureAwait(false), judgeDoc, "the voyage override's Compact wins for the Judge");
+                    AssertContains(await templates.RenderAsync("employee.judge.compact", judgeParams).ConfigureAwait(false), judgeDoc, "the voyage override's Compact wins for the Judge");
 
                     Fixture worker = CreateFixture("Worker");
                     worker.Mission.VoyageId = voyage.Id;
                     string workerDoc = await GenerateAsync(service, worker, "{\"promptVariant\":\"Lean\"}").ConfigureAwait(false);
                     Dictionary<string, string> workerParams = MissionPromptBuilder.BuildTemplateParams(worker.Mission, worker.Vessel, worker.Captain);
-                    AssertContains(await templates.RenderAsync("persona.worker.lean", workerParams).ConfigureAwait(false), workerDoc, "no override for the Worker: the captain's Lean applies");
+                    AssertContains(await templates.RenderAsync("employee.worker.lean", workerParams).ConfigureAwait(false), workerDoc, "no override for the Worker: the captain's Lean applies");
 
                     Fixture missingVoyage = CreateFixture("Worker");
                     missingVoyage.Mission.VoyageId = "vyg_missing";
                     string missingDoc = await GenerateAsync(service, missingVoyage, "{\"promptVariant\":\"Compact\"}").ConfigureAwait(false);
                     Dictionary<string, string> missingParams = MissionPromptBuilder.BuildTemplateParams(missingVoyage.Mission, missingVoyage.Vessel, missingVoyage.Captain);
-                    AssertContains(await templates.RenderAsync("persona.worker.compact", missingParams).ConfigureAwait(false), missingDoc, "a missing voyage leaves the captain's option");
+                    AssertContains(await templates.RenderAsync("employee.worker.compact", missingParams).ConfigureAwait(false), missingDoc, "a missing voyage leaves the captain's option");
                 }
             }));
 
@@ -506,15 +507,15 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Methods
 
-        private static async Task<string> BodyAsync(string persona, PromptVariantEnum variant, Dictionary<string, string> templateParams, IPromptTemplateService templates)
+        private static async Task<string> BodyAsync(string employee, PromptVariantEnum variant, Dictionary<string, string> templateParams, IPromptTemplateService templates)
         {
-            PromptTemplate? chosen = await MissionPromptBuilder.ChoosePersonaTemplateAsync(persona, null, variant, templates).ConfigureAwait(false);
-            return await MissionPromptBuilder.RenderPersonaPromptBodyAsync(persona, chosen, templateParams, templates).ConfigureAwait(false);
+            PromptTemplate? chosen = await MissionPromptBuilder.ChooseEmployeeTemplateAsync(DutyResolver.OfName(employee), employee, null, variant, templates).ConfigureAwait(false);
+            return await MissionPromptBuilder.RenderEmployeePromptBodyAsync(DutyResolver.OfName(employee), chosen, templateParams, templates).ConfigureAwait(false);
         }
 
-        private sealed class PersonaCase
+        private sealed class EmployeeCase
         {
-            public PersonaCase(string name, string templateName, string contract)
+            public EmployeeCase(string name, string templateName, string contract)
             {
                 Name = name;
                 TemplateName = templateName;
@@ -537,14 +538,14 @@ namespace Test.Shared.Suites.Services
             public Captain Captain { get; set; } = null!;
         }
 
-        private static Fixture CreateFixture(string persona)
+        private static Fixture CreateFixture(string employee)
         {
             Vessel vessel = new Vessel("VariantVessel", "https://github.com/test/widgets");
             vessel.ProjectContext = ProjectContext;
             vessel.StyleGuide = StyleGuide;
 
             Mission mission = new Mission("Widget lookup", "Return 404 for unknown widgets.\n\n" + AcceptanceCriteria);
-            mission.Persona = persona;
+            mission.EmployeeName = employee;
             mission.BranchName = "armada/variant-test";
 
             Captain captain = new Captain("variant-captain");

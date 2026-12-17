@@ -100,7 +100,7 @@ namespace Armada.Core.Services
                 return await TryDispatchRestartedMissionAsync(mission, token).ConfigureAwait(false);
             }
 
-            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge))
+            if (DutyResolver.Of(mission) == DutyEnum.Judge)
             {
                 string? judgeOutput = StageSubmissionText.EffectiveOutput(mission);
                 JudgeVerdictEnum previousVerdict = JudgeVerdictParser.Parse(judgeOutput);
@@ -371,7 +371,7 @@ namespace Armada.Core.Services
         {
             return mission.Status == MissionStatusEnum.Failed
                 && mission.FailureKind == MissionFailureKindEnum.JudgeRejected
-                && VerifierContract.Applies(mission.Persona)
+                && VerifierContract.Applies(DutyResolver.Of(mission))
                 && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission))
                 && !String.IsNullOrEmpty(mission.VoyageId)
                 && !String.IsNullOrEmpty(mission.DependsOnMissionId);
@@ -384,8 +384,8 @@ namespace Armada.Core.Services
             bool scheduled = await _Context.MissionReworkService.TryScheduleReworkAsync(verifier, token, reason => unavailable = reason,
                 operatorRestart: true, onReviewerCreated: id => nextReviewerId = id, operatorGuidance: guidance).ConfigureAwait(false);
             if (!scheduled || nextReviewerId == null)
-                throw new InvalidOperationException("The blocked " + verifier.Persona + " stage " + verifier.Id + " cannot be sent back to its Worker: "
-                    + (unavailable ?? "no rework chain was written") + " Restarting the " + verifier.Persona + " alone would re-verify the unchanged product code.");
+                throw new InvalidOperationException("The blocked " + verifier.EmployeeName + " stage " + verifier.Id + " cannot be sent back to its Worker: "
+                    + (unavailable ?? "no rework chain was written") + " Restarting the " + verifier.EmployeeName + " alone would re-verify the unchanged product code.");
 
             // The blocked stage has done its job (it found the defect), exactly as when automatic rework was available:
             // it stays as produced work and the new chain hangs off it.
@@ -397,12 +397,12 @@ namespace Armada.Core.Services
             await ReopenVoyageAndRestoreDependentsAsync(verifier, new HashSet<string>(StringComparer.Ordinal) { verifier.Id, nextReviewerId }, token).ConfigureAwait(false);
 
             List<Mission> voyageMissions = await _Database.Missions.EnumerateByVoyageAsync(verifier.VoyageId!, token).ConfigureAwait(false);
-            Mission? rework = voyageMissions.Where(m => m.DependsOnMissionId == verifier.Id && PersonaCatalog.Matches(m.Persona, PersonaCatalog.Worker)
+            Mission? rework = voyageMissions.Where(m => m.DependsOnMissionId == verifier.Id && DutyResolver.Of(m) == DutyEnum.Build
                 && m.Status == MissionStatusEnum.Pending).OrderByDescending(m => m.CreatedUtc).FirstOrDefault();
             if (rework == null)
-                throw new InvalidOperationException("The rework Worker for blocked " + verifier.Persona + " stage " + verifier.Id + " was not found after scheduling.");
+                throw new InvalidOperationException("The rework Worker for blocked " + verifier.EmployeeName + " stage " + verifier.Id + " was not found after scheduling.");
 
-            _Logging.Info(_Header + "restart of blocked " + verifier.Persona + " mission " + verifier.Id + " sent the work back to Worker mission "
+            _Logging.Info(_Header + "restart of blocked " + verifier.EmployeeName + " mission " + verifier.Id + " sent the work back to Worker mission "
                 + rework.Id + " (rework round " + rework.ReworkRound + ", re-verification " + nextReviewerId + ")");
             return await TryDispatchRestartedMissionAsync(rework, token).ConfigureAwait(false);
         }

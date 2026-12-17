@@ -7,9 +7,9 @@
  */
 
 import * as vscode from 'vscode';
-import * as api from '@dashboard/api/client';
+import * as api from '@armada/client';
 import { describeError } from '../../transport/errors';
-import type { WeathertopSettingsData } from '@dashboard/types/models';
+import type { WeathertopSettingsData } from '@armada/client/types/models';
 import { t } from '../../i18n';
 import { showForm } from '../ops/formPanel';
 import { pricingStatusRecord, testConnectionMessage, weathertopFormFields, weathertopFromForm } from '../ops/usageCost';
@@ -28,16 +28,16 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // Mission, voyage and black box entry details, reached with "More..." from their native surfaces.
     {
       key: 'mission', label: 'Mission', plural: 'Missions', icon: 'checklist', view: 'activity', hidden: true,
-      list: async () => rowsOf(await api.listMissions({ pageNumber: 1, pageSize: 100 })),
+      list: async () => rowsOf(await api.listMissions({ maxResults: 100 })),
       get: async (i) => asRecord(await api.getMission(i)),
       remove: (i) => api.deleteMission(i),
       actions: [
         { label: 'Show Instructions', showResult: 'Instructions', run: (r) => api.getMissionInstructions(id(r)) },
         { label: 'Show Landing Preview', showResult: 'Landing preview', run: (r) => api.getMissionLandingPreview(id(r)) },
         { label: 'Show Pull Request', when: (r) => !!str(r, 'prUrl'), showResult: 'Pull request', run: (r) => api.getMissionGitHubPullRequest(id(r)) },
-        { label: 'Show Pull Request Reviews', when: (r) => !!str(r, 'prUrl'), showResult: 'Pull request reviews', run: (r) => api.enumerateMissionPullRequestReviews(id(r), { pageNumber: 1, pageSize: 100 }) },
-        { label: 'Show Pull Request Comments', when: (r) => !!str(r, 'prUrl'), showResult: 'Pull request comments', run: (r) => api.enumerateMissionPullRequestComments(id(r), { pageNumber: 1, pageSize: 100 }) },
-        { label: 'Show Pull Request Checks', when: (r) => !!str(r, 'prUrl'), showResult: 'Pull request checks', run: (r) => api.enumerateMissionPullRequestChecks(id(r), { pageNumber: 1, pageSize: 100 }) },
+        { label: 'Show Pull Request Reviews', when: (r) => !!str(r, 'prUrl'), showResult: 'Pull request reviews', run: (r) => api.enumerateMissionPullRequestReviews(id(r), { maxResults: 100 }) },
+        { label: 'Show Pull Request Comments', when: (r) => !!str(r, 'prUrl'), showResult: 'Pull request comments', run: (r) => api.enumerateMissionPullRequestComments(id(r), { maxResults: 100 }) },
+        { label: 'Show Pull Request Checks', when: (r) => !!str(r, 'prUrl'), showResult: 'Pull request checks', run: (r) => api.enumerateMissionPullRequestChecks(id(r), { maxResults: 100 }) },
         { label: 'Show What It Waits On', showResult: 'Waits', run: (r) => api.getMissionWaits(id(r)) },
         { label: 'Show Captain Selection', showResult: 'Captain selection', run: (r) => api.getCaptainSelection(id(r)) },
         { label: 'Show Captain Selection History', showResult: 'Captain selection history', run: (r) => api.getCaptainSelectionHistory(id(r)) },
@@ -54,7 +54,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     },
     {
       key: 'voyage', label: 'Voyage', plural: 'Voyages', icon: 'rocket', view: 'activity', hidden: true,
-      list: async () => rowsOf(await api.listVoyages({ pageNumber: 1, pageSize: 100 })),
+      list: async () => rowsOf(await api.listVoyages({ maxResults: 100 })),
       get: async (i) => asRecord((await api.getVoyage(i)).voyage),
       actions: [
         { label: 'Show Mission Tree', showResult: 'Mission tree', run: (r) => api.getVoyageTree(id(r)) },
@@ -72,8 +72,8 @@ export function resourceCatalogExtras(): ResourceSpec[] {
       remove: (i) => api.deleteBlackBox(i),
       actions: [
         { label: 'Download Bundle...', run: (r) => api.downloadBlackBox(id(r)) },
-        { label: 'Show Nearby Successes', showResult: 'Nearby successes', run: (r) => api.listBlackBoxNearbySuccesses(id(r), { pageNumber: 1, pageSize: 50 }) },
-        { label: 'Show Captured Objects', showResult: 'Captured objects', run: (r) => api.listBlackBoxObjects(id(r), { pageNumber: 1, pageSize: 200 }) },
+        { label: 'Show Nearby Successes', showResult: 'Nearby successes', run: (r) => api.listBlackBoxNearbySuccesses(id(r), { maxResults: 50 }) },
+        { label: 'Show Captured Objects', showResult: 'Captured objects', run: (r) => api.listBlackBoxObjects(id(r), { maxResults: 200 }) },
         { label: 'Export as Test Fixture', showResult: 'Test fixture', run: (r) => api.exportBlackBoxFixture(id(r)) },
         {
           label: 'Apply a Recommendation...',
@@ -95,7 +95,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // Delivery: runbook executions.
     {
       key: 'runbookExecution', label: 'Runbook Execution', plural: 'Runbook Executions', icon: 'debug-start', view: 'delivery',
-      list: async () => rowsOf(await api.listRunbookExecutions({ pageNumber: 1, pageSize: 200 } as never)),
+      list: async () => rowsOf(await api.listRunbookExecutions({ maxResults: 200 } as never)),
       get: async (i) => asRecord(await api.getRunbookExecution(i)),
       update: (i, d) => api.updateRunbookExecution(i, d as never),
       remove: (i) => api.deleteRunbookExecution(i),
@@ -106,7 +106,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // Activity: failure fingerprints and recovery statistics.
     {
       key: 'fingerprint', label: 'Failure Fingerprint', plural: 'Failure Fingerprints', icon: 'symbol-key', view: 'activity', idKey: 'fingerprint',
-      list: async () => rowsOf(await api.enumerateBlackBoxFingerprints({ pageNumber: 1, pageSize: 200 } as never)).map((r) => ({ name: str(r, 'title') || str(r, 'summary') || str(r, 'fingerprint'), ...r })),
+      list: async () => rowsOf(await api.enumerateBlackBoxFingerprints({ maxResults: 200 } as never)).map((r) => ({ name: str(r, 'title') || str(r, 'summary') || str(r, 'fingerprint'), ...r })),
       describe: (r) => join(`${String(r.count ?? r.entryCount ?? '')} entries`, str(r, 'failureKind')),
       actions: [{ label: 'Show Trend', showResult: 'Fingerprint trend', run: (r) => api.getBlackBoxFingerprintTrend(str(r, 'fingerprint')) }],
       route: () => '/missions?tab=blackbox',
@@ -120,7 +120,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // Configuration: Mux endpoints.
     {
       key: 'muxEndpoint', label: 'Mux Endpoint', plural: 'Mux Endpoints', icon: 'plug', view: 'configuration', idKey: 'name',
-      list: async () => rowsOf(await api.enumerateMuxEndpoints({ pageNumber: 1, pageSize: 500 })),
+      list: async () => rowsOf(await api.enumerateMuxEndpoints({ maxResults: 500 })),
       get: async (i) => asRecord(await api.getMuxEndpoint(i)),
       describe: (r) => join(str(r, 'adapterType') || str(r, 'provider'), str(r, 'model')),
       route: () => '/captains',
@@ -129,7 +129,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // System: storage hosts and black box retention.
     {
       key: 'storageHost', label: 'Storage Host', plural: 'Storage Hosts', icon: 'server-process', view: 'system',
-      list: async () => rowsOf(await api.listStorageHosts({ pageNumber: 1, pageSize: 200 } as never)).map((r, i) => ({ id: r.id ?? r.hostId ?? `host-${i}`, name: r.name ?? r.hostName ?? r.hostId ?? `Host ${i + 1}`, ...r })),
+      list: async () => rowsOf(await api.listStorageHosts({ maxResults: 200 } as never)).map((r, i) => ({ id: r.id ?? r.hostId ?? `host-${i}`, name: r.name ?? r.hostName ?? r.hostId ?? `Host ${i + 1}`, ...r })),
       describe: (r) => join(str(r, 'status'), str(r, 'kind')),
       route: () => '/server?tab=storage',
     },
@@ -167,7 +167,7 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       { key: 'promptTemplate', label: 'Mission brief', type: 'textarea', hint: 'For Mission actions: the brief each vessel\'s mission gets.' },
     ],
   });
-  add('fleetActionRun', { actions: [{ label: 'Show Targets', showResult: 'Run targets', run: (r) => api.enumerateFleetActionRunTargets(id(r), { pageNumber: 1, pageSize: 500 }) }] });
+  add('fleetActionRun', { actions: [{ label: 'Show Targets', showResult: 'Run targets', run: (r) => api.enumerateFleetActionRunTargets(id(r), { maxResults: 500 }) }] });
   add('runbook', {
     create: (d) => api.createRunbook(d as never),
     createFields: [
@@ -222,8 +222,8 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       { label: 'Show Branches', showResult: 'Branches', run: (r) => api.getVesselBranches(id(r)) },
       { label: 'Show Landing Preview', showResult: 'Landing preview', run: (r) => api.getVesselLandingPreview(id(r)) },
       { label: 'Show Cleanup Inventory', showResult: 'Cleanup inventory', run: (r) => api.getVesselCleanupInventory(id(r)) },
-      { label: 'Show Cleanup Resources', showResult: 'Cleanup resources', run: (r) => api.listVesselCleanupResources(id(r), { pageNumber: 1, pageSize: 200 }) },
-      { label: 'Show Dependencies', showResult: 'Dependencies', run: (r) => api.listVesselDependencies(id(r), { pageNumber: 1, pageSize: 200 }) },
+      { label: 'Show Cleanup Resources', showResult: 'Cleanup resources', run: (r) => api.listVesselCleanupResources(id(r), { maxResults: 200 }) },
+      { label: 'Show Dependencies', showResult: 'Dependencies', run: (r) => api.listVesselDependencies(id(r), { maxResults: 200 }) },
       { label: 'Show Commit Activity', showResult: 'Commit activity', run: (r) => api.getVesselCommitActivity(id(r)) },
       {
         label: 'Build Project Context with a Captain...',
@@ -259,7 +259,7 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       { label: 'Capture Usage Now', run: (r) => api.captureCaptainUsage(id(r)) },
     ],
   });
-  add('release', { actions: [{ label: 'Show Pull Requests', showResult: 'Release pull requests', run: (r) => api.getReleaseGitHubPullRequests(id(r), { pageNumber: 1, pageSize: 100 }) }] });
+  add('release', { actions: [{ label: 'Show Pull Requests', showResult: 'Release pull requests', run: (r) => api.getReleaseGitHubPullRequests(id(r), { maxResults: 100 }) }] });
   add('stageOutcome', {
     actions: [
       { label: 'Draft a Failure Cause Rule', showResult: 'Draft rule', run: (r) => api.draftFailureCauseRule(id(r)) },
@@ -395,7 +395,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Clean Up...',
         run: async (r) => {
-          const inventory = await api.listVesselCleanupResources(id(r), { pageNumber: 1, pageSize: 500 });
+          const inventory = await api.listVesselCleanupResources(id(r), { maxResults: 500 });
           const rows = rowsOf(inventory);
           if (!rows.length) {
             void vscode.window.showInformationMessage('Armada: nothing to clean up.');
@@ -441,14 +441,14 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
     actions: [
       { label: 'Move to the Top', run: (r) => api.reorderBacklog({ items: [{ objectiveId: id(r), rank: 0 }] }) },
       { label: 'Move to the Bottom', run: (r) => api.reorderBacklog({ items: [{ objectiveId: id(r), rank: 1000000 }] }) },
-      { label: 'Show Refinement Sessions', showResult: 'Refinement sessions', run: (r) => api.listObjectiveRefinementSessions(id(r), { pageNumber: 1, pageSize: 50 } as never) },
+      { label: 'Show Refinement Sessions', showResult: 'Refinement sessions', run: (r) => api.listObjectiveRefinementSessions(id(r), { maxResults: 50 } as never) },
     ],
   });
   add('harbor', {
     actions: [{
       label: 'Stop a Job...',
       run: async (r) => {
-        const jobs = rowsOf(await api.listHarborJobs(id(r), { openOnly: true, pageNumber: 1, pageSize: 200 }));
+        const jobs = rowsOf(await api.listHarborJobs(id(r), { openOnly: true, maxResults: 200 }));
         if (!jobs.length) {
           void vscode.window.showInformationMessage('Armada: this Harbor has no running jobs.');
           return undefined;
@@ -484,16 +484,6 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       },
     ],
   });
-  add('persona', {
-    actions: [{
-      label: 'Preview Prompt for a Project Profile...',
-      run: async (r) => {
-        const profileId = await ask('Preview the persona prompt', 'Project profile id');
-        return profileId ? api.previewPersonaPrompt(profileId, str(r, 'name')) : undefined;
-      },
-      showResult: 'Persona prompt',
-    }],
-  });
   add('blackBoxEntry', {
     actions: [
       { label: 'Pin (keep past retention)', when: (r) => r.pinned !== true, run: (r) => api.pinBlackBox(id(r)) },
@@ -502,7 +492,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Read a Captured Object...',
         run: async (r) => {
-          const objects = rowsOf(await api.listBlackBoxObjects(id(r), { pageNumber: 1, pageSize: 200 }));
+          const objects = rowsOf(await api.listBlackBoxObjects(id(r), { maxResults: 200 }));
           const picked = await vscode.window.showQuickPick(objects.map((o) => ({ label: str(o, 'name'), description: `${String(o.sizeBytes ?? '')} bytes`, name: str(o, 'name') })), { title: 'Read which object?' });
           if (!picked) return undefined;
           const read = await api.readBlackBoxObject(id(r), picked.name);
@@ -609,7 +599,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
   };
   set('mission', (spec) => {
     spec.update = (i, d) => api.updateMission(i, d as never);
-    spec.editable = ['title', 'description', 'priority', 'persona'];
+    spec.editable = ['title', 'description', 'priority'];
   });
   set('deployment', (spec) => {
     spec.update = (i, d) => api.updateDeployment(i, d as never);
@@ -683,7 +673,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
     actions: [{
       label: 'Show a Target\'s Output...',
       run: async (r) => {
-        const targets = rowsOf(await api.enumerateFleetActionRunTargets(id(r), { pageNumber: 1, pageSize: 500 }));
+        const targets = rowsOf(await api.enumerateFleetActionRunTargets(id(r), { maxResults: 500 }));
         const picked = await vscode.window.showQuickPick(targets.map((t) => ({ label: str(t, 'vesselName') || str(t, 'vesselId'), description: str(t, 'status'), targetId: id(t) })), { title: 'Which vessel?' });
         return picked ? api.getFleetActionRunTarget(id(r), picked.targetId) : undefined;
       },
@@ -698,7 +688,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
           const summary = asRecord(await api.getCaptainSelection(id(r)));
           const decisionId = str(summary, 'decisionId') || str(asRecord(summary.latestDecision), 'id') || str(asRecord(summary.decision), 'id');
           if (!decisionId) return summary;
-          const [decision, candidates] = await Promise.all([api.getCaptainSelectionDecision(decisionId), api.getCaptainSelectionCandidates(decisionId, undefined, 1, 50)]);
+          const [decision, candidates] = await Promise.all([api.getCaptainSelectionDecision(decisionId), api.getCaptainSelectionCandidates(decisionId, undefined, { maxResults: 50 })]);
           return { decision, candidates };
         },
         showResult: 'Captain selection decision',
@@ -719,7 +709,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
   });
   specs.push({
     key: 'importBatch', label: 'Import Batch', plural: 'Vessel Import Batches', icon: 'cloud-download', view: 'activity',
-    list: async () => rowsOf(await api.enumerateVesselImportBatches({ pageNumber: 1, pageSize: 100 })),
+    list: async () => rowsOf(await api.enumerateVesselImportBatches({ maxResults: 100 })),
     get: async (i) => asRecord(await api.getVesselImportBatch(i)),
     describe: (r) => join(str(r, 'status'), `${String(r.importedCount ?? r.itemCount ?? '')}`),
     actions: [
@@ -755,7 +745,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
     actions: [{
       label: 'Delete a Refinement Session...',
       run: async (r) => {
-        const sessions = rowsOf(await api.listObjectiveRefinementSessions(id(r), { pageNumber: 1, pageSize: 100 } as never));
+        const sessions = rowsOf(await api.listObjectiveRefinementSessions(id(r), { maxResults: 100 } as never));
         if (!sessions.length) {
           void vscode.window.showInformationMessage('Armada: this item has no refinement sessions.');
           return undefined;

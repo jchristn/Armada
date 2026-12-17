@@ -68,10 +68,9 @@ namespace Armada.Server
                 TenantId = caller.IsAdmin ? Blank(source.TenantId) : caller.TenantId,
                 Runtime = Blank(source.Runtime),
                 Provider = Blank(source.Provider),
-                ModelContains = Blank(source.ModelContains),
-                PageNumber = source.PageNumber,
-                PageSize = source.PageSize
+                ModelContains = Blank(source.ModelContains)
             };
+            effective.CopyPagingFrom(source);
             return await _Database.ModelProfiles.EnumerateAsync(effective, token).ConfigureAwait(false);
         }
 
@@ -98,17 +97,17 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// The read-only scorecard of a profile visible to the caller for one persona, optionally one vessel, over a
+        /// The read-only scorecard of a profile visible to the caller for one employee, optionally one vessel, over a
         /// rolling window (default the last 30 days or the last 50 missions, whichever is smaller). The profile is
         /// resolved before the request is validated.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="profileId">Profile identifier.</param>
-        /// <param name="request">Persona, vessel and window.</param>
+        /// <param name="request">Employee, vessel and window.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The scorecard.</returns>
         /// <exception cref="KeyNotFoundException">Thrown when the profile does not exist or is in another tenant.</exception>
-        /// <exception cref="ArgumentException">Thrown when the persona is missing or a window value is out of range.</exception>
+        /// <exception cref="ArgumentException">Thrown when the employee is missing or a window value is out of range.</exception>
         public async Task<ModelScorecard> GetScorecardAsync(AuthContext caller, string? profileId, ModelScorecardRequest? request, CancellationToken token = default)
         {
             RequirePerson(caller);
@@ -144,7 +143,7 @@ namespace Armada.Server
             {
                 string? template = Blank(request.Rendering.Template);
                 if (template != null && template.Length > 256) throw new ArgumentException("Rendering.Template must be at most 256 characters.");
-                // The template names the persona prompt variant the profile's captains render (RS-8.2).
+                // The template names the employee prompt variant the profile's captains render (RS-8.2).
                 if (template != null)
                 {
                     PromptVariantEnum? variant;
@@ -169,7 +168,7 @@ namespace Armada.Server
                     TransientGraceMinutes = request.Recovery.TransientGraceMinutes,
                     JudgeReworkRounds = request.Recovery.JudgeReworkRounds,
                     OutputRepairAttempts = request.Recovery.OutputRepairAttempts,
-                    EscalateAfterResumes = request.Recovery.EscalateAfterResumes
+                    TierUpAfterResumes = request.Recovery.TierUpAfterResumes
                 };
             }
 

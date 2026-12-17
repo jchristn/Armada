@@ -33,7 +33,7 @@
     },
     {
       "name": "Gate-D",
-      "description": "P-D: every persona Qwen, escalating Qwen to GPT-6.1 to Opus (RS-5.6)",
+      "description": "P-D: every employee on Qwen, tiering up from Qwen to GPT-6.1 to Opus (RS-5.6)",
       "stages": [ "Architect", "Worker", "TestEngineer", "Judge" ],
       "staffing": { "Architect": "qwen", "Worker": "qwen", "TestEngineer": "qwen", "Judge": "qwen" },
       "runsPerPack": 10

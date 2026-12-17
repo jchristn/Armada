@@ -39,7 +39,7 @@ namespace Test.Shared.Suites.Database
 
             // User tenant-scoped paginated enumeration
 
-            cases.Add(CaseAsync("user_enumerate_page1", "User enumerate page 1: Objects.Count==2, TotalRecords==5, TotalPages==3", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("user_enumerate_page1", "User enumerate page 1: Objects.Count==2, TotalRecords==5", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -57,15 +57,13 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 1;
+                    query.MaxResults = 2;
                     EnumerationResult<UserMaster> result = await db.Users.EnumerateAsync(t1, query);
 
                     AssertEqual(2, result.Objects.Count, "Objects.Count");
                     AssertEqual(5L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(3, result.TotalPages, "TotalPages");
-                    AssertEqual(2, result.PageSize, "PageSize");
-                    AssertEqual(1, result.PageNumber, "PageNumber");
+                    AssertEqual(2, result.MaxResults, "MaxResults");
+                    AssertEqual(0, result.Skip, "Skip");
                 }
             }));
 
@@ -87,14 +85,13 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 2;
+                    query.MaxResults = 2;
+                    query.Skip = 2;
                     EnumerationResult<UserMaster> result = await db.Users.EnumerateAsync(t1, query);
 
                     AssertEqual(2, result.Objects.Count, "Objects.Count");
                     AssertEqual(5L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(3, result.TotalPages, "TotalPages");
-                    AssertEqual(2, result.PageNumber, "PageNumber");
+                    AssertEqual(2, result.Skip, "Skip");
                 }
             }));
 
@@ -116,13 +113,12 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 3;
+                    query.MaxResults = 2;
+                    query.Skip = 4;
                     EnumerationResult<UserMaster> result = await db.Users.EnumerateAsync(t1, query);
 
                     AssertEqual(1, result.Objects.Count, "Objects.Count");
                     AssertEqual(5L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(3, result.TotalPages, "TotalPages");
                 }
             }));
 
@@ -144,13 +140,12 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 10;
+                    query.MaxResults = 2;
+                    query.Skip = 18;
                     EnumerationResult<UserMaster> result = await db.Users.EnumerateAsync(t1, query);
 
                     AssertEqual(0, result.Objects.Count, "Objects.Count");
                     AssertEqual(5L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(3, result.TotalPages, "TotalPages");
                 }
             }));
 
@@ -172,13 +167,11 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 10;
-                    query.PageNumber = 1;
+                    query.MaxResults = 10;
                     EnumerationResult<UserMaster> result = await db.Users.EnumerateAsync(t2, query);
 
                     AssertEqual(2, result.Objects.Count, "Objects.Count");
                     AssertEqual(2L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(1, result.TotalPages, "TotalPages");
                 }
             }));
 
@@ -200,7 +193,7 @@ namespace Test.Shared.Suites.Database
 
                     // Filter: CreatedAfter the 2nd user (index 1), so users 2,3,4 should match
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 10;
+                    query.MaxResults = 10;
                     query.CreatedAfter = baseTime.AddHours(1);
                     EnumerationResult<UserMaster> result = await db.Users.EnumerateAsync(t1, query);
 
@@ -225,12 +218,12 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery descQuery = new EnumerationQuery();
-                    descQuery.PageSize = 10;
+                    descQuery.MaxResults = 10;
                     descQuery.Order = EnumerationOrderEnum.CreatedDescending;
                     EnumerationResult<UserMaster> descResult = await db.Users.EnumerateAsync(t1, descQuery);
 
                     EnumerationQuery ascQuery = new EnumerationQuery();
-                    ascQuery.PageSize = 10;
+                    ascQuery.MaxResults = 10;
                     ascQuery.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<UserMaster> ascResult = await db.Users.EnumerateAsync(t1, ascQuery);
 
@@ -255,7 +248,7 @@ namespace Test.Shared.Suites.Database
                     await db.Users.CreateAsync(user);
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 10;
+                    query.MaxResults = 10;
                     EnumerationResult<UserMaster> result = await db.Users.EnumerateAsync(t1, query);
 
                     AssertEqual(1, result.Objects.Count, "Objects.Count");
@@ -278,7 +271,7 @@ namespace Test.Shared.Suites.Database
 
             // Credential tenant-scoped paginated enumeration
 
-            cases.Add(CaseAsync("credential_enumerate_page1", "Credential enumerate page 1: Objects.Count==2, TotalRecords==4, TotalPages==2", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("credential_enumerate_page1", "Credential enumerate page 1: Objects.Count==2, TotalRecords==4", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -299,15 +292,13 @@ namespace Test.Shared.Suites.Database
                     await db.Credentials.CreateAsync(t2Cred);
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 1;
+                    query.MaxResults = 2;
                     EnumerationResult<Credential> result = await db.Credentials.EnumerateAsync(t1, query);
 
                     AssertEqual(2, result.Objects.Count, "Objects.Count");
                     AssertEqual(4L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(2, result.TotalPages, "TotalPages");
-                    AssertEqual(2, result.PageSize, "PageSize");
-                    AssertEqual(1, result.PageNumber, "PageNumber");
+                    AssertEqual(2, result.MaxResults, "MaxResults");
+                    AssertEqual(0, result.Skip, "Skip");
                 }
             }));
 
@@ -332,14 +323,13 @@ namespace Test.Shared.Suites.Database
                     await db.Credentials.CreateAsync(t2Cred);
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 2;
+                    query.MaxResults = 2;
+                    query.Skip = 2;
                     EnumerationResult<Credential> result = await db.Credentials.EnumerateAsync(t1, query);
 
                     AssertEqual(2, result.Objects.Count, "Objects.Count");
                     AssertEqual(4L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(2, result.TotalPages, "TotalPages");
-                    AssertEqual(2, result.PageNumber, "PageNumber");
+                    AssertEqual(2, result.Skip, "Skip");
                 }
             }));
 
@@ -364,13 +354,12 @@ namespace Test.Shared.Suites.Database
                     await db.Credentials.CreateAsync(t2Cred);
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 10;
+                    query.MaxResults = 2;
+                    query.Skip = 18;
                     EnumerationResult<Credential> result = await db.Credentials.EnumerateAsync(t1, query);
 
                     AssertEqual(0, result.Objects.Count, "Objects.Count");
                     AssertEqual(4L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(2, result.TotalPages, "TotalPages");
                 }
             }));
 
@@ -395,13 +384,11 @@ namespace Test.Shared.Suites.Database
                     await db.Credentials.CreateAsync(t2Cred);
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 10;
-                    query.PageNumber = 1;
+                    query.MaxResults = 10;
                     EnumerationResult<Credential> result = await db.Credentials.EnumerateAsync(t2, query);
 
                     AssertEqual(1, result.Objects.Count, "Objects.Count");
                     AssertEqual(1L, result.TotalRecords, "TotalRecords");
-                    AssertEqual(1, result.TotalPages, "TotalPages");
                 }
             }));
 
@@ -418,7 +405,7 @@ namespace Test.Shared.Suites.Database
                     await db.Credentials.CreateAsync(cred);
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 10;
+                    query.MaxResults = 10;
                     EnumerationResult<Credential> result = await db.Credentials.EnumerateAsync(t1, query);
 
                     AssertEqual(1, result.Objects.Count, "Objects.Count");
@@ -451,15 +438,13 @@ namespace Test.Shared.Suites.Database
 
                     // Total should be 5 created + 1 default from seeding = 6
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
-                    query.PageNumber = 1;
+                    query.MaxResults = 2;
                     EnumerationResult<TenantMetadata> result = await db.Tenants.EnumerateAsync(query);
 
                     AssertEqual(2, result.Objects.Count, "Page 1 Objects.Count");
                     AssertEqual(6L, result.TotalRecords, "TotalRecords (5 created + 1 default)");
-                    AssertEqual(3, result.TotalPages, "TotalPages ceil(6/2)");
-                    AssertEqual(2, result.PageSize, "PageSize");
-                    AssertEqual(1, result.PageNumber, "PageNumber");
+                    AssertEqual(2, result.MaxResults, "MaxResults");
+                    AssertEqual(0, result.Skip, "Skip");
                 }
             }));
 
@@ -473,7 +458,7 @@ namespace Test.Shared.Suites.Database
                     await db.Tenants.CreateAsync(tenant);
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 100;
+                    query.MaxResults = 100;
                     EnumerationResult<TenantMetadata> result = await db.Tenants.EnumerateAsync(query);
 
                     // Find our tenant in the results (there is also the default seeded tenant)

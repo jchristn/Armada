@@ -1,5 +1,5 @@
 /**
- * The hosted Armada platform (1.8.0): the sign-up link and the account portal links come from the Admiral's health
+ * The hosted Armada platform (2.0.0): the sign-up link and the account portal links come from the Admiral's health
  * (PortalUrl), a build can offer the hosted Admiral as a one-tap server, and a sign-in refused for a suspended or
  * pending-deletion account shows why instead of a generic error.
  */
@@ -8,8 +8,8 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import { useAuth } from '../auth/AuthContext';
 import { accountBlockFrom, hostedAdmiralUrl, portalInfoFromHealth, portalPageUrl } from '../auth/portal';
 import type { ServerProfile } from '../profiles/types';
@@ -22,7 +22,7 @@ import { SignInScreen } from '../screens/SignInScreen';
 import { PREF_KEYS } from '../storage/prefs';
 import { renderWithProviders } from '../test/render';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 jest.mock('expo-router', () => ({ ...require('../test/routerMock').routerMockFactory(), usePathname: () => '/ask' }));
 jest.mock('expo-constants', () => {
   const actual = jest.requireActual('expo-constants');
@@ -50,7 +50,7 @@ function Probe() {
 }
 
 function health(portalUrl: string | null, hostedMode = portalUrl !== null) {
-  api.getHealth.mockResolvedValue({ status: 'healthy', hostedMode, portalUrl });
+  api.getHealth.mockResolvedValue({ status: 'healthy', contractVersion: '2.0', hostedMode, portalUrl });
 }
 
 async function storeProfile() {
@@ -212,7 +212,7 @@ describe('More: account portal links', () => {
 describe('suspended or pending-deletion account', () => {
   async function signInRefused(result: Record<string, unknown>) {
     const user = userEvent.setup();
-    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1 });
+    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], totalRecords: 1 });
     api.authenticate.mockResolvedValue({ success: false, token: null, expiresUtc: null, ...result } as never);
     await renderSignIn();
     await user.type(screen.getByTestId('sign-in-email'), 'owner@example.com');

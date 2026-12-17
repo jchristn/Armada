@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CliPermissionPolicy, VesselHealthCriterion } from '@dashboard/types/models';
+import type { CliPermissionPolicy, VesselHealthCriterion } from '@armada/client/types/models';
 import { bypassWarning, policyLabel, PROMPT_TIMEOUT_RANGE } from '@dashboard/lib/cliPermissions';
 import { criterionLabel, formatCount, HEALTH_CRITERIA } from '@dashboard/lib/health/healthText';
 import {

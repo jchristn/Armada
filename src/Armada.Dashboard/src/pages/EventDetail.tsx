@@ -7,9 +7,9 @@ import {
   deleteEventsBatch,
   listCaptains,
   listVessels,
-} from '../api/client';
-import { listAll } from '../api/paging';
-import type { ArmadaEvent, Captain, Vessel } from '../types/models';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { ArmadaEvent, Captain, Vessel } from '@armada/client/types/models';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';
@@ -76,7 +76,7 @@ export default function EventDetail() {
         setConfirmAction(null);
         if (!(await deletion.run({ kind: 'event', action: () => deleteEventsBatch([id!]), errorMessage: (err) => apiErrorMessage(err, t('Delete failed.')) }))) return;
         pushToast('warning', t('Event {{id}} deleted.', { id: id ?? '' }));
-        navigate('/events');
+        navigate('/activity?source=events');
       }
     });
   }
@@ -85,7 +85,7 @@ export default function EventDetail() {
     return (
       <div>
         <ErrorModal error={error} onClose={() => setError('')} />
-        <button className="btn-sm" onClick={() => navigate('/events')} title={t('Return to the event log.')}>&larr; {t('Back to Events')}</button>
+        <button className="btn-sm" onClick={() => navigate('/activity?source=events')} title={t('Return to the event log.')}>&larr; {t('Back to Events')}</button>
       </div>
     );
   }
@@ -101,7 +101,7 @@ export default function EventDetail() {
     <div>
       {/* Breadcrumb */}
       <Breadcrumbs items={[
-        { label: t('Events'), to: '/events' },
+        { label: t('Events'), to: '/activity?source=events' },
         { label: event.id },
       ]} />
 

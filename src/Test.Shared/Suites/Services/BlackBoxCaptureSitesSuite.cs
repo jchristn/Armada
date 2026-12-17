@@ -578,7 +578,7 @@ namespace Test.Shared.Suites.Services
                 await s.Admiral.DispatchOnceAsync().ConfigureAwait(false);
                 foreach (Mission m in new[] { a, b })
                 {
-                    EnumerationResult<ArmadaEvent> events = await t.Driver.Events.EnumerateAsync(new EnumerationQuery { MissionId = m.Id, EventType = "mission.dispatch_deferred", PageSize = 10 }).ConfigureAwait(false);
+                    EnumerationResult<ArmadaEvent> events = await t.Driver.Events.EnumerateAsync(new EnumerationQuery { MissionId = m.Id, EventType = "mission.dispatch_deferred", MaxResults = 10 }).ConfigureAwait(false);
                     AssertEqual(1, events.Objects.Count, "one deferral event per mission and reason, not per cycle");
                     MissionDispatchDeferredPayload payload = JsonSerializer.Deserialize<MissionDispatchDeferredPayload>(events.Objects[0].Payload!)!;
                     AssertEqual(m.Id, payload.MissionId);
@@ -630,6 +630,7 @@ namespace Test.Shared.Suites.Services
             const string settlement = "src/Armada.Core/Services/VoyageSettlement.cs";
             const string cancellation = "src/Armada.Core/Services/VoyageCancellation.cs";
             const string adm = AdmiralFile;
+            const string cleanup = "src/Armada.Core/Services/AdmiralStaleCaptainCleanup.cs";
             const string health = CaptainHealthFile;
             const string phases = RecoveryPhasesFile;
 
@@ -647,7 +648,7 @@ namespace Test.Shared.Suites.Services
             yield return M(BlackBoxStepEnum.Stall, BlackBoxPhaseEnum.Execution, health, health, MissionFailureKindEnum.StallRecoveryExhausted, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.MaxRuntime, BlackBoxPhaseEnum.Execution, health, health, MissionFailureKindEnum.MaxRuntimeExceeded, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.RecoveryExhausted, BlackBoxPhaseEnum.Execution, captains, captains, MissionFailureKindEnum.StallRecoveryExhausted, "InProgress", "Failed");
-            yield return M(BlackBoxStepEnum.Interrupted, BlackBoxPhaseEnum.Execution, adm, adm, MissionFailureKindEnum.Infra, "InProgress", "Failed");
+            yield return M(BlackBoxStepEnum.Interrupted, BlackBoxPhaseEnum.Execution, cleanup, adm, MissionFailureKindEnum.Infra, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.OperatorStop, BlackBoxPhaseEnum.Execution, captains, captains, MissionFailureKindEnum.OperatorAction, "InProgress", "Cancelled");
             yield return M(BlackBoxStepEnum.NoOp, BlackBoxPhaseEnum.Completion, completion, completion, MissionFailureKindEnum.NoOp, "WorkProduced", "Failed");
             yield return M(BlackBoxStepEnum.Unfinished, BlackBoxPhaseEnum.Completion, completion, completion, MissionFailureKindEnum.NoOp, "WorkProduced", "Failed");
@@ -804,13 +805,13 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<long> CountAsync(DatabaseDriver db, string missionId)
         {
-            EnumerationResult<BlackBoxEntry> page = await db.BlackBoxEntries.EnumerateByMissionAsync(missionId, null, new EnumerationQuery { PageSize = 50 }).ConfigureAwait(false);
+            EnumerationResult<BlackBoxEntry> page = await db.BlackBoxEntries.EnumerateByMissionAsync(missionId, null, new EnumerationQuery { MaxResults = 50 }).ConfigureAwait(false);
             return page.TotalRecords;
         }
 
         private static async Task<List<ArmadaEvent>> StatusEventsAsync(DatabaseDriver db, string missionId)
         {
-            EnumerationResult<ArmadaEvent> page = await db.Events.EnumerateAsync(new EnumerationQuery { MissionId = missionId, EventType = "mission.status_changed", PageSize = 50 }).ConfigureAwait(false);
+            EnumerationResult<ArmadaEvent> page = await db.Events.EnumerateAsync(new EnumerationQuery { MissionId = missionId, EventType = "mission.status_changed", MaxResults = 50 }).ConfigureAwait(false);
             return page.Objects;
         }
 

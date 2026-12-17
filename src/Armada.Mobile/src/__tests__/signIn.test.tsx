@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import { useAuth } from '../auth/AuthContext';
 import { PREF_KEYS } from '../storage/prefs';
 import { PasswordChangeScreen } from '../screens/PasswordChangeScreen';
@@ -10,7 +10,7 @@ import { SignInScreen } from '../screens/SignInScreen';
 import { renderWithProviders } from '../test/render';
 import type { ServerProfile } from '../profiles/types';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 const secureStore = (SecureStore as unknown as { __store: Map<string, string> }).__store;
@@ -57,7 +57,7 @@ describe('sign-in', () => {
 
   it('one tenant: email goes straight to password, then signs in', async () => {
     const user = userEvent.setup();
-    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1 });
+    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], totalRecords: 1 });
     api.authenticate.mockResolvedValue({ success: true, token: 'tok_pw' } as never);
     await renderSignIn();
     await user.type(screen.getByTestId('sign-in-email'), 'admin@armada');
@@ -73,7 +73,7 @@ describe('sign-in', () => {
 
   it('several tenants: the user picks one before the password', async () => {
     const user = userEvent.setup();
-    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_a', name: 'Alpha' }, { id: 'ten_b', name: 'Beta' }], pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 2 });
+    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_a', name: 'Alpha' }, { id: 'ten_b', name: 'Beta' }], totalRecords: 2 });
     await renderSignIn();
     await user.type(screen.getByTestId('sign-in-email'), 'me@x.com');
     await user.press(screen.getByTestId('sign-in-continue'));
@@ -87,19 +87,19 @@ describe('sign-in', () => {
   it('tenant lookup reads every page instead of trusting the first one', async () => {
     const user = userEvent.setup();
     api.lookupTenants
-      .mockResolvedValueOnce({ tenants: [{ id: 'ten_a', name: 'Alpha' }], pageNumber: 1, pageSize: 1, totalPages: 2, totalRecords: 2 })
-      .mockResolvedValueOnce({ tenants: [{ id: 'ten_z', name: 'Zulu' }], pageNumber: 2, pageSize: 1, totalPages: 2, totalRecords: 2 });
+      .mockResolvedValueOnce({ tenants: [{ id: 'ten_a', name: 'Alpha' }], continuationToken: 'page_2', totalRecords: 2 })
+      .mockResolvedValueOnce({ tenants: [{ id: 'ten_z', name: 'Zulu' }], totalRecords: 2 });
     await renderSignIn();
     await user.type(screen.getByTestId('sign-in-email'), 'me@x.com');
     await user.press(screen.getByTestId('sign-in-continue'));
     expect(await screen.findByTestId('sign-in-tenant-ten_z')).toBeTruthy();
     expect(api.lookupTenants).toHaveBeenCalledTimes(2);
-    expect(api.lookupTenants).toHaveBeenLastCalledWith('me@x.com', { pageNumber: 2, pageSize: 100 });
+    expect(api.lookupTenants).toHaveBeenLastCalledWith('me@x.com', { maxResults: 100, continuationToken: 'page_2' });
   });
 
   it('no tenant for the email is reported', async () => {
     const user = userEvent.setup();
-    api.lookupTenants.mockResolvedValue({ tenants: [], pageNumber: 1, pageSize: 100, totalPages: 0, totalRecords: 0 });
+    api.lookupTenants.mockResolvedValue({ tenants: [], totalRecords: 0 });
     await renderSignIn();
     await user.type(screen.getByTestId('sign-in-email'), 'nobody@x.com');
     await user.press(screen.getByTestId('sign-in-continue'));
@@ -126,7 +126,7 @@ describe('sign-in', () => {
 
   it('rate limiting (429) has its own message, by status not text', async () => {
     const user = userEvent.setup();
-    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1 });
+    api.lookupTenants.mockResolvedValue({ tenants: [{ id: 'ten_1', name: 'Default' }], totalRecords: 1 });
     api.authenticate.mockRejectedValue(new client.ApiError('anything', 429, null));
     await renderSignIn();
     await user.type(screen.getByTestId('sign-in-email'), 'admin@armada');

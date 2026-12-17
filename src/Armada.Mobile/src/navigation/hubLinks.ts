@@ -1,0 +1,51 @@
+/**
+ * Links to places that are tabs of a hub, written the way the dashboard writes them (lib/navTargets): CLI Tool
+ * Permissions is a tab of Settings, Planning of Dispatch, the Black Box of Missions, and Employees of Organization.
+ */
+
+type Params = Record<string, string | string[] | null | undefined>;
+
+/** The Dispatch tab that hosts Planning. */
+export const PLANNING_PATH = '/dispatch?tab=planning';
+
+/** The Activity source that lists background jobs. */
+export const JOBS_PATH = '/activity?source=jobs';
+
+/** The Organization tab that lists the employees. */
+export const EMPLOYEES_PATH = '/organization?tab=employees';
+
+/** The page of one employee, by its id. */
+export function employeePath(id: string): string {
+  return `/employees/${encodeURIComponent(id)}`;
+}
+
+function first(value: string | string[] | null | undefined): string | undefined {
+  const v = Array.isArray(value) ? value[0] : value;
+  return v ? v : undefined;
+}
+
+function build(path: string, head: Record<string, string>, rest: Params, skip: string[]): string {
+  const pairs: [string, string][] = Object.entries(head);
+  for (const [key, value] of Object.entries(rest)) {
+    if (skip.includes(key) || key in head) continue;
+    const v = first(value);
+    if (v !== undefined) pairs.push([key, v]);
+  }
+  // encodeURIComponent, not URLSearchParams: a space must travel as %20 (the router does not read '+' as a space).
+  return `${path}?${pairs.map(([key, v]) => `${encodeURIComponent(key)}=${encodeURIComponent(v)}`).join('&')}`;
+}
+
+/** Link to the CLI Tool Permissions tab, optionally at one request or on a sub-section (requests | rules). */
+export function cliPermissionsHref(options: { requestId?: string | null; section?: 'requests' | 'rules' } = {}): string {
+  const head: Record<string, string> = { tab: 'cli-permissions' };
+  if (options.section) head.section = options.section;
+  if (options.requestId) head.request = options.requestId;
+  return build('/server', head, {}, []);
+}
+
+/** Link to the Planning tab, optionally opening one session; `extra` carries prefill or `prompt` params. */
+export function planningHref(sessionId?: string | null, extra: Params = {}): string {
+  const head: Record<string, string> = { tab: 'planning' };
+  if (sessionId) head.session = sessionId;
+  return build('/dispatch', head, extra, ['tab', 'session']);
+}

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { configureClient } from '@dashboard/api/client';
-import type { Vessel } from '@dashboard/types/models';
+import { configureClient } from '@armada/client';
+import type { Vessel } from '@armada/client/types/models';
 import { WorkspaceContextSheet } from '../screens/workspace/WorkspaceContextSheet';
 import { BuildProviders } from '../test/buildFixtures';
 
@@ -18,11 +18,11 @@ describe('workspace context save', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
-    configureClient({ baseUrl: '' });
+    configureClient({ baseUrl: '', checkContract: true });
   });
 
   it('saves the three context fields through the context patch', async () => {
-    configureClient({ baseUrl: 'http://example.test' });
+    configureClient({ baseUrl: 'http://example.test', checkContract: false });
     const fetchMock = jest.fn(async (_url: string, _init?: { method?: string; body?: string }) => ({
       ok: true,
       status: 200,

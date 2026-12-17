@@ -100,43 +100,43 @@ namespace Test.Shared.Suites.Services
             {
                 CaptainTarget missionTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = "rlg_mission" };
                 CaptainTarget stageTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.Codex, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance };
-                CaptainAssignmentOverride voyage = new CaptainAssignmentOverride { Persona = "Judge", Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostUsedAllowance };
-                Persona persona = new Persona("Judge", "persona.judge") { SelectionStrategy = CaptainSelectionStrategyEnum.FirstAvailable, DefaultCaptainId = "cpt_default" };
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_priority" });
+                CaptainAssignmentOverride voyage = new CaptainAssignmentOverride { EmployeeName = "Judge", Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostUsedAllowance };
+                Employee employee = new Employee("Judge", "employee.judge") { SelectionStrategy = CaptainSelectionStrategyEnum.FirstAvailable, DefaultCaptainId = "cpt_default" };
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { LoginId = "rlg_priority" });
 
-                Mission mission = new Mission("t") { Persona = "Judge", CaptainTarget = missionTarget.Copy(), CaptainTargetSource = CaptainTargetSourceEnum.Mission };
-                CaptainRoutingResolution first = CaptainTargetResolver.Resolve(mission, voyage, persona, CaptainSelectionStrategyEnum.FirstAvailable);
+                Mission mission = new Mission("t") { EmployeeName = "Judge", CaptainTarget = missionTarget.Copy(), CaptainTargetSource = CaptainTargetSourceEnum.Mission };
+                CaptainRoutingResolution first = CaptainTargetResolver.Resolve(mission, voyage, employee, CaptainSelectionStrategyEnum.FirstAvailable);
                 AssertEqual(CaptainTargetSourceEnum.Mission, first.TargetSource, "1. the mission target");
                 AssertEqual("rlg_mission", first.Target!.LoginId);
                 AssertEqual(CaptainSelectionStrategyEnum.MostUsedAllowance, first.Strategy, "the voyage strategy applies when the mission target names none");
                 AssertEqual(CaptainTargetSourceEnum.Voyage, first.StrategySource);
 
-                Mission staged = new Mission("t") { Persona = "Judge", CaptainTarget = stageTarget.Copy(), CaptainTargetSource = CaptainTargetSourceEnum.Stage };
-                CaptainRoutingResolution second = CaptainTargetResolver.Resolve(staged, voyage, persona, CaptainSelectionStrategyEnum.FirstAvailable);
+                Mission staged = new Mission("t") { EmployeeName = "Judge", CaptainTarget = stageTarget.Copy(), CaptainTargetSource = CaptainTargetSourceEnum.Stage };
+                CaptainRoutingResolution second = CaptainTargetResolver.Resolve(staged, voyage, employee, CaptainSelectionStrategyEnum.FirstAvailable);
                 AssertEqual(CaptainTargetSourceEnum.Voyage, second.TargetSource, "2. the voyage assignment beats the stage target");
                 AssertEqual(AgentRuntimeEnum.ClaudeCode, second.Target!.Runtime);
 
-                CaptainRoutingResolution third = CaptainTargetResolver.Resolve(staged, null, persona, CaptainSelectionStrategyEnum.FirstAvailable);
-                AssertEqual(CaptainTargetSourceEnum.Stage, third.TargetSource, "3. the stage target beats persona priorities");
+                CaptainRoutingResolution third = CaptainTargetResolver.Resolve(staged, null, employee, CaptainSelectionStrategyEnum.FirstAvailable);
+                AssertEqual(CaptainTargetSourceEnum.Stage, third.TargetSource, "3. the stage target beats employee priorities");
                 AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, third.Strategy);
                 AssertEqual(CaptainTargetSourceEnum.Stage, third.StrategySource);
 
-                Mission plain = new Mission("t") { Persona = "Judge" };
-                CaptainRoutingResolution fourth = CaptainTargetResolver.Resolve(plain, null, persona, CaptainSelectionStrategyEnum.MostRemainingAllowance);
-                AssertEqual(CaptainTargetSourceEnum.Persona, fourth.TargetSource, "4. persona priorities");
+                Mission plain = new Mission("t") { EmployeeName = "Judge" };
+                CaptainRoutingResolution fourth = CaptainTargetResolver.Resolve(plain, null, employee, CaptainSelectionStrategyEnum.MostRemainingAllowance);
+                AssertEqual(CaptainTargetSourceEnum.Employee, fourth.TargetSource, "4. employee priorities");
                 AssertNull(fourth.Target, "priorities route through their buckets, not one target");
-                AssertEqual(CaptainSelectionStrategyEnum.FirstAvailable, fourth.Strategy, "the persona strategy beats the server");
-                AssertEqual(CaptainTargetSourceEnum.Persona, fourth.StrategySource);
+                AssertEqual(CaptainSelectionStrategyEnum.FirstAvailable, fourth.Strategy, "the employee strategy beats the server");
+                AssertEqual(CaptainTargetSourceEnum.Employee, fourth.StrategySource);
 
-                persona.CaptainPriorities.Clear();
-                persona.SelectionStrategy = null;
-                CaptainRoutingResolution fifth = CaptainTargetResolver.Resolve(plain, null, persona, CaptainSelectionStrategyEnum.MostRemainingAllowance);
-                AssertEqual(CaptainTargetSourceEnum.Persona, fifth.TargetSource, "5. persona default captain");
+                employee.CaptainPriorities.Clear();
+                employee.SelectionStrategy = null;
+                CaptainRoutingResolution fifth = CaptainTargetResolver.Resolve(plain, null, employee, CaptainSelectionStrategyEnum.MostRemainingAllowance);
+                AssertEqual(CaptainTargetSourceEnum.Employee, fifth.TargetSource, "5. employee default captain");
                 AssertEqual("cpt_default", fifth.Target!.CaptainId);
                 AssertEqual(CaptainTargetSourceEnum.Server, fifth.StrategySource, "6. the server strategy when nothing overrides");
                 AssertFalse(fifth.ExplicitStrategy);
 
-                AssertNull(fifth.BucketTarget, "a persona default captain keeps its legacy preference path");
+                AssertNull(fifth.BucketTarget, "an employee default captain keeps its legacy preference path");
                 Mission stageCaptain = new Mission("t") { CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Captain, CaptainId = "cpt_stage" }, CaptainTargetSource = CaptainTargetSourceEnum.Stage };
                 AssertEqual("cpt_stage", CaptainTargetResolver.Resolve(stageCaptain, null, null, CaptainSelectionStrategyEnum.FirstAvailable).BucketTarget?.CaptainId, "a stage Captain target builds the target bucket");
 
@@ -145,13 +145,13 @@ namespace Test.Shared.Suites.Services
                 AssertNull(sixth.Target);
             }));
 
-            cases.Add(Case("escalation_pins_over_target", () =>
+            cases.Add(Case("tier_up_pins_over_target", () =>
             {
-                Mission mission = new Mission("t") { RequestedCaptainId = "cpt_escalated", EscalationCount = 1,
+                Mission mission = new Mission("t") { RequestedCaptainId = "cpt_tiered up", TierUpCount = 1,
                     CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = "rlg_a" }, CaptainTargetSource = CaptainTargetSourceEnum.Mission };
                 CaptainRoutingResolution resolution = CaptainTargetResolver.Resolve(mission, null, null, CaptainSelectionStrategyEnum.FirstAvailable);
-                AssertEqual(CaptainTargetKindEnum.Captain, resolution.Target!.Kind, "the escalated captain routes first");
-                AssertEqual("cpt_escalated", resolution.Target.CaptainId);
+                AssertEqual(CaptainTargetKindEnum.Captain, resolution.Target!.Kind, "the tiered-up captain routes first");
+                AssertEqual("cpt_tiered up", resolution.Target.CaptainId);
                 AssertNull(resolution.BucketTarget, "no RequestedTarget bucket for a pinned captain");
             }));
 
@@ -159,41 +159,41 @@ namespace Test.Shared.Suites.Services
             {
                 List<CaptainAssignmentOverride> assignments = new List<CaptainAssignmentOverride>
                 {
-                    new CaptainAssignmentOverride { Persona = "*", Runtime = AgentRuntimeEnum.Codex },
-                    new CaptainAssignmentOverride { Persona = "Worker", LoginId = "rlg_w", Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, StrictCaptain = true }
+                    new CaptainAssignmentOverride { EmployeeName = "*", Runtime = AgentRuntimeEnum.Codex },
+                    new CaptainAssignmentOverride { EmployeeName = "Worker", LoginId = "rlg_w", Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, StrictCaptain = true }
                 };
                 CaptainAssignmentOverride worker = CaptainTargetResolver.ChooseAssignment(assignments, "Worker")!;
-                AssertEqual("rlg_w", worker.LoginId, "an exact persona wins over the wildcard");
+                AssertEqual("rlg_w", worker.LoginId, "an exact employee wins over the wildcard");
                 CaptainTarget target = worker.ToTarget()!;
                 AssertEqual(CaptainTargetKindEnum.Login, target.Kind);
                 AssertTrue(target.Strict, "StrictCaptain makes the login target strict");
                 AssertEqual(AgentRuntimeEnum.Codex, CaptainTargetResolver.ChooseAssignment(assignments, "Judge")!.Runtime, "the wildcard is the fallback");
                 AssertNull(new CaptainAssignmentOverride("Worker", "cpt_a", null).ToTarget(), "a captain assignment routes through the requested captain");
                 AssertNull(worker.Validate());
-                AssertNotNull(new CaptainAssignmentOverride { Persona = "Worker", CaptainId = "cpt_a", LoginId = "rlg_a" }.Validate(), "one matcher kind");
-                AssertNotNull(new CaptainAssignmentOverride { Persona = "Worker", Model = "x" }.Validate(), "Model needs Runtime");
+                AssertNotNull(new CaptainAssignmentOverride { EmployeeName = "Worker", CaptainId = "cpt_a", LoginId = "rlg_a" }.Validate(), "one matcher kind");
+                AssertNotNull(new CaptainAssignmentOverride { EmployeeName = "Worker", Model = "x" }.Validate(), "Model needs Runtime");
 
                 string json = JsonSerializer.Serialize(assignments);
                 List<CaptainAssignmentOverride> copy = JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>(json)!;
                 AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, copy[1].Strategy, "typed JSON round trip");
-                AssertEqual(0, MissionService.DeserializeCaptainOverrides("[{\"Persona\":\"Worker\",\"CaptainId\":\"cpt_old\"}]").Count(o => o.LoginId != null), "1.5.0 JSON reads with no login");
+                AssertEqual(0, JsonSerializer.Deserialize<List<CaptainAssignmentOverride>>("[{\"Employee\":\"Worker\",\"CaptainId\":\"cpt_old\"}]")!.Count(o => o.LoginId != null), "1.5.0 JSON reads with no login");
             }));
 
-            cases.Add(Case("persona_captain_and_login_matchers", () =>
+            cases.Add(Case("employee_captain_and_login_matchers", () =>
             {
                 Captain a = new Captain("a", AgentRuntimeEnum.ClaudeCode) { LoginId = "rlg_a" };
                 Captain b = new Captain("b", AgentRuntimeEnum.ClaudeCode) { LoginId = "rlg_b" };
-                AssertTrue(PersonaCaptainPrioritySelector.Matches(new PersonaCaptainPriority { LoginId = "rlg_a" }, a));
-                AssertFalse(PersonaCaptainPrioritySelector.Matches(new PersonaCaptainPriority { LoginId = "rlg_a" }, b));
-                AssertTrue(PersonaCaptainPrioritySelector.Matches(new PersonaCaptainPriority { CaptainId = b.Id }, b));
-                AssertFalse(PersonaCaptainPrioritySelector.Matches(new PersonaCaptainPriority { LoginId = "rlg_a", Runtime = AgentRuntimeEnum.Codex }, a), "AND with runtime");
-                Persona persona = new Persona("P", "persona.worker");
-                persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = " " });
-                AssertNotNull(PersonaCaptainPrioritySelector.Validate(persona), "blank login rejected");
-                persona.CaptainPriorities[0].LoginId = "rlg_a";
-                AssertNull(PersonaCaptainPrioritySelector.Validate(persona), "a login-only matcher is valid");
-                persona.SelectionStrategy = (CaptainSelectionStrategyEnum)99;
-                AssertNotNull(PersonaCaptainPrioritySelector.Validate(persona), "invalid strategy rejected");
+                AssertTrue(EmployeeCaptainPrioritySelector.Matches(new EmployeeCaptainPriority { LoginId = "rlg_a" }, a));
+                AssertFalse(EmployeeCaptainPrioritySelector.Matches(new EmployeeCaptainPriority { LoginId = "rlg_a" }, b));
+                AssertTrue(EmployeeCaptainPrioritySelector.Matches(new EmployeeCaptainPriority { CaptainId = b.Id }, b));
+                AssertFalse(EmployeeCaptainPrioritySelector.Matches(new EmployeeCaptainPriority { LoginId = "rlg_a", Runtime = AgentRuntimeEnum.Codex }, a), "AND with runtime");
+                Employee employee = new Employee("P", "employee.worker");
+                employee.CaptainPriorities.Add(new EmployeeCaptainPriority { LoginId = " " });
+                AssertNotNull(EmployeeCaptainPrioritySelector.Validate(employee), "blank login rejected");
+                employee.CaptainPriorities[0].LoginId = "rlg_a";
+                AssertNull(EmployeeCaptainPrioritySelector.Validate(employee), "a login-only matcher is valid");
+                employee.SelectionStrategy = (CaptainSelectionStrategyEnum)99;
+                AssertNotNull(EmployeeCaptainPrioritySelector.Validate(employee), "invalid strategy rejected");
             }));
 
             cases.Add(Case("login_reason_codes_have_operator_text", () =>
@@ -209,7 +209,7 @@ namespace Test.Shared.Suites.Services
                 };
                 string generic = UsageSelectionText.ReasonKey("SomethingUnknown");
                 string root = ApiSurfaceFiles.FindRepositoryRoot();
-                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(Path.Combine(root, "src", "Armada.Server", "wwwroot", "i18n", "armada.json")))
+                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(Path.Combine(root, "src", "Armada.Core", "Resources", "i18n", "armada.json")))
                     ?? throw new AssertionException("catalog");
                 AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
                 HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);

@@ -288,22 +288,22 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The <c>{WorkerEnvelope}</c> prompt placeholder value for a persona: empty when no envelope is set, otherwise a
-        /// leading blank line, a heading, the generated description and what the persona does with it (the Architect
+        /// The <c>{WorkerEnvelope}</c> prompt placeholder value for a duty: empty when no envelope is set, otherwise a
+        /// leading blank line, a heading, the generated description and what the employee does with it (the Architect
         /// slices for it; the Judge names the exceeded limit so the rework reader can act on it).
         /// </summary>
         /// <param name="envelope">Effective envelope, or null.</param>
-        /// <param name="persona">Persona the prompt is for, or null for Worker.</param>
+        /// <param name="duty">Duty the prompt is for.</param>
         /// <returns>Placeholder value.</returns>
-        public static string PromptSection(WorkerEnvelope? envelope, string? persona)
+        public static string PromptSection(WorkerEnvelope? envelope, DutyEnum duty)
         {
             string description = Describe(envelope);
             if (description.Length == 0) return "";
             string guidance;
-            if (PersonaCatalog.Matches(persona, PersonaCatalog.Architect))
+            if (duty == DutyEnum.Plan)
                 guidance = " Slice every Worker mission to fit it. You may tighten it for one mission with a `workerEnvelope` object in the plan "
                     + "(maxFiles, maxSteps, minServedContextTokens, requiredTools), never loosen it; a looser value is clamped to the vessel default.";
-            else if (PersonaCatalog.Matches(persona, PersonaCatalog.Judge))
+            else if (duty == DutyEnum.Judge)
                 guidance = " When the Worker's change exceeds a limit, say which limit and by how much in your finding, and how the rework "
                     + "fits inside it (for example which files to leave for a separate mission), so the rework stays within the envelope.";
             else
@@ -319,12 +319,12 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="profileMaxFiles">The profile's maximum files per mission, or null.</param>
         /// <param name="envelope">Effective envelope, or null.</param>
-        /// <param name="persona">Persona the prompt is for, or null for Worker.</param>
+        /// <param name="duty">Duty the prompt is for.</param>
         /// <returns>The section, or an empty string.</returns>
-        public static string FileLimitSection(int? profileMaxFiles, WorkerEnvelope? envelope, string? persona)
+        public static string FileLimitSection(int? profileMaxFiles, WorkerEnvelope? envelope, DutyEnum duty)
         {
             if (!profileMaxFiles.HasValue || profileMaxFiles.Value < 1) return "";
-            if (PersonaCatalog.Matches(persona, PersonaCatalog.Architect) || PersonaCatalog.Matches(persona, PersonaCatalog.Judge)) return "";
+            if (DutyCatalog.For(duty).ProducesPlanOrVerdict) return "";
             int limit = profileMaxFiles.Value;
             string source = "This captain's model profile limits a mission to " + Files(profileMaxFiles.Value);
             if (envelope?.MaxFiles.HasValue == true && envelope.MaxFiles.Value < limit)
@@ -339,20 +339,20 @@ namespace Armada.Core.Services
         /// <summary>
         /// Make sure an Architect or Judge prompt carries the envelope section. A customized template written before
         /// the <c>{WorkerEnvelope}</c> placeholder existed renders without it; the rendered section is then appended
-        /// after the prompt (the stored template is never rewritten). Other personas, an empty section, and a prompt
+        /// after the prompt (the stored template is never rewritten). Other employees, an empty section, and a prompt
         /// that already contains the section are returned unchanged.
         /// </summary>
-        /// <param name="prompt">Rendered persona prompt.</param>
-        /// <param name="persona">Mission persona.</param>
+        /// <param name="prompt">Rendered employee prompt.</param>
+        /// <param name="duty">Duty of the stage.</param>
         /// <param name="section">Rendered <c>{WorkerEnvelope}</c> value (<see cref="PromptSection"/>), or null.</param>
         /// <param name="appended">True when the section was appended.</param>
         /// <returns>The prompt, with the section appended when it was missing.</returns>
-        public static string EnsurePromptSection(string prompt, string? persona, string? section, out bool appended)
+        public static string EnsurePromptSection(string prompt, DutyEnum duty, string? section, out bool appended)
         {
             appended = false;
             string text = prompt ?? "";
             if (String.IsNullOrWhiteSpace(section)) return text;
-            if (!PersonaCatalog.Matches(persona, PersonaCatalog.Architect) && !PersonaCatalog.Matches(persona, PersonaCatalog.Judge)) return text;
+            if (!DutyCatalog.For(duty).ProducesPlanOrVerdict) return text;
             if (text.Contains(section.Trim(), StringComparison.Ordinal)) return text;
             appended = true;
             return text.TrimEnd() + section;

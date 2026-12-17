@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { updateSettings } from '../../api/client';
+import { updateSettings } from '@armada/client';
 import { useLocale } from '../../context/LocaleContext';
 
 /** Outcome-data routing (RS-8.5, RS-8.6) as the settings API returns it. */
@@ -20,15 +20,15 @@ export interface ReliabilitySettingsData {
   mergeQueueLeaseSeconds?: number;
   unclassifiedResumeLimit?: number;
   judgeReworkRounds?: number;
-  maxEscalations?: number;
-  escalateOnOpenEndpointBreaker?: boolean;
+  maxTierUps?: number;
+  tierUpOnOpenEndpointBreaker?: boolean;
   routingData?: RoutingDataSettingsData | null;
 }
 
 export type ReliabilityNumberField =
   | 'timeoutScaleReferenceTokensPerSecond' | 'promptVariantCompactMaxContextTokens' | 'promptVariantLeanMaxContextTokens'
   | 'mergeQueueRequeueLimit' | 'mergeQueueBatchSize' | 'mergeQueueLeaseSeconds' | 'unclassifiedResumeLimit'
-  | 'judgeReworkRounds' | 'maxEscalations' | 'minimumSamples' | 'halfLifeDays';
+  | 'judgeReworkRounds' | 'maxTierUps' | 'minimumSamples' | 'halfLifeDays';
 
 /** Server limits and defaults for each number field (the Admiral rejects or clamps values outside them). */
 export const RELIABILITY_LIMITS: Record<ReliabilityNumberField, { min: number; max: number; def: number }> = {
@@ -40,13 +40,13 @@ export const RELIABILITY_LIMITS: Record<ReliabilityNumberField, { min: number; m
   mergeQueueLeaseSeconds: { min: 5, max: 14400, def: 900 },
   unclassifiedResumeLimit: { min: 0, max: 3, def: 1 },
   judgeReworkRounds: { min: 1, max: 5, def: 2 },
-  maxEscalations: { min: 0, max: 5, def: 2 },
+  maxTierUps: { min: 0, max: 5, def: 2 },
   minimumSamples: { min: 5, max: 1000, def: 20 },
   halfLifeDays: { min: 1, max: 365, def: 14 },
 };
 
 export type ReliabilityDraft = Record<ReliabilityNumberField, string> & {
-  escalateOnOpenEndpointBreaker: boolean;
+  tierUpOnOpenEndpointBreaker: boolean;
   rankByOutcomes: boolean;
   suggestTiers: boolean;
 };
@@ -64,10 +64,10 @@ export function toReliabilityDraft(s: ReliabilitySettingsData | null | undefined
     mergeQueueLeaseSeconds: num('mergeQueueLeaseSeconds', v.mergeQueueLeaseSeconds),
     unclassifiedResumeLimit: num('unclassifiedResumeLimit', v.unclassifiedResumeLimit),
     judgeReworkRounds: num('judgeReworkRounds', v.judgeReworkRounds),
-    maxEscalations: num('maxEscalations', v.maxEscalations),
+    maxTierUps: num('maxTierUps', v.maxTierUps),
     minimumSamples: num('minimumSamples', r.minimumSamples),
     halfLifeDays: num('halfLifeDays', r.halfLifeDays),
-    escalateOnOpenEndpointBreaker: v.escalateOnOpenEndpointBreaker ?? false,
+    tierUpOnOpenEndpointBreaker: v.tierUpOnOpenEndpointBreaker ?? false,
     rankByOutcomes: r.rankByOutcomes ?? false,
     suggestTiers: r.suggestTiers ?? false,
   };
@@ -96,8 +96,8 @@ export function reliabilityPayload(d: ReliabilityDraft): ReliabilitySettingsData
     mergeQueueLeaseSeconds: Number(d.mergeQueueLeaseSeconds),
     unclassifiedResumeLimit: Number(d.unclassifiedResumeLimit),
     judgeReworkRounds: Number(d.judgeReworkRounds),
-    maxEscalations: Number(d.maxEscalations),
-    escalateOnOpenEndpointBreaker: d.escalateOnOpenEndpointBreaker,
+    maxTierUps: Number(d.maxTierUps),
+    tierUpOnOpenEndpointBreaker: d.tierUpOnOpenEndpointBreaker,
     routingData: {
       rankByOutcomes: d.rankByOutcomes,
       suggestTiers: d.suggestTiers,
@@ -119,7 +119,7 @@ interface ReliabilitySettingsProps {
 
 /**
  * Settings page section for mixed open and frontier pipelines (1.5.0): timeout scaling for slow models, prompt variant
- * thresholds, recovery and escalation limits, merge queue requeue and batching, and routing from outcome data. Keeps a
+ * thresholds, recovery and tier-up limits, merge queue requeue and batching, and routing from outcome data. Keeps a
  * local draft so auto-refresh never overwrites unsaved edits, validates against the server limits, and saves the
  * section, which applies live.
  */
@@ -168,7 +168,7 @@ export default function ReliabilitySettings({ settings, locked, onSaved, notify 
     );
   }
 
-  function checkbox(field: 'escalateOnOpenEndpointBreaker' | 'rankByOutcomes' | 'suggestTiers', label: string, help: string) {
+  function checkbox(field: 'tierUpOnOpenEndpointBreaker' | 'rankByOutcomes' | 'suggestTiers', label: string, help: string) {
     return (
       <div className="form-group">
         <label className="settings-checkbox-label" title={help}>
@@ -182,23 +182,23 @@ export default function ReliabilitySettings({ settings, locked, onSaved, notify 
     <div className="settings-section" style={{ marginTop: '1.5rem' }} data-testid="reliability-settings">
       <h3>{t('Reliability and Routing')}</h3>
       <p className="text-muted" style={{ marginBottom: '0.75rem' }}>
-        {t('How Armada recovers, escalates and routes when pipelines mix open models with frontier models. Changes apply immediately.')}
+        {t('How Armada recovers work, tiers it up and routes it when pipelines mix open models with frontier models. Changes apply immediately.')}
       </p>
       <fieldset disabled={locked} className="settings-fieldset">
         <div className="settings-grid">
           {numberInput('timeoutScaleReferenceTokensPerSecond', t('Timeout scale reference (tokens/s)'), t('Models measured slower than this get longer timeouts, at most four times the global values. 0 turns scaling off.'))}
           {numberInput('promptVariantCompactMaxContextTokens', t('Compact prompt up to (tokens)'), t('Served context at or below which a mission gets the Compact prompt when nothing else chooses one. 0 turns it off.'))}
           {numberInput('promptVariantLeanMaxContextTokens', t('Lean prompt up to (tokens)'), t('Served context at or below which a mission gets the Lean prompt when Compact does not apply. 0 turns it off.'))}
-          {numberInput('unclassifiedResumeLimit', t('Unclassified resumes'), t('In-place resumes after an Unclassified exit before the mission escalates.'))}
+          {numberInput('unclassifiedResumeLimit', t('Unclassified resumes'), t('In-place resumes after an Unclassified exit before the mission moves to a stronger captain.'))}
           {numberInput('judgeReworkRounds', t('Judge rework rounds'), t('Automatic Judge rework rounds for one slice before a different Worker captain is tried.'))}
-          {numberInput('maxEscalations', t('Maximum escalations'), t('Escalation hops one mission may take. 0 turns automatic escalation off.'))}
+          {numberInput('maxTierUps', t('Maximum tier-ups'), t('Moves to a stronger captain one mission may make. 0 turns automatic tier-ups off.'))}
           {numberInput('mergeQueueRequeueLimit', t('Merge queue requeue limit'), t('Times landing work is retried from a fresh fetch after a non-fast-forward push before it fails.'))}
           {numberInput('mergeQueueBatchSize', t('Merge queue batch size'), t('Queued entries of one vessel and branch merged, verified and pushed together. 1 turns batching off.'))}
           {numberInput('mergeQueueLeaseSeconds', t('Merge queue lease (seconds)'), t('Lifetime of the merge queue processing lease.'))}
-          {numberInput('minimumSamples', t('Outcome samples needed'), t('Attempts a model needs for a persona before its results rank it or suggest a tier.'))}
+          {numberInput('minimumSamples', t('Outcome samples needed'), t('Attempts a model needs for an employee before its results rank it or suggest a tier.'))}
           {numberInput('halfLifeDays', t('Outcome half-life (days)'), t('Days after which an attempt counts half as much as a new one.'))}
-          {checkbox('escalateOnOpenEndpointBreaker', t('Escalate when the endpoint breaker is open'), t('A transient failure on a captain whose endpoint circuit breaker is open escalates right away instead of resuming.'))}
-          {checkbox('rankByOutcomes', t('Rank captains by outcomes'), t('Within a tier, captains whose model has enough recorded results for the persona are tried most successful first. Off by default because it slows dispatch: in benchmarks, admitting 100 missions took about 29% longer at the median and 74% longer at p95.'))}
+          {checkbox('tierUpOnOpenEndpointBreaker', t('Tier up when the endpoint breaker is open'), t('A transient failure on a captain whose endpoint circuit breaker is open moves the work to a stronger captain right away instead of resuming it.'))}
+          {checkbox('rankByOutcomes', t('Rank captains by outcomes'), t('Within a tier, captains whose model has enough recorded results for the employee are tried most successful first. Off by default because it slows dispatch: in benchmarks, admitting 100 missions took about 29% longer at the median and 74% longer at p95.'))}
           {checkbox('suggestTiers', t('Suggest model profile tiers'), t('Raise a tier suggestion in Needs You from outcome data. A suggestion changes nothing until an administrator applies it.'))}
         </div>
         <div className="settings-actions">

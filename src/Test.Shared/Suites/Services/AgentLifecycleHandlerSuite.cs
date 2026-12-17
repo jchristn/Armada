@@ -165,7 +165,7 @@ namespace Test.Shared.Suites.Services
                     Exception? failure = null;
                     try
                     {
-                        await handler.HandleLaunchAgentAsync(captain, new Mission("Read local instructions") { Persona = "Worker" },
+                        await handler.HandleLaunchAgentAsync(captain, new Mission("Read local instructions") { EmployeeName = "Worker" },
                             new Dock { WorktreePath = settings.LogDirectory, BranchName = "armada/configuration-fixture" }).ConfigureAwait(false);
                     }
                     catch (InvalidOperationException ex) { failure = ex; }
@@ -214,7 +214,7 @@ namespace Test.Shared.Suites.Services
                     Exception? failure = null;
                     try
                     {
-                        await handler.HandleLaunchAgentAsync(captain, new Mission("Read local instructions") { Persona = "Worker" },
+                        await handler.HandleLaunchAgentAsync(captain, new Mission("Read local instructions") { EmployeeName = "Worker" },
                             new Dock { WorktreePath = settings.LogDirectory, BranchName = "armada/configuration-fixture" }).ConfigureAwait(false);
                     }
                     catch (InvalidOperationException ex) { failure = ex; }
@@ -399,7 +399,7 @@ namespace Test.Shared.Suites.Services
 
                         Mission mission = new Mission("Launch mission")
                         {
-                            Persona = "Test Engineer",
+                            EmployeeName = "Test Engineer",
                             BranchName = "feature/model-pass"
                         };
 
@@ -884,7 +884,7 @@ namespace Test.Shared.Suites.Services
                     Mission mission = new Mission("Papercut mission");
                     mission.VesselId = vessel.Id;
                     mission.VoyageId = voyage.Id;
-                    mission.Persona = "Worker";
+                    mission.EmployeeName = "Worker";
                     mission.CaptainId = captain.Id;
                     captain.Assignment = mission;
 
@@ -932,7 +932,7 @@ namespace Test.Shared.Suites.Services
                     Captain captain = new Captain("papercut-judge-captain", AgentRuntimeEnum.Cursor);
                     Mission mission = new Mission("Judge mission");
                     mission.VesselId = vessel.Id;
-                    mission.Persona = "Judge";
+                    mission.EmployeeName = "Judge";
                     mission.CaptainId = captain.Id;
                     captain.Assignment = mission;
 
@@ -965,7 +965,7 @@ namespace Test.Shared.Suites.Services
                     Captain captain = new Captain("papercut-cap-captain", AgentRuntimeEnum.Cursor);
                     Mission mission = new Mission("Capped mission");
                     mission.VesselId = vessel.Id;
-                    mission.Persona = "Worker";
+                    mission.EmployeeName = "Worker";
                     mission.CaptainId = captain.Id;
                     captain.Assignment = mission;
 
@@ -1009,6 +1009,7 @@ namespace Test.Shared.Suites.Services
                         AssertTrue(handler.IsProcessTracked(seed.Captain.ProcessId!.Value), "synthetic PID is tracked without an OS probe");
                         Armada.Core.Harbor.HarborHandshakeAck ack = await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake
                         {
+                            ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version,
                             HarborId = seed.Dock.HarborId!, Name = "Restart rig", LiveJobIds = new List<string> { seed.Job.JobId }, JobOutboxEpoch = "existing-harbor-process"
                         }, null, null, (message, _) => { sent.Add(message); return Task.CompletedTask; }).ConfigureAwait(false);
                         AssertTrue(ack.OwnedJobIds!.Contains(seed.Job.JobId), "Harbor must keep the original job alive");
@@ -1147,7 +1148,7 @@ namespace Test.Shared.Suites.Services
                 catch (InvalidOperationException) { disconnected = true; }
                 AssertTrue(disconnected);
                 AssertTrue(handler.IsProcessTracked(seed.Captain.ProcessId!.Value), "Failed stop retains mission routing.");
-                await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { HarborId = seed.Dock.HarborId!, Name = "stop-owner", LiveJobIds = new List<string> { seed.Job.JobId } }, null, null,
+                await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = seed.Dock.HarborId!, Name = "stop-owner", LiveJobIds = new List<string> { seed.Job.JobId } }, null, null,
                     async (message, token) =>
                     {
                         if (message is Armada.Core.Harbor.HarborKillRequest kill)
@@ -1232,7 +1233,7 @@ namespace Test.Shared.Suites.Services
                     HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, CreateLogging()), CreateLogging(), null) { VanishedJobGrace = TimeSpan.Zero };
                     handler.SetHarborConnections(manager);
                     await handler.RestoreHarborMissionsAsync().ConfigureAwait(false);
-                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { HarborId = seed.Dock.HarborId!, Name = "Restarted Harbor", LiveJobIds = new List<string>() }, null, null,
+                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = seed.Dock.HarborId!, Name = "Restarted Harbor", LiveJobIds = new List<string>() }, null, null,
                         (_, _) => Task.CompletedTask).ConfigureAwait(false);
                     await manager.SweepAsync().ConfigureAwait(false);
                     await manager.SweepAsync().ConfigureAwait(false);

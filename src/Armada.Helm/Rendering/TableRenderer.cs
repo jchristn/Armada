@@ -3,6 +3,7 @@ namespace Armada.Helm.Rendering
     using System;
     using Spectre.Console;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
     /// Shared rendering helpers for Armada CLI table output.
@@ -162,14 +163,20 @@ namespace Armada.Helm.Rendering
         }
 
         /// <summary>
-        /// Render pagination info above a table.
+        /// Render how much of a list is shown, and the option that reads the rest.
         /// </summary>
-        public static void RenderPaginationHeader(int pageNumber, int totalPages, long totalRecords, double totalMs)
+        /// <typeparam name="T">Record type.</typeparam>
+        /// <param name="page">Page of the list.</param>
+        /// <exception cref="ArgumentNullException">When page is null.</exception>
+        public static void RenderPaginationHeader<T>(EnumerationResult<T> page)
         {
+            if (page == null) throw new ArgumentNullException(nameof(page));
             // Routes that do not time their reads report zero; omit the timing rather than print "0.0ms".
-            string timing = totalMs > 0 ? $" · {totalMs:F1}ms" : "";
-            AnsiConsole.MarkupLine(
-                $"[dim]Page {pageNumber} of {Math.Max(totalPages, 1)} · {totalRecords} total records{timing}[/]");
+            string timing = page.TotalMs > 0 ? $" · {page.TotalMs:F1}ms" : "";
+            AnsiConsole.MarkupLine($"[dim]{page.Objects.Count} of {page.TotalRecords} total records{timing}[/]");
+            // Written past the console, which would wrap the token and break it.
+            if (!String.IsNullOrEmpty(page.ContinuationToken))
+                AnsiConsole.Profile.Out.Writer.WriteLine("Next records: --continuation-token " + page.ContinuationToken);
         }
 
         /// <summary>

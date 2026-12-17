@@ -1,8 +1,9 @@
 /*
- * A fetch mock for the shared dashboard client (@dashboard/api/client), which calls the global fetch. Install it with
+ * A fetch mock for the shared client (@armada/client), which calls the global fetch. Install it with
  * useMock(): it replaces globalThis.fetch and points the shared client at BASE with a test credential. Responses are
  * real Response objects; mocked server bodies are written in the server's PascalCase, as the Admiral sends them.
  */
+import { configureClient } from '@armada/client';
 import { HostCredential, useAdmiral } from '../../src/transport/hostClient';
 
 /** Base URL every test client talks to. */
@@ -95,9 +96,13 @@ export class MockFetch {
   }
 }
 
-/** Installs the mock and points the shared client at BASE. */
+/**
+ * Installs the mock and points the shared client at BASE. The client's own contract check is off, so a test sees only the
+ * requests of the call it makes; the connection manager's check is tested in connection.test.ts.
+ */
 export function useMock(mock: MockFetch, credential: HostCredential = TEST_CREDENTIAL): MockFetch {
   mock.install();
+  configureClient({ checkContract: false });
   useAdmiral(BASE, credential);
   return mock;
 }
@@ -123,5 +128,5 @@ export function pascalize(value: any, parentKey = ''): any {
 
 /** An EnumerationResult with one page, in the server's shape. */
 export function page<T>(objects: T[], totalRecords?: number, extra: Record<string, unknown> = {}): Record<string, unknown> {
-  return { Success: true, PageNumber: 1, PageSize: objects.length || 10, TotalPages: 1, TotalRecords: totalRecords ?? objects.length, Objects: pascalize(objects), ...extra };
+  return { Success: true, TotalRecords: totalRecords ?? objects.length, Objects: pascalize(objects), ...extra };
 }

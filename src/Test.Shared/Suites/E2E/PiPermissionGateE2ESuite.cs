@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.E2E
             AssertFalse(denied[0].Allowed, "denied: the command does not run");
             AssertContains("no pushes from captains", denied[0].Result!.Reason ?? "", "the approver's message reaches the model");
 
-            List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, PageSize = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
+            List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
             AssertEqual(CliPermissionRequestStatusEnum.Allowed, recorded.Single(r => r.Id == first.Id).Status);
             AssertEqual(CliPermissionRequestStatusEnum.Denied, recorded.Single(r => r.Id == second.Id).Status);
         }
@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.E2E
                     AssertTrue(false, "the gate finished before its request was pending: " + detail);
                 }
 
-                HttpResponseMessage resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ThreadId = threadId, PageSize = 1000 })).ConfigureAwait(false);
+                HttpResponseMessage resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ThreadId = threadId, MaxResults = 1000 })).ConfigureAwait(false);
                 if (resp.StatusCode == HttpStatusCode.OK)
                 {
                     List<CliPermissionRequest> rows = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(resp).ConfigureAwait(false)).Objects;

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
-import { getCaptainTools } from '../../api/client';
+import { getCaptainTools } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
 import DataTable, { type DataTableColumn, type DataTablePagination } from '../shared/DataTable';
 import LoadingIndicator from '../shared/LoadingIndicator';
-import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, CaptainToolsQuery, EnumerationResult } from '../../types/models';
+import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, CaptainToolsQuery, EnumerationResult } from '@armada/client/types/models';
 
 interface CaptainToolViewerProps {
   open: boolean;
@@ -36,7 +37,7 @@ function useToolSection(captainId: string | undefined, data: CaptainToolAccessRe
   useEffect(() => {
     if (!captainId || !data) return undefined;
     let active = true;
-    getCaptainTools(captainId, { sourceKind: kind, pageNumber, pageSize })
+    getCaptainTools(captainId, { sourceKind: kind, ...pageAt(pageNumber, pageSize) })
       .then((result) => { if (active) { setPage(result?.tools ?? null); setFailed(false); } })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
@@ -50,9 +51,9 @@ function useToolSection(captainId: string | undefined, data: CaptainToolAccessRe
   const rows = page?.objects ?? [];
   const pagination: DataTablePagination | undefined = page
     ? {
-      pageNumber: page.pageNumber,
-      pageSize: page.pageSize,
-      totalPages: page.totalPages,
+      pageNumber,
+      pageSize,
+      totalPages: pageCount(page.totalRecords, pageSize),
       totalRecords: page.totalRecords,
       onPageChange: (next: number) => setPageNumber(next),
       onPageSizeChange: (size: number) => { setPageSize(size); setPageNumber(1); },

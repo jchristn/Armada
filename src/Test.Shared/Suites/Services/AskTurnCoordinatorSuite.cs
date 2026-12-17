@@ -302,7 +302,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Checking status.", live.ThinkingText, "streamed thinking so far");
                 AssertEqual(2, live.ToolCalls.Count, "both tool calls, merged by call id");
                 AssertEqual(2, live.ToolCallCount, "the progress carries the tool call count");
-                EnumerationResult<AskMessageToolCall> livePage = (await h.Threads.EnumerateActiveTurnToolCallsAsync(owner, thread.Id, new EnumerationQuery { PageSize = 1, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false))!;
+                EnumerationResult<AskMessageToolCall> livePage = (await h.Threads.EnumerateActiveTurnToolCallsAsync(owner, thread.Id, new EnumerationQuery { MaxResults = 1, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false))!;
                 AssertEqual(2L, livePage.TotalRecords, "the running turn's tool calls are paged");
                 AssertEqual(1, livePage.Objects.Count, "one per page");
                 AssertEqual("call_1", livePage.Objects[0].CallId, "first-seen order");

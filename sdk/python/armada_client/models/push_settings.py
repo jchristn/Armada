@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..models.push_category_enum import PushCategoryEnum
+from ..types import UNSET, Unset
+from ..wire import camel_names
+
+T = TypeVar("T", bound="PushSettings")
+
+_WIRE_NAMES = camel_names(
+    "Enabled",
+    "Categories",
+    "MaxPerUserPerMinute",
+    "DedupeWindowSeconds",
+    "MaxDevicesPerUser",
+    "ExpoAccessToken",
+)
+
+
+@_attrs_define
+class PushSettings:
+    """
+    Attributes:
+        enabled (bool):
+        categories (list[PushCategoryEnum]):
+        max_per_user_per_minute (int):
+        dedupe_window_seconds (int):
+        max_devices_per_user (int):
+        expo_access_token (None | str | Unset):
+    """
+
+    enabled: bool
+    categories: list[PushCategoryEnum]
+    max_per_user_per_minute: int
+    dedupe_window_seconds: int
+    max_devices_per_user: int
+    expo_access_token: None | str | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        enabled = self.enabled
+
+        categories = []
+        for categories_item_data in self.categories:
+            categories_item = categories_item_data.value
+            categories.append(categories_item)
+
+        max_per_user_per_minute = self.max_per_user_per_minute
+
+        dedupe_window_seconds = self.dedupe_window_seconds
+
+        max_devices_per_user = self.max_devices_per_user
+
+        expo_access_token: None | str | Unset
+        if isinstance(self.expo_access_token, Unset):
+            expo_access_token = UNSET
+        else:
+            expo_access_token = self.expo_access_token
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "Enabled": enabled,
+                "Categories": categories,
+                "MaxPerUserPerMinute": max_per_user_per_minute,
+                "DedupeWindowSeconds": dedupe_window_seconds,
+                "MaxDevicesPerUser": max_devices_per_user,
+            }
+        )
+        if expo_access_token is not UNSET:
+            field_dict["ExpoAccessToken"] = expo_access_token
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
+        enabled = d.pop("Enabled")
+
+        categories = []
+        _categories = d.pop("Categories")
+        for categories_item_data in _categories:
+            categories_item = PushCategoryEnum(categories_item_data)
+
+            categories.append(categories_item)
+
+        max_per_user_per_minute = d.pop("MaxPerUserPerMinute")
+
+        dedupe_window_seconds = d.pop("DedupeWindowSeconds")
+
+        max_devices_per_user = d.pop("MaxDevicesPerUser")
+
+        def _parse_expo_access_token(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        expo_access_token = _parse_expo_access_token(d.pop("ExpoAccessToken", UNSET))
+
+        push_settings = cls(
+            enabled=enabled,
+            categories=categories,
+            max_per_user_per_minute=max_per_user_per_minute,
+            dedupe_window_seconds=dedupe_window_seconds,
+            max_devices_per_user=max_devices_per_user,
+            expo_access_token=expo_access_token,
+        )
+
+        push_settings.additional_properties = d
+        return push_settings
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

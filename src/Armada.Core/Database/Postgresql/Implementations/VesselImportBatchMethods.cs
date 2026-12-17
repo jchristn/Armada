@@ -150,6 +150,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(tenantId);
 
             List<string> conditions = new List<string> { "tenant_id = @tenant_id" };
             if (query.CreatedAfter.HasValue) conditions.Add("created_utc > @created_after");
@@ -172,7 +173,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM vessel_import_batches" + where + ";", bind, token).ConfigureAwait(false);
                 List<VesselImportBatch> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM vessel_import_batches" + where + " ORDER BY created_utc " + direction + ", id " + direction + PostgresqlCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM vessel_import_batches" + where + " ORDER BY created_utc " + direction + ", id " + direction + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
                 return EnumerationResult<VesselImportBatch>.Create(query, rows, total);
             }

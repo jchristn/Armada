@@ -1,8 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import { ApiError } from '@dashboard/api/client';
+import * as client from '@armada/client';
+import { ApiError } from '@armada/client';
 import { emptyTargetDraft } from '@dashboard/lib/captainTarget';
-import type { Captain, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn } from '@dashboard/types/models';
+import type { Captain, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn } from '@armada/client/types/models';
 import { CaptainTargetPicker, matchCountText } from '../components/app/CaptainTargetPicker';
 import { AppText } from '../components/ui';
 import { useNotifications } from '../notifications/NotificationContext';
@@ -19,7 +19,7 @@ import { page } from '../test/buildFixtures';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 jest.mock('../screens/captains/logins/loginsMobile', () => {
   const actual = jest.requireActual('../screens/captains/logins/loginsMobile');
@@ -55,7 +55,7 @@ function login(over: Partial<RuntimeLogin> = {}): RuntimeLogin {
 function captain(over: Partial<Captain> = {}): Captain {
   return {
     id: 'cpt_ada', tenantId: 'ten_1', name: 'Ada', runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null,
-    systemInstructions: null, model: null, allowedPersonas: null, preferredPersona: null, state: 'Idle', processId: null, recoveryAttempts: 0,
+    systemInstructions: null, model: null, allowedDuties: [], state: 'Idle', processId: null, recoveryAttempts: 0,
     lastHeartbeatUtc: NOW, createdUtc: NOW, lastUpdateUtc: NOW, ...over,
   };
 }

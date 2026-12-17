@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { ApiError, NetworkError, TimeoutError, authenticate, lookupTenants } from '@dashboard/api/client';
+import { ApiError, NetworkError, TimeoutError, authenticate, lookupTenants } from '@armada/client';
 import { lookupAllTenants } from '@dashboard/lib/tenantLookup';
-import type { TenantListEntry } from '@dashboard/types/models';
+import type { TenantListEntry } from '@armada/client/types/models';
 import { useAuth } from '../auth/AuthContext';
 import { biometricName, useBiometricSupport } from '../auth/biometrics';
 import { accountBlockFrom, openPortalPage, usePortalInfo, type AccountBlock } from '../auth/portal';

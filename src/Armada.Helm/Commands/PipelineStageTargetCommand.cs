@@ -76,7 +76,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                AnsiConsole.MarkupLine("Stage " + stage.Order.ToString(CultureInfo.InvariantCulture) + " (" + Markup.Escape(stage.PersonaName) + "): " + Markup.Escape(CaptainTargetText.Describe(stage.CaptainTarget)));
+                AnsiConsole.MarkupLine("Stage " + stage.Order.ToString(CultureInfo.InvariantCulture) + " (" + Markup.Escape(stage.EmployeeName) + "): " + Markup.Escape(CaptainTargetText.Describe(stage.CaptainTarget)));
                 AnsiConsole.MarkupLine("[dim]Set one with --captain, --login or --runtime, or remove it with --clear.[/]");
                 return 0;
             }
@@ -126,10 +126,10 @@ namespace Armada.Helm.Commands
 
             Table table = TableRenderer.CreateTable("Stage targets: " + pipeline.Name, null);
             table.AddColumn("[bold]Order[/]");
-            table.AddColumn("[bold]Persona[/]");
+            table.AddColumn("[bold]Employee[/]");
             table.AddColumn("[bold]Target[/]");
             foreach (PipelineStage stage in stages)
-                table.AddRow(stage.Order.ToString(CultureInfo.InvariantCulture), Markup.Escape(stage.PersonaName), Markup.Escape(CaptainTargetText.Describe(stage.CaptainTarget)));
+                table.AddRow(stage.Order.ToString(CultureInfo.InvariantCulture), Markup.Escape(stage.EmployeeName), Markup.Escape(CaptainTargetText.Describe(stage.CaptainTarget)));
             AnsiConsole.Write(table);
             AnsiConsole.MarkupLine("[dim]Change one with: armada pipeline stage-target " + Markup.Escape(pipeline.Name) + " <order> --runtime claude --strategy lowest-usage[/]");
             return 0;

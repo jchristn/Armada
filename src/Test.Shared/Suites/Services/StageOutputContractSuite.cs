@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -24,9 +25,9 @@ namespace Test.Shared.Suites.Services
 
         private const string SuiteId = "Services.StageOutputContract";
 
-        private static readonly string[] _ResultPersonas = new[]
+        private static readonly string[] _ResultEmployees = new[]
         {
-            PersonaCatalog.Worker, PersonaCatalog.TestEngineer, PersonaCatalog.Linter, PersonaCatalog.ProductManager, PersonaCatalog.UsabilityEngineer
+            LegacyPersonaDuties.Worker, LegacyPersonaDuties.TestEngineer, LegacyPersonaDuties.Linter, LegacyPersonaDuties.ProductManager, LegacyPersonaDuties.UsabilityEngineer
         };
 
         #endregion
@@ -43,7 +44,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("architect_example_parses_as_a_valid_v4_plan", "The Architect contract's example is a complete plan the real parser accepts", TestTags.Positive, () =>
             {
-                string contract = StageOutputContract.For(PersonaCatalog.Architect);
+                string contract = StageOutputContract.For(DutyEnum.Plan);
                 AssertEqual(1, StageOutputContract.CountContracts(contract), "one heading");
                 AssertTrue(ArchitectPlanParser.TryParse(contract, out ArchitectPlan? plan, out string? error), "the contract parses: " + error);
                 AssertEqual(StageOutputContract.PlanContractVersion, plan!.ContractVersion, "contract version");
@@ -55,7 +56,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("single_slice_plan_needs_no_integration", "A one-slice plan is valid without an integration slice; a lone integration slice, or two slices ending in another kind, is rejected", TestTags.Negative, () =>
             {
-                AssertTrue(ArchitectPlanParser.TryParse(StageOutputContract.For(PersonaCatalog.Architect), out ArchitectPlan? example, out string? _));
+                AssertTrue(ArchitectPlanParser.TryParse(StageOutputContract.For(DutyEnum.Plan), out ArchitectPlan? example, out string? _));
                 ArchitectPlan single = Reparse(example!);
                 single.Missions.RemoveAt(1);
                 AssertTrue(ArchitectPlanParser.TryParse(Fence(single), out ArchitectPlan? parsed, out string? singleError), "one implementation slice is a complete plan: " + singleError);
@@ -77,7 +78,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("empty_integration_of_one_slice_is_dropped", "Fan-out drops an integration slice that follows a single slice and owns no files, and keeps one that owns files or follows two slices", TestTags.Positive, () =>
             {
-                AssertTrue(ArchitectPlanParser.TryParse(StageOutputContract.For(PersonaCatalog.Architect), out ArchitectPlan? example, out string? _));
+                AssertTrue(ArchitectPlanParser.TryParse(StageOutputContract.For(DutyEnum.Plan), out ArchitectPlan? example, out string? _));
                 ArchitectPlan owning = Reparse(example!);
                 AssertFalse(ArchitectFanOutService.IsEmptyIntegrationOfOneSlice(owning.Missions), "the example's integration slice owns CHANGELOG.md and does real work");
                 ArchitectPlan empty = Reparse(example!);
@@ -91,7 +92,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("architect_field_table_covers_the_model", "The field table lists every prompted model field, and the example writes every one except the optional branch strategy", TestTags.Positive, () =>
             {
-                string contract = StageOutputContract.For(PersonaCatalog.Architect);
+                string contract = StageOutputContract.For(DutyEnum.Plan);
                 string example = StageOutputContract.ArchitectPlanExample();
                 IReadOnlyList<string> paths = StageOutputContract.PlanFieldPaths();
                 AssertTrue(paths.Contains("missions[].ownedPaths"), "nested fields are listed");
@@ -113,7 +114,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("judge_verdict_lines_parse_to_their_verdicts", "Every verdict line the Judge contract lists parses to that verdict, and every verdict except None is listed", TestTags.Positive, () =>
             {
-                string contract = StageOutputContract.For(PersonaCatalog.Judge);
+                string contract = StageOutputContract.For(DutyEnum.Judge);
                 List<JudgeVerdictEnum> all = Enum.GetValues(typeof(JudgeVerdictEnum)).Cast<JudgeVerdictEnum>().Where(v => v != JudgeVerdictEnum.None).ToList();
                 AssertEqual(String.Join(",", all), String.Join(",", StageOutputContract.AcceptedVerdicts), "accepted verdicts follow the enum");
                 foreach (JudgeVerdictEnum verdict in all)
@@ -126,7 +127,7 @@ namespace Test.Shared.Suites.Services
                 }
                 AssertEqual("NEEDS_REVISION", StageOutputContract.VerdictToken(JudgeVerdictEnum.NeedsRevision), "underscored token");
                 AssertEqual("SPEC_CONFLICT", StageOutputContract.VerdictToken(JudgeVerdictEnum.SpecConflict), "underscored token");
-                foreach (string section in StageOutputContract.RequiredSections(PersonaCatalog.Judge))
+                foreach (string section in StageOutputContract.RequiredSections(DutyEnum.Judge))
                     AssertContains("- ## " + section + "\n", contract, section + " section");
                 AssertContains(JudgeContract.AffectedCaseSection, contract, "affected case rule");
                 AssertContains(JudgeContract.SpecConflictSection, contract, "spec conflict rule");
@@ -142,44 +143,44 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("result_contracts_end_with_the_completion_line", "Every result contract ends with the standalone completion line the completion check reads, after its sections", TestTags.Positive, () =>
             {
-                foreach (string persona in _ResultPersonas)
+                foreach (string employee in _ResultEmployees)
                 {
-                    string contract = StageOutputContract.For(persona);
-                    AssertEqual(1, StageOutputContract.CountContracts(contract), persona + " one heading");
-                    AssertTrue(contract.EndsWith("\n" + StageOutputContract.ResultCompleteLine + "\n", StringComparison.Ordinal), persona + " ends with the completion line");
-                    AssertTrue(CaptainBlockedContract.HasResultLine(contract), persona + " completion line is read by the completion check");
-                    AssertFalse(contract.Contains(StageOutputContract.VerdictMarker, StringComparison.Ordinal), persona + " has no verdict line");
-                    foreach (string section in StageOutputContract.RequiredSections(persona))
-                        AssertContains("- ## " + section + "\n", contract, persona + " " + section);
+                    string contract = StageOutputContract.For(DutyResolver.OfName(employee));
+                    AssertEqual(1, StageOutputContract.CountContracts(contract), employee + " one heading");
+                    AssertTrue(contract.EndsWith("\n" + StageOutputContract.ResultCompleteLine + "\n", StringComparison.Ordinal), employee + " ends with the completion line");
+                    AssertTrue(CaptainBlockedContract.HasResultLine(contract), employee + " completion line is read by the completion check");
+                    AssertFalse(contract.Contains(StageOutputContract.VerdictMarker, StringComparison.Ordinal), employee + " has no verdict line");
+                    foreach (string section in StageOutputContract.RequiredSections(DutyResolver.OfName(employee)))
+                        AssertContains("- ## " + section + "\n", contract, employee + " " + section);
                 }
-                AssertContains(VerifierContract.BlockedMarker, StageOutputContract.For(PersonaCatalog.TestEngineer), "verifiers may block");
-                AssertFalse(StageOutputContract.For(PersonaCatalog.Worker).Contains(VerifierContract.BlockedMarker, StringComparison.Ordinal), "the Worker is not a verifier");
-                AssertEqual(String.Empty, StageOutputContract.For(PersonaCatalog.Recorder), "the Recorder has no contract");
-                AssertEqual(String.Empty, StageOutputContract.For("Custom Persona"), "an unknown persona has no contract");
+                AssertContains(VerifierContract.BlockedMarker, StageOutputContract.For(DutyEnum.Test), "verifiers may block");
+                AssertFalse(StageOutputContract.For(DutyEnum.Build).Contains(VerifierContract.BlockedMarker, StringComparison.Ordinal), "the Worker is not a verifier");
+                AssertEqual(String.Empty, StageOutputContract.For(DutyEnum.Record), "the Recorder has no contract");
+                AssertEqual(String.Empty, StageOutputContract.For(DutyEnum.General), "an unknown employee has no contract");
             }));
 
             cases.Add(Case("contracts_show_markers_plainly", "No contract or role summary shows a marker in backticks or uses an em dash", TestTags.Negative, () =>
             {
-                foreach (string persona in _ResultPersonas.Concat(new[] { PersonaCatalog.Judge, PersonaCatalog.Architect }))
+                foreach (string employee in _ResultEmployees.Concat(new[] { LegacyPersonaDuties.Judge, LegacyPersonaDuties.Architect }))
                 {
-                    foreach (string text in new[] { StageOutputContract.For(persona), StageOutputContract.RoleSummary(persona) })
+                    foreach (string text in new[] { StageOutputContract.For(DutyResolver.OfName(employee)), StageOutputContract.RoleSummary(DutyResolver.OfName(employee)) })
                     {
-                        AssertFalse(text.Contains("`[ARMADA:", StringComparison.Ordinal), persona + " marker in backticks");
-                        AssertFalse(text.Contains("\u2014", StringComparison.Ordinal), persona + " em dash");
+                        AssertFalse(text.Contains("`[ARMADA:", StringComparison.Ordinal), employee + " marker in backticks");
+                        AssertFalse(text.Contains("\u2014", StringComparison.Ordinal), employee + " em dash");
                     }
                 }
             }));
 
-            cases.Add(Case("append_states_the_contract_once", "Appending adds the contract after the prompt once, and leaves a persona without one unchanged", TestTags.Positive, () =>
+            cases.Add(Case("append_states_the_contract_once", "Appending adds the contract after the prompt once, and leaves an employee without one unchanged", TestTags.Positive, () =>
             {
-                string prompt = StageOutputContract.AppendTo(PersonaCatalog.Worker, "You are a worker.\n\n");
-                AssertEqual("You are a worker.\n\n" + StageOutputContract.For(PersonaCatalog.Worker), prompt, "contract after one blank line");
-                AssertEqual(StageOutputContract.For(PersonaCatalog.Judge), StageOutputContract.AppendTo(PersonaCatalog.Judge, null), "an empty prompt is the contract");
-                AssertEqual("notes", StageOutputContract.AppendTo(PersonaCatalog.Recorder, "notes"), "the Recorder prompt is unchanged");
+                string prompt = StageOutputContract.AppendTo(DutyEnum.Build, "You are a worker.\n\n");
+                AssertEqual("You are a worker.\n\n" + StageOutputContract.For(DutyEnum.Build), prompt, "contract after one blank line");
+                AssertEqual(StageOutputContract.For(DutyEnum.Judge), StageOutputContract.AppendTo(DutyEnum.Judge, null), "an empty prompt is the contract");
+                AssertEqual("notes", StageOutputContract.AppendTo(DutyEnum.Record, "notes"), "the Recorder prompt is unchanged");
                 AssertEqual(0, StageOutputContract.CountContracts(null), "null text");
             }));
 
-            cases.Add(Case("dotnet_validation_advice_comes_from_the_workflow_profile", "The .NET restore advice comes from an active .NET workflow profile, not from any persona contract", TestTags.Positive, () =>
+            cases.Add(Case("dotnet_validation_advice_comes_from_the_workflow_profile", "The .NET restore advice comes from an active .NET workflow profile, not from any employee contract", TestTags.Positive, () =>
             {
                 WorkflowProfile dotnet = new WorkflowProfile { SourceTemplate = WorkflowProfileTemplates.DotNet, Active = true };
                 WorkflowProfile hinted = new WorkflowProfile { SourceTemplate = "custom", LanguageHints = new List<string> { ".NET" }, Active = true };
@@ -189,8 +190,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(WorkflowProfileTemplates.DotNetValidationGuidance, WorkflowProfileTemplates.ValidationGuidance(new[] { hinted }), "language hint");
                 AssertEqual(String.Empty, WorkflowProfileTemplates.ValidationGuidance(new[] { inactive, node }), "inactive or other toolchains");
                 AssertEqual(String.Empty, WorkflowProfileTemplates.ValidationGuidance(null), "no profiles");
-                foreach (string persona in _ResultPersonas.Concat(new[] { PersonaCatalog.Judge, PersonaCatalog.Architect }))
-                    AssertFalse(StageOutputContract.For(persona).Contains("--no-restore", StringComparison.Ordinal), persona + " contract is toolchain neutral");
+                foreach (string employee in _ResultEmployees.Concat(new[] { LegacyPersonaDuties.Judge, LegacyPersonaDuties.Architect }))
+                    AssertFalse(StageOutputContract.For(DutyResolver.OfName(employee)).Contains("--no-restore", StringComparison.Ordinal), employee + " contract is toolchain neutral");
             }));
 
             return new TestSuiteDescriptor(

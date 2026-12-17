@@ -10,7 +10,7 @@ namespace Armada.Core.BlackBox
 
     /// <summary>
     /// Enricher that completes the record's effective configuration with what capture could not read in its time budget:
-    /// the persona's captain priorities and policies and the vessel's workflow profile commands
+    /// the employee's captain priorities and policies and the vessel's workflow profile commands
     /// (<see cref="BlackBoxConfigurationResolver"/>). Values recorded at the failure site are kept; only missing settings
     /// are added. Thread-safe.
     /// </summary>

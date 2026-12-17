@@ -226,7 +226,7 @@ namespace Armada.Core.Services
             {
                 MissionId = stage.Id,
                 EventType = StageCheckEvents.EventType,
-                PageSize = 1,
+                MaxResults = 1,
                 Order = EnumerationOrderEnum.CreatedDescending
             }, token).ConfigureAwait(false);
             ArmadaEvent? latest = checks.Objects.FirstOrDefault();

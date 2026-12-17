@@ -19,7 +19,7 @@ namespace Armada.Core.Services
         private readonly string _Header = "[RecoveryStateStore] ";
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule? _Logging;
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        private static readonly JsonSerializerOptions _JsonOptions = StoredNames.Accept(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
         /// <summary>
         /// Instantiate.

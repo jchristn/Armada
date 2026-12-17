@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, captureCaptainUsage, getUsageLatest } from '../api/client';
+import { ApiError, captureCaptainUsage, getUsageLatest } from '@armada/client';
+import { readPages } from '@armada/client/paging';
 import { useUsageRevision } from '../context/WebSocketContext';
-import type { UsageCaptureReceipt, UsageSnapshotView } from '../types/models';
+import type { UsageCaptureReceipt, UsageSnapshotView } from '@armada/client/types/models';
 import { USAGE_LATEST_BATCH_LIMIT, chunkIds } from './usage';
 
 /** Most account pages one batch follows before reporting truncation instead of fanning out further. */
@@ -51,15 +52,10 @@ export function useLatestUsageForCaptains(captainIds: string[], enabled = true):
       let truncated = false;
       let requests = 0;
       for (const chunk of chunkIds(ids, USAGE_LATEST_BATCH_LIMIT)) {
-        let page = 1;
-        for (;;) {
-          const result = await getUsageLatest({ captainIds: chunk.join(','), pageNumber: page, pageSize: USAGE_LATEST_BATCH_LIMIT });
-          requests += 1;
-          views.push(...(result.objects ?? []));
-          if (page >= (result.totalPages ?? 1)) break;
-          if (page >= USAGE_MAX_PAGES_PER_BATCH) { truncated = true; break; }
-          page += 1;
-        }
+        const pages = await readPages((page) => getUsageLatest({ captainIds: chunk.join(','), ...page }), { maxResults: USAGE_LATEST_BATCH_LIMIT, maxPages: USAGE_MAX_PAGES_PER_BATCH });
+        requests += pages.length;
+        views.push(...pages.flatMap((page) => page.objects ?? []));
+        if (pages[pages.length - 1].continuationToken) truncated = true;
       }
       if (current !== sequence.current) return;
       const wanted = new Set(ids);
@@ -151,11 +147,11 @@ export function useCaptainUsage(captainId: string | undefined): CaptainUsage {
     if (!captainId) return;
     const current = ++sequence.current;
     setStatus((prev) => (prev === 'ready' ? prev : 'loading'));
-    getUsageLatest({ captainId, pageSize: 25 })
+    getUsageLatest({ captainId, maxResults: 25 })
       .then((result) => {
         if (current !== sequence.current) return;
         setViews(result.objects ?? []);
-        setTruncated((result.totalPages ?? 1) > 1);
+        setTruncated(!!result.continuationToken);
         setError('');
         setStatus('ready');
         clearExpiredCooldown();

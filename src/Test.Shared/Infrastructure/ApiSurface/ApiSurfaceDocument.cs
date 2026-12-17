@@ -4,7 +4,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
     using System.Collections.Generic;
 
     /// <summary>
-    /// The public API surface of Armada at one version (docs/api-surface-1.0.json): REST routes, MCP tools, WebSocket contract, CLI commands, and settings keys.
+    /// The public API surface of Armada at one version (docs/api-surface-2.0.json): REST routes, MCP tools, WebSocket contract, CLI commands, and settings keys.
     /// </summary>
     public sealed class ApiSurfaceDocument
     {
@@ -13,7 +13,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
         /// <summary>
         /// Version of the compatibility promise this surface describes.
         /// </summary>
-        public string SurfaceVersion { get; set; } = "1.0";
+        public string SurfaceVersion { get; set; } = "2.0";
 
         /// <summary>
         /// How the file is regenerated.

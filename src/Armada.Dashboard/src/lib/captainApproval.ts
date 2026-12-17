@@ -1,4 +1,4 @@
-import type { Captain } from '../types/models';
+import type { Captain } from '@armada/client/types/models';
 
 /**
  * Per-captain auto-approve switch stored in `runtimeOptionsJson` as `autoApprove` (absent means true). When false the

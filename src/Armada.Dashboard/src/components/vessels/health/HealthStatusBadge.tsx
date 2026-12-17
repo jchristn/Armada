@@ -1,5 +1,5 @@
 import { useLocale } from '../../../context/LocaleContext';
-import type { VesselHealthStatus } from '../../../types/models';
+import type { VesselHealthStatus } from '@armada/client/types/models';
 import { STATUS_DESCRIPTIONS, statusLabel } from '../../../lib/health/healthText';
 
 interface HealthStatusBadgeProps {

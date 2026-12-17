@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// Rows a tenant purge deleted from one table (1.8.0).
+    /// Rows a tenant purge deleted from one table (2.0.0).
     /// </summary>
     public class TenantPurgeTableCount
     {

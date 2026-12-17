@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
-import type { BlackBoxAttemptDiff, BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxTimelinePage, MissionOverlapPreview } from '@dashboard/types/blackbox';
+import type { BlackBoxAttemptDiff, BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxTimelinePage, MissionOverlapPreview } from '@armada/client/types/blackbox';
 import { InsightCommands, TIMELINE_NEXT } from '../../src/surfaces/blackbox/insightCommands';
 import { isEntryViewMessage, recoveryExtras, renderEntryHtml } from '../../src/surfaces/blackbox/entryHtml';
 import { cell, renderDiffMarkdown, renderOverlapMarkdown, renderTimelineMarkdown } from '../../src/surfaces/blackbox/insightMarkdown';
@@ -12,12 +12,9 @@ import { fake } from '../fakes/vscode';
 type Server = Record<string, unknown>;
 
 /** A timeline page in the server's shape. */
-function timelinePage(pageNumber: number, totalPages: number, overrides: Server = {}): Server {
+function timelinePage(pageNumber: number, totalRecords: number, overrides: Server = {}): Server {
   return {
-    PageNumber: pageNumber,
-    PageSize: 100,
-    TotalPages: totalPages,
-    TotalRecords: totalPages * 2,
+    TotalRecords: totalRecords,
     Objects: [
       { TimestampUtc: '2026-10-28T10:00:00Z', Source: 'Mission', Kind: 'created', Message: `page ${pageNumber} created`, EntityId: 'msn_x' },
       { TimestampUtc: '2026-10-28T10:05:00Z', Source: 'Entry', Kind: 'captured', Message: 'merge | conflicted', EntityId: 'bbx_1' },
@@ -78,7 +75,7 @@ describe('insight routes through the shared client', () => {
     const mock = new MockFetch().on('GET', '/api/v1/blackbox/bbx_1/timeline', { json: timelinePage(1, 1) });
     await insights(mock).showTimeline();
     const query = mock.calls('GET', '/api/v1/blackbox/bbx_1/timeline')[0].query;
-    assert.deepStrictEqual([query.get('order'), query.get('pageNumber'), query.get('pageSize')], ['CreatedAscending', '1', '100']);
+    assert.deepStrictEqual([query.get('order'), query.get('maxResults'), query.get('skip')], ['CreatedAscending', '100', null]);
   });
 
   it('posts the overlap preview with the trimmed title and brief and reads the camelized result', async () => {
@@ -95,15 +92,15 @@ describe('insight routes through the shared client', () => {
 
 describe('insight Markdown', () => {
   it('renders a timeline page with escaped cells and source counts', () => {
-    const md = renderTimelineMarkdown(summary(), fromServer<BlackBoxTimelinePage>(timelinePage(1, 2, { Truncated: true })));
-    assert.match(md, /Page 1 of 2, 4 events in all/);
+    const md = renderTimelineMarkdown(summary(), fromServer<BlackBoxTimelinePage>(timelinePage(1, 150, { Truncated: true })), 1, 2);
+    assert.match(md, /Page 1 of 2, 150 events in all/);
     assert.ok(md.includes('merge \\| conflicted'));
     assert.match(md, /\| Entry \| 1 \| yes \|/);
     assert.match(md, /Some sources were capped/);
   });
 
   it('renders an empty timeline', () => {
-    const md = renderTimelineMarkdown(summary(), fromServer<BlackBoxTimelinePage>({ ...timelinePage(1, 0), Objects: [], TotalRecords: 0, Sources: [] }));
+    const md = renderTimelineMarkdown(summary(), fromServer<BlackBoxTimelinePage>({ ...timelinePage(1, 0), Objects: [], TotalRecords: 0, Sources: [] }), 1, 1);
     assert.match(md, /No timeline events were recorded/);
     assert.match(md, /Page 1 of 1/);
   });
@@ -150,10 +147,10 @@ describe('insight Markdown', () => {
 
 describe('Show Black Box Timeline', () => {
   it('opens the first page and follows Next Page', async () => {
-    const mock = new MockFetch().on('GET', '/api/v1/blackbox/bbx_1/timeline', (req) => ({ json: timelinePage(Number(req.query.get('pageNumber')), 2) }));
+    const mock = new MockFetch().on('GET', '/api/v1/blackbox/bbx_1/timeline', (req) => ({ json: timelinePage(1 + Number(req.query.get('skip') ?? 0) / 100, 150) }));
     fake.info.push(TIMELINE_NEXT);
     const pages = await insights(mock).showTimeline();
-    assert.deepStrictEqual(pages.map((p) => p.pageNumber), [1, 2]);
+    assert.strictEqual(pages.length, 2);
     assert.strictEqual(fake.documents.length, 2);
     assert.match(fake.documents[1].content ?? '', /page 2 created/);
     assert.strictEqual(fake.documents[0].language, 'markdown');

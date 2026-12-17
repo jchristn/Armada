@@ -1,4 +1,4 @@
-import type { RunApprovalOptions } from '@dashboard/types/models';
+import type { RunApprovalOptions } from '@armada/client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { useLocale } from '../../i18n/LocaleContext';
 import { AppText, SelectField, TextField } from '../ui';

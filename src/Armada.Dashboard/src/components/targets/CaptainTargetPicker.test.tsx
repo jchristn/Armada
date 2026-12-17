@@ -2,14 +2,14 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import CaptainTargetPicker from './CaptainTargetPicker';
-import { ApiError, previewCaptainTargetSelection } from '../../api/client';
+import { ApiError, previewCaptainTargetSelection } from '@armada/client';
 import { STRICT_TOOLTIP, emptyTargetDraft, type CaptainTargetDraft } from '../../lib/captainTarget';
-import type { Captain, CaptainSelectionPreview, RuntimeLogin } from '../../types/models';
+import type { Captain, CaptainSelectionPreview, RuntimeLogin } from '@armada/client/types/models';
 
-vi.mock('../../api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../api/client')>()),
-  listCaptains: vi.fn(async () => ({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] })),
-  listRuntimeLogins: vi.fn(async () => ({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] })),
+vi.mock('@armada/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@armada/client')>()),
+  listCaptains: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
+  listRuntimeLogins: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   listHarbors: vi.fn(async () => [{ id: 'hbr_1', name: 'studio-mac' }]),
   previewCaptainTargetSelection: vi.fn(),
 }));
@@ -36,14 +36,14 @@ const logins = [
 ] as unknown as RuntimeLogin[];
 
 function preview(extra: Partial<CaptainSelectionPreview>): CaptainSelectionPreview {
-  return { missionId: '', mode: 'Enforce', strategy: 'MostRemainingAllowance', evaluatedUtc: '', reasonCode: 'SelectedForHeadroom', candidates: { success: true, pageNumber: 1, pageSize: 5, totalPages: 1, totalRecords: 0, totalMs: 0, objects: [] }, ...extra };
+  return { missionId: '', mode: 'Enforce', strategy: 'MostRemainingAllowance', evaluatedUtc: '', reasonCode: 'SelectedForHeadroom', candidates: { success: true, totalRecords: 0, totalMs: 0, objects: [] }, ...extra };
 }
 
 let lastDraft: CaptainTargetDraft = emptyTargetDraft();
 function Harness({ initial = emptyTargetDraft() }: { initial?: CaptainTargetDraft }) {
   const [draft, setDraft] = useState(initial);
   lastDraft = draft;
-  return <MemoryRouter><CaptainTargetPicker idPrefix="t" value={draft} onChange={setDraft} captains={captains} logins={logins} persona="Worker" vesselId="vsl_1" /></MemoryRouter>;
+  return <MemoryRouter><CaptainTargetPicker idPrefix="t" value={draft} onChange={setDraft} captains={captains} logins={logins} employee="Worker" vesselId="vsl_1" /></MemoryRouter>;
 }
 
 beforeEach(() => {
@@ -64,7 +64,7 @@ describe('CaptainTargetPicker', () => {
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((r) => (r.closest('label') as HTMLElement).textContent)).toEqual(['Automatic', 'This captain', 'Any captain on a login', 'Any captain of a runtime', 'Lowest usage of a runtime']);
     expect(radios[0]).toBeChecked();
-    expect(screen.getByText(/persona's priorities and the usual routing/)).toBeInTheDocument();
+    expect(screen.getByText(/employee's priorities and the usual routing/)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Strict' })).toBeNull();
     expect(previewCaptainTargetSelection).not.toHaveBeenCalled();
   });
@@ -106,7 +106,7 @@ describe('CaptainTargetPicker', () => {
     expect(screen.getByText('Checking who would run it...')).toBeInTheDocument();
     await flushPreview();
     expect(previewCaptainTargetSelection).toHaveBeenCalledWith(
-      { target: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, persona: 'Worker', vesselId: 'vsl_1', pageSize: 5 },
+      { target: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, employee: 'Worker', vesselId: 'vsl_1', maxResults: 5 },
       expect.any(AbortSignal),
     );
     const area = document.querySelector('.target-picker-preview') as HTMLElement;

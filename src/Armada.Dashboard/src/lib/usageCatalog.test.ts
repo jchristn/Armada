@@ -1,6 +1,6 @@
 import { usageSelectionMessages } from '../i18n/usageSelectionMessages';
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import type { I18nCatalog } from '../i18n/runtime';
 import { USAGE_KIND_HINT, USAGE_KIND_TEXT, USAGE_LEVEL_TEXT } from './usage';
 import { USAGE_WINDOW_LABELS } from './usageWindowLabel';

@@ -452,7 +452,7 @@ namespace Test.Shared.Suites.Services
                 AssertNull(await service.ReadAsync(tenantB, loginA.Id).ConfigureAwait(false), "read");
                 EnumerationResult<RuntimeLogin> pageB = await service.EnumerateAsync(tenantB, new EnumerationQuery()).ConfigureAwait(false);
                 AssertEqual(loginB.Id, pageB.Objects.Single().Id, "list");
-                EnumerationResult<RuntimeLogin> all = await service.EnumerateAsync(null, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> all = await service.EnumerateAsync(null, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
                 AssertTrue(all.Objects.Any(l => l.Id == loginA.Id) && all.Objects.Any(l => l.Id == loginB.Id), "an administrator sees both");
 
                 RuntimeLogin edit = (await service.ReadAsync(tenantA, loginA.Id).ConfigureAwait(false))!;
@@ -626,7 +626,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<List<ArmadaEvent>> LoginEventsAsync(DatabaseDriver db, string loginId)
         {
-            EnumerationQuery query = new EnumerationQuery { EventType = RuntimeLoginChange.EventType, PageSize = 100 };
+            EnumerationQuery query = new EnumerationQuery { EventType = RuntimeLoginChange.EventType, MaxResults = 100 };
             EnumerationResult<ArmadaEvent> page = await db.Events.EnumerateAsync(query).ConfigureAwait(false);
             return page.Objects.Where(e => e.EntityId == loginId).ToList();
         }

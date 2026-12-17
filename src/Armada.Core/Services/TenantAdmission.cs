@@ -11,7 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// The tenant gate of mission admission (1.8.0): a mission of a tenant that is not Active waits as
+    /// The tenant gate of mission admission (2.0.0): a mission of a tenant that is not Active waits as
     /// TenantSuspended, and a mission of a tenant already running its MaxConcurrentMissions waits as
     /// TenantConcurrencyLimit. The tenant and its entitlements are cached for a few seconds, so a dispatch pass over
     /// many pending missions reads them once. Missions with no tenant are never held here.

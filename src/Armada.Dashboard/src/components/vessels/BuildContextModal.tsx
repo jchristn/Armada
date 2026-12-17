@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { Vessel, Captain } from '../../types/models';
-import { buildVesselContext, listCaptains } from '../../api/client';
-import { listAll } from '../../api/paging';
+import type { Vessel, Captain } from '@armada/client/types/models';
+import { buildVesselContext, listCaptains } from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import { useLocale } from '../../context/LocaleContext';
 
 interface BuildContextModalProps {

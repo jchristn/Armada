@@ -1,11 +1,11 @@
 import { TokenActivityHeatmap } from '../activity/TokenActivityHeatmap';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
-import { getHarborMetrics } from '@dashboard/api/client';
+import { getHarborMetrics } from '@armada/client';
 import { formatDurationMs } from '@dashboard/lib/fleetActionLabels';
 import { formatBucketLabel, formatTooltipTime } from '@dashboard/lib/missionHistory';
 import { formatTokens } from '@dashboard/lib/tokenUsage';
-import type { HarborLaunchSpeed, HarborLinkSegmentState, HarborMetrics, HarborMetricsRange } from '@dashboard/types/models';
+import type { HarborLaunchSpeed, HarborLinkSegmentState, HarborMetrics, HarborMetricsRange } from '@armada/client/types/models';
 import { FieldCard } from '../../components/resource/DetailParts';
 import { AppText } from '../../components/ui/AppText';
 import { IconButton } from '../../components/ui/IconButton';

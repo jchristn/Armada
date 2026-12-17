@@ -4,7 +4,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// The result of one alert rule for one profile, revision group, persona and vessel.
+    /// The result of one alert rule for one profile, revision group, employee and vessel.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum ModelAlertRuleStateEnum

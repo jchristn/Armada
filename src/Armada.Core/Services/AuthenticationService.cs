@@ -106,7 +106,7 @@ namespace Armada.Core.Services
             }
 
             // 3. Check API key (X-Api-Key, deprecated but supported)
-            // Hosted mode (1.8.0) never accepts the API key, even one set after startup.
+            // Hosted mode (2.0.0) never accepts the API key, even one set after startup.
             if (!string.IsNullOrEmpty(apiKeyHeader) && !string.IsNullOrEmpty(_Settings.ApiKey) && !_Settings.HostedMode)
             {
                 if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
@@ -168,7 +168,7 @@ namespace Armada.Core.Services
                 }
 
                 // Verify tenant is active. A right password on a tenant that is not Active reports the tenant's state
-                // (1.8.0), so the caller can show a suspended account instead of a wrong password.
+                // (2.0.0), so the caller can show a suspended account instead of a wrong password.
                 TenantMetadata? tenant = await _Database.Tenants.ReadAsync(tenantId, token).ConfigureAwait(false);
                 if (tenant == null) return new AuthContext();
                 if (!tenant.AllowsAccess)

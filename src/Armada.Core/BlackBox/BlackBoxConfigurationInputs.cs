@@ -31,8 +31,8 @@ namespace Armada.Core.BlackBox
         /// <summary>Captain, or null.</summary>
         public Captain? Captain { get; set; } = null;
 
-        /// <summary>Persona the mission ran as, or null.</summary>
-        public Persona? Persona { get; set; } = null;
+        /// <summary>Employee the mission ran as, or null.</summary>
+        public Employee? Employee { get; set; } = null;
 
         /// <summary>Workflow profile resolved for the vessel, or null.</summary>
         public WorkflowProfile? WorkflowProfile { get; set; } = null;

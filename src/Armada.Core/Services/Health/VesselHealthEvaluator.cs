@@ -259,7 +259,7 @@ namespace Armada.Core.Services.Health
 
         private async Task SelectPathAsync(VesselHealthContext context, CancellationToken token)
         {
-            // A hosted Admiral (1.8.0) never evaluates a repository on its own host: only a Harbor checkout counts.
+            // A hosted Admiral (2.0.0) never evaluates a repository on its own host: only a Harbor checkout counts.
             bool hosted = _Settings.HostedMode;
             string? workingDirectory = context.Vessel.WorkingDirectory;
             if (!hosted && !String.IsNullOrWhiteSpace(workingDirectory) && Directory.Exists(workingDirectory)

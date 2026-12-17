@@ -49,10 +49,10 @@ flowchart LR
 
 | Workload | Kind | Replicas | Image | Port | Health |
 |---|---|---|---|---|---|
-| Admiral | StatefulSet `armada-admiral` | exactly 1 | `jchristn77/armada-server:v1.8.0` | 7890, 7891 | `GET /api/v1/status/health` |
-| Dashboard | Deployment `armada-dashboard` | 2 (1 on minikube) | `jchristn77/armada-dashboard:v1.8.0` | 8080 | `GET /dashboard/` |
-| Proxy | Deployment `armada-proxy` | 1 | `jchristn77/armada-proxy:v1.8.0` | 7893 | `GET /proxy-api/v1/status/health` |
-| Onboarding | Deployment `armada-onboarding` | 1 on SQLite, 2 to 5 on PostgreSQL | `jchristn77/armada-onboarding:v1.8.0` | 7895 | `GET /api/v1/health` |
+| Admiral | StatefulSet `armada-admiral` | exactly 1 | `jchristn77/armada-server:v2.0.0` | 7890, 7891 | `GET /api/v1/status/health` |
+| Dashboard | Deployment `armada-dashboard` | 2 (1 on minikube) | `jchristn77/armada-dashboard:v2.0.0` | 8080 | `GET /dashboard/` |
+| Proxy | Deployment `armada-proxy` | 1 | `jchristn77/armada-proxy:v2.0.0` | 7893 | `GET /proxy-api/v1/status/health` |
+| Onboarding | Deployment `armada-onboarding` | 1 on SQLite, 2 to 5 on PostgreSQL | `jchristn77/armada-onboarding:v2.0.0` | 7895 | `GET /api/v1/health` |
 | Onboarding database | StatefulSet `armada-onboarding-db` (component `postgres`) | 1 | `postgres:17.6-alpine` | 5432 | `pg_isready` |
 | Admiral database | StatefulSet `armada-admiral-db` (component `admiral-postgres`) | 1 | `postgres:17.6-alpine` | 5432 | `pg_isready` |
 
@@ -205,6 +205,9 @@ non-secret values from the `armada-onboarding-config` ConfigMap, secret ones fro
 4. On PostgreSQL the Admiral does not copy the database; take a `pg_dump` first. Setting
    `database.requireBackupConfirmationForMigrations` makes startup refuse to migrate until
    `ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION` (or `confirmedBackupForSchemaVersion`) confirms the backup.
+5. The upgrade to 2.0 is stricter, because it drops the old tables it has moved. On PostgreSQL it always refuses to start
+   until that variable holds exactly the target schema version, which the log names. On SQLite it takes one checked backup
+   in `/app/data/backups/upgrade-2.0-<time>`, which is never deleted, and stops while another process has the database open.
 
 To roll back, restore the backup taken before the upgrade and apply the previous tags: migrations only move forward.
 See [UPGRADING.md](UPGRADING.md).

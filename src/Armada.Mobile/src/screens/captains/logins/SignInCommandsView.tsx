@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { RuntimeLoginSignIn } from '@dashboard/types/models';
+import type { RuntimeLoginSignIn } from '@armada/client/types/models';
 import { HOST_PLATFORM_LABELS, SHELL_LABELS, orderSignInCommands, signInHints } from '@dashboard/lib/runtimeLogins';
 import { AppText, Banner, Button, CodeBlock, SegmentedControl } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';

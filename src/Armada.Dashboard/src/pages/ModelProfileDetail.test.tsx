@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ModelProfileDetail from './ModelProfileDetail';
 import ModelProfiles from './ModelProfiles';
-import { getModelProfile, listModelProfiles, updateModelProfile } from '../api/client';
+import { getModelProfile, listModelProfiles, updateModelProfile } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { ModelProfile } from '../types/models';
+import type { ModelProfile } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getModelProfile: vi.fn(),
   listModelProfiles: vi.fn(),
   updateModelProfile: vi.fn(),
@@ -30,8 +30,8 @@ function profile(): ModelProfile {
     identity: { runtime: 'ApiEndpoint', provider: 'Ollama', model: 'qwen3.8', servedContextTokens: 32768, servedContextSource: 'Discovered' },
     capabilities: { toolsAvailable: null, mcpAvailable: null, probedToolsAvailable: true, probedMcpAvailable: false, probedUtc: '2026-11-20T00:00:00Z' },
     rendering: { template: null, repeatContractAtEnd: null, maxFilesPerMission: null },
-    recovery: { maxResumes: 4, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: null, escalateAfterResumes: null },
-    effectiveRecovery: { modelProfileId: 'mdl_1', maxResumes: 4, unclassifiedResumes: 1, transientGraceMinutes: 15, judgeReworkRounds: 2, outputRepairAttempts: 1, escalateAfterResumes: 4 },
+    recovery: { maxResumes: 4, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: null, tierUpAfterResumes: null },
+    effectiveRecovery: { modelProfileId: 'mdl_1', maxResumes: 4, unclassifiedResumes: 1, transientGraceMinutes: 15, judgeReworkRounds: 2, outputRepairAttempts: 1, tierUpAfterResumes: 4 },
     tiering: { tier: null, suggestedTier: 'Premium', suggestedReason: 'High success', suggestedSamples: 24, suggestedUtc: null },
     timeouts: { stallThresholdMinutes: null, toolWaitHardLimitMinutes: null, maxRuntimeMinutes: null, firstOutputMinutes: null },
     effectiveTimeouts: {
@@ -92,9 +92,9 @@ describe('ModelProfileDetail', () => {
     renderDetail();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     const dialog = screen.getByRole('form', { name: 'Edit model profile' });
-    fireEvent.change(within(dialog).getByLabelText('Escalate after resumes'), { target: { value: '9' } });
+    fireEvent.change(within(dialog).getByLabelText('Tier up after resumes'), { target: { value: '9' } });
     fireEvent.submit(dialog);
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Unclassified resumes and Escalate after resumes cannot be more than Resumes.');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Unclassified resumes and Tier up after resumes cannot be more than Resumes.');
     expect(updateModelProfile).not.toHaveBeenCalled();
   });
 
@@ -109,11 +109,11 @@ describe('ModelProfileDetail', () => {
 
 describe('ModelProfiles list', () => {
   it('lists profiles with served context, tier suggestion and capability source', async () => {
-    vi.mocked(listModelProfiles).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [profile()] });
+    vi.mocked(listModelProfiles).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [profile()] });
     render(<MemoryRouter><ModelProfiles /></MemoryRouter>);
     expect(await screen.findByText('qwen3.8')).toBeInTheDocument();
     expect(screen.getByText('Suggested: Premium')).toBeInTheDocument();
     expect(screen.getByText('Yes (Probed)')).toBeInTheDocument();
-    expect(vi.mocked(listModelProfiles).mock.calls[0][0]).toMatchObject({ pageNumber: 1 });
+    expect(vi.mocked(listModelProfiles).mock.calls[0][0]).toMatchObject({  });
   });
 });

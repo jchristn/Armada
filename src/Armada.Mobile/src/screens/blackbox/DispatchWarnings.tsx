@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { previewMissionOverlap } from '@dashboard/api/client';
-import type { MissionOverlapPreview } from '@dashboard/types/blackbox';
+import { previewMissionOverlap } from '@armada/client';
+import type { MissionOverlapPreview } from '@armada/client/types/blackbox';
 import { AppText, BottomSheet, Button, ListRow, StatusBadge } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
 import { useLocale } from '../../i18n/LocaleContext';

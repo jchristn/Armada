@@ -21,13 +21,13 @@ components:
 # upgrade.sh rewrites these tags.
 images:
   - name: jchristn77/armada-server
-    newTag: v1.8.0
+    newTag: v2.0.0
   - name: jchristn77/armada-dashboard
-    newTag: v1.8.0
+    newTag: v2.0.0
   - name: jchristn77/armada-proxy
-    newTag: v1.8.0
+    newTag: v2.0.0
   - name: jchristn77/armada-onboarding
-    newTag: v1.8.0
+    newTag: v2.0.0
 
 configMapGenerator:
   - name: armada-public-urls

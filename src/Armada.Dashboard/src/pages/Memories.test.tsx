@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import MemoriesPage from './Memories';
-import { enumerateMemories, createMemory, listVessels } from '../api/client';
-import type { Memory } from '../types/models';
+import { enumerateMemories, createMemory, listVessels } from '@armada/client';
+import type { Memory } from '@armada/client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -14,13 +14,13 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   enumerateMemories: vi.fn(),
   createMemory: vi.fn(),
   deleteMemory: vi.fn(),
   listVessels: vi.fn(),
 }));
-vi.mock('../api/paging', () => ({ listAll: (fn: () => Promise<unknown>) => fn() }));
+vi.mock('@armada/client/paging', async (importOriginal) => ({ ...(await importOriginal<typeof import('@armada/client/paging')>()), listAll: (fn: () => Promise<unknown>) => fn() }));
 
 function LocationProbe() {
   return <div data-testid="location">{useLocation().pathname}</div>;
@@ -48,7 +48,7 @@ describe('Memories table', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    vi.mocked(enumerateMemories).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [memory] } as never);
+    vi.mocked(enumerateMemories).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [memory] } as never);
     vi.mocked(listVessels).mockResolvedValue({ objects: [] } as never);
   });
 
@@ -75,7 +75,7 @@ describe('Memories table', () => {
   });
 
   it('shows a dash when the memory has no vessel', async () => {
-    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [{ ...memory, vesselId: null, sourceVesselId: null }], totalRecords: 1, totalPages: 1 } as never);
+    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [{ ...memory, vesselId: null, sourceVesselId: null }], totalRecords: 1 } as never);
     const { container } = render(<Memories />);
     await screen.findByText(CONTENT);
     expect(container.querySelector('tbody tr td:first-child')).toHaveTextContent(/^-$/);
@@ -85,13 +85,13 @@ describe('Memories table', () => {
     render(<Memories />);
     await screen.findByText(CONTENT);
     expect(enumerateMemories).toHaveBeenCalledTimes(1);
-    expect(enumerateMemories).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, sortBy: 'Updated', order: 'CreatedDescending' });
+    expect(enumerateMemories).toHaveBeenLastCalledWith({ maxResults: 25, sortBy: 'Updated', order: 'CreatedDescending' });
   });
 
   it('sends header sorts to the server and renders rows in the order the server returns', async () => {
     const other = { ...memory, id: 'mem_2', topic: 'auth', content: 'Second', vesselId: 'vsl_other', sourceVesselId: null, lastUpdateUtc: '2026-10-02T00:00:00Z' };
     // The server order (zeta first) is kept even after an ascending vessel sort: the page never re-sorts rows.
-    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [memory, other], totalRecords: 2, totalPages: 1 } as never);
+    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [memory, other], totalRecords: 2 } as never);
     vi.mocked(listVessels).mockResolvedValue({ objects: [{ id: VESSEL, name: 'zeta-billing' }, { id: 'vsl_other', name: 'alpha-auth' }] } as never);
     const { container } = render(<Memories />);
     await screen.findByRole('link', { name: 'alpha-auth' });
@@ -100,7 +100,7 @@ describe('Memories table', () => {
     expect(header.closest('th')).toHaveAttribute('aria-sort', 'none');
     fireEvent.click(header);
     expect(header.closest('th')).toHaveAttribute('aria-sort', 'ascending');
-    await vi.waitFor(() => expect(enumerateMemories).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'Vessel', order: 'CreatedAscending', pageNumber: 1 })));
+    await vi.waitFor(() => expect(enumerateMemories).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'Vessel', order: 'CreatedAscending' })));
     expect(firstVessel()).toBe('zeta-billing');
     fireEvent.click(header);
     expect(header.closest('th')).toHaveAttribute('aria-sort', 'descending');
@@ -114,12 +114,12 @@ describe('Memories table', () => {
 
   it('sends every column filter, the type filter and the search to the server and does not filter rows locally', async () => {
     const other = { ...memory, id: 'mem_2', topic: 'auth', content: 'Second', vesselId: 'vsl_other', sourceVesselId: null };
-    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [memory, other], totalRecords: 2, totalPages: 1 } as never);
+    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [memory, other], totalRecords: 2 } as never);
     vi.mocked(listVessels).mockResolvedValue({ objects: [{ id: VESSEL, name: 'zeta-billing' }, { id: 'vsl_other', name: 'alpha-auth' }] } as never);
     render(<Memories />);
     await screen.findByRole('link', { name: 'alpha-auth' });
     fireEvent.change(screen.getByLabelText('Filter by vessel'), { target: { value: 'ALPHA' } });
-    await vi.waitFor(() => expect(enumerateMemories).toHaveBeenLastCalledWith(expect.objectContaining({ vesselName: 'ALPHA', pageNumber: 1 })));
+    await vi.waitFor(() => expect(enumerateMemories).toHaveBeenLastCalledWith(expect.objectContaining({ vesselName: 'ALPHA' })));
     // Rows the server returned stay visible: no client-side filtering.
     expect(screen.getByText(CONTENT)).toBeInTheDocument();
     expect(screen.getByText('Second')).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('Memories table', () => {
     fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'Procedural' } });
     fireEvent.change(screen.getByPlaceholderText('Search content, topic, tags...'), { target: { value: 'retries' } });
     await vi.waitFor(() => expect(enumerateMemories).toHaveBeenLastCalledWith({
-      pageNumber: 1, pageSize: 25, sortBy: 'Updated', order: 'CreatedDescending',
+      maxResults: 25, sortBy: 'Updated', order: 'CreatedDescending',
       topicContains: 'bill', summaryContains: 'webhook', minSalience: 0.4, scope: 'TenantWide', type: 'Procedural', search: 'retries',
     }));
     const calls = vi.mocked(enumerateMemories).mock.calls;
@@ -140,11 +140,11 @@ describe('Memories table', () => {
   });
 
   it('requests the next page from the server', async () => {
-    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [memory], pageNumber: 1, pageSize: 25, totalRecords: 60, totalPages: 3 } as never);
+    vi.mocked(enumerateMemories).mockResolvedValue({ objects: [memory], continuationToken: 'page_2', totalRecords: 60 } as never);
     render(<Memories />);
     await screen.findByText(CONTENT);
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    await vi.waitFor(() => expect(enumerateMemories).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 2, pageSize: 25 })));
+    await vi.waitFor(() => expect(enumerateMemories).toHaveBeenLastCalledWith(expect.objectContaining({ maxResults: 25, skip: 25 })));
   });
 
   it('puts refresh in the toolbar and locks Summary in the column chooser', async () => {
@@ -162,7 +162,7 @@ describe('Memories table', () => {
 
 
 it('duplicates an editable memory draft without reusing its upsert key or identity', async () => {
-  vi.mocked(enumerateMemories).mockResolvedValue({ objects: [{ ...memory, key: 'canonical-key' }], totalRecords: 1, totalPages: 1 } as never);
+  vi.mocked(enumerateMemories).mockResolvedValue({ objects: [{ ...memory, key: 'canonical-key' }], totalRecords: 1 } as never);
   vi.mocked(createMemory).mockResolvedValue(memory);
   vi.mocked(listVessels).mockResolvedValue({ objects: [] } as never);
   render(<Memories />);

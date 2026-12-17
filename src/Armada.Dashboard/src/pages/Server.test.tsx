@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Server from './Server';
-import { getHealth, getSettings, updateSettings } from '../api/client';
+import { getHealth, getSettings, updateSettings } from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import { getDefaultRemoteControlSettings, REDACTED_SECRET } from '../lib/serverSettings';
 import { onlyCallArgs } from '../test/mockCalls';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getHealth: vi.fn(),
   getSettings: vi.fn(),
   getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0 })),
@@ -46,7 +46,7 @@ vi.mock('../components/usage/UsageSelectionSettingsPanel', () => ({ default: () 
 
 const baseSettings = {
   admiralPort: 7890, mcpPort: 7891, maxCaptains: 4, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10,
-  idleCaptainTimeoutSeconds: 0, planningSessionInactivityTimeoutMinutes: 60, planningSessionAbandonmentTimeoutMinutes: 1440,
+  planningSessionInactivityTimeoutMinutes: 60, planningSessionAbandonmentTimeoutMinutes: 1440,
   planningSessionRetentionDays: 30, dataDirectory: '/d', databasePath: '/d/db', logDirectory: '/d/logs',
   docksDirectory: '/d/docks', reposDirectory: '/d/repos', remoteControl: { enabled: false },
 };

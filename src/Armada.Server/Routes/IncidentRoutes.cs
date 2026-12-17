@@ -12,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for incident management.
@@ -55,8 +56,7 @@ namespace Armada.Server.Routes
                 .WithTag("Incidents")
                 .WithSummary("List incidents")
                 .WithDescription("Returns paginated incident records tied to deployments, releases, environments, and hotfix work.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(50)
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("environmentId", "Optional environment filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("deploymentId", "Optional deployment filter", false))
@@ -201,10 +201,7 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, IncidentQuery query)
         {
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = Math.Max(1, pageNumber);
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = Math.Clamp(pageSize, 1, 500);
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "status"), true, out IncidentStatusEnum status))
                 query.Status = status;
             if (Enum.TryParse(QueryValueReader.Read(req.Query, "severity"), true, out IncidentSeverityEnum severity))
@@ -288,8 +285,7 @@ namespace Armada.Server.Routes
         {
             ObjectiveQuery query = new ObjectiveQuery
             {
-                PageNumber = 1,
-                PageSize = 200
+                MaxResults = 200
             };
             configure(query);
 
@@ -305,10 +301,7 @@ namespace Armada.Server.Routes
                 foreach (Objective objective in results.Objects)
                     objectiveIds.Add(objective.Id);
 
-                if (results.PageNumber >= results.TotalPages || results.Objects.Count == 0)
-                    return;
-
-                query.PageNumber++;
+                if (!query.MoveNext(results)) return;
             }
         }
 

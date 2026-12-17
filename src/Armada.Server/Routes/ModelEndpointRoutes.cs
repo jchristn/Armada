@@ -60,7 +60,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Model Endpoints")
                 .WithSummary("Enumerate model endpoints")
-                .WithDescription("One page of the managed embedding and inference endpoints visible to the caller, counted and cut in the database, newest first (Order CreatedAscending for oldest first; ties break by id). API keys are never returned. Each endpoint carries at most 500 HealthHistory records. Paging and filters (CreatedAfter, CreatedBefore) come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the managed embedding and inference endpoints visible to the caller, counted and cut in the database, newest first (Order CreatedAscending for oldest first; ties break by id). API keys are never returned. Each endpoint carries at most 500 HealthHistory records. Paging and filters (CreatedAfter, CreatedBefore) come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelEndpoint>>("One page"))
                 .WithSecurity("ApiKey"));

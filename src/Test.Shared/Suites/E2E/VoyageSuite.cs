@@ -821,9 +821,7 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages");
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
-                AssertTrue(result.PageNumber >= 0);
-                AssertTrue(result.PageSize >= 0);
-                AssertTrue(result.TotalPages >= 0);
+                AssertTrue(result.MaxResults >= 0);
                 AssertTrue(result.TotalRecords >= 0);
                 AssertTrue(result.Success || !result.Success); // field exists
             }));
@@ -871,7 +869,7 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureVoyagesSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?pageSize=10");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?maxResults=10");
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 AssertEqual(10, result.Objects.Count);
@@ -884,11 +882,11 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureVoyagesSeededAsync(authClient);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?pageSize=10&pageNumber=2");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?maxResults=10&skip=10");
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_voyages_pagination_last_page_returns_remaining_records", "List Voyages Pagination Last Page Returns Remaining Records", TestTags.Positive, async () =>
@@ -899,17 +897,17 @@ namespace Test.Shared.Suites.E2E
                 await EnsureVoyagesSeededAsync(authClient);
 
                 // Get total to find actual last page dynamically
-                HttpResponseMessage firstResp = await authClient.GetAsync("/api/v1/voyages?pageSize=10&pageNumber=1");
+                HttpResponseMessage firstResp = await authClient.GetAsync("/api/v1/voyages?maxResults=10");
                 EnumerationResult<Voyage> firstResult = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(firstResp);
                 int totalRecords = (int)firstResult.TotalRecords;
                 int totalPages = (int)Math.Ceiling(totalRecords / 10.0);
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?pageSize=10&pageNumber=" + totalPages);
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?maxResults=10&skip=" + (totalPages - 1) * 10);
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 int expectedRemaining = totalRecords - (totalPages - 1) * 10;
                 AssertEqual(expectedRemaining, result.Objects.Count);
-                AssertEqual(totalPages, result.PageNumber);
+                AssertEqual((totalPages - 1) * 10, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_voyages_pagination_beyond_last_page_returns_empty", "List Voyages Pagination Beyond Last Page Returns Empty", TestTags.Positive, async () =>
@@ -927,7 +925,7 @@ namespace Test.Shared.Suites.E2E
                     await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Beyond Voyage " + i);
                 }
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?pageSize=10&pageNumber=99");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?maxResults=10&skip=980");
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 AssertEqual(0, result.Objects.Count);
@@ -947,7 +945,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Single B");
                 await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Single C");
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?pageSize=1&pageNumber=1");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?maxResults=1");
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 AssertEqual(1, result.Objects.Count);
@@ -961,10 +959,10 @@ namespace Test.Shared.Suites.E2E
 
                 await EnsureVoyagesSeededAsync(authClient);
 
-                HttpResponseMessage resp1 = await authClient.GetAsync("/api/v1/voyages?pageSize=10&pageNumber=1");
+                HttpResponseMessage resp1 = await authClient.GetAsync("/api/v1/voyages?maxResults=10");
                 EnumerationResult<Voyage> result1 = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(resp1);
 
-                HttpResponseMessage resp2 = await authClient.GetAsync("/api/v1/voyages?pageSize=10&pageNumber=2");
+                HttpResponseMessage resp2 = await authClient.GetAsync("/api/v1/voyages?maxResults=10&skip=10");
                 EnumerationResult<Voyage> result2 = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(resp2);
 
                 HashSet<string> page1Ids = new HashSet<string>();
@@ -1163,8 +1161,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
                 AssertTrue(result.Objects != null);
                 AssertTrue(result.TotalRecords >= 0);
-                AssertTrue(result.PageNumber >= 0);
-                AssertTrue(result.PageSize >= 0);
+                AssertTrue(result.MaxResults >= 0);
                 AssertTrue(result.Objects.Count >= 1);
             }));
 
@@ -1198,7 +1195,7 @@ namespace Test.Shared.Suites.E2E
                     await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Enum PageSize " + i);
                 }
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageSize = 5 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 5 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/voyages/enumerate", content);
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
@@ -1221,13 +1218,13 @@ namespace Test.Shared.Suites.E2E
                     await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Enum Page " + i);
                 }
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageSize = 10, PageNumber = 2 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, Skip = 10 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/voyages/enumerate", content);
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("enumerate_voyages_with_status_filter_returns_only_matching", "Enumerate Voyages With Status Filter Returns Only Matching", TestTags.Positive, async () =>
@@ -1368,7 +1365,7 @@ namespace Test.Shared.Suites.E2E
                     await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Enum Combined " + i);
                 }
 
-                HttpResponseMessage listResp = await authClient.GetAsync("/api/v1/voyages?pageSize=3");
+                HttpResponseMessage listResp = await authClient.GetAsync("/api/v1/voyages?maxResults=3");
                 EnumerationResult<Voyage> listResult = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(listResp);
                 int cancelCount = 0;
                 foreach (Voyage v in listResult.Objects)
@@ -1381,7 +1378,7 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 // Voyages start as Open (no captain available to advance them)
-                StringContent content = JsonHelper.ToJsonContent(new { Status = "Open", PageSize = 5, PageNumber = 1 });
+                StringContent content = JsonHelper.ToJsonContent(new { Status = "Open", MaxResults = 5 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/voyages/enumerate", content);
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
@@ -1409,13 +1406,13 @@ namespace Test.Shared.Suites.E2E
                     await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "TotalPages Voyage " + i);
                 }
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageSize = 3 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 3 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/voyages/enumerate", content);
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 int totalRecords = (int)result.TotalRecords;
-                int totalPages = result.TotalPages;
+                int totalPages = PageCount.Of(result);
                 int expectedPages = (int)Math.Ceiling(totalRecords / 3.0);
                 AssertEqual(expectedPages, totalPages);
                 AssertTrue(totalPages >= 3, "Should have at least 3 pages with 7+ voyages at pageSize 3");
@@ -1612,7 +1609,7 @@ namespace Test.Shared.Suites.E2E
                 await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Enum Beyond 1");
                 await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "Enum Beyond 2");
 
-                StringContent content = JsonHelper.ToJsonContent(new { PageSize = 10, PageNumber = 100 });
+                StringContent content = JsonHelper.ToJsonContent(new { MaxResults = 10, Skip = 990 });
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/voyages/enumerate", content);
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
@@ -1705,7 +1702,7 @@ namespace Test.Shared.Suites.E2E
                     await CreateVoyageAsync(authClient, createdVoyageIds, vesselId, "PageSize Override " + i);
                 }
 
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?pageSize=2");
+                HttpResponseMessage response = await authClient.GetAsync("/api/v1/voyages?maxResults=2");
                 EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
 
                 AssertEqual(2, result.Objects.Count);
@@ -1803,7 +1800,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<long> GetVoyageCountAsync(HttpClient client)
         {
-            HttpResponseMessage response = await client.PostAsync("/api/v1/voyages/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 }));
+            HttpResponseMessage response = await client.PostAsync("/api/v1/voyages/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 }));
             AssertEqual(HttpStatusCode.OK, response.StatusCode);
             EnumerationResult<Voyage> result = await JsonHelper.DeserializeAsync<EnumerationResult<Voyage>>(response);
             return result.TotalRecords;

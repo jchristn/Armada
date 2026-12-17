@@ -138,18 +138,16 @@ namespace Armada.Core.BlackBox.Storage
         {
             if (String.IsNullOrEmpty(prefix)) yield break;
             string entryId = prefix.Split('/')[0];
-            int page = 1;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
             while (true)
             {
-                EnumerationQuery query = new EnumerationQuery { PageNumber = page, PageSize = 100 };
                 EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entryId, query, token).ConfigureAwait(false);
                 foreach (BlackBoxObject obj in objects.Objects)
                 {
                     if (obj.IsMissing) continue;
                     yield return new BlackBoxStoredKey { Key = obj.EntryId + "/" + obj.Name, SizeBytes = obj.SizeBytes, LastModifiedUtc = obj.CreatedUtc };
                 }
-                if (page >= objects.TotalPages) yield break;
-                page++;
+                if (!query.MoveNext(objects)) yield break;
             }
         }
 

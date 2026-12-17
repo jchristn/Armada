@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import catalog from '../../../Armada.Server/wwwroot/i18n/armada.json';
+import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
 import {
   HOST_PLATFORM_LABELS, LOGIN_ATTENTION_TEXT, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, LOGIN_STATUS_TEXT, runtimeLoginErrorText, signInHints,
 } from '@dashboard/lib/runtimeLogins';
@@ -39,15 +39,15 @@ const CALL = /\bt\(\s*'((?:[^'\\]|\\.)*)'/g;
 /** Keys added to the screens that existed before 1.6.0 (scanning those whole files would report their older gaps). */
 const EDITED_SCREEN_KEYS = [
   'Who runs it', 'Manage logins', 'This choice runs the first step. Later steps use their captain below, their stage target or the usual routing.',
-  'Who runs every step of every mission in this voyage. It overrides the personas\' captain priorities. Automatic leaves the choice to normal routing by persona and tier.',
+  'Who runs every step of every mission in this voyage. It overrides the employees\' captain priorities. Automatic leaves the choice to normal routing by employee and tier.',
   'Who runs this mission', 'Use the voyage choice', 'Choose who runs this mission', 'Every mission',
-  'Who this voyage asked to run its work, by persona. Strict assignments wait for their match; the others fall back to the usual routing when it is busy.',
+  'Who this voyage asked to run its work, by employee. Strict assignments wait for their match; the others fall back to the usual routing when it is busy.',
   'Runs as {{account}}', 'Lost because: {{reason}}', 'Runner-up: {{captain}}', 'Runtime login', 'Cooldown ends {{time}}', 'Login', 'Logins',
   'Captains on this login wait until it is signed in and active.', 'Selection strategy', 'Server setting', 'Captain',
   'Match only this one captain (1.6.0). Combined with the other fields, which must also match. Any matches every captain.',
   'Match only captains bound to this runtime login (1.6.0), so this priority uses that account. Any matches every login, including the host default.',
   'Matches no captain today', 'Captains matching now: {{count}}',
-  'How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Use one login up first drains one login before the next. Server setting uses Settings > Usage selection.',
+  'How this employee picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Use one login up first drains one login before the next. Server setting uses Settings > Usage selection.',
   'Runtime login renewal failed', 'Automatic renewal of a runtime login failed twice. Sign it in again on its host before it expires.',
   'Runtime login expired', 'Runtime login signed out', 'Login "{{name}}" needs to sign in again. Its captains wait until it is verified.',
 ];

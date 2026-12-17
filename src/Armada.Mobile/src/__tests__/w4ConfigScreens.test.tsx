@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Harbor, Memory, ModelEndpoint, Pipeline, Playbook, ProjectProfile, WorkflowProfile } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Harbor, Memory, ModelEndpoint, Pipeline, Playbook, ProjectProfile, WorkflowProfile } from '@armada/client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ConfigurationRoute from '../app/(app)/(more)/configuration';
 import PipelineRoute from '../app/(app)/(more)/pipelines/[name]';
@@ -13,7 +13,7 @@ import WorkflowRoute from '../app/(app)/(more)/workflow-profiles/[id]';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 
@@ -46,22 +46,22 @@ function workflow(over: Partial<WorkflowProfile> = {}): WorkflowProfile {
 const PIPELINE: Pipeline = {
   id: 'ppl_1', tenantId: 'ten_1', userId: null, scope: 'TenantWide', name: 'Reviewed', description: null, isBuiltIn: false, active: true, ...STAMP,
   stages: [
-    { id: 's1', pipelineId: 'ppl_1', order: 1, personaName: 'Architect', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
-    { id: 's2', pipelineId: 'ppl_1', order: 2, personaName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'RetryStage' },
+    { id: 's1', pipelineId: 'ppl_1', order: 1, employeeName: 'Architect', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' },
+    { id: 's2', pipelineId: 'ppl_1', order: 2, employeeName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'RetryStage' },
   ],
 };
 
 const PROJECT: ProjectProfile = {
   id: 'prp_1', tenantId: 'ten_1', userId: 'usr_1', ownershipScope: 'TenantWide', name: 'Web', description: null, scope: 'Global', fleetId: null, vesselId: null,
-  isDefault: false, active: true, defaultPipelineId: null, workflowProfileId: null, personaOverrides: [], skills: ['tdd'], ...STAMP,
+  isDefault: false, active: true, defaultPipelineId: null, workflowProfileId: null, employeeOverrides: [], skills: ['tdd'], ...STAMP,
 };
 
 beforeEach(async () => {
   await resetW4();
   jest.clearAllMocks();
-  for (const fn of [api.listFleets, api.listVessels, api.listPipelines, api.listPersonas, api.listPromptTemplates, api.listCaptains]) fn.mockResolvedValue(page([]) as never);
+  for (const fn of [api.listFleets, api.listVessels, api.listPipelines, api.enumerateEmployees, api.listPromptTemplates, api.listCaptains]) fn.mockResolvedValue(page([]) as never);
   api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'armada', active: true }]) as never);
-  api.listPersonas.mockResolvedValue(page([{ name: 'Architect' }, { name: 'Worker' }, { name: 'Judge' }]) as never);
+  api.enumerateEmployees.mockResolvedValue(page([{ name: 'Architect' }, { name: 'Worker' }, { name: 'Judge' }]) as never);
   api.listWorkflowProfiles.mockResolvedValue(page([workflow()]) as never);
 });
 
@@ -122,20 +122,20 @@ describe('workflow profile detail', () => {
 });
 
 describe('project profile detail', () => {
-  it('adds a persona override and previews the persona prompt', async () => {
+  it('adds an employee override and previews the employee prompt', async () => {
     api.getProjectProfile.mockResolvedValue(PROJECT);
-    api.updateProjectProfile.mockImplementation(async (_id, body) => ({ ...PROJECT, personaOverrides: body.personaOverrides ?? [] }));
-    api.previewPersonaPrompt.mockResolvedValue({ personaName: 'Architect', baseTemplateName: 'a', effectiveTemplateName: 'b', basePrompt: 'BASE', effectivePrompt: 'EFFECTIVE', additionalInstructions: null, isOverridden: true });
+    api.updateProjectProfile.mockImplementation(async (_id, body) => ({ ...PROJECT, employeeOverrides: body.employeeOverrides ?? [] }));
+    api.previewEmployeePrompt.mockResolvedValue({ employeeName: 'Architect', baseTemplateName: 'a', effectiveTemplateName: 'b', basePrompt: 'BASE', effectivePrompt: 'EFFECTIVE', additionalInstructions: null, isOverridden: true });
     await renderW4Routes(ROUTES, '/project-profiles/prp_1');
     await waitFor(() => expect(screen.getByTestId('project-title')).toHaveTextContent('Web'));
     await fireEvent.press(screen.getByTestId('project-add-override'));
     await waitFor(() => expect(screen.getByTestId('override-form-additionalInstructions')).toBeTruthy());
     await fireEvent.changeText(screen.getByTestId('override-form-additionalInstructions'), 'Prefer small PRs');
     await act(async () => { await fireEvent.press(screen.getByTestId('override-form-submit')); });
-    expect(api.updateProjectProfile).toHaveBeenCalledWith('prp_1', expect.objectContaining({ skills: ['tdd'], personaOverrides: [{ personaName: 'Architect', promptTemplateName: null, additionalInstructions: 'Prefer small PRs', enabled: true }] }));
+    expect(api.updateProjectProfile).toHaveBeenCalledWith('prp_1', expect.objectContaining({ skills: ['tdd'], employeeOverrides: [{ employeeName: 'Architect', promptTemplateName: null, additionalInstructions: 'Prefer small PRs', enabled: true }] }));
     await fireEvent.press(screen.getByTestId('project-preview'));
     await act(async () => { await fireEvent.press(screen.getByTestId('project-preview-form-submit')); });
-    expect(api.previewPersonaPrompt).toHaveBeenCalledWith('prp_1', 'Architect');
+    expect(api.previewEmployeePrompt).toHaveBeenCalledWith('prp_1', 'Architect');
     await waitFor(() => expect(screen.getByText('EFFECTIVE')).toBeTruthy());
   });
 });
@@ -149,8 +149,8 @@ describe('pipeline detail', () => {
     await waitFor(() => expect(screen.getByTestId('pipeline-title')).toHaveTextContent('Reviewed'));
     await act(async () => { await fireEvent(rowActionTarget(screen.getByTestId('pipeline-stage-1-swipe'), 'up'), 'accessibilityAction', { nativeEvent: { actionName: 'up' } }); });
     expect(api.updatePipeline).toHaveBeenCalledWith('Reviewed', { description: null, stages: [
-      { personaName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'RetryStage', order: 1 },
-      { personaName: 'Architect', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', order: 2 },
+      { employeeName: 'Worker', isOptional: false, description: null, requiresReview: true, reviewDenyAction: 'RetryStage', order: 1 },
+      { employeeName: 'Architect', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', order: 2 },
     ] });
     await fireEvent.press(screen.getByTestId('pipeline-run'));
     await waitFor(() => expect(screen.getByTestId('pipeline-run-form-submit')).toBeTruthy());
@@ -314,7 +314,7 @@ describe('endpoints, harbors, memories', () => {
   it('harbors: says when the list holds one bounded page of a larger set', async () => {
     const harbor: Harbor = { id: 'hbr_1', tenantId: 'ten_1', userId: null, name: 'Laptop', capabilities: [], connectionStatus: 'Connected', maxConcurrentJobs: 4, enabled: true, protocolVersion: '1', osPlatform: 'macOS', architecture: 'arm64', lastSeenUtc: null, lastConnectedUtc: null, ...STAMP };
     const bridge = api.enumerateHarbors.getMockImplementation();
-    api.enumerateHarbors.mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 2, totalRecords: 1500, totalMs: 0, objects: [harbor] });
+    api.enumerateHarbors.mockResolvedValue({ success: true, continuationToken: 'page_2', totalRecords: 1500, totalMs: 0, objects: [harbor] });
     try {
       await renderW4Routes(ROUTES, '/configuration?tab=harbors');
       await waitFor(() => expect(screen.getByTestId('harbor-row-hbr_1')).toBeTruthy());
@@ -335,16 +335,16 @@ describe('endpoints, harbors, memories', () => {
 
   it('memories load from the server and filter by type', async () => {
     const memory = (id: string): Memory => ({ id, scope: 'TenantWide', tenantId: 'ten_1', userId: null, type: 'Semantic', topic: 'db', summary: `Summary ${id}`, content: 'c', salience: 0.5, version: 1, sourceKind: 'Voyage', tags: [], ...STAMP });
-    api.listMemories.mockImplementation(async (params) => (params?.pageNumber === 2
-      ? page([memory('mem_2')], { totalPages: 2, pageNumber: 2 })
-      : page([memory('mem_1')], { totalPages: 2 })) as never);
+    api.listMemories.mockImplementation(async (params) => (params?.continuationToken
+      ? page([memory('mem_2')])
+      : page([memory('mem_1')], { continuationToken: 'page_2' })) as never);
     await renderW4Routes(ROUTES, '/configuration?tab=memory');
     await waitFor(() => expect(screen.getByText('Summary mem_1')).toBeTruthy());
-    expect(api.listMemories).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25, filters: {} });
+    expect(api.listMemories).toHaveBeenCalledWith({ maxResults: 25, filters: {} });
     // The type filter is a server filter: page 1 is reloaded with it.
     await fireEvent.press(screen.getByTestId('memories-filters'));
     await fireEvent.press(screen.getByTestId('memories-filter-type'));
     await fireEvent.press(screen.getByTestId('memories-filter-type-option-Procedural'));
-    await waitFor(() => expect(api.listMemories).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, filters: { type: 'Procedural' } }));
+    await waitFor(() => expect(api.listMemories).toHaveBeenLastCalledWith({ maxResults: 25, filters: { type: 'Procedural' } }));
   });
 });

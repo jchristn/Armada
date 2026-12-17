@@ -4,7 +4,11 @@ namespace Armada.Server.Mcp
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.Json;
+    using System.Threading;
+    using System.Threading.Tasks;
     using Voltaic.Mcp;
+    using Armada.Core.ApiSurface;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -31,15 +35,6 @@ namespace Armada.Server.Mcp
 
         /// <summary>Error code of a call that sends an argument no Armada tool declares.</summary>
         public const string UnknownArgumentCode = "UnknownArgument";
-
-        /// <summary>
-        /// Arguments a tool no longer declares but still recognizes, so its handler can answer with what replaced them
-        /// (for example voyage_status includeMissions points at enumerate) instead of the generic unknown-argument error.
-        /// </summary>
-        public static readonly IReadOnlyDictionary<string, string[]> RetiredArguments = new Dictionary<string, string[]>(StringComparer.Ordinal)
-        {
-            ["voyage_status"] = new[] { "includeMissions" }
-        };
 
         #endregion
 
@@ -73,7 +68,8 @@ namespace Armada.Server.Mcp
 
         /// <summary>
         /// The InvalidArgument error (Code <see cref="UnknownArgumentCode"/>) for the first argument in
-        /// <paramref name="args"/> that no Armada tool declares, or null when the call may run. An argument only another
+        /// <paramref name="args"/> that a release removed from the tool (Code <c>Removed</c>, with the replacement in <c>Data</c>) or
+        /// that no Armada tool declares, or null when the call may run. An argument only another
         /// tool declares is let through and named in <paramref name="ignoredArgument"/> the first time it is seen for
         /// this tool.
         /// </summary>
@@ -104,7 +100,15 @@ namespace Armada.Server.Mcp
             if (sent == null) return null;
             foreach (string name in sent.Keys)
             {
-                if (declared.Contains(name)) continue;
+                if (declared.Contains(name))
+                {
+                    RetiredSurfaceEntry? nested = RemovedInQuery(name, sent[name]);
+                    if (nested != null) return McpToolError.Removed(RemovedNotice.FromEntry(nested));
+                    continue;
+                }
+
+                RetiredSurfaceEntry? removed = RetiredSurface.FindArgument(toolName, name);
+                if (removed != null) return McpToolError.Removed(RemovedNotice.FromEntry(removed));
                 lock (_Lock)
                 {
                     if (_DeclaredAnywhere.Contains(name))
@@ -121,9 +125,8 @@ namespace Armada.Server.Mcp
         }
 
         /// <summary>
-        /// The argument names a tool's input schema declares (compared without case, as the handlers bind them), plus its
-        /// <see cref="RetiredArguments"/>; null when the schema does not list its properties or allows additional
-        /// properties, so any argument is accepted.
+        /// The argument names a tool's input schema declares (compared without case, as the handlers bind them); null when
+        /// the schema does not list its properties or allows additional properties, so any argument is accepted.
         /// </summary>
         /// <param name="toolName">Tool name.</param>
         /// <param name="inputSchema">The schema object the tool was registered with.</param>
@@ -143,7 +146,6 @@ namespace Armada.Server.Mcp
 
             if (shape == null || shape.Properties == null || shape.AdditionalProperties != null) return null;
             HashSet<string> names = new HashSet<string>(shape.Properties.Keys, StringComparer.OrdinalIgnoreCase);
-            if (toolName != null && RetiredArguments.TryGetValue(toolName, out string[]? retired)) names.UnionWith(retired);
             return names;
         }
 
@@ -161,14 +163,38 @@ namespace Armada.Server.Mcp
             return failed;
         }
 
+        /// <summary>
+        /// Answer a call to a tool that is not registered, as Voltaic's <c>UnknownToolHandler</c> on both transports: a
+        /// tool a release removed gets its removal notice (Code <c>Removed</c>, with the replacement in <c>Data</c>) as a
+        /// tool result with <c>isError</c> true. Any other name gets null, which leaves Voltaic's own answer.
+        /// </summary>
+        /// <param name="call">The call.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The notice, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="call"/> is null.</exception>
+        public static Task<McpToolCallResult?> AnswerUnknownToolAsync(McpUnknownToolCall call, CancellationToken token = default)
+        {
+            if (call == null) throw new ArgumentNullException(nameof(call));
+            RetiredSurfaceEntry? removed = RetiredSurface.Find(RetiredSurfaceKindEnum.Tool, call.Name);
+            if (removed == null) return Task.FromResult<McpToolCallResult?>(null);
+            return Task.FromResult<McpToolCallResult?>((McpToolCallResult)ToTransportResult(McpToolError.Removed(RemovedNotice.FromEntry(removed))));
+        }
+
         #endregion
 
         #region Private-Methods
 
+        // A tool that takes its filter as a query object pages inside it, so an argument removed from every tool can be there too.
+        private static RetiredSurfaceEntry? RemovedInQuery(string name, JsonElement value)
+        {
+            if (!String.Equals(name, "query", StringComparison.OrdinalIgnoreCase) || value.ValueKind != JsonValueKind.Object) return null;
+            Dictionary<string, JsonElement> members = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(value) ?? new Dictionary<string, JsonElement>();
+            return members.Keys.Select(RetiredSurface.FindArgument).FirstOrDefault(entry => entry != null);
+        }
+
         private static string Accepted(string toolName, HashSet<string> declared)
         {
-            string[] retired = RetiredArguments.TryGetValue(toolName, out string[]? old) ? old : Array.Empty<string>();
-            List<string> current = declared.Where(n => !retired.Contains(n, StringComparer.OrdinalIgnoreCase)).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            List<string> current = declared.OrderBy(n => n, StringComparer.Ordinal).ToList();
             return current.Count == 0 ? "It takes no arguments." : "Its arguments are " + String.Join(", ", current) + ".";
         }
 

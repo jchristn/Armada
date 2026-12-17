@@ -5,7 +5,7 @@ namespace Armada.Gate
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// One reference pipeline: its stages, which role staffs each persona, and how many runs of each pack it gets.
+    /// One reference pipeline: its stages, which role staffs each employee, and how many runs of each pack it gets.
     /// </summary>
     public sealed class GatePipeline
     {
@@ -17,11 +17,11 @@ namespace Armada.Gate
         [JsonPropertyName("description")]
         public string? Description { get; set; }
 
-        /// <summary>Persona names in stage order.</summary>
+        /// <summary>Employee names in stage order.</summary>
         [JsonPropertyName("stages")]
         public List<string> Stages { get; set; } = new List<string>();
 
-        /// <summary>Role per persona.</summary>
+        /// <summary>Role per employee.</summary>
         [JsonPropertyName("staffing")]
         public Dictionary<string, string> Staffing { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 

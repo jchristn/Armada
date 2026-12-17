@@ -83,9 +83,6 @@ namespace Armada.Server
         {
             RequirePerson(caller);
             StageOutcomeQuery effective = Scope(caller, query);
-            if (effective.PageNumber < 1) effective.PageNumber = 1;
-            if (effective.PageSize < 1) effective.PageSize = 1;
-            if (effective.PageSize > 1000) effective.PageSize = 1000;
             return await _Database.StageOutcomes.EnumerateAsync(effective, token).ConfigureAwait(false);
         }
 
@@ -161,7 +158,7 @@ namespace Armada.Server
 
         /// <summary>
         /// Draft (without storing) a failure-cause rule from an outcome's cause and signals: its failure kind, runtime
-        /// failure kind, stage-check status and reason, disposition and persona. The caller edits the draft and creates
+        /// failure kind, stage-check status and reason, disposition and employee. The caller edits the draft and creates
         /// it with <see cref="CreateRuleAsync"/>.
         /// </summary>
         /// <param name="caller">Caller.</param>
@@ -179,7 +176,7 @@ namespace Armada.Server
                 throw new InvalidOperationException("Stage outcome " + outcome.Id + " has no cause to turn into a rule; classify it first.");
 
             FailureCauseRuleMatch match = new FailureCauseRuleMatch();
-            if (!String.IsNullOrWhiteSpace(outcome.Persona)) match.Personas.Add(outcome.Persona!.Trim());
+            if (!String.IsNullOrWhiteSpace(outcome.EmployeeName)) match.Employees.Add(outcome.EmployeeName!.Trim());
             if (outcome.FailureKind.HasValue) match.FailureKinds.Add(outcome.FailureKind.Value);
             if (outcome.RuntimeFailureKind.HasValue) match.RuntimeFailureKinds.Add(outcome.RuntimeFailureKind.Value);
             if (outcome.StageCheckStatus.HasValue) match.StageCheckStatuses.Add(outcome.StageCheckStatus.Value);
@@ -359,17 +356,17 @@ namespace Armada.Server
                 VoyageId = Blank(source.VoyageId),
                 VesselId = Blank(source.VesselId),
                 CaptainId = Blank(source.CaptainId),
-                Persona = Blank(source.Persona),
+                Employee = Blank(source.Employee),
+                Duty = source.Duty,
                 Model = Blank(source.Model),
                 SuspectedCause = source.SuspectedCause,
                 CauseSource = source.CauseSource,
                 Disposition = source.Disposition,
                 IsEvaluation = source.IsEvaluation,
                 FromUtc = source.FromUtc,
-                ToUtc = source.ToUtc,
-                PageNumber = source.PageNumber,
-                PageSize = source.PageSize
+                ToUtc = source.ToUtc
             };
+            effective.CopyPagingFrom(source);
             return effective;
         }
 
@@ -390,8 +387,8 @@ namespace Armada.Server
             if (target.Match.StageCheckStatuses == null) target.Match.StageCheckStatuses = new List<StageCheckStatusEnum>();
             if (target.Match.StageCheckReasons == null) target.Match.StageCheckReasons = new List<StageCheckReasonEnum>();
             if (target.Match.Dispositions == null) target.Match.Dispositions = new List<StageDispositionEnum>();
-            if (target.Match.Personas == null) target.Match.Personas = new List<string>();
-            else target.Match.Personas = target.Match.Personas.Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
+            if (target.Match.Employees == null) target.Match.Employees = new List<string>();
+            else target.Match.Employees = target.Match.Employees.Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
         }
 
         private static void Validate(FailureCauseRule rule)

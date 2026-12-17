@@ -1,8 +1,8 @@
 import TokenActivityHeatmap from '../activity/TokenActivityHeatmap';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getHarborMetrics } from '../../api/client';
-import type { HarborLaunchSpeed, HarborMetrics, HarborMetricsRange } from '../../types/models';
+import { getHarborMetrics } from '@armada/client';
+import type { HarborLaunchSpeed, HarborMetrics, HarborMetricsRange } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import LoadingIndicator from '../shared/LoadingIndicator';

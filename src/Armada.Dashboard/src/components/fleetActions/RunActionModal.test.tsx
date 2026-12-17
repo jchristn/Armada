@@ -2,12 +2,12 @@ vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, i
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RunActionModal, { validateRunInputs } from './RunActionModal';
-import { enumerateFleetActions, getVessel, listPipelines, runAdHocFleetAction, runFleetAction } from '../../api/client';
+import { enumerateFleetActions, getVessel, listPipelines, runAdHocFleetAction, runFleetAction } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { FleetAction } from '../../types/models';
+import type { FleetAction } from '@armada/client/types/models';
 import { onlyCallArgs } from '../../test/mockCalls';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   enumerateFleetActions: vi.fn(),
   getVessel: vi.fn(),
   listPipelines: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock('../../context/NotificationContext', () => ({
 
 const commandAction: FleetAction = {
   id: 'fac_1', tenantId: 'ten', userId: 'usr', name: 'Fast-forward', description: null, kind: 'Command',
-  commandText: 'git -C {{vessel.workingDirectory}} pull --ff-only', promptTemplate: null, pipelineId: null, persona: null,
+  commandText: 'git -C {{vessel.workingDirectory}} pull --ff-only', promptTemplate: null, pipelineId: null, employeeName: null,
   timeoutSeconds: 300, defaultConcurrency: 4, requiresCleanWorkingTree: true, isBuiltIn: true, builtInKey: 'ff', active: true,
   createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
 };
@@ -74,8 +74,8 @@ describe('validateRunInputs', () => {
 
 describe('RunActionModal', () => {
   beforeEach(() => {
-    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 500, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [commandAction] });
-    vi.mocked(listPipelines).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [commandAction] });
+    vi.mocked(listPipelines).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     vi.mocked(getVessel).mockResolvedValue({ id: 'vsl_1', name: 'api', workingDirectory: '/code/api', defaultBranch: 'main' } as never);
     vi.mocked(runFleetAction).mockResolvedValue({ runId: 'far_1', actionId: 'fac_1', kind: 'Command', status: 'Pending', targetCount: 2, concurrency: 4 });
     vi.mocked(runAdHocFleetAction).mockResolvedValue({ runId: 'far_2', actionId: null, kind: 'Command', status: 'Pending', targetCount: 2, concurrency: 2 });
@@ -96,7 +96,7 @@ describe('RunActionModal', () => {
   }
 
   it('sends timeout choices for a mission fleet action and shows them before confirmation', async () => {
-    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 500, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ ...commandAction, kind: 'Mission', promptTemplate: 'Fix the vessel', commandText: null }] });
+    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ ...commandAction, kind: 'Mission', promptTemplate: 'Fix the vessel', commandText: null }] });
     renderModal();
     const timeout = await screen.findByLabelText('Approval timeout (seconds)');
     fireEvent.change(timeout, { target: { value: '45' } });
@@ -108,7 +108,7 @@ describe('RunActionModal', () => {
   });
 
   it('renders typed runtime fields, applies defaults, and sends explicit overrides', async () => {
-    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 500, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ ...commandAction, inputs: [
+    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ ...commandAction, inputs: [
       { name: 'version', type: 'semver', required: true, default: '1.2.3', allowedValues: [], description: 'Release version' },
       { name: 'mode', type: 'enum', required: true, default: 'safe', allowedValues: ['safe', 'fast'] },
       { name: 'note', type: 'string', required: false, allowedValues: [] },
@@ -125,7 +125,7 @@ describe('RunActionModal', () => {
   });
 
   it('validates package inputs on the client before the run starts', async () => {
-    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 500, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ ...commandAction, commandText: 'dotnet add package {{input.pkg}}', inputs: [
+    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ ...commandAction, commandText: 'dotnet add package {{input.pkg}}', inputs: [
       { name: 'pkg', type: 'package', required: true, default: null, allowedValues: [], description: 'Package to update' },
     ] }] });
     renderModal();

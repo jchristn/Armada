@@ -1,4 +1,4 @@
-import type { CaptainToolAccessResult } from '../types/models';
+import type { CaptainToolAccessResult } from '@armada/client/types/models';
 
 // How the open Ask conversation's captain reaches Armada: whether it can propose actions (approval cards), runs
 // Armada tools ungated, or is not connected at all. Shared by the dashboard and the mobile app.

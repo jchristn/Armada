@@ -264,6 +264,11 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        private static string EmployeeKey(MissionDescription mission, PipelineStage? stage, bool staged)
+        {
+            return (stage?.Id ?? "") + (staged ? "" : "\n" + mission.Employee + "\n" + mission.Duty);
+        }
+
         private ObjectiveService ObjectiveService()
         {
             ObjectiveService? objectives = Objectives;
@@ -346,15 +351,36 @@ namespace Armada.Core.Services
                 await _Playbooks.ResolveSelectionsAsync(vessel.TenantId, playbooks, token).ConfigureAwait(false);
 
             // Pipeline: explicit, else vessel default, else fleet default, else one Worker stage. When no pipeline is named
-            // and every mission names its own persona (a Mission fleet action), each runs as one stage with that persona.
-            bool personaDispatch = String.IsNullOrWhiteSpace(pipelineId) && missions.All(md => !String.IsNullOrWhiteSpace(md.Persona));
-            Pipeline? pipeline = personaDispatch ? null : await ResolvePipelineAsync(pipelineId, vessel, token).ConfigureAwait(false);
+            // and every mission names its own employee (a Mission fleet action), each runs as one stage with that employee.
+            bool employeeDispatch = String.IsNullOrWhiteSpace(pipelineId) && missions.All(md => !String.IsNullOrWhiteSpace(md.Employee) || md.Duty.HasValue);
+            Pipeline? pipeline = employeeDispatch ? null : await ResolvePipelineAsync(pipelineId, vessel, token).ConfigureAwait(false);
             List<PipelineStage?> stages = pipeline == null ? new List<PipelineStage?>() : pipeline.Stages.OrderBy(s => s.Order).Select(s => (PipelineStage?)s).ToList();
 
             // A standard voyage is a pipeline with one Worker stage (or none): one mission per description, titled as
-            // given, whose persona a description may override. Otherwise every description becomes a chain of stages.
-            bool staged = stages.Count > 1 || (stages.Count == 1 && !PersonaCatalog.Matches(stages[0]!.PersonaName, PersonaCatalog.Worker));
+            // given, whose employee a description may override. Otherwise every description becomes a chain of stages.
+            bool staged = stages.Count > 1 || (stages.Count == 1 && DutyResolver.Of(stages[0]!) != DutyEnum.Build);
             if (!staged && stages.Count == 0) stages.Add(null);
+
+            // Who does each stage is decided before anything is written, so an employee that cannot take the work creates
+            // nothing. The stages of a multi-stage pipeline decide their own employees.
+            StageEmployeeResolver employees = new StageEmployeeResolver(_Database);
+            Dictionary<string, StageEmployeeResolution> resolved = new Dictionary<string, StageEmployeeResolution>(StringComparer.Ordinal);
+            foreach (MissionDescription described in missions)
+            {
+                foreach (PipelineStage? stage in stages)
+                {
+                    string key = EmployeeKey(described, stage, staged);
+                    if (resolved.ContainsKey(key)) continue;
+                    resolved[key] = await employees.ResolveAsync(new StageEmployeeRequest
+                    {
+                        TenantId = vessel.TenantId,
+                        UserId = caller?.UserId ?? vessel.UserId,
+                        Employee = staged ? null : described.Employee,
+                        Duty = staged ? null : described.Duty,
+                        Stage = stage
+                    }, token).ConfigureAwait(false);
+                }
+            }
 
             // RS-4.3: the voyage is written as Building, every mission of every stage is planned in memory and written in
             // one transaction, playbook snapshots follow, and only then does the voyage open and get one assignment pass.
@@ -388,21 +414,18 @@ namespace Armada.Core.Services
                     foreach (PipelineStage? stage in stages)
                     {
                         bool first = previousMissionId == null;
+                        StageEmployeeResolution resolution = resolved[EmployeeKey(md, stage, staged)];
                         Mission mission;
                         if (staged)
                         {
-                            string persona = PersonaCatalog.NormalizeName(stage!.PersonaName);
-                            if (String.IsNullOrEmpty(persona)) persona = stage.PersonaName;
-                            mission = new Mission("[" + persona + "] " + baseTitle, md.Description);
-                            mission.Persona = persona;
+                            mission = new Mission("[" + resolution.EmployeeName + "] " + baseTitle, md.Description);
                             mission.DependsOnMissionId = previousMissionId;
                         }
                         else
                         {
                             mission = new Mission(md.Title, md.Description);
-                            if (stage != null) mission.Persona = stage.PersonaName;
-                            if (!String.IsNullOrWhiteSpace(md.Persona)) mission.Persona = md.Persona!.Trim();
                         }
+                        resolution.ApplyTo(mission);
 
                         // Every stage carries its logical mission's parent so the tree shows it; only the root waits on it.
                         ApplyHierarchy(mission, md, hierarchy, roots, index);
@@ -423,7 +446,7 @@ namespace Armada.Core.Services
                         }
 
                         // A requested captain or captain target applies to the first stage only; later stages are routed by
-                        // their stage target and persona. A stage target is copied so a later pipeline edit does not change it.
+                        // their stage target and employee. A stage target is copied so a later pipeline edit does not change it.
                         if (first) mission.RequestedCaptainId = md.RequestedCaptainId;
                         if (first && md.CaptainTarget != null)
                         {
@@ -459,7 +482,7 @@ namespace Armada.Core.Services
                 {
                     await PersistMissionPlaybooksAsync(mission, voyage.SelectedPlaybooks, token).ConfigureAwait(false);
                     _Logging.Info(_Header + "created mission " + mission.Id + ": " + mission.Title
-                        + (staged ? " (persona " + mission.Persona + (String.IsNullOrEmpty(mission.DependsOnMissionId) ? "" : ", depends on " + mission.DependsOnMissionId) + ")" : ""));
+                        + (staged ? " (employee " + mission.EmployeeName + (String.IsNullOrEmpty(mission.DependsOnMissionId) ? "" : ", depends on " + mission.DependsOnMissionId) + ")" : ""));
                 }
 
                 voyage.Status = VoyageStatusEnum.Open;

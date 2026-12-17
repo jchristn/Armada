@@ -140,7 +140,7 @@ namespace Armada.Core.BlackBox
             sb.Append("You are asked to FIX THIS. This brief is a self-contained black box entry from Armada, a multi-agent orchestration system. ");
             sb.Append("It records where, how and why a ").Append(s.SubjectType == BlackBoxSubjectTypeEnum.Voyage ? "voyage" : "mission").Append(" failed, with evidence.\n\n");
             sb.Append("Before changing anything, triage the failure. Decide which one it is, and say why, quoting the evidence below:\n\n");
-            sb.Append("1. **UserConfig**: the user's Armada configuration (vessel, captain, persona, landing mode, commands).\n");
+            sb.Append("1. **UserConfig**: the user's Armada configuration (vessel, captain, employee, landing mode, commands).\n");
             sb.Append("2. **MissionBrief**: the mission brief or dependency ordering.\n");
             sb.Append("3. **Transient**: a transient condition (provider, network, usage limit); retrying is likely to work.\n");
             sb.Append("4. **ArmadaDefect**: a defect in Armada itself.\n");
@@ -196,7 +196,7 @@ namespace Armada.Core.BlackBox
             Line(sb, "Repository", s.VesselRepoUrl);
             Line(sb, "Target branch", s.VesselDefaultBranch);
             Line(sb, "Captain", s.CaptainId == null ? null : (s.CaptainName ?? s.CaptainId) + Join(" / ", s.CaptainRuntime, s.CaptainModel));
-            Line(sb, "Persona", s.Persona);
+            Line(sb, "Employee", s.EmployeeName);
             Line(sb, "Harbor", s.HarborId == null ? null : (s.HarborName ?? s.HarborId));
             Line(sb, "Branch", s.BranchName);
             // Released records stored rescue provenance as ParentMissionId; only rescue records use that fallback.

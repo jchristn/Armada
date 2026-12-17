@@ -7,22 +7,12 @@ namespace Armada.Server.Mcp
     /// <summary>
     /// MCP tool arguments for the unified enumeration tool.
     /// </summary>
-    public class EnumerateArgs
+    public class EnumerateArgs : PagingArgs
     {
         /// <summary>
         /// Entity type to enumerate: fleets, vessels, captains, missions, voyages, docks, signals, events.
         /// </summary>
         public string EntityType { get; set; } = "";
-
-        /// <summary>
-        /// Page number (1-based, default 1).
-        /// </summary>
-        public int? PageNumber { get; set; }
-
-        /// <summary>
-        /// Results per page (default 10, max 1000).
-        /// </summary>
-        public int? PageSize { get; set; }
 
         /// <summary>
         /// Sort order: CreatedAscending, CreatedDescending.
@@ -76,6 +66,21 @@ namespace Armada.Server.Mcp
 
         /// <summary>Selection decision ID required for candidate enumeration.</summary>
         public string? DecisionId { get; set; }
+
+        /// <summary>
+        /// Employee whose revisions to list (employee_revisions).
+        /// </summary>
+        public string? EmployeeId { get; set; }
+
+        /// <summary>
+        /// Only the direct reports of this employee (employees only).
+        /// </summary>
+        public string? ParentEmployeeId { get; set; }
+
+        /// <summary>
+        /// Only employees with this duty (employees only).
+        /// </summary>
+        public DutyEnum? Duty { get; set; }
 
         /// <summary>Explicit tenant for standalone selection inspection; global administrators only.</summary>
         public string? TenantId { get; set; }
@@ -215,8 +220,7 @@ namespace Armada.Server.Mcp
         {
             EnumerationQuery query = new EnumerationQuery();
 
-            if (PageNumber.HasValue) query.PageNumber = PageNumber.Value;
-            if (PageSize.HasValue) query.PageSize = PageSize.Value;
+            ApplyTo(query);
 
             if (!String.IsNullOrEmpty(Order) && Enum.TryParse<EnumerationOrderEnum>(Order, true, out EnumerationOrderEnum ord))
                 query.Order = ord;

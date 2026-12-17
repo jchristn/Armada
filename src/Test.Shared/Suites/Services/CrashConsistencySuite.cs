@@ -172,7 +172,7 @@ namespace Test.Shared.Suites.Services
 
             AuthContext auth = AuthContext.Authenticated("system", "system", true, false, "UnitTest");
             IncidentService incidents = new IncidentService(testDb.Driver);
-            List<Incident> forMission = (await incidents.EnumerateAsync(auth, new IncidentQuery { PageNumber = 1, PageSize = 200 }).ConfigureAwait(false))
+            List<Incident> forMission = (await incidents.EnumerateAsync(auth, new IncidentQuery { MaxResults = 200 }).ConfigureAwait(false))
                 .Objects.Where(i => i.MissionId == failed.Id).ToList();
             List<Mission> rescues = (await testDb.Driver.Missions.EnumerateByVesselAsync(vessel.Id).ConfigureAwait(false))
                 .Where(m => m.RescueOfMissionId == failed.Id).ToList();
@@ -299,7 +299,7 @@ namespace Test.Shared.Suites.Services
             Voyage voyage = await db.Voyages.CreateAsync(new Voyage("crash handoff") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
             Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Task", "Do the task")
             {
-                VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", Status = MissionStatusEnum.InProgress,
+                VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.InProgress,
                 CaptainId = captain.Id, BranchName = "armada/crash/worker"
             }).ConfigureAwait(false);
             Dock dock = new Dock(vessel.Id) { CaptainId = captain.Id, BranchName = worker.BranchName, Active = true };
@@ -310,8 +310,8 @@ namespace Test.Shared.Suites.Services
             await db.Missions.UpdateAsync(worker).ConfigureAwait(false);
             captain.Assignment = worker;
             await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
-            Mission testEngineer = await db.Missions.CreateAsync(new Mission("[TestEngineer] Test", "Test it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "TestEngineer", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
-            Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
+            Mission testEngineer = await db.Missions.CreateAsync(new Mission("[TestEngineer] Test", "Test it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "TestEngineer", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
+            Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
 
             CrashRunOutcomeEnum outcome = await CrashRun.RunAsync(crashPoint, () => before.HandleCompletionAsync(captain, worker.Id)).ConfigureAwait(false);
             AssertEqual(CrashRunOutcomeEnum.Crashed, outcome, "the operation reached the crash point");
@@ -319,7 +319,7 @@ namespace Test.Shared.Suites.Services
             // RS-4.3: the handoff is one transaction, so both dependents were prepared or neither was.
             string? expectedAtCrash = crashPoint == CrashPointNames.HandoffWritten ? worker.BranchName : null;
             foreach (Mission dependent in new[] { testEngineer, judge })
-                AssertEqual(expectedAtCrash, (await db.Missions.ReadAsync(dependent.Id).ConfigureAwait(false))!.BranchName, dependent.Persona + " at the crash");
+                AssertEqual(expectedAtCrash, (await db.Missions.ReadAsync(dependent.Id).ConfigureAwait(false))!.BranchName, dependent.EmployeeName + " at the crash");
 
             MissionService after = CreateMissionService(db, settings, git);
             await after.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
@@ -327,7 +327,7 @@ namespace Test.Shared.Suites.Services
             foreach (Mission dependent in new[] { testEngineer, judge })
             {
                 Mission? current = await db.Missions.ReadAsync(dependent.Id).ConfigureAwait(false);
-                AssertEqual(worker.BranchName, current!.BranchName, dependent.Persona + " is prepared on the worker's branch after restart");
+                AssertEqual(worker.BranchName, current!.BranchName, dependent.EmployeeName + " is prepared on the worker's branch after restart");
             }
         }
 
@@ -352,7 +352,7 @@ namespace Test.Shared.Suites.Services
             Voyage voyage = await db.Voyages.CreateAsync(new Voyage("crash fanout") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
             Mission architect = await db.Missions.CreateAsync(new Mission("[Architect] Plan", "Plan the change")
             {
-                VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Architect", Status = MissionStatusEnum.InProgress,
+                VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Architect", Status = MissionStatusEnum.InProgress,
                 CaptainId = captain.Id, BranchName = "armada/crash/architect"
             }).ConfigureAwait(false);
             Dock dock = new Dock(vessel.Id) { CaptainId = captain.Id, BranchName = architect.BranchName, Active = true };
@@ -363,8 +363,8 @@ namespace Test.Shared.Suites.Services
             await db.Missions.UpdateAsync(architect).ConfigureAwait(false);
             captain.Assignment = architect;
             await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
-            Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Worker", DependsOnMissionId = architect.Id }).ConfigureAwait(false);
-            await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, Persona = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
+            Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] Build", "Build it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = architect.Id }).ConfigureAwait(false);
+            await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Judge", DependsOnMissionId = worker.Id }).ConfigureAwait(false);
 
             CrashRunOutcomeEnum outcome = await CrashRun.RunAsync(crashPoint, () => before.HandleCompletionAsync(captain, architect.Id)).ConfigureAwait(false);
             AssertEqual(CrashRunOutcomeEnum.Crashed, outcome, "the operation reached the crash point");
@@ -392,9 +392,9 @@ namespace Test.Shared.Suites.Services
             List<Mission> all = await db.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
             foreach (string title in new[] { "Alpha", "Bravo", "Charlie" })
             {
-                List<Mission> workers = all.Where(m => m.Persona == "Worker" && m.Title.StartsWith(title, StringComparison.Ordinal)).ToList();
+                List<Mission> workers = all.Where(m => m.EmployeeName == "Worker" && m.Title.StartsWith(title, StringComparison.Ordinal)).ToList();
                 AssertEqual(1, workers.Count, "exactly one Worker for slice " + title);
-                AssertTrue(all.Any(m => m.Persona == "Judge" && m.DependsOnMissionId == workers[0].Id), "slice " + title + " has its Judge stage");
+                AssertTrue(all.Any(m => m.EmployeeName == "Judge" && m.DependsOnMissionId == workers[0].Id), "slice " + title + " has its Judge stage");
             }
         }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import libSource from './cliPermissions.ts?raw';
 import cardSource from '../components/cliPermissions/CliPermissionCard.tsx?raw';
 import countdownSource from '../components/cliPermissions/CliPermissionCountdown.tsx?raw';

@@ -832,9 +832,9 @@ namespace Armada.Core.Client
         /// <summary>
         /// Get one page of a mission's recorded wait intervals, oldest first (GET /api/v1/missions/{id}/waits).
         /// </summary>
-        public async Task<EnumerationResult<MissionWaitInterval>?> GetMissionWaitsAsync(string id, int pageNumber = 1, int pageSize = 100, CancellationToken token = default)
+        public async Task<EnumerationResult<MissionWaitInterval>?> GetMissionWaitsAsync(string id, PagedQuery? page = null, CancellationToken token = default)
         {
-            return await GetAsync<EnumerationResult<MissionWaitInterval>>("/api/v1/missions/" + Uri.EscapeDataString(id) + "/waits?pageNumber=" + pageNumber + "&pageSize=" + pageSize, token).ConfigureAwait(false);
+            return await GetAsync<EnumerationResult<MissionWaitInterval>>("/api/v1/missions/" + Uri.EscapeDataString(id) + "/waits" + PagingArguments.Querystring(page ?? new PagedQuery(100)), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1014,11 +1014,10 @@ namespace Armada.Core.Client
         }
 
         /// <summary>
-        /// List token-usage records with pagination and optional filters.
+        /// List token-usage records with paging (null reads the first 25) and optional filters.
         /// </summary>
         public async Task<EnumerationResult<TokenUsageRecord>?> ListTokenUsageAsync(
-            int pageNumber = 1,
-            int pageSize = 25,
+            PagedQuery? page = null,
             string? model = null,
             string? runtime = null,
             string? source = null,
@@ -1029,8 +1028,7 @@ namespace Armada.Core.Client
             CancellationToken token = default)
         {
             List<string> queryParts = new List<string>();
-            if (pageNumber != 1) queryParts.Add("pageNumber=" + pageNumber);
-            if (pageSize != 25) queryParts.Add("pageSize=" + pageSize);
+            queryParts.AddRange(PagingArguments.Parts(page));
             if (!String.IsNullOrEmpty(model)) queryParts.Add("model=" + Uri.EscapeDataString(model));
             if (!String.IsNullOrEmpty(runtime)) queryParts.Add("runtime=" + Uri.EscapeDataString(runtime));
             if (!String.IsNullOrEmpty(source)) queryParts.Add("source=" + Uri.EscapeDataString(source));
@@ -1277,12 +1275,12 @@ namespace Armada.Core.Client
         }
 
         /// <summary>
-        /// Preview the base and effective persona prompt for a project profile.
+        /// Preview the base and effective employee prompt for a project profile.
         /// </summary>
-        public async Task<PersonaPromptPreview?> PreviewPersonaPromptAsync(string projectProfileId, string persona, CancellationToken token = default)
+        public async Task<EmployeePromptPreview?> PreviewEmployeePromptAsync(string projectProfileId, string employee, CancellationToken token = default)
         {
-            string path = "/api/v1/project-profiles/" + projectProfileId + "/persona-preview/" + Uri.EscapeDataString(persona);
-            return await GetAsync<PersonaPromptPreview>(path, token).ConfigureAwait(false);
+            string path = "/api/v1/project-profiles/" + projectProfileId + "/employee-preview/" + Uri.EscapeDataString(employee);
+            return await GetAsync<EmployeePromptPreview>(path, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1776,7 +1774,7 @@ namespace Armada.Core.Client
         public async Task<EnumerationResult<Job>?> ListJobsAsync(CancellationToken token = default)
         {
             // One page: without paging parameters the route returns every job (deprecated).
-            return await GetAsync<EnumerationResult<Job>>("/api/v1/jobs?pageNumber=1&pageSize=100", token).ConfigureAwait(false);
+            return await GetAsync<EnumerationResult<Job>>("/api/v1/jobs?maxResults=100", token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1817,7 +1815,7 @@ namespace Armada.Core.Client
         public Task<EnumerationResult<CaptainSelectionDecisionView>?> GetCaptainSelectionHistoryAsync(string missionId, CaptainSelectionHistoryQuery? query = null, CancellationToken token = default)
         {
             query ??= new CaptainSelectionHistoryQuery();
-            List<string> parts = new List<string> { "pageNumber=" + query.PageNumber.ToString(CultureInfo.InvariantCulture), "pageSize=" + query.PageSize.ToString(CultureInfo.InvariantCulture) };
+            List<string> parts = PagingArguments.Parts(query);
             if (query.Trigger != null) parts.Add("trigger=" + Uri.EscapeDataString(query.Trigger));
             if (query.Outcome != null) parts.Add("outcome=" + Uri.EscapeDataString(query.Outcome));
             if (query.FromUtc.HasValue) parts.Add("from=" + Uri.EscapeDataString(query.FromUtc.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)));
@@ -1826,16 +1824,16 @@ namespace Armada.Core.Client
         }
 
         /// <summary>Preview current routing/evidence without captures, history writes, claims or launches.</summary>
-        public Task<CaptainSelectionPreview?> PreviewCaptainSelectionAsync(string missionId, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
-            => PostAsync<CaptainSelectionPreview>("/api/v1/missions/" + Uri.EscapeDataString(missionId) + "/captain-selection/preview?" + SelectionPaging(pageNumber, pageSize, null), new object(), token);
+        public Task<CaptainSelectionPreview?> PreviewCaptainSelectionAsync(string missionId, PagedQuery? page = null, CancellationToken token = default)
+            => PostAsync<CaptainSelectionPreview>("/api/v1/missions/" + Uri.EscapeDataString(missionId) + "/captain-selection/preview?" + SelectionPaging(page, null), new object(), token);
 
         /// <summary>Read retained immutable decision detail. Explicit cross-tenant scope requires a global administrator.</summary>
-        public Task<CaptainSelectionDecisionDetail?> GetCaptainSelectionDecisionAsync(string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
-            => GetAsync<CaptainSelectionDecisionDetail>("/api/v1/captain-selection-decisions/" + Uri.EscapeDataString(decisionId) + "?" + SelectionPaging(pageNumber, pageSize, tenantId), token);
+        public Task<CaptainSelectionDecisionDetail?> GetCaptainSelectionDecisionAsync(string decisionId, string? tenantId = null, PagedQuery? page = null, CancellationToken token = default)
+            => GetAsync<CaptainSelectionDecisionDetail>("/api/v1/captain-selection-decisions/" + Uri.EscapeDataString(decisionId) + "?" + SelectionPaging(page, tenantId), token);
 
         /// <summary>Page visible candidate explanations, excluding internal account identities.</summary>
-        public Task<EnumerationResult<CaptainSelectionCandidateView>?> GetCaptainSelectionCandidatesAsync(string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
-            => GetAsync<EnumerationResult<CaptainSelectionCandidateView>>("/api/v1/captain-selection-decisions/" + Uri.EscapeDataString(decisionId) + "/candidates?" + SelectionPaging(pageNumber, pageSize, tenantId), token);
+        public Task<EnumerationResult<CaptainSelectionCandidateView>?> GetCaptainSelectionCandidatesAsync(string decisionId, string? tenantId = null, PagedQuery? page = null, CancellationToken token = default)
+            => GetAsync<EnumerationResult<CaptainSelectionCandidateView>>("/api/v1/captain-selection-decisions/" + Uri.EscapeDataString(decisionId) + "/candidates?" + SelectionPaging(page, tenantId), token);
 
         #endregion
 
@@ -1856,8 +1854,8 @@ namespace Armada.Core.Client
 
         #region Private-Methods
 
-        private static string SelectionPaging(int pageNumber, int pageSize, string? tenantId)
-            => "pageNumber=" + pageNumber.ToString(CultureInfo.InvariantCulture) + "&pageSize=" + pageSize.ToString(CultureInfo.InvariantCulture)
+        private static string SelectionPaging(PagedQuery? page, string? tenantId)
+            => String.Join("&", PagingArguments.Parts(page ?? new PagedQuery(25)))
                 + (tenantId == null ? "" : "&tenantId=" + Uri.EscapeDataString(tenantId));
 
         // A failed response becomes an HttpRequestException that keeps the status code and carries the server's own
@@ -1897,14 +1895,15 @@ namespace Armada.Core.Client
 
         private async Task<List<T>> EnumerateAllAsync<T>(string path, CancellationToken token)
         {
-            // Each request returns one page; read pages until the total is reached (a safety stop of 100 pages).
+            // Each request returns one page; follow the continuation token to the end (a safety stop of 100 pages).
             List<T> all = new List<T>();
-            for (int pageNumber = 1; pageNumber <= 100; pageNumber++)
+            PagedQuery query = new PagedQuery { MaxResults = Armada.Core.Services.CollectionLimits.MaxPageSize };
+            for (int read = 1; read <= 100; read++)
             {
-                EnumerationResult<T>? page = await PostAsync<EnumerationResult<T>>(path, new { PageNumber = pageNumber, PageSize = 1000 }, token).ConfigureAwait(false);
-                if (page == null || page.Objects.Count == 0) break;
+                EnumerationResult<T>? page = await PostAsync<EnumerationResult<T>>(path, new { query.MaxResults, query.ContinuationToken }, token).ConfigureAwait(false);
+                if (page == null) break;
                 all.AddRange(page.Objects);
-                if (all.Count >= page.TotalRecords) break;
+                if (!query.MoveNext(page)) break;
             }
 
             return all;

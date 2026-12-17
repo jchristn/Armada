@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { execWorkspaceCommand, getWorkspaceDiff, listAllWorkspaceChanges, searchWorkspace } from '@dashboard/api/client';
-import type { WorkspaceChangesResult, WorkspaceSearchResult } from '@dashboard/types/models';
+import { execWorkspaceCommand, getWorkspaceDiff, listAllWorkspaceChanges, searchWorkspace } from '@armada/client';
+import type { WorkspaceChangesResult, WorkspaceSearchResult } from '@armada/client/types/models';
 import { parseUnifiedDiff, type UnifiedDiffLineKind } from '@dashboard/lib/unifiedDiff';
 import { ActionRow } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';

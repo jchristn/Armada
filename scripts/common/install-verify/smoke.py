@@ -114,8 +114,6 @@ def main():
     parser.add_argument("--repo-url", required=True, help="Git repository URL or path as seen from the Admiral")
     parser.add_argument("--default-branch", default="main")
     parser.add_argument("--dashboard-url", action="append", default=[], help="Extra URL that must serve the React dashboard (repeatable)")
-    parser.add_argument("--admiral-dashboard", choices=["react", "any"], default="react",
-                        help="react: the Admiral's /dashboard must serve the React build; any: the legacy pages also pass")
     parser.add_argument("--api-via", default=None, help="Extra base URL (for example the nginx dashboard) whose /api/v1/whoami must accept the session")
     parser.add_argument("--email", default="admin@armada")
     parser.add_argument("--tenant", default="default")
@@ -141,18 +139,16 @@ def main():
         return 1
 
     # Dashboard pages are public HTML; the login happens in the browser against the same API checked below.
-    # The React dashboard is recognized by its /dashboard/assets/ module script, which must load too; the
-    # legacy embedded pages (served when no React build ships with the server) do not count as React.
-    targets = [(api.base_url + "/dashboard", args.admiral_dashboard == "react")]
-    targets += [(u, True) for u in args.dashboard_url]
-    for url, require_react in targets:
+    # The React dashboard is recognized by its /dashboard/assets/ module script, which must load too. An
+    # Admiral without a React build answers 503 with a page that says the dashboard is not built.
+    for url in [api.base_url + "/dashboard"] + args.dashboard_url:
         status, payload, content_type = api.request("GET", "", url=url, raw=True)
         text = payload.decode("utf-8", "replace")
         is_html = "<html" in text[:4096].lower() or "text/html" in content_type
         match = re.search(r'src="(/dashboard/assets/[^"]+\.js)"', text)
-        kind = "react" if match else "legacy"
+        kind = "react" if match else "not the React build"
         detail = "HTTP " + str(status) + ", " + str(len(payload)) + " bytes, " + kind
-        ok = status == 200 and is_html and (kind == "react" or not require_react)
+        ok = status == 200 and is_html and match is not None
         step(ok, "Dashboard page " + url, detail)
         if match:
             parts = urllib.parse.urlsplit(url)
@@ -250,7 +246,7 @@ def main():
     seen = []
     deadline = time.time() + args.mission_timeout
     while time.time() < deadline:
-        status, page = api.request("GET", "/api/v1/missions?voyageId=" + voyage_id + "&pageSize=50")
+        status, page = api.request("GET", "/api/v1/missions?voyageId=" + voyage_id + "&maxResults=50")
         objects = page.get("Objects", []) if isinstance(page, dict) else (page if isinstance(page, list) else [])
         candidates = [m for m in objects if isinstance(m, dict) and m.get("VoyageId") == voyage_id]
         if candidates:

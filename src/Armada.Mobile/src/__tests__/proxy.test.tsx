@@ -4,8 +4,8 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { createHash } from 'crypto';
 import type { ReactNode } from 'react';
-import * as client from '@dashboard/api/client';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import { AuthProvider, useAuth, type AuthHooks } from '../auth/AuthContext';
 import {
   ProxyError,
@@ -16,12 +16,13 @@ import {
   type FetchLike,
   type ProxyClient,
 } from '../proxy/proxyApi';
-import { createProxySocketFactory, proxySubprotocol, type NativeWebSocketCtor } from '../proxy/proxySocket';
+import { createProxySocketFactory, proxySubprotocol } from '../proxy/proxySocket';
 import { base64UrlUtf8, sha256Hex } from '../proxy/sha256';
-import type { SocketLike } from '@dashboard/lib/armadaSocket';
+import type { SocketLike } from '@armada/client/socket';
+import type { NativeWebSocketCtor } from '../socket/nativeSocket';
 import { proxyTokenKey, tokenKey } from '../storage/secure';
 
-jest.mock('@dashboard/api/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client> & { __fireUnauthorized: () => void };
 const secureStore = (SecureStore as unknown as { __store: Map<string, string> }).__store;
@@ -179,7 +180,7 @@ describe('proxy WebSocket factory', () => {
     expect(socket.url).toBe('wss://proxy.example/ws?token=A1');
     expect(socket.protocols).toEqual(['armada', proxySubprotocol('P1')]);
     expect(proxySubprotocol('P1')).toBe(`armada-proxy-session.${Buffer.from('P1').toString('base64url')}`);
-    expect(socket.options).toBeUndefined();
+    expect(socket.options).toEqual({ headers: { 'X-Armada-Contract': '2.0' } });
     expect(mode()).toBe('subprotocol');
   });
 
@@ -192,7 +193,7 @@ describe('proxy WebSocket factory', () => {
     factory('wss://p/ws');
     const second = FakeNativeSocket.created[1];
     expect(second.protocols).toBeNull();
-    expect(second.options).toEqual({ headers: { 'X-Armada-Proxy-Session': 'P1' } });
+    expect(second.options).toEqual({ headers: { 'X-Armada-Contract': '2.0', 'X-Armada-Proxy-Session': 'P1' } });
     second.open();
     second.fail();
     expect(mode()).toBe('header');

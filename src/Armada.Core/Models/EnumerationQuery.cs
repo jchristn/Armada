@@ -7,41 +7,12 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// Query parameters for paginated enumeration of entities.
-    /// Supports page-based pagination, date filtering, ordering, and entity-specific filters.
+    /// Supports paging, date filtering, ordering, and entity-specific filters. Page with MaxResults, then Skip or
+    /// ContinuationToken (docs/ENUMERATION.md).
     /// </summary>
-    public class EnumerationQuery
+    public class EnumerationQuery : PagedQuery
     {
-        #region Private-Members
-
-        private int _PageNumber = 1;
-        private int _PageSize = CollectionLimits.DefaultPageSize;
-
-        #endregion
-
         #region Public-Members
-
-        /// <summary>
-        /// Page number (1-based). Default is 1.
-        /// </summary>
-        public int PageNumber
-        {
-            get => _PageNumber;
-            set => _PageNumber = value < 1 ? 1 : value;
-        }
-
-        /// <summary>
-        /// Number of results per page. Default is 10. Min 1, max 1000.
-        /// </summary>
-        public int PageSize
-        {
-            get => _PageSize;
-            set
-            {
-                if (value < CollectionLimits.MinPageSize) _PageSize = CollectionLimits.MinPageSize;
-                else if (value > CollectionLimits.MaxPageSize) _PageSize = CollectionLimits.MaxPageSize;
-                else _PageSize = value;
-            }
-        }
 
         /// <summary>
         /// Sort order. Default is CreatedDescending (newest first).
@@ -176,15 +147,18 @@ namespace Armada.Core.Models
         {
         }
 
+        /// <summary>
+        /// Instantiate for a list with its own page size.
+        /// </summary>
+        /// <param name="defaultPageSize">Page size when the caller names none.</param>
+        /// <param name="maxPageSize">Largest page, at most 1000.</param>
+        public EnumerationQuery(int defaultPageSize, int maxPageSize = CollectionLimits.MaxPageSize) : base(defaultPageSize, maxPageSize)
+        {
+        }
+
         #endregion
 
         #region Public-Methods
-
-        /// <summary>
-        /// Calculate the SQL OFFSET for this query.
-        /// </summary>
-        [JsonIgnore]
-        public int Offset => (PageNumber - 1) * PageSize;
 
         /// <summary>
         /// Apply querystring overrides. Any non-null/non-empty querystring value replaces the body value.
@@ -194,11 +168,7 @@ namespace Armada.Core.Models
         {
             string? val;
 
-            val = queryGetter("pageNumber");
-            if (!String.IsNullOrEmpty(val) && int.TryParse(val, out int pn)) PageNumber = pn;
-
-            val = queryGetter("pageSize");
-            if (!String.IsNullOrEmpty(val) && int.TryParse(val, out int ps)) PageSize = ps;
+            ApplyPagingQuerystring(queryGetter);
 
             val = queryGetter("order");
             if (!String.IsNullOrEmpty(val) && Enum.TryParse<EnumerationOrderEnum>(val, true, out EnumerationOrderEnum ord)) Order = ord;

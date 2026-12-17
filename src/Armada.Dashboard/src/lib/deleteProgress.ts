@@ -10,7 +10,7 @@ type Translate = (text: string, params?: Record<string, string | number | null |
 /** A kind of record the dashboard deletes or purges. */
 export type DeleteProgressKind =
   | 'fleet' | 'vessel' | 'captain' | 'mission' | 'missionPurge' | 'voyagePurge' | 'dock' | 'signal' | 'event'
-  | 'mergeEntry' | 'persona' | 'pipeline' | 'playbook' | 'workflowProfile' | 'projectProfile' | 'skill' | 'harbor'
+  | 'mergeEntry' | 'employee' | 'pipeline' | 'playbook' | 'workflowProfile' | 'projectProfile' | 'skill' | 'harbor'
   | 'modelEndpoint' | 'memory' | 'fleetAction' | 'cliPermissionRule' | 'conversation' | 'planningSession'
   | 'refinementSession' | 'backlogItem' | 'deployment' | 'environment' | 'incident' | 'release' | 'runbook'
   | 'checkRun' | 'requestHistoryEntry' | 'workspaceEntry' | 'tenant' | 'user' | 'credential' | 'blackBoxEntry';
@@ -46,7 +46,7 @@ function singular(t: Translate, kind: DeleteProgressKind): string {
     case 'signal': return t('Deleting signal');
     case 'event': return t('Deleting event');
     case 'mergeEntry': return t('Deleting merge queue entry');
-    case 'persona': return t('Deleting persona');
+    case 'employee': return t('Deleting employee');
     case 'pipeline': return t('Deleting pipeline');
     case 'playbook': return t('Deleting playbook');
     case 'workflowProfile': return t('Deleting workflow profile');
@@ -89,7 +89,7 @@ function plural(t: Translate, kind: DeleteProgressKind, count: number): string {
     case 'signal': return t('{count, plural, one {Deleting # signal} other {Deleting # signals}}', p);
     case 'event': return t('{count, plural, one {Deleting # event} other {Deleting # events}}', p);
     case 'mergeEntry': return t('{count, plural, one {Deleting # merge queue entry} other {Deleting # merge queue entries}}', p);
-    case 'persona': return t('{count, plural, one {Deleting # persona} other {Deleting # personas}}', p);
+    case 'employee': return t('{count, plural, one {Deleting # employee} other {Deleting # employees}}', p);
     case 'pipeline': return t('{count, plural, one {Deleting # pipeline} other {Deleting # pipelines}}', p);
     case 'playbook': return t('{count, plural, one {Deleting # playbook} other {Deleting # playbooks}}', p);
     case 'workflowProfile': return t('{count, plural, one {Deleting # workflow profile} other {Deleting # workflow profiles}}', p);

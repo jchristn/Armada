@@ -71,7 +71,7 @@ namespace Test.Shared.Suites.Tui
                     WorkflowProfilesScreen screen = TuiEntityFixtures.Screen<WorkflowProfilesScreen>(host);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 25, "first page");
                     host.Press(">");
-                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/workflow-profiles", "pageNumber", "2");
+                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/workflow-profiles", "skip", "25");
                     host.Press("<");
                     screen.Grid.SortBy("name", true);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count > 0 && screen.Grid.Rows[0].Name == "Profile 25", "sorted descending");

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Mission, Voyage } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Mission, PageParams, Voyage } from '@armada/client/types/models';
 import { VoyageCreateScreen } from '../screens/operations/VoyageCreateScreen';
 import { VoyageDetail, prefillQuery } from '../screens/operations/VoyageDetail';
 import { VoyagesList } from '../screens/operations/VoyagesList';
@@ -10,9 +10,9 @@ import { page } from '../test/operationsClient';
 import { mockRouter } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => ({
+jest.mock('@armada/client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
-  listPlaybooks: jest.fn(async () => ({ success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] })),
+  listPlaybooks: jest.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
 }));
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
@@ -22,7 +22,7 @@ function voyage(id: string, title: string, patch: Partial<Voyage> = {}): Voyage 
   return {
     id, tenantId: 'default', title, description: null, status: 'InProgress',
     createdUtc: '2026-10-04T00:00:00Z', completedUtc: null, lastUpdateUtc: '2026-10-04T00:00:00Z',
-    autoPush: null, autoCreatePullRequests: null, autoMergePullRequests: null, landingMode: null, ...patch,
+    autoMergePullRequests: null, landingMode: null, ...patch,
   };
 }
 
@@ -34,7 +34,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'gateway', landingMode: null }]) as never);
   api.listCaptains.mockResolvedValue(page([]) as never);
-  api.listPipelines.mockResolvedValue(page([{ id: 'ppl_1', name: 'Reviewed', stages: [{ personaName: 'Worker' }, { personaName: 'Judge' }] }]) as never);
+  api.listPipelines.mockResolvedValue(page([{ id: 'ppl_1', name: 'Reviewed', stages: [{ employeeName: 'Worker' }, { employeeName: 'Judge' }] }]) as never);
   api.getSettings.mockResolvedValue({ landingMode: 'PullRequest' });
   api.listUsers.mockResolvedValue(page([]) as never);
 });
@@ -238,11 +238,11 @@ function serveVoyage(v: Voyage, missions: Mission[]) {
     voyage: v, totalMissions: missions.length, completedMissions: counts['Complete'] ?? 0, failedMissions: counts['Failed'] ?? 0,
     inProgressMissions: counts['InProgress'] ?? 0, missionCountsByStatus: counts, vesselId: missions[0]?.vesselId ?? null, vesselCount: missions.length ? 1 : 0,
   } as never);
-  api.listMissions.mockImplementation(async (params?: { pageNumber?: number; pageSize?: number; filters?: Record<string, string> }) => {
+  api.listMissions.mockImplementation(async (params?: PageParams & { filters?: Record<string, string> }) => {
     const matching = params?.filters?.status ? missions.filter((m) => m.status === params.filters!.status) : missions;
-    const size = params?.pageSize ?? 25;
-    const number = params?.pageNumber ?? 1;
-    return { ...page(matching.slice((number - 1) * size, number * size), matching.length, size), pageNumber: number } as never;
+    const size = params?.maxResults ?? 25;
+    const number = params?.continuationToken ? Number(params.continuationToken.replace('page_', '')) : 1;
+    return { ...page(matching.slice((number - 1) * size, number * size), matching.length, size), continuationToken: number * size < matching.length ? `page_${number + 1}` : null } as never;
   });
   api.getMission.mockImplementation(async (missionId: string) => (missions.find((m) => m.id === missionId) ?? missions[0]) as never);
 }
@@ -256,7 +256,7 @@ describe('VoyageDetail', () => {
   });
 
   it('shows the voyage, progress, landing mode, and missions, and links to them', async () => {
-    serveVoyage(voyage('vyg_1', 'Gateway hardening', { landingMode: 'PullRequest', captainOverridesJson: '[{"persona":"Judge","fallbackTier":"Premium"}]' }), [mission('msn_1', 'Complete'), mission('msn_2', 'Failed')]);
+    serveVoyage(voyage('vyg_1', 'Gateway hardening', { landingMode: 'PullRequest', captainAssignments: [{ employeeName: 'Judge', fallbackTier: 'Premium' }] }), [mission('msn_1', 'Complete'), mission('msn_2', 'Failed')]);
     await renderScreen(<VoyageDetail id="vyg_1" />);
     expect(await screen.findByTestId('voyage-detail-title')).toHaveTextContent('Gateway hardening');
     expect(screen.getByTestId('voyage-progress-text')).toHaveTextContent('1/2 complete, 1 failed');
@@ -272,7 +272,7 @@ describe('VoyageDetail', () => {
     serveVoyage(voyage('vyg_1', 'Gateway hardening'), [mission('msn_1', 'WorkProduced'), mission('msn_2', 'InProgress')]);
     api.getVoyageBlockers.mockResolvedValue({ voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: '', mainReason: 'LandingFailed',
       runningMissions: 1, blockerCount: 1, computedUtc: '2026-10-04T00:00:00Z', blockers: [{ reason: 'LandingFailed', missionId: 'msn_1', missionTitle: 'Mission msn_1',
-        persona: 'Worker', missionStatus: 'WorkProduced', detailCode: null, captainId: null, sinceUtc: '2026-10-04T00:00:00Z', estimatedClearUtc: null,
+        employeeName: 'Worker', missionStatus: 'WorkProduced', detailCode: null, captainId: null, sinceUtc: '2026-10-04T00:00:00Z', estimatedClearUtc: null,
         summary: 'The push was refused.', actions: [] }] });
     await renderScreen(<VoyageDetail id="vyg_1" />);
     expect(await screen.findByTestId('voyage-blocker-section')).toHaveTextContent(/Landing failed · Mission msn_1/);
@@ -286,7 +286,7 @@ describe('VoyageDetail', () => {
     api.listMissions.mockResolvedValue(page([mission('msn_5', 'Complete')]) as never);
     await renderScreen(<VoyageDetail id="vyg_1" />);
     expect(await screen.findByText('Mission msn_5')).toBeTruthy();
-    expect(api.listMissions).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 50, filters: { voyageId: 'vyg_1', order: 'CreatedAscending' } });
+    expect(api.listMissions).toHaveBeenCalledWith({ maxResults: 50, filters: { voyageId: 'vyg_1', order: 'CreatedAscending' } });
     expect(screen.getByTestId('voyage-delete')).toBeTruthy();
   });
 

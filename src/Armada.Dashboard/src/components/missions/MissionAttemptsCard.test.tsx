@@ -2,11 +2,11 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import MissionAttemptsCard from './MissionAttemptsCard';
 import MissionSubmissionsCard from './MissionSubmissionsCard';
-import { getMissionAttempts, listMissionSubmissions } from '../../api/client';
+import { getMissionAttempts, listMissionSubmissions } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { MissionAttemptHistory, StageSubmission } from '../../types/models';
+import type { MissionAttemptHistory, StageSubmission } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getMissionAttempts: vi.fn(),
   listMissionSubmissions: vi.fn(),
 }));
@@ -42,18 +42,18 @@ function history(attempts = 2): MissionAttemptHistory {
   const all = [
     {
       outcomeId: 'out_1', attempt: 1, reworkRound: 0, captainId: 'cpt_open', captainName: 'qwen-worker', runtime: 'ApiEndpoint',
-      model: 'qwen3.8', modelProvider: 'Ollama', disposition: 'Escalated', failureKind: 'ToolCallMalformed', failureReason: 'bad JSON',
-      contractRepairKind: 'None', isRepair: false, escalated: true, nextCaptainId: 'cpt_frontier', isEvaluation: false, durationMs: 190000,
+      model: 'qwen3.8', modelProvider: 'Ollama', disposition: 'TieredUp', failureKind: 'ToolCallMalformed', failureReason: 'bad JSON',
+      contractRepairKind: 'None', isRepair: false, tieredUp: true, nextCaptainId: 'cpt_frontier', isEvaluation: false, durationMs: 190000,
     },
     {
       outcomeId: 'out_2', attempt: 2, reworkRound: 1, captainId: 'cpt_frontier', captainName: 'opus', runtime: 'ClaudeCode',
-      model: 'opus-5.5', disposition: 'Completed', contractRepairKind: 'CompletionLineMissing', isRepair: false, escalated: false,
+      model: 'opus-5.5', disposition: 'Completed', contractRepairKind: 'CompletionLineMissing', isRepair: false, tieredUp: false,
       judgeVerdict: 'PASS', isEvaluation: false, durationMs: 42000,
     },
   ];
   return {
-    missionId: 'msn_1', status: 'Complete', tier: 'Premium', escalationCount: 1, escalatedFromModel: 'qwen3.8', reworkEscalated: false,
-    voyageId: null, persona: 'Worker', mode: 'Implementation', captainId: 'cpt_frontier', escalatedFromCaptainId: 'cpt_open',
+    missionId: 'msn_1', status: 'Complete', tier: 'Premium', tierUpCount: 1, tieredUpFromModel: 'qwen3.8', reworkTieredUp: false,
+    voyageId: null, employeeName: 'Worker', mode: 'Implementation', captainId: 'cpt_frontier', tieredUpFromCaptainId: 'cpt_open',
     redispatchAttempts: 0, outputRepairAttempts: 0, noOpRedispatchAttempts: 0, stallRecoveryAttempts: 0, attempts: all.slice(0, attempts) as unknown as MissionAttemptHistory['attempts'],
   };
 }
@@ -68,11 +68,11 @@ describe('MissionAttemptsCard', () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByText('qwen-worker')).toHaveAttribute('href', '/captains/cpt_open');
     expect(within(rows[0]).getByText('ToolCallMalformed')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Escalated to cpt_frontier')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Tiered up to cpt_frontier')).toBeInTheDocument();
     expect(within(rows[0]).getByText('3m 10s')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Repaired: CompletionLineMissing')).toBeInTheDocument();
     expect(within(rows[1]).getByText('2 (rework 1)')).toBeInTheDocument();
-    expect(screen.getByText(/Escalated from qwen3.8/)).toBeInTheDocument();
+    expect(screen.getByText(/Tiered up from qwen3.8/)).toBeInTheDocument();
     expect(screen.getByText('Attempts (2)')).toBeInTheDocument();
   });
 
@@ -100,9 +100,9 @@ describe('MissionAttemptsCard', () => {
     vi.mocked(getMissionAttempts).mockResolvedValueOnce(history(1)).mockResolvedValue(history(2));
     render(<MemoryRouter><MissionAttemptsCard missionId="msn_1" /></MemoryRouter>);
     expect(await screen.findAllByTestId('mission-attempt-row')).toHaveLength(1);
-    act(() => { handlers.forEach(h => h({ type: 'mission.escalated', data: { missionId: 'msn_other' } })); });
+    act(() => { handlers.forEach(h => h({ type: 'mission.tiered_up', data: { missionId: 'msn_other' } })); });
     expect(getMissionAttempts).toHaveBeenCalledTimes(1);
-    act(() => { handlers.forEach(h => h({ type: 'mission.escalated', data: { missionId: 'msn_1' } })); });
+    act(() => { handlers.forEach(h => h({ type: 'mission.tiered_up', data: { missionId: 'msn_1' } })); });
     await waitFor(() => expect(screen.getAllByTestId('mission-attempt-row')).toHaveLength(2));
   });
 });
@@ -111,7 +111,7 @@ describe('MissionSubmissionsCard', () => {
   beforeEach(() => { vi.mocked(listMissionSubmissions).mockReset(); handlers.length = 0; });
 
   const verdict: StageSubmission = {
-    id: 'sbm_1', missionId: 'msn_1', attemptId: 'out_2', persona: 'Judge', kind: 'Verdict', source: 'Tool', createdUtc: '2026-11-26T10:00:00Z',
+    id: 'sbm_1', missionId: 'msn_1', attemptId: 'out_2', employee: 'Judge', kind: 'Verdict', source: 'Tool', createdUtc: '2026-11-26T10:00:00Z',
     submission: {
       kind: 'Verdict',
       verdict: {

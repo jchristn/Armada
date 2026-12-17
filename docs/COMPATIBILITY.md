@@ -1,7 +1,8 @@
 # Compatibility Policy
 
 > **Type:** policy and reference. Applies from Armada 1.0.0 onward. Keep it in sync with
-> `src/Armada.Core/ApiSurface/ExperimentalSurface.cs`, `docs/api-surface-1.0.json`, and the `E2E.ApiContract` test.
+> `src/Armada.Core/ApiSurface/ExperimentalSurface.cs`, `src/Armada.Core/ApiSurface/RetiredSurface.cs`,
+> `docs/api-surface-2.0.json`, and the `E2E.ApiContract` test.
 
 Armada follows [Semantic Versioning 2.0.0](https://semver.org). From 1.0.0 on, a minor or patch release does not break
 a client, script, or settings file that works against an earlier release with the same major version. This document
@@ -10,7 +11,7 @@ experimental items are marked and graduated.
 
 ## v1.3.0 concurrency exception
 
-The project owner explicitly approved removal of the singular captain mission/dock fields and the vessel concurrency boolean in [the v1.3.0 plan, decisions D3 and D7](../archive/CONCURRENCY_IMPROVEMENTS.md). This is a breaking exception to the usual same-major promise above. Update integrations together with the server: use captain `ActiveMissionIds` and each mission’s `DockId`/`ProcessId`, and replace vessel `AllowConcurrentMissions` / Helm `--allow-concurrent` with the two numeric limits. The removed vessel field and CLI flag produce migration guidance rather than being silently accepted. No compatibility aliases or legacy columns remain after migration 121.
+The project owner explicitly approved removal of the singular captain mission/dock fields and the vessel concurrency boolean in [the v1.3.0 plan, decisions D3 and D7](../archive/CONCURRENCY_IMPROVEMENTS.md). This is a breaking exception to the usual same-major promise above. Update integrations together with the server: use captain `ActiveMissionIds` and each mission’s `DockId`/`ProcessId`, and replace vessel `AllowConcurrentMissions` / Helm `--allow-concurrent` with the two numeric limits. The removed CLI flag produces migration guidance. Since 2.0.0 the removed vessel field is ignored in a REST body, like any unknown member, and an MCP call that sends it is answered with the removal notice. No compatibility aliases or legacy columns remain after migration 121.
 
 The API surface baseline is regenerated for this explicitly approved boundary. Database upgrades preserve active assignments, process IDs and exclusive session ownership; downgrades require restoring the pre-upgrade backup. Hierarchy and wait-reporting APIs are still tracked separately.
 
@@ -21,12 +22,14 @@ The API surface baseline is regenerated for this explicitly approved boundary. D
 - [Compatible and breaking changes](#compatible-and-breaking-changes)
 - [Deprecation](#deprecation)
 - [Experimental surfaces](#experimental-surfaces)
+- [The contract version](#the-contract-version)
 - [The surface file and the contract test](#the-surface-file-and-the-contract-test)
 
 ## What the promise covers
 
-The frozen 1.0 surface is listed item by item in [API_SURFACE_1.0.md](API_SURFACE_1.0.md) (generated from the running
-code; machine-readable copy: `docs/api-surface-1.0.json`). It covers five surfaces:
+The 2.0 surface is listed item by item in [API_SURFACE_2.0.md](API_SURFACE_2.0.md) (generated from the running code;
+machine-readable copy: `docs/api-surface-2.0.json`). It follows the development branch until 2.0.0 is released and is
+frozen then. The 1.0 surface stays as history in [API_SURFACE_1.0.md](API_SURFACE_1.0.md). The promise covers five surfaces:
 
 | Surface | Covered | Reference |
 |---|---|---|
@@ -34,10 +37,11 @@ code; machine-readable copy: `docs/api-surface-1.0.json`). It covers five surfac
 | MCP tools | Tool names; argument names, types, and which arguments are required; the authorization level each tool requires; result fields; the `{ "Error": ... }` failure convention | [MCP_API.md](MCP_API.md) |
 | WebSocket | The `/ws` endpoint and its authentication; client routes (`subscribe`, `command`) and message fields; command actions and their reply envelope; event types, their recipients, and payload field names; camelCase JSON | [WEBSOCKET_API.md](WEBSOCKET_API.md) |
 | CLI (`armada`) | Command names; positional arguments; option long names and short aliases; which arguments and options are required; exit status (0 on success, non-zero on failure); field names of `--json` output | `armada help` |
-| Settings | `settings.json` keys (camelCase dotted paths), their types, and their meaning; enum values accepted by a key | [API_SURFACE_1.0.md](API_SURFACE_1.0.md#settings) |
+| Settings | `settings.json` keys (camelCase dotted paths), their types, and their meaning; enum values accepted by a key | [API_SURFACE_2.0.md](API_SURFACE_2.0.md#settings) |
 
 Data is covered by the upgrade promise rather than this document: a 1.x Admiral upgrades the database of any earlier 1.x
-(and 0.9.x) release in place on every supported provider, and backs it up first ([UPGRADING.md](UPGRADING.md)).
+(and 0.9.x) release in place on every supported provider, and backs it up first ([UPGRADING.md](UPGRADING.md)). A 2.0.0 Admiral upgrades 1.7.0 and
+later, and refuses to start on an older database, with a message that says to install 1.7.0 first.
 
 ## What is not covered
 
@@ -57,7 +61,7 @@ Data is covered by the upgrade promise rather than this document: a 1.x Admiral 
 - **Ordering** of results that are not explicitly sorted, timing fields (`TotalMs`, `elapsedMs`), and the contents of
   free-form `Data`, `Metadata`, and JSON-text fields.
 - **Internal interfaces**: the C# types and methods of `Armada.Core`, `Armada.Server`, and `Armada.Runtimes` (they are
-  not a supported library API), the database schema (use the APIs), prompt template and persona text, and the files under
+  not a supported library API), the database schema (use the APIs), prompt template and employee text, and the files under
   the data directory other than `settings.json`.
 - **Not yet in the surface file**: the proxy API (`/proxy-api/v1`, [PROXY_API.md](PROXY_API.md)) and the remote-control
   tunnel protocol ([TUNNEL_PROTOCOL.md](TUNNEL_PROTOCOL.md)) are documented and versioned with their own protocol
@@ -113,23 +117,35 @@ release, and the CHANGELOG says so when it does.
   surface file, and note the graduation in the CHANGELOG. From then on it is covered.
 - A covered item never becomes experimental again within a major release (the contract test fails if it does).
 
+## The contract version
+
+The contract has a version, `major.minor` (`Constants.ContractVersion`). Clients send theirs in the header
+`X-Armada-Contract`, and the Admiral refuses another major with `422` and `Data.Code` `ContractMismatch`, which names the side
+to update; a request without the header is served ([REST_API.md](REST_API.md#contract-version)). The minor part grows with
+compatible additions. The major part changes only with a breaking change in a major release.
+
 ## The surface file and the contract test
 
 - `scripts/common/generate-api-surface.sh` (Windows: `scripts\windows\generate-api-surface.bat`) boots a throwaway
-  Admiral and rewrites `docs/api-surface-1.0.json` and `docs/API_SURFACE_1.0.md` from the running code: REST routes from
+  Admiral and rewrites `docs/api-surface-2.0.json` and `docs/API_SURFACE_2.0.md` from the running code: REST routes from
   the web server's route table and OpenAPI metadata joined with `RouteAuthorizationRegistry`, MCP tools and input schemas
   as registered joined with `McpToolAuthorizationRegistry`, the WebSocket contract from `WebSocketSurface`, the CLI
   command model from Helm, and settings keys by reflection over `ArmadaSettings`.
 - The `E2E.ApiContract` suite builds the same surface from the code under test and compares it to
-  `docs/api-surface-1.0.json`. It fails on any removal or incompatible change of a non-experimental item and prints a
+  `docs/api-surface-2.0.json`. It fails on any removal or incompatible change of a non-experimental item and prints a
   diff (`BREAKING`, `ADDED`, `NOTES`); additions pass. It also checks that experimental items carry their markers, that
   every declared WebSocket command reaches a handler, that every event type the server broadcasts is declared, and that
-  `API_SURFACE_1.0.md` matches the JSON file.
+  each `API_SURFACE` Markdown file matches its JSON file.
+- The same suite compares the 2.0 file with the frozen 1.0 file. Every name that left must be in
+  `src/Armada.Core/ApiSurface/RetiredSurface.cs` with its replacement, the release and the item that removed it, and
+  nothing that list marks as in effect may still exist. A removed route answers `410` with the code `Removed`, a removed
+  WebSocket command answers `command.error` with the same code, and a removed CLI command prints its replacement on
+  standard error and exits non-zero.
 - **When you add** a route, tool, argument, command, event, CLI option, or settings key: declare authorization for routes
   and tools (`RouteAuthorizationRegistry`, `McpToolAuthorizationRegistry`), declare WebSocket commands and events in
   `WebSocketSurface`, then run the generator and commit the regenerated files in the same change so the addition is
   frozen.
 - **When the test fails** with a breaking change: restore the item, or follow [Deprecation](#deprecation) and make the
-  change in the next major release. A major release starts a new surface file (`api-surface-2.0.json`) and leaves the
-  1.0 file as history.
+  change in the next major release. A major release starts a new surface file, as 2.0.0 did, and leaves the one before
+  it as history.
 - Only a deliberate, reviewed change edits the surface files; review their diff like code.

@@ -143,7 +143,8 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <param name="closeLink">Closes the transport behind the link, used when the sweep finds the link dead; null when
         /// the transport cannot be closed from here.</param>
-        /// <returns>The acknowledgement to send to the Harbor. Besides acceptance it names the jobs the Admiral still owns on
+        /// <returns>The acknowledgement to send to the Harbor; not accepted, with the reason, when the Harbor speaks another
+        /// protocol major, is registered to another identity, or is past a limit. Besides acceptance it names the jobs the Admiral still owns on
         /// the Harbor and the last job message received from it.</returns>
         /// <exception cref="ArgumentNullException">Thrown when required arguments are missing.</exception>
         /// <exception cref="ArgumentException">Thrown when the handshake has no Harbor id or name.</exception>
@@ -159,6 +160,20 @@ namespace Armada.Core.Services
             if (send == null) throw new ArgumentNullException(nameof(send));
             if (String.IsNullOrWhiteSpace(handshake.HarborId)) throw new ArgumentException("Handshake is missing a harbor id.");
             if (String.IsNullOrWhiteSpace(handshake.Name)) throw new ArgumentException("Handshake is missing a harbor name.");
+
+            // Another protocol major is refused before anything is stored: the two ends would misread each other's messages.
+            string? versionRefusal = HarborProtocolVersion.RefuseHarbor(handshake.ProtocolVersion);
+            if (versionRefusal != null)
+            {
+                _Logging.Warn(_Header + "refused harbor " + handshake.HarborId + " (" + handshake.Name + "): " + versionRefusal);
+                return new HarborHandshakeAck
+                {
+                    CorrelationId = handshake.CorrelationId,
+                    ProtocolVersion = HarborProtocol.Version,
+                    Accepted = false,
+                    Reason = versionRefusal
+                };
+            }
 
             // Register (or re-link) first: a Harbor id registered to another identity is refused before the live
             // connection is replaced, so another credential cannot take over the link.
@@ -182,17 +197,20 @@ namespace Armada.Core.Services
                 return new HarborHandshakeAck
                 {
                     CorrelationId = handshake.CorrelationId,
+                    ProtocolVersion = HarborProtocol.Version,
                     Accepted = false,
                     Reason = "Harbor id is registered to a different identity."
                 };
             }
             catch (TenantLimitExceededException ex)
             {
-                // 1.8.0: a new Harbor past the tenant's MaxHarbors is refused with a reason the tray app shows.
+                // 2.0.0: a new Harbor past the tenant's MaxHarbors is refused with a reason the Harbor window, its tray menu
+                // and its Status page show.
                 _Logging.Warn(_Header + "refused harbor " + handshake.HarborId + ": " + ex.Message);
                 return new HarborHandshakeAck
                 {
                     CorrelationId = handshake.CorrelationId,
+                    ProtocolVersion = HarborProtocol.Version,
                     Accepted = false,
                     Reason = ex.Message
                 };
@@ -204,6 +222,7 @@ namespace Armada.Core.Services
                 return new HarborHandshakeAck
                 {
                     CorrelationId = handshake.CorrelationId,
+                    ProtocolVersion = HarborProtocol.Version,
                     Accepted = false,
                     Reason = ex.Message
                 };
@@ -279,6 +298,7 @@ namespace Armada.Core.Services
             return new HarborHandshakeAck
             {
                 CorrelationId = handshake.CorrelationId,
+                ProtocolVersion = HarborProtocol.Version,
                 Accepted = true,
                 McpBaseUrl = _AdvertisedMcpBaseUrl,
                 OwnedJobIds = owned,
@@ -1149,7 +1169,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Close every live link of a tenant's Harbors (1.8.0: the tenant was suspended or scheduled for deletion).
+        /// Close every live link of a tenant's Harbors (2.0.0: the tenant was suspended or scheduled for deletion).
         /// A Harbor's credential is checked only at the handshake, so this ends links already open; the Harbor's
         /// reconnects are then refused until the tenant is Active again.
         /// </summary>

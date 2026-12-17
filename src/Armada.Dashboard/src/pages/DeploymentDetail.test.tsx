@@ -8,12 +8,12 @@ import {
   listRunbookExecutions,
   listVessels,
   listWorkflowProfiles,
-} from '../api/client';
-import type { Deployment } from '../types/models';
+} from '@armada/client';
+import type { Deployment } from '@armada/client/types/models';
 
-const page = { success: true, pageNumber: 1, pageSize: 9999, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] };
+const page = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   approveDeployment: vi.fn(),
   createDeployment: vi.fn(),
   deleteDeployment: vi.fn(),

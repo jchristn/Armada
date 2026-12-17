@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Inbox from './Inbox';
-import { applyModelAlertAction, decideCliPermissionRequest, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from '../api/client';
-import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from '../types/models';
-import type { BlackBoxEntry } from '../types/blackbox';
+import { applyModelAlertAction, decideCliPermissionRequest, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from '@armada/client';
+import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from '@armada/client/types/models';
+import type { BlackBoxEntry } from '@armada/client/types/blackbox';
 
-vi.mock('../api/client', () => ({ getInbox: vi.fn(), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
+vi.mock('@armada/client', () => ({ getInbox: vi.fn(), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
 const handlers = new Set<(msg: WebSocketMessage) => void>();
 vi.mock('../context/WebSocketContext', () => ({
   useWebSocket: () => ({
@@ -312,7 +312,7 @@ describe('Needs You failure rows: black box actions', () => {
 
 describe('Needs You model scorecard alerts', () => {
   const alert: ModelAlert = {
-    id: 'mal_1', profileId: 'mdl_1', model: 'qwen3-coder:30b', revisionGroup: 'g1', persona: 'Worker', vesselId: 'vsl_1', vesselName: 'Armada',
+    id: 'mal_1', profileId: 'mdl_1', model: 'qwen3-coder:30b', revisionGroup: 'g1', employeeName: 'Worker', vesselId: 'vsl_1', vesselName: 'Armada',
     rule: 'FirstPassSuccess', status: 'Open', title: 'qwen3-coder:30b as Worker on Armada: first pass 4 of 11',
     detail: 'First-pass success 36% (4 of 11) is below 50%.', count: 4, of: 11, value: 0.36, threshold: 0.5,
     createdUtc: '2026-10-30T00:00:00Z', lastRaisedUtc: '2026-10-30T00:00:00Z', lastEvaluatedUtc: '2026-10-30T00:00:00Z',
@@ -377,7 +377,7 @@ describe('Needs You model scorecard alerts', () => {
 
   it('applies a tier suggestion (RS-8.5) with Apply tier', async () => {
     const tier: ModelAlert = {
-      ...alert, id: 'mal_2', rule: 'TierSuggestion', persona: '', revisionGroup: '', vesselId: null, vesselName: null,
+      ...alert, id: 'mal_2', rule: 'TierSuggestion', employeeName: '', revisionGroup: '', vesselId: null, vesselName: null,
       title: 'qwen3.8:27b: outcome data suggests tier Premium (routing uses Standard)', actions: [],
       suggestedActions: [
         { action: 'ApplyTier', label: 'Apply tier Premium', description: 'Sets the profile tier.', available: true, recommended: true },

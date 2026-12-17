@@ -31,7 +31,7 @@ namespace Armada.Server.Mcp.Tools
         {
             register(
                 "create_pipeline",
-                "Create a new pipeline with an ordered sequence of persona stages",
+                "Create a new pipeline with an ordered sequence of employee stages",
                 new
                 {
                     type = "object",
@@ -52,17 +52,17 @@ namespace Armada.Server.Mcp.Tools
                                 type = "object",
                                 properties = new
                                 {
-                                    personaName = new { type = "string", description = "Persona name for this stage" },
+                                    employeeName = new { type = "string", description = "Employee name for this stage" },
                                     isOptional = new { type = "boolean", description = "Whether this stage is optional (default false)" },
                                     description = new { type = "string", description = "Description of what this stage does" },
                                     requiresReview = new { type = "boolean", description = "Whether the stage's mission waits for human review (approve or deny) before the pipeline advances (default false)" },
                                     reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" },
-                                    firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for this stage in milliseconds, 1000 to 1800000; omit to inherit from the persona, captain, endpoint or server" },
+                                    firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for this stage in milliseconds, 1000 to 1800000; omit to inherit from the employee, captain, endpoint or server" },
                                     stageBudgetMinutes = new { type = "integer", description = "Run-time budget for this stage in minutes, 1 to 1440, counted across relaunches and not while waiting; omit to inherit" },
-                                    overrunAction = new { type = "string", description = "What happens when the stage overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; omit to inherit (server default RerouteThenEscalate)" },
+                                    overrunAction = new { type = "string", description = "What happens when the stage overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; omit to inherit (server default RerouteThenTierUp)" },
                                     captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this stage, for example kind Runtime, runtime Codex, strategy MostRemainingAllowance for lowest usage Codex. A mission target or voyage assignment wins over it")
                                 },
-                                required = new[] { "personaName" }
+                                required = new[] { "employeeName" }
                             }
                         }
                     },
@@ -92,9 +92,9 @@ namespace Armada.Server.Mcp.Tools
                     for (int i = 0; i < request.Stages.Count; i++)
                     {
                         PipelineStageArgs stageArgs = request.Stages[i];
-                        if (String.IsNullOrEmpty(stageArgs.PersonaName)) return (object)McpToolError.InvalidArgument("personaName is required for stage " + (i + 1));
+                        if (String.IsNullOrEmpty(stageArgs.EmployeeName)) return (object)McpToolError.InvalidArgument("employeeName is required for stage " + (i + 1));
 
-                        PipelineStage stage = new PipelineStage(i + 1, stageArgs.PersonaName);
+                        PipelineStage stage = new PipelineStage(i + 1, stageArgs.EmployeeName);
                         string? stageError = ApplyStageArgs(stage, stageArgs, i + 1);
                         if (stageError != null) return (object)McpToolError.InvalidArgument(stageError);
                         stages.Add(stage);
@@ -153,17 +153,17 @@ namespace Armada.Server.Mcp.Tools
                                 type = "object",
                                 properties = new
                                 {
-                                    personaName = new { type = "string", description = "Persona name for this stage" },
+                                    employeeName = new { type = "string", description = "Employee name for this stage" },
                                     isOptional = new { type = "boolean", description = "Whether this stage is optional (default false)" },
                                     description = new { type = "string", description = "Description of what this stage does" },
                                     requiresReview = new { type = "boolean", description = "Whether the stage's mission waits for human review (approve or deny) before the pipeline advances (default false)" },
                                     reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" },
-                                    firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for this stage in milliseconds, 1000 to 1800000; omit to inherit from the persona, captain, endpoint or server" },
+                                    firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for this stage in milliseconds, 1000 to 1800000; omit to inherit from the employee, captain, endpoint or server" },
                                     stageBudgetMinutes = new { type = "integer", description = "Run-time budget for this stage in minutes, 1 to 1440, counted across relaunches and not while waiting; omit to inherit" },
-                                    overrunAction = new { type = "string", description = "What happens when the stage overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; omit to inherit (server default RerouteThenEscalate)" },
+                                    overrunAction = new { type = "string", description = "What happens when the stage overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; omit to inherit (server default RerouteThenTierUp)" },
                                     captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this stage, for example kind Runtime, runtime Codex, strategy MostRemainingAllowance for lowest usage Codex. A mission target or voyage assignment wins over it")
                                 },
-                                required = new[] { "personaName" }
+                                required = new[] { "employeeName" }
                             }
                         }
                     },
@@ -203,9 +203,9 @@ namespace Armada.Server.Mcp.Tools
                         for (int i = 0; i < request.Stages.Count; i++)
                         {
                             PipelineStageArgs stageArgs = request.Stages[i];
-                            if (String.IsNullOrEmpty(stageArgs.PersonaName)) return (object)McpToolError.InvalidArgument("personaName is required for stage " + (i + 1));
+                            if (String.IsNullOrEmpty(stageArgs.EmployeeName)) return (object)McpToolError.InvalidArgument("employeeName is required for stage " + (i + 1));
 
-                            PipelineStage stage = new PipelineStage(i + 1, stageArgs.PersonaName);
+                            PipelineStage stage = new PipelineStage(i + 1, stageArgs.EmployeeName);
                             stage.PipelineId = pipeline.Id;
                             string? stageError = ApplyStageArgs(stage, stageArgs, i + 1);
                             if (stageError != null) return (object)McpToolError.InvalidArgument(stageError);

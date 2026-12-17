@@ -1,3 +1,4 @@
+import { nextToken, pageOf } from '../test/asPage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import FleetActionRunDetail, { RUN_DETAIL_REFRESH_SECONDS } from './FleetActionRunDetail';
@@ -11,14 +12,14 @@ import {
   getVessel,
   listPipelines,
   runFleetAction,
-} from '../api/client';
+} from '@armada/client';
 import { downloadBlob } from '../lib/chartImage';
 import { translateTemplate } from '../i18n/runtime';
-import type { FleetAction, FleetActionRun, FleetActionRunStatus, FleetActionRunTargetSummary } from '../types/models';
+import type { FleetAction, FleetActionRun, FleetActionRunStatus, FleetActionRunTargetSummary } from '@armada/client/types/models';
 
 vi.mock('../lib/chartImage', async (importOriginal) => ({ ...(await importOriginal<typeof import('../lib/chartImage')>()), downloadBlob: vi.fn() }));
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   cancelFleetActionRun: vi.fn(),
   enumerateFleetActionRunTargets: vi.fn(),
   getFleetAction: vi.fn(),
@@ -44,7 +45,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTe
 function run(status: FleetActionRunStatus, overrides: Partial<FleetActionRun> = {}): FleetActionRun {
   return {
     id: 'far_1', tenantId: 'ten', userId: 'usr', actionId: 'fac_1', actionName: 'Build', kind: 'Command',
-    commandText: 'dotnet build', promptTemplate: null, pipelineId: null, persona: null, timeoutSeconds: 300,
+    commandText: 'dotnet build', promptTemplate: null, pipelineId: null, employeeName: null, timeoutSeconds: 300,
     requiresCleanWorkingTree: true, concurrency: 2, status, targetCount: 2, succeededCount: status === 'Completed' ? 2 : 1,
     failedCount: 0, skippedCount: 0, cancelledCount: 0, startedUtc: '2026-10-03T00:00:00Z',
     completedUtc: status === 'Completed' ? '2026-10-03T00:00:10Z' : null, createdUtc: '2026-10-03T00:00:00Z', lastUpdateUtc: '2026-10-03T00:00:00Z',
@@ -55,7 +56,7 @@ function run(status: FleetActionRunStatus, overrides: Partial<FleetActionRun> = 
 function fleetAction(id: string, name: string, scanSourceActionKey: string | null, builtInKey: string | null = null): FleetAction {
   return {
     id, tenantId: 'ten', userId: 'usr', name, description: null, kind: 'Mission', commandText: null, promptTemplate: 'Fix {{scan.summary}}',
-    pipelineId: null, persona: null, timeoutSeconds: 300, defaultConcurrency: 2, requiresCleanWorkingTree: false, isBuiltIn: true,
+    pipelineId: null, employeeName: null, timeoutSeconds: 300, defaultConcurrency: 2, requiresCleanWorkingTree: false, isBuiltIn: true,
     builtInKey, active: true, scanSourceActionKey, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
   };
 }
@@ -83,10 +84,10 @@ const tick = async (seconds: number) => {
 describe('FleetActionRunDetail', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.mocked(enumerateFleetActionRunTargets).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [target] });
-    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 500, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(enumerateFleetActionRunTargets).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [target] });
+    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     vi.mocked(getFleetAction).mockResolvedValue(fleetAction('fac_1', 'Build', null, 'build'));
-    vi.mocked(listPipelines).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listPipelines).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     vi.mocked(getVessel).mockResolvedValue({ id: 'vsl_1', name: 'api', workingDirectory: '/code/api', defaultBranch: 'main' } as never);
   });
 
@@ -174,7 +175,7 @@ describe('FleetActionRunDetail', () => {
   it('offers the paired fix first and starts a follow-up on the failed and findings vessels', async () => {
     vi.mocked(getFleetActionRun).mockResolvedValue({ run: run('CompletedWithFailures', { actionName: 'Run tests', failedCount: 2, findingsCount: 1, targetCount: 4 }) });
     vi.mocked(getFleetAction).mockResolvedValue({ ...fleetAction('fac_1', 'Run tests', null, 'run-tests'), kind: 'Command', commandText: 'dotnet test' });
-    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 500, totalPages: 1, totalRecords: 3, totalMs: 1, objects: [
+    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 3, totalMs: 1, objects: [
       fleetAction('fac_lint', 'Lint', null, 'lint'),
       fleetAction('fac_fix', 'Fix failing tests', 'run-tests', 'fix-failing-tests'),
       fleetAction('fac_vuln', 'Fix vulnerabilities', 'vulnerability-audit', 'fix-vulnerabilities'),
@@ -205,7 +206,7 @@ describe('FleetActionRunDetail', () => {
 
   it('shows no fix call to action without a paired action and disables Follow up for a run with no targets', async () => {
     vi.mocked(getFleetActionRun).mockResolvedValue({ run: run('Completed', { failedCount: 1, targetCount: 0 }) });
-    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 500, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [fleetAction('fac_lint', 'Lint', null, 'lint')] });
+    vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [fleetAction('fac_lint', 'Lint', null, 'lint')] });
     renderPage();
     expect(await screen.findByRole('button', { name: 'Follow up...' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^Fix / })).not.toBeInTheDocument();
@@ -220,11 +221,11 @@ describe('FleetActionRunDetail', () => {
     const first = [reportTarget('a', 'api', '## Findings\n\n- **Hard-coded token** in config', 40), reportTarget('b', 'web', undefined, 12)];
     const second = [reportTarget('c', 'cli', 'No issues found.', 16)];
     vi.mocked(enumerateFleetActionRunTargets).mockImplementation(async (_runId, query) => {
-      if (!query?.includeOutput) return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 3, totalMs: 1, objects: [...first, ...second] };
-      const size = query.pageSize ?? 10;
+      if (!query?.includeOutput) return { success: true, totalRecords: 3, totalMs: 1, objects: [...first, ...second] };
+      const size = query.maxResults ?? 10;
       const all = [...first, ...second];
-      if (size >= 50) return { success: true, pageNumber: 1, pageSize: size, totalPages: 1, totalRecords: 3, totalMs: 1, objects: all };
-      return { success: true, pageNumber: query.pageNumber ?? 1, pageSize: size, totalPages: 2, totalRecords: 3, totalMs: 1, objects: query.pageNumber === 2 ? second : first };
+      if (size >= 50) return { success: true, totalRecords: 3, totalMs: 1, objects: all };
+      return { success: true, totalRecords: 3, totalMs: 1, objects: pageOf(query) === 2 ? second : first, continuationToken: nextToken(pageOf(query), 2) };
     });
     // A server that ignores IncludeOutput leaves outputText off; the view reads that target directly.
     vi.mocked(getFleetActionRunTarget).mockResolvedValue({ ...reportTarget('b', 'web', undefined, 12), tenantId: 'ten', renderedText: 'Review', outputText: 'Web looks fine.', errorText: null });
@@ -237,7 +238,7 @@ describe('FleetActionRunDetail', () => {
     expect(screen.getByLabelText('Report')).toBeChecked();
     expect(screen.queryByText('No issues found.')).not.toBeInTheDocument();
     const reportCalls = vi.mocked(enumerateFleetActionRunTargets).mock.calls.filter(([, q]) => q?.includeOutput);
-    expect(reportCalls[0][1]).toMatchObject({ pageNumber: 1, pageSize: 10, includeOutput: true });
+    expect(reportCalls[0][1]).toMatchObject({ maxResults: 10, includeOutput: true });
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('No issues found.')).toBeInTheDocument();

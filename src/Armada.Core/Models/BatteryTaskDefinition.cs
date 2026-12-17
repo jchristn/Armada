@@ -2,9 +2,10 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using Armada.Core.Services;
+    using System.Text.Json.Serialization;
 
     /// <summary>
-    /// One battery task: the mission prompt, the persona it tests and how it is graded.
+    /// One battery task: the mission prompt, the employee it tests and how it is graded.
     /// </summary>
     public class BatteryTaskDefinition
     {
@@ -21,9 +22,10 @@ namespace Armada.Core.Models
         public string? Title { get; set; } = null;
 
         /// <summary>
-        /// Persona the task tests (Worker, Test Engineer, Judge, Architect, Linter, Recorder, ...).
+        /// Employee the task tests (Worker, Test Engineer, Judge, Architect, Linter, Recorder, ...).
         /// </summary>
-        public string? Persona { get; set; } = null;
+        [JsonPropertyName("employee")]
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Optional difficulty label.

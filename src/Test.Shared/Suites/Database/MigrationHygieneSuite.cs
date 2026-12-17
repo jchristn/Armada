@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Database
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Text.RegularExpressions;
     using System.Threading;
@@ -21,9 +22,9 @@ namespace Test.Shared.Suites.Database
 
     /// <summary>
     /// Migration hygiene (V1 readiness W3.3): every provider's migrations are numbered 1..N without gaps, contain
-    /// no destructive statements beyond a reviewed legacy allowlist (additive), and are idempotent: applying the
-    /// full migration list a second time on top of a migrated, populated database succeeds and changes neither
-    /// the schema nor the data. The replay cases run against the configured test provider, so the database
+    /// no destructive statements beyond the removals <see cref="SchemaRemovals"/> declares (additive), and are
+    /// idempotent: applying the full migration list a second time on top of a migrated, populated database succeeds and
+    /// changes neither the schema nor the data. The replay cases run against the configured test provider, so the database
     /// parity script runs them on SQLite and PostgreSQL.
     /// </summary>
     public sealed class MigrationHygieneSuite : IArmadaTestSuite
@@ -33,13 +34,16 @@ namespace Test.Shared.Suites.Database
         private const string SuiteId = "Database.MigrationHygiene";
 
         /// <summary>
-        /// Destructive statements that shipped before the additive rule was enforced. Each was reviewed: the SQLite
-        /// table rebuild (rename, copy, drop) only ran once, inside one transaction, on pre-1.0 schemas; the
-        /// max_parallelism drop removed a column nothing reads. Any new destructive statement fails the additive
-        /// case until it is reviewed and added here.
+        /// Destructive statements. The ones that shipped are declared in <see cref="SchemaRemovals.Shipped"/>, which is
+        /// closed. A migration after 155 may only rename, through its definition: what it would drop belongs in
+        /// <see cref="SchemaRemovals.All"/>, which the closing phase works off.
         /// </summary>
         private static readonly Regex _DestructivePattern = new Regex(
             @"\b(DROP\s+TABLE|DROP\s+COLUMN|RENAME\s+TO|RENAME\s+COLUMN|TRUNCATE|sp_rename)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        private static readonly Regex _DeclarablePattern = new Regex(
+            @"^(DROP TABLE (?<copy>\w+)|ALTER TABLE \w+ RENAME TO (?<copy>\w+)|ALTER TABLE (?<table>\w+) (DROP COLUMN|RENAME COLUMN \w+ TO) (?<column>\w+));$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private static readonly Regex _DeletePattern = new Regex(@"^\s*DELETE\s+FROM\b", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -75,24 +79,47 @@ namespace Test.Shared.Suites.Database
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("migrations_additive_all_providers", "No provider migration drops, renames, or deletes outside the reviewed legacy list", TestTags.Positive, ct =>
+            cases.Add(Case("migrations_additive_all_providers", "No provider migration drops, renames, or deletes unless SchemaRemovals declares it or a definition renames", TestTags.Positive, ct =>
             {
                 List<string> violations = new List<string>();
+                HashSet<ShippedSchemaRemoval> used = new HashSet<ShippedSchemaRemoval>();
                 foreach (KeyValuePair<string, IReadOnlyList<SchemaMigration>> provider in AllProviderMigrations())
                 {
                     foreach (SchemaMigration migration in provider.Value)
                     {
-                        foreach (string statement in migration.Statements)
+                        for (int i = 0; i < migration.Statements.Count; i++)
                         {
+                            string statement = migration.Statements[i];
                             bool destructive = _DestructivePattern.IsMatch(statement) || _DeletePattern.IsMatch(statement);
                             if (!destructive) continue;
-                            if (IsReviewedLegacyStatement(provider.Key, migration.Version, statement)) continue;
+                            if (IsDeclaredRename(migration, i)) continue;
+                            ShippedSchemaRemoval? declared = DeclaredBy(provider.Key, migration.Version, statement);
+                            if (declared != null)
+                            {
+                                used.Add(declared);
+                                continue;
+                            }
+
                             violations.Add(provider.Key + " v" + migration.Version + ": " + FirstLine(statement));
                         }
                     }
                 }
 
-                AssertEqual(0, violations.Count, "unreviewed destructive migration statements: " + String.Join(" | ", violations));
+                AssertEqual(0, violations.Count, "undeclared destructive migration statements: " + String.Join(" | ", violations));
+                List<string> stale = SchemaRemovals.Shipped.Where(r => !used.Contains(r)).Select(r => "v" + r.Version + " " + r.Removal.Label).ToList();
+                AssertEqual(0, stale.Count, "declared removals that no shipped migration makes: " + String.Join(", ", stale));
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("removal_list_is_well_formed", "Every removal is declared once, and docs/UPGRADING.md names each one", TestTags.Positive, ct =>
+            {
+                List<string> labels = SchemaRemovals.All.Select(r => r.Label).ToList();
+                AssertEqual(labels.Count, labels.Distinct(StringComparer.Ordinal).Count(), "a removal is declared twice: " + String.Join(", ", labels));
+                string guide = File.ReadAllText(Path.Combine(SchemaMigrationSuite.FindRepositoryRoot(), "docs", "UPGRADING.md"));
+                List<string> unnamed = SchemaRemovals.All.Concat(SchemaRemovals.Shipped.Select(r => r.Removal))
+                    .Where(r => !guide.Contains("`" + (r.Kind == SchemaRemovalKindEnum.Column ? r.Table + "." + r.Name : r.Name ?? r.Table) + "`", StringComparison.Ordinal))
+                    .Select(r => r.Label).ToList();
+                AssertEqual(0, unnamed.Count, "removals docs/UPGRADING.md does not name: " + String.Join(", ", unnamed));
                 return Task.CompletedTask;
             }));
 
@@ -210,26 +237,27 @@ namespace Test.Shared.Suites.Database
             return result;
         }
 
-        private static bool IsReviewedLegacyStatement(string provider, int version, string statement)
+        private static bool IsDeclaredRename(SchemaMigration migration, int index)
         {
-            string normalized = Regex.Replace(statement, @"\s+", " ").Trim();
-            // Phase 6 deliberately discards pre-revision-2 false choices. SQLite cannot alter column
-            // nullability, so v113 replaces only this flag; the captain row and all other data survive.
-            if (version == 121 && (normalized == "ALTER TABLE vessels DROP COLUMN allow_concurrent_missions;" || normalized == "ALTER TABLE captains DROP COLUMN current_mission_id;" || normalized == "ALTER TABLE captains DROP COLUMN current_dock_id;")) return true;
-            if (provider == "Sqlite" && version == 113 &&
-                (normalized == "ALTER TABLE captains RENAME COLUMN usage_capture_enabled TO usage_capture_enabled_legacy;" ||
-                 normalized == "ALTER TABLE captains DROP COLUMN usage_capture_enabled_legacy;")) return true;
-            if (provider == "Sqlite")
-            {
-                // v8: captains.max_parallelism removed (column superseded by per-captain single-mission slots).
-                if (normalized.StartsWith("ALTER TABLE captains DROP COLUMN max_parallelism", StringComparison.OrdinalIgnoreCase)) return true;
+            if (migration.Operations.Count == 0) return false;
+            SchemaOperationKindEnum kind = migration.Operations[index].Kind;
+            return kind == SchemaOperationKindEnum.RenameTable || kind == SchemaOperationKindEnum.RenameColumn;
+        }
 
-                // Multi-tenant table rebuild: rename to *_old, recreate with constraints, copy rows, drop *_old.
-                if (Regex.IsMatch(normalized, @"^ALTER TABLE \w+ RENAME TO \w+_old;$", RegexOptions.IgnoreCase)) return true;
-                if (Regex.IsMatch(normalized, @"^DROP TABLE \w+_old;$", RegexOptions.IgnoreCase)) return true;
-            }
-
-            return false;
+        /// <summary>
+        /// The shipped removal that declares a statement. A table rebuild first renames the table to the copy it drops at the
+        /// end, so the entry for the copy covers both statements; the same goes for a column.
+        /// </summary>
+        private static ShippedSchemaRemoval? DeclaredBy(string provider, int version, string statement)
+        {
+            Match match = _DeclarablePattern.Match(Regex.Replace(statement, @"\s+", " ").Trim());
+            if (!match.Success) return null;
+            string column = match.Groups["column"].Value;
+            string table = column.Length > 0 ? match.Groups["table"].Value : match.Groups["copy"].Value;
+            return SchemaRemovals.Shipped.FirstOrDefault(r => r.Version == version
+                && (r.Provider == null || r.Provider.Value.ToString() == provider)
+                && r.Removal.Table == table
+                && (r.Removal.Name ?? String.Empty) == column);
         }
 
         private static string FirstLine(string statement)

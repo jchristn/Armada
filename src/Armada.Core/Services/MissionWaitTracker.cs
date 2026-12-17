@@ -133,11 +133,11 @@ namespace Armada.Core.Services
                 DateTime episodeStart = timing.QueueStartUtc ?? timing.ReadyUtc;
                 await RetryTransientAsync(() => _Database.MissionWaitIntervals.AttributeCaptainAsync(mission.Id, mission.CaptainId!, episodeStart, token), token).ConfigureAwait(false);
             }
-            KeyValuePair<string, object?> persona = new KeyValuePair<string, object?>("persona", String.IsNullOrWhiteSpace(mission.Persona) ? "none" : mission.Persona);
+            KeyValuePair<string, object?> duty = new KeyValuePair<string, object?>("duty", DutyResolver.OfOrBuild(mission).ToString());
             ArmadaMetrics.SlotWaitSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.ReadyUtc).TotalSeconds),
-                new KeyValuePair<string, object?>("gate_last", timing.LastCapacityGate?.ToString() ?? "None"), persona);
+                new KeyValuePair<string, object?>("gate_last", timing.LastCapacityGate?.ToString() ?? "None"), duty);
             if (timing.QueueStartUtc.HasValue)
-                ArmadaMetrics.QueueSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.QueueStartUtc.Value).TotalSeconds), persona);
+                ArmadaMetrics.QueueSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.QueueStartUtc.Value).TotalSeconds), duty);
         }
 
         /// <summary>Close a mission's open wait because it left Pending.</summary>

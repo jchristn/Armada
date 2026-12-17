@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Client
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Armada.Client contract against a live server for hosted tenancy (1.8.0): idempotent creation with an owner,
+    /// Armada.Client contract against a live server for hosted tenancy (2.0.0): idempotent creation with an owner,
     /// state, entitlements, usage, exports, password verification and purge.
     /// </summary>
     public sealed class ClientContractTenantHostingSuite : IArmadaTestSuite

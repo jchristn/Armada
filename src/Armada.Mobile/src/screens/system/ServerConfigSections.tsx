@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { updateSettings } from '@dashboard/api/client';
-import type { Vessel } from '@dashboard/types/models';
+import { updateSettings } from '@armada/client';
+import type { Vessel } from '@armada/client/types/models';
 import { mergeServerSettings, type ServerSettings } from '@dashboard/lib/serverSettings';
 import { DEFAULT_GLOBAL_LANDING_MODE, findLandingMode, getGlobalLandingModes } from '@dashboard/lib/vesselForm';
 import { SelectField } from '../../components/ui/SelectSheet';
@@ -100,14 +100,13 @@ export function RebuildSettingsSection({ settings, locked, onSaved, vessels }: S
   );
 }
 
-/** Agent Settings: heartbeat, stall threshold, idle captain timeout, and the Default Landing Mode. */
+/** Agent Settings: heartbeat, stall threshold, and the Default Landing Mode. */
 export function AgentSettingsSection({ settings, locked, onSaved }: SectionProps) {
   const { t } = useLocale();
   const draft = useDraft({
     heartbeatIntervalSeconds: String(settings.heartbeatIntervalSeconds),
     stallThresholdMinutes: String(settings.stallThresholdMinutes),
     stageCheckTimeoutMinutes: String(settings.stageCheckTimeoutMinutes ?? 15),
-    idleCaptainTimeoutSeconds: String(settings.idleCaptainTimeoutSeconds),
     landingMode: settings.landingMode || DEFAULT_GLOBAL_LANDING_MODE,
     blockDependentsOfFailedStages: settings.blockDependentsOfFailedStages ?? false,
     outputRepairNormalizerCaptainId: settings.outputRepairNormalizerCaptainId ?? '',
@@ -124,7 +123,6 @@ export function AgentSettingsSection({ settings, locked, onSaved }: SectionProps
       <NumberField label={t('Heartbeat Interval (seconds)')} hint={t('Health check interval, minimum 5 seconds')} value={v.heartbeatIntervalSeconds} onChange={(x) => draft.set({ heartbeatIntervalSeconds: x })} disabled={locked} />
       <NumberField label={t('Stall Threshold (minutes)')} hint={t('Minutes before a captain is considered stalled')} value={v.stallThresholdMinutes} onChange={(x) => draft.set({ stallThresholdMinutes: x })} disabled={locked} />
       <NumberField label={t('Stage Check Timeout (minutes)')} hint={t('Minutes each stage-check command may run')} value={v.stageCheckTimeoutMinutes} onChange={(x) => draft.set({ stageCheckTimeoutMinutes: x })} disabled={locked} />
-      <NumberField label={t('Idle Captain Timeout (seconds)')} hint={t('Auto-remove idle captains after this many seconds (0 = disabled)')} value={v.idleCaptainTimeoutSeconds} onChange={(x) => draft.set({ idleCaptainTimeoutSeconds: x })} disabled={locked} />
       <SelectField
         label={t('Default Landing Mode')}
         hint={`${findLandingMode(modes, v.landingMode).description} ${help}`}
@@ -168,7 +166,6 @@ export function AgentSettingsSection({ settings, locked, onSaved }: SectionProps
             heartbeatIntervalSeconds: intOr(v.heartbeatIntervalSeconds, 5),
             stallThresholdMinutes: intOr(v.stallThresholdMinutes, 1),
             stageCheckTimeoutMinutes: Math.min(240, Math.max(1, intOr(v.stageCheckTimeoutMinutes, 15))),
-            idleCaptainTimeoutSeconds: intOr(v.idleCaptainTimeoutSeconds, 0),
             landingMode: v.landingMode || DEFAULT_GLOBAL_LANDING_MODE,
             ...(blockingSupported ? { blockDependentsOfFailedStages: v.blockDependentsOfFailedStages } : {}),
             ...(normalizerSupported ? { outputRepairNormalizerCaptainId: v.outputRepairNormalizerCaptainId.trim() } : {}),

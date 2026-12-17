@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getUsageMissions } from '../../api/client';
+import { getUsageMissions } from '@armada/client';
+import { servedPageSize, pageAt, pageCount } from '@armada/client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { accountAlias } from '../../lib/usage';
 import { API_EQUIVALENT_TOOLTIP, formatCost, formatUsd } from '../../lib/usageCost';
-import type { UsageMissionFilter, UsageMissionResult, UsageMissionRow } from '../../types/models';
+import type { UsageMissionFilter, UsageMissionResult, UsageMissionRow } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import UsageState from './UsageState';
 
@@ -24,7 +25,6 @@ interface UsageMissionDrilldownProps {
   refreshRevision?: number;
 }
 
-const MAX_PAGE_SIZE = 100;
 
 type SortField = 'totalTokens' | 'name' | 'completion' | 'cost';
 
@@ -73,8 +73,7 @@ export default function UsageMissionDrilldown({ selection, onClose, refreshRevis
       provider: selection.provider,
       sortBy: sortField,
       sortDirection: sortDir === 'asc' ? 'ascending' : 'descending',
-      pageNumber,
-      pageSize,
+      ...pageAt(pageNumber, pageSize),
     };
     if (selection.accountKey) filter.accountKey = selection.accountKey;
     if (selection.hostId) filter.hostId = selection.hostId;
@@ -83,6 +82,8 @@ export default function UsageMissionDrilldown({ selection, onClose, refreshRevis
       .then((data) => {
         if (cancelled) return;
         setResult(data);
+        const served = servedPageSize(data, pageSize);
+        if (served < pageSize) setPageSize(served);
         setError('');
         setStatus('ready');
       })
@@ -243,10 +244,10 @@ export default function UsageMissionDrilldown({ selection, onClose, refreshRevis
           pagination={{
             pageNumber,
             pageSize,
-            totalPages: result?.totalPages ?? 1,
+            totalPages: pageCount(result?.totalRecords, pageSize),
             totalRecords: result?.totalRecords ?? 0,
             onPageChange: setPageNumber,
-            onPageSizeChange: (size) => { setPageSize(Math.min(MAX_PAGE_SIZE, size)); setPageNumber(1); },
+            onPageSizeChange: (size) => { setPageSize(size); setPageNumber(1); },
           }}
         />
       )}

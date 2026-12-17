@@ -6,10 +6,10 @@ vi.mock('./History', () => ({ default: () => <div>History</div> }));
 vi.mock('./RequestHistory', () => ({ default: () => null }));
 vi.mock('./Events', () => ({ default: () => null }));
 vi.mock('./Signals', () => ({ default: () => null }));
-import { getTokenUsage, getUsageLatest, getUsageMissions, getUsageSeries, listCaptains, listHarbors, listRuntimeLogins } from '../api/client';
-import type { UsageSeriesPoint, UsageSeriesResult } from '../types/models';
+import { getTokenUsage, getUsageLatest, getUsageMissions, getUsageSeries, listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
+import type { UsageSeriesPoint, UsageSeriesResult } from '@armada/client/types/models';
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   getTokenUsage: vi.fn(), listCaptains: vi.fn(), getUsageSeries: vi.fn(), getUsageMissions: vi.fn(), getUsageLatest: vi.fn(),
   listRuntimeLogins: vi.fn(), listHarbors: vi.fn(),
 }));
@@ -61,11 +61,11 @@ describe('Token usage tabs', () => {
     vi.resetAllMocks();
     vi.mocked(getTokenUsage).mockResolvedValue(summary as never);
     vi.mocked(listCaptains).mockResolvedValue({ objects: [] } as never);
-    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1 } as never);
+    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, totalRecords: 0, objects: [], totalMs: 1 } as never);
     vi.mocked(listHarbors).mockResolvedValue([] as never);
     vi.mocked(getUsageSeries).mockImplementation(async (filter) => series(filter.metric, filter.from));
-    vi.mocked(getUsageMissions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1, coverage });
-    vi.mocked(getUsageLatest).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1 });
+    vi.mocked(getUsageMissions).mockResolvedValue({ success: true, totalRecords: 0, objects: [], totalMs: 1, coverage });
+    vi.mocked(getUsageLatest).mockResolvedValue({ success: true, totalRecords: 0, objects: [], totalMs: 1 });
   });
 
   it('keeps guidance collapsed and omits the legacy attribution notice without applying filters', async () => {
@@ -176,14 +176,14 @@ describe('Token usage tabs', () => {
 
   it('scopes by a named captain or account, like Token Usage, and applies and clears the window', async () => {
     vi.mocked(getUsageLatest).mockImplementation(async (filter) => ({
-      success: true, pageNumber: filter?.pageNumber ?? 1, pageSize: 100, totalPages: 1, totalRecords: 2, totalMs: 1,
+      success: true, totalRecords: 2, totalMs: 1,
       objects: [
         { id: 'u1', provider: 'anthropic', accountKey: 'acct_work', hostId: 'hbr_choice', harborId: 'hbr_choice', runtime: 'ClaudeCode', loginId: 'rlg_w', windows: [{ name: 'seven_day', model: null, windowMinutes: 10080 }] },
         { id: 'u2', provider: 'openai', accountKey: 'acct_default', hostId: 'admiral', harborId: null, runtime: 'Codex', loginId: null, windows: [] },
       ],
     }) as never);
-    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ id: 'cpt_a', name: 'claude-work' }] } as never);
-    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ id: 'rlg_w', name: 'Work', accountEmail: 'work@example.net' }] } as never);
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ id: 'cpt_a', name: 'claude-work' }] } as never);
+    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ id: 'rlg_w', name: 'Work', accountEmail: 'work@example.net' }] } as never);
     vi.mocked(listHarbors).mockResolvedValue([{ id: 'hbr_choice', name: 'studio-mac' }] as never);
     renderAt('/activity?tab=overview');
     const scope = screen.getByRole('combobox', { name: 'Captain or account' });
@@ -198,7 +198,7 @@ describe('Token usage tabs', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Captain or account' }), { target: { value: 'captain:cpt_a' } });
     await waitFor(() => expect(getUsageSeries).toHaveBeenCalledWith(expect.objectContaining({ metric: 'limits', captainId: 'cpt_a' })));
     expect(vi.mocked(getUsageSeries).mock.calls.filter((c) => c[0].captainId === 'cpt_a').every((c) => c[0].accountKey === undefined)).toBe(true);
-    await waitFor(() => expect(getUsageLatest).toHaveBeenCalledWith(expect.objectContaining({ captainId: 'cpt_a', pageNumber: 1, pageSize: 25 })));
+    await waitFor(() => expect(getUsageLatest).toHaveBeenCalledWith(expect.objectContaining({ captainId: 'cpt_a', maxResults: 25 })));
 
     const window = screen.getByRole('combobox', { name: 'Window' });
     await waitFor(() => expect(within(window).getByRole('option', { name: 'Weekly' })).toHaveValue('seven_day'));
@@ -223,12 +223,12 @@ describe('Token usage tabs', () => {
   });
 
   it('opens the account table with preserved filters from a legacy limits link', async () => {
-    vi.mocked(getUsageLatest).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1 });
+    vi.mocked(getUsageLatest).mockResolvedValue({ success: true, totalRecords: 0, objects: [], totalMs: 1 });
     renderAt('/activity?source=usage-limits&provider=anthropic&accountKey=acct_x&hostId=hbr_y');
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('source=usage-overview'));
     expect(screen.getByTestId('where')).toHaveTextContent('section=account-limits');
     expect(screen.getByRole('tab', { name: 'Captain Usage' })).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() => expect(getUsageLatest).toHaveBeenCalledWith({ provider: 'anthropic', accountKey: 'acct_x', hostId: 'hbr_y', pageNumber: 1, pageSize: 25, sortBy: 'updated', sortDirection: 'descending' }));
+    await waitFor(() => expect(getUsageLatest).toHaveBeenCalledWith({ provider: 'anthropic', accountKey: 'acct_x', hostId: 'hbr_y', maxResults: 25, sortBy: 'updated', sortDirection: 'descending' }));
     expect(screen.getByRole('combobox', { name: 'Captain or account' })).toHaveValue('account:acct_x');
   });
 });

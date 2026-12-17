@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountLimitsTable from './AccountLimitsTable';
-import { getUsageLatest } from '../../api/client';
-import type { EnumerationResult, UsageSnapshotView } from '../../types/models';
+import { getUsageLatest } from '@armada/client';
+import type { EnumerationResult, UsageSnapshotView } from '@armada/client/types/models';
 
-vi.mock('../../api/client', () => ({ getUsageLatest: vi.fn() }));
+vi.mock('@armada/client', () => ({ getUsageLatest: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {
@@ -27,7 +27,7 @@ function view(overrides: Partial<UsageSnapshotView> = {}): UsageSnapshotView {
 }
 
 function page(objects: UsageSnapshotView[]): EnumerationResult<UsageSnapshotView> {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, objects, totalMs: 1 };
+  return { success: true, totalRecords: objects.length, objects, totalMs: 1 };
 }
 
 function renderTable(props: { provider?: string; accountKey?: string; hostId?: string } = {}) {
@@ -49,7 +49,7 @@ describe('AccountLimitsTable', () => {
     renderTable({ provider: 'anthropic', hostId: 'hbr_laptop' });
     await waitFor(() => expect(screen.getByRole('link', { name: 'cpt_a' })).toHaveAttribute('href', '/captains/cpt_a?section=usage'));
     expect(screen.getByRole('link', { name: 'cpt_b' })).toHaveAttribute('href', '/captains/cpt_b?section=usage');
-    expect(getUsageLatest).toHaveBeenCalledWith({ provider: 'anthropic', accountKey: undefined, hostId: 'hbr_laptop', pageNumber: 1, pageSize: 25, sortBy: 'updated', sortDirection: 'descending' });
+    expect(getUsageLatest).toHaveBeenCalledWith({ provider: 'anthropic', accountKey: undefined, hostId: 'hbr_laptop', maxResults: 25, sortBy: 'updated', sortDirection: 'descending' });
     const table = screen.getByRole('table', { name: 'Limits grouped by account and host' });
     expect(within(table).getAllByRole('columnheader').map((header) => header.querySelector('.th-sort-label')?.textContent ?? header.textContent?.replace(/[⇅↕↑↓▲▼]/g, '').trim())).toEqual(['Captain', 'Host ID', 'Runtime', 'Limits', 'Updated', 'Resets']);
     expect(screen.getByRole('progressbar', { name: '5-hour limit usage' })).toHaveAttribute('aria-valuenow', '82');
@@ -129,7 +129,7 @@ describe('AccountLimitsTable', () => {
     expect(table.closest('.request-history-table-wrap')).not.toBeNull();
     expect(screen.getByRole('combobox', { name: /Auto.refresh/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Runtime' }));
-    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'runtime', sortDirection: 'ascending', pageNumber: 1 })));
+    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'runtime', sortDirection: 'ascending' })));
     const calls = vi.mocked(getUsageLatest).mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(getUsageLatest).toHaveBeenCalledTimes(calls + 1));
@@ -150,7 +150,7 @@ describe('AccountLimitsTable', () => {
     const resetCell = within(table).getByText('(5h)').closest('td')!;
     expect(resetCell).toHaveAttribute('title', expect.stringContaining('5h:'));
     fireEvent.click(screen.getByRole('button', { name: 'Resets' }));
-    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'resets', sortDirection: 'ascending', pageNumber: 1 })));
+    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'resets', sortDirection: 'ascending' })));
     fireEvent.click(screen.getByRole('button', { name: 'Resets' }));
     await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'resets', sortDirection: 'descending' })));
   });

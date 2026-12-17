@@ -1,4 +1,4 @@
-import type { MissionAttempt, StageFinding, StageSubmission } from '../types/models';
+import type { MissionAttempt, StageFinding, StageSubmission } from '@armada/client/types/models';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -32,7 +32,7 @@ export function summarizeKinds(kinds: Record<string, number> | null | undefined,
 
 /**
  * Tag class for a StageDispositionEnum value: completed, failed, cancelled, pending, or warning (Relaunched,
- * OutputRepair, Escalated, Interrupted).
+ * OutputRepair, TieredUp, Interrupted).
  */
 export function dispositionClass(disposition: string): string {
   if (disposition === 'Completed') return 'completed';
@@ -44,7 +44,7 @@ export function dispositionClass(disposition: string): string {
 
 /** What happened after the attempt, for the timeline's "Then" column. */
 export function attemptNextStep(a: MissionAttempt, t: Translate): string {
-  if (a.escalated) return a.nextCaptainId ? t('Escalated to {{captain}}', { captain: a.nextCaptainId }) : t('Escalated');
+  if (a.tieredUp) return a.nextCaptainId ? t('Tiered up to {{captain}}', { captain: a.nextCaptainId }) : t('Tiered up');
   if (a.isRepair) return t('Repair rerun');
   if (a.contractRepairKind && a.contractRepairKind !== 'None') return t('Repaired: {{kind}}', { kind: a.contractRepairKind });
   return '-';

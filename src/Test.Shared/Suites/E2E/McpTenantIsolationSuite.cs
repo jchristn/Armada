@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Runtimes.Mcp;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -39,7 +40,7 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, string> _ReferenceIdTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["create_captain"] = "loginId is the captain's runtime login; RuntimeLoginBindingValidator refuses a missing or foreign one the same way",
-            ["create_persona"] = "defaultCaptainId is the persona's default captain; PersonaWriteService refuses a missing or foreign one the same way",
+            ["create_employee"] = "parentEmployeeId, ownerUserId and defaultCaptainId are references; EmployeeService refuses a missing or foreign one the same way",
             ["create_workflow_profile"] = "fleetId and vesselId are the profile's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way",
             ["validate_workflow_profile"] = "fleetId and vesselId are the definition's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way"
         };
@@ -154,7 +155,7 @@ namespace Test.Shared.Suites.E2E
         {
             "objectives", "jobs", "model_endpoints", "harbors", "vessel_health", "fleets", "vessels", "captains", "missions",
             "voyages", "docks", "signals", "events", "releases", "deployments", "incidents", "runbooks", "runbook_executions",
-            "merge_queue", "personas", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
+            "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
             "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins"
         };
@@ -304,7 +305,7 @@ namespace Test.Shared.Suites.E2E
                             string args = JsonHelper.Serialize(new
                             {
                                 entityType = entityType,
-                                pageSize = 1000,
+                                maxResults = 1000,
                                 includeDescription = include,
                                 includeContext = include,
                                 includeTestOutput = include,
@@ -452,8 +453,8 @@ namespace Test.Shared.Suites.E2E
                     if (workflowProfile == null
                         || !String.Equals(workflowProfile.Description, _Marker, StringComparison.Ordinal)
                         || !String.Equals(workflowProfile.UnitTestCommand, "echo " + _Marker, StringComparison.Ordinal)) problems.Add("workflow profile");
-                    Persona? persona = await db.Personas.ReadAsync(_Ids["persona"]).ConfigureAwait(false);
-                    if (persona == null || !String.Equals(persona.Description, _Marker, StringComparison.Ordinal)) problems.Add("persona");
+                    Employee? employee = await db.Employees.ReadAsync(_Ids["employee"]).ConfigureAwait(false);
+                    if (employee == null || !String.Equals(employee.Description, _Marker, StringComparison.Ordinal)) problems.Add("employee");
                     Pipeline? pipeline = await db.Pipelines.ReadAsync(_Ids["pipeline"]).ConfigureAwait(false);
                     if (pipeline == null || !String.Equals(pipeline.Description, _Marker, StringComparison.Ordinal)) problems.Add("pipeline");
                     PromptTemplate? template = await db.PromptTemplates.ReadAsync(_Ids["template"]).ConfigureAwait(false);
@@ -558,6 +559,11 @@ namespace Test.Shared.Suites.E2E
                 _Ids["captain"] = captain.Id;
                 _Names["captain"] = captain.Name;
 
+                EmployeeWriteResult hired = await new EmployeeService(db, new OrganizationTreeService(db)).CreateAsync(
+                    AuthContext.Authenticated(tenant, user, false, true, "Test"), new Employee("iso-employee-" + suffix, "employee.worker") { Description = _Marker }).ConfigureAwait(false);
+                _Ids["employee"] = hired.Employee!.Id;
+                _Names["employee"] = hired.Employee.Name;
+
                 Voyage voyage = new Voyage("iso-voyage-" + suffix, _Marker);
                 voyage.TenantId = tenant;
                 voyage.UserId = user;
@@ -633,19 +639,11 @@ namespace Test.Shared.Suites.E2E
                 workflowProfile = await db.WorkflowProfiles.CreateAsync(workflowProfile).ConfigureAwait(false);
                 _Ids["workflowprofile"] = workflowProfile.Id;
 
-                Persona persona = new Persona("iso-persona-" + suffix, "persona.worker");
-                persona.TenantId = tenant;
-                persona.UserId = user;
-                persona.Description = _Marker;
-                persona = await db.Personas.CreateAsync(persona).ConfigureAwait(false);
-                _Ids["persona"] = persona.Id;
-                _Names["persona"] = persona.Name;
-
                 Pipeline pipeline = new Pipeline("iso-pipeline-" + suffix);
                 pipeline.TenantId = tenant;
                 pipeline.UserId = user;
                 pipeline.Description = _Marker;
-                pipeline.Stages = new List<PipelineStage> { new PipelineStage(1, persona.Name) };
+                pipeline.Stages = new List<PipelineStage> { new PipelineStage(1, _Names["employee"]) };
                 pipeline = await db.Pipelines.CreateAsync(pipeline).ConfigureAwait(false);
                 _Ids["pipeline"] = pipeline.Id;
                 _Names["pipeline"] = pipeline.Name;
@@ -824,6 +822,10 @@ namespace Test.Shared.Suites.E2E
                 case "voyageId":
                 case "sourceVoyageId":
                     single = _Ids["voyage"]; break;
+                case "employeeId":
+                case "parentEmployeeId":
+                case "successorId":
+                    single = _Ids["employee"]; break;
                 case "dockId":
                     single = _Ids["dock"]; break;
                 case "entryId":
@@ -865,7 +867,7 @@ namespace Test.Shared.Suites.E2E
                     break;
                 case "name":
                     if (tool.StartsWith("create_", StringComparison.Ordinal)) break;
-                    if (tool.EndsWith("_persona", StringComparison.Ordinal)) single = _Names["persona"];
+                    if (tool == "get_employee") single = _Names["employee"];
                     else if (tool.EndsWith("_pipeline", StringComparison.Ordinal)) single = _Names["pipeline"];
                     else if (tool.EndsWith("_prompt_template", StringComparison.Ordinal)) single = _Names["template"];
                     break;
@@ -914,7 +916,7 @@ namespace Test.Shared.Suites.E2E
             if (property == "name")
             {
                 if (tool.StartsWith("create_", StringComparison.Ordinal)) return false;
-                return tool.EndsWith("_persona", StringComparison.Ordinal)
+                return tool == "get_employee"
                     || tool.EndsWith("_pipeline", StringComparison.Ordinal)
                     || tool.EndsWith("_prompt_template", StringComparison.Ordinal);
             }

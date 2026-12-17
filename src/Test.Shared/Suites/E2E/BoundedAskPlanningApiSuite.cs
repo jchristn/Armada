@@ -95,21 +95,20 @@ namespace Test.Shared.Suites.E2E
                 List<string> seen = new List<string>();
                 for (int pageNumber = 1; pageNumber <= 3; pageNumber++)
                 {
-                    EnumerationResult<AskTrackedWork> page = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate", new { PageNumber = pageNumber, PageSize = 2 }).ConfigureAwait(false);
+                    EnumerationResult<AskTrackedWork> page = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate", new { Skip = (pageNumber - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
                     AssertEqual(6L, page.TotalRecords, "work total on page " + pageNumber);
-                    AssertEqual(3, page.TotalPages, "work pages");
                     seen.AddRange(page.Objects.Select(w => w.Id));
                 }
 
                 AssertEqual(6, seen.Distinct().Count(), "pages cover every tracked item once");
-                EnumerationResult<AskTrackedWork> past = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate", new { PageNumber = 9, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<AskTrackedWork> past = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate", new { Skip = 16, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "a page past the end is empty");
                 AssertEqual(6L, past.TotalRecords, "with exact totals");
-                EnumerationResult<AskTrackedWork> huge = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate?pageSize=50000", new { }).ConfigureAwait(false);
-                AssertEqual(CollectionLimits.MaxPageSize, huge.PageSize, "an oversized page size is normalized to 1000");
+                EnumerationResult<AskTrackedWork> huge = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate?maxResults=50000", new { }).ConfigureAwait(false);
+                AssertEqual(CollectionLimits.MaxPageSize, huge.MaxResults, "an oversized page size is normalized to 1000");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(root + "/work/enumerate", JsonHelper.ToJsonContent(new { Status = "Bogus" })).ConfigureAwait(false));
 
-                EnumerationResult<AskActionProposal> pending = await PostPageAsync<AskActionProposal>(a, root + "/proposals/enumerate", new { Status = "Pending", PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<AskActionProposal> pending = await PostPageAsync<AskActionProposal>(a, root + "/proposals/enumerate", new { Status = "Pending", MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, pending.TotalRecords, "pending filter counted before paging");
                 AssertEqual(2, pending.Objects.Count, "first page");
 
@@ -117,7 +116,7 @@ namespace Test.Shared.Suites.E2E
                 AskMessagePage messages = JsonHelper.Deserialize<AskMessagePage>(pageJson);
                 AssertEqual(5, messages.Messages.Single(m => m.Id == messageId).ToolCallCount, "the message counts its tool calls");
                 AssertFalse(pageJson.Contains("\"ToolCalls\"", StringComparison.Ordinal), "messages embed no tool calls");
-                EnumerationResult<AskMessageToolCall> callPage = await PostPageAsync<AskMessageToolCall>(a, root + "/messages/" + messageId + "/tool-calls/enumerate", new { PageSize = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
+                EnumerationResult<AskMessageToolCall> callPage = await PostPageAsync<AskMessageToolCall>(a, root + "/messages/" + messageId + "/tool-calls/enumerate", new { MaxResults = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
                 AssertEqual(5L, callPage.TotalRecords, "tool calls paged");
                 AssertEqual(2, callPage.Objects.Count, "page of two");
                 AssertEqual(0L, (await PostPageAsync<AskMessageToolCall>(a, root + "/turn/tool-calls/enumerate", new { }).ConfigureAwait(false)).TotalRecords, "an idle thread has no running-turn tool calls");
@@ -126,7 +125,7 @@ namespace Test.Shared.Suites.E2E
                 AskWorkSnapshot snapshot = JsonHelper.Deserialize<AskWorkSnapshot>(snapshotJson);
                 AssertEqual(3, snapshot.MissionCount, "the snapshot counts its mission rows");
                 AssertFalse(snapshotJson.Contains("\"Missions\"", StringComparison.Ordinal) || snapshotJson.Contains("\"Targets\"", StringComparison.Ordinal), "the snapshot embeds no rows");
-                EnumerationResult<AskWorkMissionSnapshot> rows = await PostPageAsync<AskWorkMissionSnapshot>(a, root + "/work/" + voyageWorkId + "/missions/enumerate", new { PageSize = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
+                EnumerationResult<AskWorkMissionSnapshot> rows = await PostPageAsync<AskWorkMissionSnapshot>(a, root + "/work/" + voyageWorkId + "/missions/enumerate", new { MaxResults = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
                 AssertEqual(3L, rows.TotalRecords, "mission rows paged in the database");
                 AssertEqual(2, rows.Objects.Count, "page of two");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(root + "/work/" + voyageWorkId + "/targets/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
@@ -136,10 +135,10 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpClient mcpA = McpAs(fx, alice);
                 using HttpClient mcpB = McpAs(fx, bob);
-                EnumerationResult<AskTrackedWork> mcpWork = JsonHelper.Deserialize<EnumerationResult<AskTrackedWork>>(await ToolTextAsync(mcpA, "list_ask_work", new { threadId = thread.Id, pageSize = 2 }).ConfigureAwait(false));
+                EnumerationResult<AskTrackedWork> mcpWork = JsonHelper.Deserialize<EnumerationResult<AskTrackedWork>>(await ToolTextAsync(mcpA, "list_ask_work", new { threadId = thread.Id, maxResults = 2 }).ConfigureAwait(false));
                 AssertEqual(6L, mcpWork.TotalRecords, "MCP list_ask_work pages with the same totals");
                 AssertEqual(2, mcpWork.Objects.Count, "MCP page size");
-                EnumerationResult<AskMessageToolCall> mcpCalls = JsonHelper.Deserialize<EnumerationResult<AskMessageToolCall>>(await ToolTextAsync(mcpA, "list_ask_tool_calls", new { threadId = thread.Id, messageId = messageId, pageSize = 10 }).ConfigureAwait(false));
+                EnumerationResult<AskMessageToolCall> mcpCalls = JsonHelper.Deserialize<EnumerationResult<AskMessageToolCall>>(await ToolTextAsync(mcpA, "list_ask_tool_calls", new { threadId = thread.Id, messageId = messageId, maxResults = 10 }).ConfigureAwait(false));
                 AssertEqual(5, mcpCalls.Objects.Count, "MCP list_ask_tool_calls");
                 EnumerationResult<AskWorkMissionSnapshot> mcpRows = JsonHelper.Deserialize<EnumerationResult<AskWorkMissionSnapshot>>(await ToolTextAsync(mcpA, "list_ask_work_missions", new { threadId = thread.Id, workId = voyageWorkId }).ConfigureAwait(false));
                 AssertEqual(3L, mcpRows.TotalRecords, "MCP list_ask_work_missions");
@@ -231,30 +230,30 @@ namespace Test.Shared.Suites.E2E
                 string planningJson = await (await a.GetAsync("/api/v1/planning-sessions/" + planningId).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertEqual(15L, JsonHelper.Deserialize<PlanningSessionDetail>(planningJson).MessageCount, "planning detail counts the transcript");
                 AssertFalse(planningJson.Contains("\"Messages\"", StringComparison.Ordinal), "planning detail embeds no transcript");
-                EnumerationResult<PlanningSessionMessage> newest = await PostPageAsync<PlanningSessionMessage>(a, "/api/v1/planning-sessions/" + planningId + "/messages/enumerate", new { PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<PlanningSessionMessage> newest = await PostPageAsync<PlanningSessionMessage>(a, "/api/v1/planning-sessions/" + planningId + "/messages/enumerate", new { MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(15L, newest.TotalRecords, "transcript length");
                 AssertEqual("plan 15", newest.Objects.First().Content, "newest first");
-                EnumerationResult<PlanningSessionMessage> older = await PostPageAsync<PlanningSessionMessage>(a, "/api/v1/planning-sessions/" + planningId + "/messages/enumerate", new { PageNumber = 2, PageSize = 10 }).ConfigureAwait(false);
+                EnumerationResult<PlanningSessionMessage> older = await PostPageAsync<PlanningSessionMessage>(a, "/api/v1/planning-sessions/" + planningId + "/messages/enumerate", new { Skip = 10, MaxResults = 10 }).ConfigureAwait(false);
                 AssertEqual(5, older.Objects.Count, "final page");
                 AssertEqual(15, newest.Objects.Concat(older.Objects).Select(m => m.Id).Distinct().Count(), "every message once");
                 AssertStatusCode(HttpStatusCode.NotFound, await c.PostAsync("/api/v1/planning-sessions/" + planningId + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
                 EnumerationResult<PlanningSession> sessions = await PostPageAsync<PlanningSession>(a, "/api/v1/planning-sessions/enumerate", new { Status = "Stopped" }).ConfigureAwait(false);
                 AssertTrue(sessions.Objects.Any(s => s.Id == planningId), "planning sessions page in the database with the status filter");
-                AssertFalse((await PostPageAsync<PlanningSession>(c, "/api/v1/planning-sessions/enumerate", new { PageSize = 1000 }).ConfigureAwait(false)).Objects.Any(s => s.Id == planningId), "another tenant does not see it");
+                AssertFalse((await PostPageAsync<PlanningSession>(c, "/api/v1/planning-sessions/enumerate", new { MaxResults = 1000 }).ConfigureAwait(false)).Objects.Any(s => s.Id == planningId), "another tenant does not see it");
 
                 string refinementJson = await (await a.GetAsync("/api/v1/objective-refinement-sessions/" + refinementId).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertEqual(12L, JsonHelper.Deserialize<ObjectiveRefinementSessionDetail>(refinementJson).MessageCount, "refinement detail counts the transcript");
                 AssertFalse(refinementJson.Contains("\"Messages\"", StringComparison.Ordinal), "refinement detail embeds no transcript");
-                EnumerationResult<ObjectiveRefinementMessage> oldest = await PostPageAsync<ObjectiveRefinementMessage>(a, "/api/v1/objective-refinement-sessions/" + refinementId + "/messages/enumerate", new { PageSize = 5, Order = "CreatedAscending" }).ConfigureAwait(false);
+                EnumerationResult<ObjectiveRefinementMessage> oldest = await PostPageAsync<ObjectiveRefinementMessage>(a, "/api/v1/objective-refinement-sessions/" + refinementId + "/messages/enumerate", new { MaxResults = 5, Order = "CreatedAscending" }).ConfigureAwait(false);
                 AssertEqual(12L, oldest.TotalRecords, "refinement transcript length");
                 AssertEqual("refine 1", oldest.Objects.First().Content, "oldest first on request");
                 AssertStatusCode(HttpStatusCode.NotFound, await c.PostAsync("/api/v1/objective-refinement-sessions/" + refinementId + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
 
                 using HttpClient mcpA = McpAs(fx, alice);
-                EnumerationResult<PlanningSessionMessage> mcpPlanning = JsonHelper.Deserialize<EnumerationResult<PlanningSessionMessage>>(await ToolTextAsync(mcpA, "list_backlog_planning_session_messages", new { sessionId = planningId, pageSize = 4 }).ConfigureAwait(false));
+                EnumerationResult<PlanningSessionMessage> mcpPlanning = JsonHelper.Deserialize<EnumerationResult<PlanningSessionMessage>>(await ToolTextAsync(mcpA, "list_backlog_planning_session_messages", new { sessionId = planningId, maxResults = 4 }).ConfigureAwait(false));
                 AssertEqual(15L, mcpPlanning.TotalRecords, "MCP planning transcript total");
                 AssertEqual(4, mcpPlanning.Objects.Count, "MCP planning page size");
-                EnumerationResult<ObjectiveRefinementMessage> mcpRefinement = JsonHelper.Deserialize<EnumerationResult<ObjectiveRefinementMessage>>(await ToolTextAsync(mcpA, "list_backlog_refinement_session_messages", new { sessionId = refinementId, pageSize = 4 }).ConfigureAwait(false));
+                EnumerationResult<ObjectiveRefinementMessage> mcpRefinement = JsonHelper.Deserialize<EnumerationResult<ObjectiveRefinementMessage>>(await ToolTextAsync(mcpA, "list_backlog_refinement_session_messages", new { sessionId = refinementId, maxResults = 4 }).ConfigureAwait(false));
                 AssertEqual(12L, mcpRefinement.TotalRecords, "MCP refinement transcript total");
                 string mcpPlanningDetail = await ToolTextAsync(mcpA, "get_backlog_planning_session", new { sessionId = planningId }).ConfigureAwait(false);
                 AssertFalse(mcpPlanningDetail.Contains("\"messages\"", StringComparison.OrdinalIgnoreCase), "MCP planning detail embeds no transcript: " + mcpPlanningDetail);

@@ -77,8 +77,7 @@ namespace Armada.Tui.Screens.Operations
         protected override async Task<GridPage<FleetActionRun>> FetchAsync(GridQuery query, CancellationToken token)
         {
             FleetActionRunEnumerateQuery q = new FleetActionRunEnumerateQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             q.Order = query.SortKey == "createdUtc" && !query.SortDescending ? "CreatedAscending" : "CreatedDescending";
             string? status = StatusFilter.Value;
             if (!String.IsNullOrEmpty(status) && Enum.TryParse(status, out FleetActionRunStatusEnum parsed)) q.Status = parsed;

@@ -3,7 +3,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// The persona prompt variant a mission renders with and what chose it.
+    /// The employee prompt variant a mission renders with and what chose it.
     /// </summary>
     public class PromptVariantResolution
     {

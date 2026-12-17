@@ -13,6 +13,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST routes for vessel cleanup: a read-only inventory of a vessel's docks, worktrees, and Armada-managed branches,
@@ -92,7 +93,7 @@ namespace Armada.Server.Routes
                 {
                     return (object)await _Cleanup.EnumerateResourcesAsync(vessel, query).ConfigureAwait(false);
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (!(ex is PagingException))
                 {
                     return BadRequest(req, UserFacingExceptionMessage.For(ex));
                 }
@@ -100,10 +101,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessels")
                 .WithSummary("List vessel cleanup resources")
-                .WithDescription("One page of the vessel's cleanup inventory: docks (oldest first), then each repository's orphaned worktrees and Armada-managed local branches, each classified Safe, InUse, or Unknown with a reason, owning mission/voyage/dock, and a measured size when available. The inventory is read from git and the file system on the owning host and classified as a whole on every request; the page is cut from it and TotalRecords is exact. Querystring: pageNumber (default 1), pageSize (1 to 1000, default 10), status (Safe, InUse, or Unknown). Nothing is deleted.")
+                .WithDescription("One page of the vessel's cleanup inventory: docks (oldest first), then each repository's orphaned worktrees and Armada-managed local branches, each classified Safe, InUse, or Unknown with a reason, owning mission/voyage/dock, and a measured size when available. The inventory is read from git and the file system on the owning host and classified as a whole on every request; the page is cut from it and TotalRecords is exact. Querystring: maxResults (1 to 1000, default 10), skip, continuationToken, status (Safe, InUse, or Unknown). Nothing is deleted.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (default 1)", false))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1 to 1000 (default 10)", false))
+                .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Disposition filter: Safe, InUse, or Unknown", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselCleanupResource>>("Cleanup resources"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -125,7 +125,7 @@ namespace Armada.Server.Routes
                 {
                     return BadRequest(req, "Request body is not valid: " + ex.Message);
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (!(ex is PagingException))
                 {
                     return BadRequest(req, UserFacingExceptionMessage.For(ex));
                 }
@@ -133,7 +133,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessels")
                 .WithSummary("Enumerate vessel cleanup resources")
-                .WithDescription("POST form of GET /api/v1/vessels/{id}/cleanup/resources: the EnumerationQuery (pageNumber, pageSize, status) comes from the body, and querystring values override it.")
+                .WithDescription("POST form of GET /api/v1/vessels/{id}/cleanup/resources: the EnumerationQuery (maxResults, skip, continuationToken, status) comes from the body, and querystring values override it.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query; status filters by disposition", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselCleanupResource>>("Cleanup resources"))
@@ -170,7 +170,7 @@ namespace Armada.Server.Routes
                 {
                     return (object)await _Cleanup.CleanupAsync(vessel, body).ConfigureAwait(false);
                 }
-                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
+                catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                 {
                     return BadRequest(req, UserFacingExceptionMessage.For(ex));
                 }

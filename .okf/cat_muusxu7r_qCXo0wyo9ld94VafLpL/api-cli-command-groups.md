@@ -1,7 +1,7 @@
 ---
 type: "Reference"
 title: "CLI (`armada`) command surface: 58 commands in groups"
-description: "Top-level go, status, watch, log, diff, doctor, tui, inbox, health, reset; groups mission, voyage, action, playbook, backlog, vessel, captain, fleet, server, config, mcp; common options --json --page --page-size --verbose; frozen names/options/exit codes for 1.0."
+description: "Top-level go, status, watch, log, diff, doctor, tui, inbox, health, reset; groups mission, voyage, action, playbook, backlog, vessel, captain, fleet, server, config, mcp; common options --json --max-results --skip --continuation-token --verbose; frozen names/options/exit codes for 1.0."
 timestamp: "2026-10-05T05:50:22.3401770Z"
 created: "2026-10-05T05:50:21.5717710Z"
 slug: "api-cli-command-groups"

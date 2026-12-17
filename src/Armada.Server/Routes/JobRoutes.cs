@@ -13,6 +13,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for background jobs: list, read, and cancel for status polling.
@@ -79,14 +80,13 @@ namespace Armada.Server.Routes
                 return (object)await _database.Jobs.EnumeratePageAsync(query!).ConfigureAwait(false);
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Job>>("One page"))
                 .WithTag("Jobs")
                 .WithSummary("List one page of background jobs")
-                .WithDescription("Returns one page of background jobs newest first, scoped to the caller: pageNumber, pageSize "
-                    + "(1-1000, default 100), status (comma-separated: Queued, Running, Succeeded, Failed, Cancelled), and kind. "
+                .WithDescription("Returns one page of background jobs newest first, scoped to the caller: maxResults "
+                    + "(1-1000, default 100), skip, continuationToken, status (comma-separated: Queued, Running, Succeeded, Failed, Cancelled), and kind. "
                     + "Without parameters it returns the first page; it never returns every job.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "Page number (1-based)", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size, 1-1000 (default 100)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(100)
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Comma-separated job statuses, e.g. Queued,Running", false))
                 .WithParameter(OpenApiParameterMetadata.Query("kind", "Job kind, e.g. Report", false))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -106,8 +106,7 @@ namespace Armada.Server.Routes
                     ? new JobQuery()
                     : JsonSerializer.Deserialize<JobQuery>(body, _BodyJsonOptions) ?? new JobQuery();
                 CollectionBounds.Validate(query);
-                if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber)) query.PageNumber = pageNumber;
-                if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize)) query.PageSize = pageSize;
+                query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
                 ScopeJobQuery(ctx, query);
                 return (object)await _database.Jobs.EnumeratePageAsync(query).ConfigureAwait(false);
             },
@@ -115,7 +114,7 @@ namespace Armada.Server.Routes
                 .WithTag("Jobs")
                 .WithSummary("Enumerate background jobs")
                 .WithDescription("One page of background jobs newest first, scoped to the caller. The JSON body (JobQuery) carries "
-                    + "Statuses, Kind, PageNumber, and PageSize (1-1000, default 100); pageNumber and pageSize querystring values override it.")
+                    + "Statuses, Kind, MaxResults (1-1000, default 100), Skip and ContinuationToken; maxResults, skip and continuationToken querystring values override it.")
                 .WithRequestBody(OpenApiJson.BodyFor<JobQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Job>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -139,7 +138,7 @@ namespace Armada.Server.Routes
                 return (object)job;
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<Job>("The job"))
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Job ID (job_ prefix)"))
                 .WithTag("Jobs")
                 .WithSummary("Get a background job")
@@ -174,7 +173,7 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<Job>("The job after the cancellation"))
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Job ID (job_ prefix)"))
                 .WithTag("Jobs")
                 .WithSummary("Cancel a background job")

@@ -91,7 +91,7 @@ namespace Armada.Core.Database.Interfaces
         /// the database.
         /// </summary>
         /// <param name="query">Filter.</param>
-        /// <param name="page">Paging (PageNumber, PageSize).</param>
+        /// <param name="page">Paging (maximum 1000).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of devices.</returns>
         Task<EnumerationResult<PushDevice>> EnumeratePageAsync(PushDeviceQuery query, EnumerationQuery page, CancellationToken token = default);

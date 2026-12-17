@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { enumerateBlackBox, searchBlackBox } from '../../api/client';
-import type { BlackBoxEntrySummary, BlackBoxEnumerateQuery } from '../../types/blackbox';
-import type { Vessel } from '../../types/models';
+import { enumerateBlackBox, searchBlackBox } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { BlackBoxEntrySummary, BlackBoxEnumerateQuery } from '@armada/client/types/blackbox';
+import type { Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
   BLACKBOX_CAPTURE_MODES,
@@ -83,15 +84,14 @@ export default function BlackBoxEntriesTab({ vessels }: { vessels: Vessel[] }) {
         ...activeBlackBoxFilters(applied),
         createdAfter: dateToUtc(applied.createdAfter, false),
         createdBefore: dateToUtc(applied.createdBefore, true),
-        pageNumber,
-        pageSize,
+        ...pageAt(pageNumber, pageSize),
       };
       delete (query as Filters).search;
       const search = applied.search?.trim();
       const result = search ? await searchBlackBox({ ...query, query: search }) : await enumerateBlackBox(query);
       setRows(result.objects ?? []);
       setTotalRecords(result.totalRecords ?? 0);
-      setTotalPages(Math.max(1, result.totalPages ?? 1));
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setError('');
     } catch (err: unknown) {
       setError(t('Black box entries could not be loaded: {{message}}', { message: err instanceof Error ? err.message : String(err) }));

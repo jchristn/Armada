@@ -6,7 +6,7 @@ This document explains how Armada decides which mission to assign to which capta
 
 `MaxParallelVoyages` limits admitted voyage groups on a vessel (new vessel default 1). `MaxParallelMissionsPerVoyage` limits Assigned/InProgress missions within each group (default 4). Zero removes that cap; negative inputs become 1 and values above 1000 become 1000. Each independent standalone mission counts as a group; its dependent pipeline stages share the group.
 
-A voyage retains admission through verification, review and landing and between its stages, until terminal or all its missions settle. Failed landings and blocked work alone do not retain admission. Post-agent states do not consume a running mission slot. Lowering limits prevents new admissions and leaves existing work running. Global, runtime, endpoint, eligibility, broad-scope and branch-safety gates still apply. Vessels upgraded from v1.2 get 1/1 or 0/0 from the removed `AllowConcurrentMissions` flag (false or true), so they schedule as before; see [UPGRADING.md](UPGRADING.md).
+A voyage retains admission through verification, review and landing and between its stages, until terminal or all its missions settle. Failed landings and blocked work alone do not retain admission. Post-agent states do not consume a running mission slot. Lowering limits prevents new admissions and leaves existing work running. Global, runtime, endpoint, eligibility, broad-scope and branch-safety gates still apply.
 
 Vessel admission checks serialize per vessel, followed by a shared capacity lock protecting cross-vessel global/runtime/endpoint/captain checks and claims. Locks are always acquired in that order, both waits use `Concurrency.AdmissionLockTimeoutSeconds`, and timed-out requests retry on the next cycle. Idle vessel-lock entries are removed. The check/claim boundary releases both locks before worktree provisioning or agent launch. Admission reads only scheduling metadata, not historical outputs or diffs. Each captain admits up to `MaxConcurrency` missions, bounded by the configured server ceiling. Defaults are 1 for CLI runtimes and 4 for ApiEndpoint/Mux. Each mission holds its own dock and process; cancellation, completion or recovery affects that mission. Planning/refinement/analysis remain exclusive. A mission in verification, review or landing no longer holds a captain slot; its recovery record is kept so a restart can still finish the check. See [end-to-end testing](CONCURRENCY_TESTING.md).
 
@@ -39,9 +39,9 @@ Zero means unlimited for every limit except captain slots, which are at least 1.
 
 ## Ordered captain priorities
 
-Personas can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
+Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
 
-A nonempty hierarchy replaces the persona default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding a persona role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
+A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
 
 ## Priority
@@ -106,7 +106,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `GlobalMissionLimit` | The deployment-wide running mission cap has been reached. |
 | `NoCaptains` | No captains exist. |
 | `NoIdleCaptain` | Every captain is in a state that takes no new work (planning, refining, analyzing, quarantined, stalled, or stopping). |
-| `NoEligibleCaptain` | Idle captains exist, but none may take this mission's persona or required tier. |
+| `NoEligibleCaptain` | Idle captains exist, but none may take this mission's employee or required tier. |
 | `CaptainConcurrencyLimit` | Eligible captains exist, but every one of them is running `MaxConcurrency` missions. In the captain selection comparison (1.7.0) each such captain shows `AtCapacity` with its slot counts (for example 4 of 4 in use) and an expected free slot estimated from the median duration of its recent stages. |
 | `RuntimeMissionLimit` | The runtime's `MaxConcurrent` cap is reached by running missions. |
 | `EndpointMissionLimit` | The model endpoint's `MaxConcurrentMissions` cap is reached by running missions. |
@@ -187,16 +187,15 @@ armada mission create "Add XML doc comments to all public methods" --vessel my-a
 
 These missions will sit in the queue and only be assigned when no higher-priority missions are pending.
 
-## Persona-Aware Routing
+## Employee-Aware Routing
 
-When a mission has a `Persona` field set (from a pipeline stage), the Admiral considers captain persona capabilities during assignment:
+When a mission has an `Employee` field set (from a pipeline stage), the Admiral considers captain employee capabilities during assignment:
 
-1. **Filter by AllowedPersonas:** If a captain has `AllowedPersonas` set (JSON array), only assign if the mission's persona is in the list. If `AllowedPersonas` is null, the captain can fill any role.
-2. **Prefer PreferredPersona:** Among eligible captains, prefer one whose `PreferredPersona` matches the mission's persona.
-3. **Tier routing:** When the mission requires a capability tier, only captains at or above that tier are eligible, and the lowest qualifying tier is preferred so strong captains are not consumed by cheaper work.
-4. **No match waits:** `AllowedPersonas` is a hard filter. If no idle captain is allowed to serve the persona, the mission stays `Pending` until one is; `PreferredPersona` only breaks ties among eligible captains.
+1. **Filter by AllowedDuties:** a captain with a list of duties takes only missions whose duty is in it. An empty list allows every duty.
+2. **Tier routing:** When the mission requires a capability tier, only captains at or above that tier are eligible, and the lowest qualifying tier is preferred so strong captains are not consumed by cheaper work.
+3. **No match waits:** `AllowedDuties` is a hard filter. If no idle captain may carry the duty, the mission stays `Pending` until one may.
 
-A mission with a preferred captain (`RequestedCaptainId`, from the dispatch payload, the voyage's per-persona override, or the persona's default captain) goes to that captain whenever it is idle, regardless of `AllowedPersonas`; when it is busy, assignment falls back by capability tier. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
+A mission with a preferred captain (`RequestedCaptainId`, from the dispatch payload, the voyage's per-employee override, or the employee's default captain) goes to that captain whenever it is idle, regardless of `AllowedDuties`; when it is busy, assignment falls back by capability tier. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
 This allows dedicating specific captains to specific roles (e.g., an Opus-backed captain for Architect work, Sonnet-backed captains for Worker tasks).
 
@@ -220,4 +219,4 @@ When the captains free up, assignment proceeds as follows:
 4. Then "Add integration tests" (priority 100, created last of the three).
 5. Finally "Fix typos in docs" (priority 200 -- lowest priority, assigned last).
 
-Equivalent captains are selected by occupied slots, then earliest idle/update time and stable ID, after persona/tier preferences. Explicit captain selection and persona priority ordering take precedence. Priority-class ties retain stable ID order after occupied slots.
+Equivalent captains are selected by occupied slots, then earliest idle/update time and stable ID, after employee/tier preferences. Explicit captain selection and employee priority ordering take precedence. Priority-class ties retain stable ID order after occupied slots.

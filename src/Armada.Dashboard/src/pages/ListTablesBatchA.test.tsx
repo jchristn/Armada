@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import Fleets from './Fleets';
 import Docks from './Docks';
-import Personas from './Personas';
+import Employees from './Employees';
 import Pipelines from './Pipelines';
 import Voyages from './Voyages';
 import Captains from './Captains';
@@ -12,18 +12,18 @@ import { columnStorageKey } from '../lib/useColumnVisibility';
 import Signals from './Signals';
 import Events from './Events';
 import {
-  listCaptains, listDocks, listEvents, listFleets, listModelEndpoints, enumerateModelEndpoints, listPersonas, listPipelines,
+  listCaptains, listDocks, listEvents, listFleets, listModelEndpoints, enumerateModelEndpoints, enumerateEmployees, listPipelines,
   listPromptTemplates, listSignals, listVessels, listVoyages,
-} from '../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
 import { asPage } from '../test/asPage';
 
-vi.mock('../api/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api/client')>();
+vi.mock('@armada/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@armada/client')>();
   return {
     ...actual,
     listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), listDocks: vi.fn(), listCaptains: vi.fn(),
-    listPersonas: vi.fn(), listPromptTemplates: vi.fn(), listVoyages: vi.fn(), listSignals: vi.fn(), listEvents: vi.fn(),
+    enumerateEmployees: vi.fn(), listPromptTemplates: vi.fn(), listVoyages: vi.fn(), listSignals: vi.fn(), listEvents: vi.fn(),
     listModelEndpoints: vi.fn(),
     enumerateModelEndpoints: vi.fn(),
   };
@@ -43,7 +43,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isTenantAdmin: true
 vi.mock('../components/shared/UserScopeFilter', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects } as never;
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects } as never;
 }
 
 const CREATED = '2026-10-01T00:00:00Z';
@@ -56,7 +56,7 @@ beforeEach(() => {
   vi.mocked(listPipelines).mockResolvedValue(page([{ id: 'ppl_1', name: 'Reviewed', description: LONG, stages: [], scope: 'Tenant', isBuiltIn: false, active: true, createdUtc: CREATED }]));
   vi.mocked(listDocks).mockResolvedValue(page([{ id: 'dck_1', vesselId: null, captainId: null, branchName: 'armada/feature-x', worktreePath: '/tmp/w', active: true, createdUtc: CREATED }]));
   vi.mocked(listCaptains).mockResolvedValue(page([{ id: 'cpt_1', name: 'alpha', runtime: 'ClaudeCode', state: 'Idle', lastHeartbeatUtc: CREATED, createdUtc: CREATED }]));
-  vi.mocked(listPersonas).mockResolvedValue(page([{ id: 'prs_1', name: 'Worker', description: LONG, promptTemplateName: 'persona.worker', scope: 'Tenant', isBuiltIn: true, active: true, createdUtc: CREATED }]));
+  vi.mocked(enumerateEmployees).mockResolvedValue(page([{ id: 'prs_1', name: 'Worker', description: LONG, promptTemplateName: 'employee.worker', scope: 'Tenant', isBuiltIn: true, active: true, createdUtc: CREATED }]));
   vi.mocked(listPromptTemplates).mockResolvedValue(page([]));
   vi.mocked(listVoyages).mockResolvedValue(page([
     { id: 'vyg_1', title: 'Gateway hardening', status: 'InProgress', landingMode: 'MergeAndPush', createdUtc: CREATED },
@@ -78,7 +78,7 @@ interface Case {
 const CASES: Case[] = [
   { name: 'Fleets', element: <Fleets />, rowText: 'core', locked: ['Name', 'ID'] },
   { name: 'Docks', element: <Docks />, rowText: 'dck_1', locked: ['ID'] },
-  { name: 'Personas', element: <Personas />, rowText: 'Worker', locked: ['Name', 'ID'] },
+  { name: 'Employees', element: <Employees />, rowText: 'Worker', locked: ['Name', 'ID'] },
   { name: 'Pipelines', element: <Pipelines />, rowText: 'Reviewed', locked: ['Name', 'ID'] },
   { name: 'Voyages', element: <Voyages />, rowText: 'Gateway hardening', locked: ['Title', 'ID'] },
   { name: 'Captains', element: <Captains />, rowText: 'alpha', locked: ['Name', 'ID'] },
@@ -133,7 +133,7 @@ describe('batch A space fixes', () => {
 
   it.each([
     ['Fleets', <Fleets />],
-    ['Personas', <Personas />],
+    ['Employees', <Employees />],
     ['Pipelines', <Pipelines />],
   ])('%s truncates the description to one line with the full text in the title', async (_name, element) => {
     render(<MemoryRouter>{element}</MemoryRouter>);
@@ -169,19 +169,5 @@ describe('batch A space fixes', () => {
     expect(bar).not.toBeNull();
     expect(within(bar).getByRole('button', { name: 'Next' })).toBeInTheDocument();
     expect(within(bar).getByLabelText('Auto-refresh interval')).toBeInTheDocument();
-  });
-});
-
-describe('persona view modal', () => {
-  it('offers Edit in the header beside Open Details and opens the edit form', async () => {
-    vi.mocked(listModelEndpoints).mockResolvedValue([] as never);
-    render(<MemoryRouter><Personas /></MemoryRouter>);
-    const cells = await screen.findAllByText('Worker');
-    fireEvent.click(cells[0].closest('tr') as HTMLElement);
-    const header = document.querySelector('.request-detail-header-actions') as HTMLElement;
-    expect(within(header).getByRole('button', { name: 'Open Details' })).toBeInTheDocument();
-    fireEvent.click(within(header).getByRole('button', { name: 'Edit' }));
-    expect(document.querySelector('.request-detail-header-actions')).toBeNull();
-    expect(await screen.findByText('Edit Persona')).toBeInTheDocument();
   });
 });

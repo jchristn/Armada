@@ -190,7 +190,7 @@ namespace Test.Shared.Suites.Services
 
             List<Mission> all = current?.VoyageId != null ? await s.Db.Driver.Missions.EnumerateByVoyageAsync(current.VoyageId!).ConfigureAwait(false) : new List<Mission>();
             throw new AssertionException("mission " + missionId + " did not settle: " + current?.Status + " " + current?.FailureReason
-                + " | voyage: " + String.Join("; ", all.Select(m => m.Persona + "=" + m.Status + (m.FailureReason != null ? " (" + m.FailureReason + ")" : "") + " branch=" + m.BranchName + " desc=" + (m.Description ?? "").Length)));
+                + " | voyage: " + String.Join("; ", all.Select(m => m.EmployeeName + "=" + m.Status + (m.FailureReason != null ? " (" + m.FailureReason + ")" : "") + " branch=" + m.BranchName + " desc=" + (m.Description ?? "").Length)));
         }
 
         private static async Task<bool> HasPendingDependentsAsync(Scenario s, Mission mission)
@@ -302,12 +302,12 @@ namespace Test.Shared.Suites.Services
                 return await CaptainAssignmentFixture.CreateAsync(Db.Driver, captain).ConfigureAwait(false);
             }
 
-            public async Task<Mission> CreateMissionAsync(Vessel vessel, string? voyageId, string? persona, string? dependsOn = null)
+            public async Task<Mission> CreateMissionAsync(Vessel vessel, string? voyageId, string? employee, string? dependsOn = null)
             {
-                Mission mission = new Mission((persona != null ? "[" + persona + "] " : "") + "Add a file", "Add a file to the repository");
+                Mission mission = new Mission((employee != null ? "[" + employee + "] " : "") + "Add a file", "Add a file to the repository");
                 mission.VesselId = vessel.Id;
                 mission.VoyageId = voyageId;
-                mission.Persona = persona;
+                mission.EmployeeName = employee;
                 mission.DependsOnMissionId = dependsOn;
                 mission.Status = MissionStatusEnum.Pending;
                 return await Db.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);

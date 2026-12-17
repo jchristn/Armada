@@ -123,7 +123,7 @@ namespace Test.Shared.Suites.Services
                     new PlanNode { Key = "a", ParentKey = "a" },
                     new PlanNode { ParentKey = "missing" },
                     new PlanNode { UnresolvedParent = "Nonexistent mission" },
-                    new PlanNode { Parent = 1, DependsOn = 2 },
+                    new PlanNode { Parent = 1 },
                     new PlanNode { BranchStrategy = "fork" },
                     new PlanNode { Parent = 1, BranchStrategy = "sideways" }
                 };
@@ -131,7 +131,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(result.IsValid);
                 List<PlanFindingCodeEnum> codes = result.Errors.Select(e => e.Code).ToList();
                 foreach (PlanFindingCodeEnum expected in new[] { PlanFindingCodeEnum.DuplicateKey, PlanFindingCodeEnum.UnknownParentKey, PlanFindingCodeEnum.UnresolvedParent,
-                    PlanFindingCodeEnum.DependsOnRemoved, PlanFindingCodeEnum.BranchStrategyNeedsParent, PlanFindingCodeEnum.BranchStrategyInvalid })
+                    PlanFindingCodeEnum.BranchStrategyNeedsParent, PlanFindingCodeEnum.BranchStrategyInvalid })
                     AssertTrue(codes.Contains(expected), "reports " + expected);
                 AssertEqual(2, result.Errors.Single(e => e.Code == PlanFindingCodeEnum.DuplicateKey).Position);
 
@@ -157,7 +157,6 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(ArchitectPlanParser.TryParse(null, out _));
                 AssertFalse(ArchitectPlanParser.TryParse("{\"missions\":[{\"title\":\"A\"}]}", out _), "unfenced JSON");
                 AssertFalse(ArchitectPlanParser.TryParse("```json\n{\"missions\":[{\"title\":\"A\"}]}\n```", out _), "other info string");
-                AssertFalse(ArchitectPlanParser.TryParse("```armada-plan\n{\"missions\":[{\"title\":\"A\",\"dependsOn\":\"Mission 1\"}]}\n```", out _), "a removed dependsOn with a non-number value is still rejected");
                 AssertFalse(ArchitectPlanParser.TryParse("```armada-plan\nnot json\n```", out _), "malformed");
                 AssertFalse(ArchitectPlanParser.TryParse("```armada-plan\n{\"missions\":[{\"title\":\"<title>\",\"description\":\"<what to do>\"}]}\n```", out _), "echoed prompt example");
                 AssertFalse(ArchitectPlanParser.TryParse("```armada-plan\n{\"missions\":[{\"title\":\"A\"}]}", out _), "unterminated block");
@@ -165,7 +164,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("format_instructions_name_the_fence", "The prompt contract names the fence and the fields", TestTags.Positive, () =>
             {
-                string text = StageOutputContract.For("Architect");
+                string text = StageOutputContract.For(DutyEnum.Plan);
                 AssertContains("armada-plan", text);
                 AssertContains("\"contractVersion\": 4", text);
                 AssertContains("| missions[].parent |", text);
@@ -188,8 +187,8 @@ namespace Test.Shared.Suites.Services
                 AssertContains("unknown objective requirement ID \"REQ-READ\"", error!);
                 AssertContains("requirements contains IDs only", error!);
                 AssertEqual(1, error!.Split("unknown objective requirement ID \"REQ-READ\"").Length - 1, "Repeated references need one actionable ID diagnostic.");
-                AssertContains("never \"REQ-1: text\"", StageOutputContract.For("Architect"));
-                AssertContains("matched exactly including case", StageOutputContract.For("Architect"));
+                AssertContains("never \"REQ-1: text\"", StageOutputContract.For(DutyEnum.Plan));
+                AssertContains("matched exactly including case", StageOutputContract.For(DutyEnum.Plan));
                 AssertEqual("REQ-READ: handle HTTP errors", input.Requirements[0], "Never silently rewrite a rejected plan.");
             }));
 
@@ -265,8 +264,7 @@ namespace Test.Shared.Suites.Services
                     p => p.Missions[1].Parent = 3,
                     p => p.Missions[1].Parent = 0,
                     p => { p.Missions[1].Parent = 1; p.Missions[1].BranchStrategy = "sideways"; },
-                    p => p.Missions[2].BranchStrategy = "continue",
-                    p => { p.Missions[1].Parent = 1; p.Missions[1].DependsOn = 2; }
+                    p => p.Missions[2].BranchStrategy = "continue"
                 };
                 foreach (Action<ArchitectPlan> defect in defects)
                 {
@@ -281,23 +279,6 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(ArchitectPlanParser.TryParse(Fence(deep), out _, out _, 2), "depth 2 within a maximum of 2");
                 AssertFalse(ArchitectPlanParser.TryParse(Fence(deep), out _, out string? depthError, 1), "depth 2 over a maximum of 1");
                 AssertContains("the maximum is 1", depthError!);
-            }));
-
-            cases.Add(Case("dependsOn_is_rejected", "dependsOn was removed (D-026): a v3 or unversioned plan that uses it is rejected with an error naming parent, never ignored", TestTags.Negative, () =>
-            {
-                ArchitectPlan plan = OwnershipPlan();
-                plan.ContractVersion = 3;
-                plan.Missions[1].DependsOn = 1;
-                AssertFalse(ArchitectPlanParser.TryParse(Fence(plan), out ArchitectPlan? parsed, out string? error), "v3 plan with dependsOn is rejected");
-                AssertNull(parsed);
-                AssertContains("dependsOn is no longer supported; write parent 1 instead", error!);
-
-                string unversioned = "```armada-plan\n{\"missions\":[{\"title\":\"A\"},{\"title\":\"B\",\"dependsOn\":1}]}\n```";
-                AssertFalse(ArchitectPlanParser.TryParse(unversioned, out _, out string? unversionedError), "unversioned plan with dependsOn is rejected");
-                AssertContains("write parent 1 instead", unversionedError!);
-
-                PlanValidationResult result = MissionPlanValidator.Validate(new List<PlanNode> { new PlanNode(), new PlanNode { DependsOn = 1 } }, 4, false);
-                AssertTrue(result.Errors.Any(e => e.Code == PlanFindingCodeEnum.DependsOnRemoved && e.Position == 2), "typed code at the mission's position");
             }));
 
             cases.Add(Case("v3_overlap_only_warns", "A v3 ownership overlap only warns", TestTags.Positive, () =>
@@ -337,7 +318,7 @@ namespace Test.Shared.Suites.Services
                     p => p.Missions[0].DecisionIndexes = new List<int> { 0 },
                     p => p.Missions[0].DecisionIndexes = new List<int> { 2 },
                     p => p.Missions[0].DecisionIndexes = new List<int> { 1, 1 },
-                    p => p.Missions[0].DependsOn = 2,
+                    p => p.Missions[0].Parent = 2,
                     p => p.Missions[0].WaitForOtherMissions = true,
                     p => p.Missions[0].ValidationCommands.Clear(),
                     p => p.Missions[0].AcceptanceCriteria[0].Verification = "",
@@ -500,7 +481,6 @@ namespace Test.Shared.Suites.Services
             ArchitectPlan plan = ValidDecisionContract();
             plan.ContractVersion = 4;
             ArchitectPlanMission integration = plan.Missions[1];
-            integration.DependsOn = null;
             ArchitectPlanMission template = plan.Missions[0];
             plan.Missions.Clear();
             string[] titles = { "Core", "Sibling A", "Sibling B" };
@@ -508,7 +488,6 @@ namespace Test.Shared.Suites.Services
             {
                 ArchitectPlanMission mission = JsonSerializer.Deserialize<ArchitectPlanMission>(JsonSerializer.Serialize(template))!;
                 mission.Title = titles[i];
-                mission.DependsOn = null;
                 mission.OwnedPaths = new List<string> { "src/" + titles[i].Replace(" ", "") + ".cs" };
                 mission.AcceptanceCriteria[0].Id = "AC-" + i;
                 plan.Missions.Add(mission);

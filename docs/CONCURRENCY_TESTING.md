@@ -34,7 +34,7 @@ Build the Dashboard (`npm --prefix src/Armada.Dashboard run build`) and the solu
 4. Dispatch another voyage on that vessel. It should wait while the first voyage runs or awaits review/landing. Set **Parallel voyages = 2** to admit it on the next dispatch cycle, or finish/cancel the first voyage.
 5. Try **0** for either limit to remove that specific cap. Global, runtime, endpoint, captain eligibility and branch-safety gates still apply. Lowering a limit prevents new admissions; it does not stop work already running.
 
-New vessel defaults can be set in the `Concurrency` settings-file group. Explicit values on vessel creation override those defaults. Existing vessels keep their migrated values until edited. The legacy `AllowConcurrentMissions` field is removed. Use the numeric limits.
+New vessel defaults can be set in the `Concurrency` settings-file group. Explicit values on vessel creation override those defaults. Existing vessels keep their migrated values until edited.
 
 ## Current scope
 
@@ -77,7 +77,7 @@ linking and an endpoint breaker reopening each raise a dispatch wake; wakes rais
 the 10 second heartbeat stays only as a safety net. The head-of-queue dispatch that used to run inside completion is
 gone, so one pass now fills every free captain instead of one.
 
-Each pass reads captains, running missions per vessel, admission rows, voyages, vessels, personas, endpoints and model
+Each pass reads captains, running missions per vessel, admission rows, voyages, vessels, employees, endpoints and model
 profiles once, then evaluates every pending mission against that snapshot. A claim drops the state it can change, so
 the next mission in the same pass never admits against counts from before it. The shared admission lock covers only
 the final re-check of the global, runtime and endpoint caps and the claim itself; captain selection, usage evidence,
@@ -96,9 +96,9 @@ A stuck-admission warning requires a Pending mission that three dispatch passes 
 
 ### Captain selection parity
 
-`Services.CaptainAdmissionParity` is part of the concurrency script alongside persona-priority, tier and Worker-envelope regressions. It compares diagnostics, monitoring and actual dispatch for unresolved strict/non-strict voyage preferences, busy defaults, priority availability, runtime limits and effective captain ceilings, and verifies read-only diagnostics plus launch-failure backoff. See [UX and regression evidence](concurrency/CAPTAIN_ADMISSION_VALIDATION.md).
+`Services.CaptainAdmissionParity` is part of the concurrency script alongside employee-priority, tier and Worker-envelope regressions. It compares diagnostics, monitoring and actual dispatch for unresolved strict/non-strict voyage preferences, busy defaults, priority availability, runtime limits and effective captain ceilings, and verifies read-only diagnostics plus launch-failure backoff. See [UX and regression evidence](concurrency/CAPTAIN_ADMISSION_VALIDATION.md).
 
-To validate manually, fill an explicitly pinned captain while leaving an unrelated captain free. Open the Pending mission: its waiting card should identify captain slot saturation. Free the pinned slot and dispatch; it should use the pinned captain. Give a Working captain spare capacity but restrict it to another persona: the waiting card should explain the persona mismatch rather than imply it is available.
+To validate manually, fill an explicitly pinned captain while leaving an unrelated captain free. Open the Pending mission: its waiting card should identify captain slot saturation. Free the pinned slot and dispatch; it should use the pinned captain. Give a Working captain spare capacity but restrict it to another employee: the waiting card should explain the employee mismatch rather than imply it is available.
 
 ### Exclusive session ownership
 

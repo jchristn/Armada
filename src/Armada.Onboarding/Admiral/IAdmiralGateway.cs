@@ -41,7 +41,7 @@ namespace Armada.Onboarding.Admiral
         Task<AdmiralSignIn?> AuthenticateAsync(string tenantId, string email, string password, CancellationToken token = default);
 
         /// <summary>
-        /// Check a password whatever the tenant state (POST /api/v1/users/verify-password, sysadmin, 1.8.0).
+        /// Check a password whatever the tenant state (POST /api/v1/users/verify-password, sysadmin, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="email">Email.</param>
@@ -59,7 +59,7 @@ namespace Armada.Onboarding.Admiral
         Task<AdmiralIdentity> WhoAmIAsync(string userToken, CancellationToken token = default);
 
         /// <summary>
-        /// Create a tenant with its owner (POST /api/v1/tenants with Owner and Idempotency-Key, sysadmin, 1.8.0).
+        /// Create a tenant with its owner (POST /api/v1/tenants with Owner and Idempotency-Key, sysadmin, 2.0.0).
         /// </summary>
         /// <param name="request">Request.</param>
         /// <param name="idempotencyKey">Idempotency key.</param>
@@ -76,7 +76,7 @@ namespace Armada.Onboarding.Admiral
         Task<AdmiralTenant?> GetTenantAsync(string tenantId, CancellationToken token = default);
 
         /// <summary>
-        /// Set a tenant's state (PUT /api/v1/tenants/{id}/state, sysadmin, 1.8.0).
+        /// Set a tenant's state (PUT /api/v1/tenants/{id}/state, sysadmin, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="request">State.</param>
@@ -85,7 +85,7 @@ namespace Armada.Onboarding.Admiral
         Task<AdmiralTenant> SetTenantStateAsync(string tenantId, AdmiralTenantStateRequest request, CancellationToken token = default);
 
         /// <summary>
-        /// Replace a tenant's entitlements (PUT /api/v1/tenants/{id}/entitlements, sysadmin, 1.8.0).
+        /// Replace a tenant's entitlements (PUT /api/v1/tenants/{id}/entitlements, sysadmin, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="entitlements">Entitlements.</param>
@@ -94,7 +94,7 @@ namespace Armada.Onboarding.Admiral
         Task<TenantEntitlements> SetEntitlementsAsync(string tenantId, TenantEntitlements entitlements, CancellationToken token = default);
 
         /// <summary>
-        /// Tenant usage summary for the last 30 days (GET /api/v1/tenants/{id}/usage, 1.8.0).
+        /// Tenant usage summary for the last 30 days (GET /api/v1/tenants/{id}/usage, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="userToken">Tenant admin's token, or null for the sysadmin.</param>
@@ -103,7 +103,7 @@ namespace Armada.Onboarding.Admiral
         Task<TenantUsage> GetUsageAsync(string tenantId, string? userToken, CancellationToken token = default);
 
         /// <summary>
-        /// Purge a tenant (DELETE /api/v1/tenants/{id}?purge=true, sysadmin, 1.8.0).
+        /// Purge a tenant (DELETE /api/v1/tenants/{id}?purge=true, sysadmin, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="token">Cancellation token.</param>
@@ -184,7 +184,7 @@ namespace Armada.Onboarding.Admiral
         Task DeleteCredentialAsync(string userToken, string credentialId, CancellationToken token = default);
 
         /// <summary>
-        /// Start a tenant export (POST /api/v1/tenants/{id}/exports, 1.8.0).
+        /// Start a tenant export (POST /api/v1/tenants/{id}/exports, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="userToken">Tenant admin's token, or null for the sysadmin.</param>
@@ -193,7 +193,7 @@ namespace Armada.Onboarding.Admiral
         Task<TenantExport> StartExportAsync(string tenantId, string? userToken, CancellationToken token = default);
 
         /// <summary>
-        /// List tenant exports (GET /api/v1/tenants/{id}/exports, 1.8.0).
+        /// List tenant exports (GET /api/v1/tenants/{id}/exports, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="userToken">Tenant admin's token, or null for the sysadmin.</param>
@@ -202,7 +202,7 @@ namespace Armada.Onboarding.Admiral
         Task<List<TenantExport>> ListExportsAsync(string tenantId, string? userToken, CancellationToken token = default);
 
         /// <summary>
-        /// Open a completed export's zip (GET /api/v1/tenants/{id}/exports/{exportId}/download, 1.8.0).
+        /// Open a completed export's zip (GET /api/v1/tenants/{id}/exports/{exportId}/download, 2.0.0).
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="exportId">Export id.</param>

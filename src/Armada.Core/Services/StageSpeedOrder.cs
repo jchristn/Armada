@@ -9,7 +9,7 @@ namespace Armada.Core.Services
     /// <summary>
     /// Ordering keys for observed stage speed inside a routing bucket (R17-5.18). Under
     /// <see cref="CaptainSelectionStrategyEnum.Fastest"/> speed is the first key and captains without enough completed
-    /// stages of the persona come last. Under every other strategy speed only breaks a tie between captains that are
+    /// stages of the employee come last. Under every other strategy speed only breaks a tie between captains that are
     /// otherwise equal, and only when every captain in the pool has a speed, so a pool without statistics keeps the 1.6.0
     /// order. A bucket never gains or loses a captain here: strict pins and explicit captain choices are untouched.
     /// Pure and thread safe.
@@ -43,15 +43,15 @@ namespace Armada.Core.Services
             {
                 // A tie-break decided only when everything ahead of speed in the order was equal.
                 if (!runnerKnown || runnerP50 <= chosenP50 || chosen.ActiveMissionCount != runnerUp.ActiveMissionCount) return null;
-                bool chosenScored = context.OutcomeScores.TryGetValue(chosen.Id, out PersonaOutcomeScore? chosenScore);
-                bool runnerScored = context.OutcomeScores.TryGetValue(runnerUp.Id, out PersonaOutcomeScore? runnerScore);
+                bool chosenScored = context.OutcomeScores.TryGetValue(chosen.Id, out EmployeeOutcomeScore? chosenScore);
+                bool runnerScored = context.OutcomeScores.TryGetValue(runnerUp.Id, out EmployeeOutcomeScore? runnerScore);
                 if (chosenScored != runnerScored || (chosenScored && chosenScore!.Score != runnerScore!.Score)) return null;
             }
             else if (runnerKnown && runnerP50 <= chosenP50) return null;
 
-            string persona = String.IsNullOrEmpty(context.RoutingPersona) ? "this stage" : context.RoutingPersona;
+            string employee = String.IsNullOrEmpty(context.RoutingEmployeeName) ? "this stage" : context.RoutingEmployeeName;
             return "chosen over " + runnerUp.Name + ": p50 " + StageSpeedService.Describe(chosenP50) + " vs. "
-                + (runnerKnown ? StageSpeedService.Describe(runnerP50) : "no data") + " for " + persona;
+                + (runnerKnown ? StageSpeedService.Describe(runnerP50) : "no data") + " for " + employee;
         }
     }
 }

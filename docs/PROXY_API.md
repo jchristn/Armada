@@ -1,6 +1,6 @@
 # Proxy API
 
-**Version:** 1.8.0
+**Version:** 2.0.0
 
 `Armada.Proxy` is a portal and relay for the real Armada dashboard. It has no remote operations UI or feature API of its
 own: the browser uses the normal Armada dashboard, and the proxy relays its traffic to a connected Armada instance.
@@ -212,7 +212,7 @@ clears the session cookie. Returns `{ "success": true }`. The token is rejected 
 ```json
 {
   "product": "Armada.Proxy",
-  "version": "1.8.0",
+  "version": "2.0.0",
   "status": "ok",
   "startUtc": "2026-05-16T18:00:00Z",
   "uptimeSeconds": 1800,
@@ -230,7 +230,7 @@ Requires a proxy session (`401` otherwise). Returns `{ "count": 1, "instances": 
 {
   "instanceId": "armada-1f2e3d4c5b6a",
   "state": "connected",
-  "armadaVersion": "1.8.0",
+  "armadaVersion": "2.0.0",
   "protocolVersion": "2026-04-04",
   "capabilities": ["dashboard.http.relay", "dashboard.websocket.relay"],
   "remoteAddress": "203.0.113.10",
@@ -356,6 +356,21 @@ Blocked requests return `403` with an explicit policy message. The transport doe
 - normal dashboard writes outside the blocked families
 - file downloads such as `GET /api/v1/backup`
 - websocket traffic at `/ws`
+- every route that is not listed above, so routes that a newer Admiral adds pass unchanged
+
+### The Admiral refuses the same routes
+
+The proxy passes websocket frames unread, so its path policy does not see the commands a dashboard sends over `/ws`. The
+Admiral therefore applies the same list (`RelayedRoutePolicy` in `Armada.Core`, which the proxy uses too) to everything
+that arrives through its tunnel:
+
+- A relayed request to a blocked route gets `403` with `Error` `Forbidden`, whatever the caller's role.
+- A command on a relayed socket that does what a blocked route does (`stop_server`, `restore`) gets `command.error` with
+  code `Forbidden`.
+
+The Admiral recognizes relayed traffic by a header, `X-Armada-Relay-Mark`, that its own relay adds with a secret made at
+each start. The Admiral removes the header from every request before anything else reads it, and one without the secret
+has no effect. A client never needs to send it. The same caller may do these acts on a direct connection to the Admiral.
 
 ## Tunnel Compatibility Notes
 

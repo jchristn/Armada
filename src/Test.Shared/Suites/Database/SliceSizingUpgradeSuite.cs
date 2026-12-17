@@ -114,7 +114,7 @@ namespace Test.Shared.Suites.Database
         {
             using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync();
             DatabaseDriver db = fixture.Driver;
-            Mission architect = await db.Missions.CreateAsync(new Mission("[Architect] plan") { Persona = "Architect" }, ct);
+            Mission architect = await db.Missions.CreateAsync(new Mission("[Architect] plan") { EmployeeName = "Architect" }, ct);
 
             SizeProbeResult probe = new SizeProbeResult
             {

@@ -368,8 +368,7 @@ namespace Armada.Core.Services
             EnumerationResult<MissionSummary> page = await _Database.Missions.EnumerateSummariesAsync(new EnumerationQuery
             {
                 Status = status.ToString(),
-                PageSize = 200,
-                PageNumber = 1
+                MaxResults = 200
             }, token).ConfigureAwait(false);
             return page.Objects.OrderByDescending(m => m.LastUpdateUtc).ToList();
         }
@@ -380,7 +379,7 @@ namespace Armada.Core.Services
             {
                 MissionId = missionId,
                 EventType = eventType,
-                PageSize = 1,
+                MaxResults = 1,
                 Order = EnumerationOrderEnum.CreatedDescending
             }, token).ConfigureAwait(false);
             return events.Objects.FirstOrDefault();
@@ -393,7 +392,7 @@ namespace Armada.Core.Services
                 MissionId = missionId,
                 EventType = eventType,
                 CreatedAfter = sinceUtc.AddSeconds(-1),
-                PageSize = 1
+                MaxResults = 1
             }, token).ConfigureAwait(false);
             return events.TotalRecords;
         }

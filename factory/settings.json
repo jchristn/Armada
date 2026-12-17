@@ -6,8 +6,6 @@
   "stallThresholdMinutes": 10,
   "maxLandingRetries": 3,
   "branchCleanupPolicy": "LocalOnly",
-  "autoPush": true,
-  "autoCreatePullRequests": false,
   "autoMergePullRequests": false,
   "maxRecoveryAttempts": 3,
   "maxLogFileSizeBytes": 10485760,
@@ -23,10 +21,8 @@
   "minIdleCaptains": 0,
   "maxCaptains": 0,
   "allowSelfRegistration": true,
-  "requireAuthForShutdown": false,
   "notifications": true,
   "terminalBell": true,
-  "idleCaptainTimeoutSeconds": 0,
   "agents": [
     {
       "runtime": "ClaudeCode",

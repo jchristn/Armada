@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Tui
 
     /// <summary>
     /// Project Profiles tab and project profile detail (W6.2) against a stubbed server: open, KPIs, server filters,
-    /// sort, paging, row menu, create validation and submit, persona override toggle and save, the persona prompt
+    /// sort, paging, row menu, create validation and submit, employee override toggle and save, the employee prompt
     /// diff, delete with confirmation, and scoped visibility for a regular user.
     /// </summary>
     public sealed class TuiProjectProfilesSuite : IArmadaTestSuite
@@ -34,9 +34,9 @@ namespace Test.Shared.Suites.Tui
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 2 && screen.Kpis.Items.Count == 4, "rows and KPIs");
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Total Profiles 2", "kpi total");
-                    TuiCase.Contains(frame, "Persona Overrides 1", "kpi overrides");
+                    TuiCase.Contains(frame, "Employee Overrides 1", "kpi overrides");
                     TuiCase.Contains(frame, "Web project", "row");
-                    TuiCase.Contains(frame, "1 personas", "overrides column");
+                    TuiCase.Contains(frame, "1 employees", "overrides column");
                     TuiCase.Contains(frame, "2 skills", "skills column");
                 }
             }));
@@ -56,7 +56,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc");
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 25, "first page");
                     host.Press(">");
-                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/project-profiles", "pageNumber", "2");
+                    TuiEntityFixtures.WaitForQuery(host, stub, "GET", "/api/v1/project-profiles", "skip", "25");
                     host.Press("<");
                     screen.Grid.SortBy("name", true);
                     TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count > 0 && screen.Grid.Rows[0].Name == "Project 25", "sorted descending");
@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Tui
                     put = body;
                     return StubHttpHandler.Response(HttpStatusCode.OK, Profile("ppr_1", "Web project", "TenantWide"));
                 });
-                stub.Json("GET", "/api/v1/project-profiles/ppr_1/persona-preview/Architect", "{\"PersonaName\":\"Architect\",\"BaseTemplateName\":\"persona.architect\",\"EffectiveTemplateName\":\"persona.architect.web\",\"BasePrompt\":\"You are an architect.\\nPlan the work.\",\"EffectivePrompt\":\"You are an architect.\\nPlan the web work.\",\"IsOverridden\":true}");
+                stub.Json("GET", "/api/v1/project-profiles/ppr_1/employee-preview/Architect", "{\"EmployeeName\":\"Architect\",\"BaseTemplateName\":\"employee.architect\",\"EffectiveTemplateName\":\"employee.architect.web\",\"BasePrompt\":\"You are an architect.\\nPlan the work.\",\"EffectivePrompt\":\"You are an architect.\\nPlan the web work.\",\"IsOverridden\":true}");
                 stub.On("DELETE", "/api/v1/project-profiles/ppr_1", body => { deleted = true; return StubHttpHandler.Response(HttpStatusCode.NoContent, ""); });
                 using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/project-profiles/ppr_1"))
                 {
@@ -118,16 +118,16 @@ namespace Test.Shared.Suites.Tui
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Web project", "title");
                     TuiCase.Contains(frame, "[x] Architect", "override row");
-                    RecordListField<Armada.Core.Models.PersonaOverride> overrides = (RecordListField<Armada.Core.Models.PersonaOverride>)screen.Editor.View.Rows.First(r => r.Label == "Persona Overrides" && r.Field != null).Field!;
+                    RecordListField<Armada.Core.Models.EmployeeOverride> overrides = (RecordListField<Armada.Core.Models.EmployeeOverride>)screen.Editor.View.Rows.First(r => r.Label == "Employee Overrides" && r.Field != null).Field!;
                     AssertTrue(overrides.ToggleCurrent(), "toggled");
                     host.Press("ctrl+s");
                     TuiEntityFixtures.WaitFor(host, () => put != null, "saved");
-                    AssertTrue(JsonHelper.Deserialize<Armada.Core.Models.ProjectProfile>(put!).PersonaOverrides.Any(o => o.PersonaName == "Architect" && !o.Enabled), "override disabled: " + put);
+                    AssertTrue(JsonHelper.Deserialize<Armada.Core.Models.ProjectProfile>(put!).EmployeeOverrides.Any(o => o.EmployeeName == "Architect" && !o.Enabled), "override disabled: " + put);
                     screen.RunAction("preview");
                     TuiEntityFixtures.WaitFor(host, () => screen.Preview != null, "previewed");
                     AssertEqual("diff", screen.ActivePanel, "diff panel shown");
                     frame = host.Screen();
-                    TuiCase.Contains(frame, "Overridden: persona.architect to persona.architect.web", "summary");
+                    TuiCase.Contains(frame, "Overridden: employee.architect to employee.architect.web", "summary");
                     TuiCase.Contains(frame, "-Plan the work.", "removed line");
                     TuiCase.Contains(frame, "+Plan the web work.", "added line");
                     screen.RunAction("delete");
@@ -175,8 +175,8 @@ namespace Test.Shared.Suites.Tui
 
         private static string Profile(string id, string name, string ownership, string userId = "usr_admin")
         {
-            string overrides = id == "ppr_1" ? "[{\"PersonaName\":\"Architect\",\"PromptTemplateName\":\"persona.architect.web\",\"Enabled\":true}]" : "[]";
-            return "{\"Id\":\"" + id + "\",\"TenantId\":\"ten_default\",\"UserId\":\"" + userId + "\",\"OwnershipScope\":\"" + ownership + "\",\"Name\":\"" + name + "\",\"Scope\":\"Global\",\"Active\":true,\"IsDefault\":false,\"PersonaOverrides\":" + overrides
+            string overrides = id == "ppr_1" ? "[{\"EmployeeName\":\"Architect\",\"PromptTemplateName\":\"employee.architect.web\",\"Enabled\":true}]" : "[]";
+            return "{\"Id\":\"" + id + "\",\"TenantId\":\"ten_default\",\"UserId\":\"" + userId + "\",\"OwnershipScope\":\"" + ownership + "\",\"Name\":\"" + name + "\",\"Scope\":\"Global\",\"Active\":true,\"IsDefault\":false,\"EmployeeOverrides\":" + overrides
                 + ",\"Skills\":[\"dotnet\",\"tdd\"],\"CreatedUtc\":\"2026-10-01T00:00:00Z\",\"LastUpdateUtc\":\"2026-10-02T00:00:00Z\"}";
         }
     }

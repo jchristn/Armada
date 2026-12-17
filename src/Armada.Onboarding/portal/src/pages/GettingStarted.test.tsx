@@ -5,12 +5,12 @@ import { GettingStarted } from './GettingStarted';
 import { mockFetch, renderPage, userSession } from '../test/utils';
 
 const downloads = {
-  Version: '1.8.0', ReleaseUrl: 'https://github.com/jchristn/Armada/releases/tag/v1.8.0', PublishedUtc: '2026-12-01T00:00:00Z', FetchedUtc: null,
+  Version: '2.0.0', ReleaseUrl: 'https://github.com/jchristn/Armada/releases/tag/v2.0.0', PublishedUtc: '2026-12-01T00:00:00Z', FetchedUtc: null,
   ChecksumsUrl: 'https://example.com/SHA256SUMS',
   Assets: [
-    { Os: 'Windows', Arch: 'x64', Name: 'armada-harbor-1.8.0-win-x64.exe', Url: 'w', SizeBytes: 10, Kind: 'installer' },
-    { Os: 'macOS', Arch: 'x64', Name: 'armada-harbor-1.8.0-osx-x64.dmg', Url: 'mx', SizeBytes: 10, Kind: 'dmg' },
-    { Os: 'macOS', Arch: 'arm64', Name: 'armada-harbor-1.8.0-osx-arm64.dmg', Url: 'ma', SizeBytes: 10, Kind: 'dmg' },
+    { Os: 'Windows', Arch: 'x64', Name: 'armada-harbor-2.0.0-win-x64.exe', Url: 'w', SizeBytes: 10, Kind: 'installer' },
+    { Os: 'macOS', Arch: 'x64', Name: 'armada-harbor-2.0.0-osx-x64.dmg', Url: 'mx', SizeBytes: 10, Kind: 'dmg' },
+    { Os: 'macOS', Arch: 'arm64', Name: 'armada-harbor-2.0.0-osx-arm64.dmg', Url: 'ma', SizeBytes: 10, Kind: 'dmg' },
   ],
 };
 

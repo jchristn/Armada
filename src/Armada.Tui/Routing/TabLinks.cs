@@ -15,6 +15,11 @@ namespace Armada.Tui.Routing
         #region Public-Members
 
         /// <summary>
+        /// The Employees tab of Organization.
+        /// </summary>
+        public const string EmployeesPath = "/organization?tab=employees";
+
+        /// <summary>
         /// Dispatch, Planning tab.
         /// </summary>
         public const string PlanningPath = "/dispatch?tab=planning";

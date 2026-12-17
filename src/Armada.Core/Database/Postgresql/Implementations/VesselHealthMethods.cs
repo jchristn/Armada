@@ -154,6 +154,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (request == null) request = new VesselHealthEnumerateRequest();
+            request.BindTo(tenantId);
 
             VesselHealthQuery query = VesselHealthQueryBuilder.Build(tenantId, request);
             Action<NpgsqlCommand> bind = cmd => BindParameters(cmd, query.Parameters);
@@ -163,16 +164,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*)" + query.FromClause + query.WhereClause + ";", bind, token).ConfigureAwait(false);
                 List<VesselHealth> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT " + VesselHealthQueryBuilder.SelectColumns + query.FromClause + query.WhereClause + query.OrderByClause + PostgresqlCommandHelper.Page(request.Offset, request.PageSize) + ";",
+                    "SELECT " + VesselHealthQueryBuilder.SelectColumns + query.FromClause + query.WhereClause + query.OrderByClause + PostgresqlCommandHelper.Page(request.Offset, request.Limit) + ";",
                     bind, FromJoinedRow, token).ConfigureAwait(false);
 
-                EnumerationResult<VesselHealth> result = new EnumerationResult<VesselHealth>();
-                result.PageNumber = request.PageNumber;
-                result.PageSize = request.PageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / request.PageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<VesselHealth>.Create(request, rows, total);
             }
         }
 

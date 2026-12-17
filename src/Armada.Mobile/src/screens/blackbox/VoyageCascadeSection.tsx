@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getVoyageBlackBoxCascade } from '@dashboard/api/client';
-import type { BlackBoxCascadeGraph, BlackBoxCascadeNode } from '@dashboard/types/blackbox';
+import { getVoyageBlackBoxCascade } from '@armada/client';
+import type { BlackBoxCascadeGraph, BlackBoxCascadeNode } from '@armada/client/types/blackbox';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { AppText, Button, Section, StatusBadge } from '../../components/ui';
 import { useLiveRefresh } from '../../data/useLiveRefresh';

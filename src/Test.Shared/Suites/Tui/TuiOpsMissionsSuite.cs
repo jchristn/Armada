@@ -142,7 +142,7 @@ namespace Test.Shared.Suites.Tui
                 "{\"Id\":\"msn_f\",\"Title\":\"Fix tables\",\"Status\":\"InProgress\",\"Priority\":100,\"VesselId\":\"vsl_demo\",\"CaptainId\":\"cpt_1\",\"VoyageId\":\"vyg_1\",\"BranchName\":\"armada/fix-tables\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T10:00:00Z\"}," +
                 "{\"Id\":\"msn_a\",\"Title\":\"Add tests\",\"Status\":\"Review\",\"Priority\":50,\"VesselId\":\"vsl_demo\",\"CreatedUtc\":\"2026-10-04T09:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T09:00:00Z\"}," +
                 "{\"Id\":\"msn_l\",\"Title\":\"Ship it\",\"Status\":\"LandingFailed\",\"Priority\":10,\"VesselId\":\"vsl_demo\",\"CreatedUtc\":\"2026-10-04T08:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T08:00:00Z\"}]";
-            stub.Json("GET", "/api/v1/missions/summaries", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":3,\"Objects\":" + missions + "}");
+            stub.Json("GET", "/api/v1/missions/summaries", "{\"Success\":true,\"MaxResults\":25,\"TotalRecords\":3,\"Objects\":" + missions + "}");
             stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"Objects\":[{\"Id\":\"vsl_demo\",\"Name\":\"DemoRepo\",\"DefaultBranch\":\"main\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/voyages", "{\"Success\":true,\"Objects\":[],\"TotalRecords\":0}");

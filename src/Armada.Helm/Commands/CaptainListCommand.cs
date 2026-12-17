@@ -60,7 +60,7 @@ namespace Armada.Helm.Commands
                 }
             }
 
-            TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Captains", null);
             // Four columns so an 80-column terminal keeps names, accounts and states whole: the harness under the name,
             // the login's account, the state with "inactive" and the last heartbeat under it, and the mission. IDs are in

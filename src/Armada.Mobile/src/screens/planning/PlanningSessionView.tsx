@@ -9,7 +9,7 @@ import {
   stopPlanningSession,
   stopPlanningTurn,
   summarizePlanningSession,
-} from '@dashboard/api/client';
+} from '@armada/client';
 import { randomThinkingMessage } from '@dashboard/lib/askThinkingMessages';
 import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
 import { mergeSessionDetail } from '@dashboard/lib/liveMerge';

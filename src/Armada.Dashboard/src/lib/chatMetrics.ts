@@ -1,4 +1,4 @@
-import type { AskMessage, CaptainChatMetrics } from '../types/models';
+import type { AskMessage, CaptainChatMetrics } from '@armada/client/types/models';
 import { toolCallsToEvents } from './askFormat';
 import type { ToolEvent } from './toolEvents';
 

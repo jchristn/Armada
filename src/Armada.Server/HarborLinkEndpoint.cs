@@ -108,7 +108,7 @@ namespace Armada.Server
                         if (identity.DenyReason != null)
                         {
                             _Logging.Warn(_Header + "refused link from " + session.RemoteIp + ": " + identity.DenyReason);
-                            await SendAsync(session, new HarborHandshakeAck { CorrelationId = handshake.CorrelationId, Accepted = false, Reason = identity.DenyReason }).ConfigureAwait(false);
+                            await SendAsync(session, new HarborHandshakeAck { CorrelationId = handshake.CorrelationId, ProtocolVersion = HarborProtocol.Version, Accepted = false, Reason = identity.DenyReason }).ConfigureAwait(false);
                             break;
                         }
 

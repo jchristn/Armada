@@ -1,4 +1,4 @@
-import type { UsageCost } from '../types/models';
+import type { UsageCost } from '@armada/client/types/models';
 
 /**
  * Cost display helpers for the Usage tab while Weathertop pricing is on. The server prices each record locally from

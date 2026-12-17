@@ -1,5 +1,5 @@
 import { useLocale } from '../../context/LocaleContext';
-import type { ScopeEnum } from '../../types/models';
+import type { ScopeEnum } from '@armada/client/types/models';
 import { canChooseScope, type ScopeViewer } from '../../lib/scoping';
 
 interface ScopeSelectProps {

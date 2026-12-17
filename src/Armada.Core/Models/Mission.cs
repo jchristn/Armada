@@ -71,17 +71,17 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Optional preferred (dictated) captain identifier for this mission, referenced by captain id
-        /// (cpt_ prefix). Resolved at creation from the dispatch payload, the voyage override, or the persona
-        /// default. When set and that captain is idle, dispatch assigns it (bypassing the persona fence);
+        /// (cpt_ prefix). Resolved at creation from the dispatch payload, the voyage override, or the employee
+        /// default. When set and that captain is idle, dispatch assigns it (bypassing the employee fence);
         /// when it is busy, dispatch falls back to an idle captain at or above <see cref="Tier"/>. Null means
-        /// no preference (normal persona/tier routing).
+        /// no preference (normal employee/tier routing).
         /// </summary>
         public string? RequestedCaptainId { get; set; } = null;
 
         /// <summary>
         /// Optional captain target: a specific captain, any captain on a runtime login, or any captain of a runtime, with
         /// an optional selection strategy and whether to wait for a match. Null routes exactly as before (requested
-        /// captain, voyage assignment, persona, general buckets). A Captain target is equivalent to
+        /// captain, voyage assignment, employee, general buckets). A Captain target is equivalent to
         /// <see cref="RequestedCaptainId"/>; when both are sent the target wins. Stored in typed columns, never in the
         /// description.
         /// </summary>
@@ -90,7 +90,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Where <see cref="CaptainTarget"/> came from: <see cref="CaptainTargetSourceEnum.Mission"/> for a dispatch
         /// target, <see cref="CaptainTargetSourceEnum.Stage"/> for a copy of the pipeline stage's target made when the
-        /// mission was created. A stage target ranks below the voyage assignment for the mission's persona. Null when
+        /// mission was created. A stage target ranks below the voyage assignment for the mission's employee. Null when
         /// there is no target.
         /// </summary>
         public CaptainTargetSourceEnum? CaptainTargetSource { get; set; } = null;
@@ -261,6 +261,21 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Give this mission the employee and duty of another, as a repeated or cloned stage has. The revision is set when
+        /// the mission launches.
+        /// </summary>
+        /// <param name="source">The mission copied from.</param>
+        /// <exception cref="ArgumentNullException">Thrown when source is null.</exception>
+        public void CopyEmployeeFrom(Mission source)
+        {
+            ArgumentNullException.ThrowIfNull(source);
+            EmployeeId = source.EmployeeId;
+            EmployeeName = source.EmployeeName;
+            Duty = source.Duty;
+            RevisionId = null;
+        }
+
+        /// <summary>
         /// The stage's run time so far: finished segments plus the current one (R17-4.4).
         /// </summary>
         /// <param name="utcNow">Current time.</param>
@@ -305,9 +320,9 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// True for a rework Worker that went to a different captain because the earlier rounds did not resolve the Judge's
-        /// findings (the escalated attempt, after which the rework budget is spent).
+        /// findings (the tiered-up attempt, after which the rework budget is spent).
         /// </summary>
-        public bool ReworkEscalated { get; set; } = false;
+        public bool ReworkTieredUp { get; set; } = false;
 
         /// <summary>
         /// Optional required capability tier. Dispatch routes the mission to an idle captain at or above
@@ -324,23 +339,23 @@ namespace Armada.Core.Models
         public string? RescueOfMissionId { get; set; }
 
         /// <summary>
-        /// Number of times this mission was escalated to a stronger captain after its captain could not finish it.
+        /// Number of times this mission was tiered up to a stronger captain after its captain could not finish it.
         /// Routing reads this column, never the description.
         /// </summary>
-        public int EscalationCount { get; set; } = 0;
+        public int TierUpCount { get; set; } = 0;
 
-        /// <summary>Captain that held the mission when it was last escalated; null when it was never escalated.</summary>
-        public string? EscalatedFromCaptainId { get; set; } = null;
+        /// <summary>Captain that held the mission when it was last tiered up; null when it was never tiered up.</summary>
+        public string? TieredUpFromCaptainId { get; set; } = null;
 
-        /// <summary>Model that held the mission when it was last escalated; null when it was never escalated or unknown.</summary>
-        public string? EscalatedFromModel { get; set; } = null;
+        /// <summary>Model that held the mission when it was last tiered up; null when it was never tiered up or unknown.</summary>
+        public string? TieredUpFromModel { get; set; } = null;
 
-        /// <summary>Runtime login (rlg_ prefix) of the captain that held the mission when it was last escalated; null when it was never escalated or that captain used its host default login.</summary>
-        public string? EscalatedFromLoginId { get; set; } = null;
+        /// <summary>Runtime login (rlg_ prefix) of the captain that held the mission when it was last tiered up; null when it was never tiered up or that captain used its host default login.</summary>
+        public string? TieredUpFromLoginId { get; set; } = null;
 
         /// <summary>
         /// When this Architect's fan-out finished writing every slice and dependency; null while it has not, or for any
-        /// other persona.
+        /// other employee.
         /// </summary>
         public DateTime? FanOutCompletedUtc { get; set; } = null;
 
@@ -360,7 +375,7 @@ namespace Armada.Core.Models
         public string? LaunchJobId { get; set; } = null;
 
         /// <summary>
-        /// Notes Armada attached after the mission was created (handoffs, review feedback, repair, resume and escalation
+        /// Notes Armada attached after the mission was created (handoffs, review feedback, repair, resume and tier-up
         /// notes), at most one per kind. The description never changes; captains receive it followed by these notes
         /// (<see cref="Armada.Core.Services.MissionNotes.EffectiveDescription"/>).
         /// </summary>
@@ -444,15 +459,31 @@ namespace Armada.Core.Models
         public string? AgentOutput { get; set; } = null;
 
         /// <summary>
-        /// Persona assigned to this mission (e.g. "Worker", "Architect", "Judge").
+        /// Employee assigned to this mission (e.g. "Worker", "Architect", "Judge").
         /// Null defaults to "Worker" for backward compatibility.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for the duty the employee name stands for.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
+
+        /// <summary>
+        /// Employee that does this mission (emp_ prefix). Null until the mission is given to an employee, and for a mission
+        /// whose employee name resolved to none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Revision of the employee's definition that the mission ran under (erv_ prefix), or null.
+        /// </summary>
+        public string? RevisionId { get; set; } = null;
 
         /// <summary>
         /// Mission ID that this mission depends on.
         /// When set, this mission cannot be assigned until the dependency completes successfully.
-        /// Used by pipelines to chain persona stages.
+        /// Used by pipelines to chain employee stages.
         /// </summary>
         public string? DependsOnMissionId { get; set; } = null;
 

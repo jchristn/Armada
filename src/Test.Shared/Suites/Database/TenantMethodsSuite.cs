@@ -187,7 +187,7 @@ namespace Test.Shared.Suites.Database
                     }
 
                     EnumerationQuery query = new EnumerationQuery();
-                    query.PageSize = 2;
+                    query.MaxResults = 2;
                     EnumerationResult<TenantMetadata> result = await db.Tenants.EnumerateAsync(query);
 
                     AssertNotNull(result);

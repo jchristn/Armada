@@ -264,6 +264,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<ModelEndpoint>> EnumeratePageAsync(EnumerationQuery query, ScopedEnumerationFilter filter, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(filter);
             if (filter == null) throw new ArgumentNullException(nameof(filter));
             ScopedEnumerationSqlQuery sql = ScopedEnumerationQueryBuilder.Build(query, filter, true);
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
@@ -271,7 +272,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM model_endpoints" + sql.Where + ";", cmd => SqliteCommandHelper.Bind(cmd, sql.Parameters), token).ConfigureAwait(false);
                 List<ModelEndpoint> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM model_endpoints" + sql.Where + sql.OrderBy + SqliteCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM model_endpoints" + sql.Where + sql.OrderBy + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     cmd => SqliteCommandHelper.Bind(cmd, sql.Parameters), EndpointFromReader, token).ConfigureAwait(false);
                 return EnumerationResult<ModelEndpoint>.Create(query, rows, total);
             }

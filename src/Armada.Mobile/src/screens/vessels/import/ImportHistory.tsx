@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { enumerateVesselImportBatches } from '@dashboard/api/client';
-import type { VesselImportBatch, VesselImportBatchStatus } from '@dashboard/types/models';
+import { enumerateVesselImportBatches } from '@armada/client';
+import type { VesselImportBatch, VesselImportBatchStatus } from '@armada/client/types/models';
 import { BATCH_STATUSES, BATCH_STATUS_META, batchStatusBadge, categorizationBadge } from '@dashboard/lib/vesselImportLabels';
 import { usePagedList } from '../../../build/usePagedList';
 import { AppText, Banner, Button, EmptyState, LoadingState, StatusBadge } from '../../../components/ui';
@@ -16,7 +16,7 @@ export function ImportHistory({ onOpen }: { onOpen: (batch: VesselImportBatch) =
   const { colors } = useTheme();
   const [status, setStatus] = useState<VesselImportBatchStatus | ''>('');
   const list = usePagedList<VesselImportBatch>(
-    (pageNumber, pageSize) => enumerateVesselImportBatches({ pageNumber, pageSize, status }),
+    (page) => enumerateVesselImportBatches({ ...page, status }),
     [status],
     { pageSize: 10 },
   );

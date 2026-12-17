@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { enumerateFleetActions, listVessels } from '@dashboard/api/client';
-import type { FleetAction, Vessel } from '@dashboard/types/models';
+import { enumerateFleetActions, listVessels } from '@armada/client';
+import type { FleetAction, Vessel } from '@armada/client/types/models';
 import { buildFleetActionArguments, validateFleetAction, type FleetActionDraft } from '@dashboard/lib/askQuickActions';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -30,7 +30,7 @@ export function FleetActionForm({ busy, onSubmit, onCancel }: QuickActionFormPro
 
   useEffect(() => {
     let active = true;
-    Promise.all([enumerateFleetActions({ pageSize: 500 }), listVessels({ pageSize: 9999 })])
+    Promise.all([enumerateFleetActions({ maxResults: 500 }), listVessels({ maxResults: 9999 })])
       .then(([a, v]) => {
         if (!active) return;
         setActions(a?.objects || []);

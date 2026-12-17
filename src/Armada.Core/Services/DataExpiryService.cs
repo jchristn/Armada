@@ -50,7 +50,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// When set, expire only this tenant's merge entries, missions, voyages, signals, events and docks (1.8.0: a
+        /// When set, expire only this tenant's merge entries, missions, voyages, signals, events and docks (2.0.0: a
         /// tenant whose entitlements give a shorter <c>RetentionDays</c> than the server's gets an extra pass of its
         /// own). Null expires every tenant's.
         /// </summary>

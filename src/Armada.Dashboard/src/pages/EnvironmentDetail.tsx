@@ -6,15 +6,15 @@ import {
   getEnvironment,
   listVessels,
   updateEnvironment,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   DeploymentEnvironment,
   DeploymentEnvironmentUpsertRequest,
   DeploymentVerificationDefinition,
   EnvironmentKind,
   Vessel,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -243,7 +243,7 @@ export default function EnvironmentDetail() {
         setConfirm((current) => ({ ...current, open: false }));
         if (!(await deletion.run({ kind: 'environment', action: () => deleteEnvironment(environment.id), errorMessage: (err) => (err instanceof Error ? err.message : t('Delete failed.')) }))) return;
         pushToast('warning', t('Environment "{{name}}" deleted.', { name: environment.name }));
-        navigate('/environments');
+        navigate('/delivery?tab=environments');
       },
     });
   }
@@ -267,7 +267,7 @@ export default function EnvironmentDetail() {
   if (!createMode && loadFailure && loadFailure.id === id) {
     return (
       <div>
-        <PageHeader breadcrumb={[{ label: t('Environments'), to: '/environments' }, { label: id || '' }]} title={id || ''} />
+        <PageHeader breadcrumb={[{ label: t('Environments'), to: '/delivery?tab=environments' }, { label: id || '' }]} title={id || ''} />
         <ErrorState message={loadFailure.message} />
       </div>
     );
@@ -277,7 +277,7 @@ export default function EnvironmentDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Environments'), to: '/environments' },
+          { label: t('Environments'), to: '/delivery?tab=environments' },
           { label: createMode ? t('New Environment') : name },
         ]}
         title={createMode ? t('Create Environment') : name}
@@ -304,7 +304,7 @@ export default function EnvironmentDetail() {
             {!createMode && (
               <button
                 className="btn btn-sm"
-                onClick={() => navigate('/checks', {
+                onClick={() => navigate('/delivery?tab=checks', {
                   state: {
                     prefill: {
                       vesselId: vesselId || null,
@@ -340,7 +340,7 @@ export default function EnvironmentDetail() {
             {!createMode && (
               <button
                 className="btn btn-sm"
-                onClick={() => navigate('/runbooks', {
+                onClick={() => navigate('/delivery?tab=runbooks', {
                   state: {
                     prefillExecution: {
                       environmentId: environment?.id || null,

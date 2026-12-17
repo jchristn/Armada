@@ -3,11 +3,11 @@
  * DetailPage data (detailHtml.ts renders it). Pure, for tests.
  */
 
-import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionSummary, VoyageProgress } from '@dashboard/types/models';
+import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionAttempt, MissionAttemptHistory, MissionSummary, VoyageProgress } from '@armada/client/types/models';
 import { selectionBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { t, tf } from '../../i18n';
-import type { MissionAttempt, MissionAttemptHistory } from '../../transport/hostClient';
 import { describeTarget, isLoginReason, loginKey, STRATEGY_TEXT, TARGET_SOURCE_TEXT } from './captainTargets';
+import { dutyLine, dutyName, EMPLOYEE_WORK } from '../organization/organizationText';
 import { formatAge } from '../../util/format';
 import { DetailAction, DetailListItem, DetailPage, DetailSection, Tone } from './detailHtml';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsStore, QUEUED_MISSION_STATUSES } from './opsStore';
@@ -17,8 +17,8 @@ import { elapsed, humanize } from './presentation';
 export function statusTone(status: string): Tone {
   if (['Complete', 'Landed', 'Passed'].includes(status)) return 'ok';
   if (['Failed', 'LandingFailed', 'Quarantined'].includes(status)) return 'error';
-  if (['Review', 'Blocked', 'Stalled', 'Stopping'].includes(status)) return 'warn';
-  if (['Cancelled', 'Idle', 'Pending', 'Queued', 'Open'].includes(status)) return 'muted';
+  if (['Review', 'Blocked', 'Stalled', 'Stopping', 'Frozen'].includes(status)) return 'warn';
+  if (['Cancelled', 'Idle', 'Pending', 'Queued', 'Open', 'Retired'].includes(status)) return 'muted';
   return 'info';
 }
 
@@ -32,7 +32,7 @@ function stamp(iso: string | null | undefined, now: Date): string {
 export function dispositionTone(disposition: string | null | undefined): Tone {
   if (disposition === 'Completed') return 'ok';
   if (disposition === 'Failed') return 'error';
-  if (disposition === 'Escalated' || disposition === 'Relaunched' || disposition === 'OutputRepair' || disposition === 'Interrupted') return 'warn';
+  if (disposition === 'TieredUp' || disposition === 'Relaunched' || disposition === 'OutputRepair' || disposition === 'Interrupted') return 'warn';
   if (disposition === 'Cancelled' || disposition === 'Pending') return 'muted';
   return 'info';
 }
@@ -45,7 +45,7 @@ function seconds(ms: number | null | undefined): string {
   return `${Math.floor(total / 60)}m ${total % 60}s`;
 }
 
-/** One attempt as a list row: model and captain, then failure kind, repair, escalation, Judge verdict and duration. */
+/** One attempt as a list row: model and captain, then failure kind, repair, tier-up, Judge verdict and duration. */
 export function attemptRow(attempt: MissionAttempt): DetailListItem {
   const who = [attempt.model, attempt.captainName ?? attempt.captainId].filter(Boolean).join(' on ');
   const repair = attempt.isRepair ? `repair${attempt.contractRepairKind && attempt.contractRepairKind !== 'None' ? ` (${humanize(attempt.contractRepairKind)})` : ''}` : '';
@@ -55,7 +55,7 @@ export function attemptRow(attempt: MissionAttempt): DetailListItem {
     failure,
     runtimeFailure,
     repair,
-    attempt.escalated ? 'escalated' : '',
+    attempt.tieredUp ? t(EMPLOYEE_WORK.tieredUp) : '',
     attempt.judgeVerdict ? `Judge ${humanize(attempt.judgeVerdict)}` : '',
     seconds(attempt.durationMs),
   ].filter(Boolean);
@@ -68,14 +68,14 @@ export function attemptRow(attempt: MissionAttempt): DetailListItem {
   };
 }
 
-/** The attempts and escalation sections of a mission page (empty when the Admiral has no history for it). */
+/** The attempts and recovery sections of a mission page (empty when the Admiral has no history for it). */
 export function attemptSections(history: MissionAttemptHistory | undefined): DetailSection[] {
   if (!history) return [];
   const sections: DetailSection[] = [];
   const rows = [
     { label: 'Tier', value: history.tier ?? '' },
-    { label: 'Escalations', value: history.escalationCount ? `${history.escalationCount}${history.escalatedFromModel ? ` (from ${history.escalatedFromModel})` : ''}` : '' },
-    { label: 'Rework escalated', value: history.reworkEscalated ? 'Yes' : '' },
+    { label: EMPLOYEE_WORK.tierUps, value: history.tierUpCount ? `${history.tierUpCount}${history.tieredUpFromModel ? ` (from ${history.tieredUpFromModel})` : ''}` : '' },
+    { label: EMPLOYEE_WORK.reworkTieredUp, value: history.reworkTieredUp ? t('Yes') : '' },
     { label: 'Redispatches', value: history.redispatchAttempts ? String(history.redispatchAttempts) : '' },
     { label: 'Output repairs', value: history.outputRepairAttempts ? String(history.outputRepairAttempts) : '' },
     { label: 'No-op redispatches', value: history.noOpRedispatchAttempts ? String(history.noOpRedispatchAttempts) : '' },
@@ -165,7 +165,8 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
         { label: 'Captain', value: store.captainName(mission.captainId), link: mission.captainId ? { command: 'armada.captain.open', args: [mission.captainId] } : undefined },
         { label: 'Voyage', value: mission.voyageId ? store.voyages.find((v) => v.voyage.id === mission.voyageId)?.voyage.title ?? mission.voyageId : '', link: mission.voyageId ? { command: 'armada.voyage.open', args: [mission.voyageId] } : undefined },
         { label: 'Parent', value: mission.parentMissionId ?? '', code: true, link: mission.parentMissionId ? { command: 'armada.mission.open', args: [mission.parentMissionId] } : undefined },
-        { label: 'Persona', value: mission.persona ?? '' },
+        { label: EMPLOYEE_WORK.employee, value: mission.employeeName ?? '', link: mission.employeeId || mission.employeeName ? { command: 'armada.employee.open', args: [mission.employeeId || mission.employeeName] } : undefined },
+        { label: EMPLOYEE_WORK.duty, value: mission.duty ? dutyLine(mission.duty) : '' },
         { label: 'Mode', value: mission.mode ? humanize(mission.mode) : '' },
         { label: 'Branch', value: mission.branchName ?? '', code: true },
         { label: 'Commit', value: mission.commitHash ?? '', code: true },
@@ -251,7 +252,7 @@ export function captainPage(captain: Captain, missions: MissionSummary[], store:
         { label: 'Model', value: captain.model ?? '' },
         { label: 'Reasoning', value: captain.reasoningEffort ?? '' },
         { label: 'Concurrency', value: captain.maxConcurrency ? `${active.length}/${captain.maxConcurrency}` : '' },
-        { label: 'Preferred persona', value: captain.preferredPersona ?? '' },
+        { label: EMPLOYEE_WORK.allowedDuties, value: (captain.allowedDuties ?? []).map(dutyName).join(', ') },
         { label: 'Last heartbeat', value: stamp(captain.lastHeartbeatUtc, now) },
         { label: 'Process', value: captain.processId ? String(captain.processId) : '' },
       ],

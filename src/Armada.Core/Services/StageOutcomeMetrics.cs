@@ -7,9 +7,9 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Emits the per-attempt reliability metrics (RS-1.4, RS-12.5) for one stored <see cref="StageOutcome"/>: the outcome
-    /// counter, the attempt duration, repairs, and escalations. Labels are bounded: persona and model names longer than
-    /// <see cref="MaxLabelLength"/> or containing whitespace become <see cref="OtherLabel"/>, and no identifiers are tagged.
-    /// Never throws.
+    /// counter, the attempt duration, repairs, and escalations. Labels are bounded: the employee appears only as its duty, model names
+    /// longer than <see cref="MaxLabelLength"/> or containing whitespace become <see cref="OtherLabel"/>, and no identifiers
+    /// are tagged. Never throws.
     /// </summary>
     public static class StageOutcomeMetrics
     {
@@ -21,7 +21,7 @@ namespace Armada.Core.Services
         public const string OtherLabel = "Other";
 
         /// <summary>
-        /// Longest persona or model label kept as is.
+        /// Longest model label kept as is.
         /// </summary>
         public const int MaxLabelLength = 64;
 
@@ -43,14 +43,14 @@ namespace Armada.Core.Services
             if (outcome == null) return;
             try
             {
-                string persona = Label(outcome.Persona, "none");
+                string duty = DutyResolver.Of(outcome).ToString();
                 string runtime = outcome.Runtime?.ToString() ?? "none";
                 string model = Label(outcome.Model, "none");
                 string disposition = outcome.Disposition.ToString();
                 string failureKind = outcome.FailureKind?.ToString() ?? "None";
 
                 ArmadaMetrics.StageOutcomes.Add(1,
-                    new KeyValuePair<string, object?>("persona", persona),
+                    new KeyValuePair<string, object?>("duty", duty),
                     new KeyValuePair<string, object?>("runtime", runtime),
                     new KeyValuePair<string, object?>("model", model),
                     new KeyValuePair<string, object?>("disposition", disposition),
@@ -61,19 +61,19 @@ namespace Armada.Core.Services
                 if (outcome.DurationMs.HasValue && outcome.DurationMs.Value >= 0)
                 {
                     ArmadaMetrics.StageAttemptSeconds.Record(outcome.DurationMs.Value / 1000.0,
-                        new KeyValuePair<string, object?>("persona", persona),
+                        new KeyValuePair<string, object?>("duty", duty),
                         new KeyValuePair<string, object?>("runtime", runtime),
                         new KeyValuePair<string, object?>("model", model),
                         new KeyValuePair<string, object?>("disposition", disposition));
                 }
 
-                if (outcome.ContractRepairKind.HasValue && outcome.ContractRepairKind.Value != ContractRepairKindEnum.None) Repair(persona, runtime, model, outcome.ContractRepairKind.Value.ToString());
-                if (outcome.Disposition == StageDispositionEnum.OutputRepair) Repair(persona, runtime, model, RerunRepairKind);
+                if (outcome.ContractRepairKind.HasValue && outcome.ContractRepairKind.Value != ContractRepairKindEnum.None) Repair(duty, runtime, model, outcome.ContractRepairKind.Value.ToString());
+                if (outcome.Disposition == StageDispositionEnum.OutputRepair) Repair(duty, runtime, model, RerunRepairKind);
 
-                if (outcome.Disposition == StageDispositionEnum.Escalated)
+                if (outcome.Disposition == StageDispositionEnum.TieredUp)
                 {
-                    ArmadaMetrics.StageEscalations.Add(1,
-                        new KeyValuePair<string, object?>("persona", persona),
+                    ArmadaMetrics.StageTierUps.Add(1,
+                        new KeyValuePair<string, object?>("duty", duty),
                         new KeyValuePair<string, object?>("runtime", runtime),
                         new KeyValuePair<string, object?>("model", model),
                         new KeyValuePair<string, object?>("failure_kind", failureKind));
@@ -86,7 +86,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Bound a persona or model name for use as a label.
+        /// Bound a model name for use as a label.
         /// </summary>
         /// <param name="value">Value, or null.</param>
         /// <param name="missing">Label for a null or blank value.</param>
@@ -105,10 +105,10 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static void Repair(string persona, string runtime, string model, string kind)
+        private static void Repair(string duty, string runtime, string model, string kind)
         {
             ArmadaMetrics.StageRepairs.Add(1,
-                new KeyValuePair<string, object?>("persona", persona),
+                new KeyValuePair<string, object?>("duty", duty),
                 new KeyValuePair<string, object?>("runtime", runtime),
                 new KeyValuePair<string, object?>("model", model),
                 new KeyValuePair<string, object?>("kind", kind));

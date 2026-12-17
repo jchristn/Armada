@@ -52,13 +52,13 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Validate a project profile: scope/fleet/vessel consistency, referenced entity existence,
-        /// and persona-override well-formedness.
+        /// and employee-override well-formedness.
         /// </summary>
         /// <param name="profile">The profile to validate.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The validation result.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="profile"/> is null.</exception>
-        /// <exception cref="CollectionLimitExceededException">Thrown when PersonaOverrides or Skills holds more than
+        /// <exception cref="CollectionLimitExceededException">Thrown when EmployeeOverrides or Skills holds more than
         /// <see cref="CollectionLimits.MaxConfigItems"/> entries. Every write path (create, update, validate) calls this
         /// method, so an over-limit profile is never stored.</exception>
         public async Task<ProjectProfileValidationResult> ValidateAsync(ProjectProfile profile, CancellationToken token = default)
@@ -112,13 +112,13 @@ namespace Armada.Core.Services
             if (profile.Scope != ProjectProfileScopeEnum.Vessel && !String.IsNullOrWhiteSpace(profile.VesselId))
                 result.Warnings.Add("vesselId is set but the profile scope is not Vessel.");
 
-            List<PersonaOverride> overrides = profile.PersonaOverrides ?? new List<PersonaOverride>();
-            if (overrides.Any(item => item == null || String.IsNullOrWhiteSpace(item.PersonaName)))
-                result.Errors.Add("Persona overrides must each specify a persona name.");
-            if (overrides.Where(item => item != null && !String.IsNullOrWhiteSpace(item.PersonaName))
-                    .GroupBy(item => item.PersonaName.Trim(), StringComparer.OrdinalIgnoreCase)
+            List<EmployeeOverride> overrides = profile.EmployeeOverrides ?? new List<EmployeeOverride>();
+            if (overrides.Any(item => item == null || String.IsNullOrWhiteSpace(item.EmployeeName)))
+                result.Errors.Add("Employee overrides must each specify an employee name.");
+            if (overrides.Where(item => item != null && !String.IsNullOrWhiteSpace(item.EmployeeName))
+                    .GroupBy(item => item.EmployeeName.Trim(), StringComparer.OrdinalIgnoreCase)
                     .Any(group => group.Count() > 1))
-                result.Errors.Add("Persona overrides must reference each persona at most once.");
+                result.Errors.Add("Employee overrides must reference each employee at most once.");
 
             result.IsValid = result.Errors.Count == 0;
             return result;
@@ -164,8 +164,7 @@ namespace Armada.Core.Services
                 TenantId = auth.IsAdmin ? vessel.TenantId : auth.TenantId,
                 UserId = null,
                 Active = true,
-                PageNumber = 1,
-                PageSize = 1000
+                MaxResults = 1000
             };
 
             if (!String.IsNullOrWhiteSpace(explicitProfileId))
@@ -254,64 +253,65 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Resolve the enabled persona override for a persona name within a profile, or null when the
-        /// profile is null or has no enabled override for that persona.
+        /// Resolve the enabled employee override for an employee name within a profile, or null when the
+        /// profile is null or has no enabled override for that employee.
         /// </summary>
         /// <param name="profile">The resolved project profile, or null.</param>
-        /// <param name="personaName">The persona name to look up.</param>
+        /// <param name="employeeName">The employee name to look up.</param>
         /// <returns>The matching enabled override, or null.</returns>
-        public static PersonaOverride? ResolvePersonaOverride(ProjectProfile? profile, string? personaName)
+        public static EmployeeOverride? ResolveEmployeeOverride(ProjectProfile? profile, string? employeeName)
         {
-            if (profile == null || String.IsNullOrWhiteSpace(personaName)) return null;
-            if (profile.PersonaOverrides == null) return null;
+            if (profile == null || String.IsNullOrWhiteSpace(employeeName)) return null;
+            if (profile.EmployeeOverrides == null) return null;
 
-            return profile.PersonaOverrides.FirstOrDefault(item =>
+            return profile.EmployeeOverrides.FirstOrDefault(item =>
                 item != null
                 && item.Enabled
-                && !String.IsNullOrWhiteSpace(item.PersonaName)
-                && String.Equals(item.PersonaName.Trim(), personaName.Trim(), StringComparison.OrdinalIgnoreCase));
+                && !String.IsNullOrWhiteSpace(item.EmployeeName)
+                && String.Equals(item.EmployeeName.Trim(), employeeName.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
-        /// Build a before/after preview of a persona's prompt for a project profile: the base built-in
+        /// Build a before/after preview of an employee's prompt for a project profile: the base built-in
         /// prompt and the effective prompt after the profile's override is applied.
         /// </summary>
         /// <param name="profile">The resolved project profile, or null for a base-only preview.</param>
-        /// <param name="personaName">The persona name to preview.</param>
+        /// <param name="employeeName">The employee name to preview.</param>
         /// <param name="promptTemplates">Prompt-template service for rendering. Required.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The persona prompt preview.</returns>
-        public static async Task<PersonaPromptPreview> BuildPersonaPreviewAsync(
+        /// <returns>The employee prompt preview.</returns>
+        public static async Task<EmployeePromptPreview> BuildEmployeePreviewAsync(
             ProjectProfile? profile,
-            string personaName,
+            string employeeName,
             IPromptTemplateService promptTemplates,
             CancellationToken token = default)
         {
-            if (String.IsNullOrWhiteSpace(personaName)) throw new ArgumentNullException(nameof(personaName));
+            if (String.IsNullOrWhiteSpace(employeeName)) throw new ArgumentNullException(nameof(employeeName));
             if (promptTemplates == null) throw new ArgumentNullException(nameof(promptTemplates));
 
+            DutyEnum duty = DutyResolver.OfName(employeeName);
             Dictionary<string, string> emptyParams = new Dictionary<string, string>();
-            PersonaOverride? personaOverride = ResolvePersonaOverride(profile, personaName);
+            EmployeeOverride? employeeOverride = ResolveEmployeeOverride(profile, employeeName);
 
-            string baseTemplateName = MissionPromptBuilder.GetPersonaTemplateName(personaName);
-            string basePrompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                personaName, emptyParams, promptTemplates, null, token).ConfigureAwait(false);
-            string effectivePrompt = await MissionPromptBuilder.ResolvePersonaPromptAsync(
-                personaName, new Dictionary<string, string>(), promptTemplates, personaOverride, token).ConfigureAwait(false);
+            string baseTemplateName = MissionPromptBuilder.GetEmployeeTemplateName(duty, employeeName);
+            string basePrompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                duty, employeeName, emptyParams, promptTemplates, null, token).ConfigureAwait(false);
+            string effectivePrompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
+                duty, employeeName, new Dictionary<string, string>(), promptTemplates, employeeOverride, token).ConfigureAwait(false);
 
             string effectiveTemplateName = baseTemplateName;
-            if (personaOverride != null && !String.IsNullOrWhiteSpace(personaOverride.PromptTemplateName))
-                effectiveTemplateName = personaOverride.PromptTemplateName!.Trim();
+            if (employeeOverride != null && !String.IsNullOrWhiteSpace(employeeOverride.PromptTemplateName))
+                effectiveTemplateName = employeeOverride.PromptTemplateName!.Trim();
 
-            return new PersonaPromptPreview
+            return new EmployeePromptPreview
             {
-                PersonaName = personaName,
+                EmployeeName = employeeName,
                 BaseTemplateName = baseTemplateName,
                 EffectiveTemplateName = effectiveTemplateName,
                 BasePrompt = basePrompt,
                 EffectivePrompt = effectivePrompt,
-                AdditionalInstructions = personaOverride?.AdditionalInstructions,
-                IsOverridden = personaOverride != null
+                AdditionalInstructions = employeeOverride?.AdditionalInstructions,
+                IsOverridden = employeeOverride != null
             };
         }
 

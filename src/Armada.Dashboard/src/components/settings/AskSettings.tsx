@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { updateSettings } from '../../api/client';
-import type { AskSettingsData } from '../../types/models';
+import { updateSettings } from '@armada/client';
+import type { AskSettingsData } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
   ASK_RANGES,

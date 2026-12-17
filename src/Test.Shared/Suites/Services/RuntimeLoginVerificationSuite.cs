@@ -185,9 +185,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, notifications.Count(n => n.StartsWith(leaving.Id, StringComparison.Ordinal)), "still signed out: no repeat");
                 AssertEqual(1, notifications.Count(n => n.StartsWith(expiring.Id, StringComparison.Ordinal)), "one expiry warning a day");
 
-                EnumerationResult<ArmadaEvent> events = await db.Events.EnumerateAsync(new EnumerationQuery { EventType = RuntimeLoginVerificationService.ExpiringEventType, PageSize = 100 }, ct).ConfigureAwait(false);
+                EnumerationResult<ArmadaEvent> events = await db.Events.EnumerateAsync(new EnumerationQuery { EventType = RuntimeLoginVerificationService.ExpiringEventType, MaxResults = 100 }, ct).ConfigureAwait(false);
                 AssertTrue(events.Objects.Any(e => e.EntityId == expiring.Id), "expiry event recorded");
-                EnumerationResult<ArmadaEvent> signedOut = await db.Events.EnumerateAsync(new EnumerationQuery { EventType = RuntimeLoginVerificationService.SignedOutEventType, PageSize = 100 }, ct).ConfigureAwait(false);
+                EnumerationResult<ArmadaEvent> signedOut = await db.Events.EnumerateAsync(new EnumerationQuery { EventType = RuntimeLoginVerificationService.SignedOutEventType, MaxResults = 100 }, ct).ConfigureAwait(false);
                 AssertTrue(signedOut.Objects.Any(e => e.EntityId == leaving.Id), "sign-out event recorded");
 
                 service.CheckIntervalSeconds = 5;
@@ -267,7 +267,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(probesBefore + 1, fixture.Host.Probes, "one probe, although the schedule is off");
                 await AssertCaptainAsync(db, sibling.Id, CaptainStateEnum.Quarantined, RuntimeLoginCaptainGate.Reason).ConfigureAwait(false);
                 AssertEqual(1, notifications.Count(n => n == login.Id), "the sign-out is notified");
-                EnumerationResult<ArmadaEvent> signedOut = await db.Events.EnumerateAsync(new EnumerationQuery { EventType = RuntimeLoginVerificationService.SignedOutEventType, PageSize = 100 }, ct).ConfigureAwait(false);
+                EnumerationResult<ArmadaEvent> signedOut = await db.Events.EnumerateAsync(new EnumerationQuery { EventType = RuntimeLoginVerificationService.SignedOutEventType, MaxResults = 100 }, ct).ConfigureAwait(false);
                 AssertTrue(signedOut.Objects.Any(e => e.EntityId == login.Id), "sign-out event recorded");
 
                 await service.VerifyNowAsync(login.Id, ct).ConfigureAwait(false);

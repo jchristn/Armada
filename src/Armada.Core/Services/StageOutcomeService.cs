@@ -33,6 +33,7 @@ namespace Armada.Core.Services
 
         #region Private-Members
 
+        private static readonly JsonSerializerOptions _RepairPayloadOptions = StoredNames.Accept(new JsonSerializerOptions());
         private static readonly JsonSerializerOptions _StatusPayloadOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         private string _Header = "[StageOutcomeService] ";
         private readonly DatabaseDriver _Database;
@@ -53,7 +54,7 @@ namespace Armada.Core.Services
         /// <param name="database">Database driver.</param>
         /// <param name="logging">Logging module.</param>
         /// <param name="provenance">Reads the runtime version and model digest, or null to leave them null.</param>
-        /// <param name="dockHosts">Resolves the hosts whose git compares an escalated attempt's commit with the finished
+        /// <param name="dockHosts">Resolves the hosts whose git compares a tiered-up attempt's commit with the finished
         /// work, or null to leave <see cref="StageOutcome.PriorWorkKept"/> null.</param>
         /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
         public StageOutcomeService(DatabaseDriver database, LoggingModule logging, StageProvenanceProbe? provenance = null, Func<DockHostResolver?>? dockHosts = null)
@@ -119,7 +120,7 @@ namespace Armada.Core.Services
                 StageOutcome stored = await _Database.StageOutcomes.CreateAsync(outcome, token).ConfigureAwait(false);
                 StageOutcomeMetrics.Record(stored);
                 if (stored.Disposition == StageDispositionEnum.Completed)
-                    await LinkEscalationsAsync(stored, mission, capture.DockId, token).ConfigureAwait(false);
+                    await LinkTierUpsAsync(stored, mission, capture.DockId, token).ConfigureAwait(false);
 
                 // The provenance names the model as served: find or create its profile and revision and point the captain
                 // at it. Best effort; a failure is logged and never fails the mission.
@@ -221,17 +222,14 @@ namespace Armada.Core.Services
             // Read every match first: updating a cause while paging would move rows out of a filter on that cause and
             // make later pages skip them.
             List<StageOutcome> matches = new List<StageOutcome>();
-            int page = 1;
+            StageOutcomeQuery query = CopyFilter(filter);
+            query.MaxResults = 500;
             while (true)
             {
-                StageOutcomeQuery query = CopyFilter(filter);
-                query.PageNumber = page;
-                query.PageSize = 500;
                 EnumerationResult<StageOutcome> batch = await _Database.StageOutcomes.EnumerateAsync(query, token).ConfigureAwait(false);
                 if (batch.Objects == null || batch.Objects.Count == 0) break;
                 matches.AddRange(batch.Objects);
-                if (batch.Objects.Count < query.PageSize) break;
-                page++;
+                if (!query.MoveNext(batch)) break;
             }
 
             foreach (StageOutcome outcome in matches)
@@ -284,7 +282,10 @@ namespace Armada.Core.Services
                 VesselId = mission.VesselId,
                 CaptainId = captain.Id,
                 CaptainName = captain.Name,
-                Persona = String.IsNullOrWhiteSpace(mission.Persona) ? PersonaCatalog.Worker : mission.Persona,
+                EmployeeName = String.IsNullOrWhiteSpace(mission.EmployeeName) ? LegacyPersonaDuties.Worker : mission.EmployeeName,
+                EmployeeId = mission.EmployeeId ?? (await new StageEmployeeResolver(_Database).ReadForMissionAsync(mission, token).ConfigureAwait(false))?.Id,
+                Duty = DutyResolver.OfOrBuild(mission),
+                RevisionId = mission.RevisionId,
                 ReworkRound = mission.ReworkRound,
                 Runtime = captain.Runtime,
                 Model = captain.Model,
@@ -341,7 +342,7 @@ namespace Armada.Core.Services
                 capture.WorkProducedAfterClaim = await ReadWorkProducedAfterClaimAsync(mission, capture, token).ConfigureAwait(false);
             DecideDisposition(capture, mission, outcome);
             outcome.ContractRepairKind = await ReadContractRepairKindAsync(mission, capture, token).ConfigureAwait(false);
-            if (PersonaCatalog.Matches(outcome.Persona, PersonaCatalog.Judge))
+            if (DutyResolver.Of(outcome) == DutyEnum.Judge)
             {
                 outcome.JudgeVerdict = JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(mission)).ToString();
                 outcome.ReviewedMissionId = mission.DependsOnMissionId;
@@ -365,12 +366,12 @@ namespace Armada.Core.Services
                     MissionId = mission.Id,
                     EventType = ContractRepair.EventType,
                     CreatedAfter = capture.StartedUtc.Value,
-                    PageSize = 1,
+                    MaxResults = 1,
                     Order = EnumerationOrderEnum.CreatedDescending
                 }, token).ConfigureAwait(false);
                 ArmadaEvent? latest = repairs.Objects.FirstOrDefault();
                 if (latest == null || String.IsNullOrWhiteSpace(latest.Payload)) return null;
-                ContractRepairRecord? record = JsonSerializer.Deserialize<ContractRepairRecord>(latest.Payload!);
+                ContractRepairRecord? record = JsonSerializer.Deserialize<ContractRepairRecord>(latest.Payload!, _RepairPayloadOptions);
                 if (record == null || record.RepairKind == ContractRepairKindEnum.None) return null;
                 return record.RepairKind;
             }
@@ -395,7 +396,7 @@ namespace Armada.Core.Services
                     MissionId = mission.Id,
                     EventType = MissionTransitions.StatusChangedEventType,
                     CreatedAfter = capture.EndedUtc,
-                    PageSize = 50,
+                    MaxResults = 50,
                     Order = EnumerationOrderEnum.CreatedAscending
                 }, token).ConfigureAwait(false);
                 foreach (ArmadaEvent change in changes.Objects)
@@ -439,18 +440,18 @@ namespace Armada.Core.Services
                 outcome.Disposition = StageDispositionEnum.Failed;
             else if (after.OutputRepairAttempts > capture.OutputRepairAttemptsBefore)
                 outcome.Disposition = StageDispositionEnum.OutputRepair;
-            else if (!String.IsNullOrEmpty(capture.EscalatedToCaptainId))
+            else if (!String.IsNullOrEmpty(capture.TieredUpToCaptainId))
             {
-                // The exit handler escalated: the mission is Pending for the new captain, not yet held by it.
-                outcome.Disposition = StageDispositionEnum.Escalated;
-                outcome.NextCaptainId = capture.EscalatedToCaptainId;
-                outcome.CommitHash = capture.EscalatedCommit;
+                // The exit handler tiered up: the mission is Pending for the new captain, not yet held by it.
+                outcome.Disposition = StageDispositionEnum.TieredUp;
+                outcome.NextCaptainId = capture.TieredUpToCaptainId;
+                outcome.CommitHash = capture.TieredUpCommit;
             }
             else if (!String.IsNullOrEmpty(after.CaptainId) && !String.Equals(after.CaptainId, captainId, StringComparison.Ordinal))
             {
-                outcome.Disposition = StageDispositionEnum.Escalated;
+                outcome.Disposition = StageDispositionEnum.TieredUp;
                 outcome.NextCaptainId = after.CaptainId;
-                outcome.CommitHash = capture.EscalatedCommit;
+                outcome.CommitHash = capture.TieredUpCommit;
             }
             else if (capture.ExitCode.HasValue && capture.ExitCode.Value < 0 && after.RedispatchAttempts > capture.RedispatchAttemptsBefore)
                 outcome.Disposition = StageDispositionEnum.Interrupted;
@@ -492,34 +493,31 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Complete the escalation record: each escalated attempt of the mission not yet finished is linked to the attempt
-        /// that completed the mission, with whether that attempt kept the escalated work (its commit is an ancestor of the
+        /// Complete the tier-up record: each tiered-up attempt of the mission not yet finished is linked to the attempt
+        /// that completed the mission, with whether that attempt kept the tiered up work (its commit is an ancestor of the
         /// finished commit) or replaced it.
         /// </summary>
-        private async Task LinkEscalationsAsync(StageOutcome finished, Mission mission, string? dockId, CancellationToken token)
+        private async Task LinkTierUpsAsync(StageOutcome finished, Mission mission, string? dockId, CancellationToken token)
         {
             try
             {
-                // Read every page first, so a mission with more escalations than one page links all of them.
-                List<StageOutcome> escalated = new List<StageOutcome>();
-                int page = 1;
+                // Read every page first, so a mission with more tier-ups than one page links all of them.
+                List<StageOutcome> tieredUp = new List<StageOutcome>();
+                StageOutcomeQuery query = new StageOutcomeQuery
+                {
+                    MissionId = mission.Id,
+                    Disposition = StageDispositionEnum.TieredUp,
+                    MaxResults = 100
+                };
                 while (true)
                 {
-                    StageOutcomeQuery query = new StageOutcomeQuery
-                    {
-                        MissionId = mission.Id,
-                        Disposition = StageDispositionEnum.Escalated,
-                        PageNumber = page,
-                        PageSize = 100
-                    };
                     EnumerationResult<StageOutcome> batch = await _Database.StageOutcomes.EnumerateAsync(query, token).ConfigureAwait(false);
                     if (batch.Objects == null || batch.Objects.Count == 0) break;
-                    escalated.AddRange(batch.Objects);
-                    if (batch.Objects.Count < query.PageSize) break;
-                    page++;
+                    tieredUp.AddRange(batch.Objects);
+                    if (!query.MoveNext(batch)) break;
                 }
 
-                foreach (StageOutcome prior in escalated)
+                foreach (StageOutcome prior in tieredUp)
                 {
                     if (!String.IsNullOrEmpty(prior.FinishedByOutcomeId) || String.Equals(prior.Id, finished.Id, StringComparison.Ordinal)) continue;
                     prior.FinishedByOutcomeId = finished.Id;
@@ -531,7 +529,7 @@ namespace Armada.Core.Services
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {
-                _Logging.Warn(_Header + "could not complete the escalation record for mission " + mission.Id + ": " + ex.Message);
+                _Logging.Warn(_Header + "could not complete the tier-up record for mission " + mission.Id + ": " + ex.Message);
             }
         }
 
@@ -564,7 +562,7 @@ namespace Armada.Core.Services
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {
-                _Logging.Debug(_Header + "could not compare escalated commit " + priorCommit + " with " + finalRef + ": " + ex.Message);
+                _Logging.Debug(_Header + "could not compare tiered up commit " + priorCommit + " with " + finalRef + ": " + ex.Message);
                 return null;
             }
         }
@@ -607,7 +605,8 @@ namespace Armada.Core.Services
                 VoyageId = filter.VoyageId,
                 VesselId = filter.VesselId,
                 CaptainId = filter.CaptainId,
-                Persona = filter.Persona,
+                Employee = filter.Employee,
+                Duty = filter.Duty,
                 Model = filter.Model,
                 SuspectedCause = filter.SuspectedCause,
                 CauseSource = filter.CauseSource,

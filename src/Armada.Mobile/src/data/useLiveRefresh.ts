@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { WebSocketMessage } from '@dashboard/types/models';
+import type { WebSocketMessage } from '@armada/client/types/models';
 import { useSocket } from '../socket/SocketContext';
 
 /** Delay that coalesces a burst of events (a voyage landing emits several mission events) into one reload. */

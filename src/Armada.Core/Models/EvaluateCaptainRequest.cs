@@ -4,7 +4,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// Request to start an Evaluate of a captain or a model endpoint. Exactly one of <see cref="CaptainId"/> and
-    /// <see cref="ModelEndpointId"/> is set. The inherited Full Evaluate parameters (evaluator, packs, personas, run count)
+    /// <see cref="ModelEndpointId"/> is set. The inherited Full Evaluate parameters (evaluator, packs, employees, run count)
     /// apply only to depth Full.
     /// </summary>
     public class EvaluateCaptainRequest : ModelEvaluationOptions

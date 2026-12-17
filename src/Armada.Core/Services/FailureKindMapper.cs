@@ -22,7 +22,7 @@ namespace Armada.Core.Services
         /// <see cref="MissionFailureKindEnum.InvalidOutput"/>, a transient endpoint failure that outlasted its resumes and the
         /// outage grace is <see cref="MissionFailureKindEnum.Infra"/> (the environment, not the captain), and everything else,
         /// including an <see cref="RuntimeFailureKindEnum.Unclassified"/> exit that used its resume, is
-        /// <see cref="MissionFailureKindEnum.Crash"/> so a bounded rescue still applies until escalation (RS-5.6) takes it.
+        /// <see cref="MissionFailureKindEnum.Crash"/> so a bounded rescue still applies until tier-up (RS-5.6) takes it.
         /// </summary>
         /// <param name="runtimeKind">The runtime failure kind.</param>
         /// <param name="exitCode">The process exit code, when known.</param>
@@ -152,7 +152,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Whether a failure kind warrants an autonomous, bounded rescue mission. Mechanical, fix-forward failures (compile,
         /// tests, landing conflicts, timeouts, crashes) are recoverable; failures that need a human judgment or an
-        /// environment fix (boundary, scope, judge, no-op, infra, unknown) are left to existing escalation.
+        /// environment fix (boundary, scope, judge, no-op, infra, unknown) are left to existing tier-up.
         /// </summary>
         /// <param name="kind">The mission failure kind.</param>
         /// <returns>True when a bounded rescue mission should be dispatched.</returns>

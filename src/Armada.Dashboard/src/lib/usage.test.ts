@@ -1,7 +1,7 @@
 import { captainHeadline, chunkIds, highestApplicableWindow, usageLevel, viewKind, viewsForCaptainLogin } from './usage';
 import { buildUsageCapturePayload, usageCaptureFormError, usageCaptureFormFromCaptain } from './usageCaptureForm';
 import { buildUsageSettingsGroup, usageSettingsErrors, usageSettingsFormFrom } from './usageSettingsForm';
-import type { UsageSnapshotView, UsageWindow } from '../types/models';
+import type { UsageSnapshotView, UsageWindow } from '@armada/client/types/models';
 
 function w(name: string, usedPercent: number | null, resetsUtc: string | null = null): UsageWindow {
   return { name, usedPercent, used: null, limit: null, unit: 'percent', windowMinutes: null, resetsUtc, model: null, scope: null, coverageNote: null };

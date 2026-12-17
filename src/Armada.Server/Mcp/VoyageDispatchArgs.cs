@@ -53,8 +53,8 @@ namespace Armada.Server.Mcp
         public string? ObjectiveId { get; set; }
 
         /// <summary>
-        /// Optional per-persona captain overrides for this voyage. Each entry binds a pipeline step (persona)
-        /// to a preferred captain and a fallback tier, applied to every mission of that persona.
+        /// Optional per-employee captain overrides for this voyage. Each entry binds a pipeline step (employee)
+        /// to a preferred captain and a fallback tier, applied to every mission of that employee.
         /// </summary>
         public List<CaptainAssignmentOverride>? CaptainAssignments { get; set; } = null;
 

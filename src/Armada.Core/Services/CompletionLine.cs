@@ -1,9 +1,11 @@
 namespace Armada.Core.Services
 {
     using System;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
-    /// The completion line a work stage ends with (<c>[ARMADA:RESULT] COMPLETE</c>): which personas must write it, and
+    /// The completion line a work stage ends with (<c>[ARMADA:RESULT] COMPLETE</c>): which employees must write it, and
     /// the one decoration-tolerant matcher that Core and the API endpoint runtime both use to find it.
     /// </summary>
     public static class CompletionLine
@@ -11,7 +13,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Environment variable the Admiral sets to "1" on a mission launch whose persona must end with the completion
+        /// Environment variable the Admiral sets to "1" on a mission launch whose employee must end with the completion
         /// line. The API endpoint runtime reads it instead of searching the prompt for the marker.
         /// </summary>
         public const string RequiredEnvironmentVariable = "ARMADA_REQUIRES_COMPLETION_LINE";
@@ -21,16 +23,15 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Whether a persona's contract ends with the completion line. Judges end with a verdict, Architects with a plan,
-        /// and Recorders with a summary; every other persona, including a custom or empty one, ends with the completion line.
+        /// Whether a duty's output ends with the completion line (<see cref="DutyDefinition.EndsWithCompletionLine"/>). Judge
+        /// ends with a verdict, Plan with a plan, and Record with a summary; every other duty ends with the completion line.
         /// </summary>
-        /// <param name="persona">Mission persona, or null.</param>
+        /// <param name="duty">Duty of the mission.</param>
         /// <returns>True when the completion line is required.</returns>
-        public static bool IsRequiredFor(string? persona)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static bool IsRequiredFor(DutyEnum duty)
         {
-            return !PersonaCatalog.Matches(persona, PersonaCatalog.Judge)
-                && !PersonaCatalog.Matches(persona, PersonaCatalog.Architect)
-                && !PersonaCatalog.Matches(persona, PersonaCatalog.Recorder);
+            return DutyCatalog.For(duty).EndsWithCompletionLine;
         }
 
         /// <summary>

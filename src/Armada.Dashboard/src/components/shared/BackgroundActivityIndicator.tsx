@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getJob, listJobs } from '../../api/client';
-import { fetchAllPages } from '../../api/paging';
-import type { Job } from '../../types/models';
+import { getJob, listJobs } from '@armada/client';
+import { fetchAllPages } from '@armada/client/paging';
+import type { Job } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { jobFriendlyName, jobRoute } from '../../lib/vesselImportLabels';
@@ -80,8 +80,8 @@ export default function BackgroundActivityIndicator() {
     try {
       // Ask the server for active jobs only: the full job history grows without bound and this runs every 5-30 s.
       const result = await fetchAllPages(
-        (pageNumber, pageSize) => listJobs(pageNumber > 1 ? { status: ['Queued', 'Running'], pageNumber, pageSize } : { status: ['Queued', 'Running'], pageSize }),
-        { pageSize: ACTIVITY_PAGE_SIZE },
+        (page) => listJobs({ status: ['Queued', 'Running'], ...page }),
+        { maxResults: ACTIVITY_PAGE_SIZE },
       );
       active = (result.objects || []).filter(job => job.kind !== 'UsageProbe' && isActive(job));
       if (!mounted.current) return;

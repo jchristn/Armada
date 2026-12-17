@@ -16,10 +16,10 @@ namespace Armada.Core.Enums
         FirstPassSuccess,
 
         /// <summary>
-        /// The most recent attempts were escalated away from the profile at least the threshold number of times in a row.
+        /// The most recent attempts were tiered up away from the profile at least the threshold number of times in a row.
         /// </summary>
-        [EnumMember(Value = "EscalationsInARow")]
-        EscalationsInARow,
+        [EnumMember(Value = "TierUpsInARow")]
+        TierUpsInARow,
 
         /// <summary>
         /// Protocol repair rate above the threshold over at least the minimum number of attempts.
@@ -28,7 +28,7 @@ namespace Armada.Core.Enums
         ProtocolRepairRate,
 
         /// <summary>
-        /// Tokens per accepted result above the multiple of the persona median across other profiles.
+        /// Tokens per accepted result above the multiple of the employee median across other profiles.
         /// </summary>
         [EnumMember(Value = "CostPerAcceptedResult")]
         CostPerAcceptedResult,

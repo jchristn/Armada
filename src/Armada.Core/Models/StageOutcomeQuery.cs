@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Filters for listing stage outcomes (newest first). Every filter is optional.
     /// </summary>
-    public class StageOutcomeQuery
+    public class StageOutcomeQuery : PagedQuery
     {
         #region Public-Members
 
@@ -36,9 +36,14 @@ namespace Armada.Core.Models
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
-        /// Persona (exact, case-insensitive), or null.
+        /// Employee (exact, case-insensitive), or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work, or null for every duty.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
         /// Model (exact, case-insensitive), or null.
@@ -74,17 +79,6 @@ namespace Armada.Core.Models
         /// Ended before (UTC), or null.
         /// </summary>
         public DateTime? ToUtc { get; set; } = null;
-
-        /// <summary>
-        /// Page number, starting at 1.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Page size, 1 to 1000.
-        /// </summary>
-        public int PageSize { get; set; } = 100;
-
         #endregion
 
         #region Constructors-and-Factories
@@ -92,10 +86,9 @@ namespace Armada.Core.Models
         /// <summary>
         /// Instantiate.
         /// </summary>
-        public StageOutcomeQuery()
+        public StageOutcomeQuery() : base(100)
         {
         }
-
         #endregion
     }
 }

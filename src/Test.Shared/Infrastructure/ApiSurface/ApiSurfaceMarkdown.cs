@@ -6,7 +6,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
     using System.Text;
 
     /// <summary>
-    /// Renders docs/API_SURFACE_1.0.md from an <see cref="ApiSurfaceDocument"/>.
+    /// Renders docs/API_SURFACE_2.0.md (and checks the frozen docs/API_SURFACE_1.0.md) from an <see cref="ApiSurfaceDocument"/>.
     /// </summary>
     public static class ApiSurfaceMarkdown
     {
@@ -24,12 +24,12 @@ namespace Test.Shared.Infrastructure.ApiSurface
 
             sb.Append("# Armada API Surface " + document.SurfaceVersion + "\n\n");
             sb.Append("> **Type:** reference (generated). Do not edit by hand: run `" + document.Generator + "`, which boots a throwaway\n");
-            sb.Append("> Admiral and rewrites this file and `docs/api-surface-1.0.json` from the running code. The `E2E.ApiContract`\n");
+            sb.Append("> Admiral and rewrites this file and `docs/api-surface-" + document.SurfaceVersion + ".json` from the running code. The `E2E.ApiContract`\n");
             sb.Append("> test compares the live surface to the JSON file and fails on removals and incompatible changes. What the\n");
             sb.Append("> promise covers, and how items are deprecated, marked experimental, and graduated, is in\n");
             sb.Append("> [COMPATIBILITY.md](COMPATIBILITY.md).\n\n");
 
-            sb.Append("Items marked **experimental** are excluded from the 1.0 compatibility promise. Authorization levels are the\n");
+            sb.Append("Items marked **experimental** are excluded from the " + document.SurfaceVersion + " compatibility promise. Authorization levels are the\n");
             sb.Append("declared requirements from `RouteAuthorizationRegistry` and `McpToolAuthorizationRegistry`: `NoAuthRequired`,\n");
             sb.Append("`Authenticated`, `TenantAdmin` (tenant administrator or global administrator), `AdminOnly` (global\n");
             sb.Append("administrator).\n\n");

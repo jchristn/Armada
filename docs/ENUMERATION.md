@@ -8,21 +8,79 @@ each audited surface meets it. The shared code is `src/Armada.Core/Services/Coll
 ## Paging
 
 - A stored collection (rows in a database table, or any set that grows with operational data) is read one page at a
-  time with `EnumerationQuery` and returned as `EnumerationResult<T>`: `PageNumber`, `PageSize`, `TotalPages`,
-  `TotalRecords`, `Objects`.
-- `PageSize` defaults to 10 (`CollectionLimits.DefaultPageSize`), minimum 1, maximum 1000. A value outside the range is
-  normalized to the nearest bound (existing convention); the result's `PageSize` shows the size used. `PageNumber`
-  below 1 is normalized to 1. A page past the end returns an empty `Objects` with accurate totals.
+  time with `PagedQuery`, or a query derived from it such as `EnumerationQuery`, and returned as
+  `EnumerationResult<T>`: `Objects`, `TotalRecords`, `MaxResults`, `Skip` and
+  `ContinuationToken`.
 - A route may set a lower maximum; it documents it and normalizes the same way.
-- The page is cut in the data source: SQL `LIMIT/OFFSET` (or the provider equivalent) with a `COUNT` over the same
-  filter, in every database provider (SQLite, PostgreSQL). Filtering and authorization scope apply
-  before counting, so `TotalRecords` is exact for the caller. Loading every row and slicing in memory is not allowed
-  for stored rows.
-- Ordering is deterministic: the requested `Order` (CreatedDescending by default) with the id as the tie-break, so
-  pages never overlap or skip rows when timestamps are equal.
+- The page is cut in the data source, in every database provider (SQLite, PostgreSQL), with a `COUNT` over the same
+  filter. Filtering and authorization scope apply before counting, so `TotalRecords` is exact for the caller. Loading
+  every row and slicing in memory is not allowed for stored rows.
+- Ordering is total: the requested `Order` (CreatedDescending by default) and then the id, or another column that is
+  unique within the list, so pages never overlap or skip rows when timestamps are equal. `Services.PagingContract` reads
+  the source of every paged query and fails when one has no such last column.
 - REST: `POST .../enumerate` takes the query in the body (querystring values override it); a paged `GET` list takes it
-  in the querystring and has a `POST .../enumerate` twin. A malformed body is 400. MCP: the tool takes `pageNumber`
-  and `pageSize` and returns the same page shape.
+  in the querystring and has a `POST .../enumerate` twin. A malformed body is 400. MCP: every list tool and `enumerate`
+  take `maxResults`, `skip` and `continuationToken` and return the same page shape.
+
+### How to ask for a page
+
+Give `MaxResults`, then the `ContinuationToken` of the last result to read on. Use `Skip` to start further in.
+
+`MaxResults` has a default and bounds for each list: normally 10 (`CollectionLimits.DefaultPageSize`), minimum 1,
+maximum 1000. A value outside the range is normalized to the nearest
+bound, on REST, MCP, the WebSocket and the CLI alike, and the result shows the size used. The maximum is stated once, as
+`CollectionLimits.MaxPageSize`; the lists with a lower one are usage snapshots, gate reports and Ask threads (100), Ask
+messages (200), the targets of one fleet action (500), black box resilience gaps (50) and pages read from GitHub (100). A
+querystring number that is not a whole number is refused with `PagingValueInvalid`. `Skip` below 0
+becomes 0. A page past the end returns an empty `Objects` with accurate totals.
+
+A `Skip` above 0 together with a token is refused with `PagingStyleMixed` (`PagingWindow.Of`), because the token already
+says where the page starts.
+
+**Page numbers are gone.** 2.0.0 removed `PageNumber`, `PageSize` and `TotalPages`. A request that still sends
+`pageNumber` or `pageSize`, in the querystring, at the top of a JSON body, as an MCP argument or in the `query` of a
+WebSocket command, answers code `Removed` with the replacement and does nothing else. The one `PageNumber` left is GitHub's
+own page on `POST /api/v1/check-runs/sync/github-actions`. `CollectionLimits.DefaultPageSize` and `MaxPageSize`, and
+settings such as `blackBox.sweeper.pageSize`, are not arguments of a list and keep their names.
+
+The CLI takes `--max-results`, `--skip` and `--continuation-token` on every list command and prints the token of the next
+records under the table. `--page` and `--page-size` print the removal notice.
+In `Armada.Client`, `PagedQuery.MoveNext(result)` and `ArmadaPaging.ReadAllAsync(query, fetch)` follow tokens.
+
+### Continuation tokens
+
+Send the result's `ContinuationToken` back with the same filter and order to read the next page, and stop when it is null.
+`MaxResults` may change between pages. The token is opaque: never read or build one.
+
+- It holds a version, the list, the position (the sort time and id of the last row, or an offset) and a hash of the filter,
+  order and scope. It holds no filter value and no tenant, and the server keeps no state for it.
+- It grants nothing. The caller's tenant and visibility are applied to every page from the request's own sign-in. The
+  checksum in it finds damage; it is not a signature, and a token somebody builds only picks another start among the
+  rows that caller may read anyway.
+- A token that is damaged, changed or of another version is refused with `ContinuationTokenInvalid`. A token from another
+  list, filter, order or scope is refused with `ContinuationTokenMismatch`. Both, and `PagingStyleMixed`, are 400 on REST
+  with the code in `Data.Code`, and `InvalidArgument` with the code in `Code` on MCP. After either, start over without a token.
+- Some ranges end "now" when the caller gives none: usage snapshots, a Harbor's jobs, the reliability summary and the
+  alerts that are ignored until a time. The first page reads the clock and the token keeps that time
+  (`PagedQuery.ClockUtc`), so every page of one walk covers the same range and the hash stays the same.
+
+How the next page is found depends on the list:
+
+| Lists | Next page | While rows are added or removed |
+|---|---|---|
+| Events, signals, request history, token usage, usage snapshots, Harbor jobs, stage outcomes, captain selection history, Ask tool calls, black box entries, model probe runs, history (the merged timeline) | Keyset: rows after the last `(time, id)`, read from an index (`KeysetPage`; the history is merged and cut in memory) | No row repeats and none is missed |
+| Ask messages | Keyset on the message's sequence. No `Skip` | The same |
+| Every other list | Offset inside the token | A row can repeat or be missed, as with any offset. These lists hold configuration and work items, or are cut from files, git, GitHub or a Harbor. Also the lists ordered by update time |
+
+A keyset page does not get slower further into the list, while an offset reads every row before it. `TotalRecords` is
+still counted on every page of every list, over the whole filter and not from the token on. That count reads every
+matching index entry, so on a very large list it costs more than the page itself.
+
+`E2E.ListPaging` finds every REST list, MCP list tool and `enumerate` type of a live server, follows tokens to the end,
+and checks the maximum and each refusal, so a new list is covered without naming it.
+
+`Database.ContinuationPaging` walks each keyset list on both providers with equal timestamps while rows arrive, and reads
+the query plan to check that an index serves the page.
 
 ## Collections that are not stored rows
 
@@ -84,7 +142,7 @@ errors) and `E2E.CollectionSurface` pass.
 | REST `GET /api/v1/status`, MCP `status`, WebSocket `status`: `Voyages`, `Voyages[].VesselIds` | Extracted: counts (`ActiveVoyages`, `InProgressVoyages`, `OpenVoyages`); `POST /api/v1/voyages/progress/enumerate`, MCP and WebSocket `list_voyage_progress`. `VesselIds` replaced by `VesselId` and `VesselCount` | `Database.WorkBounds/voyage_progress_pages_active_voyages`, `E2E.WorkBounds/voyage_progress_enumeration_pages`, `E2E.Status/get_status_embeds_no_voyage_list`, `E2E.McpTool/armada_list_voyage_progress_pages_active_voyages` |
 | REST `GET /api/v1/fleets/{id}`, MCP and WebSocket `get_fleet`: `Vessels` | Extracted: `FleetDetailResponse { Fleet, VesselCount }`; vessels through `POST /api/v1/vessels/enumerate` with `fleetId` | `E2E.VesselFleetBounds/fleet_read_counts_vessels_and_pages_them`, `/fleet_vessel_count_is_tenant_scoped` |
 | REST `GET /api/v1/voyages/{id}`, WebSocket `get_voyage`: `Missions` and their nested lists | Extracted: `VoyageProgress` (counts); missions through `POST /api/v1/missions/enumerate` with `voyageId` | `E2E.WorkBounds/voyage_detail_and_cancel_carry_counts`, `E2E.WebSocket` get_voyage |
-| MCP `voyage_status`: `Missions` (opt-in) | `includeMissions: true` rejected with InvalidArgument naming `enumerate`; always returns counts | `E2E.McpTool/armada_voyage_status_include_missions_is_rejected` |
+| MCP `voyage_status`: `Missions` (opt-in) | Always returns counts; read the missions with `enumerate` (entityType `missions`, `voyageId`) | `E2E.McpTool` |
 | REST `DELETE /api/v1/voyages/{id}`, MCP and WebSocket `cancel_voyage`: `NotCancelled` | Counts: `VoyageCancelResult` (`CancelledMissions`, `NotCancelledMissions`, `FirstNotCancelledReason`) | `E2E.WorkBounds/voyage_detail_and_cancel_carry_counts` |
 | REST `GET /api/v1/missions/{id}`: `PlaybookSnapshots`, `AssignmentBlocker.BlockingMissionIds`, `.Captains` | Snapshots limited (one per selected playbook, at most 256); blocker lists the first 25 with `BlockingMissionCount` and `CaptainCount` | `MissionAssignmentBlocker.SetBlockingMissions`, `E2E.WorkBounds/dispatch_limits` |
 | REST `GET /api/v1/missions/{id}/github/pull-request`: reviewers, labels, reviews, comments, checks | Counts on the detail (`ReviewCount`, `CommentCount`, `CheckCount`); reviewers and labels at most 100 with counts; `POST .../github/pull-request/{reviews,comments,checks}/enumerate` page GitHub with `per_page`/`page` | `E2E.GitHubIntegration/github_pull_request_lists_page_from_github` |
@@ -97,7 +155,7 @@ errors) and `E2E.CollectionSurface` pass.
 | REST `GET` and `POST /api/v1/vessels/{id}/cleanup`: `Resources`, `Results`, `Keys` | Extracted: `ResourceCount`; `GET /api/v1/vessels/{id}/cleanup/resources` and `POST .../enumerate`; `Keys` limited to 1000; docks read in bounded pages | `Services.VesselCleanup/resources_page_with_exact_totals`, `/cleanup_rejects_too_many_keys` |
 | REST `GET /api/v1/vessels/{id}/health`, `PUT`/`DELETE .../health/overrides/{criterion}`, MCP `vessel_health`: `Dependencies` | Extracted: `DependencyCount`; `GET /api/v1/vessels/{id}/health/dependencies`, `POST .../enumerate`, MCP `list_vessel_dependencies` (SQL paging) | `Database.VesselHealth/dependencies_enumerate_pages_in_sql`, `E2E.VesselHealthApi/dependencies_are_paged_not_embedded` |
 | REST `GET /api/v1/vessels/{id}/history/commits`: `Commits[].ParentShas` | Fixed at 64 with `ParentCount`; `limit` above 200 rejected | `GitMachineOutputParser.ParseCommitHeader` |
-| REST `GET /api/v1/workspace/vessels/{vesselId}/tree`: `Entries` | Paged, including split mode (the Harbor cuts the page; `HarborFileRequest.PageNumber`, `PageSize`) | `Services.VesselHost/workspace_tree_and_changes_on_harbor_are_paged` |
+| REST `GET /api/v1/workspace/vessels/{vesselId}/tree`: `Entries` | Paged, including split mode (the Harbor cuts the page; `HarborFileRequest.MaxResults`, `Skip`) | `Services.VesselHost/workspace_tree_and_changes_on_harbor_are_paged` |
 | REST `GET /api/v1/workspace/vessels/{vesselId}/changes`: `Changes` | Paged (git status parsed whole, page cut with an exact total) | `Services.VesselHost/workspace_tree_and_changes_on_harbor_are_paged` |
 | REST `GET /api/v1/workspace/vessels/{vesselId}/status`: `ActiveMissions`, `ScopedFiles` | Extracted: `ActiveMissionCount`; `GET .../active-missions` and `POST .../enumerate` (SQL paging); `ScopedFiles` fixed at 256 with `ScopedFileCount` | `E2E.VesselFleetBounds/workspace_active_missions_page_from_the_database` |
 | MCP `delete_vessel`: `Warnings` | Fixed at 50 with `WarningCount` | `VesselDeleteResult` |
@@ -130,7 +188,7 @@ paged in memory now page in the data source.
 | Vessels list and enumerate | M:Vessel limited | `E2E.VesselFleetBounds/vessel_config_lists_limited_on_every_write_path` |
 | Harbors enumerate (REST, MCP `enumerate harbors`) | Paged in SQL; M:Harbor limited | `Database.ScopedPaging/harbors_page_in_the_database` |
 | Model endpoints enumerate (REST, MCP) | Paged in SQL with the viewer scope before counting; M:ModelEndpoint limited | `Database.ScopedPaging/model_endpoints_page_with_viewer_scope` |
-| Personas list and enumerate (REST, MCP) | Visibility applied in SQL before counting (pages were short); M:Persona limited | `Database.ScopedPaging/personas_page_with_viewer_scope` |
+| Employees list and enumerate (REST, MCP) | Visibility applied in SQL before counting (pages were short); M:Employee limited | `Database.ScopedPaging/employees_page_with_viewer_scope` |
 | Environments, incidents, runbooks, runbook executions, deployments, releases (list and enumerate) | Incidents and runbook executions moved to tables and paged in SQL (was in memory, max 500); runbooks paged in the playbooks table; models limited | `Database.DeliveryEnumeration`, `E2E.DeliveryBounds/incidents_and_runbook_executions_page_with_totals` |
 | Fleet actions and fleet action runs enumerate (REST, MCP) | Models limited | `E2E.FleetActionApi/collection_limits_rest`, `/collection_limits_mcp` |
 | Check runs list and enumerate | M:CheckRun limited | `E2E.WorkflowProfileCheckRun/check_runs_import_rejects_too_many_artifacts` |
@@ -141,7 +199,7 @@ paged in memory now page in the data source.
 | Planning sessions enumerate | Paged in SQL | `Database.BoundedCollections/planning_session_pages` |
 | Memories list and enumerate, MCP `search_memory` | M:Memory limited | `E2E.BoundedAskPlanning/objective_and_memory_list_limits` |
 | REST `POST /api/v1/check-runs/sync/github-actions` | Pages GitHub (`per_page` 1 to 100, `PageNumber`); returns `CheckRunIds` and source totals instead of embedded runs | `E2E.GitHubIntegration` |
-| MCP `enumerate` (33 entity types) | Every type returns the standard page shape; harbors, model endpoints, personas, skills, cli permission rules, prompt templates, pipelines, playbooks and the profile types page in SQL; `missions` and `voyages` with `includeDescription` return scalar rows | `E2E.ConfigCatalogBounds/enumerate_pages_have_standard_shape`, `E2E.ResponseShape/live_mcp_reads_carry_only_bounded_arrays` |
+| MCP `enumerate` (33 entity types) | Every type returns the standard page shape; harbors, model endpoints, employees, skills, cli permission rules, prompt templates, pipelines, playbooks and the profile types page in SQL; `missions` and `voyages` with `includeDescription` return scalar rows | `E2E.ConfigCatalogBounds/enumerate_pages_have_standard_shape`, `E2E.ResponseShape/live_mcp_reads_carry_only_bounded_arrays` |
 
 ### Single-entity reads and writes carrying model lists (audit 5.4, 136 items)
 
@@ -159,7 +217,8 @@ internal services); reads return only what writes allowed.
 | Model endpoint (8) | `Headers`, `AllowedTools` 256; `HealthHistory` server-owned, 500 | `ModelEndpointService` | `Services.ConfigCollectionBounds/model_endpoint_lists_bounded_and_history_server_owned` |
 | Mux endpoint (2) | Paged list (`MuxEndpointPage`, `POST .../mux/endpoints/enumerate`); headers 256 | `MuxCliService` | `mux_endpoints_return_a_page` |
 | Captain tools (2) | `Tools` one page (`POST /api/v1/captains/{id}/tools/enumerate`); `Servers` 256 | `CaptainToolService` | `captain_tools_return_a_page` |
-| Persona (6) | `CaptainPriorities` 256 | `PersonaWriteService` | `persona_priorities_rejected_over_limit` |
+| Employee | `CaptainPriorities`, `Ladder` 256; the organization tree is paged by root, default 100 | `EmployeeService`, `OrganizationTreeService` | `Services.OrganizationTree/trees_are_paged` |
+| Employee (6) | `CaptainPriorities` 256 | `EmployeeWriteService` | `employee_priorities_rejected_over_limit` |
 | Settings (2) | Import roots and exclusions, offline Harbor ids 256; enum lists one entry per value | Settings `PUT` | `E2E.DeliveryBounds/settings_update_rejects_oversized_lists`, `/enum_lists_keep_one_entry_per_value` |
 | Deployment environment (3) | `VerificationDefinitions`, headers 256 | `DeploymentEnvironmentService` | `E2E.DeliveryBounds` |
 | Incident (3) | `RescueMissionIds` 1000 | `IncidentService`, `MissionRecoveryCoordinator` | `Database.DeliveryEnumeration` |
@@ -172,7 +231,7 @@ internal services); reads return only what writes allowed.
 | Handoff artifact (2) | `Findings`, `AcceptanceCriteria`, `CompletionLines` 255 plus a marker naming the omitted count; other lists fixed (8, 1, 20) | `HandoffArtifactBuilder.Build` | `Services.HandoffArtifacts/builder_bounds_agent_lists_with_marker` |
 | Workflow profile and command previews (12) | Lists 256; previews at most 15 + 6 x 256 | `WorkflowProfileAccessService` | `E2E.ConfigCatalogBounds/workflow_profile_lists_limited` |
 | Pipeline (6) | `Stages` 256 (REST, MCP, WebSocket) | Pipeline routes, MCP tools, WebSocket handler | `E2E.ConfigCatalogBounds/pipeline_stages_limited` |
-| Project profile (4) | `PersonaOverrides`, `Skills` 256 | `ProjectProfileService.ValidateAsync` | `E2E.ConfigCatalogBounds/project_profile_lists_limited` |
+| Project profile (4) | `EmployeeOverrides`, `Skills` 256 | `ProjectProfileService.ValidateAsync` | `E2E.ConfigCatalogBounds/project_profile_lists_limited` |
 
 ### Paged in memory, now paged at the source (audit 6)
 
@@ -193,7 +252,7 @@ internal services); reads return only what writes allowed.
 - Equal timestamps: voyages, missions, signals, events, docks, vessels, fleets and the configuration catalogs now
   break ordering ties by id in every provider (`Database.WorkBounds/equal_timestamps_page_by_id`,
   `Database.DockDatabase/dock_enumerate_pages_ties_by_id`).
-- Visibility after paging (personas, skills, pipelines, playbooks, prompt templates, workflow and project profiles):
+- Visibility after paging (employees, skills, pipelines, playbooks, prompt templates, workflow and project profiles):
   pages came back short and totals counted rows the caller could not see. Fixed in SQL in every provider.
 - Vessel import: discovery candidates capped at 1000 (was configurable up to 100000) with `Truncated`; browse is paged;
   import and recommendation requests reject more than 1000 paths, fleets or vessels.

@@ -4,11 +4,11 @@ U3 adds durable provider cooldowns, proven-unstarted cleanup and audited operato
 
 ## Operator validation
 
-Use an isolated development deployment and disposable repository. Retain existing persona/model-fit, Harbor and concurrency settings.
+Use an isolated development deployment and disposable repository. Retain existing employee/model-fit, Harbor and concurrency settings.
 
 1. Log into Dashboard as a tenant or system administrator with a user identity. In Server > Captain selection, opt into Enforce. Use fresh captures from the actual execution hosts and Unknown usage = Wait for a controlled test.
 2. Create a Pending mission whose qualified preferred captain cannot currently run. Mission > Captain selection should explain the waiting candidate. Preview does not claim capacity or write history. An explicit preferred assignment requires eligible-fallback permission in Enforce; Observe preserves legacy non-strict routing behavior. A persona's ordinary default remains a preference rather than a pin.
-3. Open **Recovery permissions**. Both permissions start off. Check **Allow eligible fallback**, enter an operator reason and save. The mission is reconsidered on the next normal dispatch tick. An alternative must still pass persona, tier, ownership, worker-envelope and capacity rules. A strict voyage assignment remains strict.
+3. Open **Recovery permissions**. Both permissions start off. Check **Allow eligible fallback**, enter an operator reason and save. The mission is reconsidered on the next normal dispatch tick. An alternative must still pass duty, tier, ownership, worker-envelope and capacity rules. A strict voyage assignment remains strict.
 4. For a separate controlled account with headroom smaller than the protected reserve but larger than one attempt estimate, grant **Allow soft-reserve exception** with a reason. The next admission may use that reserve. A 100% exhausted account, authoritative quota hold or provider cooldown must still wait. Unknown evidence is not repaired by a reserve exception.
 5. Open the admitted decision and its JSON. Check the exact applied recovery revision, author, reason and timestamp. New authorization revisions do not rewrite older decisions. Current permissions and historical applied permissions are displayed separately.
 6. Edit permissions in two sessions. The second stale save must return a conflict and preserve the draft reason. Use the shared refresh control in the dialog to reload the current permission choices/revision, review them, and save again. Running work cannot be edited through this mutation. Viewers have no mutation control; cross-tenant resources are not exposed.

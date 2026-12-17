@@ -23,7 +23,7 @@ describe('EvaluationBadge', () => {
   });
 
   it('has a translation of its title in every locale', () => {
-    const catalog = JSON.parse(readFileSync('../Armada.Server/wwwroot/i18n/armada.json', 'utf8')) as { locales: Record<string, { phrases: Record<string, string> }> };
+    const catalog = JSON.parse(readFileSync('../Armada.Core/Resources/i18n/armada.json', 'utf8')) as { locales: Record<string, { phrases: Record<string, string> }> };
     for (const [code, locale] of Object.entries(catalog.locales)) {
       expect(locale.phrases[EVALUATION_BADGE_TITLE], code).toBeTruthy();
       expect(locale.phrases['Evaluation'], code).toBeTruthy();

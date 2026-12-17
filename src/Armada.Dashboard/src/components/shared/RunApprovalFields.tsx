@@ -1,4 +1,4 @@
-import type { RunApprovalOptions } from '../../types/models';
+import type { RunApprovalOptions } from '@armada/client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 

@@ -5,7 +5,7 @@ namespace Armada.Core.Services
     using Armada.Core.Settings;
 
     /// <summary>
-    /// Per-tenant request budget for a hosted Admiral (1.8.0): a fixed one-minute window per tenant. Thread safe. Global
+    /// Per-tenant request budget for a hosted Admiral (2.0.0): a fixed one-minute window per tenant. Thread safe. Global
     /// admins are never passed to it.
     /// </summary>
     public class TenantRequestRateLimiter

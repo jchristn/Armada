@@ -231,8 +231,7 @@ To use PostgreSQL instead of SQLite, change the `database` section:
 
 Valid `type` values: `Sqlite`, `Postgresql`. MySQL and SQL Server were removed in 1.7.0.
 
-Stopping, restarting, rebuilding, and rolling back the server always require an admin (the old
-`requireAuthForShutdown` setting is deprecated and ignored).
+Stopping, restarting, rebuilding, and rolling back the server always require an admin.
 
 ### Vessels from repositories mounted into the container
 

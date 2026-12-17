@@ -175,21 +175,14 @@ namespace Armada.Core.Database.Sqlite.Implementations
             {
                 cmd.CommandText = "SELECT * FROM workflow_profiles" + whereClause +
                     " ORDER BY is_default DESC, last_update_utc DESC, name ASC, id ASC" +
-                    " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    " LIMIT " + query.Limit + " OFFSET " + query.Offset + ";";
                 foreach (SqliteParameter parameter in parameters) cmd.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.Value));
                 using SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await reader.ReadAsync(token).ConfigureAwait(false))
                     results.Add(FromReader(reader));
             }
 
-            return new EnumerationResult<WorkflowProfile>
-            {
-                PageNumber = query.PageNumber,
-                PageSize = query.PageSize,
-                TotalRecords = totalCount,
-                TotalPages = query.PageSize > 0 ? (int)Math.Ceiling((double)totalCount / query.PageSize) : 0,
-                Objects = results
-            };
+            return EnumerationResult<WorkflowProfile>.Create(query, results, totalCount);
         }
 
         /// <inheritdoc />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createBatteryPack, deleteBatteryPack, deleteBatteryPackFile, getBatteryPack, listBatteryPacks, readBatteryPackFile, updateBatteryPackManifest, validateBatteryPack, writeBatteryPackFile } from '../api/client';
-import type { BatteryPackDetail, BatteryPackInfo } from '../types/models';
+import { createBatteryPack, deleteBatteryPack, deleteBatteryPackFile, getBatteryPack, listBatteryPacks, readBatteryPackFile, updateBatteryPackManifest, validateBatteryPack, writeBatteryPackFile } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { BatteryPackDetail, BatteryPackInfo } from '@armada/client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import ActionMenu from '../components/shared/ActionMenu';
@@ -47,9 +48,9 @@ export default function BatteryPacks() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await listBatteryPacks(pageSize, pageNumber);
+      const result = await listBatteryPacks(pageAt(pageNumber, pageSize));
       setPacks(result.objects ?? []);
-      setTotalPages(Math.max(1, result.totalPages ?? 1));
+      setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords ?? (result.objects ?? []).length);
       setLoadError(null);
     } catch (e) {

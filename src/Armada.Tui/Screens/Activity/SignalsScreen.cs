@@ -151,7 +151,7 @@ namespace Armada.Tui.Screens.Activity
             AddFill(Grid);
             Scope.Focus(Grid);
             Grid.Reload();
-            ScreenOps.Quiet(context, () => context.Client.Captains.ListAsync(new ArmadaPageQuery(1, 1000)), r =>
+            ScreenOps.Quiet(context, () => context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
             {
                 _Captains = r?.Objects ?? new List<Captain>();
                 SetCaptainOptions();
@@ -182,7 +182,7 @@ namespace Armada.Tui.Screens.Activity
         /// <returns>Query.</returns>
         public ArmadaPageQuery BuildQuery(int pageNumber, int pageSize)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(pageNumber, pageSize);
+            ArmadaPageQuery q = new ArmadaPageQuery(new GridQuery { PageNumber = pageNumber, PageSize = pageSize }.Paging);
             q.With("type", TypeFilter.Value);
             q.With("toCaptainId", CaptainFilter.Value);
             if (UnreadOnly.Value) q.With("unreadOnly", "true");

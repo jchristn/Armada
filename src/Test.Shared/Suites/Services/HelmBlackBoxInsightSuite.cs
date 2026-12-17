@@ -47,19 +47,19 @@ namespace Test.Shared.Suites.Services
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    stub.Replies["POST /api/v1/blackbox/bbx_1/timeline/enumerate"] = StubAdmiralReply.Json("{\"EntryId\":\"bbx_1\",\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"TimestampUtc\":\"2026-10-20T11:00:00Z\",\"Source\":\"Mission\",\"Kind\":\"StatusChanged\",\"Message\":\"InProgress to LandingFailed\",\"EntityId\":\"msn_1\"}]}");
+                    stub.Replies["POST /api/v1/blackbox/bbx_1/timeline/enumerate"] = StubAdmiralReply.Json("{\"EntryId\":\"bbx_1\",\"MaxResults\":25,\"TotalRecords\":1,\"Objects\":[{\"TimestampUtc\":\"2026-10-20T11:00:00Z\",\"Source\":\"Mission\",\"Kind\":\"StatusChanged\",\"Message\":\"InProgress to LandingFailed\",\"EntityId\":\"msn_1\"}]}");
                     HelmCliRun run = await Run(stub, "blackbox", "timeline", "bbx_1").ConfigureAwait(false);
                     Ok(run);
                     EnumerationQuery sent = Body<EnumerationQuery>(stub, "POST", "/api/v1/blackbox/bbx_1/timeline/enumerate");
                     AssertEqual(EnumerationOrderEnum.CreatedAscending, sent.Order, "oldest first");
-                    AssertEqual(25, sent.PageSize, "default page size");
+                    AssertEqual(25, sent.Limit, "default page size");
                     AssertContains("LandingFailed", run.Output, "event");
-                    HelmCliRun newest = await Run(stub, "blackbox", "timeline", "bbx_1", "--newest-first", "--page", "2", "--page-size", "10").ConfigureAwait(false);
+                    HelmCliRun newest = await Run(stub, "blackbox", "timeline", "bbx_1", "--newest-first", "--skip", "20", "--max-results", "10").ConfigureAwait(false);
                     Ok(newest);
                     sent = Body<EnumerationQuery>(stub, "POST", "/api/v1/blackbox/bbx_1/timeline/enumerate");
                     AssertEqual(EnumerationOrderEnum.CreatedDescending, sent.Order, "newest first");
-                    AssertEqual(2, sent.PageNumber, "page");
-                    AssertEqual(10, sent.PageSize, "page size");
+                    AssertEqual(20, sent.Offset, "skip");
+                    AssertEqual(10, sent.Limit, "page size");
                     HelmCliRun json = await Run(stub, "blackbox", "timeline", "bbx_1", "--json").ConfigureAwait(false);
                     Ok(json);
                     BlackBoxTimelinePage? page = JsonSerializer.Deserialize<BlackBoxTimelinePage>(json.StandardOutput, ArmadaJson.Options);
@@ -110,13 +110,13 @@ namespace Test.Shared.Suites.Services
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    stub.Replies["POST /api/v1/blackbox/bbx_1/nearby-successes/enumerate"] = StubAdmiralReply.Json("{\"PageNumber\":2,\"PageSize\":5,\"TotalPages\":2,\"TotalRecords\":6,\"Objects\":[{\"SuccessId\":\"bbs_1\",\"MissionId\":\"msn_ok\",\"MissionTitle\":\"Landed fine\",\"LandedUtc\":\"2026-10-20T09:00:00Z\",\"HoursFromFailure\":-2.5,\"OverlappingFileCount\":2,\"BaseCommit\":\"abcdef123456\"}]}");
-                    stub.Replies["POST /api/v1/blackbox/bbx_2/nearby-successes/enumerate"] = StubAdmiralReply.Json("{\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
-                    HelmCliRun run = await Run(stub, "blackbox", "nearby", "bbx_1", "--page", "2", "--page-size", "5").ConfigureAwait(false);
+                    stub.Replies["POST /api/v1/blackbox/bbx_1/nearby-successes/enumerate"] = StubAdmiralReply.Json("{\"Skip\":5,\"MaxResults\":5,\"TotalRecords\":6,\"Objects\":[{\"SuccessId\":\"bbs_1\",\"MissionId\":\"msn_ok\",\"MissionTitle\":\"Landed fine\",\"LandedUtc\":\"2026-10-20T09:00:00Z\",\"HoursFromFailure\":-2.5,\"OverlappingFileCount\":2,\"BaseCommit\":\"abcdef123456\"}]}");
+                    stub.Replies["POST /api/v1/blackbox/bbx_2/nearby-successes/enumerate"] = StubAdmiralReply.Json("{\"MaxResults\":25,\"TotalRecords\":0,\"Objects\":[]}");
+                    HelmCliRun run = await Run(stub, "blackbox", "nearby", "bbx_1", "--skip", "5", "--max-results", "5").ConfigureAwait(false);
                     Ok(run);
                     EnumerationQuery sent = Body<EnumerationQuery>(stub, "POST", "/api/v1/blackbox/bbx_1/nearby-successes/enumerate");
-                    AssertEqual(2, sent.PageNumber, "page");
-                    AssertEqual(5, sent.PageSize, "size");
+                    AssertEqual(5, sent.Offset, "skip");
+                    AssertEqual(5, sent.Limit, "size");
                     AssertContains("msn_ok", run.Output, "mission");
                     AssertContains("-2.5 h", run.Output, "hours");
                     AssertContains("abcdef12", run.Output, "short base commit");
@@ -130,7 +130,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    stub.Replies["POST /api/v1/blackbox/recovery-stats/enumerate"] = StubAdmiralReply.Json("{\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"RuleId\":\"BBX-LAND-001\",\"PathId\":\"bbx-land-001.retry\",\"Runs\":4,\"Succeeded\":3,\"Failed\":1,\"SuccessRate\":0.75}]}");
+                    stub.Replies["POST /api/v1/blackbox/recovery-stats/enumerate"] = StubAdmiralReply.Json("{\"MaxResults\":25,\"TotalRecords\":1,\"Objects\":[{\"RuleId\":\"BBX-LAND-001\",\"PathId\":\"bbx-land-001.retry\",\"Runs\":4,\"Succeeded\":3,\"Failed\":1,\"SuccessRate\":0.75}]}");
                     HelmCliRun run = await Run(stub, "blackbox", "recovery-stats", "--rule", "BBX-LAND-001", "--vessel", "vsl_1").ConfigureAwait(false);
                     Ok(run);
                     BlackBoxRecoveryStatsRequest sent = Body<BlackBoxRecoveryStatsRequest>(stub, "POST", "/api/v1/blackbox/recovery-stats/enumerate");
@@ -142,7 +142,7 @@ namespace Test.Shared.Suites.Services
 
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    stub.Replies["POST /api/v1/blackbox/recovery-stats/enumerate"] = StubAdmiralReply.Json("{\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
+                    stub.Replies["POST /api/v1/blackbox/recovery-stats/enumerate"] = StubAdmiralReply.Json("{\"MaxResults\":25,\"TotalRecords\":0,\"Objects\":[]}");
                     HelmCliRun run = await Run(stub, "blackbox", "recovery-stats").ConfigureAwait(false);
                     Ok(run);
                     AssertContains("No recovery runs", run.Output, "empty");
@@ -231,15 +231,15 @@ namespace Test.Shared.Suites.Services
             {
                 using (RecordingAdmiralStub stub = VesselStub())
                 {
-                    stub.Replies["POST /api/v1/vessels/vsl_1/reservations/enumerate"] = StubAdmiralReply.Json("{\"VesselId\":\"vsl_1\",\"Threshold\":3,\"HotDirectoryCount\":1,\"ActiveMissionsScanned\":2,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":1,"
+                    stub.Replies["POST /api/v1/vessels/vsl_1/reservations/enumerate"] = StubAdmiralReply.Json("{\"VesselId\":\"vsl_1\",\"Threshold\":3,\"HotDirectoryCount\":1,\"ActiveMissionsScanned\":2,\"MaxResults\":25,\"TotalRecords\":1,"
                         + "\"Objects\":[{\"VesselId\":\"vsl_1\",\"Directory\":\"src/Landing\",\"MissionId\":\"msn_res\",\"MissionStatus\":\"InProgress\",\"HotspotEntryCount\":5,\"FileCount\":2,\"SinceUtc\":\"2026-10-20T10:00:00Z\"}]}");
-                    stub.Replies["POST /api/v1/vessels/vsl_1/blackbox-doctor/enumerate"] = StubAdmiralReply.Json("{\"VesselId\":\"vsl_1\",\"WindowDays\":14,\"EntriesInWindow\":9,\"EntriesScanned\":9,\"PageNumber\":1,\"PageSize\":25,\"TotalPages\":1,\"TotalRecords\":1,"
+                    stub.Replies["POST /api/v1/vessels/vsl_1/blackbox-doctor/enumerate"] = StubAdmiralReply.Json("{\"VesselId\":\"vsl_1\",\"WindowDays\":14,\"EntriesInWindow\":9,\"EntriesScanned\":9,\"MaxResults\":25,\"TotalRecords\":1,"
                         + "\"Objects\":[{\"Key\":\"k1\",\"RuleId\":\"BBX-LAND-001\",\"RecommendationId\":\"rec_1\",\"Setting\":\"LandingMode\",\"Scope\":\"Vessel\",\"CurrentValue\":\"LocalMerge\",\"SuggestedValue\":\"PullRequest\",\"Count\":6,\"ExampleEntryId\":\"bbx_ex\",\"Applicable\":true}]}");
                     HelmCliRun res = await Run(stub, "vessel", "reservations", "my-repo").ConfigureAwait(false);
                     Ok(res);
                     AssertContains("src/Landing", res.Output, "reservation");
                     AssertContains("msn_res", res.Output, "mission");
-                    AssertEqual(25, Body<EnumerationQuery>(stub, "POST", "/api/v1/vessels/vsl_1/reservations/enumerate").PageSize, "paged");
+                    AssertEqual(25, Body<EnumerationQuery>(stub, "POST", "/api/v1/vessels/vsl_1/reservations/enumerate").Limit, "paged");
                     HelmCliRun doc = await Run(stub, "vessel", "doctor", "vsl_1", "--window-days", "14").ConfigureAwait(false);
                     Ok(doc);
                     AssertEqual(14, Body<BlackBoxDoctorRequest>(stub, "POST", "/api/v1/vessels/vsl_1/blackbox-doctor/enumerate").WindowDays, "window");
@@ -320,7 +320,7 @@ namespace Test.Shared.Suites.Services
         private static RecordingAdmiralStub VesselStub()
         {
             RecordingAdmiralStub stub = new RecordingAdmiralStub();
-            stub.Replies["GET /api/v1/vessels"] = StubAdmiralReply.Json("{\"Success\":true,\"PageNumber\":1,\"PageSize\":9999,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[" + VesselJson + "]}");
+            stub.Replies["GET /api/v1/vessels"] = StubAdmiralReply.Json("{\"Success\":true,\"MaxResults\":9999,\"TotalRecords\":1,\"Objects\":[" + VesselJson + "]}");
             stub.Replies["GET /api/v1/vessels/vsl_1"] = StubAdmiralReply.Json(VesselJson);
             stub.Replies["GET /api/v1/vessels/vsl_none"] = StubAdmiralReply.Json(NotFound, 404);
             return stub;

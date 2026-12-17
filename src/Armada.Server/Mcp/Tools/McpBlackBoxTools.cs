@@ -517,8 +517,7 @@ namespace Armada.Server.Mcp.Tools
         private static EnumerationQuery PageQuery(BlackBoxPageArgs request)
         {
             EnumerationQuery query = new EnumerationQuery();
-            if (request.PageNumber.HasValue) query.PageNumber = request.PageNumber.Value;
-            if (request.PageSize.HasValue) query.PageSize = request.PageSize.Value;
+            request.ApplyTo(query);
             if (!String.IsNullOrWhiteSpace(request.Order))
             {
                 if (!EnumNames.TryParse(request.Order.Trim(), true, out EnumerationOrderEnum order)) throw new ArgumentException("order must be CreatedDescending or CreatedAscending.");
@@ -548,8 +547,9 @@ namespace Armada.Server.Mcp.Tools
 
         private static Dictionary<string, object> PageProperties(Dictionary<string, object> properties)
         {
-            properties["pageNumber"] = new { type = "integer", description = "Page number (default 1)" };
-            properties["pageSize"] = new { type = "integer", description = "Page size (1-1000, default 10; out-of-range values are normalized)" };
+            properties["maxResults"] = McpPagingSchema.MaxResults();
+            properties["skip"] = McpPagingSchema.Skip;
+            properties["continuationToken"] = McpPagingSchema.ContinuationToken;
             properties["order"] = new { type = "string", @enum = new[] { "CreatedDescending", "CreatedAscending" }, description = "Order by creation (default CreatedDescending)" };
             return properties;
         }

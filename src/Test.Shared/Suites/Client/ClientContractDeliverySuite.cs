@@ -91,10 +91,10 @@ namespace Test.Shared.Suites.Client
                 AssertTrue((await c.Releases.EnumerateAsync(new ReleaseQuery { VesselId = setup.Vessel.Id }))!.Objects.Any(r => r.Id == created.Id), "enumerate releases");
                 try
                 {
-                    EnumerationResult<GitHubPullRequestDetail>? prs = await c.Releases.GetGitHubPullRequestsAsync(created.Id, new EnumerationQuery { PageSize = 5 });
+                    EnumerationResult<GitHubPullRequestDetail>? prs = await c.Releases.GetGitHubPullRequestsAsync(created.Id, new EnumerationQuery { MaxResults = 5 });
                     AssertEqual(0, prs?.Objects.Count ?? 0, "no pull requests for a local vessel");
                     AssertEqual(0L, prs?.TotalRecords ?? 0, "exact total");
-                    AssertEqual(5, prs?.PageSize ?? 0, "requested page size");
+                    AssertEqual(5, prs?.MaxResults ?? 0, "requested page size");
                 }
                 catch (ArmadaApiException ex)
                 {

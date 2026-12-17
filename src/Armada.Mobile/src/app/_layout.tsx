@@ -9,6 +9,9 @@ import { AuthProvider, useAuth } from '../auth/AuthContext';
 import { SavePasswordOfferSheet } from '../components/app/SavePasswordOfferSheet';
 import { PrivacyOverlay } from '../components/app/PrivacyOverlay';
 import { ToastHost } from '../components/app/ToastHost';
+import { UpdateAppScreen } from '../contract/UpdateAppScreen';
+import { contractMode } from '../contract/serverContract';
+import { modernRecord } from '../contract/legacyRecords';
 import { IconButton } from '../components/ui';
 import { LocaleProvider, useLocale } from '../i18n/LocaleContext';
 import { navigationTheme } from '../navigation/navigationTheme';
@@ -32,7 +35,8 @@ const sessionAuthHooks = combineAuthHooks(createNotificationAuthHooks(), createP
 
 /** Session-scoped services: language (with the server catalog once signed in), socket, notifications, badge. */
 function SessionProviders({ children }: { children: ReactNode }) {
-  const { status, activeProfile, sessionToken, proxyToken, requestHeaders, user } = useAuth();
+  const { status, activeProfile, sessionToken, proxyToken, requestHeaders, user, contract } = useAuth();
+  const legacy = contractMode(contract) === 'legacy';
   const signedIn = status === 'signedIn';
   const userId = user?.user?.id ?? null;
   const historyScope = signedIn && activeProfile && userId ? notificationScope(activeProfile.id, userId) : null;
@@ -46,7 +50,7 @@ function SessionProviders({ children }: { children: ReactNode }) {
   );
   return (
     <LocaleProvider serverUrl={serverUrl} requestHeaders={requestHeaders}>
-      <SocketProvider serverUrl={serverUrl} token={signedIn ? sessionToken : null} factory={socketFactory}>
+      <SocketProvider serverUrl={serverUrl} token={signedIn ? sessionToken : null} factory={socketFactory} mapMessage={legacy ? modernRecord : undefined}>
         <NotificationProvider scope={historyScope}>
           <ApprovalsProvider enabled={signedIn}>
             <PushProvider>{children}</PushProvider>
@@ -58,7 +62,7 @@ function SessionProviders({ children }: { children: ReactNode }) {
 }
 
 function RootNavigator() {
-  const { status, mustChangePassword, savePasswordOffer } = useAuth();
+  const { status, mustChangePassword, savePasswordOffer, contract } = useAuth();
   const { colors, dark } = useTheme();
   const { t } = useLocale();
   const router = useRouter();
@@ -74,6 +78,14 @@ function RootNavigator() {
     setSignedInForLinks(ready);
   }, [ready]);
 
+  if (contractMode(contract) === 'updateApp') {
+    return (
+      <>
+        <StatusBar style={dark ? 'light' : 'dark'} />
+        <UpdateAppScreen />
+      </>
+    );
+  }
   return (
     <NavigationThemeProvider value={navigationTheme(colors, dark)}>
       <StatusBar style={dark ? 'light' : 'dark'} />

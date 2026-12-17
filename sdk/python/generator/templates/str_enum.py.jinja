@@ -1,0 +1,6 @@
+from ..enums import OpenStrEnum
+
+class {{ enum.class_info.name }}(OpenStrEnum):
+    {% for key, value in enum.values|dictsort(true) %}
+    {{ key }} = "{{ value }}"
+    {% endfor %}

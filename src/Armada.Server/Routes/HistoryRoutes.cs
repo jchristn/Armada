@@ -11,6 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Server.OpenApi;
 
     /// <summary>
     /// REST API routes for cross-entity Armada history and reporting.
@@ -54,8 +55,7 @@ namespace Armada.Server.Routes
                 .WithTag("History")
                 .WithSummary("List historical timeline entries")
                 .WithDescription("Returns a unified cross-entity timeline spanning missions, voyages, planning sessions, checks, requests, merge entries, and events.")
-                .WithParameter(OpenApiParameterMetadata.Query("pageNumber", "One-based page number", false, OpenApiSchemaMetadata.Integer()))
-                .WithParameter(OpenApiParameterMetadata.Query("pageSize", "Page size (1 to 1000, default 50)", false, OpenApiSchemaMetadata.Integer()))
+                .WithPaging(50)
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedDescending (newest first, default) or CreatedAscending", false))
                 .WithParameter(OpenApiParameterMetadata.Query("objectiveId", "Optional objective filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
@@ -88,7 +88,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("History")
                 .WithSummary("Enumerate historical timeline entries")
-                .WithDescription("One page of the unified cross-entity timeline using a JSON body (HistoricalTimelineQuery: the standard EnumerationQuery paging and Order plus the timeline filters) and optional querystring overrides. PageSize is 1 to 1000 (default 50); TotalRecords and TotalPages count every matching entry; ordering is by occurrence time with a stable tie-break, so consecutive pages never overlap.")
+                .WithDescription("One page of the unified cross-entity timeline using a JSON body (HistoricalTimelineQuery: the standard EnumerationQuery paging and Order plus the timeline filters) and optional querystring overrides. MaxResults is 1 to 1000 (default 50); TotalRecords counts every matching entry; ordering is by occurrence time with a stable tie-break, so consecutive pages never overlap.")
                 .WithRequestBody(OpenApiJson.BodyFor<HistoricalTimelineQuery>("Historical timeline query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HistoricalTimelineEntry>>("Historical timeline entries"))
                 .WithSecurity("ApiKey"));
@@ -103,11 +103,8 @@ namespace Armada.Server.Routes
 
         private static void ApplyQuerystringOverrides(ApiRequest req, HistoricalTimelineQuery query)
         {
-            // PageNumber and PageSize clamp themselves (EnumerationQuery: page 1 or later, 1 to 1000 rows).
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageNumber"), out int pageNumber))
-                query.PageNumber = pageNumber;
-            if (Int32.TryParse(QueryValueReader.Read(req.Query, "pageSize"), out int pageSize))
-                query.PageSize = pageSize;
+            // MaxResults, Skip and ContinuationToken clamp themselves (EnumerationQuery: page 1 or later, 1 to 1000 rows).
+            query.ApplyPagingQuerystring(key => QueryValueReader.Read(req.Query, key));
             if (Enum.TryParse<EnumerationOrderEnum>(QueryValueReader.Read(req.Query, "order"), true, out EnumerationOrderEnum order) && Enum.IsDefined(typeof(EnumerationOrderEnum), order))
                 query.Order = order;
             if (DateTime.TryParse(QueryValueReader.Read(req.Query, "fromUtc"), out DateTime fromUtc))

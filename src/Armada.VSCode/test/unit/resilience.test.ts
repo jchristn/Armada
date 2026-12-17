@@ -1,8 +1,8 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
 import * as vscode from 'vscode';
-import type { BlackBoxEntry, BlackBoxResilience, BlackBoxResilienceGap } from '@dashboard/types/blackbox';
-import type { EnumerationResult } from '@dashboard/types/models';
+import type { BlackBoxEntry, BlackBoxResilience, BlackBoxResilienceGap } from '@armada/client/types/blackbox';
+import type { EnumerationResult } from '@armada/client/types/models';
 import { ArmadaSettings } from '../../src/config';
 import { BlackBoxCommands, CHAT_OPEN_COMMAND } from '../../src/surfaces/blackbox/blackBoxCommands';
 import { changeBrief, isEntryViewMessage, rankedChanges, renderEntryHtml, suspectedDefect } from '../../src/surfaces/blackbox/entryHtml';
@@ -72,12 +72,9 @@ function commands(mock: MockFetch): BlackBoxCommands {
 }
 
 /** A page of gaps in the server's shape. */
-function gapsPage(pageNumber: number, totalPages: number): Server {
+function gapsPage(pageNumber: number, totalRecords: number): Server {
   return {
-    PageNumber: pageNumber,
-    PageSize: 25,
-    TotalPages: totalPages,
-    TotalRecords: totalPages,
+    TotalRecords: totalRecords,
     Objects: [{
       Fingerprint: `fp_${pageNumber}`,
       Phase: 'Landing',
@@ -160,19 +157,18 @@ describe('Draft Armada Fix Mission', () => {
 
 describe('Show Resilience Gaps', () => {
   it('posts the paged request, renders the gaps and follows Next Page', async () => {
-    const mock = new MockFetch().on('POST', '/api/v1/blackbox/resilience-gaps/enumerate', (req) => ({ json: gapsPage(req.body.PageNumber, 2) }));
+    const mock = new MockFetch().on('POST', '/api/v1/blackbox/resilience-gaps/enumerate', (req) => ({ json: gapsPage(1 + (req.body.Skip ?? 0) / 25, 30) }));
     fake.info.push(TIMELINE_NEXT);
     const insights = new InsightCommands({ requireConnection: () => CONNECTION, store: makeStore(mock), pickEntry: async () => undefined });
     const pages = await insights.showResilienceGaps();
-    assert.deepStrictEqual(pages.map((p) => p.pageNumber), [1, 2]);
-    const body = mock.calls('POST', '/api/v1/blackbox/resilience-gaps/enumerate')[0].body as { PageNumber: number; PageSize: number };
-    assert.deepStrictEqual([body.PageNumber, body.PageSize], [1, 25]);
+    assert.strictEqual(pages.length, 2);
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/blackbox/resilience-gaps/enumerate').map((c) => c.body), [{ MaxResults: 25 }, { MaxResults: 25, Skip: 25 }]);
     assert.match(fake.documents[1].content ?? '', /Recreate dock page 2/);
   });
 
   it('renders an empty page and escapes table cells', () => {
-    assert.match(renderGapsMarkdown(fromServer<EnumerationResult<BlackBoxResilienceGap>>({ PageNumber: 1, PageSize: 25, TotalPages: 0, TotalRecords: 0, Objects: [] })), /No Armada resilience gaps were recorded/);
-    const md = renderGapsMarkdown(fromServer<EnumerationResult<BlackBoxResilienceGap>>(gapsPage(1, 1)));
+    assert.match(renderGapsMarkdown(fromServer<EnumerationResult<BlackBoxResilienceGap>>({ TotalRecords: 0, Objects: [] }), 1, 1), /No Armada resilience gaps were recorded/);
+    const md = renderGapsMarkdown(fromServer<EnumerationResult<BlackBoxResilienceGap>>(gapsPage(1, 1)), 1, 1);
     assert.match(md, /\| Critical \| Landing \/ TargetIntegration \| 5 \(4 open\) \| Yes \(suspected\) \| Recreate dock page 1 \| 1\.1\.0, 1\.2\.0 \| bbx_1 \|/);
     assert.match(md, /Detection gap: The dock \\\| was reclaimed\./);
   });
@@ -186,6 +182,6 @@ describe('Show Resilience Gaps', () => {
     const store = makeStore(mock);
     await store.refresh();
     await new InsightCommands({ requireConnection: () => CONNECTION, store, pickEntry: async () => undefined }).showResilienceGaps();
-    assert.deepStrictEqual(mock.calls('POST', '/api/v1/blackbox/resilience-gaps/enumerate')[0].body, { PageNumber: 1, PageSize: 25, VesselId: 'vsl_a' });
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/blackbox/resilience-gaps/enumerate')[0].body, { MaxResults: 25, VesselId: 'vsl_a' });
   });
 });

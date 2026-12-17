@@ -15,9 +15,9 @@ namespace Armada.Client.Socket
         public const string MissionChanged = "mission.changed";
 
         /// <summary>
-        /// A mission moved to another captain up its persona escalation ladder (payload <see cref="Armada.Core.Models.MissionAttemptChange"/>).
+        /// A mission moved to another captain up its employee tier-up ladder (payload <see cref="Armada.Core.Models.MissionAttemptChange"/>).
         /// </summary>
-        public const string MissionEscalated = "mission.escalated";
+        public const string MissionTieredUp = "mission.tiered_up";
 
         /// <summary>
         /// A mission attempt was repaired (contract or output repair; payload <see cref="Armada.Core.Models.MissionAttemptChange"/>).
@@ -44,6 +44,10 @@ namespace Armada.Client.Socket
         /// <summary>login.changed: a runtime login was created, updated, verified, renewed, bound, unbound or deleted
         /// (loginId, name, runtime, harborId, kind, status, captainId, changedUtc); re-fetch the login.</summary>
         public const string LoginChanged = "login.changed";
+
+        /// <summary>employee.changed: an employee was created, updated, rolled back or retired (employeeId, name, kind, status,
+        /// parentEmployeeId, revisionId, changedUtc); read the employee again. Reports moved by a retirement raise none.</summary>
+        public const string EmployeeChanged = "employee.changed";
 
         /// <summary>login.renewal_failed: a runtime login's idle sign-in renewal failed twice in a row (an
         /// <see cref="Armada.Core.Models.ArmadaEvent"/>).</summary>
@@ -186,7 +190,7 @@ namespace Armada.Client.Socket
                 map[t] = typeof(EntityChangedEvent);
             map[CaptainSelectionChanged] = typeof(Armada.Core.Models.CaptainSelectionChange);
             map[VoyageBlockersChanged] = typeof(Armada.Core.Models.VoyageBlockersChange);
-            foreach (string t in new[] { MissionEscalated, MissionRepaired, MissionAttemptChanged })
+            foreach (string t in new[] { MissionTieredUp, MissionRepaired, MissionAttemptChanged })
                 map[t] = typeof(Armada.Core.Models.MissionAttemptChange);
             foreach (string t in new[] { PlanningSessionChanged, PlanningSessionMessageCreated, PlanningSessionMessageUpdated, PlanningSessionTool, PlanningSessionThinking, PlanningSessionSummaryCreated, PlanningSessionDispatchCreated, PlanningSessionDeleted })
                 map[t] = typeof(PlanningSessionEvent);

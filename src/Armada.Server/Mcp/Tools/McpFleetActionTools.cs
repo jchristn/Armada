@@ -148,7 +148,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "fleet_action_run_status",
-                "Get a fleet action run with its target counts (succeeded, failed, skipped, cancelled). Targets are not embedded: page them with enumerate (entityType fleet_action_run_target, runId, pageNumber, pageSize, optional status) for per-target status, reason codes, exit code, voyage id and output length hints.",
+                "Get a fleet action run with its target counts (succeeded, failed, skipped, cancelled). Targets are not embedded: page them with enumerate (entityType fleet_action_run_target, runId, maxResults, skip, continuationToken, optional status) for per-target status, reason codes, exit code, voyage id and output length hints.",
                 new
                 {
                     type = "object",
@@ -228,7 +228,7 @@ namespace Armada.Server.Mcp.Tools
             {
                 return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, e.Message, FleetActionTemplateErrorDetail.UnknownTemplateVariableCode) { StatusCode = 400 };
             }
-            catch (ArgumentException e)
+            catch (ArgumentException e) when (!(e is PagingException))
             {
                 return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, UserFacingExceptionMessage.For(e)) { StatusCode = 400 };
             }
@@ -287,7 +287,8 @@ namespace Armada.Server.Mcp.Tools
                 Inputs = args.Inputs,
                 PromptTemplate = args.PromptTemplate,
                 PipelineId = args.PipelineId,
-                Persona = args.Persona,
+                Employee = args.Employee,
+                        Duty = args.Duty,
                 TimeoutSeconds = args.TimeoutSeconds,
                 DefaultConcurrency = args.DefaultConcurrency,
                 RequiresCleanWorkingTree = args.RequiresCleanWorkingTree
@@ -320,7 +321,8 @@ namespace Armada.Server.Mcp.Tools
                 commandText = new { type = "string", description = "Shell command template (Command kind)" },
                     promptTemplate = new { type = "string", description = "Prompt template (Mission kind)" },
                     pipelineId = new { type = "string", description = "Optional pipeline ID (Mission kind); empty string clears it" },
-                    persona = new { type = "string", description = "Optional persona name (Mission kind); empty string clears it" },
+                    employee = new { type = "string", description = "Optional employee ID or name (Mission kind); empty string clears it" },
+                    duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Optional duty (Mission kind)" },
                     timeoutSeconds = new { type = "integer", description = "Per-target timeout in seconds (5-7200)" },
                     defaultConcurrency = new { type = "integer", description = "Default concurrency (1-32)" },
                     requiresCleanWorkingTree = new { type = "boolean", description = "Skip vessels with uncommitted changes (Command kind)" }
@@ -348,7 +350,8 @@ namespace Armada.Server.Mcp.Tools
                 commandText = new { type = "string", description = "Shell command template (required for Command kind)" },
                 promptTemplate = new { type = "string", description = "Prompt template (required for Mission kind)" },
                 pipelineId = new { type = "string", description = "Optional pipeline ID (Mission kind)" },
-                persona = new { type = "string", description = "Optional persona name (Mission kind)" },
+                employee = new { type = "string", description = "Optional employee ID or name (Mission kind)" },
+                duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Optional duty (Mission kind)" },
                 timeoutSeconds = new { type = "integer", description = "Per-target timeout in seconds (5-7200, default from settings)" },
                 defaultConcurrency = new { type = "integer", description = "Default concurrency (1-32, default 4)" },
                 requiresCleanWorkingTree = new { type = "boolean", description = "Skip vessels with uncommitted changes (default true for Command)" }

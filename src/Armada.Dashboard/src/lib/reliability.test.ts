@@ -1,4 +1,4 @@
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import attemptsSource from '../components/missions/MissionAttemptsCard.tsx?raw';
 import submissionsSource from '../components/missions/MissionSubmissionsCard.tsx?raw';
 import settingsSource from '../components/settings/ReliabilitySettings.tsx?raw';
@@ -7,7 +7,7 @@ import batterySource from '../pages/BatteryRuns.tsx?raw';
 import hubSource from '../pages/CaptainsHub.tsx?raw';
 import libSource from './reliability.ts?raw';
 import { attemptNextStep, dispositionClass, formatDurationMs, formatRate, submissionFindings, summarizeKinds, windowStartUtc } from './reliability';
-import type { MissionAttempt, StageSubmission } from '../types/models';
+import type { MissionAttempt, StageSubmission } from '@armada/client/types/models';
 
 interface I18nCatalog {
   defaultLocale: string;
@@ -37,9 +37,9 @@ describe('reliability helpers', () => {
   it('classifies dispositions and next steps', () => {
     expect(dispositionClass('Completed')).toBe('completed');
     expect(dispositionClass('Failed')).toBe('failed');
-    expect(dispositionClass('Escalated')).toBe('warning');
-    const base = { outcomeId: 'o', attempt: 1, reworkRound: 0, disposition: 'Relaunched', isRepair: false, escalated: false, isEvaluation: false } as MissionAttempt;
-    expect(attemptNextStep({ ...base, escalated: true, nextCaptainId: 'cpt_2' }, t)).toBe('Escalated to cpt_2');
+    expect(dispositionClass('TieredUp')).toBe('warning');
+    const base = { outcomeId: 'o', attempt: 1, reworkRound: 0, disposition: 'Relaunched', isRepair: false, tieredUp: false, isEvaluation: false } as MissionAttempt;
+    expect(attemptNextStep({ ...base, tieredUp: true, nextCaptainId: 'cpt_2' }, t)).toBe('Tiered up to cpt_2');
     expect(attemptNextStep({ ...base, isRepair: true }, t)).toBe('Repair rerun');
     expect(attemptNextStep({ ...base, contractRepairKind: 'None' }, t)).toBe('-');
   });

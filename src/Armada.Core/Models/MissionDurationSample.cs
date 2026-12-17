@@ -14,9 +14,9 @@ namespace Armada.Core.Models
         public string MissionId { get; set; } = String.Empty;
 
         /// <summary>
-        /// Persona the mission ran as, or null for a mission without one.
+        /// Employee the mission ran as, or null for a mission without one.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// When the mission started (UTC).

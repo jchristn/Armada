@@ -93,7 +93,7 @@ namespace Test.Shared.Infrastructure
             });
             Stub.On("GET", "/api/v1/vessels", body => Ok(Page(new List<Vessel> { Vessel("vsl_b", "Beta"), Vessel("vsl_a", "Alpha") })));
             Stub.On("GET", "/api/v1/pipelines", body => Ok(Page(new List<Pipeline>())));
-            Stub.On("POST", "/api/v1/fleet-actions/enumerate", body => Ok("{\"Success\":true,\"PageNumber\":1,\"PageSize\":500,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"fa_1\",\"Name\":\"Bump deps\"}]}"));
+            Stub.On("POST", "/api/v1/fleet-actions/enumerate", body => Ok("{\"Success\":true,\"MaxResults\":500,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"fa_1\",\"Name\":\"Bump deps\"}]}"));
         }
 
         #endregion
@@ -364,9 +364,7 @@ namespace Test.Shared.Infrastructure
         {
             EnumerationResult<T> r = new EnumerationResult<T>();
             r.Objects = items;
-            r.PageNumber = 1;
-            r.PageSize = 50;
-            r.TotalPages = 1;
+            r.MaxResults = 50;
             r.TotalRecords = items.Count;
             return ArmadaJson.Serialize(r);
         }

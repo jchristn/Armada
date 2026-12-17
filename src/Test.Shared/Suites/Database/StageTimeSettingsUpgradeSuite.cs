@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
@@ -94,12 +95,6 @@ namespace Test.Shared.Suites.Database
             Mission? updated = await db.Missions.ReadAsync("msn_legacy", ct);
             AssertEqual(20, updated!.StageBudgetMinutes, provider + " upgraded row updates");
 
-            foreach (Persona persona in await db.Personas.EnumerateAsync(ct))
-            {
-                AssertNull(persona.FirstResponseTimeoutMs, provider + " seeded persona " + persona.Name + " has no first response");
-                AssertNull(persona.StageBudgetMinutes, provider + " seeded persona " + persona.Name + " has no budget");
-                AssertNull(persona.OverrunAction, provider + " seeded persona " + persona.Name + " has no overrun action");
-            }
         }
 
         private static async Task RoundTripAsync(CancellationToken ct)
@@ -123,20 +118,20 @@ namespace Test.Shared.Suites.Database
             AssertNull(stages[1].StageBudgetMinutes, "unset stage budget");
             AssertNull(stages[1].OverrunAction, "unset stage overrun action");
 
-            Persona persona = await db.Personas.CreateAsync(new Persona("TimedPersona", "persona.worker") { FirstResponseTimeoutMs = 60000, StageBudgetMinutes = 45, OverrunAction = StageOverrunActionEnum.Fail }, ct);
-            Persona? readPersona = await db.Personas.ReadAsync(persona.Id, ct);
-            AssertEqual(60000, readPersona!.FirstResponseTimeoutMs, "persona first response");
-            AssertEqual(45, readPersona.StageBudgetMinutes, "persona budget");
-            AssertEqual(StageOverrunActionEnum.Fail, readPersona.OverrunAction, "persona overrun action");
-            readPersona.StageBudgetMinutes = null;
-            await db.Personas.UpdateAsync(readPersona, ct);
-            AssertNull((await db.Personas.ReadAsync(persona.Id, ct))!.StageBudgetMinutes, "persona budget cleared");
+            Employee employee = await db.Employees.CreateAsync(new Employee { TenantId = Constants.DefaultTenantId, Name = "TimedEmployee", PromptTemplateName = "employee.worker", Duties = new List<DutyEnum> { DutyEnum.Build }, FirstResponseTimeoutMs = 60000, StageBudgetMinutes = 45, OverrunAction = StageOverrunActionEnum.Fail }, ct);
+            Employee? readEmployee = await db.Employees.ReadAsync(employee.Id, ct);
+            AssertEqual(60000, readEmployee!.FirstResponseTimeoutMs, "employee first response");
+            AssertEqual(45, readEmployee.StageBudgetMinutes, "employee budget");
+            AssertEqual(StageOverrunActionEnum.Fail, readEmployee.OverrunAction, "employee overrun action");
+            readEmployee.StageBudgetMinutes = null;
+            await db.Employees.UpdateAsync(readEmployee, ct);
+            AssertNull((await db.Employees.ReadAsync(employee.Id, ct))!.StageBudgetMinutes, "employee budget cleared");
 
-            Captain captain = await db.Captains.CreateAsync(new Captain("timed-captain") { FirstResponseTimeoutMs = 120000, OverrunAction = StageOverrunActionEnum.RerouteThenEscalate }, ct);
+            Captain captain = await db.Captains.CreateAsync(new Captain("timed-captain") { FirstResponseTimeoutMs = 120000, OverrunAction = StageOverrunActionEnum.RerouteThenTierUp }, ct);
             Captain? readCaptain = await db.Captains.ReadAsync(captain.Id, ct);
             AssertEqual(120000, readCaptain!.FirstResponseTimeoutMs, "captain first response");
             AssertNull(readCaptain.StageBudgetMinutes, "captain budget unset");
-            AssertEqual(StageOverrunActionEnum.RerouteThenEscalate, readCaptain.OverrunAction, "captain overrun action");
+            AssertEqual(StageOverrunActionEnum.RerouteThenTierUp, readCaptain.OverrunAction, "captain overrun action");
             readCaptain.StageBudgetMinutes = 90;
             await db.Captains.UpdateAsync(readCaptain, ct);
             AssertEqual(90, (await db.Captains.ReadAsync(captain.Id, ct))!.StageBudgetMinutes, "captain budget updated");
@@ -146,7 +141,7 @@ namespace Test.Shared.Suites.Database
             {
                 StageFirstResponseTimeoutMs = 300000,
                 StageBudgetMinutes = 20,
-                StageOverrunAction = StageOverrunActionEnum.RerouteThenEscalate,
+                StageOverrunAction = StageOverrunActionEnum.RerouteThenTierUp,
                 StageElapsedMs = 123456,
                 StageSegmentStartedUtc = segment,
                 FirstResponseTimeouts = 1
@@ -154,7 +149,7 @@ namespace Test.Shared.Suites.Database
             Mission? readMission = await db.Missions.ReadAsync(mission.Id, ct);
             AssertEqual(300000, readMission!.StageFirstResponseTimeoutMs, "mission stage first response");
             AssertEqual(20, readMission.StageBudgetMinutes, "mission stage budget");
-            AssertEqual(StageOverrunActionEnum.RerouteThenEscalate, readMission.StageOverrunAction, "mission stage overrun action");
+            AssertEqual(StageOverrunActionEnum.RerouteThenTierUp, readMission.StageOverrunAction, "mission stage overrun action");
             AssertEqual(123456L, readMission.StageElapsedMs, "mission elapsed");
             AssertEqual(segment, readMission.StageSegmentStartedUtc, "mission segment start");
             AssertEqual(DateTimeKind.Utc, readMission.StageSegmentStartedUtc!.Value.Kind, "segment start is UTC");
@@ -173,8 +168,8 @@ namespace Test.Shared.Suites.Database
         {
             AssertThrows<ArgumentOutOfRangeException>(() => new PipelineStage { FirstResponseTimeoutMs = 999 });
             AssertThrows<ArgumentOutOfRangeException>(() => new PipelineStage { StageBudgetMinutes = 0 });
-            AssertThrows<ArgumentOutOfRangeException>(() => new Persona { FirstResponseTimeoutMs = 1800001 });
-            AssertThrows<ArgumentOutOfRangeException>(() => new Persona { StageBudgetMinutes = 1441 });
+            AssertThrows<ArgumentOutOfRangeException>(() => new Employee { FirstResponseTimeoutMs = 1800001 });
+            AssertThrows<ArgumentOutOfRangeException>(() => new Employee { StageBudgetMinutes = 1441 });
             AssertThrows<ArgumentOutOfRangeException>(() => new Captain { FirstResponseTimeoutMs = 0 });
             AssertThrows<ArgumentOutOfRangeException>(() => new Captain { StageBudgetMinutes = -1 });
             AssertThrows<ArgumentOutOfRangeException>(() => new Mission { StageBudgetMinutes = 2000 });

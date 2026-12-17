@@ -249,11 +249,6 @@ namespace Test.Shared.Infrastructure
         public long RequestHistoryCount { get; set; } = 0;
 
         /// <summary>
-        /// True when the baseline (v1.5+) was seeded with the 1.6.0 upgrade inputs below.
-        /// </summary>
-        public bool SeedsLoginUpgradeInputs { get; set; } = false;
-
-        /// <summary>
         /// Mux captains seeded with a config directory option (name to id), which migration 145 folds into runtime logins.
         /// </summary>
         public Dictionary<string, string> MuxCaptainIds { get; set; } = new Dictionary<string, string>();
@@ -271,27 +266,22 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// The priorities the baseline stored for that persona, in order.
         /// </summary>
-        public List<PersonaCaptainPriority> PrioritizedPersonaPriorities { get; set; } = new List<PersonaCaptainPriority>();
+        public List<EmployeeCaptainPriority> PrioritizedPersonaPriorities { get; set; } = new List<EmployeeCaptainPriority>();
 
         /// <summary>
         /// The baseline's availability policy for that persona.
         /// </summary>
-        public PersonaPriorityAvailabilityEnum PrioritizedPersonaAvailability { get; set; } = PersonaPriorityAvailabilityEnum.FallThrough;
+        public EmployeePriorityAvailabilityEnum PrioritizedPersonaAvailability { get; set; } = EmployeePriorityAvailabilityEnum.FallThrough;
 
         /// <summary>
         /// The baseline's exhaustion policy for that persona.
         /// </summary>
-        public PersonaPriorityExhaustionEnum PrioritizedPersonaExhaustion { get; set; } = PersonaPriorityExhaustionEnum.Wait;
+        public EmployeePriorityExhaustionEnum PrioritizedPersonaExhaustion { get; set; } = EmployeePriorityExhaustionEnum.Wait;
 
         /// <summary>
         /// Voyage seeded with per-persona captain assignments, stored by the baseline as captain_overrides_json.
         /// </summary>
         public string AssignedVoyageId { get; set; } = "";
-
-        /// <summary>
-        /// The JSON the baseline stored for that voyage's assignments.
-        /// </summary>
-        public string AssignedVoyageJson { get; set; } = "";
 
         /// <summary>
         /// The assignments sent to the baseline, in order.

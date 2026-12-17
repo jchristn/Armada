@@ -258,12 +258,11 @@ namespace Test.Shared.Suites.Database
                 EnumerationResult<ModelProfile> all = await db.ModelProfiles.EnumerateAsync(new ModelProfileQuery()).ConfigureAwait(false);
                 AssertEqual(4L, all.TotalRecords, "all");
                 AssertEqual(d.Id, all.Objects[0].Id, "newest first");
-                EnumerationResult<ModelProfile> tenantA = await db.ModelProfiles.EnumerateAsync(new ModelProfileQuery { TenantId = "ten_a", PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<ModelProfile> tenantA = await db.ModelProfiles.EnumerateAsync(new ModelProfileQuery { TenantId = "ten_a", MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, tenantA.TotalRecords, "tenant a");
-                AssertEqual(2, tenantA.TotalPages, "two pages");
                 AssertEqual(2, tenantA.Objects.Count, "page of two");
                 AssertEqual(c.Id, tenantA.Objects[0].Id, "page one newest");
-                EnumerationResult<ModelProfile> page2 = await db.ModelProfiles.EnumerateAsync(new ModelProfileQuery { TenantId = "ten_a", PageSize = 2, PageNumber = 2 }).ConfigureAwait(false);
+                EnumerationResult<ModelProfile> page2 = await db.ModelProfiles.EnumerateAsync(new ModelProfileQuery { TenantId = "ten_a", MaxResults = 2, Skip = 2 }).ConfigureAwait(false);
                 AssertEqual(a.Id, page2.Objects.Single().Id, "page two");
                 EnumerationResult<ModelProfile> mux = await db.ModelProfiles.EnumerateAsync(new ModelProfileQuery { TenantId = "ten_a", Runtime = "mux" }).ConfigureAwait(false);
                 AssertEqual(2L, mux.TotalRecords, "runtime case-insensitive");
@@ -339,7 +338,7 @@ namespace Test.Shared.Suites.Database
                 ModelProfileRevision observed = await db.ModelProfiles.CreateRevisionAsync(new ModelProfileRevision { ProfileId = profile.Id, RuntimeVersion = "1.0.0", FirstSeenUtc = _Fixed }).ConfigureAwait(false);
                 ModelEvaluationReport report = new ModelEvaluationReport { RunId = "mpr_eval", Complete = true, ProfileId = profile.Id };
                 report.Narrative = new ModelEvaluationNarrative { Status = ModelEvaluationNarrativeStatusEnum.Accepted, HowToWork = "One task at a time." };
-                report.Narrative.Strengths.Add(new ModelEvaluationFinding { Key = "persona:Judge", Text = "Strong: reviews (3 of 3).", Passed = 3, Total = 3 });
+                report.Narrative.Strengths.Add(new ModelEvaluationFinding { Key = "employee:Judge", Text = "Strong: reviews (3 of 3).", Passed = 3, Total = 3 });
                 ModelProfileRevision advisory = await db.ModelProfiles.CreateRevisionAsync(new ModelProfileRevision
                 {
                     ProfileId = profile.Id,
@@ -417,14 +416,14 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(created[0].Id, read.Measured!.RevisionId, "measured names the dropped revision's report");
                 CollectionBounds.Validate(read);
 
-                ModelScorecard card = await new ModelScorecardService(db, QuietLogging()).ComputeAsync(profile, new ModelScorecardRequest { Persona = "Worker" }, _Fixed.AddDays(1)).ConfigureAwait(false);
+                ModelScorecard card = await new ModelScorecardService(db, QuietLogging()).ComputeAsync(profile, new ModelScorecardRequest { Employee = "Worker" }, _Fixed.AddDays(1)).ConfigureAwait(false);
                 List<string> pooled = card.Groups.SelectMany(g => g.RevisionIds).ToList();
                 AssertEqual(ModelProfile.MaxRevisions, pooled.Count, "scorecard pools the newest revisions");
                 AssertFalse(pooled.Contains(created[0].Id), "the oldest revision is not grouped");
                 CollectionBounds.Validate(card);
 
                 await db.ModelProfiles.SetCompatibleWithAsync(created[0].Id, new List<string> { created[1].Id, created[2].Id }).ConfigureAwait(false);
-                ModelScorecard bridged = await new ModelScorecardService(db, QuietLogging()).ComputeAsync(profile, new ModelScorecardRequest { Persona = "Worker" }, _Fixed.AddDays(1)).ConfigureAwait(false);
+                ModelScorecard bridged = await new ModelScorecardService(db, QuietLogging()).ComputeAsync(profile, new ModelScorecardRequest { Employee = "Worker" }, _Fixed.AddDays(1)).ConfigureAwait(false);
                 AssertTrue(bridged.Groups.Any(g => g.RevisionIds.Contains(created[1].Id) && g.RevisionIds.Contains(created[2].Id)), "an omitted compatibility bridge still pools retained revisions");
                 AssertTrue(card.Truncated, "omitted revisions are reported");
                 CollectionBounds.Validate(bridged);
@@ -491,7 +490,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(ModelProfile.MaxRevisions, read.Revisions.Count, "nothing dropped at the limit");
                 AssertEqual(created[0].Id, read.Revisions[0].Id, "the oldest revision is kept at the limit");
 
-                ModelScorecard card = await new ModelScorecardService(db, QuietLogging()).ComputeAsync(profile, new ModelScorecardRequest { Persona = "Worker" }, _Fixed.AddDays(1)).ConfigureAwait(false);
+                ModelScorecard card = await new ModelScorecardService(db, QuietLogging()).ComputeAsync(profile, new ModelScorecardRequest { Employee = "Worker" }, _Fixed.AddDays(1)).ConfigureAwait(false);
                 AssertEqual(ModelProfile.MaxRevisions, card.Groups.SelectMany(g => g.RevisionIds).Count(), "every revision grouped");
                 AssertTrue(card.Groups.Any(g => g.RevisionIds.Contains(created[0].Id)), "the oldest revision is grouped at the limit");
                 AssertFalse(card.Truncated, "no truncation reported at exactly the limit");

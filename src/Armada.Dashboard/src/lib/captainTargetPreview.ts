@@ -3,7 +3,7 @@
  * a summary of the preview response (who runs it, on which login, how much allowance is left, the runner-up), and
  * a plain sentence plus a fix link for each reason the work would wait. No React, no network.
  */
-import type { Captain, CaptainSelectionPreview, CaptainTargetPreviewRequest, RuntimeLogin } from '../types/models';
+import type { Captain, CaptainSelectionPreview, CaptainTargetPreviewRequest, RuntimeLogin } from '@armada/client/types/models';
 import { buildCaptainTarget, targetDraftError, type CaptainTargetDraft } from './captainTarget';
 import { loginIdentity, runtimeLabel } from './runtimeLogins';
 
@@ -11,10 +11,10 @@ import { loginIdentity, runtimeLabel } from './runtimeLogins';
 export const PREVIEW_DEBOUNCE_MS = 400;
 
 /** The preview request for a draft, or null when there is nothing to preview (an incomplete draft). */
-export function buildTargetPreviewRequest(draft: CaptainTargetDraft, options: { persona?: string; vesselId?: string } = {}): CaptainTargetPreviewRequest | null {
+export function buildTargetPreviewRequest(draft: CaptainTargetDraft, options: { employee?: string; vesselId?: string } = {}): CaptainTargetPreviewRequest | null {
   if (targetDraftError(draft)) return null;
-  const request: CaptainTargetPreviewRequest = { target: buildCaptainTarget(draft), pageSize: 5 };
-  if (options.persona && options.persona !== '*') request.persona = options.persona;
+  const request: CaptainTargetPreviewRequest = { target: buildCaptainTarget(draft), maxResults: 5 };
+  if (options.employee && options.employee !== '*') request.employee = options.employee;
   if (options.vesselId) request.vesselId = options.vesselId;
   return request;
 }

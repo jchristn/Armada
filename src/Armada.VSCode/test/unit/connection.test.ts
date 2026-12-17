@@ -51,7 +51,7 @@ const HARBOR: AdmiralEndpoint = {
   dashboardUrl: 'https://dash.example.com/dashboard/',
 };
 
-const HEALTH = { Status: 'healthy', Version: '1.3.0', ContractVersion: '1.0', Ports: { Admiral: 7890, Mcp: 7891 } };
+const HEALTH = { Status: 'healthy', Version: '2.0.0', ContractVersion: '2.0', Ports: { Admiral: 7890, Mcp: 7891 } };
 
 function whoami(isAdmin: boolean, isTenantAdmin: boolean): Record<string, unknown> {
   return {
@@ -216,17 +216,17 @@ describe('endpoint discovery', () => {
 });
 
 describe('contract check', () => {
-  it('accepts the supported major, accepts an Admiral that predates contract versions, and explains either side being too old', () => {
-    assert.strictEqual(SUPPORTED_CONTRACT_MAJOR, 1);
-    assert.strictEqual(checkContract('1.0').compatible, true);
-    assert.strictEqual(checkContract('1.7').compatible, true);
-    const legacy = checkContract(undefined, '1.3.0');
-    assert.strictEqual(legacy.compatible, true);
-    assert.match(legacy.reason, /1\.3\.0 does not report a contract version/);
-    const older = checkContract('0.9', '0.9.0');
+  it('accepts the supported major, refuses an Admiral that predates contract versions, and explains either side being too old', () => {
+    assert.strictEqual(SUPPORTED_CONTRACT_MAJOR, 2);
+    assert.strictEqual(checkContract('2.0').compatible, true);
+    assert.strictEqual(checkContract('2.7').compatible, true);
+    const legacy = checkContract(undefined, '1.2.0');
+    assert.deepStrictEqual([legacy.compatible, legacy.problem, legacy.summary], [false, 'serverTooOld', 'server too old']);
+    assert.match(legacy.reason, /Admiral 1\.2\.0 is too old.*reports no contract version.*install version 1\.8\.0 of this extension/);
+    const older = checkContract('1.0', '1.7.0');
     assert.deepStrictEqual([older.compatible, older.problem, older.summary], [false, 'serverTooOld', 'server too old']);
-    assert.match(older.reason, /Admiral 0\.9\.0 is too old/);
-    const newer = checkContract('2.0');
+    assert.match(older.reason, /Admiral 1\.7\.0 is too old.*install version 1\.8\.0 of this extension/);
+    const newer = checkContract('3.0');
     assert.deepStrictEqual([newer.compatible, newer.problem, newer.summary], [false, 'extensionTooOld', 'extension too old']);
     assert.match(newer.reason, /Update the Armada extension/);
     assert.strictEqual(checkContract('abc').problem, 'unknown');
@@ -244,7 +244,7 @@ describe('ConnectionManager', () => {
     assert.strictEqual(mock.requests[1].url, 'http://127.0.0.1:7890/api/v1/whoami');
     assert.strictEqual(conn.state.phase, 'connected');
     assert.deepStrictEqual(conn.state.target, { kind: 'local', baseUrl: 'http://127.0.0.1:7890', label: 'local', source: '~/.armada/settings.json' });
-    assert.strictEqual(conn.state.contractVersion, '1.0');
+    assert.strictEqual(conn.state.contractVersion, '2.0');
     assert.strictEqual(conn.state.credentialOrigin, 'local Admiral API key');
     assert.strictEqual(conn.state.identity?.email, 'dev@example.com');
     const keys = fake.contextKeys();
@@ -257,7 +257,7 @@ describe('ConnectionManager', () => {
   });
 
   it("connects at startup to a running Harbor's remote Admiral with Harbor's access key as a bearer token", async () => {
-    const mock = admiral({ health: { ...HEALTH, ContractVersion: undefined } });
+    const mock = admiral();
     const { conn } = manager([HARBOR, LOCAL]);
     assert.strictEqual(await conn.restore(), true);
     assert.strictEqual(fake.messages.length, 0);
@@ -322,14 +322,14 @@ describe('ConnectionManager', () => {
   });
 
   it('refuses a server that is too old or too new, before sending the credential', async () => {
-    const mock = admiral({ health: { ...HEALTH, ContractVersion: '0.9', Version: '0.9.0' } });
+    const mock = admiral({ health: { ...HEALTH, ContractVersion: '1.0', Version: '1.7.0' } });
     const { conn } = manager();
     assert.strictEqual(await conn.connect(), false);
     assert.strictEqual(conn.state.failure?.kind, 'incompatible');
     assert.strictEqual(conn.state.failure?.summary, 'server too old');
     assert.strictEqual(mock.calls('GET', '/api/v1/whoami').length, 0);
     fake.reset();
-    admiral({ health: { ...HEALTH, ContractVersion: '2.0' } });
+    admiral({ health: { ...HEALTH, ContractVersion: '3.0' } });
     const newer = manager();
     fake.quickPick.push(pickLabel('Local Admiral'));
     await newer.conn.connect({ interactive: true });
@@ -392,7 +392,7 @@ describe('ConnectionManager', () => {
 
   it('signs in with email and password and keeps the session token for that Admiral', async () => {
     const mock = admiral();
-    mock.on('POST', '/api/v1/tenants/lookup', { json: { Tenants: [{ Id: 'ten_1', Name: 'Default' }], PageNumber: 1, PageSize: 10, TotalPages: 1, TotalRecords: 1 } })
+    mock.on('POST', '/api/v1/tenants/lookup', { json: { Tenants: [{ Id: 'ten_1', Name: 'Default' }], TotalRecords: 1 } })
       .on('POST', '/api/v1/authenticate', (req) => ({ json: (req.body?.Password ?? req.body?.password) === 'pw' ? { Success: true, Token: 'sess-1', ExpiresUtc: null } : { Success: false, Token: null } }))
       .on('GET', '/api/v1/whoami', (req) => (req.headers['X-Token'] === 'sess-1' ? { json: { User: { Id: 'usr_1', Email: 'a@b.c', IsAdmin: false, IsTenantAdmin: true } } } : { status: 401, json: { Error: 'NotAuthorized' } }));
     const { conn, secrets } = manager([{ ...HARBOR, credentials: [] }]);

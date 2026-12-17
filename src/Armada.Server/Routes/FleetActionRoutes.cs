@@ -335,7 +335,7 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 400;
                 return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = e.Message, Data = new FleetActionTemplateErrorDetail(e.VariableName) };
             }
-            catch (ArgumentException e)
+            catch (ArgumentException e) when (!(e is PagingException))
             {
                 req.Http.Response.StatusCode = 400;
                 return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(e) };

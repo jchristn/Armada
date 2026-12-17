@@ -26,14 +26,14 @@ namespace Armada.Helm.Commands
             cancellationToken.ThrowIfCancellationRequested();
             await EnsureServerAsync().ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            int page = settings.Page ?? 1, size = settings.PageSize ?? 25;
+            PagedQuery paging = settings.ApplyPaging(new PagedQuery(), 25);
             if (settings.History)
             {
                 EnumerationResult<CaptainSelectionDecisionView>? history = await GetApiClient().GetCaptainSelectionHistoryAsync(settings.MissionId,
-                    new CaptainSelectionHistoryQuery { Outcome = settings.Outcome, PageNumber = page, PageSize = size }, cancellationToken).ConfigureAwait(false);
+                    settings.ApplyPaging(new CaptainSelectionHistoryQuery { Outcome = settings.Outcome }, 25), cancellationToken).ConfigureAwait(false);
                 if (IsJsonMode(settings)) { WriteJson(history); return history == null ? 1 : 0; }
                 if (history == null) return 1;
-                TableRenderer.RenderPaginationHeader(history.PageNumber, history.TotalPages, history.TotalRecords, history.TotalMs);
+                TableRenderer.RenderPaginationHeader(history);
                 Table table = TableRenderer.CreateTable("Selection history");
                 table.AddColumn("Decision"); table.AddColumn("Time (UTC)"); table.AddColumn("Outcome"); table.AddColumn("Strategy"); table.AddColumn("Details");
                 foreach (CaptainSelectionDecisionView row in history.Objects)
@@ -45,7 +45,7 @@ namespace Armada.Helm.Commands
             }
             if (settings.Preview)
             {
-                CaptainSelectionPreview? preview = await GetApiClient().PreviewCaptainSelectionAsync(settings.MissionId, page, size, cancellationToken).ConfigureAwait(false);
+                CaptainSelectionPreview? preview = await GetApiClient().PreviewCaptainSelectionAsync(settings.MissionId, paging, cancellationToken).ConfigureAwait(false);
                 if (IsJsonMode(settings)) { WriteJson(preview); return preview == null ? 1 : 0; }
                 if (preview == null) return 1;
                 AnsiConsole.MarkupLine(Markup.Escape(SelectionReasonText.For(preview.ReasonCode)));
@@ -61,7 +61,7 @@ namespace Armada.Helm.Commands
             CaptainSelectionDecisionDetail? detail;
             if (settings.DecisionId != null)
             {
-                detail = await GetApiClient().GetCaptainSelectionDecisionAsync(settings.DecisionId, settings.TenantId, page, size, cancellationToken).ConfigureAwait(false);
+                detail = await GetApiClient().GetCaptainSelectionDecisionAsync(settings.DecisionId, settings.TenantId, paging, cancellationToken).ConfigureAwait(false);
                 if (detail != null && detail.Decision.MissionId != settings.MissionId) throw new InvalidOperationException("The selected decision does not belong to this mission.");
                 if (IsJsonMode(settings)) { WriteJson(detail); return detail == null ? 1 : 0; }
             }
@@ -75,7 +75,7 @@ namespace Armada.Helm.Commands
                 CaptainSelectionDecisionView? current = summary.CurrentAttempt ?? summary.LatestDecision;
                 if (current == null) { AnsiConsole.MarkupLine(Markup.Escape(UsageSelectionText.Get("usageSelection.noHistory"))); return 0; }
                 if (summary.CurrentAttempt == null) AnsiConsole.MarkupLine("[dim]Latest retained decision; no selection was recorded for the current attempt.[/]");
-                detail = await GetApiClient().GetCaptainSelectionDecisionAsync(current.Id, current.TenantId, page, size, cancellationToken).ConfigureAwait(false);
+                detail = await GetApiClient().GetCaptainSelectionDecisionAsync(current.Id, current.TenantId, paging, cancellationToken).ConfigureAwait(false);
             }
             if (detail == null) return 1;
             CaptainSelectionDecisionView decision = detail.Decision;
@@ -136,7 +136,7 @@ namespace Armada.Helm.Commands
                 case CaptainTargetSourceEnum.Mission: return "mission";
                 case CaptainTargetSourceEnum.Voyage: return "voyage assignment";
                 case CaptainTargetSourceEnum.Stage: return "pipeline stage";
-                case CaptainTargetSourceEnum.Persona: return "persona";
+                case CaptainTargetSourceEnum.Employee: return "employee";
                 default: return "server setting";
             }
         }
@@ -168,7 +168,7 @@ namespace Armada.Helm.Commands
             Dictionary<string, string> logins = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (string loginId in page.Objects.Where(r => !String.IsNullOrEmpty(r.LoginId)).Select(r => r.LoginId!).Distinct(StringComparer.Ordinal))
                 logins[loginId] = await LoginTextAsync(loginId).ConfigureAwait(false);
-            TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
+            TableRenderer.RenderPaginationHeader(page);
             Table table = TableRenderer.CreateTable("Captain comparison");
             table.AddColumn(new TableColumn("Captain / model").Width(26)); table.AddColumn(new TableColumn("State").Width(12)); table.AddColumn("Details");
             foreach (CaptainSelectionCandidateView row in page.Objects)

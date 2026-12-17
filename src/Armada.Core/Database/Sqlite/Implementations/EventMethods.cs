@@ -130,10 +130,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
         /// <inheritdoc />
         public async Task<List<ArmadaEvent>> EnumerateByTypeAsync(string eventType, int limit = 50, CancellationToken token = default)
         {
-            return await QueryEventsAsync("SELECT * FROM events WHERE event_type = @event_type ORDER BY created_utc DESC LIMIT @limit;",
+            return await QueryEventsAsync("SELECT * FROM events WHERE event_type IN (@event_type, @event_type_before) ORDER BY created_utc DESC LIMIT @limit;",
                 cmd =>
                 {
                     cmd.Parameters.AddWithValue("@event_type", eventType);
+                    cmd.Parameters.AddWithValue("@event_type_before", StoredNames.EventTypeBefore(eventType));
                     cmd.Parameters.AddWithValue("@limit", limit);
                 }, token).ConfigureAwait(false);
         }
@@ -218,8 +219,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
                 if (!string.IsNullOrEmpty(query.EventType))
                 {
-                    conditions.Add("event_type = @event_type");
+                    conditions.Add("event_type IN (@event_type, @event_type_before)");
                     parameters.Add(new SqliteParameter("@event_type", query.EventType));
+                    parameters.Add(new SqliteParameter("@event_type_before", StoredNames.EventTypeBefore(query.EventType)));
                 }
                 if (!string.IsNullOrEmpty(query.CaptainId))
                 {
@@ -243,7 +245,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
 
                 string whereClause = conditions.Count > 0 ? " WHERE " + string.Join(" AND ", conditions) : "";
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("events", query, QueryBinding.Of(query), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
 
                 // Count
                 long totalCount = 0;
@@ -258,10 +260,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<ArmadaEvent> results = new List<ArmadaEvent>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM events" + whereClause +
-                        " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM events" + page.Where(whereClause) + page.Tail + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
+                    SqliteCommandHelper.Bind(cmd, page.Parameters);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -269,7 +270,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     }
                 }
 
-                return EnumerationResult<ArmadaEvent>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 
@@ -359,8 +360,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
                 if (!string.IsNullOrEmpty(query.EventType))
                 {
-                    conditions.Add("event_type = @event_type");
+                    conditions.Add("event_type IN (@event_type, @event_type_before)");
                     parameters.Add(new SqliteParameter("@event_type", query.EventType));
+                    parameters.Add(new SqliteParameter("@event_type_before", StoredNames.EventTypeBefore(query.EventType)));
                 }
                 if (!string.IsNullOrEmpty(query.CaptainId))
                 {
@@ -383,7 +385,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     parameters.Add(new SqliteParameter("@voyage_id", query.VoyageId));
                 }
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("events", query, QueryBinding.Of(query, new string?[] { tenantId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
                 long totalCount = 0;
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -394,15 +396,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<ArmadaEvent> results = new List<ArmadaEvent>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM events" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM events" + page.Where(whereClause) + page.Tail + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
+                    SqliteCommandHelper.Bind(cmd, page.Parameters);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
                             results.Add(SqliteDatabaseDriver.EventFromReader(reader));
                     }
                 }
-                return EnumerationResult<ArmadaEvent>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 
@@ -422,11 +425,12 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<List<ArmadaEvent>> EnumerateByTypeAsync(string tenantId, string eventType, int limit = 50, CancellationToken token = default)
         {
             if (string.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
-            return await QueryEventsAsync("SELECT * FROM events WHERE tenant_id = @tenantId AND event_type = @event_type ORDER BY created_utc DESC LIMIT @limit;",
+            return await QueryEventsAsync("SELECT * FROM events WHERE tenant_id = @tenantId AND event_type IN (@event_type, @event_type_before) ORDER BY created_utc DESC LIMIT @limit;",
                 cmd =>
                 {
                     cmd.Parameters.AddWithValue("@tenantId", tenantId);
                     cmd.Parameters.AddWithValue("@event_type", eventType);
+                    cmd.Parameters.AddWithValue("@event_type_before", StoredNames.EventTypeBefore(eventType));
                     cmd.Parameters.AddWithValue("@limit", limit);
                 }, token).ConfigureAwait(false);
         }
@@ -590,8 +594,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
                 if (!string.IsNullOrEmpty(query.EventType))
                 {
-                    conditions.Add("event_type = @event_type");
+                    conditions.Add("event_type IN (@event_type, @event_type_before)");
                     parameters.Add(new SqliteParameter("@event_type", query.EventType));
+                    parameters.Add(new SqliteParameter("@event_type_before", StoredNames.EventTypeBefore(query.EventType)));
                 }
                 if (!string.IsNullOrEmpty(query.CaptainId))
                 {
@@ -614,7 +619,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     parameters.Add(new SqliteParameter("@voyage_id", query.VoyageId));
                 }
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("events", query, QueryBinding.Of(query, new string?[] { tenantId, userId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
                 long totalCount = 0;
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -625,15 +630,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<ArmadaEvent> results = new List<ArmadaEvent>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM events" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM events" + page.Where(whereClause) + page.Tail + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
+                    SqliteCommandHelper.Bind(cmd, page.Parameters);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
                             results.Add(SqliteDatabaseDriver.EventFromReader(reader));
                     }
                 }
-                return EnumerationResult<ArmadaEvent>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 

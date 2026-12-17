@@ -249,7 +249,7 @@ stop_pid() {
 wait_harbor() {
     local url="$1" key="$2" name="$3" json
     for _ in $(seq 1 60); do
-        json="$(api "$url" "$key" POST /api/v1/harbors/enumerate '{"PageSize":100}' | jq -c --arg n "$name" '[.Objects[]? | select(.Name == $n)][0] // empty' 2>/dev/null || true)"
+        json="$(api "$url" "$key" POST /api/v1/harbors/enumerate '{"MaxResults":100}' | jq -c --arg n "$name" '[.Objects[]? | select(.Name == $n)][0] // empty' 2>/dev/null || true)"
         if [ -n "$json" ] && [ "$(echo "$json" | jq -r '.ConnectionStatus')" = "Connected" ]; then echo "$json"; return 0; fi
         sleep 1
     done

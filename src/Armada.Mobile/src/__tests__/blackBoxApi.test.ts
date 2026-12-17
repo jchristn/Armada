@@ -1,4 +1,4 @@
-import { ApiError, apiErrorCode, getBlackBoxBrief, getMissionBlackBox, getVoyageBlackBox, resolveBlackBox, runBlackBoxRecovery, setAuthToken } from '@dashboard/api/client';
+import { ApiError, apiErrorCode, configureClient, getBlackBoxBrief, getMissionBlackBox, getVoyageBlackBox, resolveBlackBox, runBlackBoxRecovery, setAuthToken } from '@armada/client';
 
 // The app reads black box entries and briefs, resolves them and runs recovery through the shared client
 // (MISSION_BLACKBOX_PLAN.md 8.4, Mobile row). These checks run the real client under the app's Jest environment.
@@ -17,6 +17,7 @@ const fetchMock = jest.fn();
 beforeEach(() => {
   fetchMock.mockReset();
   global.fetch = fetchMock as unknown as typeof fetch;
+  configureClient({ checkContract: false }); // the tests count the requests of one call
   setAuthToken('tok');
 });
 

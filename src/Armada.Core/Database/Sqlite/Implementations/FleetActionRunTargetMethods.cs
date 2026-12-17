@@ -112,14 +112,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
         }
 
         /// <inheritdoc />
-        public async Task<EnumerationResult<FleetActionRunTarget>> EnumerateByRunAsync(string tenantId, string runId, FleetActionTargetStatusEnum? status, int pageNumber, int pageSize, CancellationToken token = default)
+        public async Task<EnumerationResult<FleetActionRunTarget>> EnumerateByRunAsync(string tenantId, string runId, FleetActionTargetStatusEnum? status, PagedQuery query, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(runId)) throw new ArgumentNullException(nameof(runId));
 
-            EnumerationQuery query = new EnumerationQuery();
-            query.PageNumber = pageNumber;
-            query.PageSize = pageSize;
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(tenantId, runId, status);
 
             string where = " WHERE tenant_id = @tenant_id AND run_id = @run_id" + (status.HasValue ? " AND status = @status" : String.Empty);
             Action<SqliteCommand> bind = cmd =>
@@ -134,7 +133,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM fleet_action_run_targets" + where + ";", bind, token).ConfigureAwait(false);
                 List<FleetActionRunTarget> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM fleet_action_run_targets" + where + " ORDER BY vessel_name ASC, id ASC" + SqliteCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM fleet_action_run_targets" + where + " ORDER BY vessel_name ASC, id ASC" + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
                 return EnumerationResult<FleetActionRunTarget>.Create(query, rows, total);
             }

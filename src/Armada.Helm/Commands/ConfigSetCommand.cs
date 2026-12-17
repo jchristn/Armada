@@ -126,14 +126,6 @@ namespace Armada.Helm.Commands
                     }
                     armadaSettings.TerminalBell = bell;
                     break;
-                case "idlecaptaintimeoutseconds":
-                    if (!int.TryParse(value, out int idleTimeout))
-                    {
-                        HelmConsole.Error.MarkupLine("[red]Invalid number.[/]");
-                        return 1;
-                    }
-                    armadaSettings.IdleCaptainTimeoutSeconds = idleTimeout;
-                    break;
                 case "maxcaptains":
                     if (!int.TryParse(value, out int maxCaptains))
                     {
@@ -168,8 +160,14 @@ namespace Armada.Helm.Commands
                     armadaSettings.MessageTemplates.MergeCommitTemplate = value;
                     break;
                 default:
+                    Armada.Core.ApiSurface.RetiredSurfaceEntry? removed = Armada.Core.ApiSurface.RetiredSurface.FindSetting(settings.Key);
+                    if (removed != null)
+                    {
+                        HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(Armada.Core.ApiSurface.RemovedNotice.FromEntry(removed).ToMessage()) + "[/]");
+                        return 1;
+                    }
                     HelmConsole.Error.MarkupLine($"[red]Unknown configuration key:[/] [bold]{Markup.Escape(settings.Key)}[/]");
-                    AnsiConsole.MarkupLine("[dim]Valid keys: dataDirectory, databasePath, logDirectory, docksDirectory, reposDirectory, admiralPort, mcpPort, heartbeatIntervalSeconds, stallThresholdMinutes, stageCheckTimeoutMinutes, landingMode, apiKey, defaultRuntime, notifications, terminalBell, idleCaptainTimeoutSeconds, maxCaptains, messageTemplates.enableCommitMetadata, messageTemplates.enablePrMetadata, messageTemplates.commitMessageTemplate, messageTemplates.prDescriptionTemplate, messageTemplates.mergeCommitTemplate[/]");
+                    AnsiConsole.MarkupLine("[dim]Valid keys: dataDirectory, databasePath, logDirectory, docksDirectory, reposDirectory, admiralPort, mcpPort, heartbeatIntervalSeconds, stallThresholdMinutes, stageCheckTimeoutMinutes, landingMode, apiKey, defaultRuntime, notifications, terminalBell, maxCaptains, messageTemplates.enableCommitMetadata, messageTemplates.enablePrMetadata, messageTemplates.commitMessageTemplate, messageTemplates.prDescriptionTemplate, messageTemplates.mergeCommitTemplate[/]");
                     return 1;
             }
 

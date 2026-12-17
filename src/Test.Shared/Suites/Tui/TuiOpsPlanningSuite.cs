@@ -186,8 +186,8 @@ namespace Test.Shared.Suites.Tui
             stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"Objects\":[{\"Id\":\"vsl_demo\",\"Name\":\"DemoRepo\",\"FleetId\":\"flt_1\",\"DefaultBranch\":\"main\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"},{\"Id\":\"cpt_2\",\"Name\":\"busy-1\",\"Runtime\":\"Codex\",\"State\":\"Working\"}],\"TotalRecords\":2}");
             stub.Json("GET", "/api/v1/fleets", "{\"Success\":true,\"Objects\":[{\"Id\":\"flt_1\",\"Name\":\"Main\"}],\"TotalRecords\":1}");
-            stub.Json("GET", "/api/v1/pipelines", "{\"Success\":true,\"Objects\":[{\"Id\":\"ppl_r\",\"Name\":\"Reviewed\",\"Stages\":[{\"Id\":\"s1\",\"Order\":1,\"PersonaName\":\"Worker\"},{\"Id\":\"s2\",\"Order\":2,\"PersonaName\":\"Judge\"}]}],\"TotalRecords\":1}");
-            stub.Json("GET", "/api/v1/personas", "{\"Success\":true,\"Objects\":[{\"Id\":\"prs_w\",\"Name\":\"Worker\",\"PromptTemplateName\":\"w\",\"DefaultCaptainId\":\"cpt_1\"}],\"TotalRecords\":1}");
+            stub.Json("GET", "/api/v1/pipelines", "{\"Success\":true,\"Objects\":[{\"Id\":\"ppl_r\",\"Name\":\"Reviewed\",\"Stages\":[{\"Id\":\"s1\",\"Order\":1,\"EmployeeName\":\"Worker\"},{\"Id\":\"s2\",\"Order\":2,\"EmployeeName\":\"Judge\"}]}],\"TotalRecords\":1}");
+            stub.Json("POST", "/api/v1/employees/enumerate", "{\"Success\":true,\"Objects\":[{\"Id\":\"emp_w\",\"Name\":\"Worker\",\"PromptTemplateName\":\"w\",\"DefaultCaptainId\":\"cpt_1\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/playbooks", "{\"Success\":true,\"Objects\":[{\"Id\":\"pbk_1\",\"FileName\":\"style.md\",\"Content\":\"x\",\"Active\":true}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/vessels/vsl_demo/readiness", "{\"VesselId\":\"vsl_demo\",\"HasWorkingDirectory\":true,\"HasRepositoryContext\":true,\"AvailableCheckTypes\":[\"Build\"],\"Issues\":[],\"ErrorCount\":0,\"WarningCount\":0}");
             stub.Page("/api/v1/planning-sessions/enumerate", "[" + Session("ps_1", "Active") + "]");

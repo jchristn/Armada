@@ -215,9 +215,14 @@ namespace Armada.Client
         public ObjectivesClient Objectives { get; }
 
         /// <summary>
-        /// Personas API calls. CaptainPriorities accepts Runtime ApiEndpoint with Endpoint set to an exact managed inference endpoint ID.
+        /// Employees: their definitions, duties, revisions and captain priorities.
         /// </summary>
-        public PersonasClient Personas { get; }
+        public EmployeesClient Employees { get; }
+
+        /// <summary>
+        /// The organization tree.
+        /// </summary>
+        public OrganizationClient Organization { get; }
 
         /// <summary>
         /// Pipelines API calls.
@@ -255,7 +260,7 @@ namespace Armada.Client
         public ReleasesClient Releases { get; }
 
         /// <summary>
-        /// Pipeline reliability calls: a mission's attempt history, the reliability summary per model and persona, and the acceptance gate reports (<c>/api/v1/missions/{id}/attempts</c>, <c>/api/v1/reliability</c>).
+        /// Pipeline reliability calls: a mission's attempt history, the reliability summary per model and employee, and the acceptance gate reports (<c>/api/v1/missions/{id}/attempts</c>, <c>/api/v1/reliability</c>).
         /// </summary>
         public ReliabilityClient Reliability { get; }
 
@@ -436,7 +441,8 @@ namespace Armada.Client
             MuxEndpoints = new MuxEndpointsClient(_Transport);
             Runtimes = new RuntimesClient(_Transport);
             Objectives = new ObjectivesClient(_Transport);
-            Personas = new PersonasClient(_Transport);
+            Employees = new EmployeesClient(_Transport);
+            Organization = new OrganizationClient(_Transport);
             Pipelines = new PipelinesClient(_Transport);
             PlanningSessions = new PlanningSessionsClient(_Transport);
             Playbooks = new PlaybooksClient(_Transport);
@@ -470,6 +476,19 @@ namespace Armada.Client
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// Read the Admiral's contract version and compare its major with this client's. The client does this by itself
+        /// before its first request; call it to learn of a mismatch before there is one to send.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArmadaContractMismatchException">Thrown when the majors differ; its message says which side to
+        /// update.</exception>
+        public Task EnsureContractAsync(CancellationToken token = default)
+        {
+            return _Transport.EnsureContractAsync(token);
+        }
 
         /// <summary>
         /// Replace the session token sent as <c>X-Token</c> (the dashboard's <c>setAuthToken</c>). Null clears it.

@@ -280,7 +280,7 @@ returns the same brief as Markdown, and from Claude Code you can ask:
 which calls the MCP tool `get_blackbox {"missionId": "msn_mvu1fjp0_9Wd6Uuyp262"}`. Recovery paths in the entry run as
 a dry run first and only run for real when you confirm. See [docs/BLACKBOX.md](docs/BLACKBOX.md).
 
-Before a mission reaches Failed, Armada has often already resumed its captain, repaired its report or escalated it to
+Before a mission reaches Failed, Armada has often already resumed its captain, repaired its report or moved it up to
 a stronger model. `armada mission attempts <mission>` (or the Attempts card on the mission page) lists every try with
 its captain, model, failure kind and what came next, which tells you whether a redispatch would only repeat one of
 them.
@@ -342,12 +342,13 @@ armada backlog  list|create|show|update|delete|reorder
 armada server   start|status|stop|restart
 armada config   show|set|init
 armada mcp      install|remove|stdio
-armada persona  list|show|ladder
+armada employee  list|show|priorities|stage-time|ladder|revisions|rollback
+armada org      tree
 armada model-profile list|show|update
 armada battery  runs|cancel|report
 ```
 
-**Configuration** - `armada config show` to see all settings. Key ones: `MaxCaptains` (concurrent agents), `StallThresholdMinutes` (stall detection), `AutoPush`, `AutoCreatePullRequests`, `DefaultRuntime`.
+**Configuration** - `armada config show` to see all settings. Key ones: `MaxCaptains` (concurrent agents), `StallThresholdMinutes` (stall detection), `LandingMode`, `DefaultRuntime`.
 
 **Web dashboard** - Built-in web UI with live dashboards, diff viewer, log viewer, and settings editor. Served by the Admiral server at `http://localhost:7890/dashboard/`.
 
@@ -356,7 +357,7 @@ armada battery  runs|cancel|report
 **MCP tools** - 146 tools for fleets, vessels, voyages, missions, captains, signals, events, docks, the merge queue, backlog, fleet actions, and more. Any MCP client can orchestrate Armada. See `docs/MCP_API.md` and `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`.
 
 **Open models in the same pipeline** - Run Qwen3.8 or another open model through an `ApiEndpoint` captain next to
-Opus and GPT-6.1. Give a persona an escalation ladder so stuck work moves up to a stronger model, and keep the
+Opus and GPT-6.1. Give an employee a ladder so stuck work moves up to a stronger model, and keep the
 pipeline's Judge strength rule on so a weak Judge cannot approve strong work. See [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md).
 
 **More than one account per CLI** - Bind captains to runtime logins to run three Claude subscriptions, or a Codex
@@ -413,6 +414,6 @@ Operational records are owned by both tenant and user. Armada persists and index
 
 User creation and user updates accept a plaintext `Password` field. Armada hashes the password server-side before storing it. If `Password` is omitted on update, the existing password is preserved. The dashboard Users modal supports both admin-managed password resets and self-service password changes.
 
-Server stop, restart, rebuild, and rollback (`POST /api/v1/server/...`) always require a global admin (`IsAdmin = true`); tenant admins and regular users cannot shut the server down through the REST API. The old `requireAuthForShutdown` setting is deprecated and ignored.
+Server stop, restart, rebuild, and rollback (`POST /api/v1/server/...`) always require a global admin (`IsAdmin = true`); tenant admins and regular users cannot shut the server down through the REST API.
 
 For production use, create additional users and credentials via the admin API or dashboard. See `docs/REST_API.md` for details.

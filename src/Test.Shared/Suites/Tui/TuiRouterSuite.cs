@@ -30,6 +30,16 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("/server", Router.Resolve("/settings").FullPath, "settings");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "organization_redirects", "The old employee and persona addresses open Organization or the employee", () =>
+            {
+                foreach (string old in new[] { "/employees", "/personas", "/configuration?tab=personas" })
+                    AssertEqual("/organization?tab=employees", Router.Resolve(old).FullPath, old);
+                AssertEqual("/employees/Web%20Judge", Router.Resolve("/personas/Web%20Judge").FullPath, "a persona by name");
+                AssertEqual("Web Judge", Router.Resolve("/personas/Web%20Judge").Param("id"), "the name is kept");
+                AssertEqual("OrgTreeScreen", Router.Resolve("/organization").Tab?.ScreenName, "the chart is the first tab");
+                AssertEqual("/organization", NavCatalog.ItemForPath("/employees/emp_1")?.To, "an employee belongs to Organization");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "params_and_specificity", "Parameters bind and literal segments win", () =>
             {
                 RouteMatch m = Router.Resolve("/missions/msn_abc");

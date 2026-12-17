@@ -3,6 +3,8 @@ namespace Armada.Server.WebSocket
     using System;
     using System.Collections.Generic;
     using System.Text.Json;
+    using System.Text.Json.Serialization;
+    using Armada.Core.ApiSurface;
     using Armada.Core.Database;
     using Armada.Core.Enums;
 
@@ -34,6 +36,25 @@ namespace Armada.Server.WebSocket
         /// </summary>
         public WebSocketCommandErrorCodeEnum Code { get; set; } = WebSocketCommandErrorCodeEnum.InternalError;
 
+        /// <summary>
+        /// The client's request id, when it sent one.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RequestId { get; set; } = null;
+
+        /// <summary>
+        /// HTTP status of the route's reply; absent when no route was called.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? StatusCode { get; set; } = null;
+
+        /// <summary>
+        /// Details: the Data of the REST reply, whose <c>code</c> names the refusal, or the removal notice of a removed
+        /// action.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public object? Data { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -51,6 +72,22 @@ namespace Armada.Server.WebSocket
             reply.Action = action;
             reply.Code = code;
             reply.Error = error ?? "";
+            return reply;
+        }
+
+        /// <summary>
+        /// The reply to an action no handler accepts: a removal notice when the action was removed, UnknownAction
+        /// otherwise.
+        /// </summary>
+        /// <param name="action">Command action, or null.</param>
+        /// <param name="retired">The action's entry on the removal list, or null when it has none.</param>
+        /// <returns>The reply.</returns>
+        public static WebSocketCommandError Unhandled(string? action, RetiredSurfaceEntry? retired)
+        {
+            if (retired == null) return Create(action, WebSocketCommandErrorCodeEnum.UnknownAction, "Unknown action: " + action);
+            RemovedNotice notice = RemovedNotice.FromEntry(retired);
+            WebSocketCommandError reply = Create(action, WebSocketCommandErrorCodeEnum.Removed, notice.ToMessage());
+            reply.Data = notice;
             return reply;
         }
 

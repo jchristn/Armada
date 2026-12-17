@@ -2,11 +2,11 @@ namespace Armada.Client
 {
     using System;
     using System.Collections.Generic;
-    using System.Globalization;
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Core.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -122,18 +122,14 @@ namespace Armada.Client
         /// GET /api/v1/failure-cause-rules: one page of the rules visible to the caller (own tenant plus all-tenant
         /// rules) in evaluation order.
         /// </summary>
-        /// <param name="pageNumber">Page number, or null for 1.</param>
-        /// <param name="pageSize">Page size (1-1000), or null for the server default.</param>
+        /// <param name="page">Paging: MaxResults (1 to 1000), then Skip or ContinuationToken. Null for the first records.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("listFailureCauseRules")]
-        public Task<EnumerationResult<FailureCauseRule>?> ListFailureCauseRulesAsync(int? pageNumber = null, int? pageSize = null, CancellationToken token = default)
+        public Task<EnumerationResult<FailureCauseRule>?> ListFailureCauseRulesAsync(PagedQuery? page = null, CancellationToken token = default)
         {
-            List<KeyValuePair<string, string?>> pairs = new List<KeyValuePair<string, string?>>();
-            if (pageNumber.HasValue) pairs.Add(new KeyValuePair<string, string?>("pageNumber", pageNumber.Value.ToString(CultureInfo.InvariantCulture)));
-            if (pageSize.HasValue) pairs.Add(new KeyValuePair<string, string?>("pageSize", pageSize.Value.ToString(CultureInfo.InvariantCulture)));
-            return _Transport.GetAsync<EnumerationResult<FailureCauseRule>>($"/api/v1/failure-cause-rules{ArmadaQueryString.FromPairs(pairs)}", null, token);
+            return _Transport.GetAsync<EnumerationResult<FailureCauseRule>>($"/api/v1/failure-cause-rules{PagingArguments.Querystring(page)}", null, token);
         }
 
         /// <summary>

@@ -10,7 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Settings;
 
     /// <summary>
-    /// Keeps a hosted Admiral (1.8.0) from sending requests to addresses inside its own network on a tenant's behalf
+    /// Keeps a hosted Admiral (2.0.0) from sending requests to addresses inside its own network on a tenant's behalf
     /// (server-side request forgery): model endpoints, deployment environments and verification URLs. In hosted mode a
     /// URL must be http or https, and its host must not be, or resolve to, a loopback, private (RFC 1918, fc00::/7),
     /// link-local (169.254.0.0/16, fe80::/10, which covers cloud metadata services), carrier-grade NAT (100.64.0.0/10),

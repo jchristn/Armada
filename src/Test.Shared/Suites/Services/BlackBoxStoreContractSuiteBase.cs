@@ -108,7 +108,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<List<BlackBoxObject>> ObjectsAsync(TestDatabase t, string entryId)
         {
-            return (await t.Driver.BlackBoxObjects.EnumerateAsync(entryId, new EnumerationQuery { PageSize = 100 }).ConfigureAwait(false)).Objects;
+            return (await t.Driver.BlackBoxObjects.EnumerateAsync(entryId, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false)).Objects;
         }
 
         private static async Task<byte[]> StoredAsync(BlackBoxRuntime bb, BlackBoxEntry entry, BlackBoxObject obj)

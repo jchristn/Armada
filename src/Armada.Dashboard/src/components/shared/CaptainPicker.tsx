@@ -1,4 +1,4 @@
-import type { Captain } from '../../types/models';
+import type { Captain } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { loginBlocksCaptains, loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
 
@@ -36,7 +36,7 @@ export function captainLoginSuffix(captain: Pick<Captain, 'login' | 'loginId'>, 
 
 /**
  * Dropdown for choosing a preferred captain. Shows each captain's name, tier, and runtime so the operator can
- * pick by capability (and, with 1.6.0 logins, the account each runs as), and offers an explicit "auto" option that leaves the step on normal persona/tier
+ * pick by capability (and, with 1.6.0 logins, the account each runs as), and offers an explicit "auto" option that leaves the step on normal employee/tier
  * routing. All labels are localized; the picker is a plain select so it stays keyboard-accessible.
  */
 export default function CaptainPicker({ captains, value, onChange, autoLabel, disabled, id, ariaLabel, className, showState, isOptionDisabled, invalid, describedBy, title }: CaptainPickerProps) {
@@ -51,7 +51,7 @@ export default function CaptainPicker({ captains, value, onChange, autoLabel, di
       aria-label={ariaLabel ?? t('Preferred captain')}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      title={title ?? t('Pick a specific captain (name, tier and runtime shown) for this work, or keep the first option to let Armada choose one by persona and tier.')}
+      title={title ?? t('Pick a specific captain (name, tier and runtime shown) for this work, or keep the first option to let Armada choose one by employee and tier.')}
       onChange={(event) => onChange(event.target.value ? event.target.value : null)}
     >
       <option value="">{autoLabel ?? t('Auto (default routing)')}</option>

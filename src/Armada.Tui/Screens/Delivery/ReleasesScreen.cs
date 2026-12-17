@@ -127,8 +127,7 @@ namespace Armada.Tui.Screens.Delivery
         protected override async Task<GridPage<Release>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
             ReleaseQuery q = new ReleaseQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             q.Search = EntityUi.Blank(Filter("search"));
             q.VesselId = EntityUi.Blank(Filter("vesselId"));
             if (Enum.TryParse<ReleaseStatusEnum>(Filter("status"), true, out ReleaseStatusEnum status)) q.Status = status;

@@ -185,7 +185,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
 
                 string whereClause = conditions.Count > 0 ? " WHERE " + string.Join(" AND ", conditions) : "";
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("signals", query, QueryBinding.Of(query), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
 
                 // Count
                 long totalCount = 0;
@@ -200,10 +200,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<Signal> results = new List<Signal>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM signals" + whereClause +
-                        " ORDER BY created_utc " + orderDirection + ", id " + orderDirection +
-                        " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM signals" + page.Where(whereClause) + page.Tail + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
+                    SqliteCommandHelper.Bind(cmd, page.Parameters);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -211,7 +210,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     }
                 }
 
-                return EnumerationResult<Signal>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 
@@ -370,7 +369,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     conditions.Add("read = 0");
                 }
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("signals", query, QueryBinding.Of(query, new string?[] { tenantId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
                 long totalCount = 0;
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -381,15 +380,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<Signal> results = new List<Signal>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM signals" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM signals" + page.Where(whereClause) + page.Tail + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
+                    SqliteCommandHelper.Bind(cmd, page.Parameters);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
                             results.Add(SqliteDatabaseDriver.SignalFromReader(reader));
                     }
                 }
-                return EnumerationResult<Signal>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 
@@ -548,7 +548,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     conditions.Add("read = 0");
                 }
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
-                string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+                KeysetPage page = new KeysetPage("signals", query, QueryBinding.Of(query, new string?[] { tenantId, userId }), "created_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
                 long totalCount = 0;
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -559,15 +559,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<Signal> results = new List<Signal>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM signals" + whereClause + " ORDER BY created_utc " + orderDirection + ", id " + orderDirection + " LIMIT " + query.PageSize + " OFFSET " + query.Offset + ";";
+                    cmd.CommandText = "SELECT * FROM signals" + page.Where(whereClause) + page.Tail + ";";
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
+                    SqliteCommandHelper.Bind(cmd, page.Parameters);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
                             results.Add(SqliteDatabaseDriver.SignalFromReader(reader));
                     }
                 }
-                return EnumerationResult<Signal>.Create(query, results, totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 

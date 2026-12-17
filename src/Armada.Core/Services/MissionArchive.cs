@@ -14,12 +14,12 @@ namespace Armada.Core.Services
         {
             if (mission == null) return;
             List<StageOutcome> attempts = new();
-            for (int page = 1; ; page++)
+            StageOutcomeQuery query = new StageOutcomeQuery { MissionId = mission.Id, TenantId = mission.TenantId, MaxResults = 500 };
+            while (true)
             {
-                EnumerationResult<StageOutcome> result = await outcomes.EnumerateAsync(new StageOutcomeQuery
-                    { MissionId = mission.Id, TenantId = mission.TenantId, PageNumber = page, PageSize = 500 }, token).ConfigureAwait(false);
+                EnumerationResult<StageOutcome> result = await outcomes.EnumerateAsync(query, token).ConfigureAwait(false);
                 attempts.AddRange(result.Objects);
-                if (page >= result.TotalPages) break;
+                if (!query.MoveNext(result)) break;
             }
             List<ArmadaEvent> diagnostics = await events.EnumerateByMissionAsync(mission.Id, 500, token).ConfigureAwait(false);
             await events.CreateAsync(new ArmadaEvent("mission.archive", "Mission " + operation + " requested: " + mission.Title + "; this does not establish resolution")

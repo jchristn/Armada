@@ -11,9 +11,9 @@ import {
   listPipelines,
   listVessels,
   updateBacklogItem,
-} from '../api/client';
+} from '@armada/client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Objective, WebSocketMessage } from '../types/models';
+import type { Objective, WebSocketMessage } from '@armada/client/types/models';
 
 const socket = vi.hoisted(() => {
   const handlers = new Set<(message: { type: string; data?: unknown }) => void>();
@@ -24,7 +24,7 @@ const socket = vi.hoisted(() => {
   return { handlers, subscribe };
 });
 
-vi.mock('../api/client', () => ({
+vi.mock('@armada/client', () => ({
   applyObjectiveRefinementSummary: vi.fn(),
   createBacklogItem: vi.fn(),
   createBacklogRefinementSession: vi.fn(),
@@ -66,7 +66,7 @@ vi.mock('../context/WebSocketContext', () => ({
 const TITLE_LABEL = 'Short headline for the work, shown in backlog lists and reused as the default planning, voyage and release title. Required. Example: Add SSO login.';
 
 function page<T>(objects: T[]) {
-  return { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects };
 }
 
 function objective(overrides: Partial<Objective> = {}): Objective {

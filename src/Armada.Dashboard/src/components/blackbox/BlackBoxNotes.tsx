@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { addBlackBoxNote, listBlackBoxNotes } from '../../api/client';
-import type { BlackBoxNote } from '../../types/blackbox';
+import { addBlackBoxNote, listBlackBoxNotes } from '@armada/client';
+import type { BlackBoxNote } from '@armada/client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import LoadingIndicator from '../shared/LoadingIndicator';
 
@@ -20,7 +20,7 @@ export default function BlackBoxNotes({ entryId, refreshKey }: { entryId: string
 
   const load = useCallback(async () => {
     try {
-      const result = await listBlackBoxNotes(entryId, { pageNumber: 1, pageSize });
+      const result = await listBlackBoxNotes(entryId, { maxResults: pageSize });
       setNotes(result.objects ?? []);
       setTotal(result.totalRecords ?? (result.objects ?? []).length);
       setError('');

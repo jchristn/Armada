@@ -209,7 +209,7 @@ namespace Test.Shared.Suites.Tui
 
                 stub.Json("GET", "/api/v1/runtime-logins/rlg_drained", RuntimeLoginFixtures.Login("rlg_drained", "drained", "ClaudeCode", "drained@example.com", "SignedOut", null, false));
                 stub.Json("GET", "/api/v1/runtime-logins/rlg_drained/usage", "{\"LoginId\":\"rlg_drained\",\"CaptainIds\":[],\"Snapshots\":[]}");
-                stub.Json("GET", "/api/v1/runtime-logins/rlg_drained/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_drained/captains", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":0,\"Objects\":[]}");
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_drained", stub))
                 {
                     AssertTrue(host.WaitForText("Signed out, inactive"), "login page says both\n" + host.Screen());
@@ -230,7 +230,7 @@ namespace Test.Shared.Suites.Tui
 
                 stub.Json("GET", "/api/v1/runtime-logins/rlg_key", RuntimeLoginFixtures.Login("rlg_key", "codex-key", "Codex", null, "SignedIn", mode: "ApiKey"));
                 stub.Json("GET", "/api/v1/runtime-logins/rlg_key/usage", "{\"LoginId\":\"rlg_key\",\"CaptainIds\":[],\"Snapshots\":[]}");
-                stub.Json("GET", "/api/v1/runtime-logins/rlg_key/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_key/captains", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":0,\"Objects\":[]}");
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_key", stub))
                 {
                     AssertTrue(host.WaitForText("codex-key"), "detail\n" + host.Screen());
@@ -251,7 +251,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "signed_out_names_waiting_captains", "UX2: a signed-out login's page names the captains that wait for its sign-in", () =>
             {
                 StubHttpHandler stub = RuntimeLoginFixtures.Stub();
-                stub.Json("GET", "/api/v1/runtime-logins/rlg_work/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"cpt_w\",\"Name\":\"claude-work\",\"Runtime\":\"ClaudeCode\",\"State\":\"Quarantined\",\"LoginId\":\"rlg_work\"}]}");
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_work/captains", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"cpt_w\",\"Name\":\"claude-work\",\"Runtime\":\"ClaudeCode\",\"State\":\"Quarantined\",\"LoginId\":\"rlg_work\"}]}");
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_work", stub))
                 {
                     AssertTrue(host.WaitForText("1 captain(s) wait for this sign-in: claude-work"), "waiting captains\n" + host.Screen());
@@ -321,7 +321,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "strings_translated", "Every English string of the login screens, forms and the target selector is in the shared catalog for every locale", () =>
             {
                 string root = Test.Shared.Infrastructure.ApiSurface.ApiSurfaceFiles.FindRepositoryRoot();
-                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "src", "Armada.Server", "wwwroot", "i18n", "armada.json")))
+                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "src", "Armada.Core", "Resources", "i18n", "armada.json")))
                     ?? throw new AssertionException("catalog");
                 string[] files = new[]
                 {
@@ -431,7 +431,7 @@ namespace Test.Shared.Suites.Tui
                     "{\"Id\":\"cpt_9\",\"Name\":\"claude-9\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":2}");
                 stub.Json("GET", "/api/v1/usage/latest", "{\"Objects\":[" +
                     "{\"HostId\":\"host-unbound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_9\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":10}]}," +
-                    "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"LoginId\":\"rlg_personal\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}],\"TotalPages\":1}");
+                    "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"LoginId\":\"rlg_personal\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}]}");
                 using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/activity?source=usage-limits", stub))
                 {
                     AssertTrue(host.WaitForText("Login: personal (personal@example.com), Admiral"), "login group\n" + host.Screen());

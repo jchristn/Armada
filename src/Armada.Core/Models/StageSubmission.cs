@@ -37,9 +37,14 @@ namespace Armada.Core.Models
         public string AttemptId { get; set; } = "";
 
         /// <summary>
-        /// Persona of the mission when it submitted.
+        /// Employee of the mission when it submitted.
         /// </summary>
-        public string Persona { get; set; } = "";
+        public string EmployeeName { get; set; } = "";
+
+        /// <summary>
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
 
         /// <summary>
         /// What was submitted.

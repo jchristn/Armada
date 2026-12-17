@@ -5,8 +5,8 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Query for Armada historical timeline aggregation: the standard <see cref="EnumerationQuery"/> paging (PageNumber,
-    /// PageSize 1 to 1000, default 50 here) and Order (CreatedDescending, the default, is newest first by occurrence
+    /// Query for Armada historical timeline aggregation: the standard <see cref="EnumerationQuery"/> paging (MaxResults
+    /// 1 to 1000, default 50 here) and Order (CreatedDescending, the default, is newest first by occurrence
     /// time; CreatedAscending is oldest first), its TenantId, UserId, VesselId, MissionId, and VoyageId filters, plus the
     /// timeline-specific filters below.
     /// </summary>
@@ -19,7 +19,7 @@ namespace Armada.Core.Models
         /// </summary>
         public HistoricalTimelineQuery()
         {
-            PageSize = 50;
+            SetDefaultPageSize(50);
         }
 
         #endregion

@@ -58,7 +58,7 @@ namespace Armada.Core.Database.Interfaces
         /// null, every rule.
         /// </summary>
         /// <param name="tenantId">Tenant, or null.</param>
-        /// <param name="query">Paging (PageNumber, PageSize 1 to 1000).</param>
+        /// <param name="query">Paging (MaxResults 1 to 1000, Skip, ContinuationToken).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of rules.</returns>
         /// <exception cref="ArgumentNullException">Thrown when query is null.</exception>

@@ -77,8 +77,8 @@ namespace Test.Shared.Suites.Client
 
                 EnumerationResult<BatteryPackInfo> packs = (await c.Battery.ListPacksAsync())!;
                 AssertTrue(packs.Objects.Any(p => p.Id == "csharp" && p.Valid), "csharp listed");
-                EnumerationResult<BatteryPackInfo> one = (await c.Battery.ListPacksAsync(1, 1))!;
-                AssertEqual(1, one.PageSize, "page size sent");
+                EnumerationResult<BatteryPackInfo> one = (await c.Battery.ListPacksAsync(new PagedQuery { MaxResults = 1 }))!;
+                AssertEqual(1, one.MaxResults, "page size sent");
                 AssertEqual(1, one.Objects.Count, "one pack");
 
                 BatteryRun queued = (await c.Battery.RunAsync(new BatteryRunRequest { CaptainId = captain.Id, Packs = new List<string> { "csharp" }, RunCount = 1, Seed = 7, CreateFixtureVessel = true }))!;
@@ -99,24 +99,23 @@ namespace Test.Shared.Suites.Client
 
                 AssertEqual(BatteryRunStatusEnum.Completed, run.Status, run.FailureReason);
                 AssertEqual(0, run.Results.Count, "the run read does not embed results");
-                EnumerationResult<BatteryTaskResult> first = (await c.Battery.EnumerateRunResultsAsync(run.Id, new EnumerationQuery { PageNumber = 1, PageSize = 4, Order = EnumerationOrderEnum.CreatedAscending }))!;
+                EnumerationResult<BatteryTaskResult> first = (await c.Battery.EnumerateRunResultsAsync(run.Id, new EnumerationQuery { MaxResults = 4, Order = EnumerationOrderEnum.CreatedAscending }))!;
                 AssertEqual(10L, first.TotalRecords, "results total");
-                AssertEqual(3, first.TotalPages, "results pages");
                 AssertEqual(4, first.Objects.Count, "first page");
-                EnumerationResult<BatteryTaskResult> last = (await c.Battery.EnumerateRunResultsAsync(run.Id, new EnumerationQuery { PageNumber = 3, PageSize = 4, Order = EnumerationOrderEnum.CreatedAscending }))!;
+                EnumerationResult<BatteryTaskResult> last = (await c.Battery.EnumerateRunResultsAsync(run.Id, new EnumerationQuery { Skip = 8, MaxResults = 4, Order = EnumerationOrderEnum.CreatedAscending }))!;
                 AssertEqual(2, last.Objects.Count, "final partial page");
-                EnumerationResult<BatteryTaskResult> viaGet = (await c.Battery.ListRunResultsAsync(run.Id, 1, 1000, null))!;
+                EnumerationResult<BatteryTaskResult> viaGet = (await c.Battery.ListRunResultsAsync(run.Id, new PagedQuery { MaxResults = 1000 }))!;
                 AssertEqual(10, viaGet.Objects.Count, "GET twin");
                 await ClientContract.ExpectErrorAsync(() => c.Battery.GetRunAsync("bat_missing"), "unknown run", 404, 404);
                 await ClientContract.ExpectErrorAsync(() => c.Battery.EnumerateRunResultsAsync("bat_missing"), "unknown run results", 404, 404);
 
-                EnumerationResult<BatteryRun> listed = (await c.Battery.ListRunsAsync(new BatteryRunQuery { CaptainId = captain.Id, Status = BatteryRunStatusEnum.Completed, PageSize = 5 }))!;
+                EnumerationResult<BatteryRun> listed = (await c.Battery.ListRunsAsync(new BatteryRunQuery { CaptainId = captain.Id, Status = BatteryRunStatusEnum.Completed, MaxResults = 5 }))!;
                 AssertEqual(run.Id, listed.Objects.Single().Id, "list filters by captain and status");
-                AssertEqual(5, listed.PageSize, "page size sent");
+                AssertEqual(5, listed.MaxResults, "page size sent");
                 AssertEqual(0, listed.Objects.Single().Results.Count, "the list does not embed results");
-                EnumerationResult<BatteryRun> posted = (await c.Battery.EnumerateRunsAsync(new BatteryRunQuery { CaptainId = captain.Id, Status = BatteryRunStatusEnum.Completed, PageSize = 5 }))!;
+                EnumerationResult<BatteryRun> posted = (await c.Battery.EnumerateRunsAsync(new BatteryRunQuery { CaptainId = captain.Id, Status = BatteryRunStatusEnum.Completed, MaxResults = 5 }))!;
                 AssertEqual(run.Id, posted.Objects.Single().Id, "POST twin filters by captain and status");
-                AssertEqual(5, posted.PageSize, "POST twin page size sent");
+                AssertEqual(5, posted.MaxResults, "POST twin page size sent");
                 BatteryRun unchanged = (await c.Battery.CancelRunAsync(run.Id, "too late"))!;
                 AssertEqual(BatteryRunStatusEnum.Completed, unchanged.Status, "cancelling a finished run changes nothing");
                 await ClientContract.ExpectErrorAsync(() => c.Battery.CancelRunAsync("bat_missing"), "cancel unknown run", 404, 404);
@@ -137,7 +136,7 @@ namespace Test.Shared.Suites.Client
                 BatteryRun cancelled = (await c.Battery.CancelRunAsync(orphan.Id, "Gate client stopped"))!;
                 AssertEqual(BatteryRunStatusEnum.Cancelled, cancelled.Status, "cancelled");
                 AssertEqual("Gate client stopped", cancelled.FailureReason, "reason sent");
-                EnumerationResult<BatteryRun> page = (await c.Battery.ListRunsAsync(new BatteryRunQuery { Status = BatteryRunStatusEnum.Cancelled, PageSize = 100 }))!;
+                EnumerationResult<BatteryRun> page = (await c.Battery.ListRunsAsync(new BatteryRunQuery { Status = BatteryRunStatusEnum.Cancelled, MaxResults = 100 }))!;
                 AssertTrue(page.Objects.Any(r => r.Id == orphan.Id), "listed as Cancelled");
                 AssertNotNull(await c.Battery.ListRunsAsync(), "no query");
             }));

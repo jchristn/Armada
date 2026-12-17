@@ -59,7 +59,7 @@ namespace Armada.Core.Services
         internal async Task<bool> TryFormatRepairJudgeAsync(Mission mission, Captain captain, string problem, CancellationToken token)
         {
             string? original = mission.AgentOutput;
-            string? restated = await RunFormatTurnAsync(mission, captain, StageOutputContract.For(PersonaCatalog.Judge), problem, null, token).ConfigureAwait(false);
+            string? restated = await RunFormatTurnAsync(mission, captain, StageOutputContract.For(DutyEnum.Judge), problem, null, token).ConfigureAwait(false);
             if (restated == null) return false;
             if (!FormatRepair.TryAcceptJudge(original, restated, out JudgeVerdictEnum verdict, out string? rejection))
             {
@@ -78,7 +78,7 @@ namespace Armada.Core.Services
             if (restated == null) return false;
             if (!FormatRepair.TryAcceptVerifierBlock(original, restated, out string? rejection))
             {
-                _Logging.Info(_Header + "format repair of " + mission.Persona + " mission " + mission.Id + " rejected: " + rejection);
+                _Logging.Info(_Header + "format repair of " + mission.EmployeeName + " mission " + mission.Id + " rejected: " + rejection);
                 return false;
             }
 
@@ -93,7 +93,7 @@ namespace Armada.Core.Services
             if (captain == null) return false;
 
             string? original = mission.AgentOutput;
-            string? restated = await RunFormatTurnAsync(mission, captain, StageOutputContract.For(PersonaCatalog.Architect), problem, errors, token).ConfigureAwait(false);
+            string? restated = await RunFormatTurnAsync(mission, captain, StageOutputContract.For(DutyEnum.Plan), problem, errors, token).ConfigureAwait(false);
             if (restated == null) return false;
             if (!FormatRepair.TryAcceptArchitectPlan(original, restated, _Settings.Concurrency.MaxHierarchyDepth, out string? rejection))
             {
@@ -156,7 +156,7 @@ namespace Armada.Core.Services
                 return false;
             }
 
-            _Logging.Warn(_Header + "mission " + mission.Id + " (" + (mission.Persona ?? "stage") + ") broke its output contract (" + problem.Trim()
+            _Logging.Warn(_Header + "mission " + mission.Id + " (" + (mission.EmployeeName ?? "stage") + ") broke its output contract (" + problem.Trim()
                 + "); running it again with the contract errors quoted (repair " + attempt + "/" + max + ")");
             return true;
         }
@@ -177,14 +177,12 @@ namespace Armada.Core.Services
         {
             if (mission.OutputRepairAttempts <= 0)
                 return _Settings.MaxOutputRepairAttempts <= 0 ? reason : reason + " (output repair is unavailable for review-gated stages or was not possible)";
-            return reason + " (after " + mission.OutputRepairAttempts + " output-contract repair attempt(s); the stage kept breaking its output format, so check the captain's model and persona template)";
+            return reason + " (after " + mission.OutputRepairAttempts + " output-contract repair attempt(s); the stage kept breaking its output format, so check the captain's model and employee template)";
         }
 
-        internal static bool IsRepositoryWorkStage(string? persona)
+        internal static bool IsRepositoryWorkStage(Mission mission)
         {
-            return String.IsNullOrEmpty(persona)
-                || PersonaCatalog.Matches(persona, PersonaCatalog.Worker)
-                || PersonaCatalog.Matches(persona, PersonaCatalog.TestEngineer);
+            return DutyCatalog.For(DutyResolver.OfOrBuild(mission)).ProvenByRepository;
         }
 
         /// <summary>
@@ -194,7 +192,7 @@ namespace Armada.Core.Services
         /// </summary>
         internal async Task RecordWorkStageRepairsAsync(Mission mission, Captain captain, Dock? dock, bool leftoverCommitted, CancellationToken token)
         {
-            if (!IsRepositoryWorkStage(mission.Persona)) return;
+            if (!IsRepositoryWorkStage(mission)) return;
 
             if (leftoverCommitted)
             {
@@ -202,7 +200,7 @@ namespace Armada.Core.Services
                     "The captain left non-scratch changes uncommitted; Armada committed them as " + (mission.CommitHash ?? "the dock head") + ".", token).ConfigureAwait(false);
             }
 
-            bool blockedVerifier = PersonaCatalog.Matches(mission.Persona, PersonaCatalog.TestEngineer) && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission));
+            bool blockedVerifier = DutyResolver.Of(mission) == DutyEnum.Test && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission));
             ContractRepairKindEnum completion = ContractRepair.ClassifyCompletionLine(StageSubmissionText.EffectiveOutput(mission));
             if (completion == ContractRepairKindEnum.None || blockedVerifier || dock == null) return;
 
@@ -288,7 +286,7 @@ namespace Armada.Core.Services
                 Captain = runner,
                 RunId = "format-repair-" + mission.Id,
                 Label = "format repair",
-                Prompt = FormatRepair.BuildPrompt(mission.Persona, mission.AgentOutput, contract, problems),
+                Prompt = FormatRepair.BuildPrompt(mission.EmployeeName, mission.AgentOutput, contract, problems),
                 TenantId = mission.TenantId,
                 UserId = mission.UserId,
                 TimeoutMs = FormatRepair.TimeoutMs
@@ -336,7 +334,7 @@ namespace Armada.Core.Services
                 ContractRepairRecord record = new ContractRepairRecord
                 {
                     MissionId = mission.Id,
-                    Persona = String.IsNullOrEmpty(mission.Persona) ? PersonaCatalog.Worker : mission.Persona,
+                    EmployeeName = String.IsNullOrEmpty(mission.EmployeeName) ? LegacyPersonaDuties.Worker : mission.EmployeeName,
                     CaptainId = captainId,
                     RepairKind = kind,
                     Detail = detail

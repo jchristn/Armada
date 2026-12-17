@@ -45,12 +45,12 @@ namespace Test.Shared.Suites.Services
                 HarborLinkClient client = NewClient(0);
 
                 ScriptedHarborTransport first = new ScriptedHarborTransport();
-                first.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true, McpBaseUrl = "http://127.0.0.1:1/mcp" }));
+                first.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true, McpBaseUrl = "http://127.0.0.1:1/mcp" }));
                 await client.RunSessionAsync(first, CancellationToken.None).ConfigureAwait(false);
                 AssertTrue(first.Closed, "transport closed when the link ends");
 
                 ScriptedHarborTransport second = new ScriptedHarborTransport();
-                second.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true, McpBaseUrl = "http://127.0.0.1:2/mcp" }));
+                second.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true, McpBaseUrl = "http://127.0.0.1:2/mcp" }));
                 second.Enqueue(HarborProtocol.Serialize(new HarborGitRequest { RequestId = "after-reconnect", Executable = "git", WorkingDirectory = "/repo", Arguments = new List<string> { "status" } }));
                 await client.RunSessionAsync(second, CancellationToken.None).ConfigureAwait(false);
 
@@ -65,7 +65,7 @@ namespace Test.Shared.Suites.Services
             {
                 HarborLinkClient client = NewClient(20);
                 ScriptedHarborTransport transport = new ScriptedHarborTransport { FailAfterScript = true, EndAfterSent = s => HarborProtocol.Deserialize(s) is HarborHeartbeat };
-                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true }));
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
 
                 await AssertThrowsAsync<IOException>(() => client.RunSessionAsync(transport, CancellationToken.None)).ConfigureAwait(false);
                 AssertTrue(transport.Closed, "transport closed after the drop");

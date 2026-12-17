@@ -4,7 +4,7 @@ import type {
   VesselHealthFinding,
   VesselHealthStatus,
   VulnerabilitySeverity,
-} from '../../types/models';
+} from '@armada/client/types/models';
 
 /**
  * Localization for vessel health. The server stores stable codes (statuses, criteria, detail codes

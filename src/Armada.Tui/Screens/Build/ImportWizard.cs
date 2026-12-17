@@ -437,8 +437,8 @@ namespace Armada.Tui.Screens.Build
             Track(new OpsCallbackDisposable(StopPolling));
             Call(async (c, t) =>
             {
-                Task<EnumerationResult<Fleet>?> fleets = c.Fleets.ListAsync(new ArmadaPageQuery(1, 9999), t);
-                Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync<Pipeline>((p, ct) => c.Pipelines.ListAsync(new ArmadaPageQuery(p, 1000), ct), ArmadaPaging.DefaultMaxPages, t);
+                Task<EnumerationResult<Fleet>?> fleets = c.Fleets.ListAsync(new ArmadaPageQuery(1000), t);
+                Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => c.Pipelines.ListAsync(q, ct), ArmadaPaging.DefaultMaxPages, t);
                 await Task.WhenAll(fleets, pipelines).ConfigureAwait(false);
                 return new KeyValuePair<List<Fleet>, List<Pipeline>>(fleets.Result?.Objects ?? new List<Fleet>(), pipelines.Result);
             }, r =>
@@ -1161,7 +1161,7 @@ namespace Armada.Tui.Screens.Build
             if (_CaptainsRequested) return;
             _CaptainsRequested = true;
             string? tenantId = Context.Session.Identity?.Tenant?.Id;
-            Call((c, t) => c.Captains.ListAsync(new ArmadaPageQuery(1, 9999), t), r =>
+            Call((c, t) => c.Captains.ListAsync(new ArmadaPageQuery(1000), t), r =>
             {
                 _Captains = (r?.Objects ?? new List<Captain>()).Where(c => String.IsNullOrEmpty(tenantId) || c.TenantId == null || c.TenantId == tenantId).ToList();
                 CategorizeCaptain.Options = _Captains.Select(c =>
@@ -1266,8 +1266,7 @@ namespace Armada.Tui.Screens.Build
         private async Task<GridPage<VesselImportBatch>> LoadHistoryAsync(GridQuery query, CancellationToken token)
         {
             VesselImportBatchEnumerateQuery q = new VesselImportBatchEnumerateQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             string? status = HistoryStatus.Value;
             if (!String.IsNullOrEmpty(status)) q.Status = status;
             EnumerationResult<VesselImportBatch>? result = await Context.Client.VesselImport.EnumerateBatchesAsync(q, token).ConfigureAwait(false);

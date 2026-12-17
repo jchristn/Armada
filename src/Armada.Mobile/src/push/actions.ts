@@ -1,4 +1,4 @@
-import { ApiError } from '@dashboard/api/client';
+import { ApiError } from '@armada/client';
 import type { ApprovalActions } from './approvalActions';
 import { canAct, type PushPayload } from './payload';
 

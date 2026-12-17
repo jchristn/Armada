@@ -14,6 +14,6 @@ namespace Armada.Core.Models
         /// <summary>Exclusive UTC evaluation end.</summary>
         public DateTime? ToUtc { get; set; }
         /// <summary>Create a first-page query with 25 rows.</summary>
-        public CaptainSelectionHistoryQuery() { PageSize = 25; }
+        public CaptainSelectionHistoryQuery() { SetDefaultPageSize(25); }
     }
 }

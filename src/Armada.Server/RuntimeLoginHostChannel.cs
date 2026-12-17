@@ -31,7 +31,7 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) an API key for a login of the Admiral's own host is
+        /// The hosted-mode policy, or null. On a hosted Admiral (2.0.0) an API key for a login of the Admiral's own host is
         /// refused and nothing is removed from the Admiral's host when such a login is deleted.
         /// </summary>
         public HostedModePolicy? Policy { get; set; } = null;
@@ -88,7 +88,7 @@ namespace Armada.Server
 
             if (login.HarborId == null)
             {
-                // A hosted Admiral (1.8.0) never writes key files on its own host.
+                // A hosted Admiral (2.0.0) never writes key files on its own host.
                 Policy?.EnsureAdmiralHostAllowed("Storing a runtime login's API key", "Choose the Harbor the login belongs to (HarborId).");
                 try
                 {
@@ -148,7 +148,7 @@ namespace Armada.Server
             {
                 if (Policy != null && Policy.IsHosted)
                 {
-                    // A hosted Admiral (1.8.0) never deletes files or Keychain items on its own host for a tenant's login.
+                    // A hosted Admiral (2.0.0) never deletes files or Keychain items on its own host for a tenant's login.
                     _Logging.Debug(_Header + "left the Admiral host untouched for deleted runtime login " + login.Id + ": this Admiral is hosted");
                     return;
                 }

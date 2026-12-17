@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Server/wwwroot/i18n/armada.json?raw';
+import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import titlesSource from './deleteProgress.ts?raw';
 import hookSource from './useDeleteProgress.tsx?raw';
 import dialogSource from '../components/shared/DeleteProgressDialog.tsx?raw';

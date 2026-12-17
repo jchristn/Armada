@@ -6,7 +6,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import type { RuntimeLoginOverview, RuntimeLoginSummary } from '@dashboard/types/models';
+import type { RuntimeLoginOverview, RuntimeLoginSummary } from '@armada/client/types/models';
 import { selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { Banner, Button } from '../components/ui';
 import { loginsSummaryOf } from '../screens/captains/logins/LoginsSummary';

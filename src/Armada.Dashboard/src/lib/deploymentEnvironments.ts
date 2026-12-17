@@ -1,4 +1,4 @@
-import type { DeploymentEnvironment } from '../types/models';
+import type { DeploymentEnvironment } from '@armada/client/types/models';
 
 /** One Environment picker option. */
 export interface EnvironmentOption {

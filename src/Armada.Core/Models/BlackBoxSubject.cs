@@ -98,9 +98,9 @@ namespace Armada.Core.Models
         public string? ModelEndpointId { get; set; } = null;
 
         /// <summary>
-        /// Persona the mission routed as, or null.
+        /// Employee the mission routed as, or null.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// Pipeline stage name, or null.

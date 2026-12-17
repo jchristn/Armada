@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { Captain, CaptainToolAccessResult, Dock } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { Captain, CaptainToolAccessResult, Dock } from '@armada/client/types/models';
 import { CaptainDetailScreen } from '../screens/captains/CaptainDetailScreen';
 import { CaptainsTab, filterCaptains } from '../screens/captains/CaptainsTab';
 import { chatHistory, metricsLine } from '../screens/captains/CaptainChat';
 import { DocksTab } from '../screens/captains/DocksTab';
 import { BuildProviders, buildSockets, deliver, page } from '../test/buildFixtures';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 // The swipe container has no gesture runtime under Jest; render its rows directly (SwipeRow keeps the actions as
 // accessibility actions, which the tests use).
@@ -41,7 +41,7 @@ const NOW = '2026-10-07T12:00:00Z';
 function captain(over: Partial<Captain> = {}): Captain {
   return {
     id: 'cpt_1', tenantId: 'ten_1', name: 'Ada', runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null,
-    systemInstructions: null, model: null, allowedPersonas: null, preferredPersona: null, state: 'Idle', processId: null, recoveryAttempts: 0, lastHeartbeatUtc: NOW, createdUtc: NOW, lastUpdateUtc: NOW,
+    systemInstructions: null, model: null, allowedDuties: [], state: 'Idle', processId: null, recoveryAttempts: 0, lastHeartbeatUtc: NOW, createdUtc: NOW, lastUpdateUtc: NOW,
     ...over,
   };
 }
@@ -94,10 +94,10 @@ describe('Captains tab', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/captains/cpt_1');
   });
 
-  it('marks a captain that is slow for a persona', async () => {
+  it('marks a captain that is slow for an employee', async () => {
     api.getStageSpeed.mockResolvedValue({ window: 20, minimumSamples: 3, slowFactor: 5, computedUtc: NOW, captains: [
-      { captainId: 'cpt_1', window: 20, slow: true, computedUtc: NOW, personas: [{ captainId: 'cpt_1', persona: 'Worker', samples: 6, p50Ms: 600000, p95Ms: 900000, ranked: true, fleetMedianMs: 60000, slow: true }] },
-      { captainId: 'cpt_2', window: 20, slow: false, computedUtc: NOW, personas: [] },
+      { captainId: 'cpt_1', window: 20, slow: true, computedUtc: NOW, employees: [{ captainId: 'cpt_1', employeeName: 'Worker', samples: 6, p50Ms: 600000, p95Ms: 900000, ranked: true, fleetMedianMs: 60000, slow: true }] },
+      { captainId: 'cpt_2', window: 20, slow: false, computedUtc: NOW, employees: [] },
     ] });
     await render(<BuildProviders><CaptainsTab /></BuildProviders>);
     expect(await screen.findByTestId('captain-slow-Ada')).toBeTruthy();
@@ -123,7 +123,7 @@ describe('Captains tab', () => {
     await act(async () => { fireEvent.changeText(screen.getByTestId('captain-form-name'), 'Neo'); });
     await fireEvent.press(screen.getByTestId('captain-form-runtime'));
     await fireEvent.press(screen.getByTestId('captain-form-runtime-option-Mux'));
-    api.listMuxEndpoints.mockResolvedValue({ contractVersion: 1, success: true, configDirectory: '', errorCode: '', errorMessage: '', pageNumber: 1, pageSize: 1000, totalPages: 0, totalRecords: 0, totalMs: 0, objects: [] });
+    api.listMuxEndpoints.mockResolvedValue({ contractVersion: 1, success: true, configDirectory: '', errorCode: '', errorMessage: '', totalRecords: 0, totalMs: 0, objects: [] });
     await fireEvent.press(screen.getByTestId('captain-form-save'));
     expect(await screen.findByText('Mux captains require a named Mux endpoint.')).toBeTruthy();
     expect(api.createCaptain).not.toHaveBeenCalled();
@@ -182,7 +182,7 @@ describe('Captain detail', () => {
   it('shows the captain\'s observed stage speed', async () => {
     api.getCaptain.mockResolvedValue(captain());
     api.getCaptainStageSpeed.mockResolvedValue({ captainId: 'cpt_1', window: 20, slow: false, computedUtc: NOW,
-      personas: [{ captainId: 'cpt_1', persona: 'Judge', samples: 4, p50Ms: 45000, p95Ms: 120000, ranked: true, fleetMedianMs: 50000, slow: false }] });
+      employees: [{ captainId: 'cpt_1', employeeName: 'Judge', samples: 4, p50Ms: 45000, p95Ms: 120000, ranked: true, fleetMedianMs: 50000, slow: false }] });
     await render(<BuildProviders><CaptainDetailScreen id="cpt_1" /></BuildProviders>);
     expect(await screen.findByTestId('captain-stage-speed-Judge')).toHaveTextContent(/Judge: p50 45 s, p95 2 min \(4 stages\)/);
     expect(api.getCaptainStageSpeed).toHaveBeenCalledWith('cpt_1');
@@ -227,11 +227,11 @@ describe('Captain detail', () => {
       summary: 'Armada tools reachable', endpointName: null, toolsEnabled: true, effectiveToolCount: 2, armadaToolCount: 2, configuredServerCount: 1, reachableServerCount: 1,
       servers: [{ name: 'armada', sourceKind: 'McpServer', transport: 'http', target: 'x', url: 'http://h/mcp', command: null, workingDirectory: null, enabled: true, reachable: true, toolCount: 2, headerCount: 0, environmentVariableCount: 0, enabledToolFilterCount: 0, disabledToolFilterCount: 0, startupTimeoutSeconds: 0, toolTimeoutSeconds: 0, status: 'Reachable', errorMessage: null }],
       toolCount: 1, mcpToolCount: 1, runtimeBuiltInToolCount: 0, snapshotUtc: '2026-01-01T00:00:00Z',
-      tools: { success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 1, totalMs: 0, objects: [{ name: 'armada_dispatch', description: 'Dispatch', inputSchemaJson: null, registrationSource: 'armada', sourceKind: 'McpServer' }] },
+      tools: { success: true, totalRecords: 1, totalMs: 0, objects: [{ name: 'armada_dispatch', description: 'Dispatch', inputSchemaJson: null, registrationSource: 'armada', sourceKind: 'McpServer' }] },
     };
     // The server filters each tool page by source kind; the runtime-internal page of this captain is empty.
     api.getCaptainTools.mockImplementation(async (_id, query) => (query?.sourceKind === 'RuntimeBuiltIn'
-      ? { ...tools, tools: { ...tools.tools, totalRecords: 0, totalPages: 0, objects: [] } }
+      ? { ...tools, tools: { ...tools.tools, totalRecords: 0, objects: [] } }
       : tools));
     await render(<BuildProviders><CaptainDetailScreen id="cpt_1" /></BuildProviders>);
     await waitFor(() => expect(screen.getByTestId('captain-tools')).toBeTruthy());
@@ -240,8 +240,8 @@ describe('Captain detail', () => {
     expect(screen.getByText('armada_dispatch')).toBeTruthy();
     expect(screen.getByText('Accessible')).toBeTruthy();
     // One refreshing probe for the summary, then one bounded page per tool kind from the same snapshot.
-    expect(api.getCaptainTools).toHaveBeenCalledWith('cpt_1', { refresh: true, pageSize: 1 });
-    expect(api.getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'McpServer', pageSize: 1000 });
+    expect(api.getCaptainTools).toHaveBeenCalledWith('cpt_1', { refresh: true, maxResults: 1 });
+    expect(api.getCaptainTools).toHaveBeenCalledWith('cpt_1', { sourceKind: 'McpServer', maxResults: 1000 });
     expect(screen.queryByTestId('truncation-note')).toBeNull();
   });
 
@@ -257,7 +257,7 @@ describe('Captain detail', () => {
   });
 
   it('saves an edit and the changed CLI policy through its own endpoint', async () => {
-    api.getCaptain.mockResolvedValue(captain({ allowedPersonas: '["Worker"]' }));
+    api.getCaptain.mockResolvedValue(captain({ allowedDuties: ['Build'] }));
     api.updateCaptain.mockResolvedValue(captain());
     await render(<BuildProviders><CaptainDetailScreen id="cpt_1" /></BuildProviders>);
     await waitFor(() => expect(screen.getByTestId('captain-edit')).toBeTruthy());
@@ -266,7 +266,7 @@ describe('Captain detail', () => {
     await fireEvent.press(screen.getByTestId('captain-form-cliPermissionPolicy'));
     await fireEvent.press(screen.getByTestId('captain-form-cliPermissionPolicy-option-ApproveInArmada'));
     await fireEvent.press(screen.getByTestId('captain-form-save'));
-    await waitFor(() => expect(api.updateCaptain).toHaveBeenCalledWith('cpt_1', expect.objectContaining({ name: 'Ada 2', allowedPersonas: '["Worker"]' })));
+    await waitFor(() => expect(api.updateCaptain).toHaveBeenCalledWith('cpt_1', expect.objectContaining({ name: 'Ada 2', allowedDuties: ['Build'] })));
     expect(api.updateCaptain.mock.calls[0][1]).not.toHaveProperty('cliPermissionPolicy');
     await waitFor(() => expect(api.setCaptainCliPermissionPolicy).toHaveBeenCalledWith('cpt_1', 'ApproveInArmada'));
   });

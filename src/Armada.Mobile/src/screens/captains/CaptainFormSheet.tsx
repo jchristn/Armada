@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { createCaptain, enumerateModelEndpoints, setCaptainCliPermissionPolicy, updateCaptain } from '@dashboard/api/client';
-import { listAll } from '@dashboard/api/paging';
+import { createCaptain, enumerateModelEndpoints, setCaptainCliPermissionPolicy, updateCaptain } from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import { supportsAutoApproveSwitch } from '@dashboard/lib/captainApproval';
 import {
   buildCaptainCreatePayload,
@@ -18,11 +18,12 @@ import {
   REASONING_EFFORTS,
   type CaptainFormState,
 } from '@dashboard/lib/captainForm';
-import type { Captain, ModelEndpoint } from '@dashboard/types/models';
+import type { Captain, Duty, ModelEndpoint } from '@armada/client/types/models';
 import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
 import { SwitchField } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
 import { useAuth } from '../../auth/AuthContext';
+import { DutySwitches } from '../../components/app/DutySwitches';
 import { CliPermissionPolicyField } from '../../components/cliPermissions/CliPermissionPolicyField';
 import { AppText, BottomSheet, Button, FormActions, TextField } from '../../components/ui';
 import { Banner } from '../../components/ui/Banner';
@@ -33,6 +34,7 @@ import { UsageCaptureFields } from '../usage/UsageCaptureFields';
 import { buildUsageCapturePayload, usageCaptureFormFromCaptain, usageCaptureFormError, USAGE_CAPTURE_FORM_ERROR_TEXT } from '@dashboard/lib/usageCaptureForm';
 import { MuxFields } from './MuxFields';
 import { CaptainLoginField } from './logins/CaptainLoginField';
+import { DUTY_EXPLANATION } from '../../lib/duties';
 import { loginErrorText } from './logins/loginsModel';
 import type { CaptainWithLaunchHost } from './logins/loginsMobile';
 import { spacing } from '../../theme/typography';
@@ -49,7 +51,7 @@ export interface CaptainFormSheetProps {
 /**
  * Create or edit a captain (the dashboard's captain modals): name, runtime, model, inference endpoint for API-endpoint
  * captains, the runtime login it runs as (1.6.0; Host default login when none), reasoning effort, capability tier, auto-approve, CLI tool permission policy (admins; saved through its
- * own endpoint on edit), Mux options, persona routing, and system instructions.
+ * own endpoint on edit), Mux options, the duties it may take, and system instructions.
  */
 export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFormSheetProps) {
   const { t } = useLocale();
@@ -58,6 +60,7 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
   const canManageCliPolicy = isAdmin || isTenantAdmin;
   const [usage, setUsage] = useState(() => usageCaptureFormFromCaptain(captain ?? {}));
   const [form, setForm] = useState<CaptainFormState>(emptyCaptainForm());
+  const [duties, setDuties] = useState<Duty[]>([]);
   const [endpoints, setEndpoints] = useState<ModelEndpoint[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +70,8 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the sheet resets the form to the captain
     setUsage(usageCaptureFormFromCaptain(captain ?? {}));
-    setForm(captain ? captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true, withLogin: true }) : { ...emptyCaptainForm(), allowedPersonas: '', preferredPersona: '', loginId: '' });
+    setForm(captain ? captainFormFromCaptain(captain, { withEndpoint: true, withLogin: true }) : { ...emptyCaptainForm(), loginId: '' });
+    setDuties(captain?.allowedDuties ?? []);
     setError(null);
     // A picker needs every endpoint: read the pages explicitly (bounded by listAll's safety stop).
     listAll(enumerateModelEndpoints)
@@ -96,11 +100,11 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
     try {
       let saved: Captain | null;
       if (captain) {
-        saved = (await updateCaptain(captain.id, { ...buildCaptainPayload(form), ...buildUsageCapturePayload(usage) })) ?? null;
+        saved = (await updateCaptain(captain.id, { ...buildCaptainPayload(form), allowedDuties: duties, ...buildUsageCapturePayload(usage) })) ?? null;
         if (cliPolicyChanged(captain, form)) await setCaptainCliPermissionPolicy(captain.id, form.cliPermissionPolicy);
         pushToast('success', t('Captain "{{name}}" saved.', { name: form.name }));
       } else {
-        saved = (await createCaptain({ ...buildCaptainCreatePayload(form), ...buildUsageCapturePayload(usage) })) ?? null;
+        saved = (await createCaptain({ ...buildCaptainCreatePayload(form), allowedDuties: duties, ...buildUsageCapturePayload(usage) })) ?? null;
         pushToast('success', t('Captain "{{name}}" created.', { name: form.name }));
       }
       onSaved(saved);
@@ -194,17 +198,10 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
         hint={`${t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit: missions follow the auto-approve option when it is set, then the server default; Ask conversations use the server default (Settings > CLI Tool Permissions). A conversation can override it.')}${canManageCliPolicy ? '' : ` ${t('Only admins can change this.')}`}`}
         testID="captain-form-cliPermissionPolicy"
       />
-      <MuxFields runtime={form.runtime} form={form} onChange={patch} />
-      <TextField
-        label={t('Allowed Personas (JSON array)')}
-        value={form.allowedPersonas ?? ''}
-        onChangeText={(v) => patch({ allowedPersonas: v })}
-        placeholder={t('["Worker", "Judge"]')}
-        autoCapitalize="none"
-        autoCorrect={false}
-        testID="captain-form-allowedPersonas"
-      />
-      <TextField label={t('Preferred Persona')} value={form.preferredPersona ?? ''} onChangeText={(v) => patch({ preferredPersona: v })} placeholder={t('e.g., Worker')} autoCapitalize="none" testID="captain-form-preferredPersona" />
+      <MuxFields runtime={form.runtime} form={form} loginId={form.loginId} onChange={patch} />
+      <AppText variant="subheading" muted accessibilityRole="header" style={styles.group}>{t('Allowed duties')}</AppText>
+      <AppText variant="caption" muted style={styles.hint}>{`${t(DUTY_EXPLANATION)} ${t('With none switched on, this captain may take any duty.')}`}</AppText>
+      <DutySwitches value={duties} onChange={setDuties} disabled={saving} testID="captain-form-duty" />
       <TextField
         label={t('System Instructions')}
         value={form.systemInstructions}
@@ -227,4 +224,5 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
 
 const styles = StyleSheet.create({
   group: { textTransform: 'uppercase', marginTop: spacing.md, marginBottom: spacing.sm },
+  hint: { marginBottom: spacing.sm },
 });

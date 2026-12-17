@@ -4,7 +4,7 @@ namespace Armada.Core.Services.Hosting
     using Armada.Core.Models;
 
     /// <summary>
-    /// Outcomes the Admiral announces to the host (R17-3.1): a finished voyage, an applied escalation, and a recorded
+    /// Outcomes the Admiral announces to the host (R17-3.1): a finished voyage, an applied tier-up, and a recorded
     /// concurrency event, for landing summaries, push notifications and live delivery. The Admiral logs and ignores
     /// exceptions from these members. Thread safety: implementations must be safe to call from any thread.
     /// </summary>
@@ -18,11 +18,11 @@ namespace Armada.Core.Services.Hosting
         Task VoyageCompleteAsync(Voyage voyage);
 
         /// <summary>
-        /// Called after an escalation is applied and its <c>mission.escalated</c> event recorded.
+        /// Called after a tier-up is applied and its <c>mission.tiered_up</c> event recorded.
         /// </summary>
-        /// <param name="mission">The escalated mission.</param>
+        /// <param name="mission">The tiered-up mission.</param>
         /// <param name="captain">The captain it moved to, or null.</param>
-        void MissionEscalated(Mission mission, Captain? captain);
+        void MissionTieredUp(Mission mission, Captain? captain);
 
         /// <summary>
         /// Called after a <c>concurrency.limit_exceeded</c> event is recorded.
@@ -31,7 +31,7 @@ namespace Armada.Core.Services.Hosting
         void ConcurrencyEventRecorded(ArmadaEvent evt);
 
         /// <summary>
-        /// Called after a stage overran its time and its event was recorded (R17-4.5): rerouted, escalated, held for a
+        /// Called after a stage overran its time and its event was recorded (R17-4.5): rerouted, tiered up, held for a
         /// person, failed, or only warned. The default does nothing.
         /// </summary>
         /// <param name="mission">The stage.</param>

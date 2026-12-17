@@ -1,4 +1,4 @@
-import type { ObjectiveRefinementSummaryResponse } from '../types/models';
+import type { ObjectiveRefinementSummaryResponse } from '@armada/client/types/models';
 
 function lines(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];

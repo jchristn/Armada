@@ -99,7 +99,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// POST /api/v1/tenants with an <c>Idempotency-Key</c> (1.8.0): repeating the call with the same key and body
+        /// POST /api/v1/tenants with an <c>Idempotency-Key</c> (2.0.0): repeating the call with the same key and body
         /// returns the first result (including a credential created with it) instead of creating a second tenant.
         /// </summary>
         /// <param name="data">Tenant, owner and credential request.</param>
@@ -119,7 +119,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// DELETE /api/v1/tenants/{id}?purge=true (1.8.0): delete the tenant and every row and file that belongs to it,
+        /// DELETE /api/v1/tenants/{id}?purge=true (2.0.0): delete the tenant and every row and file that belongs to it,
         /// and return what was removed.
         /// </summary>
         /// <param name="id">Tenant id.</param>
@@ -132,7 +132,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// PUT /api/v1/tenants/{id}/state (1.8.0, global admins): suspend, reactivate or schedule deletion.
+        /// PUT /api/v1/tenants/{id}/state (2.0.0, global admins): suspend, reactivate or schedule deletion.
         /// </summary>
         /// <param name="id">Tenant id.</param>
         /// <param name="request">New state, reason and (for PendingDeletion) the deletion time.</param>
@@ -145,7 +145,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/tenants/{id}/entitlements (1.8.0).
+        /// GET /api/v1/tenants/{id}/entitlements (2.0.0).
         /// </summary>
         /// <param name="id">Tenant id.</param>
         /// <param name="token">Cancellation token.</param>
@@ -157,7 +157,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// PUT /api/v1/tenants/{id}/entitlements (1.8.0, global admins).
+        /// PUT /api/v1/tenants/{id}/entitlements (2.0.0, global admins).
         /// </summary>
         /// <param name="id">Tenant id.</param>
         /// <param name="entitlements">New limits.</param>
@@ -170,7 +170,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/tenants/{id}/usage (1.8.0): counts and token use in a time range.
+        /// GET /api/v1/tenants/{id}/usage (2.0.0): counts and token use in a time range.
         /// </summary>
         /// <param name="id">Tenant id.</param>
         /// <param name="fromUtc">Range start, or null for 30 days ago.</param>
@@ -188,7 +188,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// POST /api/v1/tenants/{id}/exports (1.8.0): start a data export; poll <see cref="GetExportAsync"/> until it is
+        /// POST /api/v1/tenants/{id}/exports (2.0.0): start a data export; poll <see cref="GetExportAsync"/> until it is
         /// Completed or Failed.
         /// </summary>
         /// <param name="id">Tenant id.</param>
@@ -201,7 +201,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/tenants/{id}/exports (1.8.0): the tenant's exports, newest first.
+        /// GET /api/v1/tenants/{id}/exports (2.0.0): the tenant's exports, newest first.
         /// </summary>
         /// <param name="id">Tenant id.</param>
         /// <param name="token">Cancellation token.</param>
@@ -209,11 +209,11 @@ namespace Armada.Client
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         public Task<EnumerationResult<TenantExport>?> ListExportsAsync(string id, CancellationToken token = default)
         {
-            return _Transport.GetAsync<EnumerationResult<TenantExport>>($"/api/v1/tenants/{ArmadaQueryString.Escape(id)}/exports?pageSize=100", null, token);
+            return _Transport.GetAsync<EnumerationResult<TenantExport>>($"/api/v1/tenants/{ArmadaQueryString.Escape(id)}/exports?maxResults=100", null, token);
         }
 
         /// <summary>
-        /// POST /api/v1/tenants/{id}/exports/enumerate (1.8.0): one page of the tenant's exports, newest first.
+        /// POST /api/v1/tenants/{id}/exports/enumerate (2.0.0): one page of the tenant's exports, newest first.
         /// </summary>
         /// <param name="id">Tenant id.</param>
         /// <param name="query">Paging, or null for the first page.</param>
@@ -226,7 +226,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/tenants/{id}/exports/{exportId} (1.8.0).
+        /// GET /api/v1/tenants/{id}/exports/{exportId} (2.0.0).
         /// </summary>
         /// <param name="id">Tenant id.</param>
         /// <param name="exportId">Export id (tex_ prefix).</param>
@@ -239,7 +239,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// GET /api/v1/tenants/{id}/exports/{exportId}/download (1.8.0): the export zip as a stream. Dispose the returned
+        /// GET /api/v1/tenants/{id}/exports/{exportId}/download (2.0.0): the export zip as a stream. Dispose the returned
         /// response when the stream has been read.
         /// </summary>
         /// <param name="id">Tenant id.</param>
@@ -262,7 +262,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// POST /api/v1/users/verify-password (1.8.0, global admins): check a user's email and password in a tenant
+        /// POST /api/v1/users/verify-password (2.0.0, global admins): check a user's email and password in a tenant
         /// without opening a session, so the onboarding service can sign in the owner of a suspended tenant.
         /// </summary>
         /// <param name="request">Tenant, email and password.</param>

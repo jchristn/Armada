@@ -453,9 +453,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = await JsonHelper.DeserializeAsync<EnumerationResult<Fleet>>(response);
 
                 Assert(result.Objects != null, "Should have Objects");
-                Assert(result.PageNumber >= 0, "Should have PageNumber");
-                Assert(result.PageSize >= 0, "Should have PageSize");
-                Assert(result.TotalPages >= 0, "Should have TotalPages");
+                Assert(result.MaxResults >= 0, "Should have MaxResults");
                 Assert(result.TotalRecords >= 0, "Should have TotalRecords");
                 AssertTrue(result.Success);
             }));
@@ -508,7 +506,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.TotalRecords >= 25, "TotalRecords should be >= 25");
-                Assert(result.TotalPages >= 3, "TotalPages should be >= 3");
             }));
 
             cases.Add(CaseAsync("list_fleets_25_fleets_page_1_has_10_items", "List Fleets 25 Fleets Page 1 Has 10 Items", TestTags.Positive, async () =>
@@ -523,7 +520,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(1, result.PageNumber);
+                AssertEqual(0, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_fleets_25_fleets_page_2_has_10_items", "List Fleets 25 Fleets Page 2 Has 10 Items", TestTags.Positive, async () =>
@@ -538,7 +535,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 AssertEqual(10, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_fleets_25_fleets_page_3_has_5_items", "List Fleets 25 Fleets Page 3 Has 5 Items", TestTags.Positive, async () =>
@@ -553,7 +550,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.Objects.Count >= 5, "Page 3 should have at least 5 items");
-                AssertEqual(3, result.PageNumber);
+                AssertEqual(20, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_fleets_25_fleets_pagesize_10_verify_first_record_on_page_1", "List Fleets 25 Fleets PageSize 10 Verify First Record On Page 1", TestTags.Positive, async () =>
@@ -576,7 +573,7 @@ namespace Test.Shared.Suites.E2E
                     FleetListResult pageListResult = await ListFleetsAsync(authClient, pageSize: 10, pageNumber: page, order: "CreatedAscending");
 
                     EnumerationResult<Fleet> pageResult = pageListResult.Result;
-                    totalPages = pageResult.TotalPages;
+                    totalPages = PageCount.Of(pageResult);
                     foreach (Fleet f in pageResult.Objects)
                     {
                         if (createdIds.Contains(f.Id))
@@ -602,7 +599,7 @@ namespace Test.Shared.Suites.E2E
                     FleetListResult pageListResult = await ListFleetsAsync(authClient, pageSize: 10, pageNumber: page, order: "CreatedAscending");
 
                     EnumerationResult<Fleet> pageResult = pageListResult.Result;
-                    totalPages = pageResult.TotalPages;
+                    totalPages = PageCount.Of(pageResult);
                     foreach (Fleet f in pageResult.Objects)
                     {
                         if (f.Id == lastCreatedId)
@@ -627,7 +624,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.TotalRecords >= 25, "TotalRecords should be >= 25");
-                Assert(result.TotalPages >= 5, "TotalPages should be >= 5");
                 AssertEqual(5, result.Objects.Count);
             }));
 
@@ -656,7 +652,7 @@ namespace Test.Shared.Suites.E2E
                 FleetListResult firstListResult = await ListFleetsAsync(authClient, pageSize: 10, pageNumber: 1);
 
                 EnumerationResult<Fleet> firstResult = firstListResult.Result;
-                int totalPages = firstResult.TotalPages;
+                int totalPages = PageCount.Of(firstResult);
 
                 FleetListResult fleetListResult = await ListFleetsAsync(authClient, pageSize: 10, pageNumber: totalPages + 1);
 
@@ -737,7 +733,7 @@ namespace Test.Shared.Suites.E2E
 
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
-                AssertEqual(3, result.PageSize);
+                AssertEqual(3, result.MaxResults);
             }));
 
             #endregion
@@ -915,9 +911,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.Objects != null, "Should have Objects");
-                Assert(result.PageNumber >= 0, "Should have PageNumber");
-                Assert(result.PageSize >= 0, "Should have PageSize");
-                Assert(result.TotalPages >= 0, "Should have TotalPages");
+                Assert(result.MaxResults >= 0, "Should have MaxResults");
                 Assert(result.TotalRecords >= 0, "Should have TotalRecords");
                 Assert(result.Success || !result.Success, "Should have Success");
             }));
@@ -935,7 +929,6 @@ namespace Test.Shared.Suites.E2E
 
                 AssertEqual(5, result.Objects.Count);
                 Assert(result.TotalRecords >= 15, "TotalRecords should be >= 15");
-                Assert(result.TotalPages >= 3, "TotalPages should be >= 3");
             }));
 
             cases.Add(CaseAsync("enumerate_fleets_page_2_has_correct_items", "Enumerate Fleets Page 2 Has Correct Items", TestTags.Positive, async () =>
@@ -950,7 +943,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(2, result.PageNumber);
+                AssertEqual(5, result.Skip);
             }));
 
             cases.Add(CaseAsync("enumerate_fleets_page_3_has_correct_items", "Enumerate Fleets Page 3 Has Correct Items", TestTags.Positive, async () =>
@@ -965,7 +958,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 AssertEqual(5, result.Objects.Count);
-                AssertEqual(3, result.PageNumber);
+                AssertEqual(10, result.Skip);
             }));
 
             cases.Add(CaseAsync("enumerate_fleets_beyond_last_page_returns_empty_objects", "Enumerate Fleets Beyond Last Page Returns Empty Objects", TestTags.Positive, async () =>
@@ -979,7 +972,7 @@ namespace Test.Shared.Suites.E2E
                 FleetListResult firstListResult = await EnumerateFleetsAsync(authClient, pageSize: 5, pageNumber: 1);
 
                 EnumerationResult<Fleet> firstResult = firstListResult.Result;
-                int totalPages = firstResult.TotalPages;
+                int totalPages = PageCount.Of(firstResult);
 
                 FleetListResult fleetListResult = await EnumerateFleetsAsync(authClient, pageSize: 5, pageNumber: totalPages + 1);
 
@@ -1083,7 +1076,7 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> enumResult = enumListResult.Result;
 
                 AssertEqual(listResult.TotalRecords, enumResult.TotalRecords);
-                AssertEqual(listResult.TotalPages, enumResult.TotalPages);
+                AssertEqual(PageCount.Of(listResult), PageCount.Of(enumResult));
                 AssertEqual(listResult.Objects.Count, enumResult.Objects.Count);
 
                 for (int i = 0; i < listResult.Objects.Count; i++)
@@ -1139,7 +1132,7 @@ namespace Test.Shared.Suites.E2E
 
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
-                AssertEqual(3, result.PageSize);
+                AssertEqual(3, result.MaxResults);
                 AssertEqual(3, result.Objects.Count);
             }));
 
@@ -1245,7 +1238,7 @@ namespace Test.Shared.Suites.E2E
 
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
-                AssertEqual(1, result.PageNumber);
+                AssertEqual(0, result.Skip);
             }));
 
             cases.Add(CaseAsync("list_fleets_single_fleet_totalpages_1", "List Fleets Single Fleet TotalPages 1", TestTags.Positive, async () =>
@@ -1261,7 +1254,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.TotalRecords >= 1, "TotalRecords should be >= 1");
-                Assert(result.TotalPages >= 1, "TotalPages should be >= 1");
             }));
 
             cases.Add(CaseAsync("list_fleets_exactly_pagesize_fleets_totalpages_1", "List Fleets Exactly PageSize Fleets TotalPages 1", TestTags.Positive, async () =>
@@ -1276,7 +1268,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.TotalRecords >= 10, "TotalRecords should be >= 10");
-                Assert(result.TotalPages >= 1, "TotalPages should be >= 1");
                 AssertEqual(10, result.Objects.Count);
             }));
 
@@ -1292,7 +1283,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.TotalRecords >= 11, "TotalRecords should be >= 11");
-                Assert(result.TotalPages >= 2, "TotalPages should be >= 2");
             }));
 
             cases.Add(CaseAsync("list_fleets_pagesize_1_returns_1_item_per_page", "List Fleets PageSize 1 Returns 1 Item Per Page", TestTags.Positive, async () =>
@@ -1307,7 +1297,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 AssertEqual(1, result.Objects.Count);
-                Assert(result.TotalPages >= 3, "TotalPages should be >= 3");
             }));
 
             cases.Add(CaseAsync("list_fleets_large_pagesize_returns_all_items", "List Fleets Large PageSize Returns All Items", TestTags.Positive, async () =>
@@ -1322,7 +1311,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Fleet> result = fleetListResult.Result;
 
                 Assert(result.Objects.Count >= 5, "Should return at least 5 items");
-                Assert(result.TotalPages >= 1, "TotalPages should be >= 1");
             }));
 
             cases.Add(CaseAsync("list_fleets_success_is_true", "List Fleets Success Is True", TestTags.Positive, async () =>
@@ -1478,14 +1466,14 @@ namespace Test.Shared.Suites.E2E
             if (pageSize.HasValue)
             {
                 url.Append(hasQuery ? "&" : "?");
-                url.Append("pageSize=").Append(pageSize.Value);
+                url.Append("maxResults=").Append(pageSize.Value);
                 hasQuery = true;
             }
 
             if (pageNumber.HasValue)
             {
                 url.Append(hasQuery ? "&" : "?");
-                url.Append("pageNumber=").Append(pageNumber.Value);
+                url.Append("skip=").Append((pageNumber.Value - 1) * (pageSize ?? 10));
                 hasQuery = true;
             }
 
@@ -1509,17 +1497,17 @@ namespace Test.Shared.Suites.E2E
         {
             object queryBody;
             if (pageSize.HasValue && pageNumber.HasValue && order != null)
-                queryBody = new { PageSize = pageSize.Value, PageNumber = pageNumber.Value, Order = order };
+                queryBody = new { MaxResults = pageSize.Value, Skip = (pageNumber.Value - 1) * pageSize.Value, Order = order };
             else if (pageSize.HasValue && pageNumber.HasValue)
-                queryBody = new { PageSize = pageSize.Value, PageNumber = pageNumber.Value };
+                queryBody = new { MaxResults = pageSize.Value, Skip = (pageNumber.Value - 1) * pageSize.Value };
             else if (pageSize.HasValue && order != null)
-                queryBody = new { PageSize = pageSize.Value, Order = order };
+                queryBody = new { MaxResults = pageSize.Value, Order = order };
             else if (pageNumber.HasValue && order != null)
-                queryBody = new { PageNumber = pageNumber.Value, Order = order };
+                queryBody = new { Skip = (pageNumber.Value - 1) * 10, Order = order };
             else if (pageSize.HasValue)
-                queryBody = new { PageSize = pageSize.Value };
+                queryBody = new { MaxResults = pageSize.Value };
             else if (pageNumber.HasValue)
-                queryBody = new { PageNumber = pageNumber.Value };
+                queryBody = new { Skip = (pageNumber.Value - 1) * 10 };
             else if (order != null)
                 queryBody = new { Order = order };
             else

@@ -16,7 +16,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Writes a tenant's data to a zip for the owner to download (1.8.0). Each export is a folder entry under
+    /// Writes a tenant's data to a zip for the owner to download (2.0.0). Each export is a folder entry under
     /// <c>&lt;data&gt;/exports/&lt;tenantId&gt;/</c>: the archive (<c>&lt;id&gt;.zip</c>) and its status
     /// (<c>&lt;id&gt;.json</c>). Users are redacted (no password hashes) and credentials carry no bearer tokens. An
     /// archive is deleted 7 days after it completes. One export runs per tenant at a time.
@@ -225,8 +225,8 @@ namespace Armada.Core.Services
                     await AddAsync(zip, manifest, "missions.json", await _Database.Missions.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "signals.json", await _Database.Signals.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "events.json", await _Database.Events.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
-                    List<Persona> personas = (await _Database.Personas.EnumerateAsync().ConfigureAwait(false)).Where(p => String.Equals(p.TenantId, tenantId, StringComparison.Ordinal)).ToList();
-                    await AddAsync(zip, manifest, "personas.json", personas).ConfigureAwait(false);
+                    List<Employee> employees = await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenantId)).ConfigureAwait(false);
+                    await AddAsync(zip, manifest, "employees.json", employees).ConfigureAwait(false);
                     List<Pipeline> pipelines = (await _Database.Pipelines.EnumerateAsync().ConfigureAwait(false)).Where(p => String.Equals(p.TenantId, tenantId, StringComparison.Ordinal)).ToList();
                     await AddAsync(zip, manifest, "pipelines.json", pipelines).ConfigureAwait(false);
                     TenantEntitlements? entitlements = await _Database.Tenants.ReadEntitlementsAsync(tenantId).ConfigureAwait(false);

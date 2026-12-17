@@ -50,7 +50,7 @@ namespace Armada.Core.BlackBox.Storage
                     AfterId = cursor,
                     StorageTarget = BlackBoxStorageTargetEnum.Database,
                     ExcludeStorageTarget = true,
-                    PageSize = Math.Min(500, cap - inventory.ExternalEntryRefs.Count)
+                    MaxResults = Math.Min(500, cap - inventory.ExternalEntryRefs.Count)
                 }, token).ConfigureAwait(false);
                 if (page.Objects.Count == 0) break;
                 foreach (BlackBoxEntry entry in page.Objects)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listPipelines, listVessels } from '@dashboard/api/client';
-import type { Pipeline, Vessel } from '@dashboard/types/models';
+import { listPipelines, listVessels } from '@armada/client';
+import type { Pipeline, Vessel } from '@armada/client/types/models';
 import { buildDispatchArguments, validateDispatch, type DispatchDraft } from '@dashboard/lib/askQuickActions';
 import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
 import { CaptainTargetPicker } from '../app/CaptainTargetPicker';
@@ -39,7 +39,7 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
 
   useEffect(() => {
     let active = true;
-    Promise.all([listVessels({ pageSize: 9999 }), listPipelines({ pageSize: 500 }).catch(() => null)])
+    Promise.all([listVessels({ maxResults: 9999 }), listPipelines({ maxResults: 500 }).catch(() => null)])
       .then(([v, p]) => {
         if (!active) return;
         const list = (v?.objects || []).slice().sort((a, b) => a.name.localeCompare(b.name));

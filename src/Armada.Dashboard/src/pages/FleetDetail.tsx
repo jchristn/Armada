@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getFleet, listVessels, listPipelines, createFleet, updateFleet, deleteFleet, apiErrorMessage } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Fleet, Vessel, Pipeline } from '../types/models';
+import { getFleet, listVessels, listPipelines, createFleet, updateFleet, deleteFleet, apiErrorMessage } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Fleet, Vessel, Pipeline } from '@armada/client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
@@ -104,7 +104,7 @@ export default function FleetDetail() {
         setConfirm(c => ({ ...c, open: false }));
         if (!(await deletion.run({ kind: 'fleet', action: () => deleteFleet(fleet.id), errorMessage: (err) => apiErrorMessage(err, t('Delete failed.')) }))) return;
         pushToast('warning', t('Fleet "{{name}}" deleted.', { name: fleet.name }));
-        navigate('/fleets');
+        navigate('/vessels?tab=fleets');
       },
     });
   }
@@ -128,7 +128,7 @@ export default function FleetDetail() {
     <div>
       <PageHeader
         breadcrumb={[
-          { label: t('Fleets'), to: '/fleets', title: t('Back to the list of all fleets.') },
+          { label: t('Fleets'), to: '/vessels?tab=fleets', title: t('Back to the list of all fleets.') },
           { label: fleet.name },
         ]}
         title={fleet.name}
@@ -157,7 +157,7 @@ export default function FleetDetail() {
               <select title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Worker stage.')} value={form.defaultPipelineId} onChange={e => setForm({ ...form, defaultPipelineId: e.target.value })}>
                 <option value="">{t('None (WorkerOnly)')}</option>
                 {pipelines.map(p => (
-                  <option key={p.id} value={p.id}>{p.name} ({p.stages.map(s => s.personaName).join(' -> ')})</option>
+                  <option key={p.id} value={p.id}>{p.name} ({p.stages.map(s => s.employeeName).join(' -> ')})</option>
                 ))}
               </select>
             </label>

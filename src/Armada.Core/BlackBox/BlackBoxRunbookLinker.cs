@@ -148,7 +148,7 @@ namespace Armada.Core.BlackBox
                 AuthContext scope = String.IsNullOrEmpty(entry.UserId)
                     ? AuthContext.Authenticated(entry.TenantId!, "blackbox", false, true, "BlackBox")
                     : AuthContext.Authenticated(entry.TenantId!, entry.UserId!, false, false, "BlackBox");
-                EnumerationResult<Runbook> page = await _Runbooks.EnumerateAsync(scope, new RunbookQuery { Active = true, PageNumber = 1, PageSize = BlackBoxInsightLimits.MaxRunbookCandidates }, token).ConfigureAwait(false);
+                EnumerationResult<Runbook> page = await _Runbooks.EnumerateAsync(scope, new RunbookQuery { Active = true, MaxResults = BlackBoxInsightLimits.MaxRunbookCandidates }, token).ConfigureAwait(false);
                 return page.Objects;
             }
             catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))

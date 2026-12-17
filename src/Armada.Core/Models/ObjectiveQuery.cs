@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Query for objective enumeration.
     /// </summary>
-    public class ObjectiveQuery
+    public class ObjectiveQuery : PagedQuery
     {
         /// <summary>
         /// Tenant scope or filter.
@@ -130,35 +130,10 @@ namespace Armada.Core.Models
         public DateTime? ToUtc { get; set; } = null;
 
         /// <summary>
-        /// Page number (1-based). Default 1; a smaller value is normalized to 1.
+        /// Instantiate.
         /// </summary>
-        public int PageNumber
+        public ObjectiveQuery() : base(50)
         {
-            get => _PageNumber;
-            set => _PageNumber = value < 1 ? 1 : value;
         }
-
-        /// <summary>
-        /// Page size. Default 50, minimum 1, maximum 1000 (CollectionLimits.MaxPageSize); a value outside the range is
-        /// normalized to the nearest bound.
-        /// </summary>
-        public int PageSize
-        {
-            get => _PageSize;
-            set
-            {
-                if (value < CollectionLimits.MinPageSize) _PageSize = CollectionLimits.MinPageSize;
-                else if (value > CollectionLimits.MaxPageSize) _PageSize = CollectionLimits.MaxPageSize;
-                else _PageSize = value;
-            }
-        }
-
-        /// <summary>
-        /// Zero-based offset.
-        /// </summary>
-        public int Offset => (PageNumber - 1) * PageSize;
-
-        private int _PageNumber = 1;
-        private int _PageSize = 50;
     }
 }

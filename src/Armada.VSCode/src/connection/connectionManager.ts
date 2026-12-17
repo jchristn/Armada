@@ -15,11 +15,11 @@
  */
 
 import * as vscode from 'vscode';
-import { ApiError, authenticate, lookupTenants, whoami } from '@dashboard/api/client';
-import type { WhoAmIResult } from '@dashboard/types/models';
+import { ApiError, authenticate, lookupTenants, whoami } from '@armada/client';
+import type { WhoAmIResult } from '@armada/client/types/models';
 import { ArmadaSettings, readSettings } from '../config';
 import { describeError, NotConnectedError } from '../transport/errors';
-import { HostCredential, normalizeBaseUrl, readHealth, useAdmiral } from '../transport/hostClient';
+import { CONTRACT_HEADERS, HostCredential, normalizeBaseUrl, readHealth, useAdmiral } from '../transport/hostClient';
 import { checkContract } from './contract';
 import { AdmiralEndpoint, canonicalBaseUrl, discoverEndpoints, EndpointCredential } from './endpoints';
 import { discoverLocalAdmiral, isLocalAdmiral, isLoopbackUrl } from './localDiscovery';
@@ -557,7 +557,7 @@ export class ConnectionManager implements vscode.Disposable {
 /** True when the Admiral answers GET /api/v1/status/health within 2.5 seconds. Never throws. */
 export async function probeHealth(baseUrl: string): Promise<boolean> {
   try {
-    const response = await fetch(`${normalizeBaseUrl(baseUrl)}/api/v1/status/health`, { signal: AbortSignal.timeout(2500) });
+    const response = await fetch(`${normalizeBaseUrl(baseUrl)}/api/v1/status/health`, { headers: { ...CONTRACT_HEADERS }, signal: AbortSignal.timeout(2500) });
     return response.ok;
   } catch {
     return false;

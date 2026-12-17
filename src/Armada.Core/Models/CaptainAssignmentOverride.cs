@@ -4,10 +4,10 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// A per-persona captain override selected at dispatch time. Binds a pipeline step (identified by its
-    /// persona name) to a preferred captain and a fallback capability tier. When the preferred captain is
+    /// A per-employee captain override selected at dispatch time. Binds a pipeline step (identified by its
+    /// employee name) to a preferred captain and a fallback capability tier. When the preferred captain is
     /// idle, dispatch assigns it; when it is busy, dispatch falls back to an idle captain at or above
-    /// <see cref="FallbackTier"/>. Applies to every mission of the persona in the voyage, including fan-out
+    /// <see cref="FallbackTier"/>. Applies to every mission of the employee in the voyage, including fan-out
     /// missions produced by an Architect stage.
     /// </summary>
     public class CaptainAssignmentOverride
@@ -15,27 +15,32 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Persona name the override applies to (for example "Worker", "Architect", "Judge",
+        /// Employee name the override applies to (for example "Worker", "Architect", "Judge",
         /// "Test Engineer"). Required and non-empty.
         /// </summary>
-        public string Persona
+        public string EmployeeName
         {
-            get => _Persona;
+            get => _Employee;
             set
             {
-                if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(Persona));
-                _Persona = value;
+                if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(EmployeeName));
+                _Employee = value;
             }
         }
 
         /// <summary>
-        /// Preferred captain identifier (cpt_ prefix), or null to leave the persona on normal routing while
+        /// Identifier of that employee (emp_), or null when the name matches none.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Preferred captain identifier (cpt_ prefix), or null to leave the employee on normal routing while
         /// still supplying a <see cref="FallbackTier"/>.
         /// </summary>
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
-        /// Runtime login (rlg_ prefix): the persona's missions go to any captain bound to this login. Null when the
+        /// Runtime login (rlg_ prefix): the employee's missions go to any captain bound to this login. Null when the
         /// assignment names a captain or a runtime. At most one of <see cref="CaptainId"/>, <see cref="LoginId"/> and
         /// <see cref="Runtime"/> is set.
         /// </summary>
@@ -46,7 +51,7 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Runtime: the persona's missions go to any captain of this runtime (optionally narrowed by <see cref="Model"/>).
+        /// Runtime: the employee's missions go to any captain of this runtime (optionally narrowed by <see cref="Model"/>).
         /// Null when the assignment names a captain or a login.
         /// </summary>
         public AgentRuntimeEnum? Runtime { get; set; } = null;
@@ -59,9 +64,9 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Selection strategy for the persona's missions in this voyage, for example
+        /// Selection strategy for the employee's missions in this voyage, for example
         /// <see cref="CaptainSelectionStrategyEnum.MostRemainingAllowance"/> ("lowest usage"). Null uses the stage,
-        /// persona or server setting.
+        /// employee or server setting.
         /// </summary>
         public CaptainSelectionStrategyEnum? Strategy { get; set; } = null;
 
@@ -72,11 +77,11 @@ namespace Armada.Core.Models
         /// </summary>
         public CaptainTierEnum? FallbackTier { get; set; } = null;
 
-        /// <summary>When a captain is selected, wait for it instead of using fallback or automatic escalation. Defaults false.</summary>
+        /// <summary>When a captain is selected, wait for it instead of using fallback or automatic tier-up. Defaults false.</summary>
         public bool StrictCaptain { get; set; } = false;
 
         /// <summary>
-        /// Persona prompt variant for the persona's missions in this voyage, or null to use the assigned captain's
+        /// Employee prompt variant for the employee's missions in this voyage, or null to use the assigned captain's
         /// setting (<see cref="CaptainPromptOptions.PromptVariant"/>, default <see cref="PromptVariantEnum.Current"/>).
         /// Fixture battery runs set it per run to compare variants.
         /// </summary>
@@ -86,7 +91,7 @@ namespace Armada.Core.Models
 
         #region Private-Members
 
-        private string _Persona = "Worker";
+        private string _Employee = "Worker";
         private string? _LoginId = null;
         private string? _Model = null;
 
@@ -115,10 +120,10 @@ namespace Armada.Core.Models
         public string? Validate()
         {
             int kinds = (String.IsNullOrEmpty(CaptainId) ? 0 : 1) + (LoginId == null ? 0 : 1) + (Runtime == null ? 0 : 1);
-            if (kinds > 1) return "Captain assignment for " + Persona + " sets more than one of CaptainId, LoginId and Runtime";
-            if (Model != null && Runtime == null) return "Captain assignment for " + Persona + " sets Model without Runtime";
-            if (Runtime.HasValue && !Enum.IsDefined(Runtime.Value)) return "Captain assignment for " + Persona + " has an invalid Runtime";
-            if (Strategy.HasValue && !Enum.IsDefined(Strategy.Value)) return "Captain assignment for " + Persona + " has an invalid Strategy";
+            if (kinds > 1) return "Captain assignment for " + EmployeeName + " sets more than one of CaptainId, LoginId and Runtime";
+            if (Model != null && Runtime == null) return "Captain assignment for " + EmployeeName + " sets Model without Runtime";
+            if (Runtime.HasValue && !Enum.IsDefined(Runtime.Value)) return "Captain assignment for " + EmployeeName + " has an invalid Runtime";
+            if (Strategy.HasValue && !Enum.IsDefined(Strategy.Value)) return "Captain assignment for " + EmployeeName + " has an invalid Strategy";
             return null;
         }
 
@@ -134,14 +139,14 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Instantiate with a persona, preferred captain, and fallback tier.
+        /// Instantiate with an employee, preferred captain, and fallback tier.
         /// </summary>
-        /// <param name="persona">Persona name the override applies to.</param>
+        /// <param name="employee">Employee name the override applies to.</param>
         /// <param name="captainId">Preferred captain identifier, or null.</param>
         /// <param name="fallbackTier">Fallback capability tier, or null.</param>
-        public CaptainAssignmentOverride(string persona, string? captainId, CaptainTierEnum? fallbackTier)
+        public CaptainAssignmentOverride(string employee, string? captainId, CaptainTierEnum? fallbackTier)
         {
-            Persona = persona;
+            EmployeeName = employee;
             CaptainId = captainId;
             FallbackTier = fallbackTier;
         }

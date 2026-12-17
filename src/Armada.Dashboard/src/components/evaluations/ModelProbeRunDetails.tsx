@@ -1,4 +1,4 @@
-import type { ModelEvaluationReport, ModelProbeKind, ModelProbeOutcome, ModelProbeResult } from '../../types/models';
+import type { ModelEvaluationReport, ModelProbeKind, ModelProbeOutcome, ModelProbeResult } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 
 /**
@@ -21,7 +21,7 @@ export const OUTCOME_LABELS: Record<ModelProbeOutcome, string> = {
   CouldNotRun: 'Could not run',
 };
 
-/** The Full Evaluate report: completeness, evaluator, per-persona counts (the source of truth) and the narrative. */
+/** The Full Evaluate report: completeness, evaluator, per-employee counts (the source of truth) and the narrative. */
 export function FullReport({ report }: { report: ModelEvaluationReport }) {
   const { t } = useLocale();
   const narrative = report.narrative;
@@ -32,12 +32,12 @@ export function FullReport({ report }: { report: ModelEvaluationReport }) {
         {report.evaluatorCaptainName && <span className="text-dim">{' '}{t('Evaluator: {{name}}', { name: report.evaluatorCaptainName })}</span>}
       </p>
       {report.warnings.map((warning) => <p key={warning} className="text-warning">{warning}</p>)}
-      {report.personaOutcomes.length > 0 && (
-        <ul className="model-evaluation-personas">
-          {report.personaOutcomes.map((outcome) => (
-            <li key={outcome.persona}>
-              {t('{{persona}}: {{passed}} of {{graded}} passed, {{pending}} pending, {{couldNotRun}} could not run', {
-                persona: outcome.persona, passed: outcome.totals.passed, graded: outcome.totals.graded,
+      {report.employeeOutcomes.length > 0 && (
+        <ul className="model-evaluation-employees">
+          {report.employeeOutcomes.map((outcome) => (
+            <li key={outcome.employeeName}>
+              {t('{{employee}}: {{passed}} of {{graded}} passed, {{pending}} pending, {{couldNotRun}} could not run', {
+                employee: outcome.employeeName, passed: outcome.totals.passed, graded: outcome.totals.graded,
                 pending: outcome.totals.pendingEvaluation, couldNotRun: outcome.totals.couldNotRun,
               })}
             </li>

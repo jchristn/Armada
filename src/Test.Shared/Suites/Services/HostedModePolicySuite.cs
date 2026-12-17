@@ -14,7 +14,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Hosted mode host isolation (1.8.0), in process: the outbound URL guard's address classification (IPv4 and IPv6
+    /// Hosted mode host isolation (2.0.0), in process: the outbound URL guard's address classification (IPv4 and IPv6
     /// literals, mapped, NAT64 and 6to4 forms), host name resolution and connect-time refusal, repository URL validation
     /// in and out of hosted mode, and the hosted-mode policy's vessel input, merge entry and GitHub token rules.
     /// </summary>

@@ -130,8 +130,7 @@ namespace Armada.Tui.Screens.Delivery
         protected override async Task<GridPage<Incident>> FetchPageAsync(GridQuery query, CancellationToken token)
         {
             IncidentQuery q = new IncidentQuery();
-            q.PageNumber = query.PageNumber;
-            q.PageSize = query.PageSize;
+            q.CopyPagingFrom(query.Paging);
             q.Search = EntityUi.Blank(Filter("search"));
             if (Enum.TryParse<IncidentStatusEnum>(Filter("status"), true, out IncidentStatusEnum status)) q.Status = status;
             if (Enum.TryParse<IncidentSeverityEnum>(Filter("severity"), true, out IncidentSeverityEnum severity)) q.Severity = severity;
@@ -231,7 +230,7 @@ namespace Armada.Tui.Screens.Delivery
         {
             try
             {
-                return await ArmadaPaging.ReadAllAsync<Incident>((p, ct) => Context.Client.Incidents.ListAsync(new IncidentQuery { PageNumber = p, PageSize = EntityLookups.PageSize }, ct), 20, token).ConfigureAwait(false);
+                return await ArmadaPaging.ReadAllAsync(new IncidentQuery(), (q, ct) => Context.Client.Incidents.ListAsync(q, ct), 20, token).ConfigureAwait(false);
             }
             catch (ArmadaApiException)
             {

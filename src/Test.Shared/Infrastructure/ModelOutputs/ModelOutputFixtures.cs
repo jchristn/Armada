@@ -52,9 +52,9 @@ namespace Test.Shared.Infrastructure.ModelOutputs
             Make("worker_missing", "Worker", "no completion line", "Implemented the change and committed it.", "CompletionLineMissing", null)
         };
 
-        private static ModelOutputFixture Make(string id, string persona, string description, string text, string expected, string? pendingItem)
+        private static ModelOutputFixture Make(string id, string employee, string description, string text, string expected, string? pendingItem)
         {
-            return new ModelOutputFixture { Id = id, Persona = persona, Description = description, Text = text, Expected = expected, PendingItem = pendingItem };
+            return new ModelOutputFixture { Id = id, EmployeeName = employee, Description = description, Text = text, Expected = expected, PendingItem = pendingItem };
         }
     }
 }

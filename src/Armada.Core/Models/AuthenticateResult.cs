@@ -28,7 +28,7 @@ namespace Armada.Core.Models
         public bool PasswordChangeRequired { get; set; } = false;
 
         /// <summary>
-        /// On a <c>403</c> sign-in (1.8.0): the password was right but the account's tenant is <c>Suspended</c> or
+        /// On a <c>403</c> sign-in (2.0.0): the password was right but the account's tenant is <c>Suspended</c> or
         /// <c>PendingDeletion</c>. Null otherwise.
         /// </summary>
         public Armada.Core.Enums.TenantStateEnum? AccountState { get; set; } = null;

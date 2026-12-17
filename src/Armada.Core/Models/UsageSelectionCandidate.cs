@@ -35,7 +35,7 @@ namespace Armada.Core.Models
         public DateTime? ExpectedFreeUtc { get; set; } = null;
 
         /// <summary>
-        /// Observed stage duration p50 in milliseconds for the mission's persona, or null when the captain has too few
+        /// Observed stage duration p50 in milliseconds for the mission's employee, or null when the captain has too few
         /// completed stages of it (R17-5.17). Breaks a tie inside a comparable group and explains a loss to a faster captain.
         /// </summary>
         public long? StageP50Ms { get; set; } = null;

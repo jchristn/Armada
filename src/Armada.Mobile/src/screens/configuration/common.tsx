@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import type { Fleet, ScopeEnum, Vessel } from '@dashboard/types/models';
+import type { Fleet, ScopeEnum, Vessel } from '@armada/client/types/models';
 import { canChooseScope, canEdit, resolveCreateScope, scopeLabel, type ScopeViewer } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';
 import type { FormField, FormValues } from '../../components/resource/FormSheet';
@@ -110,15 +110,6 @@ export function LocalMasterDetail({ list, detail, title, open, onClose }: { list
       </BottomSheet>
     </>
   );
-}
-
-export function personaPath(name: string): string {
-  return `/personas/${encodeURIComponent(name)}`;
-}
-
-/** Template name options for persona forms. */
-export function templateOptions(t: Translate, names: string[]) {
-  return [{ value: '', label: t('Select a template...') }, ...names.map((n) => ({ value: n, label: n }))];
 }
 
 export function pipelinePath(name: string): string {

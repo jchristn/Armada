@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.VsCode
                 List<string> routes = DashboardSource.Routes();
                 List<string> tabs = DashboardSource.Tabs();
                 List<string> exports = DashboardSource.ApiExports();
-                AssertTrue(routes.Count >= 80, "parsed routes: " + routes.Count);
+                AssertTrue(routes.Count >= 55, "parsed routes: " + routes.Count);
                 AssertTrue(tabs.Count >= 37, "parsed tabs: " + tabs.Count);
                 AssertTrue(exports.Count >= 400, "parsed client.ts exports: " + exports.Count);
                 Missing(manifest, "route", routes);

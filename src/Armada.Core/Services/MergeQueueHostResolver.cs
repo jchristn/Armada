@@ -116,7 +116,7 @@ namespace Armada.Core.Services
                 return new MergeQueueHost(dock.RepositoryPath!, integrationRoot, harborId, dockHost.Commands, windows);
             }
 
-            // A hosted Admiral (1.8.0) never tests or merges a branch on its own host: only an entry whose branch was made
+            // A hosted Admiral (2.0.0) never tests or merges a branch on its own host: only an entry whose branch was made
             // in a Harbor dock is processed, on that Harbor.
             if (_Queue.Settings.HostedMode)
                 throw new HostedModeRefusedException("The merge queue", "Only a branch made by a mission on a Harbor can be merged through the queue; land it from that Harbor.");

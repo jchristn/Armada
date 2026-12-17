@@ -77,7 +77,7 @@ namespace Test.Shared.Suites.Services
                         LoginId = "rlg_a",
                         Snapshots = new List<UsageSnapshotView> { new UsageSnapshotView { Windows = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 38 }, new UsageWindow { Name = "seven_day", UsedPercent = 71 } } } }
                     }));
-                    stub.Replies["GET " + Logins + "/rlg_a/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                    stub.Replies["GET " + Logins + "/rlg_a/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { MaxResults = 100 },
                         new List<Captain> { new Captain("claude-1") { Id = "cpt_1" } }, 1)));
                     HelmCliRun run = await Run(stub, "runtime-login", "show", "personal").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
@@ -332,7 +332,7 @@ namespace Test.Shared.Suites.Services
                     AssertContains("runtime=ClaudeCode", stub.Requests().First(r => r.Path == Logins).Query, "name lookup limited to the captain's runtime");
                     AssertContains("personal@example.com", add.Output, "binding confirmed");
 
-                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 }, new List<Captain> { bound }, 1)));
+                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { MaxResults = 100 }, new List<Captain> { bound }, 1)));
                     stub.Replies["GET /api/v1/captains/cpt_1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(bound));
                     stub.Replies["PUT /api/v1/captains/cpt_1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Captain("claude-1") { Id = "cpt_1" }));
                     HelmCliRun update = await Run(stub, "captain", "update", "cpt_1", "--host-default").ConfigureAwait(false);
@@ -403,7 +403,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("list_server_sorts_host_name_and_persona_matches_now", "UX2: --sort usage and --sort expiry sort on the server, hosts show the Admiral's HostName without a Harbor read, and persona priorities shows what each row matches now", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("list_server_sorts_host_name_and_employee_matches_now", "UX2: --sort usage and --sort expiry sort on the server, hosts show the Admiral's HostName without a Harbor read, and employee priorities shows what each row matches now", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
@@ -419,15 +419,15 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, expiry.ExitCode, expiry.StandardError + expiry.Output);
                     AssertContains("sortBy=LoginExpiresUtc", stub.Requests().Last(r => r.Path == Logins).Query, "expiry sorts on the server");
 
-                    Persona persona = new Persona("Subscription Worker", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
-                    persona.SelectionStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance;
-                    stub.Replies["GET /api/v1/personas/Subscription Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
-                    stub.Replies["GET /api/v1/personas/Subscription%20Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
-                    PersonaPriorityPreview preview = new PersonaPriorityPreview { Persona = "Subscription Worker", SelectedIndex = 0 };
-                    preview.Priorities.Add(new PersonaPriorityMatch { Index = 0, Priority = persona.CaptainPriorities[0], MatchCount = 3, EligibleCount = 2, FreeCount = 1 });
-                    stub.Replies["POST /api/v1/captain-selection/persona-priorities/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(preview));
-                    HelmCliRun show = await Run(stub, "persona", "priorities", "Subscription Worker").ConfigureAwait(false);
+                    Employee employee = new Employee("Subscription Worker", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    employee.SelectionStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance;
+                    stub.Replies["GET /api/v1/employees/by-name/Subscription Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(employee));
+                    stub.Replies["GET /api/v1/employees/by-name/Subscription%20Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(employee));
+                    EmployeePriorityPreview preview = new EmployeePriorityPreview { EmployeeName = "Subscription Worker", SelectedIndex = 0 };
+                    preview.Priorities.Add(new EmployeePriorityMatch { Index = 0, Priority = employee.CaptainPriorities[0], MatchCount = 3, EligibleCount = 2, FreeCount = 1 });
+                    stub.Replies["POST /api/v1/captain-selection/employee-priorities/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(preview));
+                    HelmCliRun show = await Run(stub, "employee", "priorities", "Subscription Worker").ConfigureAwait(false);
                     AssertEqual(0, show.ExitCode, show.StandardError + show.Output);
                     AssertContains("Matches now", show.Output, "matches now table");
                     AssertContains("<- next", show.Output, "the row that runs next");
@@ -436,18 +436,18 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("persona_priorities_name_login_accounts", "UX2-T21: persona priorities keeps the copyable login=rlg_ spec and adds the login's account after it; an unreadable login keeps the spec alone", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_priorities_name_login_accounts", "UX2-T21: employee priorities keeps the copyable login=rlg_ spec and adds the login's account after it; an unreadable login keeps the spec alone", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
-                    Persona persona = new Persona("Subscription Worker", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_a" });
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_gone" });
-                    stub.Replies["GET /api/v1/personas/Subscription Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
-                    stub.Replies["GET /api/v1/personas/Subscription%20Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
+                    Employee employee = new Employee("Subscription Worker", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { LoginId = "rlg_a" });
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { LoginId = "rlg_gone" });
+                    stub.Replies["GET /api/v1/employees/by-name/Subscription Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(employee));
+                    stub.Replies["GET /api/v1/employees/by-name/Subscription%20Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(employee));
                     stub.Replies["GET " + Logins + "/rlg_a"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_a", "personal", "personal@example.com")));
-                    stub.Replies["POST /api/v1/captain-selection/persona-priorities/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new PersonaPriorityPreview { Persona = "Subscription Worker" }));
-                    HelmCliRun show = await Run(stub, "persona", "priorities", "Subscription Worker").ConfigureAwait(false);
+                    stub.Replies["POST /api/v1/captain-selection/employee-priorities/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new EmployeePriorityPreview { EmployeeName = "Subscription Worker" }));
+                    HelmCliRun show = await Run(stub, "employee", "priorities", "Subscription Worker").ConfigureAwait(false);
                     AssertEqual(0, show.ExitCode, show.StandardError + show.Output);
                     AssertContains("login=rlg_a personal@example.com", show.Output, "account after the copyable spec");
                     AssertContains("login=rlg_gone", show.Output, "unreadable login keeps its spec");
@@ -472,7 +472,7 @@ namespace Test.Shared.Suites.Services
 
                     Captain before = new Captain("claude-1") { Id = "cpt_1" };
                     Captain after = new Captain("claude-1") { Id = "cpt_1", LoginId = "rlg_a", Login = new RuntimeLoginSummary { Id = "rlg_a", Name = "personal", AccountEmail = "personal@example.com" } };
-                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 }, new List<Captain> { before }, 1)));
+                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { MaxResults = 100 }, new List<Captain> { before }, 1)));
                     stub.Replies["GET /api/v1/captains/cpt_1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(after));
                     stub.Replies["PUT /api/v1/captains/cpt_1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Captain("claude-1") { Id = "cpt_1", LoginId = "rlg_a" }));
                     HelmCliRun update = await Run(stub, "captain", "update", "cpt_1", "--login", "personal").ConfigureAwait(false);
@@ -544,7 +544,7 @@ namespace Test.Shared.Suites.Services
                     stub.Replies["GET " + Logins] = StubAdmiralReply.Json(Page(personal, foundation, work, codex));
                     stub.Replies["GET " + Logins + "/rlg_work"] = StubAdmiralReply.Json(ArmadaJson.Serialize(work));
                     stub.Replies["GET " + Logins + "/rlg_work/usage"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginUsage { LoginId = "rlg_work" }));
-                    stub.Replies["GET " + Logins + "/rlg_work/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 }, new List<Captain>(), 0)));
+                    stub.Replies["GET " + Logins + "/rlg_work/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { MaxResults = 100 }, new List<Captain>(), 0)));
                     stub.Replies["GET " + Logins + "/rlg_work/sign-in"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginSignIn { LoginId = "rlg_work", HostPlatform = HostPlatformEnum.MacOs, CanOpenTerminal = true,
                         Commands = new List<RuntimeLoginShellCommand> { new RuntimeLoginShellCommand { Shell = HostShellEnum.Posix, Command = "CLAUDE_CONFIG_DIR=~/.armada/logins/work claude" } }, Notes = new List<string> { "Sign in as work@example.net in the browser." } }));
                     stub.Replies["POST " + Logins + "/rlg_work/drain"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginDrainResult { LoginId = "rlg_work", Idle = false, RunningMissionIds = new List<string> { "msn_1", "msn_2" } }));
@@ -610,7 +610,7 @@ namespace Test.Shared.Suites.Services
             => new RuntimeLogin { Id = id, Name = name, AccountEmail = email, Status = status, HarborId = harborId, Runtime = runtime, LastVerifiedUtc = new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc) };
 
         private static string Page(params RuntimeLogin[] logins)
-            => ArmadaJson.Serialize(EnumerationResult<RuntimeLogin>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 }, logins.ToList(), logins.Length));
+            => ArmadaJson.Serialize(EnumerationResult<RuntimeLogin>.Create(new EnumerationQuery { MaxResults = 100 }, logins.ToList(), logins.Length));
 
         private static T Body<T>(RecordingAdmiralStub stub, string method, string path) where T : class
         {

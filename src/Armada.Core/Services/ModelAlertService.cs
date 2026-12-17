@@ -12,11 +12,11 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Evaluates the scorecard of every (model profile, persona) with recent production attempts against the alert
+    /// Evaluates the scorecard of every (model profile, employee) with recent production attempts against the alert
     /// thresholds (docs/MODEL_HETEROGENEITY.md, Alerts, Decision 13), on a periodic background pass and on demand. Raises
-    /// one alert per (profile, revision group, persona, vessel scope, rule), keeps it while the condition holds and
+    /// one alert per (profile, revision group, employee, vessel scope, rule), keeps it while the condition holds and
     /// resolves it when a later pass finds it no longer holds. It only reads scorecard data and writes alert rows: it never
-    /// changes captains, personas, priorities, templates or routing.
+    /// changes captains, employees, priorities, templates or routing.
     /// </summary>
     public class ModelAlertService
     {
@@ -161,7 +161,7 @@ namespace Armada.Core.Services
             ModelAlertSettings settings = _Settings();
             ModelAlertEvaluation evaluation = new ModelAlertEvaluation { EvaluatedUtc = now, TenantId = tenantId };
 
-            // (profile, persona) pairs with production attempts in the default scorecard window.
+            // (profile, employee) pairs with production attempts in the default scorecard window.
             List<StageOutcome> outcomes = new List<StageOutcome>();
             StageOutcomeQuery query = new StageOutcomeQuery
             {
@@ -169,14 +169,13 @@ namespace Armada.Core.Services
                 IsEvaluation = false,
                 FromUtc = now.AddDays(-ModelScorecardRequest.DefaultWindowDays),
                 ToUtc = now,
-                PageSize = OutcomePageSize
+                MaxResults = OutcomePageSize
             };
             for (int page = 1; page <= MaxOutcomePages; page++)
             {
-                query.PageNumber = page;
                 EnumerationResult<StageOutcome> result = await _Database.StageOutcomes.EnumerateAsync(query, token).ConfigureAwait(false);
                 outcomes.AddRange(result.Objects);
-                if (result.Objects.Count == 0 || outcomes.Count >= result.TotalRecords) break;
+                if (!query.MoveNext(result)) break;
                 if (page == MaxOutcomePages) evaluation.Truncated = true;
             }
 
@@ -184,8 +183,8 @@ namespace Armada.Core.Services
             Dictionary<string, Pair> pairs = new Dictionary<string, Pair>(StringComparer.Ordinal);
             foreach (StageOutcome outcome in outcomes)
             {
-                string persona = PersonaCatalog.NormalizeName(outcome.Persona);
-                if (persona.Length == 0) continue;
+                string employee = LegacyPersonaDuties.NormalizeName(outcome.EmployeeName);
+                if (employee.Length == 0) continue;
                 ModelProfileObservation? observation = ModelProfileService.ObservationFrom(outcome);
                 if (observation == null) continue;
                 string identityKey = ModelProfileRules.IdentityKey(outcome.TenantId, ModelProfileRules.IdentityOf(observation));
@@ -195,10 +194,10 @@ namespace Armada.Core.Services
                     profilesByKey[identityKey] = profile;
                 }
                 if (profile == null) continue;
-                string pairKey = profile.Id + "\n" + persona.ToLowerInvariant();
+                string pairKey = profile.Id + "\n" + employee.ToLowerInvariant();
                 if (!pairs.TryGetValue(pairKey, out Pair? pair))
                 {
-                    pair = new Pair { Profile = profile, Persona = persona };
+                    pair = new Pair { Profile = profile, EmployeeName = employee };
                     pairs[pairKey] = pair;
                 }
                 if (!String.IsNullOrEmpty(outcome.VesselId)) pair.VesselIds.Add(outcome.VesselId!);
@@ -207,7 +206,7 @@ namespace Armada.Core.Services
 
             // Scorecards: every vessel together, and each vessel when configured.
             List<Card> cards = new List<Card>();
-            foreach (Pair pair in pairs.Values.OrderBy(p => p.Profile.Id, StringComparer.Ordinal).ThenBy(p => p.Persona, StringComparer.OrdinalIgnoreCase))
+            foreach (Pair pair in pairs.Values.OrderBy(p => p.Profile.Id, StringComparer.Ordinal).ThenBy(p => p.EmployeeName, StringComparer.OrdinalIgnoreCase))
             {
                 List<string?> scopes = new List<string?> { null };
                 if (settings.IncludeVessels) scopes.AddRange(pair.VesselIds.OrderBy(v => v, StringComparer.Ordinal));
@@ -215,13 +214,13 @@ namespace Armada.Core.Services
                 {
                     try
                     {
-                        ModelScorecard card = await _Scorecards.ComputeAsync(pair.Profile, new ModelScorecardRequest { Persona = pair.Persona, VesselId = vesselId }, now, token).ConfigureAwait(false);
+                        ModelScorecard card = await _Scorecards.ComputeAsync(pair.Profile, new ModelScorecardRequest { Employee = pair.EmployeeName, VesselId = vesselId }, now, token).ConfigureAwait(false);
                         if (card.Truncated) evaluation.Truncated = true;
-                        cards.Add(new Card { Profile = pair.Profile, Persona = pair.Persona, VesselId = vesselId, Scorecard = card });
+                        cards.Add(new Card { Profile = pair.Profile, EmployeeName = pair.EmployeeName, VesselId = vesselId, Scorecard = card });
                     }
                     catch (Exception ex) when (!(ex is OperationCanceledException))
                     {
-                        _Logging.Warn(_Header + "scorecard of " + pair.Profile.Id + " as " + pair.Persona + " failed: " + ex.Message);
+                        _Logging.Warn(_Header + "scorecard of " + pair.Profile.Id + " as " + pair.EmployeeName + " failed: " + ex.Message);
                     }
                 }
             }
@@ -231,12 +230,12 @@ namespace Armada.Core.Services
             HashSet<string> keptOpen = new HashSet<string>(StringComparer.Ordinal);
             foreach (Card card in cards)
             {
-                ModelAlertThreshold thresholds = settings.Thresholds.EffectiveFor(card.Persona);
+                ModelAlertThreshold thresholds = settings.Thresholds.EffectiveFor(card.EmployeeName);
                 int minAccepted = thresholds.CostMinAccepted ?? ModelAlertThreshold.DefaultCostMinAccepted;
                 List<double> otherCosts = cards
                     .Where(c => !String.Equals(c.Profile.Id, card.Profile.Id, StringComparison.Ordinal)
                         && String.Equals(c.Profile.TenantId, card.Profile.TenantId, StringComparison.Ordinal)
-                        && PersonaCatalog.Matches(c.Persona, card.Persona)
+                        && LegacyPersonaDuties.Matches(c.EmployeeName, card.EmployeeName)
                         && String.Equals(c.VesselId, card.VesselId, StringComparison.Ordinal))
                     .SelectMany(c => c.Scorecard.Groups)
                     .Select(g => ModelAlertRules.QualifyingCost(g, minAccepted))
@@ -263,7 +262,7 @@ namespace Armada.Core.Services
                         ProfileId = card.Profile.Id,
                         Model = card.Profile.Identity.Model,
                         RevisionGroup = ModelAlertRules.GroupName(group),
-                        Persona = card.Persona,
+                        EmployeeName = card.EmployeeName,
                         VesselId = card.VesselId,
                         VesselName = vesselName,
                         Missions = group.Missions,
@@ -277,17 +276,20 @@ namespace Armada.Core.Services
 
                     foreach (ModelAlertRuleResult rule in target.Rules.Where(r => r.State == ModelAlertRuleStateEnum.Crossed))
                     {
-                        string key = ModelAlertRules.Key(target.TenantId, target.ProfileId, target.RevisionGroup, target.Persona, target.VesselId, rule.Rule);
+                        string key = ModelAlertRules.Key(target.TenantId, target.ProfileId, target.RevisionGroup, target.EmployeeName, target.VesselId, rule.Rule);
                         ModelAlert? alert = await _Database.ModelAlerts.ReadByKeyAsync(key, token).ConfigureAwait(false);
                         bool raised = false;
                         if (alert == null)
                         {
+                            Employee? employee = await EmployeeScopeLookup.ReadAsync(_Database, target.TenantId, target.EmployeeName, null, token).ConfigureAwait(false);
                             alert = new ModelAlert
                             {
                                 TenantId = target.TenantId,
                                 ProfileId = target.ProfileId,
                                 RevisionGroup = target.RevisionGroup,
-                                Persona = target.Persona,
+                                EmployeeName = target.EmployeeName,
+                                EmployeeId = employee?.Id,
+                                Duty = StageEmployeeResolver.DutyOf(target.EmployeeName, employee),
                                 VesselId = target.VesselId,
                                 Rule = rule.Rule,
                                 CreatedUtc = now,
@@ -348,7 +350,7 @@ namespace Armada.Core.Services
         private async Task SuggestTiersAsync(List<StageOutcome> outcomes, Dictionary<string, ModelProfile?> profilesByKey, RoutingDataSettings routing,
             DateTime now, ModelAlertEvaluation evaluation, HashSet<string> keptOpen, CancellationToken token)
         {
-            Dictionary<string, PersonaOutcomeScore> scores = PersonaOutcomeStats.Compute(outcomes, now, routing.HalfLifeDays);
+            Dictionary<string, EmployeeOutcomeScore> scores = EmployeeOutcomeStats.Compute(outcomes, now, routing.HalfLifeDays);
             foreach (ModelProfile profile in profilesByKey.Values.Where(p => p != null).Select(p => p!).OrderBy(p => p.Id, StringComparer.Ordinal))
             {
                 string profileKey = ModelProfileRules.IdentityKey(profile.TenantId, profile.Identity);
@@ -415,7 +417,7 @@ namespace Armada.Core.Services
             string model = String.IsNullOrWhiteSpace(profile.Identity.Model) ? profile.Id : profile.Identity.Model!;
             alert.Model = profile.Identity.Model;
             alert.RevisionGroup = String.Empty;
-            alert.Persona = String.Empty;
+            alert.EmployeeName = String.Empty;
             alert.Title = model + ": outcome data suggests tier " + suggested + " (routing uses " + current + ")";
             alert.Detail = (profile.Tiering.SuggestedReason ?? String.Empty) + " Routing does not change until an administrator applies the suggestion"
                 + " (Apply tier) or sets the profile's tier; an explicit captain tier always wins.";
@@ -460,14 +462,14 @@ namespace Armada.Core.Services
         private sealed class Pair
         {
             public ModelProfile Profile { get; set; } = new ModelProfile();
-            public string Persona { get; set; } = "";
+            public string EmployeeName { get; set; } = "";
             public HashSet<string> VesselIds { get; } = new HashSet<string>(StringComparer.Ordinal);
         }
 
         private sealed class Card
         {
             public ModelProfile Profile { get; set; } = new ModelProfile();
-            public string Persona { get; set; } = "";
+            public string EmployeeName { get; set; } = "";
             public string? VesselId { get; set; } = null;
             public ModelScorecard Scorecard { get; set; } = new ModelScorecard();
         }

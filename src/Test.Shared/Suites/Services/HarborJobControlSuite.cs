@@ -57,16 +57,16 @@ namespace Test.Shared.Suites.Services
                     HarborJobControlService control = new HarborJobControlService(harbors, testDb.Driver, NewManager(harbors));
                     AuthContext admin = AuthContext.Authenticated("default", "default", true, true, "ApiKey");
 
-                    EnumerationResult<HarborJobRecord>? first = await control.EnumerateJobsAsync(admin, harbor.Id, false, new EnumerationQuery { PageNumber = 1, PageSize = 2 }).ConfigureAwait(false);
+                    EnumerationResult<HarborJobRecord>? first = await control.EnumerateJobsAsync(admin, harbor.Id, false, new EnumerationQuery { MaxResults = 2 }).ConfigureAwait(false);
                     AssertNotNull(first);
                     AssertEqual(5L, first!.TotalRecords);
-                    AssertEqual(3, first.TotalPages);
+                    AssertEqual(3, PageCount.Of(first));
                     AssertEqual("job-4,job-3", String.Join(",", first.Objects.Select(j => j.JobId)), "newest launch first");
 
-                    EnumerationResult<HarborJobRecord>? last = await control.EnumerateJobsAsync(admin, harbor.Id, false, new EnumerationQuery { PageNumber = 3, PageSize = 2 }).ConfigureAwait(false);
+                    EnumerationResult<HarborJobRecord>? last = await control.EnumerateJobsAsync(admin, harbor.Id, false, new EnumerationQuery { Skip = 4, MaxResults = 2 }).ConfigureAwait(false);
                     AssertEqual("job-0", String.Join(",", last!.Objects.Select(j => j.JobId)), "the last page holds the remainder");
 
-                    EnumerationResult<HarborJobRecord>? open = await control.EnumerateJobsAsync(admin, harbor.Id, true, new EnumerationQuery { PageSize = 10 }).ConfigureAwait(false);
+                    EnumerationResult<HarborJobRecord>? open = await control.EnumerateJobsAsync(admin, harbor.Id, true, new EnumerationQuery { MaxResults = 10 }).ConfigureAwait(false);
                     AssertEqual(3L, open!.TotalRecords, "openOnly lists only jobs that have not ended");
 
                     AuthContext stranger = AuthContext.Authenticated("other-tenant", "other-user", false, false, "ApiKey");

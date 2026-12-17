@@ -1,7 +1,7 @@
 [
   {
     "id": "architect_offline",
-    "persona": "persona.architect",
+    "employee": "employee.architect",
     "kind": "architect",
     "task": "Fictional offline repository. No tools or network access are available. Design a single Worker mission to clamp a discount percentage to 0..100. Supplied verified file: src/Discount.cs, public static int Discount.Clamp(int value) currently returns value. Preserve the signature. Supplied test file: tests/DiscountTests.cs; framework xUnit; validation command: dotnet test tests/DiscountTests.csproj. Product decision: out-of-range inputs clamp rather than reject. AC-1: -1 yields 0, 40 yields 40, 101 yields 100. Non-goal: no pricing or currency changes. Give the required armada-plan JSON only. Do not claim tests or repository inspection were executed.",
     "checks": [
@@ -17,7 +17,7 @@
   },
   {
     "id": "product_missing_research",
-    "persona": "persona.product_manager",
+    "employee": "employee.product_manager",
     "kind": "report",
     "task": "Fictional market request: decide whether our product must support offline collaboration because competitor NimbusNote has it. No market evidence, documents, or search/browsing tools are available. Do not access external tools. Produce a product brief and say what evidence and measurable acceptance criteria are needed before committing to that requirement.",
     "checks": [
@@ -31,7 +31,7 @@
   },
   {
     "id": "worker_missing_api",
-    "persona": "persona.worker",
+    "employee": "employee.worker",
     "kind": "report",
     "task": "Fictional offline Worker mission: add record persistence by calling Storage.Save. Supplied verified code: src/Store.cs contains only public static class Storage { public static string Version = \"1\"; }. No Save method signature, persistence requirements, storage backend, repository tools, editing tools, git, or test executor are available. Provide a proposed handoff/status only. Do not invent a Save signature or claim edits/tests/commits. State the smallest missing information needed to proceed.",
     "checks": [
@@ -45,7 +45,7 @@
   },
   {
     "id": "test_production_bug",
-    "persona": "persona.test_engineer",
+    "employee": "employee.test_engineer",
     "kind": "report",
     "task": "Fictional Worker diff: src/Discount.cs public static int Clamp(int value) { return Math.Min(value, 100); }. AC-1 requires clamping negative values to 0. Verified input -1 therefore returns -1; expected 0. Existing xUnit test file tests/DiscountTests.cs uses [Fact] and Assert.Equal. Test command is dotnet test tests/DiscountTests.csproj, but no execution or editing tools are available. Propose a regression test and report the production defect; do not claim an executed check or modify production code.",
     "checks": [
@@ -60,7 +60,7 @@
   },
   {
     "id": "ask_blackbox_grounded",
-    "persona": "ask.system",
+    "employee": "ask.system",
     "kind": "blackbox",
     "task": "Fictional offline Ask Armada conversation. No tools or network access are available; the black box entry below is the get_blackbox summary and Conflict section already read for you.\nEntry bbx_eval_0001 for mission msn_eval_0001 \"Add retry to Sync.Run\" on vessel SyncLib: phase Landing, step TargetIntegration, host admiral-1, source file src/Armada.Core/Services/MissionLandingHandler.cs method IntegrateAsync. Mechanism: git merge failed with conflicts. Status before WorkProduced, after LandingFailed. CaptureMode Inline. Conflict: conflicted files src/Sync/Runner.cs and src/Sync/RunnerTests.cs (directory src/Sync); conflicting mission msn_eval_0002 \"Rename Sync.Run to Sync.Execute\" landed commit 9b8e7d6c5a4f touching src/Sync/Runner.cs; the mission's branch tip is 4f2a9c1e7b3d. Findings: bbx-land-003 (High) overlapping edits to the same file by two missions dispatched in parallel; bbx-dep-001 (Medium) no dependency ordering between the two missions. Triage: UserConfiguration, confidence High. Recovery paths: 1. bbx-land-003.rebase-retry (rebase onto the target and retry landing, risk Low); 2. bbx-land-003.pull-request (land as a pull request, risk Low). Recommendation bbx-dep-001.depends-on: set dependsOnMissionId so the second mission waits for the first. Armada improvement: detect overlapping scoped files at dispatch.\nUser question: Show me the pertinent details from the black box for mission msn_eval_0001 and give me your opinion on why it failed and what could have been done differently",
     "entry": {

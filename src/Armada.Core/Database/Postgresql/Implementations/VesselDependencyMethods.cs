@@ -101,6 +101,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(vesselId)) throw new ArgumentNullException(nameof(vesselId));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(tenantId, vesselId);
 
             Action<NpgsqlCommand> bind = cmd =>
             {
@@ -113,16 +114,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM vessel_dependencies WHERE tenant_id = @tenant_id AND vessel_id = @vessel_id;", bind, token).ConfigureAwait(false);
                 List<VesselDependency> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM vessel_dependencies WHERE tenant_id = @tenant_id AND vessel_id = @vessel_id ORDER BY ecosystem ASC, package_name ASC, project_path ASC, id ASC" + PostgresqlCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM vessel_dependencies WHERE tenant_id = @tenant_id AND vessel_id = @vessel_id ORDER BY ecosystem ASC, package_name ASC, project_path ASC, id ASC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
-                EnumerationResult<VesselDependency> result = new EnumerationResult<VesselDependency>();
-                result.PageNumber = query.PageNumber;
-                result.PageSize = query.PageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / query.PageSize);
-                result.Objects = rows;
-                return result;
+                return EnumerationResult<VesselDependency>.Create(query, rows, total);
             }
         }
 

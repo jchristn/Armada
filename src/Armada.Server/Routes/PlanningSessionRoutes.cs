@@ -69,7 +69,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Planning Sessions")
                 .WithSummary("Enumerate planning sessions")
-                .WithDescription("One page of the planning sessions visible to the caller, paged in the database: most recently updated first (CreatedDescending, the default) or least recently updated first (CreatedAscending), id as the tie-break. Filters: status, captainId, vesselId, fleetId, createdAfter, createdBefore; a global admin may narrow with tenantId and userId, a tenant admin with userId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10).")
+                .WithDescription("One page of the planning sessions visible to the caller, paged in the database: most recently updated first (CreatedDescending, the default) or least recently updated first (CreatedAscending), id as the tie-break. Filters: status, captainId, vesselId, fleetId, createdAfter, createdBefore; a global admin may narrow with tenantId and userId, a tenant admin with userId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<PlanningSession>>("One page"))
                 .WithSecurity("ApiKey"));
@@ -232,7 +232,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Planning")
                 .WithSummary("Enumerate a planning session's transcript")
-                .WithDescription("One page of the session's messages, paged in the database: newest first (CreatedDescending, the default) or oldest first (CreatedAscending), by sequence with the id as the tie-break. TotalRecords is the transcript length. Paging comes from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, order).")
+                .WithDescription("One page of the session's messages, paged in the database: newest first (CreatedDescending, the default) or oldest first (CreatedAscending), by sequence with the id as the tie-break. TotalRecords is the transcript length. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Planning session ID (psn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and order", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<PlanningSessionMessage>>("One page of messages"))
@@ -336,7 +336,7 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<Voyage>("The dispatched voyage"))
                 .WithTag("Planning")
                 .WithSummary("Dispatch from a planning session")
                 .WithDescription("Creates a voyage from selected or inferred planning output and links it to every objective linked to the session. When linking would push an objective's id lists over MaxLinkedIds the call fails with 400 CollectionLimitExceeded, naming the voyage that was dispatched.")
@@ -385,7 +385,7 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<PlanningSessionSummaryResponse>("Dispatch draft"))
                 .WithTag("Planning")
                 .WithSummary("Summarize planning output into a dispatch draft")
                 .WithDescription("Generates a server-owned dispatch draft from selected or inferred planning output without launching the voyage yet.")

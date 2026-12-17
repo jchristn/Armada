@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { listFleets, listVessels } from '../../api/client';
-import { listAll } from '../../api/paging';
-import type { Fleet, Vessel } from '../../types/models';
+import { listFleets, listVessels } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { Fleet, Vessel } from '@armada/client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DialogShell from '../shared/DialogShell';
 import DataTable from '../shared/DataTable';

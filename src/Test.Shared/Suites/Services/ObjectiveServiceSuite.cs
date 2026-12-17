@@ -168,8 +168,7 @@ namespace Test.Shared.Suites.Services
 
                     EnumerationResult<Objective> filtered = await objectives.EnumerateAsync(auth, new ObjectiveQuery
                     {
-                        PageNumber = 1,
-                        PageSize = 25,
+                        MaxResults = 25,
                         VesselId = vessel.Id,
                         Search = "objective support"
                     }).ConfigureAwait(false);
@@ -316,8 +315,7 @@ namespace Test.Shared.Suites.Services
                 AuthContext auth = AuthContext.Authenticated(tenantId, userId, false, true, "UnitTest");
                 EnumerationResult<Objective> result = await objectives.EnumerateAsync(auth, new ObjectiveQuery
                 {
-                    PageNumber = 1,
-                    PageSize = 25,
+                    MaxResults = 25,
                     Search = "Latest backlog title"
                 }).ConfigureAwait(false);
 
@@ -374,8 +372,7 @@ namespace Test.Shared.Suites.Services
                         ObjectiveService restored = new ObjectiveService(testDb.Driver);
                         EnumerationResult<Objective> result = await restored.EnumerateAsync(auth, new ObjectiveQuery
                         {
-                            PageNumber = 1,
-                            PageSize = 25
+                            MaxResults = 25
                         }).ConfigureAwait(false);
 
                         AssertEqual(1, result.Objects.Count);
@@ -445,8 +442,7 @@ namespace Test.Shared.Suites.Services
                         ObjectiveService restored = new ObjectiveService(testDb.Driver);
                         EnumerationResult<Objective> result = await restored.EnumerateAsync(auth, new ObjectiveQuery
                         {
-                            PageNumber = 1,
-                            PageSize = 25
+                            MaxResults = 25
                         }).ConfigureAwait(false);
 
                         AssertEqual(1, result.Objects.Count);
@@ -644,8 +640,7 @@ namespace Test.Shared.Suites.Services
                     {
                         await objectives.EnumerateAsync(auth, new ObjectiveQuery
                         {
-                            PageNumber = 1,
-                            PageSize = 25
+                            MaxResults = 25
                         }).ConfigureAwait(false);
                     }
                     catch (Exception exception)

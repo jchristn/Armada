@@ -1,4 +1,4 @@
-import { enumerateRuntimeLogins } from '@dashboard/api/client';
+import { enumerateRuntimeLogins } from '@armada/client';
 import type { LoginBlockerAction } from '@dashboard/lib/assignmentAdvice';
 import { loginBlockerActions } from '@dashboard/lib/assignmentAdvice';
 import { previewBlockAdvice } from '@dashboard/lib/captainTargetPreview';
@@ -6,7 +6,7 @@ import { LOGIN_SELECTION_CODES, selectionReasonKey, selectionReasons } from '@da
 import type {
   Captain, CaptainSelectionPreview, EnumerationResult, MissionAssignmentBlocker, RuntimeLogin, RuntimeLoginDrainResult, RuntimeLoginQuery,
   RuntimeLoginTerminalResult, RuntimeLoginUsageSummary,
-} from '@dashboard/types/models';
+} from '@armada/client/types/models';
 import { sessionRequest, type ServerSession } from '../../../api/serverSession';
 
 /*

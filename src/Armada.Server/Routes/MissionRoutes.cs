@@ -20,6 +20,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Server.Responses;
     using Armada.Server.WebSocket;
     using SyslogLogging;
 
@@ -256,6 +257,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate missions")
                 .WithDescription("Paginated enumeration of missions with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Mission>>("One page"))
                 .WithSecurity("ApiKey"));
 
             app.Get("/api/v1/missions/summaries", async (ApiRequest req) =>
@@ -368,6 +370,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 Mission mission = JsonSerializer.Deserialize<Mission>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Mission.");
                 mission.TenantId = ctx.TenantId;
@@ -389,6 +392,9 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 404;
                     return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Voyage not found" };
                 }
+
+                try { await new StageEmployeeResolver(_database).AssignRequestedAsync(mission, MissionEmployeeFields.FromJson(req.Http.Request.DataAsString, _jsonOptions).ForCreate(mission), mission.Duty).ConfigureAwait(false); }
+                catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
 
                 if (mission.WorkerEnvelope != null)
                 {
@@ -730,13 +736,39 @@ namespace Armada.Server.Routes
                         ? await _database.Missions.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
                         : await _database.Missions.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (existing == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Mission not found" }; }
+                RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
                 Mission incoming = JsonSerializer.Deserialize<Mission>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Mission.");
 
                 // Merge only metadata fields onto the existing record; operational, ownership, and timestamp fields
                 // are preserved (shared with the WebSocket update_mission command).
                 string? previousParent = existing.ParentMissionId;
+                string? previousVessel = existing.VesselId;
+                string? previousVoyage = existing.VoyageId;
                 existing = EntityUpdateMerger.MergeMission(existing, incoming);
+
+                // A vessel or voyage the mission moves to must be visible to the caller, as on create and for MCP.
+                if (!String.IsNullOrWhiteSpace(existing.VesselId) && !String.Equals(existing.VesselId, previousVessel, StringComparison.Ordinal)
+                    && await Armada.Server.Mcp.Tools.McpCallerScope.ReadVesselAsync(_database, ctx, existing.VesselId).ConfigureAwait(false) == null)
+                {
+                    req.Http.Response.StatusCode = 404;
+                    return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Vessel not found" };
+                }
+
+                if (!String.IsNullOrWhiteSpace(existing.VoyageId) && !String.Equals(existing.VoyageId, previousVoyage, StringComparison.Ordinal)
+                    && await Armada.Server.Mcp.Tools.McpCallerScope.ReadVoyageAsync(_database, ctx, existing.VoyageId).ConfigureAwait(false) == null)
+                {
+                    req.Http.Response.StatusCode = 404;
+                    return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Voyage not found" };
+                }
+
+                string? employee = MissionEmployeeFields.FromJson(req.Http.Request.DataAsString, _jsonOptions).ForUpdate(existing, incoming, out bool reassigned);
+                if (reassigned)
+                {
+                    try { await new StageEmployeeResolver(_database).ReassignAsync(existing, employee, incoming.Duty).ConfigureAwait(false); }
+                    catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
+                }
+
                 try { await new MissionHierarchyValidator(_database, _settings).NormalizeAsync(existing, true, previousParent).ConfigureAwait(false); }
                 catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
                 if (incoming.WorkerEnvelope != null)
@@ -757,7 +789,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Missions")
                 .WithSummary("Update a mission")
-                .WithDescription("Updates an existing mission by ID. workerEnvelope: omitted or null keeps the stored envelope, {} clears it; a changed envelope may only tighten the vessel default (400 otherwise) and only while the mission is Pending or Assigned and not started (409 otherwise).")
+                .WithDescription("Updates an existing mission by ID. Title, description, priority, vessel, voyage, branch, pull request URL and parent mission take the values of the body, so send the whole mission: one left out goes back to its default. EmployeeId, EmployeeName or employee (an id or a name) and Duty change who does the work; left out or null they stay, and a duty alone goes to the built-in employee for it. An employee that is unknown, retired or without the duty is 400. workerEnvelope: omitted or null keeps the stored envelope, {} clears it; a changed envelope may only tighten the vessel default (400 otherwise) and only while the mission is Pending or Assigned and not started (409 otherwise).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Mission>("Updated mission data", true))
                 .WithResponse(200, OpenApiJson.For<Mission>("Updated mission"))
@@ -824,7 +856,7 @@ namespace Armada.Server.Routes
                 manual.AllowedFrom.Add(previousStatus);
                 if (!await _admiral.Transitions.TryTransitionAsync(mission, manual).ConfigureAwait(false))
                 { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Mission " + id + " changed to " + mission.Status + " before the transition was recorded" }; }
-                await BlackBoxOperatorCapture.RecordTransitionAsync(BlackBox, mission, previousStatus, "REST").ConfigureAwait(false);
+                await BlackBoxOperatorCapture.RecordTransitionAsync(BlackBox, mission, previousStatus, Armada.Server.WebSocket.WebSocketJson.CallerSurface).ConfigureAwait(false);
 
                 // Audit event: manual Complete without an active dock bypasses the landing pipeline.
                 // This is allowed (operators may need it after restarts/cleanup) but should be visible.
@@ -1046,7 +1078,7 @@ namespace Armada.Server.Routes
                 await _emitEvent("mission.deleted", "Mission " + id + " permanently deleted",
                     "mission", id, null, null, null, null).ConfigureAwait(false);
 
-                return (object)new { Status = "deleted", MissionId = id };
+                return (object)new MissionDeleteResult { Status = "deleted", MissionId = id };
             },
             api => api
                 .WithTag("Missions")
@@ -1054,7 +1086,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes a mission from the database. This cannot be undone. A hierarchy parent with unfinished descendants returns 409 unless cascade=true, which also deletes its subtree.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("cascade", "true also deletes the mission's descendants", false))
-                .WithResponse(200, OpenApiJson.For<object>("Deleted mission"))
+                .WithResponse(200, OpenApiJson.For<MissionDeleteResult>("Deleted mission"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 
@@ -1251,14 +1283,14 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 409;
                     return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = reason };
                 }
-                return (object)new { Status = "landed", MissionId = id, MissionStatus = mission?.Status.ToString() };
+                return (object)new MissionLandingResult { Status = "landed", MissionId = id, MissionStatus = mission?.Status };
             },
             api => api
                 .WithTag("Missions")
                 .WithSummary("Retry landing for a mission")
                 .WithDescription("Rebases the mission branch onto the current target and re-attempts landing. Only available for WorkProduced or LandingFailed missions.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<object>("Landing result"))
+                .WithResponse(200, OpenApiJson.For<MissionLandingResult>("Landing result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
@@ -1285,13 +1317,13 @@ namespace Armada.Server.Routes
                 if (File.Exists(savedDiffPath))
                 {
                     string savedDiff = await ReadFileSharedAsync(savedDiffPath).ConfigureAwait(false);
-                    return (object)new { MissionId = id, Branch = mission.BranchName ?? "", Diff = savedDiff };
+                    return (object)new MissionDiff { MissionId = id, Branch = mission.BranchName ?? "", Diff = savedDiff };
                 }
 
                 // Check for database-persisted diff snapshot
                 if (!String.IsNullOrEmpty(mission.DiffSnapshot))
                 {
-                    return (object)new { MissionId = id, Branch = mission.BranchName ?? "", Diff = mission.DiffSnapshot };
+                    return (object)new MissionDiff { MissionId = id, Branch = mission.BranchName ?? "", Diff = mission.DiffSnapshot };
                 }
 
                 // Fall back to live worktree diff
@@ -1332,7 +1364,7 @@ namespace Armada.Server.Routes
                 try
                 {
                     string diff = await (host?.Git ?? _git).DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false);
-                    return (object)new { MissionId = id, Branch = dock.BranchName ?? "", Diff = diff };
+                    return (object)new MissionDiff { MissionId = id, Branch = dock.BranchName ?? "", Diff = diff };
                 }
                 catch (Exception ex) when (remote && (ex is InvalidOperationException || ex is TimeoutException || ex is IOException))
                 {
@@ -1342,7 +1374,7 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<MissionDiff>("The changes"))
                 .WithTag("Missions")
                 .WithSummary("Get diff for a mission")
                 .WithDescription("Returns a saved diff or reads the mission worktree on its owning Admiral or Harbor host. An unavailable Harbor returns 503; a missing worktree without a saved diff returns 404.")
@@ -1369,7 +1401,7 @@ namespace Armada.Server.Routes
 
                 string logPath = Path.Combine(_settings.LogDirectory, "missions", id + ".log");
                 if (!File.Exists(logPath))
-                    return (object)new { MissionId = id, Log = "", Lines = 0, TotalLines = 0 };
+                    return (object)new MissionLogPage { MissionId = id, Log = "", Lines = 0, TotalLines = 0 };
 
                 try
                 {
@@ -1393,16 +1425,16 @@ namespace Armada.Server.Routes
                     string[] slice = allLines.Skip(offset).Take(lineCount).ToArray();
                     string log = String.Join("\n", slice);
 
-                    return (object)new { MissionId = id, Log = log, Lines = slice.Length, TotalLines = totalLines };
+                    return (object)new MissionLogPage { MissionId = id, Log = log, Lines = slice.Length, TotalLines = totalLines };
                 }
                 catch (IOException)
                 {
                     // File may be locked, deleted, or in use -- return empty rather than 500
-                    return (object)new { MissionId = id, Log = "", Lines = 0, TotalLines = 0 };
+                    return (object)new MissionLogPage { MissionId = id, Log = "", Lines = 0, TotalLines = 0 };
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<MissionLogPage>("One page of the log"))
                 .WithTag("Missions")
                 .WithSummary("Get log for a mission")
                 .WithDescription("Returns the session log for a mission. Supports pagination via ?lines=N (default 200) and ?offset=N query parameters.")
@@ -1441,11 +1473,11 @@ namespace Armada.Server.Routes
                         try
                         {
                             string snapshotContent = await ReadFileSharedAsync(snapshotPath).ConfigureAwait(false);
-                            return (object)new { MissionId = id, FileName = snapshotFileName, Content = snapshotContent };
+                            return (object)new MissionInstructions { MissionId = id, FileName = snapshotFileName, Content = snapshotContent };
                         }
                         catch (IOException)
                         {
-                            return (object)new { MissionId = id, FileName = snapshotFileName, Content = "" };
+                            return (object)new MissionInstructions { MissionId = id, FileName = snapshotFileName, Content = "" };
                         }
                     }
 
@@ -1458,15 +1490,15 @@ namespace Armada.Server.Routes
                     string content = File.Exists(resolved.Path)
                         ? await ReadFileSharedAsync(resolved.Path).ConfigureAwait(false)
                         : "";
-                    return (object)new { MissionId = id, FileName = resolved.FileName, Content = content };
+                    return (object)new MissionInstructions { MissionId = id, FileName = resolved.FileName, Content = content };
                 }
                 catch (IOException)
                 {
-                    return (object)new { MissionId = id, FileName = resolved.FileName, Content = "" };
+                    return (object)new MissionInstructions { MissionId = id, FileName = resolved.FileName, Content = "" };
                 }
             },
             api => api
-                .WithResponse(200, OpenApiResponseMetadata.Create("Successful response"))
+                .WithResponse(200, OpenApiJson.For<MissionInstructions>("The instruction file"))
                 .WithTag("Missions")
                 .WithSummary("Get mission instructions")
                 .WithDescription("Returns the runtime-specific instruction file generated for a mission, such as CLAUDE.md, AGENTS.override.md, AGENTS.md, ARMADA.md, CURSOR.md, GEMINI.md, or MUX.md.")

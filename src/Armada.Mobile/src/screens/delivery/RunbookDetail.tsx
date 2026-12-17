@@ -4,8 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import {
   createRunbook, deleteRunbook, deleteRunbookExecution, getRunbook, getRunbookExecution, listRunbookExecutions, startRunbookExecution, updateRunbook,
   updateRunbookExecution,
-} from '@dashboard/api/client';
-import type { Runbook, RunbookExecution, RunbookExecutionStatus, RunbookParameter, RunbookStep } from '@dashboard/types/models';
+} from '@armada/client';
+import type { Runbook, RunbookExecution, RunbookExecutionStatus, RunbookParameter, RunbookStep } from '@armada/client/types/models';
 import { buildRunbookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { cloneExecution, createDefaultParameter, createDefaultStep } from '@dashboard/lib/deliveryForms';
 import { canEdit as canEditScoped, resolveCreateScope, scopeLabel } from '@dashboard/lib/scoping';

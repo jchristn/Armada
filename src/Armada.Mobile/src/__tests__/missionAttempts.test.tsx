@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import * as client from '@dashboard/api/client';
-import type { MissionAttempt, MissionAttemptHistory, ModelProfile, StageSubmission } from '@dashboard/types/models';
-import catalog from '../../../Armada.Server/wwwroot/i18n/armada.json';
+import * as client from '@armada/client';
+import type { MissionAttempt, MissionAttemptHistory, ModelProfile, StageSubmission } from '@armada/client/types/models';
+import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
 import { CaptainsHubScreen } from '../screens/captains/CaptainsHubScreen';
 import { ModelProfileDetailScreen, recoveryValue, timeoutValue } from '../screens/captains/ModelProfileDetailScreen';
 import { filterModelProfiles, modelProfileName } from '../screens/captains/ModelProfilesTab';
@@ -20,7 +20,7 @@ import { page } from '../test/operationsClient';
 import { setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@dashboard/api/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
@@ -31,22 +31,22 @@ function attempt(over: Partial<MissionAttempt> = {}): MissionAttempt {
   return {
     outcomeId: 'sto_1', attempt: 1, reworkRound: 0, captainId: 'cpt_1', captainName: 'qwen-1', runtime: 'OpenCode', model: 'qwen3.8',
     modelProvider: 'ollama', modelEndpointId: null, disposition: 'Completed', failureKind: null, failureReason: null, runtimeFailureKind: null,
-    contractRepairKind: null, isRepair: false, escalated: false, nextCaptainId: null, judgeVerdict: null, suspectedCause: 'None',
+    contractRepairKind: null, isRepair: false, tieredUp: false, nextCaptainId: null, judgeVerdict: null, suspectedCause: 'None',
     isEvaluation: false, startedUtc: '2026-11-26T10:00:00Z', endedUtc: '2026-11-26T10:03:05Z', durationMs: 185000, ...over,
   };
 }
 
 function history(attempts: MissionAttempt[], over: Partial<MissionAttemptHistory> = {}): MissionAttemptHistory {
   return {
-    missionId: 'msn_1', voyageId: null, persona: 'Worker', mode: 'Implementation', status: 'InProgress', captainId: 'cpt_2', tier: 'Standard',
-    escalationCount: 1, escalatedFromCaptainId: 'cpt_1', escalatedFromModel: 'qwen3.8', reworkEscalated: false, redispatchAttempts: 0,
+    missionId: 'msn_1', voyageId: null, employeeName: 'Worker', mode: 'Implementation', status: 'InProgress', captainId: 'cpt_2', tier: 'Standard',
+    tierUpCount: 1, tieredUpFromCaptainId: 'cpt_1', tieredUpFromModel: 'qwen3.8', reworkTieredUp: false, redispatchAttempts: 0,
     outputRepairAttempts: 1, noOpRedispatchAttempts: 0, stallRecoveryAttempts: 0, attempts, ...over,
   };
 }
 
 function submission(attemptId: string, over: Partial<StageSubmission> = {}): StageSubmission {
   return {
-    tenantId: null, missionId: 'msn_1', attemptId, persona: 'Judge', kind: 'Verdict', source: 'Mcp', createdUtc: '2026-11-26T10:05:00Z',
+    tenantId: null, missionId: 'msn_1', attemptId, employeeName: 'Judge', kind: 'Verdict', source: 'Mcp', createdUtc: '2026-11-26T10:05:00Z',
     submission: {
       kind: 'Verdict',
       verdict: {
@@ -64,9 +64,9 @@ function profile(over: Partial<ModelProfile> = {}): ModelProfile {
     identity: { runtime: 'OpenCode', provider: 'ollama', model: 'qwen3.8', servedContextTokens: 32768, servedContextSource: 'Discovered' },
     capabilities: { toolsAvailable: null, mcpAvailable: false, probedToolsAvailable: true, probedMcpAvailable: null },
     rendering: { template: 'Compact', repeatContractAtEnd: true, maxFilesPerMission: 4 },
-    recovery: { maxResumes: 3, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: null, escalateAfterResumes: null },
+    recovery: { maxResumes: 3, unclassifiedResumes: null, transientGraceMinutes: null, judgeReworkRounds: null, outputRepairAttempts: null, tierUpAfterResumes: null },
     tiering: { tier: 'Economy', suggestedTier: 'Standard', suggestedReason: 'High success rate', suggestedSamples: 24, suggestedUtc: '2026-11-25T00:00:00Z' },
-    effectiveRecovery: { modelProfileId: 'mpf_1', maxResumes: 3, unclassifiedResumes: 1, transientGraceMinutes: 10, judgeReworkRounds: 2, outputRepairAttempts: 1, escalateAfterResumes: 3 },
+    effectiveRecovery: { modelProfileId: 'mpf_1', maxResumes: 3, unclassifiedResumes: 1, transientGraceMinutes: 10, judgeReworkRounds: 2, outputRepairAttempts: 1, tierUpAfterResumes: 3 },
     timeouts: { stallThresholdMinutes: 20, toolWaitHardLimitMinutes: null, maxRuntimeMinutes: null, firstOutputMinutes: null },
     speed: { tokensPerSecond: 15, firstOutputMs: 900, measuredUtc: '2026-11-25T00:00:00Z' },
     effectiveTimeouts: {
@@ -86,7 +86,7 @@ describe('attempt helpers', () => {
   it('maps dispositions and severities to tones', () => {
     expect(dispositionTone('Completed')).toBe('success');
     expect(dispositionTone('Failed')).toBe('failed');
-    expect(dispositionTone('Escalated')).toBe('warning');
+    expect(dispositionTone('TieredUp')).toBe('warning');
     expect(dispositionTone('Pending')).toBe('running');
     expect(dispositionTone('Cancelled')).toBe('cancelled');
     expect(severityTone('Critical')).toBe('failed');
@@ -133,18 +133,18 @@ describe('attempt helpers', () => {
 describe('mission attempts and findings sections', () => {
   const mission = { id: 'msn_1', lastUpdateUtc: '2026-11-26T10:05:00Z' };
 
-  it('shows the attempts timeline with escalation, repair, and counters', async () => {
+  it('shows the attempts timeline with tier-up, repair, and counters', async () => {
     api.getMissionAttempts.mockResolvedValue(history([
-      attempt({ attempt: 1, disposition: 'Escalated', escalated: true, failureKind: 'ToolCallInvalid', durationMs: 42000 }),
+      attempt({ attempt: 1, disposition: 'TieredUp', tieredUp: true, failureKind: 'ToolCallInvalid', durationMs: 42000 }),
       attempt({ outcomeId: 'sto_2', attempt: 2, captainName: 'opus-1', model: 'claude-opus-5-5', contractRepairKind: 'FormatOnly' }),
     ]));
     await renderScreen(<MissionAttemptsSection mission={mission} />);
     expect(await screen.findByTestId('mission-attempts')).toBeTruthy();
     expect(screen.getByText('Attempts (2)')).toBeTruthy();
     expect(screen.getByTestId('mission-attempt-1-0').props.accessibilityLabel).toContain('Failure kind: ToolCallInvalid');
-    expect(screen.getByTestId('mission-attempt-1-0').props.accessibilityLabel).toContain('Escalated');
+    expect(screen.getByTestId('mission-attempt-1-0').props.accessibilityLabel).toContain('Tiered up');
     expect(screen.getByText('Repair: FormatOnly')).toBeTruthy();
-    expect(screen.getByText(/Escalated from qwen3\.8/)).toBeTruthy();
+    expect(screen.getByText(/Tiered up from qwen3\.8/)).toBeTruthy();
     expect(screen.getByText(/Output repairs: 1/)).toBeTruthy();
   });
 
@@ -155,7 +155,7 @@ describe('mission attempts and findings sections', () => {
     const calls = api.getMissionAttempts.mock.calls.length;
     api.getMissionAttempts.mockResolvedValue(history([attempt()]));
     await act(async () => {
-      socket.message({ type: 'mission.escalated', data: { missionId: 'msn_1' } });
+      socket.message({ type: 'mission.tiered_up', data: { missionId: 'msn_1' } });
       await new Promise(r => setTimeout(r, 400));
     });
     expect(api.getMissionAttempts.mock.calls.length).toBeGreaterThan(calls);
@@ -224,12 +224,12 @@ describe('model profiles', () => {
   });
 });
 
-describe('escalation and recovery pushes', () => {
-  it('accepts escalated and recovery-exhausted pushes and opens the mission', () => {
-    const escalated = parsePushData({ kind: 'escalated', url: '/missions/msn_1', entityId: 'msn_1', category: 'MissionEscalated' });
-    expect(escalated?.kind).toBe('escalated');
-    expect(escalated?.path).toBe('/missions/msn_1');
-    expect(escalated?.category).toBe('MissionEscalated');
+describe('tier-up and recovery pushes', () => {
+  it('accepts tieredUp and recovery-exhausted pushes and opens the mission', () => {
+    const tieredUp = parsePushData({ kind: 'tiered_up', url: '/missions/msn_1', entityId: 'msn_1', category: 'MissionTieredUp' });
+    expect(tieredUp?.kind).toBe('tiered_up');
+    expect(tieredUp?.path).toBe('/missions/msn_1');
+    expect(tieredUp?.category).toBe('MissionTieredUp');
     expect(parsePushData({ kind: 'recovery_exhausted', url: '/missions/msn_1', entityId: 'msn_1' })?.path).toBe('/missions/msn_1');
   });
 });
@@ -237,7 +237,7 @@ describe('escalation and recovery pushes', () => {
 describe('localization', () => {
   it('every new string has a translation in every shipped locale', () => {
     const keys = [
-      'Attempts ({{count}})', 'Attempt {{attempt}}, rework {{round}}', 'Escalated', 'Escalated from {{model}}', 'Escalations: {{count}}',
+      'Attempts ({{count}})', 'Attempt {{attempt}}, rework {{round}}', 'Tiered up', 'Tiered up from {{model}}', 'Tier-ups: {{count}}',
       'Redispatches: {{count}}', 'Output repairs: {{count}}', 'Stall recoveries: {{count}}', 'Failure kind', 'Repair', 'Judge verdict',
       'Submitted Results', 'Required fix: {{fix}}', 'Severity {{severity}}', 'No findings.', 'Model Profiles', 'Model Profile',
       'Recovery Policy', 'Timeouts', 'Search models', '{{value}} (override)', 'Global setting', 'Suggested tier',

@@ -21,9 +21,9 @@ namespace Armada.Core.Models
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
-        /// The mission's persona, or null for the default Worker.
+        /// The mission's employee, or null for the default Worker.
         /// </summary>
-        public string? Persona { get; set; } = null;
+        public string? EmployeeName { get; set; } = null;
 
         /// <summary>
         /// The captain's blocking reason (bounded), or null when it gave none.

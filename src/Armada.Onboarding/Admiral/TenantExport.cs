@@ -4,7 +4,7 @@ namespace Armada.Onboarding.Admiral
     using Armada.Onboarding.Enums;
 
     /// <summary>
-    /// Tenant export (1.8.0).
+    /// Tenant export (2.0.0).
     /// </summary>
     public class TenantExport
     {

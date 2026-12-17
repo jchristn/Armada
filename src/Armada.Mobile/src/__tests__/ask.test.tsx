@@ -5,8 +5,8 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo, Alert, AppState, Linking, StyleSheet, Text, type AlertButton } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { AskActionProposal, AskMessage, AskThread, CliPermissionRequest } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { AskActionProposal, AskMessage, AskThread, CliPermissionRequest } from '@armada/client/types/models';
 import AskLayout from '../app/(app)/(ask)/_layout';
 import AskIndexRoute from '../app/(app)/(ask)/ask/index';
 import AskThreadRoute from '../app/(app)/(ask)/ask/[threadId]';
@@ -20,7 +20,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@dashboard/api/client', () => require('../test/askFixtures').askClientMockFactory());
+jest.mock('@armada/client', () => require('../test/askFixtures').askClientMockFactory());
 jest.mock('@dashboard/lib/askPaging', () => require('../test/askFixtures').askPagingMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
@@ -93,7 +93,7 @@ beforeEach(async () => {
   api.listCaptains.mockResolvedValue({ objects: [{ id: 'cpt_1', name: 'Ada', runtime: 'ClaudeCode', model: 'opus' }] } as never);
   api.getCaptainTools.mockResolvedValue({ captainId: 'cpt_1', runtime: 'ClaudeCode', armadaToolCount: 0, askApprovalGated: true } as never);
   api.getAskQuickActions.mockResolvedValue([]);
-  api.enumerateAskThreads.mockResolvedValue({ objects: [], totalPages: 1 } as never);
+  api.enumerateAskThreads.mockResolvedValue({ objects: [] } as never);
   (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [], pendingProposals: [] });
   api.enumerateAskMessages.mockResolvedValue({ messages: [], hasMore: false });
   api.markAskThreadRead.mockResolvedValue(undefined);
@@ -553,7 +553,7 @@ describe('Ask Armada', () => {
   });
 
   it('the conversation list searches, opens a conversation, and keeps unread badges live', async () => {
-    api.enumerateAskThreads.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan', unreadCount: 3 })], totalPages: 1 } as never);
+    api.enumerateAskThreads.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan', unreadCount: 3 })] } as never);
     await renderAsk();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
     await waitFor(() => expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy());
@@ -725,7 +725,7 @@ describe('Ask Armada conversation list actions', () => {
   const two = () => [thread(), thread({ id: 'thr_2', title: 'Deploy plan', lastMessageUtc: '2026-10-06T12:00:00Z' })];
 
   async function openList() {
-    api.enumerateAskThreads.mockResolvedValue({ objects: two(), totalPages: 1 } as never);
+    api.enumerateAskThreads.mockResolvedValue({ objects: two() } as never);
     await renderAsk();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
     await waitFor(() => expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy());
@@ -789,7 +789,7 @@ describe('Ask Armada conversation list actions', () => {
 
   it('deleting the open conversation from the list returns to a new conversation', async () => {
     api.deleteAskThread.mockResolvedValue(undefined);
-    api.enumerateAskThreads.mockResolvedValue({ objects: two(), totalPages: 1 } as never);
+    api.enumerateAskThreads.mockResolvedValue({ objects: two() } as never);
     api.enumerateAskMessages.mockResolvedValue({ messages: [message({ contentText: 'open one' })], hasMore: false });
     await renderAsk('/ask/thr_1');
     await waitFor(() => expect(screen.getByText('open one')).toBeTruthy());
@@ -883,7 +883,7 @@ describe('Ask Armada conversation list actions', () => {
   it('Show archived reloads the list from the server with archived conversations', async () => {
     await openList();
     await act(async () => { await fireEvent(screen.getByTestId('ask-show-archived'), 'valueChange', true); });
-    await waitFor(() => expect(api.enumerateAskThreads).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, includeArchived: true })));
+    await waitFor(() => expect(api.enumerateAskThreads).toHaveBeenLastCalledWith(expect.objectContaining({ includeArchived: true })));
   });
 });
 
@@ -894,7 +894,7 @@ describe('Ask Armada slash commands', () => {
 
   async function openThread() {
     (api.getAskThread as unknown as jest.Mock).mockImplementation(async (id: string) => ({ thread: thread({ id, title: id === 'thr_2' ? 'Deploy plan' : 'Fleet status' }), trackedWork: [] }));
-    api.enumerateAskThreads.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan' })], totalPages: 1 } as never);
+    api.enumerateAskThreads.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan' })] } as never);
     api.enumerateAskMessages.mockResolvedValue({ messages: [message({ contentText: 'open one' })], hasMore: false });
     await renderAsk('/ask/thr_1');
     await waitFor(() => expect(screen.getByText('open one')).toBeTruthy());

@@ -228,10 +228,10 @@ namespace Armada.Core.Services
             GitHubSourcePage source = await ResolveMissionSourceAsync(auth, mission, query, token).ConfigureAwait(false);
             string url = source.PullRequestApiUrl + "/reviews";
             long total = await CountViaLinkAsync<GitHubPullRequestReviewDto>(url, source.Token, token).ConfigureAwait(false);
-            return await ReadSourcePageAsync(source.Query, total, async (pageNumber, pageSize, ct) =>
+            return await ReadSourcePageAsync(source.Query, total, async (pageNumber, ct) =>
             {
-                GitHubPage<List<GitHubPullRequestReviewDto>> page = await GetPageAsync<List<GitHubPullRequestReviewDto>>(PagedUrl(url, pageNumber, pageSize), source.Token, ct).ConfigureAwait(false);
-                return EnumerationResult<GitHubPullRequestReview>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, page.Value.Select(MapReview).ToList(), total);
+                GitHubPage<List<GitHubPullRequestReviewDto>> page = await GetPageAsync<List<GitHubPullRequestReviewDto>>(PagedUrl(url, pageNumber, source.Query.Limit), source.Token, ct).ConfigureAwait(false);
+                return page.Value.Select(MapReview).ToList();
             }, token).ConfigureAwait(false);
         }
 
@@ -257,10 +257,10 @@ namespace Armada.Core.Services
             GitHubSourcePage source = await ResolveMissionSourceAsync(auth, mission, query, token).ConfigureAwait(false);
             string url = source.IssueApiUrl + "/comments";
             long total = await CountViaLinkAsync<GitHubIssueCommentDto>(url, source.Token, token).ConfigureAwait(false);
-            return await ReadSourcePageAsync(source.Query, total, async (pageNumber, pageSize, ct) =>
+            return await ReadSourcePageAsync(source.Query, total, async (pageNumber, ct) =>
             {
-                GitHubPage<List<GitHubIssueCommentDto>> page = await GetPageAsync<List<GitHubIssueCommentDto>>(PagedUrl(url, pageNumber, pageSize), source.Token, ct).ConfigureAwait(false);
-                return EnumerationResult<GitHubPullRequestComment>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, page.Value.Select(MapComment).ToList(), total);
+                GitHubPage<List<GitHubIssueCommentDto>> page = await GetPageAsync<List<GitHubIssueCommentDto>>(PagedUrl(url, pageNumber, source.Query.Limit), source.Token, ct).ConfigureAwait(false);
+                return page.Value.Select(MapComment).ToList();
             }, token).ConfigureAwait(false);
         }
 
@@ -291,10 +291,10 @@ namespace Armada.Core.Services
             string url = source.RepositoryApiUrl + "/commits/" + Uri.EscapeDataString(pullRequest.Head!.Sha!) + "/check-runs";
             GitHubCheckRunsEnvelopeDto probe = await GetAsync<GitHubCheckRunsEnvelopeDto>(PagedUrl(url, 1, 1), source.Token, token).ConfigureAwait(false);
             long total = probe.TotalCount;
-            return await ReadSourcePageAsync(source.Query, total, async (pageNumber, pageSize, ct) =>
+            return await ReadSourcePageAsync(source.Query, total, async (pageNumber, ct) =>
             {
-                GitHubCheckRunsEnvelopeDto page = await GetAsync<GitHubCheckRunsEnvelopeDto>(PagedUrl(url, pageNumber, pageSize), source.Token, ct).ConfigureAwait(false);
-                return EnumerationResult<GitHubPullRequestCheck>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, (page.CheckRuns ?? new List<GitHubCheckRunDto>()).Select(MapCheck).ToList(), total);
+                GitHubCheckRunsEnvelopeDto page = await GetAsync<GitHubCheckRunsEnvelopeDto>(PagedUrl(url, pageNumber, source.Query.Limit), source.Token, ct).ConfigureAwait(false);
+                return (page.CheckRuns ?? new List<GitHubCheckRunDto>()).Select(MapCheck).ToList();
             }, token).ConfigureAwait(false);
         }
 
@@ -306,7 +306,7 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="auth">Caller.</param>
         /// <param name="release">Release (already read within the caller's scope).</param>
-        /// <param name="query">Paging (PageNumber, PageSize 1 to 1000).</param>
+        /// <param name="query">Paging, 1 to 1000 pull requests.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page of pull request details.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
@@ -351,8 +351,9 @@ namespace Armada.Core.Services
                 .ThenBy(item => item.Owner + "/" + item.Repository, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
+            query.BindTo(release.Id);
             List<GitHubPullRequestDetail> details = new List<GitHubPullRequestDetail>();
-            foreach (GitHubPullRequestReference reference in ordered.Skip(query.Offset).Take(query.PageSize))
+            foreach (GitHubPullRequestReference reference in ordered.Skip(query.Offset).Take(query.Limit))
             {
                 token.ThrowIfCancellationRequested();
                 details.Add(await ReadPullRequestDetailAsync(reference, tokenValue, missionIdByKey[ReleasePullRequestKey(reference)], token).ConfigureAwait(false));
@@ -660,27 +661,25 @@ namespace Armada.Core.Services
             RequireAllowedApiBase(reference.ApiBaseUrl);
             string repositoryApiUrl = reference.ApiBaseUrl + "/repos/" + Uri.EscapeDataString(reference.Owner) + "/" + Uri.EscapeDataString(reference.Repository);
             string number = reference.Number.ToString(CultureInfo.InvariantCulture);
+            EnumerationQuery sourceQuery = new EnumerationQuery { Order = query.Order };
+            sourceQuery.CopyPagingFrom(query, GitHubMaxPageSize);
+            sourceQuery.BindTo(mission.Id);
             return new GitHubSourcePage
             {
                 Token = ResolveToken(vessel),
                 RepositoryApiUrl = repositoryApiUrl,
                 PullRequestApiUrl = repositoryApiUrl + "/pulls/" + number,
                 IssueApiUrl = repositoryApiUrl + "/issues/" + number,
-                Query = new EnumerationQuery
-                {
-                    PageNumber = query.PageNumber,
-                    PageSize = Math.Min(query.PageSize, GitHubMaxPageSize),
-                    Order = query.Order
-                }
+                Query = sourceQuery
             };
         }
 
-        private static async Task<EnumerationResult<T>> ReadSourcePageAsync<T>(EnumerationQuery query, long total, PageFetchDelegate<T> fetch, CancellationToken token)
+        private static async Task<EnumerationResult<T>> ReadSourcePageAsync<T>(EnumerationQuery query, long total, Func<int, CancellationToken, Task<List<T>>> fetch, CancellationToken token)
         {
             // GitHub pages oldest first. CreatedAscending reads that order directly; CreatedDescending reads the mirrored
             // window and reverses it, so either order pages without gaps or overlaps.
             long offset = query.Offset;
-            long count = Math.Max(0, Math.Min(query.PageSize, total - offset));
+            long count = Math.Max(0, Math.Min(query.Limit, total - offset));
             List<T> items;
             if (count <= 0)
             {
@@ -688,16 +687,33 @@ namespace Armada.Core.Services
             }
             else if (query.Order == EnumerationOrderEnum.CreatedAscending)
             {
-                items = await SectionedPaging.ReadWindowAsync(fetch, offset, (int)count, query.PageSize, token).ConfigureAwait(false);
+                items = await ReadWindowAsync(fetch, offset, (int)count, query.Limit, token).ConfigureAwait(false);
             }
             else
             {
                 long start = Math.Max(0, total - offset - count);
-                items = await SectionedPaging.ReadWindowAsync(fetch, start, (int)count, query.PageSize, token).ConfigureAwait(false);
+                items = await ReadWindowAsync(fetch, start, (int)count, query.Limit, token).ConfigureAwait(false);
                 items.Reverse();
             }
 
             return EnumerationResult<T>.Create(query, items, total);
+        }
+
+        // GitHub takes a page number and a size, so a window that starts inside a page reads that page and the next one.
+        private static async Task<List<T>> ReadWindowAsync<T>(Func<int, CancellationToken, Task<List<T>>> fetch, long offset, int count, int size, CancellationToken token)
+        {
+            List<T> results = new List<T>();
+            while (results.Count < count)
+            {
+                token.ThrowIfCancellationRequested();
+                long position = offset + results.Count;
+                int skip = (int)(position % size);
+                List<T> items = await fetch((int)(position / size) + 1, token).ConfigureAwait(false);
+                results.AddRange(items.Skip(skip).Take(count - results.Count));
+                if (items.Count < size) break;
+            }
+
+            return results;
         }
 
         private async Task<long> CountViaLinkAsync<T>(string url, string tokenValue, CancellationToken token)
@@ -772,7 +788,7 @@ namespace Armada.Core.Services
 
         private string ResolveToken(Vessel vessel)
         {
-            // A hosted Admiral (1.8.0) lends its own GitHub token only to the default tenant; every other tenant sets a
+            // A hosted Admiral (2.0.0) lends its own GitHub token only to the default tenant; every other tenant sets a
             // token on its vessel.
             if (!_Policy.MayUseGlobalGitHubToken(vessel.TenantId))
             {
@@ -817,8 +833,7 @@ namespace Armada.Core.Services
                 Source = CheckRunSourceEnum.External,
                 ProviderName = GitHubActionsProviderName,
                 ExternalId = externalId,
-                PageNumber = 1,
-                PageSize = 5
+                MaxResults = 5
             };
             ApplyCheckRunScope(auth, query);
             EnumerationResult<CheckRun> results = await _Database.CheckRuns.EnumerateAsync(query, token).ConfigureAwait(false);
@@ -834,7 +849,7 @@ namespace Armada.Core.Services
                 query.UserId = auth.UserId;
         }
 
-        // A hosted Admiral (1.8.0) calls only api.github.com: an API host taken from a tenant's repository or pull request
+        // A hosted Admiral (2.0.0) calls only api.github.com: an API host taken from a tenant's repository or pull request
         // URL could be any address, and the request carries a token.
         private void RequireAllowedApiBase(string apiBaseUrl)
         {

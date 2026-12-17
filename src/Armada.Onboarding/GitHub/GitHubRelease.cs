@@ -10,7 +10,7 @@ namespace Armada.Onboarding.GitHub
     public class GitHubRelease
     {
         /// <summary>
-        /// Tag, for example v1.8.0.
+        /// Tag, for example v2.0.0.
         /// </summary>
         [JsonPropertyName("tag_name")]
         public string? TagName { get; set; } = null;

@@ -21,8 +21,8 @@ import {
   stopPlanningTurn,
   summarizePlanningSession,
   TimeoutError,
-} from '../api/client';
-import { listAll } from '../api/paging';
+} from '@armada/client';
+import { listAll } from '@armada/client/paging';
 import type {
   Captain,
   Fleet,
@@ -35,7 +35,7 @@ import type {
   Vessel,
   VesselReadinessResult,
   WebSocketMessage,
-} from '../types/models';
+} from '@armada/client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useWebSocket } from '../context/WebSocketContext';
@@ -161,7 +161,7 @@ export default function Planning() {
       setLoadingCatalog(true);
       setError('');
       const [sessionItems, captainResult, fleetResult, vesselResult, pipelineResult, harborResult] = await Promise.all([
-        listPlanningSessions({ pageNumber: 1, pageSize: SESSION_PAGE_SIZE }).catch(() => null),
+        listPlanningSessions({ maxResults: SESSION_PAGE_SIZE }).catch(() => null),
         listAll(listCaptains).catch(() => null),
         listAll(listFleets).catch(() => null),
         listAll(listVessels).catch(() => null),
@@ -516,7 +516,7 @@ export default function Planning() {
     if (loadingMoreSessions) return;
     try {
       setLoadingMoreSessions(true);
-      const page = await listPlanningSessions({ pageNumber: Math.floor(sessions.length / SESSION_PAGE_SIZE) + 1, pageSize: SESSION_PAGE_SIZE });
+      const page = await listPlanningSessions({ maxResults: SESSION_PAGE_SIZE, skip: sessions.length });
       setSessions((current) => {
         let next = current;
         for (const session of page?.objects ?? []) if (!next.some((item) => item.id === session.id)) next = [...next, session];
@@ -789,9 +789,9 @@ export default function Planning() {
         action: async () => {
           failures = 0;
           const attempted = new Set<string>();
-          let pageNumber = 1;
+          let skip = 0;
           for (;;) {
-            const page = await listPlanningSessions({ pageNumber, pageSize: SESSION_PAGE_SIZE });
+            const page = await listPlanningSessions({ maxResults: SESSION_PAGE_SIZE, skip });
             const objects = page?.objects ?? [];
             if (objects.length === 0) break;
             let progressed = false;
@@ -808,8 +808,8 @@ export default function Planning() {
               }
             }
             if (!progressed) {
-              if (pageNumber >= (page?.totalPages ?? 0)) break;
-              pageNumber += 1;
+              if (!page?.continuationToken) break;
+              skip += objects.length;
             }
           }
         },

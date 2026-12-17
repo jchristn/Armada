@@ -42,7 +42,7 @@ for tool in minikube kubectl; do
   fi
 done
 
-# The release tag pinned in the base manifests (for example v1.8.0).
+# The release tag pinned in the base manifests (for example v2.0.0).
 TAG="$(grep -m1 -o 'jchristn77/armada-server:v[^[:space:]]*' "${REPO_ROOT}/k8s/admiral/statefulset.yaml" | cut -d: -f2)"
 
 SECRETS_FILE="${SCRIPT_DIR}/secrets.yaml"

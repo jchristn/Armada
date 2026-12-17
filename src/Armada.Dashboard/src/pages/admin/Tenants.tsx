@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { listTenants, createTenant, updateTenant, deleteTenant, apiErrorMessage } from '../../api/client';
-import { listAll } from '../../api/paging';
-import type { TenantMetadata, TenantCreateRequest } from '../../types/models';
+import { listTenants, createTenant, updateTenant, deleteTenant, apiErrorMessage } from '@armada/client';
+import { listAll } from '@armada/client/paging';
+import type { TenantMetadata, TenantCreateRequest } from '@armada/client/types/models';
 import DataTable, { type DataTableColumn } from '../../components/shared/DataTable';
 import LoadingIndicator from '../../components/shared/LoadingIndicator';
 import ActionMenu from '../../components/shared/ActionMenu';

@@ -116,11 +116,11 @@ class Admiral:
                 time.sleep(1)
 
     def missions(self, voyage_id):
-        data = self.call("POST", "/api/v1/missions/enumerate", {"PageSize": 100, "VoyageId": voyage_id}) or {}
+        data = self.call("POST", "/api/v1/missions/enumerate", {"MaxResults": 100, "VoyageId": voyage_id}) or {}
         return [m for m in data.get("Objects", []) if m.get("VoyageId") == voyage_id]
 
     def events(self, voyage_id):
-        data = self.call("GET", "/api/v1/events?voyageId=%s&pageSize=1000" % voyage_id) or {}
+        data = self.call("GET", "/api/v1/events?voyageId=%s&maxResults=1000" % voyage_id) or {}
         return [e for e in data.get("Objects", []) if e.get("VoyageId") in (None, voyage_id)]
 
 
@@ -203,11 +203,11 @@ def setup(admiral):
     api = admiral.call("POST", "/api/v1/captains", {"Name": "chaos-hang-api", "Runtime": "ApiEndpoint", "ModelEndpointId": endpoint["Id"],
                                                     "Model": "chaos-hang", "MaxConcurrency": 3, "FirstResponseTimeoutMs": 3000})["Id"]
     admiral.call("POST", "/api/v1/pipelines", {"Name": "ChaosWorker", "Description": "Restart chaos: one Worker stage",
-                                               "Stages": [{"Order": 1, "PersonaName": "Worker"}]})
+                                               "Stages": [{"Order": 1, "EmployeeName": "Worker"}]})
     admiral.call("POST", "/api/v1/pipelines", {"Name": "ChaosSlices", "Description": "Restart chaos: Architect, Worker, Judge",
                                                "MaxParallelSlices": 2, "MaxArchitectSlices": 0,
-                                               "Stages": [{"Order": 1, "PersonaName": "Architect"}, {"Order": 2, "PersonaName": "Worker"},
-                                                          {"Order": 3, "PersonaName": "Judge"}]})
+                                               "Stages": [{"Order": 1, "EmployeeName": "Architect"}, {"Order": 2, "EmployeeName": "Worker"},
+                                                          {"Order": 3, "EmployeeName": "Judge"}]})
     return {"stubs": captains, "api": api}
 
 
@@ -247,7 +247,7 @@ def settle(admiral, voyage_id, mode, timeout_s):
     missions = []
     while time.time() < deadline:
         missions = admiral.missions(voyage_id)
-        if missions and all(m["Status"] in TERMINAL or (mode == "None" and m["Status"] == expected_end and m.get("Persona") == "Worker") for m in missions):
+        if missions and all(m["Status"] in TERMINAL or (mode == "None" and m["Status"] == expected_end and m.get("EmployeeName") == "Worker") for m in missions):
             break
         time.sleep(1)
     return missions
@@ -257,8 +257,8 @@ def judge(name, mode, missions, events, before_kill):
     expected_end = "WorkProduced" if mode == "None" else "Complete"
     problems = []
     for m in missions:
-        if m["Status"] != expected_end and not (m["Status"] == "Cancelled" and m.get("Persona") != "Worker"):
-            problems.append("%s %s is %s: %s" % (m.get("Persona"), m["Id"], m["Status"], (m.get("FailureReason") or "")[:200]))
+        if m["Status"] != expected_end and not (m["Status"] == "Cancelled" and m.get("EmployeeName") != "Worker"):
+            problems.append("%s %s is %s: %s" % (m.get("EmployeeName"), m["Id"], m["Status"], (m.get("FailureReason") or "")[:200]))
         reason = (m.get("FailureReason") or "").lower()
         if "restart" in reason:
             problems.append("%s failure reason names the restart: %s" % (m["Id"], m.get("FailureReason")))
@@ -268,7 +268,7 @@ def judge(name, mode, missions, events, before_kill):
     return {
         "scenario": name, "mode": mode, "passed": not problems, "problems": problems,
         "at_kill": before_kill,
-        "missions": [{"id": m["Id"], "persona": m.get("Persona"), "status": m["Status"], "captain": m.get("CaptainId"),
+        "missions": [{"id": m["Id"], "employee": m.get("EmployeeName"), "status": m["Status"], "captain": m.get("CaptainId"),
                       "admiral_restart_recoveries": m.get("AdmiralRestartRecoveries") or 0,
                       "model_timeout_recoveries": m.get("ModelTimeoutRecoveries") or 0,
                       "process_exit_recoveries": m.get("ProcessExitRecoveries") or 0,
@@ -279,7 +279,7 @@ def judge(name, mode, missions, events, before_kill):
 
 
 def snapshot(missions):
-    return ["%s:%s" % (m.get("Persona"), m["Status"]) for m in missions]
+    return ["%s:%s" % (m.get("EmployeeName"), m["Status"]) for m in missions]
 
 
 def run_landing(admiral, data_dir, mode, timeout_s):
@@ -297,7 +297,7 @@ def run_landing(admiral, data_dir, mode, timeout_s):
 def run_first_response(admiral, data_dir, captains, timeout_s):
     vid = vessel(admiral, data_dir, "first-response", "MergeAndPush")
     voy = voyage(admiral, vid, "First response", "ChaosWorker", ["Write a chaos file."] * 3,
-                 [{"Persona": "Worker", "CaptainId": captains["api"], "StrictCaptain": False}])
+                 [{"EmployeeName": "Worker", "CaptainId": captains["api"], "StrictCaptain": False}])
     log("first-response: voyage %s dispatched; waiting for three stages in first-response timeouts" % voy)
     at = wait_for(admiral, voy, lambda ms: sum(1 for m in ms if (m.get("FirstResponseTimeouts") or 0) >= 1 and m["Status"] in ACTIVE | {"Pending"}) >= 3,
                   600, "three stages with a first-response timeout")
@@ -315,7 +315,7 @@ def run_parallel(admiral, data_dir, timeout_s):
     vid = vessel(admiral, data_dir, "parallel-slices", "MergeAndPush")
     voy = voyage(admiral, vid, "Parallel slices", "ChaosSlices", ["Write slices/a.md and slices/b.md as two independent slices."])
     log("parallel-slices: voyage %s dispatched; waiting for both slice Workers to run" % voy)
-    at = wait_for(admiral, voy, lambda ms: sum(1 for m in ms if m.get("Persona") == "Worker" and m.get("ArchitectPlanIndex") in (0, 1)
+    at = wait_for(admiral, voy, lambda ms: sum(1 for m in ms if m.get("EmployeeName") == "Worker" and m.get("ArchitectPlanIndex") in (0, 1)
                                                 and m["Status"] in ACTIVE) >= 2, 600, "two slice Workers running at once")
     admiral.kill()
     admiral.start()
@@ -329,9 +329,9 @@ def write_report(results, path):
     for r in results:
         ms = r.get("missions", [])
         key = ", ".join("%s %d" % (k, v) for k, v in r.get("events", {}).items() if k.startswith("mission.") and any(
-            w in k for w in ("resumed", "requeued", "redispatched", "rerouted", "over_budget", "failed", "landing", "escalat")))
+            w in k for w in ("resumed", "requeued", "redispatched", "rerouted", "over_budget", "failed", "landing", "tiered_up")))
         lines.append("| %s | %s | %s | %s | %d | %d | %s |" % (r["scenario"], "PASS" if r["passed"] else "FAIL", ", ".join(r.get("at_kill", [])),
-                     ", ".join("%s:%s" % (m["persona"], m["status"]) for m in ms), sum(m["admiral_restart_recoveries"] for m in ms),
+                     ", ".join("%s:%s" % (m["employee"], m["status"]) for m in ms), sum(m["admiral_restart_recoveries"] for m in ms),
                      sum(m["reroutes"] for m in ms), key or "-"))
     lines.append("")
     for r in results:

@@ -65,7 +65,7 @@ namespace Armada.Helm.Commands
         {
             string label = Status(node.Mission.Status) + " " + Markup.Escape(node.Mission.Title) + " [dim]" + Markup.Escape(node.Mission.Id) + "[/]";
             if (node.Stages.Count > 0)
-                label += " [dim]→[/] " + String.Join(" [dim]→[/] ", node.Stages.Select(s => Status(s.Status) + " " + Markup.Escape(s.Persona ?? s.Title)));
+                label += " [dim]→[/] " + String.Join(" [dim]→[/] ", node.Stages.Select(s => Status(s.Status) + " " + Markup.Escape(s.EmployeeName ?? s.Title)));
             return label;
         }
 

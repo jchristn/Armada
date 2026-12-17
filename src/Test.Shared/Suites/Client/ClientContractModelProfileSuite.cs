@@ -56,9 +56,9 @@ namespace Test.Shared.Suites.Client
                     second = await service.ResolveAsync(observation).ConfigureAwait(false);
                 }
 
-                EnumerationResult<ModelProfile> listed = (await c.ModelProfiles.ListAsync(new ModelProfileQuery { Runtime = runtime, ModelContains = "CONTRACT", PageSize = 5 }))!;
+                EnumerationResult<ModelProfile> listed = (await c.ModelProfiles.ListAsync(new ModelProfileQuery { Runtime = runtime, ModelContains = "CONTRACT", MaxResults = 5 }))!;
                 AssertEqual(first.Profile.Id, listed.Objects.Single().Id, "list with filters");
-                AssertEqual(5, listed.PageSize, "page size sent");
+                AssertEqual(5, listed.MaxResults, "page size sent");
                 AssertTrue((await c.ModelProfiles.ListAsync())!.TotalRecords >= 1, "list without a query");
                 EnumerationResult<ModelProfile> enumerated = (await c.ModelProfiles.EnumerateAsync(new ModelProfileQuery { Runtime = runtime }))!;
                 AssertEqual(first.Profile.Id, enumerated.Objects.Single().Id, "enumerate");
@@ -83,14 +83,14 @@ namespace Test.Shared.Suites.Client
                     new ModelProfileCompatibilityRequest { CompatibleWith = new List<string> { second.Revision.Id } }))!;
                 AssertTrue(marked.CompatibleWith.SequenceEqual(new[] { second.Revision.Id }), "marked");
 
-                ModelScorecard scorecard = (await c.ModelProfiles.GetScorecardAsync(first.Profile.Id, new ModelScorecardRequest { Persona = "Worker", WindowDays = 7, WindowMissions = 5 }))!;
+                ModelScorecard scorecard = (await c.ModelProfiles.GetScorecardAsync(first.Profile.Id, new ModelScorecardRequest { Employee = "Worker", WindowDays = 7, WindowMissions = 5 }))!;
                 AssertEqual(first.Profile.Id, scorecard.ProfileId, "scorecard profile");
                 AssertEqual(7, scorecard.WindowDays, "scorecard days");
                 AssertEqual(5, scorecard.WindowMissions, "scorecard missions");
                 AssertEqual(1, scorecard.Groups.Count, "the two revisions were just marked compatible, so they pool");
                 AssertTrue(scorecard.Groups[0].Pooled && scorecard.Groups[0].RevisionIds.Count == 2, "pooled group");
-                await ClientContract.ExpectErrorAsync(() => c.ModelProfiles.GetScorecardAsync(first.Profile.Id, new ModelScorecardRequest()), "scorecard without persona", 400, 400);
-                await ClientContract.ExpectErrorAsync(() => c.ModelProfiles.GetScorecardAsync("mdl_missing", new ModelScorecardRequest { Persona = "Worker" }), "unknown profile scorecard", 404, 404);
+                await ClientContract.ExpectErrorAsync(() => c.ModelProfiles.GetScorecardAsync(first.Profile.Id, new ModelScorecardRequest()), "scorecard without employee", 400, 400);
+                await ClientContract.ExpectErrorAsync(() => c.ModelProfiles.GetScorecardAsync("mdl_missing", new ModelScorecardRequest { Employee = "Worker" }), "unknown profile scorecard", 404, 404);
                 await ClientContract.ExpectErrorAsync(() => c.ModelProfiles.GetAsync("mdl_missing"), "unknown profile", 404, 404);
                 await ClientContract.ExpectErrorAsync(() => c.ModelProfiles.UpdateAsync("mdl_missing", new ModelProfileUpdateRequest()), "unknown profile update", 404, 404);
                 await ClientContract.ExpectErrorAsync(() => c.ModelProfiles.SetRevisionCompatibilityAsync(first.Profile.Id, "mdv_missing", new ModelProfileCompatibilityRequest { CompatibleWith = new List<string>() }), "unknown revision", 404, 404);
@@ -115,12 +115,12 @@ namespace Test.Shared.Suites.Client
                     ModelAlert alert = new ModelAlert
                     {
                         TenantId = Armada.Core.Constants.DefaultTenantId, ProfileId = resolved.Profile.Id, Model = "alert-model", RevisionGroup = resolved.Revision.Id,
-                        Persona = "Worker", Rule = ModelAlertRuleEnum.FirstPassSuccess, Title = "alert-model as Worker on all vessels: first pass 1 of 9", Detail = "contract"
+                        EmployeeName = "Worker", Rule = ModelAlertRuleEnum.FirstPassSuccess, Title = "alert-model as Worker on all vessels: first pass 1 of 9", Detail = "contract"
                     };
-                    seeded = await db.ModelAlerts.CreateAsync(alert, ModelAlertRules.Key(alert.TenantId, alert.ProfileId, alert.RevisionGroup, alert.Persona, null, alert.Rule)).ConfigureAwait(false);
+                    seeded = await db.ModelAlerts.CreateAsync(alert, ModelAlertRules.Key(alert.TenantId, alert.ProfileId, alert.RevisionGroup, alert.EmployeeName, null, alert.Rule)).ConfigureAwait(false);
                 }
 
-                EnumerationResult<ModelAlert> listed = (await c.ModelAlerts.ListAsync(new ModelAlertQuery { ProfileId = seeded.ProfileId, Status = ModelAlertStatusEnum.Open, PageSize = 5 }))!;
+                EnumerationResult<ModelAlert> listed = (await c.ModelAlerts.ListAsync(new ModelAlertQuery { ProfileId = seeded.ProfileId, Status = ModelAlertStatusEnum.Open, MaxResults = 5 }))!;
                 AssertEqual(seeded.Id, listed.Objects.Single().Id, "list with filters");
                 AssertTrue((await c.ModelAlerts.ListAsync())!.TotalRecords >= 1, "list without a query");
                 AssertEqual(seeded.Id, (await c.ModelAlerts.EnumerateAsync(new ModelAlertQuery { ProfileId = seeded.ProfileId }))!.Objects.Single().Id, "enumerate");
@@ -131,7 +131,7 @@ namespace Test.Shared.Suites.Client
                 ModelAlertApplyResult ignored = (await c.ModelAlerts.IgnoreAsync(seeded.Id, 2))!;
                 AssertEqual(2, ignored.Alert.Actions.Count, "both recorded");
                 ModelAlertThresholds thresholds = (await c.ModelAlerts.GetThresholdsAsync())!;
-                AssertEqual((int?)3, thresholds.Defaults.EscalationsInARow, "defaults");
+                AssertEqual((int?)3, thresholds.Defaults.TierUpsInARow, "defaults");
                 ModelAlertThresholds stored = (await c.ModelAlerts.UpdateThresholdsAsync(new ModelAlertThresholds()))!;
                 AssertEqual((double?)0.3, stored.Defaults.ProtocolRepairMaxRate, "stored defaults");
                 await ClientContract.ExpectErrorAsync(() => c.ModelAlerts.GetAsync("mal_missing"), "unknown alert", 404, 404);

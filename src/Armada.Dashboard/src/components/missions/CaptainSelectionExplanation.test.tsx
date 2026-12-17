@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getCaptainSelection, getCaptainSelectionDecision, getRuntimeLogin, previewCaptainSelection } from '../../api/client';
+import { getCaptainSelection, getCaptainSelectionDecision, getRuntimeLogin, previewCaptainSelection } from '@armada/client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionSummary, RuntimeLogin } from '../../types/models';
+import type { CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionSummary, RuntimeLogin } from '@armada/client/types/models';
 import CaptainSelectionCard from './CaptainSelectionCard';
 import { hasExplanation } from './SelectionExplanation';
 
-vi.mock('../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   isApiStatus: () => false, apiErrorMessage: (error: Error) => error.message, authorizeCaptainSelectionRecovery: vi.fn(), getCaptainSelection: vi.fn(),
   getCaptainSelectionHistory: vi.fn(), getCaptainSelectionDecision: vi.fn(), previewCaptainSelection: vi.fn(), getRuntimeLogin: vi.fn(),
   ApiError: class ApiError extends Error { constructor(message: string, public status: number, public data: unknown) { super(message); } },
@@ -30,13 +30,13 @@ const base: CaptainSelectionDecisionView = {
 };
 const explained: CaptainSelectionDecisionView = {
   ...base, target: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, targetSource: 'Stage',
-  effectiveStrategy: 'MostRemainingAllowance', strategySource: 'Persona', selectedLoginId: 'rlg_found', selectedBand: 'Comfortable',
+  effectiveStrategy: 'MostRemainingAllowance', strategySource: 'Employee', selectedLoginId: 'rlg_found', selectedBand: 'Comfortable',
   selectedAvailablePercent: 62, selectedRoutingBucket: 'RequestedTarget',
 };
 const summaryOf = (d: CaptainSelectionDecisionView | null): CaptainSelectionSummary => ({
   missionId: 'msn_one', currentMode: 'Enforce', currentStrategy: 'MostRemainingAllowance', historyAvailable: !!d, currentAttempt: d, latestDecision: d,
 });
-const page = <T,>(objects: T[]) => ({ success: true, pageNumber: 1, pageSize: 10, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects });
+const page = <T,>(objects: T[]) => ({ success: true, totalRecords: objects.length, totalMs: 1, objects });
 
 function mount(status = 'InProgress') { return render(<MemoryRouter><CaptainSelectionCard missionId="msn_one" status={status} /></MemoryRouter>); }
 
@@ -54,7 +54,7 @@ describe('captain selection explanation (1.6.0)', () => {
     mount();
     expect(await screen.findByText('Lowest usage of Claude Code (strict)')).toBeInTheDocument();
     expect(screen.getByText('from the pipeline stage')).toBeInTheDocument();
-    expect(screen.getByText('from the persona')).toBeInTheDocument();
+    expect(screen.getByText('from the employee')).toBeInTheDocument();
     expect(screen.getAllByText('Lowest usage').length).toBeGreaterThan(0);
     // One plain sentence first answers "why this login" (UX pass 2, task b).
     expect(await screen.findByTestId('selection-why')).toHaveTextContent('Runs as foundation@example.org because that login had the most allowance left (62%) of the captains that matched.');

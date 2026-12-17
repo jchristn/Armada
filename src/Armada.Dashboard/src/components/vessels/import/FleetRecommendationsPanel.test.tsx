@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FleetRecommendationsPanel, { buildApplyPayload, moveVessel, toDrafts, validateDrafts, type FleetDraft } from './FleetRecommendationsPanel';
-import { applyFleetRecommendations, cancelJob, categorizeVesselImport } from '../../../api/client';
+import { applyFleetRecommendations, cancelJob, categorizeVesselImport } from '@armada/client';
 import { translateTemplate } from '../../../i18n/runtime';
-import type { VesselImportBatch, VesselImportFleetRecommendation, VesselImportItem } from '../../../types/models';
+import type { VesselImportBatch, VesselImportFleetRecommendation, VesselImportItem } from '@armada/client/types/models';
 
-vi.mock('../../../api/client', () => ({
+vi.mock('@armada/client', () => ({
   apiErrorCode: vi.fn(() => null),
   applyFleetRecommendations: vi.fn(),
   cancelJob: vi.fn(),

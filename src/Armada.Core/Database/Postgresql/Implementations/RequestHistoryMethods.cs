@@ -127,6 +127,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 ApplyQueryFilters(query, conditions, parameters);
 
                 string whereClause = conditions.Count > 0 ? " WHERE " + string.Join(" AND ", conditions) : string.Empty;
+                KeysetPage page = new KeysetPage("request_history", query, QueryBinding.Of(query), "created_utc", false);
                 long totalCount;
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
@@ -139,12 +140,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 List<RequestHistoryEntry> results = new List<RequestHistoryEntry>();
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
-                    int pageSize = query.PageSize <= 0 ? 25 : query.PageSize;
-                    int offset = query.PageNumber <= 1 ? 0 : (query.PageNumber - 1) * pageSize;
                     cmd.Connection = conn;
-                    cmd.CommandText = "SELECT * FROM request_history" + whereClause
-                        + " ORDER BY created_utc DESC LIMIT " + pageSize + " OFFSET " + offset + ";";
+                    cmd.CommandText = "SELECT * FROM request_history" + page.Where(whereClause) + page.Tail + ";";
                     foreach (NpgsqlParameter parameter in parameters) cmd.Parameters.Add(new NpgsqlParameter(parameter.ParameterName, parameter.Value));
+                    PostgresqlCommandHelper.Bind(cmd, page.Parameters);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false))
@@ -152,10 +151,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     }
                 }
 
-                return EnumerationResult<RequestHistoryEntry>.Create(
-                    new EnumerationQuery { PageNumber = query.PageNumber, PageSize = query.PageSize <= 0 ? 25 : query.PageSize },
-                    results,
-                    totalCount);
+                return page.Result(results, totalCount, row => row.CreatedUtc, row => row.Id);
             }
         }
 

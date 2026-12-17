@@ -280,7 +280,7 @@ namespace Armada.Runtimes
             snapshot.ApiKey = endpoint.ApiKey;
             snapshot.Headers = endpoint.Headers.Select(h => new ModelEndpointHeader(h.Name, h.Value)).ToList();
             endpoint = snapshot;
-            // R17-4.3: the Admiral resolved the first-response timeout for this stage (stage, persona, captain, endpoint,
+            // R17-4.3: the Admiral resolved the first-response timeout for this stage (stage, employee, captain, endpoint,
             // server); it replaces the endpoint's own value on this run's snapshot only.
             int? resolvedFirstResponseMs = StageTimeLookup.ReadFirstResponseTimeout(environment);
             if (resolvedFirstResponseMs.HasValue) endpoint.InferenceOptions.FirstResponseTimeoutMs = resolvedFirstResponseMs.Value;
@@ -304,18 +304,18 @@ namespace Armada.Runtimes
                 && environment.TryGetValue(CompletionLine.RequiredEnvironmentVariable, out string? requiredFlag)
                 && String.Equals(requiredFlag, "1", StringComparison.Ordinal);
 
-            // The Admiral names the Armada MCP tools this persona is shown up front; the rest stay callable through discovery.
+            // The Admiral names the Armada MCP tools this employee is shown up front; the rest stay callable through discovery.
             HashSet<string>? toolScope = null;
-            if (environment != null && environment.TryGetValue(PersonaToolScope.EnvironmentVariable, out string? scopeValue))
-                toolScope = PersonaToolScope.Parse(scopeValue);
+            if (environment != null && environment.TryGetValue(DutyToolScope.EnvironmentVariable, out string? scopeValue))
+                toolScope = DutyToolScope.Parse(scopeValue);
 
             // RS-6.3: the Admiral names the submit tool this stage calls; the runtime offers it natively.
             string? submitToolName = null;
-            string? submitPersona = null;
+            string? submitDuty = null;
             if (environment != null)
             {
                 environment.TryGetValue(StageSubmissionTools.ToolEnvironmentVariable, out submitToolName);
-                environment.TryGetValue(StageSubmissionTools.PersonaEnvironmentVariable, out submitPersona);
+                environment.TryGetValue(StageSubmissionTools.DutyEnvironmentVariable, out submitDuty);
             }
 
             int processId = Interlocked.Increment(ref _PidCounter);
@@ -326,7 +326,7 @@ namespace Armada.Runtimes
             OnProcessStarted?.Invoke(processId);
 
             // Run the loop in the background so StartAsync returns the pid promptly, mirroring a process launch.
-            NativeSubmitTool? submitTool = NativeSubmitTool.FromEnvironment(submitToolName, submitPersona, processId);
+            NativeSubmitTool? submitTool = NativeSubmitTool.FromEnvironment(submitToolName, submitDuty, processId);
             Task loop = Task.Run(() => RunLoopAsync(processId, endpoint, workingDirectory, prompt, model, captain?.ReasoningEffort, finalMessageFilePath, mcpUrl, mcpToken, requiresCompletionLine, toolScope, submitTool, cts));
             _Loops[processId] = loop;
             _ = loop.ContinueWith(_ => _Loops.TryRemove(processId, out Task? _), TaskScheduler.Default);
@@ -712,7 +712,7 @@ namespace Armada.Runtimes
 
                         // Explicit allowlists and small catalogs keep eager exposure. Large default catalogs
                         // remain callable under the same policy, with schemas discovered only when needed.
-                        // A mission persona's declared scope is shown up front and the rest is discovered.
+                        // A mission employee's declared scope is shown up front and the rest is discovered.
                         // A real remote tool with the discovery name keeps its original meaning.
                         bool discoveryNameFree = !mcpRouting.ContainsKey(DeferredMcpToolCatalog.DiscoveryName)
                             && !builtInNames.Contains(DeferredMcpToolCatalog.DiscoveryName);
@@ -762,7 +762,7 @@ namespace Armada.Runtimes
                 }
 
                 EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.Inference, "[tools] " + tools.Count + " tool schema(s) sent, about "
-                    + ApiContextCompactor.EstimateToolTokens(tools) + " input tokens per turn" + (toolScope == null ? String.Empty : "; persona scope applied"));
+                    + ApiContextCompactor.EstimateToolTokens(tools) + " input tokens per turn" + (toolScope == null ? String.Empty : "; employee scope applied"));
 
                 List<ChatMessage> messages = new List<ChatMessage>();
                 messages.Add(ChatMessage.System(BuildSystemPrompt(workingDirectory)

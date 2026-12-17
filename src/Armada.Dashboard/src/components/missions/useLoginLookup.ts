@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getRuntimeLogin } from '../../api/client';
-import type { RuntimeLogin } from '../../types/models';
+import { getRuntimeLogin } from '@armada/client';
+import type { RuntimeLogin } from '@armada/client/types/models';
 
 /** At most this many logins are read for one view (a decision names a few; candidate pages are bounded). */
 const MAX_LOOKUPS = 25;

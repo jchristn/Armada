@@ -3,7 +3,7 @@ namespace Armada.Core.Services
     using System;
 
     /// <summary>
-    /// Thrown when hosted mode (1.8.0) refuses work that would run on the Admiral's own host: commands, git, files,
+    /// Thrown when hosted mode (2.0.0) refuses work that would run on the Admiral's own host: commands, git, files,
     /// runtime logins or captain tool probes. On a hosted Admiral that work runs only on a connected Harbor. REST answers
     /// 409 Conflict with <see cref="ErrorCode"/> in Data.Code; MCP answers Conflict with the same code.
     /// </summary>

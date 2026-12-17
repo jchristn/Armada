@@ -1,4 +1,4 @@
-import type { BlackBoxEnumerateQuery } from '../../types/blackbox';
+import type { BlackBoxEnumerateQuery } from '@armada/client/types/blackbox';
 
 // Saved filters of the Black Box page, kept in this browser (dashboard only: localStorage).
 

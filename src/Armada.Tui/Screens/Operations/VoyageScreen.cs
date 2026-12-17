@@ -346,7 +346,7 @@ namespace Armada.Tui.Screens.Operations
 
         private async Task<GridPage<Mission>> LoadMissionsAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery page = new ArmadaPageQuery(query.PageNumber, query.PageSize).With("voyageId", VoyageId).With("order", EnumerationOrderEnum.CreatedAscending.ToString());
+            ArmadaPageQuery page = new ArmadaPageQuery(query.Paging).With("voyageId", VoyageId).With("order", EnumerationOrderEnum.CreatedAscending.ToString());
             EnumerationResult<Mission>? result = await Context.Client.Missions.ListAsync(page, token).ConfigureAwait(false);
             List<Mission> rows = result?.Objects ?? new List<Mission>();
             long total = result?.TotalRecords ?? rows.Count;
@@ -469,15 +469,8 @@ namespace Armada.Tui.Screens.Operations
                 {
                     // Read every failed mission explicitly, one bounded page at a time, before creating the retries
                     // (the new missions are Pending, so they never join the Failed pages being read).
-                    List<Mission> failed = new List<Mission>();
-                    for (int pageNumber = 1; ; pageNumber++)
-                    {
-                        ArmadaPageQuery fq = new ArmadaPageQuery(pageNumber, 100).With("voyageId", VoyageId).With("status", MissionStatusEnum.Failed.ToString());
-                        EnumerationResult<Mission>? page = await c.Missions.ListAsync(fq, t).ConfigureAwait(false);
-                        if (page == null || page.Objects.Count == 0) break;
-                        failed.AddRange(page.Objects);
-                        if (pageNumber >= page.TotalPages) break;
-                    }
+                    ArmadaPageQuery failedQuery = new ArmadaPageQuery().With("voyageId", VoyageId).With("status", MissionStatusEnum.Failed.ToString());
+                    List<Mission> failed = await ArmadaPaging.ReadAllAsync(failedQuery, (query, ct) => c.Missions.ListAsync(query, ct), token: t).ConfigureAwait(false);
 
                     foreach (Mission m in failed)
                     {
@@ -542,14 +535,7 @@ namespace Armada.Tui.Screens.Operations
             doc.Field("Landing Mode", (v.LandingMode?.ToString() ?? doc.Loc.T("Default")) + " (" + doc.Loc.T(landing.Short) + ")");
             doc.YesNo("Auto-Merge PRs", v.AutoMergePullRequests);
 
-            // 1.6.0 voyages store assignments as rows (CaptainAssignments); older voyages keep the JSON column.
-            List<CaptainAssignmentOverride> overrides = v.CaptainAssignments.ToList();
-            if (overrides.Count == 0 && !String.IsNullOrEmpty(v.CaptainOverridesJson))
-            {
-                try { overrides = ArmadaJson.Deserialize<List<CaptainAssignmentOverride>>(v.CaptainOverridesJson) ?? new List<CaptainAssignmentOverride>(); }
-                catch (Exception) { overrides = new List<CaptainAssignmentOverride>(); }
-            }
-
+            List<CaptainAssignmentOverride> overrides = v.CaptainAssignments;
             if (overrides.Count > 0)
             {
                 doc.Section("Captain Assignments");
@@ -557,7 +543,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     string captain = String.IsNullOrEmpty(o.CaptainId) ? Tr("Auto") : Reference.CaptainName(o.CaptainId);
                     string tier = o.FallbackTier.HasValue ? "  " + Tr("fallback: {{tier}}", LocalizationArgs.Of("tier", Tr(o.FallbackTier.Value.ToString()))) : "";
-                    doc.Field(o.Persona, captain + tier);
+                    doc.Field(o.EmployeeName, captain + tier);
                 }
             }
 

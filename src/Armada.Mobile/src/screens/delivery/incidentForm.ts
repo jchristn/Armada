@@ -1,4 +1,4 @@
-import type { Deployment, DeploymentEnvironment, Incident, IncidentSeverity, IncidentStatus, IncidentUpsertRequest, Release, Vessel } from '@dashboard/types/models';
+import type { Deployment, DeploymentEnvironment, Incident, IncidentSeverity, IncidentStatus, IncidentUpsertRequest, Release, Vessel } from '@armada/client/types/models';
 import { INCIDENT_SEVERITIES, INCIDENT_STATUSES, toInputDateTime, toUtcValue } from '@dashboard/lib/deliveryForms';
 import { str, strOrNull, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import { recordOptions, valueOptions } from '../../resource/lookups';

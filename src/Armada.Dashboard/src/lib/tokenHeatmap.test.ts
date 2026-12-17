@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTokenHeatGrid, heatLevel, tokenHeatGridStats, tokenHeatmapDays, tokenHeatmapQuery, tokenHeatmapSpecForHours, tokenHeatmapStats, tokenHeatmapWindow } from './tokenHeatmap';
-import type { TokenUsageSummaryResult } from '../types/models';
+import type { TokenUsageSummaryResult } from '@armada/client/types/models';
 
 describe('Token calendar', () => {
   it('uses UTC day boundaries across a leap year and does not inherit a chart range', () => {

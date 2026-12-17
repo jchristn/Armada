@@ -7,14 +7,8 @@ namespace Armada.Core.Models
     /// <summary>
     /// Query parameters for workflow-profile APIs and storage.
     /// </summary>
-    public class WorkflowProfileQuery
+    public class WorkflowProfileQuery : PagedQuery
     {
-        #region Private-Members
-
-        private int _PageSize = 10;
-
-        #endregion
-
         /// <summary>
         /// Tenant scope or filter.
         /// </summary>
@@ -58,21 +52,6 @@ namespace Armada.Core.Models
         public bool? Active { get; set; } = null;
 
         /// <summary>
-        /// Page number.
-        /// </summary>
-        public int PageNumber { get; set; } = 1;
-
-        /// <summary>
-        /// Results per page (1 to 1000, default 10). Values outside the range are clamped, so a request can never ask for
-        /// an unbounded page.
-        /// </summary>
-        public int PageSize
-        {
-            get => _PageSize;
-            set => _PageSize = value < 1 ? 1 : (value > 1000 ? 1000 : value);
-        }
-
-        /// <summary>
         /// Created-after filter.
         /// </summary>
         public DateTime? FromUtc { get; set; } = null;
@@ -81,10 +60,5 @@ namespace Armada.Core.Models
         /// Created-before filter.
         /// </summary>
         public DateTime? ToUtc { get; set; } = null;
-
-        /// <summary>
-        /// Zero-based offset.
-        /// </summary>
-        public int Offset => PageNumber <= 1 ? 0 : (PageNumber - 1) * PageSize;
     }
 }

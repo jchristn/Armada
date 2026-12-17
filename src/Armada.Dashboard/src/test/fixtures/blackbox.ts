@@ -1,4 +1,4 @@
-import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxResilience } from '../../types/blackbox';
+import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxResilience } from '@armada/client/types/blackbox';
 
 /** A landing-conflict black box entry with every section filled, for the panel and page tests. */
 export function blackBoxEntryFixture(overrides: Partial<BlackBoxEntry> = {}): BlackBoxEntry {
@@ -79,8 +79,8 @@ export function blackBoxAttemptsFixture(): BlackBoxEntrySummary[] {
 }
 
 /** An enumeration page. */
-export function page<T>(objects: T[], overrides: Partial<{ pageNumber: number; pageSize: number; totalPages: number; totalRecords: number }> = {}) {
-  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects, ...overrides };
+export function page<T>(objects: T[], overrides: Partial<{ totalRecords: number; continuationToken: string }> = {}) {
+  return { success: true, totalRecords: objects.length, totalMs: 1, objects, ...overrides };
 }
 
 /** The resilience section of an in-scope landing failure (the dock was deleted before landing). */

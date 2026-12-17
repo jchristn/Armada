@@ -158,7 +158,7 @@ namespace Test.Shared.Suites.Database
                     Fleet noise = new Fleet("Fleet-Noise") { TenantId = t2 };
                     await db.Fleets.CreateAsync(noise);
 
-                    EnumerationQuery query = new EnumerationQuery { PageSize = 2, PageNumber = 1 };
+                    EnumerationQuery query = new EnumerationQuery { MaxResults = 2 };
                     EnumerationResult<Fleet> page1 = await db.Fleets.EnumerateAsync(t1, query);
 
                     AssertEqual(2, page1.Objects.Count);

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
-import { getMissionHistory } from '@dashboard/api/client';
+import { getMissionHistory } from '@armada/client';
 import {
   computeYTicks,
   formatBucketLabel,
@@ -10,7 +10,7 @@ import {
   missionHistoryQuery,
   type MissionHistoryRangeValue,
 } from '@dashboard/lib/missionHistory';
-import type { Fleet, MissionHistorySummaryResult, Vessel } from '@dashboard/types/models';
+import type { Fleet, MissionHistorySummaryResult, Vessel } from '@armada/client/types/models';
 import { useQuery } from '../../data/useQuery';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';

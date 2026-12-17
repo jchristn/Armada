@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate docs/api-surface-1.0.json and docs/API_SURFACE_1.0.md. macOS entry point for the shared implementation in scripts/common/generate-api-surface.sh, which
+# Regenerate docs/api-surface-2.0.json and docs/API_SURFACE_2.0.md. macOS entry point for the shared implementation in scripts/common/generate-api-surface.sh, which
 # macOS and Linux both use; run with -h for usage.
 set -euo pipefail
 

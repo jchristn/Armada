@@ -94,7 +94,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (String.IsNullOrEmpty(jobId)) throw new ArgumentNullException(nameof(jobId));
             List<HarborJobRecord> rows = await SqliteCommandHelper.QueryAsync(_ConnectionString,
-                "SELECT * FROM harbor_jobs WHERE job_id = @job_id ORDER BY created_utc DESC" + SqliteCommandHelper.Page(0, 1) + ";",
+                "SELECT * FROM harbor_jobs WHERE job_id = @job_id ORDER BY created_utc DESC, id DESC" + SqliteCommandHelper.Page(0, 1) + ";",
                 cmd => SqliteCommandHelper.Add(cmd, "@job_id", jobId), FromReader, token).ConfigureAwait(false);
             return rows.FirstOrDefault();
         }
@@ -121,7 +121,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             string where = openOnly
                 ? " WHERE harbor_id = @harbor_id AND ended_utc IS NULL"
                 : " WHERE harbor_id = @harbor_id AND launched_utc < @to_utc AND (ended_utc IS NULL OR ended_utc >= @from_utc)";
-            string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
+            // The service counts the default window from query.ClockUtc, so every page of one walk gives the same fromUtc.
+            KeysetPage page = new KeysetPage("harbor_jobs", query, QueryBinding.Of(query, new string?[] { harborId, openOnly.ToString(), UtcClock.Format(fromUtc, "o"), UtcClock.Format(toUtc, "o") }), "launched_utc", query.Order == EnumerationOrderEnum.CreatedAscending);
             Action<SqliteCommand> bind = cmd =>
             {
                 SqliteCommandHelper.Add(cmd, "@harbor_id", harborId);
@@ -137,9 +138,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM harbor_jobs" + where + ";", bind, token).ConfigureAwait(false);
                 List<HarborJobRecord> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM harbor_jobs" + where + " ORDER BY launched_utc " + direction + ", id " + direction + SqliteCommandHelper.Page(query.Offset, query.PageSize) + ";",
-                    bind, FromReader, token).ConfigureAwait(false);
-                return EnumerationResult<HarborJobRecord>.Create(query, rows, total);
+                    "SELECT * FROM harbor_jobs" + page.Where(where) + page.Tail + ";",
+                    cmd => { bind(cmd); SqliteCommandHelper.Bind(cmd, page.Parameters); }, FromReader, token).ConfigureAwait(false);
+                return page.Result(rows, total, row => row.LaunchedUtc, row => row.Id);
             }
         }
 

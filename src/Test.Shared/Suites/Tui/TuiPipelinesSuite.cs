@@ -107,8 +107,8 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(stages.AddNew(), "stage editor opens");
                     TuiEntityFixtures.WaitFor(host, () => host.App.Modals.Top is FormDialog d && !ReferenceEquals(d, dialog), "stage dialog");
                     FormDialog stageDialog = (FormDialog)host.App.Modals.Top!;
-                    SelectField<string> persona = (SelectField<string>)stageDialog.Form.Rows.First(r => r.Label == "Persona").Field!;
-                    persona.Choose(persona.Options.First(o => o.Value == "Worker"));
+                    SelectField<string> employee = (SelectField<string>)stageDialog.Form.Rows.First(r => r.Label == "Employee").Field!;
+                    employee.Choose(employee.Options.First(o => o.Value == "Worker"));
                     ((CheckField)stageDialog.Form.Rows.First(r => r.Field is CheckField c && c.Text == "Review gate").Field!).SetValue(true);
                     host.Press("ctrl+s");
                     TuiEntityFixtures.WaitFor(host, () => stages.Items.Count == 1 && ReferenceEquals(host.App.Modals.Top, dialog), "stage added");
@@ -117,7 +117,7 @@ namespace Test.Shared.Suites.Tui
                     Pipeline sent = JsonHelper.Deserialize<Pipeline>(posted!);
                     AssertEqual("Mine", sent.Name, "name: " + posted);
                     AssertEqual(1, sent.Stages.Count, "one stage: " + posted);
-                    AssertEqual("Worker", sent.Stages[0].PersonaName, "stage persona: " + posted);
+                    AssertEqual("Worker", sent.Stages[0].EmployeeName, "stage employee: " + posted);
                     AssertTrue(sent.Stages[0].RequiresReview, "review gate: " + posted);
                     AssertEqual(1, sent.Stages[0].Order, "order: " + posted);
                 }
@@ -146,8 +146,8 @@ namespace Test.Shared.Suites.Tui
                         AssertTrue(stages.AddNew(), "stage editor opens");
                         TuiEntityFixtures.WaitFor(host, () => host.App.Modals.Top is FormDialog d && !ReferenceEquals(d, dialog), "stage dialog");
                         FormDialog stageDialog = (FormDialog)host.App.Modals.Top!;
-                        SelectField<string> persona = (SelectField<string>)stageDialog.Form.Rows.First(r => r.Label == "Persona").Field!;
-                        persona.Choose(persona.Options.First(o => o.Value == "Worker"));
+                        SelectField<string> employee = (SelectField<string>)stageDialog.Form.Rows.First(r => r.Label == "Employee").Field!;
+                        employee.Choose(employee.Options.First(o => o.Value == "Worker"));
                         SelectField<Armada.Tui.Screens.Kit.CaptainTargetModeEnum> mode = (SelectField<Armada.Tui.Screens.Kit.CaptainTargetModeEnum>)stageDialog.Form.Rows.First(r => r.Label == "Target").Field!;
                         AssertEqual(Armada.Tui.Screens.Kit.CaptainTargetModeEnum.Default, mode.Value, "Default routing by default");
                         if (pinned)
@@ -240,9 +240,9 @@ namespace Test.Shared.Suites.Tui
             stub.Json("GET", "/api/v1/pipelines", TuiEntityFixtures.Page(Pipeline("ppl_1", "Default", true, 1), Pipeline("ppl_2", "Reviewed", false, 2)));
             stub.Json("GET", "/api/v1/pipelines/Reviewed", Pipeline("ppl_2", "Reviewed", false, 2));
             stub.Json("GET", "/api/v1/pipelines/Default", Pipeline("ppl_1", "Default", true, 1));
-            stub.Json("GET", "/api/v1/personas", TuiEntityFixtures.Page(
-                "{\"Id\":\"prs_1\",\"Name\":\"Worker\",\"PromptTemplateName\":\"persona.worker\",\"Scope\":\"TenantWide\",\"TenantId\":\"ten_default\"}",
-                "{\"Id\":\"prs_2\",\"Name\":\"Judge\",\"PromptTemplateName\":\"persona.judge\",\"Scope\":\"TenantWide\",\"TenantId\":\"ten_default\"}"));
+            stub.Json("POST", "/api/v1/employees/enumerate", TuiEntityFixtures.Page(
+                "{\"Id\":\"emp_1\",\"Name\":\"Worker\",\"PromptTemplateName\":\"employee.worker\",\"Scope\":\"TenantWide\",\"TenantId\":\"ten_default\"}",
+                "{\"Id\":\"emp_2\",\"Name\":\"Judge\",\"PromptTemplateName\":\"employee.judge\",\"Scope\":\"TenantWide\",\"TenantId\":\"ten_default\"}"));
             stub.Json("GET", "/api/v1/vessels", TuiEntityFixtures.Page("{\"Id\":\"vsl_1\",\"Name\":\"web-app\"}"));
             return stub;
         }
@@ -250,9 +250,9 @@ namespace Test.Shared.Suites.Tui
         private static string Pipeline(string id, string name, bool builtIn, int stageCount)
         {
             List<string> stages = new List<string>();
-            stages.Add("{\"Id\":\"pps_" + id + "a\",\"Order\":1,\"PersonaName\":\"Worker\",\"IsOptional\":false,\"RequiresReview\":false,\"ReviewDenyAction\":\"RetryStage\"}");
-            if (stageCount >= 2) stages.Add("{\"Id\":\"pps_" + id + "b\",\"Order\":2,\"PersonaName\":\"Judge\",\"IsOptional\":false,\"RequiresReview\":true,\"ReviewDenyAction\":\"FailPipeline\",\"Description\":\"Final review\"}");
-            if (stageCount >= 3) stages.Add("{\"Id\":\"pps_" + id + "c\",\"Order\":3,\"PersonaName\":\"Worker\",\"IsOptional\":true,\"RequiresReview\":false,\"ReviewDenyAction\":\"RetryStage\"}");
+            stages.Add("{\"Id\":\"pps_" + id + "a\",\"Order\":1,\"EmployeeName\":\"Worker\",\"IsOptional\":false,\"RequiresReview\":false,\"ReviewDenyAction\":\"RetryStage\"}");
+            if (stageCount >= 2) stages.Add("{\"Id\":\"pps_" + id + "b\",\"Order\":2,\"EmployeeName\":\"Judge\",\"IsOptional\":false,\"RequiresReview\":true,\"ReviewDenyAction\":\"FailPipeline\",\"Description\":\"Final review\"}");
+            if (stageCount >= 3) stages.Add("{\"Id\":\"pps_" + id + "c\",\"Order\":3,\"EmployeeName\":\"Worker\",\"IsOptional\":true,\"RequiresReview\":false,\"ReviewDenyAction\":\"RetryStage\"}");
             return "{\"Id\":\"" + id + "\",\"Name\":\"" + name + "\",\"Description\":\"" + name + " pipeline\",\"IsBuiltIn\":" + (builtIn ? "true" : "false")
                 + ",\"Active\":true,\"Scope\":\"TenantWide\",\"TenantId\":\"ten_default\",\"Stages\":[" + String.Join(",", stages) + "],\"CreatedUtc\":\"2026-10-01T00:00:00Z\",\"LastUpdateUtc\":\"2026-10-02T00:00:00Z\"}";
         }

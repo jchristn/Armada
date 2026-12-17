@@ -136,8 +136,7 @@ namespace Test.Shared.Suites.Services
 
                     EnumerationResult<HistoricalTimelineEntry> result = await service.EnumerateAsync(auth, new HistoricalTimelineQuery
                     {
-                        PageNumber = 1,
-                        PageSize = 50
+                        MaxResults = 50
                     }).ConfigureAwait(false);
 
                     AssertTrue(result.TotalRecords >= 5, "Expected voyage, mission, check run, release, and request history entries.");
@@ -184,16 +183,14 @@ namespace Test.Shared.Suites.Services
 
                 EnumerationResult<HistoricalTimelineEntry> all = await service.EnumerateAsync(auth, new HistoricalTimelineQuery
                 {
-                    PageNumber = 1,
-                    PageSize = 100
+                    MaxResults = 100
                 }).ConfigureAwait(false);
                 foreach (string id in idsByMethod.Values)
                     AssertTrue(all.Objects.Exists(entry => entry.SourceType == "Request" && entry.SourceId == id), "Default query should include every request entry.");
 
                 EnumerationResult<HistoricalTimelineEntry> writesOnly = await service.EnumerateAsync(auth, new HistoricalTimelineQuery
                 {
-                    PageNumber = 1,
-                    PageSize = 100,
+                    MaxResults = 100,
                     ExcludeReadRequests = true
                 }).ConfigureAwait(false);
                 AssertFalse(writesOnly.Objects.Exists(entry => entry.SourceId == idsByMethod["GET"]), "GET entries should be excluded.");
@@ -251,8 +248,7 @@ namespace Test.Shared.Suites.Services
 
                     EnumerationResult<HistoricalTimelineEntry> result = await service.EnumerateAsync(auth, new HistoricalTimelineQuery
                     {
-                        PageNumber = 1,
-                        PageSize = 25,
+                        MaxResults = 25,
                         VesselId = vessel.Id,
                         Actor = userId,
                         Text = "Filter summary",
@@ -411,8 +407,7 @@ namespace Test.Shared.Suites.Services
                     HistoricalTimelineService service = new HistoricalTimelineService(testDb.Driver);
                     EnumerationResult<HistoricalTimelineEntry> result = await service.EnumerateAsync(auth, new HistoricalTimelineQuery
                     {
-                        PageNumber = 1,
-                        PageSize = 100,
+                        MaxResults = 100,
                         PostmortemOnly = true
                     }).ConfigureAwait(false);
 
@@ -470,8 +465,7 @@ namespace Test.Shared.Suites.Services
                 HistoricalTimelineService service = new HistoricalTimelineService(testDb.Driver);
                 EnumerationResult<HistoricalTimelineEntry> result = await service.EnumerateAsync(auth, new HistoricalTimelineQuery
                 {
-                    PageNumber = 1,
-                    PageSize = 25,
+                    MaxResults = 25,
                     ObjectiveId = objective.Id,
                     SourceTypes = new List<string> { "ObjectiveRefinementSession" }
                 }).ConfigureAwait(false);
@@ -508,8 +502,7 @@ namespace Test.Shared.Suites.Services
                 HistoricalTimelineService service = new HistoricalTimelineService(testDb.Driver);
                 EnumerationResult<HistoricalTimelineEntry> result = await service.EnumerateAsync(auth, new HistoricalTimelineQuery
                 {
-                    PageNumber = 1,
-                    PageSize = 25,
+                    MaxResults = 25,
                     SourceTypes = new List<string> { "Planning" }
                 }).ConfigureAwait(false);
 

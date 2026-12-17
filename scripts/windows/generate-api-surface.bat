@@ -1,7 +1,7 @@
 @echo off
 setlocal
-REM Regenerate the frozen public API surface (V1 readiness W2.1):
-REM docs\api-surface-1.0.json and docs\API_SURFACE_1.0.md. Boots a throwaway
+REM Regenerate the public API surface (V1 readiness W2.1):
+REM docs\api-surface-2.0.json and docs\API_SURFACE_2.0.md. Boots a throwaway
 REM in-process Admiral through src\Test.Automated (never touches ~\.armada).
 REM Usage: scripts\windows\generate-api-surface.bat [net10.0 | -f net10.0 | --framework net10.0] [--out <dir>]
 REM Unknown arguments are rejected (exit 2), as in generate-api-surface.sh.
@@ -45,7 +45,7 @@ shift
 shift
 goto parse
 :help
-echo(Regenerate docs\api-surface-1.0.json and docs\API_SURFACE_1.0.md through src\Test.Automated.
+echo(Regenerate docs\api-surface-2.0.json and docs\API_SURFACE_2.0.md through src\Test.Automated.
 echo(Usage: scripts\windows\generate-api-surface.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [--out ^<dir^>]
 exit /b 0
 :usage

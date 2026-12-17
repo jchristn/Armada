@@ -1,4 +1,4 @@
-import type { AskThread } from '../types/models';
+import type { AskThread } from '@armada/client/types/models';
 import type { AskEvent } from './askEvents';
 import { isWorkActive } from './askWork';
 

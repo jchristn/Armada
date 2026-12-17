@@ -67,7 +67,7 @@ namespace Test.Shared.Suites.Services
                     Harness h = await BuildHarnessAsync(db, launch: true);
                     Mission dependency = await AddMissionAsync(db, h.Vessel, "upstream", handoff == "complete" ? MissionStatusEnum.Complete : MissionStatusEnum.WorkProduced);
                     dependency.BranchName = handoff == "no_branch_ready" ? null : "armada/upstream";
-                    dependency.Persona = handoff.StartsWith("architect") ? "Architect" : "Worker";
+                    dependency.EmployeeName = handoff.StartsWith("architect") ? "Architect" : "Worker";
                     await db.Missions.UpdateAsync(dependency);
                     Mission waiting = await AddMissionAsync(db, h.Vessel, "downstream", MissionStatusEnum.Pending);
                     waiting.DependsOnMissionId = handoff == "missing" ? "msn_missing" : dependency.Id;
@@ -97,9 +97,9 @@ namespace Test.Shared.Suites.Services
                     h.Settings.BlockDependentsOfFailedStages = block;
                     Voyage voyage = await db.Voyages.CreateAsync(new Voyage("Integration readiness"));
                     Mission failed = await AddMissionAsync(db, h.Vessel, "failed worker", failure);
-                    failed.VoyageId = voyage.Id; failed.Persona = "Worker"; await db.Missions.UpdateAsync(failed);
+                    failed.VoyageId = voyage.Id; failed.EmployeeName = "Worker"; await db.Missions.UpdateAsync(failed);
                     Mission integration = await AddMissionAsync(db, h.Vessel, "integrate", MissionStatusEnum.Pending);
-                    integration.VoyageId = voyage.Id; integration.Persona = "Worker"; integration.WaitForVoyageWorkers = true;
+                    integration.VoyageId = voyage.Id; integration.EmployeeName = "Worker"; integration.WaitForVoyageWorkers = true;
                     await db.Missions.UpdateAsync(integration);
                     MissionAssignmentBlocker blocker = (await h.Missions.GetAssignmentBlockerAsync(integration))!;
                     AssertEqual(MissionAssignmentBlockerReasonEnum.WaitingForVoyageWorkers, blocker.Reason);
@@ -120,10 +120,10 @@ namespace Test.Shared.Suites.Services
                 Captain captain = await AddCaptainAsync(db, "Single slot", CaptainStateEnum.Idle);
                 Voyage voyage = await db.Voyages.CreateAsync(new Voyage("Serialized integration"));
                 Mission integration = await AddMissionAsync(db, h.Vessel, "integrate first", MissionStatusEnum.Pending);
-                integration.Persona = "Worker"; integration.VoyageId = voyage.Id; integration.WaitForVoyageWorkers = true; integration.Priority = 0;
+                integration.EmployeeName = "Worker"; integration.VoyageId = voyage.Id; integration.WaitForVoyageWorkers = true; integration.Priority = 0;
                 await db.Missions.UpdateAsync(integration);
                 Mission worker = await AddMissionAsync(db, h.Vessel, "worker later", MissionStatusEnum.Pending);
-                worker.Persona = "Worker"; worker.VoyageId = voyage.Id; worker.Priority = 100;
+                worker.EmployeeName = "Worker"; worker.VoyageId = voyage.Id; worker.Priority = 100;
                 await db.Missions.UpdateAsync(worker);
                 AssertEqual(MissionAssignmentBlockerReasonEnum.WaitingForVoyageWorkers, (await h.Missions.GetAssignmentBlockerAsync(integration))!.Reason);
                 AssertFalse(await h.Missions.TryAssignAsync(integration, h.Vessel));
@@ -379,22 +379,22 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("persona_fence", "Idle captains that may not take the persona give NoEligibleCaptain", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("employee_fence", "Idle captains that may not take the employee give NoEligibleCaptain", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     Harness h = await BuildHarnessAsync(testDb.Driver);
                     Captain judgeOnly = new Captain("Judge Only");
                     judgeOnly.State = CaptainStateEnum.Idle;
-                    judgeOnly.AllowedPersonas = "[\"Judge\"]";
+                    judgeOnly.AllowedDuties = new List<DutyEnum> { DutyEnum.Judge };
                     await CaptainAssignmentFixture.CreateAsync(testDb.Driver, judgeOnly);
                     Mission mission = await AddMissionAsync(testDb.Driver, h.Vessel, "worker", MissionStatusEnum.Pending);
-                    mission.Persona = "Worker";
+                    mission.EmployeeName = "Worker";
                     await testDb.Driver.Missions.UpdateAsync(mission);
                     MissionAssignmentBlocker? blocker = await h.Missions.GetAssignmentBlockerAsync(mission);
                     AssertEqual(MissionAssignmentBlockerReasonEnum.NoEligibleCaptain, blocker!.Reason, "reason");
                     AssertEqual(1, blocker.Captains.Count, "the idle captain is listed");
-                    AssertEqual("idle (not assigned: persona not allowed)", blocker.Captains[0].Detail, "detail");
+                    AssertEqual("idle (not assigned: duty not allowed)", blocker.Captains[0].Detail, "detail");
                     AssertEqual(false, blocker.Captains[0].EligibleForMission, "not eligible");
                 }
             }));
@@ -419,7 +419,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("idle_captain_outside_persona_priorities_not_assigned", "An idle captain outside the persona's captain priorities is described as not assigned, naming the persona", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("idle_captain_outside_employee_priorities_not_assigned", "An idle captain outside the employee's captain priorities is described as not assigned, naming the employee", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -428,21 +428,21 @@ namespace Test.Shared.Suites.Services
                     claude.State = CaptainStateEnum.Idle;
                     claude.Runtime = AgentRuntimeEnum.ClaudeCode;
                     await CaptainAssignmentFixture.CreateAsync(testDb.Driver, claude);
-                    Persona persona = new Persona("PriorityRole", "persona.worker");
-                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
-                    await testDb.Driver.Personas.CreateAsync(persona);
+                    Employee employee = new Employee("PriorityRole", "employee.worker");
+                    employee.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                    await testDb.Driver.Employees.CreateAsync(employee);
                     Mission mission = await AddMissionAsync(testDb.Driver, h.Vessel, "priority work", MissionStatusEnum.Pending);
-                    mission.Persona = persona.Name;
+                    mission.EmployeeName = employee.Name;
                     await testDb.Driver.Missions.UpdateAsync(mission);
                     MissionAssignmentBlocker? blocker = await h.Missions.GetAssignmentBlockerAsync(mission);
                     AssertEqual(MissionAssignmentBlockerReasonEnum.NoEligibleCaptain, blocker!.Reason, "reason");
                     AssertEqual(1, blocker.Captains.Count, "the idle captain is listed");
-                    AssertEqual("idle (not assigned: not in persona PriorityRole's captain priorities)", blocker.Captains[0].Detail, "detail");
+                    AssertEqual("idle (not assigned: not in employee PriorityRole's captain priorities)", blocker.Captains[0].Detail, "detail");
                     AssertEqual(false, blocker.Captains[0].EligibleForMission, "not eligible");
 
                     // With general fallback allowed the same captain may take the mission, and the blocker clears.
-                    persona.PriorityExhaustion = PersonaPriorityExhaustionEnum.UseEligibleCaptain;
-                    await testDb.Driver.Personas.UpdateAsync(persona);
+                    employee.PriorityExhaustion = EmployeePriorityExhaustionEnum.UseEligibleCaptain;
+                    await testDb.Driver.Employees.UpdateAsync(employee);
                     AssertNull(await h.Missions.CaptainIneligibilityReasonAsync(claude, mission), "fallback makes the captain eligible");
                     MissionAssignmentBlocker? cleared = await h.Missions.GetAssignmentBlockerAsync(mission);
                     AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, cleared!.Reason, "reason with fallback");

@@ -235,7 +235,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Served context, in tokens, at or below which a mission renders the Compact persona prompt variant when nothing
+        /// Served context, in tokens, at or below which a mission renders the Compact employee prompt variant when nothing
         /// else chooses one (no voyage override, captain <c>promptVariant</c> option, or model profile rendering template).
         /// The served context is the captain's endpoint context (configured, else discovered), else its model profile's.
         /// Default 32768; 0 turns the automatic Compact choice off. Must be in range [0, 2097152].
@@ -251,7 +251,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Served context, in tokens, at or below which a mission renders the Lean persona prompt variant when nothing
+        /// Served context, in tokens, at or below which a mission renders the Lean employee prompt variant when nothing
         /// else chooses one and the Compact threshold (<see cref="PromptVariantCompactMaxContextTokens"/>) does not apply.
         /// Default 65536; 0 turns the automatic Lean choice off. Must be in range [0, 2097152].
         /// </summary>
@@ -367,7 +367,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for model timeouts (a first-response timeout, a stall with no output, a transient provider timeout), before the recovery table escalates or fails it (R17-2.4).
+        /// Recoveries one mission gets for model timeouts (a first-response timeout, a stall with no output, a transient provider timeout), before the recovery table tiers up or fails it (R17-2.4).
         /// Default 3; minimum 0; maximum 10.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
@@ -382,7 +382,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for agent process exits or crashes without a result, before the recovery table escalates or fails it (R17-2.4).
+        /// Recoveries one mission gets for agent process exits or crashes without a result, before the recovery table tiers up or fails it (R17-2.4).
         /// Default 3; minimum 0; maximum 10.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
@@ -397,7 +397,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for Admiral restarts that interrupt it. A restart never spends any other cause's allowance (R17-2.5), before the recovery table escalates or fails it (R17-2.4).
+        /// Recoveries one mission gets for Admiral restarts that interrupt it. A restart never spends any other cause's allowance (R17-2.5), before the recovery table tiers up or fails it (R17-2.4).
         /// Default 5; minimum 1; maximum 20.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1 or above 20.</exception>
@@ -412,7 +412,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for losses of the host (a Harbor) running it, before the recovery table escalates or fails it (R17-2.4).
+        /// Recoveries one mission gets for losses of the host (a Harbor) running it, before the recovery table tiers up or fails it (R17-2.4).
         /// Default 3; minimum 0; maximum 10.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
@@ -427,7 +427,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Server default first-response timeout for every stage, in milliseconds (R17-4.1), used when no stage, persona,
+        /// Server default first-response timeout for every stage, in milliseconds (R17-4.1), used when no stage, employee,
         /// captain or endpoint sets one. Null (the default) applies none, as in 1.6.0. Range 1,000 to 1,800,000.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
@@ -438,7 +438,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Server default stage budget in minutes (R17-4.1), used when no stage, persona or captain sets one. Null (the
+        /// Server default stage budget in minutes (R17-4.1), used when no stage, employee or captain sets one. Null (the
         /// default) applies none, as in 1.6.0. Range 1 to 1,440.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
@@ -449,9 +449,9 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Server default overrun action (R17-4.1, decision D2). Default <see cref="StageOverrunActionEnum.RerouteThenEscalate"/>.
+        /// Server default overrun action (R17-4.1, decision D2). Default <see cref="StageOverrunActionEnum.RerouteThenTierUp"/>.
         /// </summary>
-        public StageOverrunActionEnum StageOverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenEscalate;
+        public StageOverrunActionEnum StageOverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenTierUp;
 
         /// <summary>
         /// Stage attempts the observed first-response p50 and p95 are computed over, per captain and per endpoint
@@ -469,7 +469,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Completed stages the observed stage duration p50 and p95 are computed over, per captain and persona (R17-5.17).
+        /// Completed stages the observed stage duration p50 and p95 are computed over, per captain and employee (R17-5.17).
         /// Routing breaks ties by it and the Fastest strategy ranks by it (R17-5.18). Default 50; minimum 5; maximum 1,000.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 5 or above 1000.</exception>
@@ -647,8 +647,6 @@ namespace Armada.Core.Settings
         /// Global (default) landing mode for completed missions. Default: MergeAndPush.
         /// Can be overridden per-vessel or per-voyage.
         /// Resolution order: voyage.LandingMode > vessel.LandingMode > settings.LandingMode > MergeAndPush.
-        /// A settings file without a landing mode (written before 1.0.1) is read with the mode its legacy autoPush and
-        /// autoCreatePullRequests flags described (see <see cref="LegacyLandingSettings"/>).
         /// </summary>
         public LandingModeEnum? LandingMode { get; set; } = LandingModeEnum.MergeAndPush;
 
@@ -751,7 +749,7 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// In-place resumes a captain gets after an Unclassified exit (non-zero, no provider error Armada recognizes, not
-        /// an abnormal death) before the mission goes to escalation. Never more than MaxRecoveryAttempts. A model profile's
+        /// an abnormal death) before the mission goes to tier-up. Never more than MaxRecoveryAttempts. A model profile's
         /// recovery policy can override it. Must be in range [0, 3].
         /// </summary>
         public int UnclassifiedResumeLimit
@@ -782,26 +780,26 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Escalation hops one mission may take up its persona's escalation ladder (or, with no ladder, to a captain with a
-        /// strictly higher effective tier) after its captain could not finish (RS-5.6). 0 turns automatic escalation off.
+        /// Tier-up hops one mission may take up its employee's tier-up ladder (or, with no ladder, to a captain with a
+        /// strictly higher effective tier) after its captain could not finish (RS-5.6). 0 turns automatic tier-up off.
         /// Must be in range [0, 5].
         /// </summary>
-        public int MaxEscalations
+        public int MaxTierUps
         {
-            get => _MaxEscalations;
+            get => _MaxTierUps;
             set
             {
                 if (value < 0) value = 0;
                 if (value > 5) value = 5;
-                _MaxEscalations = value;
+                _MaxTierUps = value;
             }
         }
 
         /// <summary>
-        /// When true, a transient failure on a captain whose managed endpoint's circuit breaker is open escalates right
-        /// away (when an escalation captain exists) instead of riding out the outage on resumes (RS-5.6). Default false.
+        /// When true, a transient failure on a captain whose managed endpoint's circuit breaker is open tiers up right
+        /// away (when a tier-up captain exists) instead of riding out the outage on resumes (RS-5.6). Default false.
         /// </summary>
-        public bool EscalateOnOpenEndpointBreaker { get; set; } = false;
+        public bool TierUpOnOpenEndpointBreaker { get; set; } = false;
 
         /// <summary>
         /// How long, in minutes, a captain whose process runs on a Harbor that lost its link to the Admiral is held as
@@ -1061,7 +1059,8 @@ namespace Armada.Core.Settings
         /// <summary>
         /// Path to the external web dashboard directory (React build output).
         /// When set, the server serves static files from this directory at /dashboard.
-        /// When null/empty, falls back to embedded wwwroot resources (legacy dashboard, not the React dashboard).
+        /// When null/empty, the server looks for a dashboard folder in the data directory, then next to its executable.
+        /// Without a build, /dashboard answers a page that says how to build it.
         /// </summary>
         public string? DashboardPath { get; set; } = null;
 
@@ -1072,7 +1071,7 @@ namespace Armada.Core.Settings
         public bool AllowSelfRegistration { get; set; } = false;
 
         /// <summary>
-        /// Hosted mode (1.8.0): this Admiral is shared by unrelated tenants that sign up through Armada.Onboarding. When
+        /// Hosted mode (2.0.0): this Admiral is shared by unrelated tenants that sign up through Armada.Onboarding. When
         /// true, loading or saving the settings forces <see cref="UniqueEmailAcrossTenants"/>,
         /// <see cref="RequireHarborForLaunch"/> and <c>Harbor.RequireAuth</c> on, <see cref="AllowSelfRegistration"/>
         /// off, and clears the legacy <see cref="ApiKey"/>; tenant work never runs on the Admiral host, and each
@@ -1081,7 +1080,7 @@ namespace Armada.Core.Settings
         public bool HostedMode { get; set; } = false;
 
         /// <summary>
-        /// When true (1.8.0), an email belongs to at most one user across all tenants: creating a user, or changing a
+        /// When true (2.0.0), an email belongs to at most one user across all tenants: creating a user, or changing a
         /// user's email, to one already used in any tenant fails with 409. Sign-in finds the tenant by email, so a
         /// shared Admiral needs this. Forced on by <see cref="HostedMode"/>.
         /// </summary>
@@ -1089,7 +1088,7 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// Public URL of the hosted account portal (the onboarding service), for example
-        /// <c>https://accounts.example.com</c> (1.8.0). Reported by <c>GET /api/v1/status/health</c> so apps can offer
+        /// <c>https://accounts.example.com</c> (2.0.0). Reported by <c>GET /api/v1/status/health</c> so apps can offer
         /// sign-up, account deletion and billing links, and in a suspended account's sign-in answer. Null when this
         /// Admiral has no portal. Must be an absolute http or https URL.
         /// </summary>
@@ -1107,7 +1106,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Per-tenant request budget applied in <see cref="HostedMode"/> (1.8.0). Never null; setting null restores the
+        /// Per-tenant request budget applied in <see cref="HostedMode"/> (2.0.0). Never null; setting null restores the
         /// defaults.
         /// </summary>
         public TenantRateLimitSettings TenantRateLimit
@@ -1115,12 +1114,6 @@ namespace Armada.Core.Settings
             get => _TenantRateLimit;
             set => _TenantRateLimit = value ?? new TenantRateLimitSettings();
         }
-
-        /// <summary>
-        /// Deprecated and ignored. POST /api/v1/server/stop, restart, rebuild, and rollback always require an
-        /// authenticated global admin (the CLI sends the local API key). Kept so existing settings files still load.
-        /// </summary>
-        public bool RequireAuthForShutdown { get; set; } = false;
 
         /// <summary>
         /// When false (default), the Admiral refuses to start on a non-loopback REST/MCP hostname while default
@@ -1189,20 +1182,6 @@ namespace Armada.Core.Settings
         /// Ring terminal bell on mission completion/failure during watch.
         /// </summary>
         public bool TerminalBell { get; set; } = true;
-
-        /// <summary>
-        /// Idle captain timeout in seconds before auto-removal.
-        /// 0 = disabled (captains persist indefinitely).
-        /// </summary>
-        public int IdleCaptainTimeoutSeconds
-        {
-            get => _IdleCaptainTimeoutSeconds;
-            set
-            {
-                if (value < 0) throw new ArgumentOutOfRangeException(nameof(IdleCaptainTimeoutSeconds), "Must be >= 0");
-                _IdleCaptainTimeoutSeconds = value;
-            }
-        }
 
         /// <summary>
         /// Per-runtime agent configuration.
@@ -1361,7 +1340,7 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// Model alert settings: the periodic scorecard evaluation pass, the optional push and the thresholds (defaults
-        /// and per-persona overrides). Never null; setting null restores the defaults.
+        /// and per-employee overrides). Never null; setting null restores the defaults.
         /// </summary>
         public ModelAlertSettings ModelAlerts
         {
@@ -1592,13 +1571,12 @@ namespace Armada.Core.Settings
         private int _TransientOutageGraceMinutes = 10;
         private int _UnclassifiedResumeLimit = 1;
         private int _JudgeReworkRounds = 2;
-        private int _MaxEscalations = 2;
+        private int _MaxTierUps = 2;
         private int _HarborDisconnectGraceMinutes = 60;
         private int _LandingDeferralDeadlineHours = 24;
         private int _MinIdleCaptains = 0;
         private int _MaxCaptains = 0;
         private int _MaxConcurrentMissions = Constants.DefaultMaxConcurrentMissions;
-        private int _IdleCaptainTimeoutSeconds = Constants.DefaultIdleCaptainTimeoutSeconds;
         private RemoteControlSettings _RemoteControl = new RemoteControlSettings();
         private McpSettings _Mcp = new McpSettings();
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
@@ -1734,6 +1712,7 @@ namespace Armada.Core.Settings
                 selectionRecovered |= await UsageSelectionSettingsFileStore.RecoverPendingAsync(path).ConfigureAwait(false);
                 json = await File.ReadAllTextAsync(path).ConfigureAwait(false);
             }
+            json = await SettingsNameMove.MoveFileAsync(path, json).ConfigureAwait(false);
             ArmadaSettings settings = Parse(json);
             settings.UsageSelectionRecoveryPerformed = selectionRecovered;
             settings.SettingsFilePath = path;
@@ -1796,7 +1775,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Apply what <see cref="HostedMode"/> forces (1.8.0): unique emails across tenants, a Harbor for every launch,
+        /// Apply what <see cref="HostedMode"/> forces (2.0.0): unique emails across tenants, a Harbor for every launch,
         /// authenticated Harbors, no self-registration and no legacy API key. Does nothing when hosted mode is off.
         /// Called when settings are loaded and before they are written.
         /// </summary>
@@ -1813,7 +1792,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Parse settings JSON exactly as <see cref="LoadAsync"/> does (including the legacy landing fields), so an
+        /// Parse settings JSON exactly as <see cref="LoadAsync"/> does, so an
         /// editor can validate text before writing it. Existing validation guards remain; concurrency values clamp to their documented bounds.
         /// </summary>
         /// <param name="json">Settings JSON.</param>
@@ -1823,10 +1802,9 @@ namespace Armada.Core.Settings
         public static ArmadaSettings Parse(string json)
         {
             if (json == null) throw new ArgumentNullException(nameof(json));
-            ArmadaSettings? settings = JsonSerializer.Deserialize<ArmadaSettings>(json, _SerializerOptions);
+            ArmadaSettings? settings = JsonSerializer.Deserialize<ArmadaSettings>(SettingsNameMove.TryMove(json, out string moved) ? moved : json, _SerializerOptions);
             settings ??= new ArmadaSettings();
-            LegacyLandingSettings? legacy = JsonSerializer.Deserialize<LegacyLandingSettings>(json, _SerializerOptions);
-            if (legacy != null && !legacy.LandingMode.HasValue) settings.LandingMode = legacy.ResolveLandingMode();
+            settings.LandingMode ??= LandingModeEnum.MergeAndPush;
             settings.NormalizeConcurrency();
             settings.UsageSelection.Validate();
             settings.NormalizePaths();

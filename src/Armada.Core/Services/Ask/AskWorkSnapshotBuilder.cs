@@ -165,8 +165,7 @@ namespace Armada.Core.Services.Ask
             if (work.EntityType == AskTrackedEntityTypeEnum.Voyage)
             {
                 EnumerationQuery missionQuery = new EnumerationQuery();
-                missionQuery.PageNumber = query.PageNumber;
-                missionQuery.PageSize = query.PageSize;
+                missionQuery.CopyPagingFrom(query);
                 missionQuery.Order = query.Order;
                 missionQuery.VoyageId = work.EntityId;
                 EnumerationResult<Mission> missions = await _Database.Missions.EnumerateAsync(tenantId, missionQuery, token).ConfigureAwait(false);
@@ -205,7 +204,7 @@ namespace Armada.Core.Services.Ask
                 throw new ArgumentException(work.EntityType + " work has no target rows; only fleet action runs do.", nameof(work));
             string tenantId = work.TenantId ?? Constants.DefaultTenantId;
 
-            EnumerationResult<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.EnumerateByRunAsync(tenantId, work.EntityId, null, query.PageNumber, query.PageSize, token).ConfigureAwait(false);
+            EnumerationResult<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.EnumerateByRunAsync(tenantId, work.EntityId, null, query, token).ConfigureAwait(false);
             List<AskWorkTargetSnapshot> rows = new List<AskWorkTargetSnapshot>();
             foreach (FleetActionRunTarget target in targets.Objects)
             {
@@ -214,7 +213,7 @@ namespace Armada.Core.Services.Ask
                 {
                     EnumerationQuery first = new EnumerationQuery();
                     first.VoyageId = target.VoyageId;
-                    first.PageSize = 1;
+                    first.MaxResults = 1;
                     first.Order = EnumerationOrderEnum.CreatedAscending;
                     EnumerationResult<Mission> missions = await _Database.Missions.EnumerateAsync(tenantId, first, token).ConfigureAwait(false);
                     row.MissionId = missions.Objects.Select(m => m.Id).FirstOrDefault();
@@ -223,13 +222,7 @@ namespace Armada.Core.Services.Ask
                 rows.Add(row);
             }
 
-            EnumerationResult<AskWorkTargetSnapshot> result = new EnumerationResult<AskWorkTargetSnapshot>();
-            result.PageNumber = targets.PageNumber;
-            result.PageSize = targets.PageSize;
-            result.TotalPages = targets.TotalPages;
-            result.TotalRecords = targets.TotalRecords;
-            result.Objects = rows;
-            return result;
+            return EnumerationResult<AskWorkTargetSnapshot>.Mapped(targets, rows);
         }
 
         /// <summary>
@@ -340,7 +333,7 @@ namespace Armada.Core.Services.Ask
             try
             {
                 EnumerationQuery notes = new EnumerationQuery();
-                notes.PageSize = 1;
+                notes.MaxResults = 1;
                 card.NoteCount = (await service.EnumerateNotesAsync(owner, entry.Id, notes, token).ConfigureAwait(false)).TotalRecords;
             }
             catch (BlackBoxException)
@@ -585,8 +578,8 @@ namespace Armada.Core.Services.Ask
             row.Status = mission.Status.ToString();
             row.VoyageId = mission.VoyageId;
             row.VesselId = mission.VesselId;
-            row.Persona = mission.Persona;
-            row.PipelineStage = mission.Persona;
+            row.EmployeeName = mission.EmployeeName;
+            row.PipelineStage = mission.EmployeeName;
             row.CaptainId = mission.CaptainId;
             row.BranchName = mission.BranchName;
             row.PrUrl = mission.PrUrl;
@@ -609,8 +602,7 @@ namespace Armada.Core.Services.Ask
             CheckRunQuery checkQuery = new CheckRunQuery();
             checkQuery.TenantId = tenantId;
             checkQuery.MissionId = mission.Id;
-            checkQuery.PageNumber = 1;
-            checkQuery.PageSize = 1;
+            checkQuery.MaxResults = 1;
             EnumerationResult<CheckRun> checks = await _Database.CheckRuns.EnumerateAsync(checkQuery, token).ConfigureAwait(false);
             CheckRun? latestCheck = checks.Objects.FirstOrDefault();
             row.CheckRunId = latestCheck?.Id;
@@ -618,8 +610,7 @@ namespace Armada.Core.Services.Ask
 
             EnumerationQuery mergeQuery = new EnumerationQuery();
             mergeQuery.MissionId = mission.Id;
-            mergeQuery.PageNumber = 1;
-            mergeQuery.PageSize = 1;
+            mergeQuery.MaxResults = 1;
             EnumerationResult<MergeEntry> merges = await _Database.MergeEntries.EnumerateAsync(tenantId, mergeQuery, token).ConfigureAwait(false);
             MergeEntry? merge = merges.Objects.FirstOrDefault();
             row.MergeEntryId = merge?.Id;

@@ -102,6 +102,7 @@ namespace Armada.Core.Database.BlackBox
         {
             if (String.IsNullOrEmpty(vesselId)) throw new ArgumentNullException(nameof(vesselId));
             if (query == null) throw new ArgumentNullException(nameof(query));
+            query.BindTo(vesselId, tenantId, userId);
             string where = " WHERE vessel_id = @vessel_id AND landed_utc >= @from_utc AND landed_utc <= @to_utc"
                 + (tenantId != null ? " AND tenant_id = @tenant_id" : String.Empty)
                 + (userId != null ? " AND user_id = @user_id" : String.Empty);
@@ -115,7 +116,7 @@ namespace Armada.Core.Database.BlackBox
             };
             return BlackBoxSqlPaging.PageAsync(_Sql, "SELECT COUNT(*) FROM blackbox_successes" + where,
                 "SELECT * FROM blackbox_successes" + where + " ORDER BY landed_utc DESC, id DESC",
-                bind, query.PageNumber, query.PageSize, FromReader, token);
+                bind, query, FromReader, token);
         }
 
         /// <inheritdoc />

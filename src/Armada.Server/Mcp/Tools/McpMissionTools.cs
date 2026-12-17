@@ -111,7 +111,8 @@ namespace Armada.Server.Mcp.Tools
                         description = new { type = "string", description = "Mission description/instructions" },
                         vesselId = new { type = "string", description = "Target vessel ID (vsl_ prefix)" },
                         voyageId = new { type = "string", description = "Optional voyage ID to associate with (vyg_ prefix)" },
-                        persona = new { type = "string", description = "Persona for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
                         mode = new { type = "string", description = "Execution mode: Implementation (default), Audit, or Research. Audit and Research are read-only modes that produce a written report instead of a commit; their empty diff is treated as success." },
                         tier = new { type = "string", description = "Optional minimum captain tier for this mission (Economy, Standard, or Premium); only captains at or above it are assigned" },
                         requestedCaptainId = new { type = "string", description = "Optional preferred captain (cpt_ prefix); when busy, dispatch falls back by tier" },
@@ -154,7 +155,8 @@ namespace Armada.Server.Mcp.Tools
                     mission.VesselId = request.VesselId;
                     if (request.VoyageId != null)
                         mission.VoyageId = request.VoyageId;
-                    mission.Persona = request.Persona;
+                    try { await new StageEmployeeResolver(database).AssignRequestedAsync(mission, request.Employee, request.Duty).ConfigureAwait(false); }
+                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                     if (!String.IsNullOrWhiteSpace(request.Tier) && Enum.TryParse<CaptainTierEnum>(request.Tier.Trim(), true, out CaptainTierEnum missionTier))
                         mission.Tier = missionTier;
                     if (!String.IsNullOrWhiteSpace(request.Mode) && Enum.TryParse<MissionModeEnum>(request.Mode.Trim(), true, out MissionModeEnum missionMode))
@@ -210,7 +212,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "update_mission",
-                "Update an existing mission's title, description, priority, vessel, voyage, branch, PR URL, or Worker envelope. Operational fields (status, timestamps, captain) are managed by the system.",
+                "Update an existing mission's title, description, priority, vessel, voyage, branch, PR URL, employee, duty, mode, or Worker envelope. Operational fields (status, timestamps, captain) are managed by the system.",
                 new
                 {
                     type = "object",
@@ -225,7 +227,8 @@ namespace Armada.Server.Mcp.Tools
                         branchName = new { type = "string", description = "Git branch name for this mission" },
                         prUrl = new { type = "string", description = "Pull request URL" },
                         parentMissionId = new { type = "string", description = "Parent mission ID for sub-tasks (msn_ prefix)" },
-                        persona = new { type = "string", description = "Persona for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
                         mode = new { type = "string", description = "Execution mode: Implementation, Audit, or Research (read-only report modes)" },
                         workerEnvelope = McpVesselTools.WorkerEnvelopeSchema("Worker eligibility envelope for this mission. The object replaces the mission's envelope; pass {} to clear it; omit it to keep the stored value. It may only tighten the vessel default (InvalidArgument otherwise) and may only change while the mission is Pending or Assigned and not started (Conflict otherwise).")
                     },
@@ -263,8 +266,8 @@ namespace Armada.Server.Mcp.Tools
                         mission.ParentMissionId = request.ParentMissionId.Length == 0 ? null : request.ParentMissionId;
                     try { await new MissionHierarchyValidator(database, settings ?? new ArmadaSettings()).NormalizeAsync(mission, true, previousParent).ConfigureAwait(false); }
                     catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
-                    if (request.Persona != null)
-                        mission.Persona = request.Persona;
+                    try { await new StageEmployeeResolver(database).ReassignAsync(mission, request.Employee, request.Duty).ConfigureAwait(false); }
+                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                     if (!String.IsNullOrWhiteSpace(request.Mode) && Enum.TryParse<MissionModeEnum>(request.Mode.Trim(), true, out MissionModeEnum updatedMode))
                         mission.Mode = updatedMode;
                     if (request.WorkerEnvelope != null)

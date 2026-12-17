@@ -122,9 +122,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<ModelProbeRun>> EnumerateAsync(ModelProbeRunQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            int pageSize = query.PageSize < 1 ? 1 : (query.PageSize > 1000 ? 1000 : query.PageSize);
-            int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int offset = (pageNumber - 1) * pageSize;
+            KeysetPage page = new KeysetPage("model_probe_runs", query, QueryBinding.Of(query), "created_utc", false);
 
             List<string> conditions = new List<string>();
             if (query.TenantId != null) conditions.Add("tenant_id = @tenant_id");
@@ -149,16 +147,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM model_probe_runs" + where + ";", bind, token).ConfigureAwait(false);
                 List<ModelProbeRun> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM model_probe_runs" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(offset, pageSize) + ";",
-                    bind, FromReader, token).ConfigureAwait(false);
-
-                EnumerationResult<ModelProbeRun> result = new EnumerationResult<ModelProbeRun>();
-                result.PageNumber = pageNumber;
-                result.PageSize = pageSize;
-                result.TotalRecords = total;
-                result.TotalPages = (int)Math.Ceiling((double)total / pageSize);
-                result.Objects = rows;
-                return result;
+                    "SELECT * FROM model_probe_runs" + page.Where(where) + page.Tail + ";",
+                    cmd => { bind(cmd); PostgresqlCommandHelper.Bind(cmd, page.Parameters); }, FromReader, token).ConfigureAwait(false);
+                return page.Result(rows, total, row => row.CreatedUtc, row => row.Id);
             }
         }
 

@@ -24,7 +24,7 @@ namespace Armada.Tui.Screens.Build
         {
             if (pipeline == null) return "";
             List<PipelineStage> stages = pipeline.Stages ?? new List<PipelineStage>();
-            return pipeline.Name + " (" + String.Join(" -> ", stages.OrderBy(s => s.Order).Select(s => s.PersonaName)) + ")";
+            return pipeline.Name + " (" + String.Join(" -> ", stages.OrderBy(s => s.Order).Select(s => s.EmployeeName)) + ")";
         }
 
         /// <summary>

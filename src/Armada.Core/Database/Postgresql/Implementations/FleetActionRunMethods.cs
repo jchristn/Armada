@@ -53,9 +53,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
             await PostgresqlCommandHelper.WriteAsync(_ConnectionString, _WriteLock, async (NpgsqlConnection conn, NpgsqlTransaction tx) =>
             {
                 await PostgresqlCommandHelper.ExecuteAsync(conn, tx, @"INSERT INTO fleet_action_runs
-                    (id, tenant_id, user_id, action_id, action_name, kind, command_text, prompt_template, pipeline_id, persona, timeout_seconds, requires_clean_working_tree, concurrency, status, target_count, succeeded_count, failed_count, skipped_count, cancelled_count, started_utc, completed_utc, created_utc, last_update_utc, approval_options_json, command_windows, output_parser, scan_source_action_key, applicability_command, applicability_command_windows, mission_mode, required_tools_json, requires_network, input_values_json, findings_count, inputs_json)
+                    (id, tenant_id, user_id, action_id, action_name, kind, command_text, prompt_template, pipeline_id, employee_name, employee_id, duty, timeout_seconds, requires_clean_working_tree, concurrency, status, target_count, succeeded_count, failed_count, skipped_count, cancelled_count, started_utc, completed_utc, created_utc, last_update_utc, approval_options_json, command_windows, output_parser, scan_source_action_key, applicability_command, applicability_command_windows, mission_mode, required_tools_json, requires_network, input_values_json, findings_count, inputs_json)
                     VALUES
-                    (@id, @tenant_id, @user_id, @action_id, @action_name, @kind, @command_text, @prompt_template, @pipeline_id, @persona, @timeout_seconds, @requires_clean_working_tree, @concurrency, @status, @target_count, @succeeded_count, @failed_count, @skipped_count, @cancelled_count, @started_utc, @completed_utc, @created_utc, @last_update_utc, @approval_options_json, @command_windows, @output_parser, @scan_source_action_key, @applicability_command, @applicability_command_windows, @mission_mode, @required_tools_json, @requires_network, @input_values_json, @findings_count, @inputs_json);",
+                    (@id, @tenant_id, @user_id, @action_id, @action_name, @kind, @command_text, @prompt_template, @pipeline_id, @employee_name, @employee_id, @duty, @timeout_seconds, @requires_clean_working_tree, @concurrency, @status, @target_count, @succeeded_count, @failed_count, @skipped_count, @cancelled_count, @started_utc, @completed_utc, @created_utc, @last_update_utc, @approval_options_json, @command_windows, @output_parser, @scan_source_action_key, @applicability_command, @applicability_command_windows, @mission_mode, @required_tools_json, @requires_network, @input_values_json, @findings_count, @inputs_json);",
                     cmd => Bind(cmd, run), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
 
@@ -101,7 +101,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await PostgresqlCommandHelper.ExecuteAsync(conn, tx, @"UPDATE fleet_action_runs SET
                     tenant_id = @tenant_id, user_id = @user_id, action_id = @action_id, action_name = @action_name,
                     kind = @kind, command_text = @command_text, prompt_template = @prompt_template,
-                    pipeline_id = @pipeline_id, persona = @persona, timeout_seconds = @timeout_seconds,
+                    pipeline_id = @pipeline_id, employee_name = @employee_name, employee_id = @employee_id, duty = @duty, timeout_seconds = @timeout_seconds,
                     requires_clean_working_tree = @requires_clean_working_tree, concurrency = @concurrency,
                     status = @status, target_count = @target_count, succeeded_count = @succeeded_count,
                     failed_count = @failed_count, skipped_count = @skipped_count, cancelled_count = @cancelled_count,
@@ -146,6 +146,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (query == null) query = new EnumerationQuery();
+            query.BindTo(tenantId);
 
             List<string> conditions = new List<string> { "tenant_id = @tenant_id" };
             if (query.CreatedAfter.HasValue) conditions.Add("created_utc > @created_after");
@@ -168,7 +169,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM fleet_action_runs" + where + ";", bind, token).ConfigureAwait(false);
                 List<FleetActionRun> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM fleet_action_runs" + where + " ORDER BY created_utc " + direction + ", id " + direction + PostgresqlCommandHelper.Page(query.Offset, query.PageSize) + ";",
+                    "SELECT * FROM fleet_action_runs" + where + " ORDER BY created_utc " + direction + ", id " + direction + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
                 return EnumerationResult<FleetActionRun>.Create(query, rows, total);
             }
@@ -208,7 +209,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@prompt_template", run.PromptTemplate);
             PostgresqlCommandHelper.Add(cmd, "@pipeline_id", run.PipelineId);
             PostgresqlCommandHelper.Add(cmd, "@approval_options_json", RunApprovalOptions.ToJson(run.ApprovalOptions));
-            PostgresqlCommandHelper.Add(cmd, "@persona", run.Persona);
+            PostgresqlCommandHelper.Add(cmd, "@employee_name", run.EmployeeName);
+            EmployeeColumns.Add(cmd, run.EmployeeId, run.EmployeeName, run.Duty);
             PostgresqlCommandHelper.Add(cmd, "@timeout_seconds", run.TimeoutSeconds);
             PostgresqlCommandHelper.Add(cmd, "@requires_clean_working_tree", run.RequiresCleanWorkingTree);
             PostgresqlCommandHelper.Add(cmd, "@concurrency", run.Concurrency);
@@ -248,7 +250,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
             run.PromptTemplate = PostgresqlCommandHelper.ReadString(reader["prompt_template"]);
             run.PipelineId = PostgresqlCommandHelper.ReadString(reader["pipeline_id"]);
             run.ApprovalOptions = RunApprovalOptions.FromJson(PostgresqlCommandHelper.ReadString(reader["approval_options_json"]));
-            run.Persona = PostgresqlCommandHelper.ReadString(reader["persona"]);
+            run.EmployeeName = PostgresqlCommandHelper.ReadString(reader["employee_name"]);
+            run.EmployeeId = EmployeeColumns.ReadId(reader);
+            run.Duty = EmployeeColumns.ReadDuty(reader);
             run.TimeoutSeconds = PostgresqlCommandHelper.ReadInt(reader["timeout_seconds"], 300);
             run.RequiresCleanWorkingTree = PostgresqlCommandHelper.ReadBool(reader["requires_clean_working_tree"], true);
             run.Concurrency = PostgresqlCommandHelper.ReadInt(reader["concurrency"], 4);

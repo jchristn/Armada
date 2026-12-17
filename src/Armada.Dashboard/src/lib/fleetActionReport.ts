@@ -1,5 +1,6 @@
-import { enumerateFleetActionRunTargets, getFleetActionRunTarget } from '../api/client';
-import type { FleetActionRun, FleetActionRunTargetSummary, FleetActionTargetStatus } from '../types/models';
+import { enumerateFleetActionRunTargets, getFleetActionRunTarget } from '@armada/client';
+import { readPages, type PageParams } from '@armada/client/paging';
+import type { FleetActionRun, FleetActionRunTargetSummary, FleetActionTargetStatus } from '@armada/client/types/models';
 import { MISSION_MODE_LABELS, TARGET_STATUS_META, reasonLabel, type Translate } from './fleetActionLabels';
 
 /** Targets per page in the run Report view. */
@@ -24,7 +25,8 @@ export interface ReportEntry {
 export interface ReportPage {
   entries: ReportEntry[];
   totalRecords: number;
-  totalPages: number;
+  /** Reads the entries after these; null when none follow. */
+  continuationToken: string | null;
 }
 
 async function toEntries(runId: string, rows: FleetActionRunTargetSummary[]): Promise<ReportEntry[]> {
@@ -52,24 +54,20 @@ async function toEntries(runId: string, rows: FleetActionRunTargetSummary[]): Pr
 }
 
 /** Read one page of a run's targets with their output text (the captain's final report for Mission runs). */
-export async function fetchReportPage(runId: string, pageNumber: number, pageSize = REPORT_PAGE_SIZE): Promise<ReportPage> {
-  const page = await enumerateFleetActionRunTargets(runId, { pageNumber, pageSize, includeOutput: true });
+export async function fetchReportPage(runId: string, page: PageParams = { maxResults: REPORT_PAGE_SIZE }): Promise<ReportPage> {
+  const reply = await enumerateFleetActionRunTargets(runId, { ...page, includeOutput: true });
   return {
-    entries: await toEntries(runId, page.objects || []),
-    totalRecords: page.totalRecords || 0,
-    totalPages: Math.max(1, page.totalPages || 1),
+    entries: await toEntries(runId, reply.objects || []),
+    totalRecords: reply.totalRecords || 0,
+    continuationToken: reply.continuationToken ?? null,
   };
 }
 
 /** Read every target of a run with output, paging until the run's target count (or the last page) is reached. */
 export async function fetchAllReportEntries(runId: string, targetCount: number, pageSize = REPORT_DOWNLOAD_PAGE_SIZE): Promise<ReportEntry[]> {
-  const entries: ReportEntry[] = [];
   const maxPages = Math.max(1, Math.ceil(Math.max(0, targetCount) / pageSize));
-  for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
-    const page = await fetchReportPage(runId, pageNumber, pageSize);
-    entries.push(...page.entries);
-    if (page.entries.length === 0 || pageNumber >= page.totalPages || entries.length >= targetCount) break;
-  }
+  const pages = await readPages((page) => fetchReportPage(runId, page), { maxResults: pageSize, maxPages });
+  const entries = pages.flatMap((page) => page.entries);
   return targetCount > 0 ? entries.slice(0, targetCount) : entries;
 }
 

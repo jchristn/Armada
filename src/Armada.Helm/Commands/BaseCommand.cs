@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using System.Text.Json.Serialization;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core;
     using Armada.Core.Client;
@@ -148,8 +149,9 @@ namespace Armada.Helm.Commands
             List<string> parts = new List<string>();
             if (settings is BaseSettings bs)
             {
-                if (bs.Page.HasValue) parts.Add("pageNumber=" + bs.Page.Value);
-                if (bs.PageSize.HasValue) parts.Add("pageSize=" + bs.PageSize.Value);
+                if (bs.MaxResults.HasValue) parts.Add("maxResults=" + bs.MaxResults.Value);
+                if (bs.Skip.HasValue) parts.Add("skip=" + bs.Skip.Value);
+                if (!String.IsNullOrEmpty(bs.ContinuationToken)) parts.Add("continuationToken=" + Uri.EscapeDataString(bs.ContinuationToken));
             }
             return parts.Count > 0 ? string.Join("&", parts) : "";
         }
@@ -203,7 +205,8 @@ namespace Armada.Helm.Commands
 
         /// <summary>
         /// Create a short-lived HTTP client carrying the target's credential, for the server control endpoints (stop,
-        /// restart), which always require an admin credential.
+        /// restart), which always require an admin credential. It checks no contract: a CLI of one release must be able to
+        /// stop an Admiral of another to update it.
         /// </summary>
         /// <param name="timeout">Request timeout.</param>
         /// <returns>HTTP client; the caller disposes it.</returns>
@@ -241,7 +244,9 @@ namespace Armada.Helm.Commands
         {
             if (_Client != null) return _Client;
             AdmiralTarget target = GetTarget();
-            HttpClient client = new HttpClient();
+            // Every command first checks that the Admiral is on this CLI's contract major; a mismatch ends the command with
+            // a message that says which side to update.
+            HttpClient client = new HttpClient(new ArmadaContractHandler(() => target.BaseUrl, new HttpClientHandler()));
             target.ApplyCredentials(client.DefaultRequestHeaders);
             _Client = client;
             return client;
@@ -540,13 +545,13 @@ namespace Armada.Helm.Commands
         protected async Task<List<T>?> EnumerateAllAsync<T>(string path)
         {
             List<T> all = new List<T>();
-            for (int pageNumber = 1; pageNumber <= 100; pageNumber++)
+            PagedQuery query = new PagedQuery { MaxResults = CollectionLimits.MaxPageSize };
+            for (int read = 0; read < 100; read++)
             {
-                EnumerationResult<T>? page = await PostAsync<EnumerationResult<T>>(path, new { PageNumber = pageNumber, PageSize = 1000 }).ConfigureAwait(false);
-                if (page == null) return pageNumber == 1 ? null : all;
-                if (page.Objects.Count == 0) break;
+                EnumerationResult<T>? page = await PostAsync<EnumerationResult<T>>(path, new { query.MaxResults, query.ContinuationToken }).ConfigureAwait(false);
+                if (page == null) return read == 0 ? null : all;
                 all.AddRange(page.Objects);
-                if (all.Count >= page.TotalRecords) break;
+                if (!query.MoveNext(page)) break;
             }
 
             return all;
@@ -696,18 +701,18 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
-        /// The account each login named in a persona's captain priorities and escalation ladder runs as (the login name
+        /// The account each login named in an employee's captain priorities and tier-up ladder runs as (the login name
         /// when no account was observed), by login ID. A login the caller cannot read, or that was deleted, is left out.
         /// </summary>
-        /// <param name="persona">Persona.</param>
+        /// <param name="employee">Employee.</param>
         /// <returns>Accounts by login ID; empty when no row names a login.</returns>
-        /// <exception cref="ArgumentNullException">When persona is null.</exception>
-        protected async Task<Dictionary<string, string>> PersonaLoginAccountsAsync(Persona persona)
+        /// <exception cref="ArgumentNullException">When employee is null.</exception>
+        protected async Task<Dictionary<string, string>> EmployeeLoginAccountsAsync(Employee employee)
         {
-            if (persona == null) throw new ArgumentNullException(nameof(persona));
+            if (employee == null) throw new ArgumentNullException(nameof(employee));
             Dictionary<string, string> accounts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            IEnumerable<PersonaCaptainPriority> rows = persona.CaptainPriorities.Concat(persona.EscalationLadder);
-            foreach (PersonaCaptainPriority row in rows)
+            IEnumerable<EmployeeCaptainPriority> rows = employee.CaptainPriorities.Concat(employee.Ladder);
+            foreach (EmployeeCaptainPriority row in rows)
             {
                 if (String.IsNullOrEmpty(row.LoginId) || accounts.ContainsKey(row.LoginId)) continue;
                 try
@@ -748,7 +753,7 @@ namespace Armada.Helm.Commands
                 return lookup;
             }
 
-            string path = "/api/v1/runtime-logins?pageSize=1000&name=" + Uri.EscapeDataString(value)
+            string path = "/api/v1/runtime-logins?maxResults=1000&name=" + Uri.EscapeDataString(value)
                 + (runtime.HasValue ? "&runtime=" + runtime.Value : "");
             EnumerationResult<RuntimeLogin>? page = await GetAsync<EnumerationResult<RuntimeLogin>>(path).ConfigureAwait(false);
             List<RuntimeLogin> rows = page?.Objects ?? new List<RuntimeLogin>();
@@ -827,7 +832,7 @@ namespace Armada.Helm.Commands
             if (hasCaptain)
             {
                 string value = settings.Captain!.Trim();
-                EnumerationResult<Captain>? page = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains?pageSize=1000").ConfigureAwait(false);
+                EnumerationResult<Captain>? page = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains?maxResults=1000").ConfigureAwait(false);
                 List<Captain> captains = page?.Objects ?? new List<Captain>();
                 Captain? captain = value.StartsWith(Constants.CaptainIdPrefix, StringComparison.OrdinalIgnoreCase)
                     ? captains.FirstOrDefault(c => c.Id.Equals(value, StringComparison.OrdinalIgnoreCase))

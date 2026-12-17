@@ -573,7 +573,7 @@ namespace Test.Shared.Suites.Services
                     Mission mission = new Mission("Worker on a local model", "Do the work.");
                     mission.VoyageId = voyage.Id;
                     mission.VesselId = vessel.Id;
-                    mission.Persona = "Worker";
+                    mission.EmployeeName = "Worker";
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.ProcessId = 4242;
                     mission.DockId = dock.Id;
@@ -646,7 +646,7 @@ namespace Test.Shared.Suites.Services
                     Mission mission = new Mission("Worker on an open model", "Do the work.");
                     mission.VoyageId = voyage.Id;
                     mission.VesselId = vessel.Id;
-                    mission.Persona = "Worker";
+                    mission.EmployeeName = "Worker";
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.ProcessId = 4343;
                     mission.DockId = dock.Id;
@@ -818,7 +818,7 @@ namespace Test.Shared.Suites.Services
                     Mission mission = new Mission("Worker on an open model", "Do the work.");
                     mission.VoyageId = voyage.Id;
                     mission.VesselId = vessel.Id;
-                    mission.Persona = "Worker";
+                    mission.EmployeeName = "Worker";
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.ProcessId = 4444;
                     mission.DockId = dock.Id;
@@ -888,7 +888,7 @@ namespace Test.Shared.Suites.Services
                     Mission mission = new Mission("Worker on a local model", "Do the work.");
                     mission.VoyageId = voyage.Id;
                     mission.VesselId = vessel.Id;
-                    mission.Persona = "Worker";
+                    mission.EmployeeName = "Worker";
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.ProcessId = 4242;
                     mission.DockId = dock.Id;
@@ -949,7 +949,7 @@ namespace Test.Shared.Suites.Services
                         Directory.CreateDirectory(dock.WorktreePath);
                         dock.Active = true;
                         dock = await db.Docks.CreateAsync(dock).ConfigureAwait(false);
-                        Mission m = await db.Missions.CreateAsync(new Mission("Worker on a local model", "Do it.") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4242, DockId = dock.Id }).ConfigureAwait(false);
+                        Mission m = await db.Missions.CreateAsync(new Mission("Worker on a local model", "Do it.") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4242, DockId = dock.Id }).ConfigureAwait(false);
                         captain.State = CaptainStateEnum.Working;
                         captain.Assignment = m;
                         captain.Assignment ??= new Mission("fixture assignment"); captain.Assignment.DockId = dock.Id;
@@ -997,7 +997,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("stuck_local_worker_escalates_to_planner", "A Mux Worker that keeps failing after its resumes is handed, on the same branch, to the captain that planned the voyage", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("stuck_local_worker_tiers up_to_planner", "A Mux Worker that keeps failing after its resumes is handed, on the same branch, to the captain that planned the voyage", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -1012,29 +1012,29 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = await db.Vessels.CreateAsync(new Vessel("esc-vessel", "https://github.com/test/repo.git")).ConfigureAwait(false);
                     Voyage voyage = await db.Voyages.CreateAsync(new Voyage("esc") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
                     Captain claude = await CaptainAssignmentFixture.CreateAsync(db, new Captain("claude", AgentRuntimeEnum.ClaudeCode) { State = CaptainStateEnum.Idle }).ConfigureAwait(false);
-                    await db.Missions.CreateAsync(new Mission("Plan [Architect]", "plan") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = "Architect", Status = MissionStatusEnum.WorkProduced, CaptainId = claude.Id }).ConfigureAwait(false);
+                    await db.Missions.CreateAsync(new Mission("Plan [Architect]", "plan") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = "Architect", Status = MissionStatusEnum.WorkProduced, CaptainId = claude.Id }).ConfigureAwait(false);
 
                     Dock dock = new Dock(vessel.Id) { WorktreePath = Path.Combine(Path.GetTempPath(), "armada_esc_dock_" + Guid.NewGuid().ToString("N")), Active = true };
                     Directory.CreateDirectory(dock.WorktreePath);
                     dock = await db.Docks.CreateAsync(dock).ConfigureAwait(false);
-                    Mission worker = await db.Missions.CreateAsync(new Mission("Build it [Worker]", "Do it. A brief may quote the old marker text:\n\n## Escalated to nobody\n\nwhich no longer blocks escalation (RS-3.2).") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4242, DockId = dock.Id, BranchName = "armada/mux/w" }).ConfigureAwait(false);
+                    Mission worker = await db.Missions.CreateAsync(new Mission("Build it [Worker]", "Do it. A brief may quote the old marker text:\n\n## Tiered up to nobody\n\nwhich no longer blocks tier-up (RS-3.2).") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4242, DockId = dock.Id, BranchName = "armada/mux/w" }).ConfigureAwait(false);
                     Captain mux = await CaptainAssignmentFixture.CreateAsync(db, new Captain("mux", AgentRuntimeEnum.Mux) { State = CaptainStateEnum.Working, ProcessId = 4242, RecoveryAttempts = 1, Tier = CaptainTierEnum.Economy, Assignment = new Mission { Id = worker.Id, DockId = dock.Id }}).ConfigureAwait(false);
 
                     RuntimeProviderError endpoint500 = new RuntimeProviderError { HttpStatusCode = 500, ErrorType = "llm_error", Reason = "the model endpoint rejected the request" };
                     await service.HandleProcessExitAsync(4242, RuntimeFailureClassifier.Decide(1, endpoint500), mux.Id, worker.Id).ConfigureAwait(false);
 
-                    Mission? escalated = await db.Missions.ReadAsync(worker.Id).ConfigureAwait(false);
-                    AssertNotEqual(MissionStatusEnum.Failed, escalated!.Status, "the stuck Worker is not failed");
-                    AssertEqual(claude.Id, escalated.RequestedCaptainId, "the planner's captain takes it over");
-                    AssertEqual("armada/mux/w", escalated.BranchName, "on the same branch");
-                    AssertContains("## Escalated to claude", Armada.Core.Services.MissionNotes.EffectiveDescription(escalated));
-                    AssertEqual(1, escalated.EscalationCount, "escalation is counted in its column");
-                    AssertEqual(mux.Id, escalated.EscalatedFromCaptainId, "the captain it was taken from is recorded");
+                    Mission? tieredUp = await db.Missions.ReadAsync(worker.Id).ConfigureAwait(false);
+                    AssertNotEqual(MissionStatusEnum.Failed, tieredUp!.Status, "the stuck Worker is not failed");
+                    AssertEqual(claude.Id, tieredUp.RequestedCaptainId, "the planner's captain takes it over");
+                    AssertEqual("armada/mux/w", tieredUp.BranchName, "on the same branch");
+                    AssertContains("## Tiered up to claude", Armada.Core.Services.MissionNotes.EffectiveDescription(tieredUp));
+                    AssertEqual(1, tieredUp.TierUpCount, "tier-up is counted in its column");
+                    AssertEqual(mux.Id, tieredUp.TieredUpFromCaptainId, "the captain it was taken from is recorded");
                     try { Directory.Delete(dock.WorktreePath, true); } catch { }
                 }
             }));
 
-            cases.Add(CaseAsync("repeated_malformed_tool_calls_escalate", "RS-5.6: a second unparsable tool call in a row moves the mission up the escalation ladder instead of resuming again", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("repeated_malformed_tool_calls_tier up", "RS-5.6: a second unparsable tool call in a row moves the mission up the tier-up ladder instead of resuming again", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -1044,16 +1044,16 @@ namespace Test.Shared.Suites.Services
                     Mission? resumed = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
                     AssertEqual(MissionStatusEnum.InProgress, resumed!.Status, "the first malformed tool call resumes in place");
                     await scenario.Service.HandleProcessExitAsync(resumed.ProcessId!.Value, RuntimeFailureClassifier.Decide(1, parse), scenario.Qwen.Id, scenario.Mission.Id).ConfigureAwait(false);
-                    Mission? escalated = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
-                    AssertEqual(MissionStatusEnum.Pending, escalated!.Status, "the second one escalates");
-                    AssertEqual(scenario.Gpt.Id, escalated.RequestedCaptainId, "to the next rung");
-                    AssertEqual(1, escalated.EscalationCount);
-                    AssertEqual("qwen3.8", escalated.EscalatedFromModel);
+                    Mission? tieredUp = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, tieredUp!.Status, "the second one tiers up");
+                    AssertEqual(scenario.Gpt.Id, tieredUp.RequestedCaptainId, "to the next rung");
+                    AssertEqual(1, tieredUp.TierUpCount);
+                    AssertEqual("qwen3.8", tieredUp.TieredUpFromModel);
                     scenario.Cleanup();
                 }
             }));
 
-            cases.Add(CaseAsync("repeated_iteration_limit_escalates", "RS-5.12: a second iteration-limit exit in a row moves the mission up the escalation ladder instead of resuming again", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("repeated_iteration_limit_tiers up", "RS-5.12: a second iteration-limit exit in a row moves the mission up the tier-up ladder instead of resuming again", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -1063,35 +1063,35 @@ namespace Test.Shared.Suites.Services
                     Mission? resumed = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
                     AssertEqual(MissionStatusEnum.InProgress, resumed!.Status, "the first iteration-limit exit resumes in place");
                     await scenario.Service.HandleProcessExitAsync(resumed.ProcessId!.Value, RuntimeFailureClassifier.Decide(1, limit), scenario.Qwen.Id, scenario.Mission.Id).ConfigureAwait(false);
-                    Mission? escalated = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
-                    AssertEqual(MissionStatusEnum.Pending, escalated!.Status, "the second one escalates");
-                    AssertEqual(scenario.Gpt.Id, escalated.RequestedCaptainId, "to the next rung");
-                    AssertEqual(1, escalated.EscalationCount);
+                    Mission? tieredUp = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, tieredUp!.Status, "the second one tiers up");
+                    AssertEqual(scenario.Gpt.Id, tieredUp.RequestedCaptainId, "to the next rung");
+                    AssertEqual(1, tieredUp.TierUpCount);
                     scenario.Cleanup();
                 }
             }));
 
-            cases.Add(CaseAsync("escalate_after_resumes_skips_remaining_resumes", "RS-5.6: a profile with EscalateAfterResumes 0 escalates a task failure at once while resumes remain", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("tier up_after_resumes_skips_remaining_resumes", "RS-5.6: a profile with TierUpAfterResumes 0 tiers up a task failure at once while resumes remain", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     LadderScenario scenario = await LadderScenario.CreateAsync(testDb.Driver, CreateLogging(), CreateSettings()).ConfigureAwait(false);
                     ModelProfile profile = new ModelProfile();
                     profile.Identity.Runtime = "Mux";
-                    profile.Recovery.EscalateAfterResumes = 0;
+                    profile.Recovery.TierUpAfterResumes = 0;
                     profile = await testDb.Driver.ModelProfiles.CreateAsync(profile, ModelProfileRules.IdentityKey(null, profile.Identity)).ConfigureAwait(false);
                     AssertTrue(await testDb.Driver.ModelProfiles.LinkCaptainAsync(scenario.Qwen.Id, profile.Id).ConfigureAwait(false), "captain linked to the profile");
                     RuntimeProviderError degenerate = new RuntimeProviderError { ErrorType = "degenerate_output", Reason = "the model repeated itself" };
                     await scenario.Service.HandleProcessExitAsync(4646, RuntimeFailureClassifier.Decide(1, degenerate), scenario.Qwen.Id, scenario.Mission.Id).ConfigureAwait(false);
-                    Mission? escalated = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
-                    AssertEqual(MissionStatusEnum.Pending, escalated!.Status, "no resume was spent");
-                    AssertEqual(scenario.Gpt.Id, escalated.RequestedCaptainId);
+                    Mission? tieredUp = await testDb.Driver.Missions.ReadAsync(scenario.Mission.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, tieredUp!.Status, "no resume was spent");
+                    AssertEqual(scenario.Gpt.Id, tieredUp.RequestedCaptainId);
                     AssertEqual(0, scenario.Relaunches, "the captain was not relaunched");
                     scenario.Cleanup();
                 }
             }));
 
-            cases.Add(CaseAsync("strict_worker_is_not_escalated_to_another_captain", "A Worker strictly assigned to one captain fails after its resumes instead of finishing on the planner's captain", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("strict_worker_is_not_tiered up_to_another_captain", "A Worker strictly assigned to one captain fails after its resumes instead of finishing on the planner's captain", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -1107,13 +1107,13 @@ namespace Test.Shared.Suites.Services
                     Captain claude = await CaptainAssignmentFixture.CreateAsync(db, new Captain("claude", AgentRuntimeEnum.ClaudeCode) { State = CaptainStateEnum.Idle }).ConfigureAwait(false);
                     Captain mux = await CaptainAssignmentFixture.CreateAsync(db, new Captain("mux", AgentRuntimeEnum.Mux) { State = CaptainStateEnum.Working, ProcessId = 4343, RecoveryAttempts = 1 }).ConfigureAwait(false);
                     Voyage voyage = await db.Voyages.CreateAsync(new Voyage("strict-esc") { Status = VoyageStatusEnum.InProgress,
-                        CaptainOverridesJson = System.Text.Json.JsonSerializer.Serialize(new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride { Persona = "Worker", CaptainId = mux.Id, StrictCaptain = true } }) }).ConfigureAwait(false);
-                    await db.Missions.CreateAsync(new Mission("Plan [Architect]", "plan") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = "Architect", Status = MissionStatusEnum.WorkProduced, CaptainId = claude.Id }).ConfigureAwait(false);
+                        CaptainAssignments = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride { EmployeeName = "Worker", CaptainId = mux.Id, StrictCaptain = true } } }).ConfigureAwait(false);
+                    await db.Missions.CreateAsync(new Mission("Plan [Architect]", "plan") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = "Architect", Status = MissionStatusEnum.WorkProduced, CaptainId = claude.Id }).ConfigureAwait(false);
 
                     Dock dock = new Dock(vessel.Id) { WorktreePath = Path.Combine(Path.GetTempPath(), "armada_esc_dock_" + Guid.NewGuid().ToString("N")), Active = true };
                     Directory.CreateDirectory(dock.WorktreePath);
                     dock = await db.Docks.CreateAsync(dock).ConfigureAwait(false);
-                    Mission worker = await db.Missions.CreateAsync(new Mission("Build it [Worker]", "Do it.") { VoyageId = voyage.Id, VesselId = vessel.Id, Persona = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4343, DockId = dock.Id, BranchName = "armada/mux/strict", RequestedCaptainId = mux.Id, CaptainId = mux.Id }).ConfigureAwait(false);
+                    Mission worker = await db.Missions.CreateAsync(new Mission("Build it [Worker]", "Do it.") { VoyageId = voyage.Id, VesselId = vessel.Id, EmployeeName = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4343, DockId = dock.Id, BranchName = "armada/mux/strict", RequestedCaptainId = mux.Id, CaptainId = mux.Id }).ConfigureAwait(false);
                     mux.Assignment = worker;
                     mux.Assignment ??= new Mission("fixture assignment"); mux.Assignment.DockId = dock.Id;
                     await CaptainAssignmentFixture.UpdateAsync(db, mux).ConfigureAwait(false);
@@ -1123,7 +1123,7 @@ namespace Test.Shared.Suites.Services
 
                     Mission? after = await db.Missions.ReadAsync(worker.Id).ConfigureAwait(false);
                     AssertEqual(mux.Id, after!.RequestedCaptainId, "the strict captain is kept");
-                    AssertFalse((after.Description ?? "").Contains("## Escalated to", StringComparison.Ordinal), "no escalation to a different model");
+                    AssertFalse((after.Description ?? "").Contains("## Tiered up to", StringComparison.Ordinal), "no tier-up to a different model");
                     try { Directory.Delete(dock.WorktreePath, true); } catch { }
                 }
             }));
@@ -1900,7 +1900,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("fleet_action_persona_dispatch_sets_mission_persona", "A persona dispatch runs one mission with that persona instead of the vessel default pipeline", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("fleet_action_employee_dispatch_sets_mission_employee", "An employee dispatch runs one mission with that employee instead of the vessel default pipeline", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -1916,12 +1916,12 @@ namespace Test.Shared.Suites.Services
                     AdmiralFleetActionMissionDispatcher dispatcher = new AdmiralFleetActionMissionDispatcher(testDb.Driver, service);
                     string voyageId = await dispatcher.DispatchAsync(vessel, "Fleet action: review", "Review the repo", null, "Judge");
                     List<Mission> missions = await testDb.Driver.Missions.EnumerateByVoyageAsync(voyageId);
-                    AssertEqual(1, missions.Count, "a persona dispatch is a single stage");
-                    AssertEqual("Judge", missions[0].Persona);
+                    AssertEqual(1, missions.Count, "an employee dispatch is a single stage");
+                    AssertEqual("Judge", missions[0].EmployeeName);
 
                     string plainVoyageId = await dispatcher.DispatchAsync(vessel, "Fleet action: plain", "Do the work", null, null);
                     List<Mission> plain = await testDb.Driver.Missions.EnumerateByVoyageAsync(plainVoyageId);
-                    AssertEqual(2, plain.Count, "without a persona the vessel default pipeline still applies");
+                    AssertEqual(2, plain.Count, "without an employee the vessel default pipeline still applies");
                 }
             }));
 
@@ -2218,7 +2218,7 @@ namespace Test.Shared.Suites.Services
 
                     Mission mission = new Mission("Long Check Mission");
                     mission.VoyageId = voyage.Id;
-                    mission.Persona = Armada.Core.PersonaCatalog.TestEngineer;
+                    mission.EmployeeName = LegacyPersonaDuties.TestEngineer;
                     mission.DockId = dock.Id;
                     mission.VesselId = vessel.Id;
                     mission.Status = MissionStatusEnum.InProgress;
@@ -2499,7 +2499,7 @@ namespace Test.Shared.Suites.Services
         }
 
 
-        // A Mux Worker on qwen3.8 (Economy) whose persona's ladder is qwen3.8, then gpt-6.1 (RS-5.6).
+        // A Mux Worker on qwen3.8 (Economy) whose employee's ladder is qwen3.8, then gpt-6.1 (RS-5.6).
         private sealed class LadderScenario
         {
             public AdmiralService Service { get; private set; } = null!;
@@ -2522,15 +2522,15 @@ namespace Test.Shared.Suites.Services
                 IMissionService missionService = new MissionService(logging, db, settings, dockService, captainService);
                 scenario.Service = new AdmiralService(logging, db, settings, captainService, missionService, new VoyageService(logging, db), dockService);
 
-                Persona worker = new Persona("Worker", "persona.worker");
-                worker.EscalationLadder = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Model = "qwen3.8" }, new PersonaCaptainPriority { Model = "gpt-6.1" } };
-                await db.Personas.CreateAsync(worker).ConfigureAwait(false);
+                Employee worker = new Employee("Worker", "employee.worker");
+                worker.Ladder = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Model = "qwen3.8" }, new EmployeeCaptainPriority { Model = "gpt-6.1" } };
+                await db.Employees.CreateAsync(worker).ConfigureAwait(false);
                 Vessel vessel = await db.Vessels.CreateAsync(new Vessel("ladder-vessel", "https://github.com/test/repo.git")).ConfigureAwait(false);
                 Dock dock = new Dock(vessel.Id) { WorktreePath = Path.Combine(Path.GetTempPath(), "armada_ladder_dock_" + Guid.NewGuid().ToString("N")), Active = true };
                 Directory.CreateDirectory(dock.WorktreePath);
                 scenario._DockPath = dock.WorktreePath;
                 dock = await db.Docks.CreateAsync(dock).ConfigureAwait(false);
-                scenario.Mission = await db.Missions.CreateAsync(new Mission("Build it", "Do the work.") { VesselId = vessel.Id, Persona = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4646, DockId = dock.Id, BranchName = "armada/ladder" }).ConfigureAwait(false);
+                scenario.Mission = await db.Missions.CreateAsync(new Mission("Build it", "Do the work.") { VesselId = vessel.Id, EmployeeName = "Worker", Status = MissionStatusEnum.InProgress, ProcessId = 4646, DockId = dock.Id, BranchName = "armada/ladder" }).ConfigureAwait(false);
                 scenario.Qwen = await CaptainAssignmentFixture.CreateAsync(db, new Captain("qwen", AgentRuntimeEnum.Mux) { Model = "qwen3.8", State = CaptainStateEnum.Working, ProcessId = 4646, Assignment = new Mission { Id = scenario.Mission.Id, DockId = dock.Id } }).ConfigureAwait(false);
                 scenario.Gpt = await CaptainAssignmentFixture.CreateAsync(db, new Captain("gpt", AgentRuntimeEnum.Codex) { Model = "gpt-6.1", State = CaptainStateEnum.Idle }).ConfigureAwait(false);
                 return scenario;

@@ -64,7 +64,7 @@ namespace Armada.Core.Services
             if (mission == null || dependency == null) return false;
             if (String.IsNullOrEmpty(mission.DependsOnMissionId)) return true;
 
-            if (PersonaCatalog.Matches(dependency.Persona, PersonaCatalog.Architect))
+            if (DutyResolver.Of(dependency) == DutyEnum.Plan)
             {
                 return String.Equals(mission.ArchitectSourceMissionId, dependency.Id, StringComparison.Ordinal);
             }
@@ -111,7 +111,7 @@ namespace Armada.Core.Services
             foreach (Mission produced in workProduced)
             {
                 if (String.IsNullOrEmpty(produced.VoyageId)) continue;
-                if (PersonaCatalog.Matches(produced.Persona, PersonaCatalog.Architect))
+                if (DutyResolver.Of(produced) == DutyEnum.Plan)
                 {
                     try
                     {
@@ -128,7 +128,7 @@ namespace Armada.Core.Services
                 if (_Service.IsCompletionInFlight(produced.Id)) continue;
 
                 // Recovery never bypasses the gates completion applies: a Judge's work moves on only with a substantiated PASS.
-                if (PersonaCatalog.Matches(produced.Persona, PersonaCatalog.Judge)
+                if (DutyResolver.Of(produced) == DutyEnum.Judge
                     && (JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(produced)) != JudgeVerdictEnum.Pass || !_Context.StageCompletionHandler.TryValidateJudgePassOutput(StageSubmissionText.EffectiveOutput(produced), out _)))
                 {
                     // Recovery runs every health cycle; say this once per mission, not every few seconds.
@@ -181,7 +181,7 @@ namespace Armada.Core.Services
             if (dependentMissions.Count == 0) return false;
 
             // Special handling for Architect stage: parse output into new missions
-            if (PersonaCatalog.Matches(completedMission.Persona, PersonaCatalog.Architect))
+            if (DutyResolver.Of(completedMission) == DutyEnum.Plan)
             {
                 // A single valid plan outside a closed armada-plan fence is re-fenced (appended below the original output)
                 // instead of being sent back for a format repair; two plan blocks or an invalid plan are never repaired.
@@ -254,7 +254,7 @@ namespace Armada.Core.Services
                     ArchitectFanOutWork work = new ArchitectFanOutWork(voyageMissions);
                     foreach (Mission nextMission in dependentMissions)
                     {
-                        if (!PersonaCatalog.Matches(nextMission.Persona, PersonaCatalog.Worker)) continue;
+                        if (DutyResolver.Of(nextMission) != DutyEnum.Build) continue;
                         ParsedArchitectMission first = parsed[0];
                         nextMission.Title = first.Title + " [Worker]";
                         nextMission.ArchitectSourceMissionId = completedMission.Id;
@@ -276,13 +276,7 @@ namespace Armada.Core.Services
                     return true; // Architect special handling complete, skip normal handoff
                 }
 
-                bool hadArchitectMarkers = !String.IsNullOrEmpty(completedMission.AgentOutput) &&
-                    completedMission.AgentOutput.Contains("[ARMADA:MISSION]", StringComparison.Ordinal);
-
-                // [ARMADA:MISSION] markers were removed (D-027); a plan written that way is named so the repair turn fixes it.
-                string failureReason = hadArchitectMarkers
-                    ? "Architect used [ARMADA:MISSION] markers, which Armada no longer reads; submit the plan with armada_submit_plan or one ```" + ArchitectPlanParser.FenceInfo + " plan block instead"
-                    : "Architect produced no ```" + ArchitectPlanParser.FenceInfo + " plan block in output";
+                string failureReason = "Architect produced no ```" + ArchitectPlanParser.FenceInfo + " plan block in output";
 
                 // An absent plan is a format failure, not a judgment about the work: run the Architect again with the
                 // exact contract before failing the voyage. Narration is never inferred into missions.
@@ -299,7 +293,7 @@ namespace Armada.Core.Services
                 completedMission.CompletedUtc = DateTime.UtcNow;
                 if (!await _Service.Transitions.TryTransitionAsync(completedMission, new[] { markersStatusBefore }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false)) return false;
                 await _Context.MissionFailureCapture.RecordFailureAsync(completedMission, markersStatusBefore, BlackBoxStepEnum.PlanParse, null, context =>
-                    context.Note = hadArchitectMarkers ? "The output used the removed [ARMADA:MISSION] markers instead of a plan block." : "The output had no plan block.", token).ConfigureAwait(false);
+                    context.Note = "The output had no plan block.", token).ConfigureAwait(false);
                 return false;
             }
 
@@ -314,7 +308,7 @@ namespace Armada.Core.Services
             MissionWriteBatch batch = new MissionWriteBatch();
             foreach (Mission nextMission in dependentMissions)
             {
-                // The persona template supplies role instructions; keep the persisted handoff concise.
+                // The employee template supplies role instructions; keep the persisted handoff concise.
                 MissionNotes.Set(nextMission, MissionNoteKindEnum.PipelineHandoff, PipelineHandoffContext.Build(completedMission));
                 nextMission.BranchName = completedMission.BranchName;
                 nextMission.LastUpdateUtc = DateTime.UtcNow;
@@ -336,8 +330,8 @@ namespace Armada.Core.Services
 
             foreach (Mission nextMission in dependentMissions)
                 _Logging.Debug(_Header + "pipeline handoff: prepared mission " + nextMission.Id +
-                    " (" + nextMission.Persona + ") with context from " + completedMission.Id +
-                    " (" + completedMission.Persona + ")");
+                    " (" + nextMission.EmployeeName + ") with context from " + completedMission.Id +
+                    " (" + completedMission.EmployeeName + ")");
 
             return true;
         }

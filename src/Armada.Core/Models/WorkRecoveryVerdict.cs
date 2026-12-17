@@ -5,7 +5,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// What the recovery owner decided for one mission and cause (R17-2.3): the table row, the allowance used and its
-    /// limit, and the reason to write when the mission fails, escalates or is held.
+    /// limit, and the reason to write when the mission fails, tiers up or is held.
     /// </summary>
     public sealed class WorkRecoveryVerdict
     {
@@ -29,7 +29,7 @@ namespace Armada.Core.Models
         /// <summary>The cause's limit.</summary>
         public int Limit { get; }
 
-        /// <summary>The reason for a failure, escalation or hold, naming the cause that ran out; null otherwise.</summary>
+        /// <summary>The reason for a failure, tier-up or hold, naming the cause that ran out; null otherwise.</summary>
         public string? Reason { get; }
 
         #endregion

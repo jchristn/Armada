@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Text;
     using System.Text.RegularExpressions;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -94,9 +95,10 @@ namespace Armada.Core.Services
 
             // RS-6.2, RS-6.7: a submitted verdict or result decides the artifact; its structured findings replace the
             // heading scraper, which stays the fallback for text-only output.
-            StageSubmissionEnvelope? submission = StageSubmissionText.Read(stage.AgentOutput, stage.Persona);
-            string output = (submission != null ? StageSubmissionText.Render(submission, stage.Persona) : StageSubmissionText.WithoutBlocks(stage.AgentOutput)) ?? String.Empty;
-            string persona = String.IsNullOrWhiteSpace(stage.Persona) ? PersonaCatalog.Worker : PersonaCatalog.NormalizeName(stage.Persona);
+            DutyEnum duty = DutyResolver.OfOrBuild(stage);
+            StageSubmissionEnvelope? submission = StageSubmissionText.Read(stage.AgentOutput, duty);
+            string output = (submission != null ? StageSubmissionText.Render(submission) : StageSubmissionText.WithoutBlocks(stage.AgentOutput)) ?? String.Empty;
+            string employee = String.IsNullOrWhiteSpace(stage.EmployeeName) ? LegacyPersonaDuties.Worker : LegacyPersonaDuties.NormalizeName(stage.EmployeeName);
 
             HandoffArtifact artifact = new HandoffArtifact
             {
@@ -106,7 +108,8 @@ namespace Armada.Core.Services
                 VoyageId = stage.VoyageId,
                 VesselId = stage.VesselId,
                 StageOutcomeId = stageOutcomeId,
-                Persona = persona,
+                EmployeeName = employee,
+                EmployeeId = stage.EmployeeId,
                 CaptainId = captain?.Id ?? stage.CaptainId,
                 CaptainName = captain?.Name,
                 Attempt = attempt < 1 ? 1 : attempt,
@@ -116,8 +119,8 @@ namespace Armada.Core.Services
             };
 
             artifact.CompletionLines = ExtractCompletionLines(output);
-            artifact.Verdict = DecideVerdict(persona, output, artifact.CompletionLines);
-            bool blocking = IsBlockingVerdict(persona, output, artifact.Verdict);
+            artifact.Verdict = DecideVerdict(duty, output, artifact.CompletionLines);
+            bool blocking = IsBlockingVerdict(duty, output, artifact.Verdict);
             artifact.Findings = (submission != null ? StageSubmissionText.HandoffFindings(submission) : null) ?? ExtractFindings(output, blocking);
             artifact.AcceptanceCriteria = ExtractAcceptanceCriteria(stage.Description);
             if (check != null) artifact.CheckResults.Add(check);
@@ -280,9 +283,9 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static string? DecideVerdict(string persona, string output, List<string> completionLines)
+        private static string? DecideVerdict(DutyEnum duty, string output, List<string> completionLines)
         {
-            if (PersonaCatalog.Matches(persona, PersonaCatalog.Judge))
+            if (duty == DutyEnum.Judge)
             {
                 JudgeVerdictEnum verdict = JudgeVerdictParser.Parse(output);
                 switch (verdict)
@@ -295,7 +298,7 @@ namespace Armada.Core.Services
                 }
             }
 
-            if (VerifierContract.Applies(persona) && VerifierContract.IsBlocked(output)) return "BLOCKED";
+            if (VerifierContract.Applies(duty) && VerifierContract.IsBlocked(output)) return "BLOCKED";
 
             for (int i = completionLines.Count - 1; i >= 0; i--)
             {
@@ -310,10 +313,10 @@ namespace Armada.Core.Services
             return null;
         }
 
-        private static bool IsBlockingVerdict(string persona, string output, string? verdict)
+        private static bool IsBlockingVerdict(DutyEnum duty, string output, string? verdict)
         {
             if (String.Equals(verdict, "NEEDS_REVISION", StringComparison.Ordinal) || String.Equals(verdict, "FAIL", StringComparison.Ordinal)) return true;
-            return VerifierContract.Applies(persona) && VerifierContract.IsBlocked(output);
+            return VerifierContract.Applies(duty) && VerifierContract.IsBlocked(output);
         }
 
         private static bool StartsNewFinding(List<string> block, string raw)

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
-import * as client from '@dashboard/api/client';
-import type { FleetAction, FleetActionRun, FleetActionRunTarget, FleetActionRunTargetSummary, Vessel } from '@dashboard/types/models';
+import * as client from '@armada/client';
+import type { FleetAction, FleetActionRun, FleetActionRunTarget, FleetActionRunTargetSummary, Vessel } from '@armada/client/types/models';
 import { FleetActionRunDetailView } from '../screens/fleetActions/FleetActionRunDetailView';
 import { FleetActionRunsTab, runStatusParam } from '../screens/fleetActions/FleetActionRunsTab';
 import { FleetActionsTab, parseRunKind, parseVesselIds } from '../screens/fleetActions/FleetActionsTab';
@@ -12,7 +12,7 @@ import { usePolling } from '../screens/fleetActions/usePolling';
 import { BuildProviders, page } from '../test/buildFixtures';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const { forwardRef } = jest.requireActual('react');
@@ -40,7 +40,7 @@ const NOW = '2026-10-07T12:00:00Z';
 function action(over: Partial<FleetAction> = {}): FleetAction {
   return {
     id: 'fac_1', tenantId: 'ten', userId: 'usr', name: 'Fast-forward', description: 'Pull the default branch', kind: 'Command',
-    commandText: 'git -C {{vessel.workingDirectory}} pull --ff-only', promptTemplate: null, pipelineId: null, persona: null,
+    commandText: 'git -C {{vessel.workingDirectory}} pull --ff-only', promptTemplate: null, pipelineId: null, employeeName: null,
     timeoutSeconds: 300, defaultConcurrency: 4, requiresCleanWorkingTree: true, isBuiltIn: true, builtInKey: 'ff', active: true,
     createdUtc: NOW, lastUpdateUtc: NOW, ...over,
   };
@@ -49,7 +49,7 @@ function action(over: Partial<FleetAction> = {}): FleetAction {
 function run(over: Partial<FleetActionRun> = {}): FleetActionRun {
   return {
     id: 'far_1', tenantId: 'ten', userId: 'usr', actionId: 'fac_1', actionName: 'Fast-forward', kind: 'Command', commandText: 'git pull',
-    promptTemplate: null, pipelineId: null, persona: null, timeoutSeconds: 300, requiresCleanWorkingTree: true, concurrency: 4,
+    promptTemplate: null, pipelineId: null, employeeName: null, timeoutSeconds: 300, requiresCleanWorkingTree: true, concurrency: 4,
     status: 'Running', targetCount: 4, succeededCount: 1, failedCount: 1, skippedCount: 0, cancelledCount: 0,
     startedUtc: NOW, completedUtc: null, createdUtc: NOW, lastUpdateUtc: NOW, ...over,
   };
@@ -74,7 +74,7 @@ beforeEach(() => {
   api.enumerateFleetActions.mockResolvedValue(page([action(), action({ id: 'fac_2', name: 'Fix lint', kind: 'Mission', commandText: null, promptTemplate: 'Fix lint in {{vessel.name}}', isBuiltIn: false, defaultConcurrency: 2 })]));
   api.getSettings.mockResolvedValue({ fleetActions: { defaultTimeoutSeconds: 120 } } as never);
   api.listPipelines.mockResolvedValue(page([]));
-  api.listPersonas.mockResolvedValue(page([]));
+  api.enumerateEmployees.mockResolvedValue(page([]));
   api.listVessels.mockResolvedValue(page([VESSEL, { ...VESSEL, id: 'vsl_2', name: 'web', workingDirectory: '/src/web' }]));
   api.listFleets.mockResolvedValue(page([]));
   api.getVessel.mockResolvedValue(VESSEL);
@@ -137,7 +137,7 @@ describe('Actions tab', () => {
     await fireEvent.press(screen.getByTestId('fleet-action-form-save'));
     await waitFor(() => expect(api.createFleetAction).toHaveBeenCalledWith({
       Name: 'Status', Description: null, Kind: 'Command', CommandText: 'git status {{vessel.name}}', PromptTemplate: null, PipelineId: null,
-      Persona: null, TimeoutSeconds: 120, DefaultConcurrency: 4, RequiresCleanWorkingTree: true,
+      Employee: null, TimeoutSeconds: 120, DefaultConcurrency: 4, RequiresCleanWorkingTree: true,
     }));
   });
 
@@ -215,7 +215,7 @@ describe('Runs tab and run detail', () => {
 
     await fireEvent.press(screen.getByTestId('fleet-action-runs-list-filter'));
     await fireEvent.press(screen.getByTestId('fleet-action-runs-status-Failed'));
-    await waitFor(() => expect(api.enumerateFleetActionRuns).toHaveBeenLastCalledWith({ pageNumber: 1, pageSize: 25, status: 'Failed', order: 'CreatedDescending' }));
+    await waitFor(() => expect(api.enumerateFleetActionRuns).toHaveBeenLastCalledWith({ maxResults: 25, status: 'Failed', order: 'CreatedDescending' }));
 
     await act(async () => { fireEvent(rowActionTarget(screen.getByTestId('fleet-action-run-swipe-far_1'), 'cancel'), 'accessibilityAction', { nativeEvent: { actionName: 'cancel' } }); });
     await fireEvent.press(screen.getByTestId('fleet-action-run-cancel-confirm-confirm'));

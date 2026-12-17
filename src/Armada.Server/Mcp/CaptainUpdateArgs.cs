@@ -1,5 +1,8 @@
 namespace Armada.Server.Mcp
 {
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
+
     /// <summary>
     /// MCP tool arguments for updating a captain.
     /// </summary>
@@ -59,20 +62,9 @@ namespace Armada.Server.Mcp
         public string? LoginId { get; set; }
 
         /// <summary>
-        /// JSON array of persona names this captain can fill. Null means any persona.
+        /// Duties this captain may take. Empty means every duty; null keeps the stored list.
         /// </summary>
-        public string? AllowedPersonas { get; set; }
-
-        /// <summary>
-        /// Preferred persona for dispatch routing priority.
-        /// </summary>
-        public string? PreferredPersona { get; set; }
-
-        /// <summary>
-        /// Optional Mux config directory override.
-        /// Provide an empty string to clear it.
-        /// </summary>
-        public string? MuxConfigDirectory { get; set; }
+        public List<DutyEnum>? AllowedDuties { get; set; } = null;
 
         /// <summary>
         /// Named Mux endpoint to use for this captain.
@@ -131,7 +123,7 @@ namespace Armada.Server.Mcp
         public int? StageBudgetMinutes { get; set; }
 
         /// <summary>
-        /// Overrun action for stages this captain runs (RerouteThenEscalate, WarnOnly, Fail); an empty string clears it.
+        /// Overrun action for stages this captain runs (RerouteThenTierUp, WarnOnly, Fail); an empty string clears it.
         /// </summary>
         public string? OverrunAction { get; set; }
 

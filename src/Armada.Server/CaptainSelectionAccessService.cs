@@ -5,6 +5,7 @@ namespace Armada.Server
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
@@ -39,7 +40,7 @@ namespace Armada.Server
             Mission mission = await MissionAsync(caller, missionId, token).ConfigureAwait(false);
             string? owner = Owner(caller);
             CaptainSelectionDecision? current = await _Database.CaptainSelections.ReadCurrentDecisionAsync(mission.TenantId!, mission.Id, owner, token).ConfigureAwait(false);
-            EnumerationResult<CaptainSelectionDecision> history = await _Database.CaptainSelections.EnumerateByMissionAsync(mission.TenantId!, mission.Id, owner, pageSize: 1, token: token).ConfigureAwait(false);
+            EnumerationResult<CaptainSelectionDecision> history = await _Database.CaptainSelections.EnumerateHistoryAsync(mission.TenantId!, mission.Id, owner, new CaptainSelectionHistoryQuery { MaxResults = 1 }, token).ConfigureAwait(false);
             List<string> ids = new List<string>();
             if (current != null) ids.Add(current.Id);
             if (history.Objects.Count > 0) ids.Add(history.Objects[0].Id);
@@ -77,23 +78,23 @@ namespace Armada.Server
             EnumerationResult<CaptainSelectionDecision> page = await _Database.CaptainSelections.EnumerateHistoryAsync(mission.TenantId!, mission.Id, owner, query, token).ConfigureAwait(false);
             Dictionary<string, CaptainSelectionDecisionView> views = (await _Database.CaptainSelections.ReadDecisionViewsAsync(mission.TenantId!, page.Objects.Select(row => row.Id).ToList(), owner, owner, token).ConfigureAwait(false)).ToDictionary(v => v.Id, StringComparer.Ordinal);
             List<CaptainSelectionDecisionView> rows = page.Objects.Where(row => views.ContainsKey(row.Id)).Select(row => views[row.Id]).ToList();
-            return EnumerationResult<CaptainSelectionDecisionView>.Create(query, rows, page.TotalRecords);
+            return EnumerationResult<CaptainSelectionDecisionView>.Mapped(page, rows);
         }
 
         /// <summary>Evaluate current state without capture, persistence, claim or launch side effects.</summary>
-        public async Task<CaptainSelectionPreview> PreviewAsync(AuthContext caller, string missionId, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        public async Task<CaptainSelectionPreview> PreviewAsync(AuthContext caller, string missionId, PagedQuery? page = null, CancellationToken token = default)
         {
             Mission mission = await MissionAsync(caller, missionId, token).ConfigureAwait(false);
-            return await _Missions.PreviewCaptainSelectionAsync(mission, pageNumber, pageSize, token).ConfigureAwait(false);
+            return await _Missions.PreviewCaptainSelectionAsync(mission, page, token).ConfigureAwait(false);
         }
 
         /// <summary>
-        /// Preview who would run work for a captain target and persona without a mission (ML-5.9). The tenant and user
+        /// Preview who would run work for a captain target and employee without a mission (ML-5.9). The tenant and user
         /// always come from the caller (a global administrator may name another tenant); a referenced captain, login or
         /// vessel outside the caller's scope is not found. Never writes, reserves or launches.
         /// </summary>
         /// <param name="caller">Caller.</param>
-        /// <param name="request">Target, persona and scope.</param>
+        /// <param name="request">Target, employee and scope.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The preview; MissionId is empty.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
@@ -131,35 +132,44 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// "Matches now" per persona captain priority (UX1-24): for each row of the persona's saved list, or of an
-        /// unsaved list sent while editing, the captains it matches, how many pass the router's eligibility rules and how
-        /// many have a free slot. The tenant and user come from the caller (a global administrator may name another
-        /// tenant); captains outside the caller's scope are never counted. Never writes, reserves or launches.
+        /// For each captain priority of an employee, or of an unsaved list, the captains it matches now, how many are
+        /// eligible and how many are free. The tenant and the person come from the caller; a global administrator may name
+        /// another tenant.
         /// </summary>
         /// <param name="caller">Caller.</param>
-        /// <param name="request">Persona, optional unsaved priorities and scope.</param>
+        /// <param name="request">Employee, optional unsaved priorities and scope.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The preview.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the priorities or policies are invalid.</exception>
-        /// <exception cref="KeyNotFoundException">Thrown when the vessel is not visible.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the employee or the vessel is not visible.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when the caller has no tenant scope.</exception>
-        public async Task<PersonaPriorityPreview> PreviewPersonaPrioritiesAsync(AuthContext caller, PersonaPriorityPreviewRequest request, CancellationToken token = default)
+        public async Task<EmployeePriorityPreview> PreviewEmployeePrioritiesAsync(AuthContext caller, EmployeePriorityPreviewRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(request);
             RequireCaller(caller);
             request.TenantId = caller.IsAdmin && !String.IsNullOrWhiteSpace(request.TenantId) ? request.TenantId.Trim() : caller.TenantId;
-            request.UserId = caller.IsAdmin || caller.IsTenantAdmin ? null : caller.UserId;
+            Employee? employee = null;
+            if (!String.IsNullOrWhiteSpace(request.Employee))
+            {
+                string wanted = request.Employee.Trim();
+                string tenant = String.IsNullOrEmpty(request.TenantId) ? Constants.DefaultTenantId : request.TenantId;
+                employee = wanted.StartsWith(Constants.EmployeeIdPrefix, StringComparison.Ordinal) ? await _Database.Employees.ReadAsync(tenant, wanted, token).ConfigureAwait(false) : null;
+                employee ??= await _Database.Employees.ReadByNameAsync(tenant, wanted, token).ConfigureAwait(false);
+                if (employee == null || !ScopedVisibility.CanView(caller, employee.Scope, employee.TenantId, employee.UserId)) throw new KeyNotFoundException("Employee " + wanted + " was not found.");
+            }
+
             if (!String.IsNullOrWhiteSpace(request.VesselId))
             {
                 Vessel? vessel = await _Database.Vessels.ReadAsync(request.VesselId, token).ConfigureAwait(false);
                 if (vessel == null || vessel.TenantId != request.TenantId) throw new KeyNotFoundException("Vessel " + request.VesselId + " was not found.");
             }
-            return await _Missions.PreviewPersonaPrioritiesAsync(request, token).ConfigureAwait(false);
+
+            return await _Missions.PreviewEmployeePrioritiesAsync(request, employee, Owner(caller), token).ConfigureAwait(false);
         }
 
         /// <summary>Read retained historical detail, including after a mission is deleted; tenant override is global-admin-only.</summary>
-        public async Task<CaptainSelectionDecisionDetail> DetailAsync(AuthContext caller, string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        public async Task<CaptainSelectionDecisionDetail> DetailAsync(AuthContext caller, string decisionId, string? tenantId = null, PagedQuery? page = null, CancellationToken token = default)
         {
             RequireCaller(caller);
             string tenant = Tenant(caller, tenantId);
@@ -169,39 +179,39 @@ namespace Armada.Server
             CaptainSelectionPolicyRevision policy = await _Database.CaptainSelections.ReadPolicyAsync(tenant, decision.PolicyRevisionId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Captain selection policy not found.");
             CaptainSelectionDecisionView view = await ViewAsync(decision, Owner(caller), token).ConfigureAwait(false);
-            EnumerationResult<CaptainSelectionExecutionEvent> events = await _Database.CaptainSelections.EnumerateExecutionEventsAsync(tenant, decision.Id, Owner(caller), pageSize: 25, token: token).ConfigureAwait(false);
+            EnumerationResult<CaptainSelectionExecutionEvent> events = await _Database.CaptainSelections.EnumerateExecutionEventsAsync(tenant, decision.Id, Owner(caller), token: token).ConfigureAwait(false);
             if (view.SelectedCaptainId == null)
                 foreach (CaptainSelectionExecutionEvent item in events.Objects) { item.ActualModel = null; item.ActualProvider = null; }
             return new CaptainSelectionDecisionDetail { Decision = view, Policy = policy.ToSettings(),
                 Recovery = await _Database.CaptainSelections.ReadDecisionRecoveryAsync(tenant, decision.Id, token).ConfigureAwait(false),
-                Candidates = await CandidatesCoreAsync(caller, decision, pageNumber, pageSize, token, policy).ConfigureAwait(false), ExecutionEvents = events,
+                Candidates = await CandidatesCoreAsync(caller, decision, page ?? new PagedQuery(25), token, policy).ConfigureAwait(false), ExecutionEvents = events,
                 OmittedCandidates = await _Database.CaptainSelections.ReadOmittedCandidatesAsync(tenant, decision.Id, Owner(caller), Owner(caller), token).ConfigureAwait(false) };
         }
 
         /// <summary>Page only visible candidate comparisons; internal account and credential identifiers are omitted.</summary>
-        public async Task<EnumerationResult<CaptainSelectionCandidateView>> CandidatesAsync(AuthContext caller, string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
+        public async Task<EnumerationResult<CaptainSelectionCandidateView>> CandidatesAsync(AuthContext caller, string decisionId, string? tenantId = null, PagedQuery? page = null, CancellationToken token = default)
         {
             RequireCaller(caller);
             CaptainSelectionDecision decision = await _Database.CaptainSelections.ReadDecisionAsync(Tenant(caller, tenantId), decisionId, Owner(caller), token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Captain selection decision not found.");
             if (caller.MissionId != null && caller.MissionId != decision.MissionId) throw new KeyNotFoundException("Captain selection decision not found.");
-            return await CandidatesCoreAsync(caller, decision, pageNumber, pageSize, token).ConfigureAwait(false);
+            return await CandidatesCoreAsync(caller, decision, page ?? new PagedQuery(25), token).ConfigureAwait(false);
         }
 
-        private async Task<EnumerationResult<CaptainSelectionCandidateView>> CandidatesCoreAsync(AuthContext caller, CaptainSelectionDecision decision, int pageNumber, int pageSize, CancellationToken token, CaptainSelectionPolicyRevision? recordedPolicy = null)
+        private async Task<EnumerationResult<CaptainSelectionCandidateView>> CandidatesCoreAsync(AuthContext caller, CaptainSelectionDecision decision, PagedQuery query, CancellationToken token, CaptainSelectionPolicyRevision? recordedPolicy = null)
         {
-            EnumerationResult<CaptainSelectionCandidateRecord> page = await _Database.CaptainSelections.EnumerateCandidatesAsync(decision.TenantId, decision.Id, Owner(caller), Owner(caller), pageNumber, pageSize, token).ConfigureAwait(false);
+            EnumerationResult<CaptainSelectionCandidateRecord> page = await _Database.CaptainSelections.EnumerateCandidatesAsync(decision.TenantId, decision.Id, Owner(caller), Owner(caller), query, token).ConfigureAwait(false);
             CaptainSelectionPolicyRevision? policy = recordedPolicy ?? await _Database.CaptainSelections.ReadPolicyAsync(decision.TenantId, decision.PolicyRevisionId, token).ConfigureAwait(false);
-            return EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize }, page.Objects.Select((row, index) => new CaptainSelectionCandidateView
+            return EnumerationResult<CaptainSelectionCandidateView>.Mapped(page, page.Objects.Select((row, index) => new CaptainSelectionCandidateView
             {
                 CaptainId = row.CaptainId, CaptainAvailable = row.CurrentCaptainExists, CaptainName = row.CaptainName ?? row.CaptainId, Model = row.ConfiguredModel,
-                Rank = (pageNumber - 1) * pageSize + index + 1, Band = row.Band, ReasonCode = row.PrimaryReasonCode, AvailablePercent = row.AvailablePercent,
+                Rank = query.Offset + index + 1, Band = row.Band, ReasonCode = row.PrimaryReasonCode, AvailablePercent = row.AvailablePercent,
                 CanSelect = row.Eligible && row.Band != Armada.Core.Enums.UsageSelectionBandEnum.Blocked
                     && (row.Band != Armada.Core.Enums.UsageSelectionBandEnum.Unknown || policy?.UnknownUsageBehavior == Armada.Core.Enums.UsageUnknownBehaviorEnum.AllowDeprioritized),
                 NextReconsiderUtc = row.NextReconsiderUtc, CapturedUtc = row.EvidenceCapturedUtc, ActualSelection = row.CaptainId == decision.SelectedCaptainId,
                 ActiveMissionCount = row.OccupiedSlots, MaxConcurrency = row.Capacity,
                 HypotheticalSelection = row.CaptainId == decision.HypotheticalCaptainId, LoginId = row.LoginId, LossReasonCode = row.LossReasonCode
-            }).ToList(), page.TotalRecords);
+            }).ToList());
         }
 
         private async Task<CaptainSelectionDecisionView> ViewAsync(CaptainSelectionDecision row, string? owner, CancellationToken token)

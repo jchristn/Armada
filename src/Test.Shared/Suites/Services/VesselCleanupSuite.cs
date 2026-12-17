@@ -391,17 +391,17 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(inv.ResourceCount, all.Count, "pages of two add up to ResourceCount");
                 AssertEqual(all.Count, all.Select(r => r.Key).Distinct(StringComparer.Ordinal).Count(), "no duplicates across pages");
 
-                EnumerationResult<VesselCleanupResource> first = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { PageNumber = 1, PageSize = 4 }).ConfigureAwait(false);
+                EnumerationResult<VesselCleanupResource> first = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { MaxResults = 4 }).ConfigureAwait(false);
                 AssertEqual(4, first.Objects.Count, "first page is full");
                 AssertEqual((long)inv.ResourceCount, first.TotalRecords, "exact total");
-                AssertEqual((int)Math.Ceiling(inv.ResourceCount / 4.0), first.TotalPages, "pages of four");
-                EnumerationResult<VesselCleanupResource> past = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { PageNumber = 99, PageSize = 4 }).ConfigureAwait(false);
+                AssertEqual((int)Math.Ceiling(inv.ResourceCount / 4.0), PageCount.Of(first), "pages of four");
+                EnumerationResult<VesselCleanupResource> past = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { Skip = 392, MaxResults = 4 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "past the end is empty");
                 AssertEqual((long)inv.ResourceCount, past.TotalRecords, "and keeps the total");
-                EnumerationResult<VesselCleanupResource> capped = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { PageSize = 1000000 }).ConfigureAwait(false);
-                AssertEqual(1000, capped.PageSize, "page size is capped at 1000");
+                EnumerationResult<VesselCleanupResource> capped = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { MaxResults = 1000000 }).ConfigureAwait(false);
+                AssertEqual(1000, capped.MaxResults, "page size is capped at 1000");
 
-                EnumerationResult<VesselCleanupResource> inUse = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { PageSize = 100, Status = "inuse" }).ConfigureAwait(false);
+                EnumerationResult<VesselCleanupResource> inUse = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { MaxResults = 100, Status = "inuse" }).ConfigureAwait(false);
                 AssertEqual((long)inv.InUseCount, inUse.TotalRecords, "status filter counts InUse only");
                 AssertTrue(inUse.Objects.All(r => r.Disposition == VesselCleanupDispositionEnum.InUse), "only InUse rows");
 
@@ -442,9 +442,9 @@ namespace Test.Shared.Suites.Services
             List<VesselCleanupResource> all = new List<VesselCleanupResource>();
             for (int page = 1; page < 500; page++)
             {
-                EnumerationResult<VesselCleanupResource> result = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { PageNumber = page, PageSize = 2 }).ConfigureAwait(false);
+                EnumerationResult<VesselCleanupResource> result = await h.Service.EnumerateResourcesAsync(h.Vessel, new EnumerationQuery { Skip = (page - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
                 all.AddRange(result.Objects);
-                if (page >= result.TotalPages) break;
+                if (result.ContinuationToken == null) break;
             }
 
             return all;

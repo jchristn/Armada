@@ -102,7 +102,7 @@ namespace Armada.Tui.Screens.Build
             {
                 Task<FleetDetail?> fleet = c.Fleets.GetAsync(FleetId, t);
                 Task<List<Vessel>> vessels = LoadFleetVesselsAsync(c, t);
-                Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync<Pipeline>((p, ct) => c.Pipelines.ListAsync(new ArmadaPageQuery(p, 1000), ct), ArmadaPaging.DefaultMaxPages, t);
+                Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => c.Pipelines.ListAsync(q, ct), ArmadaPaging.DefaultMaxPages, t);
                 await Task.WhenAll(fleet, vessels, pipelines).ConfigureAwait(false);
                 FleetLoad result = new FleetLoad();
                 result.Fleet = fleet.Result?.Fleet;
@@ -139,19 +139,7 @@ namespace Armada.Tui.Screens.Build
         private async Task<List<Vessel>> LoadFleetVesselsAsync(ArmadaClient client, CancellationToken token)
         {
             // The fleet read carries only a vessel count; walk the fleet's vessels one bounded page at a time.
-            List<Vessel> all = new List<Vessel>();
-            int page = 1;
-            while (true)
-            {
-                token.ThrowIfCancellationRequested();
-                EnumerationResult<Vessel>? result = await client.Vessels.ListAsync(new ArmadaPageQuery(page, 1000).With("fleetId", FleetId), token).ConfigureAwait(false);
-                if (result == null || result.Objects == null || result.Objects.Count == 0) break;
-                all.AddRange(result.Objects);
-                if (page >= result.TotalPages) break;
-                page++;
-            }
-
-            return all;
+            return await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery().With("fleetId", FleetId), (query, ct) => client.Vessels.ListAsync(query, ct), token: token).ConfigureAwait(false);
         }
 
         private void Edit()

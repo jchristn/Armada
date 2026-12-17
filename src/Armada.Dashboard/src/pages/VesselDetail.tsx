@@ -1,9 +1,9 @@
 import VesselConcurrencyCard from '../components/vessels/VesselConcurrencyCard';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { getVessel, listFleets, listMissionSummaries, listPipelines, createVessel, deleteVessel, getVesselReadiness, getVesselLandingPreview } from '../api/client';
-import { listAll } from '../api/paging';
-import type { Fleet, Vessel, MissionSummary, Pipeline, VesselReadinessResult, LandingPreviewResult } from '../types/models';
+import { getVessel, listFleets, listMissionSummaries, listPipelines, createVessel, deleteVessel, getVesselReadiness, getVesselLandingPreview } from '@armada/client';
+import { listAll, pageAt, pageCount } from '@armada/client/paging';
+import type { Fleet, Vessel, MissionSummary, Pipeline, VesselReadinessResult, LandingPreviewResult } from '@armada/client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import VesselCleanupModal from '../components/vessels/VesselCleanupModal';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -124,13 +124,13 @@ export default function VesselDetail() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    listMissionSummaries({ pageNumber: missionPage, pageSize: missionPageSize, filters: { vesselId: id } })
+    listMissionSummaries({ ...pageAt(missionPage, missionPageSize), filters: { vesselId: id } })
       .then((result) => {
         if (cancelled) return;
         setMissions(result.objects || []);
         setMissionTotals({
           totalRecords: result.totalRecords ?? (result.objects || []).length,
-          totalPages: Math.max(1, result.totalPages || 1),
+          totalPages: pageCount(result.totalRecords, missionPageSize),
           totalMs: result.totalMs ?? 0,
         });
         setMissionsLoadedFor(id);
@@ -187,7 +187,7 @@ export default function VesselDetail() {
       params.set('fleetId', vessel.fleetId);
     }
 
-    navigate(`/backlog?${params.toString()}`);
+    navigate(`/dispatch?tab=backlog&${params.toString()}`);
   }
 
   async function handleDuplicate() {
@@ -235,7 +235,7 @@ export default function VesselDetail() {
             <button type="button" className="btn btn-sm" onClick={() => navigate(`/vessels/${vessel.id}/onboarding`)} title={t('Open the setup checklist that shows what this vessel still needs before missions can run and land smoothly.')}>
               {t('Onboarding')}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => navigate('/checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } })} title={t('Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.')}>
+            <button type="button" className="btn btn-sm" onClick={() => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } })} title={t('Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.')}>
               {t('Run Check')}
             </button>
             <button type="button" className="btn btn-sm" onClick={() => navigate(`/workspace/${vessel.id}`)} title={t('Browse, edit and run commands in this vessel working directory.')}>
@@ -247,7 +247,7 @@ export default function VesselDetail() {
               { label: 'Manage Objectives', title: 'Open the objectives (backlog) filtered to this vessel and its fleet.', onClick: handleManageObjectives },
               { label: 'View History', title: 'Open the commit history and activity heatmap for this vessel.', onClick: handleViewHistory },
               { label: 'Manage Fleet', title: 'Open the fleet this vessel belongs to. Unavailable when the vessel has no fleet.', onClick: () => navigate(`/fleets/${vessel.fleetId}`), disabled: !vessel.fleetId },
-              { label: 'Run Check', title: 'Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.', onClick: () => navigate('/checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } }) },
+              { label: 'Run Check', title: 'Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } }) },
               { label: 'Open Workspace', title: 'Browse, edit and run commands in this vessel working directory.', onClick: () => navigate(`/workspace/${vessel.id}`) },
               { label: 'Cleanup', title: "Inspect this vessel's docks, worktrees and Armada branches, see which are safe, in use or unknown, and remove safe ones after you confirm. Opening it deletes nothing.", onClick: () => setCleanupOpen(true) },
               { label: 'Edit', title: 'Open the Edit Vessel form for this vessel.', onClick: openEdit },
@@ -402,7 +402,7 @@ export default function VesselDetail() {
         )}
         <div className="detail-field"><span className="detail-label" title={t('Whether this vessel has its own GitHub token. Configured means a vessel token is stored (never shown); otherwise the global token from Settings is used, if any.')}>{t('GitHub Token Override')}</span><span>{vessel.hasGitHubTokenOverride ? t('Configured') : t('Inherited / None')}</span></div>
         <div className="detail-field">
-          <span className="detail-label" title={t('Persona pipeline used when a dispatch to this vessel does not name one, e.g. Architect then Worker then Judge. None falls back to the fleet default, then a single Worker stage.')}>{t('Default Pipeline')}</span>
+          <span className="detail-label" title={t('Employee pipeline used when a dispatch to this vessel does not name one, e.g. Architect then Worker then Judge. None falls back to the fleet default, then a single Worker stage.')}>{t('Default Pipeline')}</span>
           <span>{pipelines.find(p => p.id === vessel.defaultPipelineId)?.name || vessel.defaultPipelineId || <span className="text-dim">{t('None (WorkerOnly)')}</span>}</span>
         </div>
         <div className="detail-field"><span className="detail-label">{t('Active')}</span><span>{vessel.active !== false ? t('Yes') : t('No')}</span></div>

@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
-import { diffBlackBoxEntries, enumerateBlackBoxResilienceGaps, getBlackBoxTimeline, listMissionBlackBoxEntries, previewMissionOverlap } from '@dashboard/api/client';
-import type { BlackBoxAttemptDiff, BlackBoxEntrySummary, BlackBoxResilienceGap, BlackBoxTimelinePage, MissionOverlapPreview } from '@dashboard/types/blackbox';
-import type { EnumerationResult, Vessel } from '@dashboard/types/models';
+import { diffBlackBoxEntries, enumerateBlackBoxResilienceGaps, getBlackBoxTimeline, listMissionBlackBoxEntries, previewMissionOverlap } from '@armada/client';
+import { pageAt, pageCount } from '@armada/client/paging';
+import type { BlackBoxAttemptDiff, BlackBoxEntrySummary, BlackBoxResilienceGap, BlackBoxTimelinePage, MissionOverlapPreview } from '@armada/client/types/blackbox';
+import type { EnumerationResult, Vessel } from '@armada/client/types/models';
 import { describeError, needsConnection } from '../../transport/errors';
 import { listAllVessels } from '../../transport/hostClient';
 import { entryLabel, formatAge } from '../../util/format';
@@ -60,16 +61,17 @@ export class InsightCommands {
       this._Deps.requireConnection();
       let pageNumber = 1;
       for (let guard = 0; guard < 1000; guard++) {
-        const page = await getBlackBoxTimeline(entry.id, { order: 'CreatedAscending', pageNumber, pageSize: TIMELINE_PAGE_SIZE });
+        const page = await getBlackBoxTimeline(entry.id, { order: 'CreatedAscending', ...pageAt(pageNumber, TIMELINE_PAGE_SIZE) });
+        const pages = pageCount(page.totalRecords, TIMELINE_PAGE_SIZE);
         shown.push(page);
-        await this.openMarkdown(renderTimelineMarkdown(entry, page));
+        await this.openMarkdown(renderTimelineMarkdown(entry, page, pageNumber, pages));
         const buttons: string[] = [];
-        if (page.pageNumber > 1) buttons.push(TIMELINE_PREVIOUS);
-        if (page.pageNumber < page.totalPages) buttons.push(TIMELINE_NEXT);
+        if (pageNumber > 1) buttons.push(TIMELINE_PREVIOUS);
+        if (pageNumber < pages) buttons.push(TIMELINE_NEXT);
         if (!buttons.length) return;
-        const choice = await vscode.window.showInformationMessage(`Armada: timeline page ${page.pageNumber} of ${page.totalPages} for ${entryLabel(entry)}.`, ...buttons);
-        if (choice === TIMELINE_NEXT) pageNumber = page.pageNumber + 1;
-        else if (choice === TIMELINE_PREVIOUS) pageNumber = page.pageNumber - 1;
+        const choice = await vscode.window.showInformationMessage(`Armada: timeline page ${pageNumber} of ${pages} for ${entryLabel(entry)}.`, ...buttons);
+        if (choice === TIMELINE_NEXT) pageNumber += 1;
+        else if (choice === TIMELINE_PREVIOUS) pageNumber -= 1;
         else return;
       }
     }, undefined);
@@ -86,16 +88,17 @@ export class InsightCommands {
       const vesselId = vessels.length === 1 ? vessels[0].id : undefined;
       let pageNumber = 1;
       for (let guard = 0; guard < 1000; guard++) {
-        const page = await enumerateBlackBoxResilienceGaps({ vesselId, pageNumber, pageSize: GAPS_PAGE_SIZE });
+        const page = await enumerateBlackBoxResilienceGaps({ vesselId, ...pageAt(pageNumber, GAPS_PAGE_SIZE) });
+        const pages = pageCount(page.totalRecords, GAPS_PAGE_SIZE);
         shown.push(page);
-        await this.openMarkdown(renderGapsMarkdown(page));
+        await this.openMarkdown(renderGapsMarkdown(page, pageNumber, pages));
         const buttons: string[] = [];
-        if (page.pageNumber > 1) buttons.push(TIMELINE_PREVIOUS);
-        if (page.pageNumber < page.totalPages) buttons.push(TIMELINE_NEXT);
+        if (pageNumber > 1) buttons.push(TIMELINE_PREVIOUS);
+        if (pageNumber < pages) buttons.push(TIMELINE_NEXT);
         if (!buttons.length) return;
-        const choice = await vscode.window.showInformationMessage(`Armada: resilience gaps page ${page.pageNumber} of ${page.totalPages}.`, ...buttons);
-        if (choice === TIMELINE_NEXT) pageNumber = page.pageNumber + 1;
-        else if (choice === TIMELINE_PREVIOUS) pageNumber = page.pageNumber - 1;
+        const choice = await vscode.window.showInformationMessage(`Armada: resilience gaps page ${pageNumber} of ${pages}.`, ...buttons);
+        if (choice === TIMELINE_NEXT) pageNumber += 1;
+        else if (choice === TIMELINE_PREVIOUS) pageNumber -= 1;
         else return;
       }
     }, undefined);

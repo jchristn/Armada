@@ -1294,7 +1294,7 @@ namespace Armada.Helm.Commands
 
                 - When the user asks about Armada state or operations, prefer Armada MCP tools over shell commands or local file inspection.
                 - Start with `status` for broad "what is happening?" questions.
-                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue entries, personas, prompt templates, and pipelines.
+                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue entries, employees, prompt templates, and pipelines.
                 - Use `voyage_status` and `mission_status` for status checks.
                 - Use `get_mission_log`, `get_captain_log`, and `get_mission_diff` when investigating progress or failures.
                 - Confirm destructive actions before deleting, purging, cancelling, stopping captains, or stopping the server.
@@ -1330,7 +1330,7 @@ namespace Armada.Helm.Commands
 
                 - When the user asks about Armada state or operations, prefer Armada MCP tools over shell commands or local file inspection.
                 - Start with `status` for broad "what is happening?" questions.
-                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue entries, personas, prompt templates, and pipelines.
+                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue entries, employees, prompt templates, and pipelines.
                 - Use `voyage_status` and `mission_status` for status checks.
                 - Use `get_mission_log`, `get_captain_log`, and `get_mission_diff` when investigating progress or failures.
                 - Confirm destructive actions before deleting, purging, cancelling, stopping captains, or stopping the server.

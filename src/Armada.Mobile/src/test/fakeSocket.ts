@@ -1,4 +1,4 @@
-import type { SocketLike } from '@dashboard/lib/armadaSocket';
+import type { SocketLike } from '@armada/client/socket';
 
 /** A controllable WebSocket for socket lifecycle tests. */
 export class FakeSocket implements SocketLike {

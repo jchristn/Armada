@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
-import type { MissionSummary } from '@dashboard/types/models';
+import type { MissionAttempt, MissionAttemptHistory, MissionSummary } from '@armada/client/types/models';
 import { nativeCommandForRoute } from '../../src/surfaces/blackbox/entryView';
 import { isDetailMessage, renderDetailHtml } from '../../src/surfaces/ops/detailHtml';
 import { attemptRow, dispositionTone, missionPage, statusTone, voyagePage } from '../../src/surfaces/ops/detailPages';
@@ -18,7 +18,7 @@ const NOW = new Date('2026-11-20T12:00:00Z');
 function summary(id: string, status: string, extra: Partial<MissionSummary> = {}): Record<string, unknown> {
   return {
     Id: id, TenantId: 'ten_1', UserId: null, VoyageId: extra.voyageId ?? null, VesselId: 'vsl_1', CaptainId: 'cpt_1', Title: `Mission ${id}`, Status: status,
-    Priority: 100, ParentMissionId: null, Persona: null, DependsOnMissionId: null, BranchName: `armada/${id}`, DockId: null, ProcessId: null, PrUrl: null,
+    Priority: 100, ParentMissionId: null, EmployeeName: null, DependsOnMissionId: null, BranchName: `armada/${id}`, DockId: null, ProcessId: null, PrUrl: null,
     CommitHash: null, FailureReason: status === 'Failed' ? 'tests failed' : null, RequiresReview: false, ReviewDenyAction: 'RetryStage', ReviewComment: null,
     ReviewedByUserId: null, ReviewRequestedUtc: null, ReviewedUtc: null, CreatedUtc: '2026-11-20T11:00:00Z', StartedUtc: '2026-11-20T11:30:00Z',
     CompletedUtc: status === 'Complete' || status === 'Failed' ? '2026-11-20T11:50:00Z' : null, TotalRuntimeMs: null, LastUpdateUtc: extra.lastUpdateUtc ?? '2026-11-20T11:55:00Z',
@@ -26,7 +26,7 @@ function summary(id: string, status: string, extra: Partial<MissionSummary> = {}
 }
 
 function page(objects: unknown[]): Record<string, unknown> {
-  return { Success: true, PageNumber: 1, PageSize: objects.length, TotalPages: 1, TotalRecords: objects.length, Objects: objects, TotalMs: 1 };
+  return { Success: true, TotalRecords: objects.length, Objects: objects, TotalMs: 1 };
 }
 
 function admiral(): MockFetch {
@@ -121,7 +121,7 @@ describe('ops trees', () => {
 describe('ops detail pages and documents', () => {
   const mission = (status: string): Parameters<typeof missionPage>[0] => ({
     id: 'msn_x', tenantId: null, voyageId: 'vyg_1', vesselId: 'vsl_1', captainId: 'cpt_1', title: 'Fix <the> bug', description: 'Do it', status, mode: 'Default' as never, priority: 1,
-    parentMissionId: null, persona: null, dependsOnMissionId: null, requiresReview: true, reviewDenyAction: 'RetryStage', reviewComment: null, reviewedByUserId: null,
+    parentMissionId: null, employeeName: null, dependsOnMissionId: null, requiresReview: true, reviewDenyAction: 'RetryStage', reviewComment: null, reviewedByUserId: null,
     reviewRequestedUtc: null, reviewedUtc: null, branchName: 'armada/x', dockId: null, processId: null, prUrl: null, commitHash: null, failureReason: status === 'Failed' ? 'boom' : null,
     diffSnapshot: null, createdUtc: '2026-11-20T11:00:00Z', startedUtc: '2026-11-20T11:30:00Z', completedUtc: null, lastUpdateUtc: '2026-11-20T11:55:00Z',
   } as unknown as Parameters<typeof missionPage>[0]);
@@ -167,27 +167,27 @@ describe('ops detail pages and documents', () => {
     assert.ok(html.includes('aria-required="true"'));
   });
 
-  it('shows attempts, failure kinds, repairs and escalations from the attempt history', () => {
+  it('shows attempts, failure kinds, repairs and tier-ups from the attempt history', () => {
     const store = new OpsStore({ isConnected: () => false });
-    const attempt = (n: number, extra: Record<string, unknown>) => ({
+    const attempt = (n: number, extra: Record<string, unknown>): MissionAttempt => ({
       outcomeId: `out_${n}`, attempt: n, reworkRound: 0, captainId: 'cpt_1', captainName: 'qwen-1', runtime: 'OpenCode', model: 'qwen3.8', modelProvider: null, modelEndpointId: null,
-      disposition: 'Completed', failureKind: null, failureReason: null, runtimeFailureKind: null, contractRepairKind: null, isRepair: false, escalated: false, nextCaptainId: null,
-      judgeVerdict: null, suspectedCause: null, isEvaluation: false, startedUtc: null, endedUtc: null, durationMs: 65000, ...extra,
+      disposition: 'Completed', failureKind: null, failureReason: null, runtimeFailureKind: null, contractRepairKind: null, isRepair: false, tieredUp: false, nextCaptainId: null,
+      judgeVerdict: null, suspectedCause: null, isEvaluation: false, startedUtc: null, endedUtc: '2026-11-20T11:00:00Z', durationMs: 65000, ...extra,
     });
-    const history = {
-      missionId: 'msn_x', voyageId: 'vyg_1', persona: 'Worker', mode: 'Default', status: 'Complete', captainId: 'cpt_2', tier: 'Frontier', escalationCount: 1, escalatedFromCaptainId: 'cpt_1',
-      escalatedFromModel: 'qwen3.8', reworkEscalated: false, redispatchAttempts: 0, outputRepairAttempts: 1, noOpRedispatchAttempts: 0, stallRecoveryAttempts: 0,
-      attempts: [attempt(1, { disposition: 'Escalated', failureKind: 'ToolCallInvalid', isRepair: true, contractRepairKind: 'FormatOnly', escalated: true }), attempt(2, { model: 'opus', captainName: 'opus-1', captainId: 'cpt_2', durationMs: 800 })],
+    const history: MissionAttemptHistory = {
+      missionId: 'msn_x', voyageId: 'vyg_1', employeeName: 'Worker', mode: 'Implementation', status: 'Complete', captainId: 'cpt_2', tier: 'Premium', tierUpCount: 1, tieredUpFromCaptainId: 'cpt_1',
+      tieredUpFromModel: 'qwen3.8', reworkTieredUp: false, redispatchAttempts: 0, outputRepairAttempts: 1, noOpRedispatchAttempts: 0, stallRecoveryAttempts: 0,
+      attempts: [attempt(1, { disposition: 'TieredUp', failureKind: 'ToolCallInvalid', isRepair: true, contractRepairKind: 'FormatOnly', tieredUp: true }), attempt(2, { model: 'opus', captainName: 'opus-1', captainId: 'cpt_2', durationMs: 800 })],
     };
     const page = missionPage(mission('Complete'), store, undefined, NOW, history);
     const recovery = page.sections.find((s) => s.kind === 'fields' && s.title === 'Recovery');
     assert.ok(recovery && recovery.kind === 'fields');
-    assert.deepStrictEqual(recovery.rows.map((r) => `${r.label}=${r.value}`), ['Tier=Frontier', 'Escalations=1 (from qwen3.8)', 'Output repairs=1']);
+    assert.deepStrictEqual(recovery.rows.map((r) => `${r.label}=${r.value}`), ['Tier=Premium', 'Tier-ups=1 (from qwen3.8)', 'Output repairs=1']);
     const list = page.sections.find((s) => s.kind === 'list' && s.title === 'Attempts (2)');
     assert.ok(list && list.kind === 'list');
     assert.strictEqual(list.items[0].label, 'Attempt 1: qwen3.8 on qwen-1');
-    assert.strictEqual(list.items[0].description, 'Tool Call Invalid · repair (Format Only) · escalated · 1m 5s');
-    assert.deepStrictEqual(list.items[0].status, { label: 'Escalated', tone: 'warn' });
+    assert.strictEqual(list.items[0].description, 'Tool Call Invalid · repair (Format Only) · moved up a tier · 1m 5s');
+    assert.deepStrictEqual(list.items[0].status, { label: 'Tiered Up', tone: 'warn' });
     assert.strictEqual(attemptRow(history.attempts[1]).description, '800 ms');
     assert.strictEqual(dispositionTone('Failed'), 'error');
     assert.ok(!missionPage(mission('Complete'), store, undefined, NOW).sections.some((s) => s.kind === 'list'), 'no history, no attempts section');

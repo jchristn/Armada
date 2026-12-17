@@ -1,7 +1,7 @@
 namespace Armada.Onboarding.Admiral
 {
     /// <summary>
-    /// POST /api/v1/users/verify-password body (1.8.0, sysadmin).
+    /// POST /api/v1/users/verify-password body (2.0.0, sysadmin).
     /// </summary>
     public class VerifyPasswordRequest
     {
