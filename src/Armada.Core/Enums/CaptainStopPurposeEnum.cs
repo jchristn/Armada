@@ -32,6 +32,10 @@ namespace Armada.Core.Enums
         /// The stage used its budget (R17-4.5): stop the process, then carry out the overrun action.
         /// </summary>
         [EnumMember(Value = "StageOverrun")]
-        StageOverrun
+        StageOverrun,
+
+        /// <summary>Keep a silent Codex mission in its existing dock for operator resumption.</summary>
+        [EnumMember(Value = "IdleHold")]
+        IdleHold
     }
 }

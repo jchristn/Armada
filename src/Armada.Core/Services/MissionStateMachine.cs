@@ -100,6 +100,10 @@ namespace Armada.Core.Services
 
             switch (target)
             {
+                case MissionStatusEnum.Blocked:
+                    // A confirmed idle hold must not pass through a dispatchable Pending state.
+                    return current == MissionStatusEnum.InProgress;
+
                 case MissionStatusEnum.Pending:
                     // Requeue (redispatch, escalation, rework, output repair, no-op retry) or restart.
                     return current == MissionStatusEnum.Assigned

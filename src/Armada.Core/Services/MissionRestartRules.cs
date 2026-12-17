@@ -16,7 +16,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>The refusal text for a mission a restart does not accept.</summary>
-        public const string RestartableText = "Only Pending, Failed, LandingFailed, or Cancelled missions, or a stage held over its time budget, can be restarted";
+        public const string RestartableText = "Only Pending, Failed, LandingFailed, or Cancelled missions, a stage held over its time budget, or a paused Codex task, can be restarted";
 
         #endregion
 
@@ -34,7 +34,8 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(mission);
             return mission.Status == MissionStatusEnum.Pending || mission.Status == MissionStatusEnum.Failed
                 || mission.Status == MissionStatusEnum.Cancelled || mission.Status == MissionStatusEnum.LandingFailed
-                || IsHeldOverBudget(mission);
+                || IsHeldOverBudget(mission)
+                || (mission.Status == MissionStatusEnum.Blocked && CodexIdleHold.HasCheckpoint(mission));
         }
 
         /// <summary>
@@ -78,6 +79,8 @@ namespace Armada.Core.Services
             if (!String.IsNullOrWhiteSpace(requestedCaptainId))
             {
                 string captainId = requestedCaptainId.Trim();
+                if (CodexIdleHold.HasCheckpoint(mission) && captainId != mission.CaptainId)
+                    throw new ArgumentException("Resume the checkpoint with its original captain.", nameof(requestedCaptainId));
                 Captain? captain = await database.Captains.ReadAsync(captainId, token).ConfigureAwait(false);
                 if (captain == null || (!String.IsNullOrEmpty(mission.TenantId) && !String.Equals(captain.TenantId, mission.TenantId, StringComparison.Ordinal)))
                     throw new ArgumentException("Captain not found: " + captainId, nameof(requestedCaptainId));

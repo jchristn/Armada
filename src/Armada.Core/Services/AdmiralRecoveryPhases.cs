@@ -593,6 +593,9 @@ namespace Armada.Core.Services
                 foreach (Mission m in missions)
                     if (!String.IsNullOrEmpty(m.DockId)) ids.Add(m.DockId);
             }
+            List<Mission> paused = await _Database.Missions.EnumerateByStatusAsync(MissionStatusEnum.Blocked, token).ConfigureAwait(false);
+            foreach (Mission m in paused)
+                if (CodexIdleHold.HasCheckpoint(m)) ids.Add(m.DockId!);
             List<Mission> failed = await _Database.Missions.EnumerateByStatusAsync(MissionStatusEnum.Failed, token).ConfigureAwait(false);
             foreach (Mission m in failed)
                 if (!String.IsNullOrEmpty(m.DockId) && m.FailureKind == MissionFailureKindEnum.StallRecoveryExhausted) ids.Add(m.DockId);

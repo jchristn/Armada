@@ -312,9 +312,27 @@ namespace Armada.Core.Services
                     LandingModeEnum.PullRequest => "- Commit and push your changes -- the Admiral will also push if needed\n",
                     _ => "- Commit and push your changes -- the Admiral will also push if needed\n"
                 };
+            string rules = await ResolveSectionAsync("mission.rules", templateParams, token).ConfigureAwait(false);
+            string conservation = await ResolveSectionAsync("mission.context_conservation", templateParams, token).ConfigureAwait(false);
+            bool codex = captain?.Runtime == AgentRuntimeEnum.Codex;
+            if (codex)
+            {
+                // Replace only untouched defaults. An operator's template still applies to Codex.
+                if (rules == RenderFallback(MissionSectionDefaults.Rules, templateParams)
+                    || rules == RenderFallback(GetHardcodedFallback("mission.rules"), templateParams))
+                    rules = RenderFallback(MissionSectionDefaults.CodexRules, templateParams);
+                conservation = conservation == MissionSectionDefaults.ContextConservation
+                    ? MissionSectionDefaults.CodexContextConservation
+                    : conservation + "\n";
+                if (!readOnlyMission && !PersonaCatalog.IsReviewPersona(mission.Persona))
+                {
+                    conservation += MissionSectionDefaults.CodexBatch;
+                    conservation += MissionSectionDefaults.CodexExecution;
+                }
+                conservation += MissionSectionDefaults.CodexBlockers;
+            }
             sections.Add(new InstructionSection("rules",
-                await ResolveSectionAsync("mission.rules", templateParams, token).ConfigureAwait(false) + "\n"
-                + await ResolveSectionAsync("mission.context_conservation", templateParams, token).ConfigureAwait(false) + "\n"
+                rules + "\n" + conservation + "\n"
                 + await ResolveSectionAsync("mission.merge_conflict_avoidance", templateParams, token).ConfigureAwait(false) + "\n"
                 + await ResolveSectionAsync("mission.progress_signals", templateParams, token).ConfigureAwait(false)));
 
@@ -400,10 +418,13 @@ namespace Armada.Core.Services
                 }
             }
 
-            // The one output contract closes the file, after the handoff and everything else (RS-6.1, RS-6.11).
+            // The one output contract closes the instructions, after the handoff and everything else (RS-6.1, RS-6.11).
             string outputContract = StageOutputContract.For(mission.Persona);
             if (!String.IsNullOrEmpty(outputContract))
                 sections.Add(new InstructionSection("output contract", "\n\n" + outputContract));
+            // Codex loads a bounded prefix of the file. Include the footer in the recorded size and never trim it.
+            if (codex)
+                sections.Add(new InstructionSection("instruction footer", "\n<!-- " + MissionPromptBuilder.CodexEndMarker(mission.Id) + " -->\n"));
 
             long toolSchemaTokens = captain != null && captain.Runtime == AgentRuntimeEnum.ApiEndpoint
                 ? PersonaToolScope.EstimateSchemaTokens(mission.Persona, reader.CanReadFiles, reader.HasMcpTools)
@@ -1066,7 +1087,11 @@ namespace Armada.Core.Services
             }
 
             // Hardcoded fallbacks for backward compatibility when template service is unavailable
-            string fallback = GetHardcodedFallback(templateName);
+            return RenderFallback(GetHardcodedFallback(templateName), templateParams);
+        }
+
+        private static string RenderFallback(string fallback, Dictionary<string, string> templateParams)
+        {
             if (!String.IsNullOrEmpty(fallback))
             {
                 foreach (KeyValuePair<string, string> kvp in templateParams)

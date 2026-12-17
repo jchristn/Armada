@@ -39,6 +39,8 @@ namespace Armada.Core.Services
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _ResumingMissions;
         private readonly ArmadaSettings _Settings;
         private readonly TimeoutPolicyCache _Timeouts;
+        internal string? IdleVessel { get; set; } = Environment.GetEnvironmentVariable("ARMADA_CODEX_IDLE_VESSEL");
+        internal string? IdleMinutes { get; set; } = Environment.GetEnvironmentVariable("ARMADA_CODEX_IDLE_HOLD_MINUTES");
         private readonly ConcurrentDictionary<string, byte> _VerificationsInProgress;
 
         #endregion
@@ -355,6 +357,15 @@ namespace Armada.Core.Services
                         awaitingFirstOutput = true;
                         stallMinutes = firstResponseMinutes;
                     }
+                    int hold = CodexIdleHold.Minutes(mission, captain, IdleVessel, IdleMinutes);
+                    CaptainLinkEpisode? stopping = _LinkMonitor.PendingStopEpisode(captain);
+                    if (hold > 0 && (stopping == null || stopping.Purpose == CaptainStopPurposeEnum.IdleHold))
+                    {
+                        // Neither a tool wait nor an account budget is evidence that an agent is stuck.
+                        if (toolStarted.HasValue || elapsed.TotalMinutes < Math.Max(hold, stallMinutes)) return;
+                        await PauseSilentCodexAsync(captain, mission!, nowUtc, Math.Max(hold, stallMinutes), token).ConfigureAwait(false);
+                        return;
+                    }
                     if (RuntimeToolWaitTracker.IsStalled(nowUtc, outputHeartbeat, toolStarted,
                         stallMinutes, timeouts.ToolWaitHardLimitMinutes))
                     {
@@ -578,8 +589,51 @@ namespace Armada.Core.Services
             return !mission.LastHeartbeatUtc.HasValue || mission.LastHeartbeatUtc.Value < mission.StartedUtc.Value;
         }
 
+        private async Task PauseSilentCodexAsync(Captain captain, Mission observed, DateTime now, int minutes, CancellationToken token)
+        {
+            // Re-read after the health sweep. Never stop a new attempt or an assignment that resumed in the meantime.
+            Mission? current = await _Database.Missions.ReadAsync(observed.Id, token).ConfigureAwait(false);
+            if (current == null || current.Status != MissionStatusEnum.InProgress || current.CaptainId != captain.Id
+                || current.ProcessId != observed.ProcessId || current.StartedUtc != observed.StartedUtc
+                || current.DockId != observed.DockId || current.BranchName != observed.BranchName
+                || !current.LastHeartbeatUtc.HasValue || current.LastHeartbeatUtc.Value > now.AddMinutes(-minutes)
+                || _Processes == null || !current.ProcessId.HasValue || current.ProcessId != captain.ProcessId
+                || !_Processes.IsProcessTracked(current.ProcessId.Value) || _Processes.IsProcessAwaitingReconnect(current.ProcessId.Value)
+                || _Processes.GetToolWaitStartedUtc(current.ProcessId.Value).HasValue || _Captains.OnStopAgent == null) return;
+            try
+            {
+                await _Captains.OnStopAgent.Invoke(captain).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                await _LinkMonitor.RecordUnconfirmedStopAsync(captain, current, CaptainStopPurposeEnum.IdleHold, ex, token).ConfigureAwait(false);
+                return;
+            }
+            await SettleConfirmedStopAsync(captain, current, token).ConfigureAwait(false);
+            await HoldConfirmedAsync(captain, current, token).ConfigureAwait(false);
+        }
+
+        private async Task HoldConfirmedAsync(Captain captain, Mission mission, CancellationToken token)
+        {
+            if (mission.Status != MissionStatusEnum.InProgress || mission.CaptainId != captain.Id) return;
+            mission.ProcessId = null;
+            mission.FailureKind = MissionFailureKindEnum.StallRecoveryExhausted;
+            mission.FailureReason = CodexIdleHold.Prefix + "Last output " + mission.LastHeartbeatUtc?.ToString("u")
+                + ". Dock " + mission.DockId + " and branch " + mission.BranchName + " retained. Restart on the same host to resume.";
+            if (!await _Admiral.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.InProgress },
+                MissionStatusEnum.Blocked, null, token).ConfigureAwait(false)) return;
+            await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
+            await _Admiral.EmitEventAsync("mission.idle_hold", mission.FailureReason, entityType: "mission", entityId: mission.Id,
+                captainId: captain.Id, missionId: mission.Id, token: token).ConfigureAwait(false);
+        }
+
         internal async Task ContinueAfterConfirmedStopAsync(Captain captain, Mission? mission, CaptainStopPurposeEnum purpose, CancellationToken token)
         {
+            if (purpose == CaptainStopPurposeEnum.IdleHold)
+            {
+                if (mission != null) await HoldConfirmedAsync(captain, mission, token).ConfigureAwait(false);
+                return;
+            }
             if (purpose == CaptainStopPurposeEnum.MaxRuntime)
             {
                 if (mission != null) await FailMaxRuntimeAsync(captain, mission, token).ConfigureAwait(false);

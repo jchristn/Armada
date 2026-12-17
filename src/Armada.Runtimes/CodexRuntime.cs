@@ -17,6 +17,19 @@ namespace Armada.Runtimes
         /// </summary>
         public override string Name => "Codex";
 
+        /// <summary>Per-launch option sent by the Admiral to the selected Codex host.</summary>
+        public const string OutputBudgetVariable = "ARMADA_CODEX_TOOL_OUTPUT_TOKENS";
+
+        /// <summary>Format one optional per-tool history budget. Never interpret the setting as arbitrary CLI arguments.</summary>
+        /// <param name="value">Operator-selected token count for a single tool result.</param>
+        /// <returns>A validated Codex override, or null to leave defaults in effect.</returns>
+        public static string? ToolOutputOverride(string? value)
+        {
+            if (!Int32.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int limit)
+                || limit < 1024 || limit > 32768) return null;
+            return "tool_output_token_limit=" + limit.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         /// <summary>
         /// Codex does not support session resume.
         /// </summary>
