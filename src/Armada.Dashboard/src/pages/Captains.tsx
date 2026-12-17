@@ -22,6 +22,8 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
 import { useLocale } from '../context/LocaleContext';
+import CodexHostField from '../components/captains/CodexHostField';
+import { useCodexPicker } from '../components/captains/useCodexPicker';
 import { useNotifications } from '../context/NotificationContext';
 import { evaluationResultsPath, evaluationsListPath } from '../lib/evaluationLinks';
 import { useAuth } from '../context/AuthContext';
@@ -70,6 +72,7 @@ export default function Captains() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Captain | null>(null);
   const [form, setForm] = useState<CaptainFormState>(emptyCaptainForm());
+  const codex = useCodexPicker(showForm, form);
   const [saving, setSaving] = useState(false);
   const [inferenceEndpoints, setInferenceEndpoints] = useState<ModelEndpoint[]>([]);
 
@@ -223,6 +226,7 @@ export default function Captains() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (codex.blocked) return;
     if (saving) return;
     try {
       const formError = captainFormError(form);
@@ -568,7 +572,16 @@ export default function Captains() {
             <label title={t(CAPTAIN_NAME_TOOLTIP)}>{t('Name')}<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} title={t(CAPTAIN_NAME_TOOLTIP)} required /></label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1rem' }}>
               <label title={t(CAPTAIN_RUNTIME_TOOLTIP)}>{t('Runtime')}
-                <select value={form.runtime} onChange={e => { setLoginError(''); setForm({ ...form, runtime: e.target.value, ...(form.loginId !== undefined && e.target.value !== form.runtime ? { loginId: '' } : {}) }); }} title={t(CAPTAIN_RUNTIME_TOOLTIP)} required>
+                <select value={form.runtime} onChange={e => {
+                  const runtime = e.target.value;
+                  setLoginError('');
+                  setForm({
+                    ...form, runtime,
+                    ...(form.loginId !== undefined ? { loginId: '' } : {}),
+                    ...(runtime === 'Codex' || codex.active ? { model: '', reasoningEffort: '' } : {}),
+                    codexHost: runtime === 'Codex' ? '' : undefined,
+                  });
+                }} title={t(CAPTAIN_RUNTIME_TOOLTIP)} required>
                   <option value="">{t('Select runtime...')}</option>
                   <option value="ClaudeCode">Claude Code</option>
                   <option value="Codex">Codex</option>
@@ -581,24 +594,32 @@ export default function Captains() {
                   <option value="ApiEndpoint">API Endpoint</option>
                 </select>
               </label>
-              <label title={t(captainModelTooltip(form.runtime))}>
+              {!codex.active && <label title={t(captainModelTooltip(form.runtime))}>
                 {t('Model')}
                 <input value={form.model} onChange={e => setForm({ ...form, model: e.target.value })} title={t(captainModelTooltip(form.runtime))} aria-label={t('Model')} placeholder={t(captainModelPlaceholder(form.runtime))} />
-              </label>
+              </label>}
             </div>
+            {codex.active && <CodexHostField host={codex.host} automatic={!codex.host && !form.loginId && !form.model && !form.reasoningEffort} options={loginOptions} onChange={codexHost => {
+                setLoginError('');
+                setForm(current => ({ ...current, codexHost, loginId: '', model: '', reasoningEffort: '' }));
+              }} />}
             {isHarnessRuntime(form.runtime) && (
               <CaptainLoginField
                 runtime={form.runtime}
                 value={form.loginId ?? ''}
-                onChange={(loginId) => { setLoginError(''); setForm(current => ({ ...current, loginId })); }}
-                harborId={editing && form.runtime === editing.runtime ? captainLoginHostFilter(editing) : undefined}
-                logins={loginOptions.logins}
+                onChange={(loginId) => { setLoginError(''); setForm(current => ({ ...current, loginId, ...(codex.active && loginId !== current.loginId ? { model: '', reasoningEffort: '' } : {}) })); }}
+                harborId={codex.active ? codex.host : editing && form.runtime === editing.runtime ? captainLoginHostFilter(editing) : undefined}
+                logins={codex.active ? loginOptions.logins.filter(l => (l.harborId ?? '') === codex.host) : loginOptions.logins}
                 harbors={loginOptions.harbors}
                 loading={loginOptions.loading}
                 failed={loginOptions.failed}
                 error={loginError}
               />
             )}
+            {codex.active && <label>
+              {t('Model')}
+              {codex.modelField(patch => setForm({ ...form, ...patch }))}
+            </label>}
             {form.runtime === 'ApiEndpoint' && (
               <label title={t(CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP)}>
                 {t('Inference Endpoint')}
@@ -618,14 +639,14 @@ export default function Captains() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1rem' }}>
               <label title={t(CAPTAIN_REASONING_EFFORT_TOOLTIP)}>
                 {t('Reasoning effort')}
-                <select value={form.reasoningEffort} onChange={e => setForm({ ...form, reasoningEffort: e.target.value })} title={t(CAPTAIN_REASONING_EFFORT_TOOLTIP)}>
+                {codex.active ? codex.effortField(reasoningEffort => setForm({ ...form, reasoningEffort })) : <select value={form.reasoningEffort} onChange={e => setForm({ ...form, reasoningEffort: e.target.value })} title={t(CAPTAIN_REASONING_EFFORT_TOOLTIP)}>
                   <option value="">{t('Runtime default')}</option>
                   <option value="Off">{t('Off')}</option>
                   <option value="Minimal">{t('Minimal')}</option>
                   <option value="Low">{t('Low')}</option>
                   <option value="Medium">{t('Medium')}</option>
                   <option value="High">{t('High')}</option>
-                </select>
+                </select>}
               </label>
               <label title={t(CAPTAIN_TIER_TOOLTIP)}>
                 {t('Capability tier')}
@@ -680,7 +701,7 @@ export default function Captains() {
               <textarea value={form.systemInstructions} onChange={e => setForm({ ...form, systemInstructions: e.target.value })} title={t(CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP)} rows={4} placeholder={t('e.g., You are a testing specialist. Always run tests before committing...')} />
             </label>
             <div className="modal-actions">
-              <button type="submit" className="btn btn-primary" disabled={saving} title={editing ? t('Save changes to this captain. They apply to its next agent launch, not to a mission it is already running.') : t('Create this captain. It starts Idle and can be picked for missions right away.')}>{saving ? t('Saving...') : t('Save')}</button>
+              <button type="submit" className="btn btn-primary" disabled={saving || codex.blocked} title={editing ? t('Save changes to this captain. They apply to its next agent launch, not to a mission it is already running.') : t('Create this captain. It starts Idle and can be picked for missions right away.')}>{saving ? t('Saving...') : t('Save')}</button>
               <button type="button" className="btn" onClick={() => setShowForm(false)} disabled={saving}>{t('Cancel')}</button>
             </div>
           </form>

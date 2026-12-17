@@ -39,6 +39,26 @@ namespace Armada.Core.Enums
         /// High reasoning effort.
         /// </summary>
         [EnumMember(Value = "High")]
-        High
+        High,
+
+        /// <summary>Codex extra high.</summary>
+        [EnumMember(Value = "XHigh")]
+        XHigh,
+
+        /// <summary>Codex maximum.</summary>
+        [EnumMember(Value = "Max")]
+        Max,
+
+        /// <summary>Codex ultra.</summary>
+        [EnumMember(Value = "Ultra")]
+        Ultra,
+
+        /// <summary>Codex persistent.</summary>
+        [EnumMember(Value = "Persistent")]
+        Persistent,
+
+        /// <summary>Explicit Codex none on models that offer it.</summary>
+        [EnumMember(Value = "None")]
+        None
     }
 }

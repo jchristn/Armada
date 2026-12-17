@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync('./src/App.css', 'utf8');
-const page = readFileSync('./src/pages/Captains.tsx', 'utf8');
+const css = readFileSync('./src/App.css', 'utf8').replace(/\r\n/g, '\n');
+const page = readFileSync('./src/pages/Captains.tsx', 'utf8').replace(/\r\n/g, '\n');
 
 function rule(selector: string): string {
   const start = css.indexOf(`${selector} {`);

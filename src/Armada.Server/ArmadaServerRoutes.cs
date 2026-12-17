@@ -233,7 +233,7 @@ namespace Armada.Server
             // Token usage
             new UsageRoutes(_Components.UsageAccess, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new CaptainSelectionRoutes(new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
-            new RuntimeLoginRoutes(_Components.RuntimeLoginAccess, new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new RuntimeLoginRoutes(_Components.RuntimeLoginAccess, new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions, _Components.HarborConnectionManager).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new TokenUsageRoutes(_Components.Database, ArmadaServer.JsonOptions, _Components.UsagePricing)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 

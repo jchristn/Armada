@@ -243,6 +243,19 @@ describe('CaptainUsageCard', () => {
     await waitFor(() => expect(updateCaptain).toHaveBeenCalledWith(baseCaptain.id, expect.objectContaining({ usageCaptureHarborId: 'hbr_office' })));
   });
 
+  it('does not overwrite the Codex execution host when saving usage settings', async () => {
+    vi.mocked(getUsageLatest).mockResolvedValue(page([]) as never);
+    const codex = { ...baseCaptain, runtime: 'Codex', usageCaptureHarborId: 'hbr_office' };
+    vi.mocked(updateCaptain).mockResolvedValue(codex);
+    renderCard(codex, true);
+    await screen.findByText(/Usage capture follows/);
+    expect(screen.queryByRole('combobox', { name: 'Credential Harbor' })).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Capture account usage/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save capture settings' }));
+    await waitFor(() => expect(updateCaptain).toHaveBeenCalled());
+    expect(vi.mocked(updateCaptain).mock.calls[0][1]).not.toHaveProperty('usageCaptureHarborId');
+  });
+
   it('validates Custom input, saves only the usage fields, and keeps edits after a server rejection', async () => {
     vi.mocked(getUsageLatest).mockResolvedValue(page([]) as never);
     vi.mocked(updateCaptain).mockRejectedValueOnce(new ApiError('UsageCaptureCommandInvalid: shell syntax', 400, null));

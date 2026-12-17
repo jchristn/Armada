@@ -59,6 +59,10 @@ namespace Armada.Server
 
         #endregion
 
+        internal static bool UsesLocalCodex(Captain captain) =>
+            captain.Runtime == AgentRuntimeEnum.Codex && captain.LaunchesOnAdmiral &&
+            (!String.IsNullOrWhiteSpace(captain.Model) || captain.LoginId != null || captain.ReasoningEffort.HasValue);
+
         #region Public-Methods
 
         /// <summary>
@@ -78,6 +82,15 @@ namespace Armada.Server
                 (context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrWhiteSpace(context.Captain.ModelEndpointId)
                  && _EndpointResolver?.Invoke(context.Captain.ModelEndpointId)?.InferenceOptions.RequireHarbor == true);
             string? pinnedHarborId = String.IsNullOrWhiteSpace(context.PinnedHarborId) ? null : context.PinnedHarborId;
+
+            string? selectedHost = context.Captain.Runtime == AgentRuntimeEnum.Codex ? context.Captain.LaunchHarborId : null;
+            bool requireOwner = result.HarborRequired;
+            if (selectedHost != null) result.HarborRequired = true;
+            if (UsesLocalCodex(context.Captain))
+            {
+                result.Reason = "Codex is configured for the Admiral host";
+                return result;
+            }
 
             if (_Harbors == null)
             {
@@ -100,11 +113,13 @@ namespace Armada.Server
                     PreferredHarborId = context.Vessel?.PreferredHarborId,
                     RequestedRuntime = context.Captain.Runtime.ToString(),
                     RequiredCapabilities = SplitCapabilities(context.Vessel?.RequiredCapabilities),
-                    RestrictToOwner = result.HarborRequired,
+                    RestrictToOwner = requireOwner,
+                    RequiredHarborId = selectedHost,
                     OwnerUserId = context.UserId,
                     ExcludedHarborIds = new List<string>(context.ExcludedHarborIds ?? new List<string>())
                 };
 
+                if (selectedHost != null) request.RequiredCapabilities.Add(HarborCapabilityFlags.CodexModels);
                 if (context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrWhiteSpace(context.Captain.ModelEndpointId))
                 {
                     InferenceOptions? inference = _EndpointResolver?.Invoke(context.Captain.ModelEndpointId)?.InferenceOptions;

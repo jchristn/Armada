@@ -43,8 +43,13 @@ namespace Test.Shared.Suites.Services
             }));
 
             // ---- Codex reasoning_effort mapping ----
-            cases.Add(Case("codex_effort_levels_map", "Codex reasoning effort maps minimal/low/medium/high", TestTags.Positive, () =>
+            cases.Add(Case("codex_effort_levels_map", "Codex reasoning levels map to CLI values", TestTags.Positive, () =>
             {
+                AssertEqual("none", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.None));
+                AssertEqual("xhigh", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.XHigh));
+                AssertEqual("max", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.Max));
+                AssertEqual("ultra", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.Ultra));
+                AssertEqual("persistent", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.Persistent));
                 AssertEqual("minimal", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.Minimal));
                 AssertEqual("low", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.Low));
                 AssertEqual("medium", ReasoningEffortTranslator.ToCodexReasoningEffort(ReasoningEffortEnum.Medium));

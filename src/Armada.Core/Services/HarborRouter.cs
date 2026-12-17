@@ -36,6 +36,13 @@ namespace Armada.Core.Services
             if (inFlight == null) throw new ArgumentNullException(nameof(inFlight));
             if (request == null) throw new ArgumentNullException(nameof(request));
 
+            if (request.RequiredHarborId != null)
+            {
+                candidates = candidates.Where(h => h.Id == request.RequiredHarborId).ToList();
+                if (candidates.Count == 0)
+                    return HarborRoutingDecision.None("The configured execution host is unavailable.");
+            }
+
             // 1) Dock affinity: a mission that already owns a dock must run on that Harbor. It cannot move
             // hosts, so if the owning Harbor is offline we stall rather than re-route.
             if (!String.IsNullOrWhiteSpace(request.ExistingHarborId))

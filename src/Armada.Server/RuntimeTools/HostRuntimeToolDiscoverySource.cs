@@ -196,6 +196,15 @@ namespace Armada.Server.RuntimeTools
                 return "codex";
             }
 
+            // Match the native Codex CLI used for the host model list, keeping the npm fallback.
+            foreach (string directory in (Environment.GetEnvironmentVariable("PATH") ?? String.Empty).Split(Path.PathSeparator))
+            {
+                string folder = directory.Trim().Trim('"');
+                if (!Path.IsPathFullyQualified(folder)) continue;
+                string native = Path.Combine(folder, "codex.exe");
+                if (File.Exists(native)) return native;
+            }
+
             string candidate = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "npm",

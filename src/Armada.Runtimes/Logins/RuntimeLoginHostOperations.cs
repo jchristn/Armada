@@ -119,6 +119,18 @@ namespace Armada.Runtimes.Logins
             {
                 switch (request)
                 {
+                    case HarborCodexModelsRequest models:
+                        try
+                        {
+                            RuntimeLogin account = new() { Runtime = AgentRuntimeEnum.Codex, Mode = models.Mode, ConfigDirectory = models.ConfigDirectory };
+                            ((HarborCodexModelsResult)reply).Models = await CodexModelCatalog.ReadAsync(account, token).ConfigureAwait(false);
+                            reply.Success = true;
+                        }
+                        catch (Exception) when (!token.IsCancellationRequested)
+                        {
+                            reply.Fail(RuntimeLoginHostErrorEnum.Failed, "Unable to read Codex models on this Harbor.");
+                        }
+                        break;
                     case HarborRuntimeLoginProbeRequest probe:
                         await ProbeAsync(probe, (HarborRuntimeLoginProbeResult)reply, token).ConfigureAwait(false);
                         break;

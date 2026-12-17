@@ -22,6 +22,26 @@ function captain(over: Partial<Captain> = {}): Captain {
 }
 
 describe('captainForm', () => {
+  it('preserves the saved Codex host on edit and explicitly clears it with the login when moving back', () => {
+    const values = { runtime: 'Codex', usageCaptureHarborId: 'office', loginId: 'remote' };
+    const form = captainFormFromCaptain(captain(values), { withLogin: true });
+    expect(form.codexHost).toBe('office');
+    expect(buildCaptainPayload(form)).not.toHaveProperty('codexHost');
+    expect(buildCaptainCreatePayload(form)).not.toHaveProperty('codexHost');
+    expect(buildCaptainPayload(form)).toMatchObject(values);
+    expect(buildCaptainPayload({ ...form, codexHost: '', loginId: '' }))
+      .toMatchObject({ usageCaptureHarborId: null, loginId: null });
+  });
+
+  it('reopens a Codex captain with the saved model and reasoning effort', () => {
+    const values = { runtime: 'Codex', model: 'gpt-6.3-astra', reasoningEffort: 'Persistent' };
+    const form = captainFormFromCaptain(captain(values), { withLogin: true });
+    expect(form).toMatchObject(values);
+    expect(buildCaptainPayload(form)).toMatchObject(values);
+    expect(buildCaptainPayload({ ...form, model: '', reasoningEffort: '' }))
+      .toMatchObject({ model: null, reasoningEffort: null });
+  });
+
   it('defaults Active for older captains and preserves explicit false in both payloads', () => {
     expect(emptyCaptainForm().active).toBe(true);
     expect(captainFormFromCaptain(captain()).active).toBe(true);

@@ -10,6 +10,9 @@ namespace Armada.Core.Services
     {
         #region Public-Members
 
+        /// <summary>Only this execution host may run the selected model.</summary>
+        public string? RequiredHarborId { get; set; }
+
         /// <summary>
         /// The Harbor that already owns this mission's dock, if any. When set, routing is pinned to it
         /// (dock affinity): a worktree cannot move hosts.

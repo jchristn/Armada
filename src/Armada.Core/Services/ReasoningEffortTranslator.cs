@@ -33,7 +33,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The value for Codex's <c>-c model_reasoning_effort=&lt;value&gt;</c>: minimal | low | medium | high.
+        /// The value for Codex's <c>-c model_reasoning_effort=&lt;value&gt;</c> for the selected model.
         /// Null when no effort is set or when the level is Off (Codex has no explicit off, so omit).
         /// </summary>
         /// <param name="effort">Captain reasoning effort, or null.</param>
@@ -44,6 +44,11 @@ namespace Armada.Core.Services
             switch (effort.Value)
             {
                 case ReasoningEffortEnum.Off: return null;
+                case ReasoningEffortEnum.None: return "none";
+                case ReasoningEffortEnum.XHigh: return "xhigh";
+                case ReasoningEffortEnum.Max: return "max";
+                case ReasoningEffortEnum.Ultra: return "ultra";
+                case ReasoningEffortEnum.Persistent: return "persistent";
                 case ReasoningEffortEnum.Minimal: return "minimal";
                 case ReasoningEffortEnum.Low: return "low";
                 case ReasoningEffortEnum.Medium: return "medium";
