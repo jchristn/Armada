@@ -61,6 +61,25 @@ describe('Settings hub admin tabs', () => {
     expect(screen.getByTestId('server-tab-access')).toBeTruthy();
   });
 
+  it('lists the secrets of the vault by name, page by page, and offers no way to read one', async () => {
+    const secret = { id: 'sec_1', tenantId: 'ten_1', name: 'npm-token', kind: 'Token', description: 'Publishes the package', hasValue: true, valuePreview: 'a1b2', location: 'Admiral', createdByUserId: null, valueSetByUserId: null, valueSetUtc: '2026-10-01T00:00:00Z', lastRevealedUtc: null, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z' };
+    api.enumerateSecrets.mockResolvedValue(page([secret, { ...secret, id: 'sec_2', name: 'old-hook', kind: 'WebhookSecret', description: null, hasValue: false, valueSetUtc: null }]) as never);
+    await renderW4Routes(ROUTES, '/server?tab=vault');
+    const row = await screen.findByTestId('secret-npm-token');
+    expect(row).toHaveTextContent(/npm-tokenToken . Publishes the package . Value set/);
+    expect(screen.getByTestId('secret-old-hook')).toHaveTextContent(/Webhook secret.*No value/);
+    expect(screen.queryByText(/a1b2/)).toBeNull();
+    expect(screen.getByText(/Values are never shown on a phone/)).toBeTruthy();
+    expect(api.revealSecret).not.toHaveBeenCalled();
+  });
+
+  it('says when the vault is empty or could not be read', async () => {
+    api.enumerateSecrets.mockRejectedValueOnce(new client.ApiError('', 500, null)).mockResolvedValue(page([]) as never);
+    await renderW4Routes(ROUTES, '/server?tab=vault');
+    await fireEvent.press(await screen.findByText('Retry'));
+    expect(await screen.findByText('The vault holds no secrets.')).toBeTruthy();
+  });
+
   it('tenant admins get Users and Access but not Tenants', async () => {
     await renderW4Routes(ROUTES, '/server?tab=users', 'tenantAdmin');
     await waitFor(() => expect(screen.getByTestId('user-row-usr_2')).toBeTruthy());

@@ -18,12 +18,13 @@ import { scopeBadge, useViewer } from '../configuration/common';
 import { EmployeeDetailView } from './EmployeeDetail';
 import { employeeCopy } from './employeeForm';
 import { EmployeeFormSheet } from './EmployeeFormSheet';
+import { useRestoreEmployee } from './useRestoreEmployee';
 import { useRetireEmployee } from './useRetireEmployee';
 
 /**
  * Organization > Employees: everyone who works in the organization, with their duties, status and prompt. Create is open
  * to everyone (personal scope for regular users); edit and retire follow the scope rules, and built-in employees cannot
- * be retired. Retired employees show under their own status filter.
+ * be retired. Retired employees show under their own status filter, where they can be brought back.
  */
 export function EmployeesTab() {
   const { t, formatRelativeTime } = useLocale();
@@ -43,6 +44,7 @@ export function EmployeesTab() {
     if (selection.selected === employee.id) selection.clear();
     void reload();
   });
+  const { restore, dialog: restoreDialog } = useRestoreEmployee(() => void reload());
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -107,6 +109,7 @@ export function EmployeesTab() {
               ...(editable ? [{ key: 'edit', label: t('Edit'), icon: 'create-outline' as const, onPress: () => setEditing(p) }] : []),
               { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline' as const, onPress: () => void duplicate(p) },
               { key: 'prompt', label: t('Edit Backing Prompt'), icon: 'document-text-outline' as const, onPress: () => router.push(`/prompt-templates/${encodeURIComponent(p.promptTemplateName)}` as Href) },
+              ...(p.status === 'Retired' && canEdit(viewer, p) ? [{ key: 'restore', label: t('Bring back'), icon: 'arrow-undo-outline' as const, onPress: () => restore(p) }] : []),
               ...(!p.isBuiltIn && editable ? [{ key: 'retire', label: t('Retire'), icon: 'archive-outline' as const, tone: 'danger' as const, onPress: () => retire(p) }] : []),
             ]}
           />
@@ -124,6 +127,7 @@ export function EmployeesTab() {
       />
       {editing ? <EmployeeFormSheet employee={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={reload} /> : null}
       {sheet}
+      {restoreDialog}
     </>
   );
 }

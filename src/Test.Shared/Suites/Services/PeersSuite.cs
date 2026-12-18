@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("scope", "A peer sends tasks only to the employees and duties of its scope", TestTags.Negative, ScopeAsync),
                 Case("rates", "Tasks at once, an hour and the tenant's inbound rate refuse with SlowDown, and the refusal is audited", TestTags.Negative, RatesAsync),
                 Case("lineage", "A peer's task opens a lineage whose root is Peer, its declared hop is added to and never trusted below 1, and an answer to a task Armada sent joins that task's lineage", TestTags.Positive, LineageAsync),
+                Case("waiting_peer", "A proposal names the peer that waits: by its task's caller, by its lineage's root before the task waits, never after the answer, and never another tenant's peer", TestTags.Positive, WaitingPeerAsync),
                 Case("other_tenant", "Another tenant's peer is not found, and a peer's changes reach OnChanged", TestTags.Negative, OtherTenantAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Peers (AG-4.12, AG-4.20)", cases);
@@ -186,6 +187,30 @@ namespace Test.Shared.Suites.Services
             AssertEqual(3, answer.Depth);
             LineagePosition byReference = await rig.Peers.PlaceAsync(peer, judge, 1, "unknown", new List<string> { "remote-context-1" });
             AssertEqual(first.LineageId, byReference.LineageId, "a reference task joins it too");
+        }
+
+        private static async Task WaitingPeerAsync(Rig rig)
+        {
+            A2APeer root = (await rig.Peers.RegisterAsync(rig.Fx.Admin, new A2APeerRequest { Name = "partner" })).Peer;
+            A2APeer caller = (await rig.Peers.RegisterAsync(rig.Fx.Admin, new A2APeerRequest { Name = "caller" })).Peer;
+            Employee judge = await rig.HireAsync("Judge one", DutyEnum.Judge);
+            LineagePosition place = await rig.Peers.PlaceAsync(root, judge, 1, null, null);
+            WaitingPeerReader reader = new WaitingPeerReader(rig.Db);
+
+            Proposal proposal = new Proposal { TenantId = EmployeeFixture.TenantA, EmployeeId = judge.Id, LineageId = place.LineageId, ToolName = "dispatch", SummaryText = "Start the work" };
+            AssertEqual("partner", await reader.ReadNameAsync(proposal), "the peer at the root, before a task waits");
+
+            AgentTask task = await rig.TaskAsync(judge, AgentTaskStateEnum.AuthRequired);
+            await rig.Db.A2A.CreateBindingAsync(new A2ATaskBinding
+            {
+                TaskId = task.Id, ProtocolTaskId = "p-1", TenantId = EmployeeFixture.TenantA, AgentId = "agent", ContextId = "c-1", Principal = WaitingPeerReader.PrincipalPrefix + caller.Id, ProposalId = proposal.Id
+            });
+            AssertEqual("caller", await reader.ReadNameAsync(proposal), "the caller of the waiting task");
+
+            proposal.Status = ProposalStatusEnum.Approved;
+            AssertNull(await reader.ReadNameAsync(proposal), "nobody waits for an answered proposal");
+            AssertNull(await reader.ReadNameAsync(new Proposal { TenantId = EmployeeFixture.TenantA, ToolName = "dispatch" }), "no peer in it");
+            AssertNull(await reader.ReadNameAsync(new Proposal { TenantId = "ten_other", LineageId = place.LineageId, ToolName = "dispatch" }), "another tenant's peer is not named");
         }
 
         private static async Task OtherTenantAsync(Rig rig)

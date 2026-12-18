@@ -18,6 +18,7 @@ const SPEC: OpenApiSpec = {
     '/api/v1/fleets': {
       post: { operationId: 'CreateFleet', summary: 'Create fleet', tags: ['Fleets'], requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string', example: 'Main' } } } } } } },
     },
+    '/api/v1/secrets/{id}/reveal': { post: { operationId: 'RevealSecret', summary: 'Reveal a secret', tags: ['Vault'], parameters: [{ name: 'id', in: 'path', required: true }] } },
     '/api/v1/status': { get: { operationId: 'GetStatus', summary: 'Status', tags: ['Status'] } },
   },
 };
@@ -65,6 +66,14 @@ describe('API Explorer screens', () => {
     await waitFor(() => expect(screen.queryByTestId('api-operation-get:/api/v1/fleets/{id}')).toBeNull());
     await fireEvent.press(screen.getByTestId('api-operation-get:/api/v1/status'));
     await waitFor(() => expect(h.getPathname()).toBe('/api-explorer/get:/api/v1/status'));
+  });
+
+  it('never sends a request that reveals a secret or a token', async () => {
+    await renderW4Routes(ROUTES, `/api-explorer/${encodeURIComponent('post:/api/v1/secrets/{id}/reveal')}`);
+    expect(await screen.findByText('A secret or a token is never revealed on a phone. Reveal it in the dashboard.')).toBeTruthy();
+    expect(screen.getByTestId('api-send')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('api-send'));
+    expect(fetchMock.mock.calls.every(([url]) => url === '/openapi.json')).toBe(true);
   });
 
   it('builds and sends a request and shows the response', async () => {

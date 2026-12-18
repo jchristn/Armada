@@ -4274,9 +4274,12 @@ rule).
   history, lineage and artifacts. A2A settings. Settings > Vault arrives here in its first form: secrets by name and
   kind, who wrote each, the tokens that can reveal each, and Reveal, which asks for a reason, shows the value for
   thirty seconds and lists who revealed it before. Evidence:
-- [ ] **AG-4.29** Mobile. Tasks waiting on a person appear in Needs You like any proposal, marked with the peer that
-  is waiting. The employee summary shows its exposure. Nothing else: peers and remote employees are set up at a
-  desk. Secrets are listed by name and never revealed on a phone. Evidence:
+- [x] **AG-4.29** Mobile. Tasks waiting on a person appear in Needs You like any proposal, marked with the peer that
+  is waiting. The employee summary shows its exposure. Nothing else: peers and remote employees are set up at a desk.
+  Secrets are listed by name and never revealed on a phone. Evidence: Needs You names the waiting peer, the employee
+  summary states who can reach it, Settings > Vault lists secret names; mobile 1,680 of 1,680, parity 833 entries,
+  none planned; `E2E.A2AConformance`, `Services.Peers`. Checked by component tests, not on a device. 2026-12-18.
+  Committed locally, not pushed.
 - [x] **AG-4.30** VS Code. The directory in the organization view and a "send to employee" command. Parity. Evidence:
   `i18nWebviews.test.ts`, the Organization directory and send tests; VS Code 297 of 297, typecheck and lint clean,
   `VsCode.Parity`, 878 parity entries. Rendered at 320 px in en, de, ja, fr, dark and light; not tried in a running VS

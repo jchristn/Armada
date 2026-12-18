@@ -35,6 +35,7 @@ import { EmployeeFormSheet } from './EmployeeFormSheet';
 import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeePrioritySheet } from './EmployeePrioritySheet';
 import { EmployeeSummary } from './EmployeeSummary';
+import { useRestoreEmployee } from './useRestoreEmployee';
 import { useRetireEmployee } from './useRetireEmployee';
 
 const TABS = ['overview', 'definition', 'authority', 'history'] as const;
@@ -62,7 +63,7 @@ export interface EmployeeDetailViewProps {
 /**
  * One employee (/employees/:id): Overview says who it is, whom it reports to and who reports to it; Definition is what it
  * does (its duties, its captains and its prompt, which can be edited right here); Permissions is what it may do without
- * asking; History is every revision of that definition. Edit, Duplicate and Retire follow the scope rules; built-in employees cannot be retired.
+ * asking; History is every revision of that definition. Edit, Duplicate, Retire and Bring back follow the scope rules; built-in employees cannot be retired.
  */
 export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRetired, onChanged }: EmployeeDetailViewProps) {
   const { t, formatDateTime } = useLocale();
@@ -93,6 +94,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
     if (onRetired) onRetired();
     else void reload();
   });
+  const { restore, dialog: restoreDialog } = useRestoreEmployee(() => void saved());
 
   if (!data) return <DetailPending loading={loading} error={error} onRetry={() => void reload()} />;
   const current = data;
@@ -194,6 +196,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
       {!retired && p.duties.includes('General') ? <Banner tone="info" title={t(GENERAL_NOTICE)} /> : null}
       <ActionBar>
         {editable ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="employee-edit" /> : null}
+        {retired && canEdit(viewer, p) ? <Button label={t('Bring back')} icon="arrow-undo-outline" style={resourceStyles.action} onPress={() => restore(p)} accessibilityHint={t('Let this employee take work again, under the manager it had. You confirm first.')} testID="employee-restore" /> : null}
         <Button label={t('Duplicate')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {editable && !p.isBuiltIn ? <Button label={t('Retire')} variant="danger" style={resourceStyles.action} onPress={() => retire(p)} testID="employee-retire" /> : null}
@@ -306,6 +309,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
       ) : null}
       <JsonSheet open={jsonOpen} title={t('Employee: {{name}}', { name: p.name })} data={p} onClose={() => setJsonOpen(false)} />
       {sheet}
+      {restoreDialog}
       {dialog}
     </DetailBody>
   );

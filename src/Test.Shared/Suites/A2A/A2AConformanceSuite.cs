@@ -55,6 +55,7 @@ namespace Test.Shared.Suites.A2A
                 Case("cancel", "CancelTask cancels a working task and its record; a second cancel is TaskNotCancelable", CancelAsync),
                 Case("input_required_resumes", "A proposal the caller may decide sets input-required; approve resumes and completes the task", InputRequiredAsync),
                 Case("auth_required", "A proposal only the employee's people decide sets auth-required; the caller cannot approve; a person's decision resumes it", AuthRequiredAsync),
+                Case("auth_required_peer", "A peer's task that waits for a person is a Needs You item that names the peer", WaitingPeerAsync),
                 Case("errors_carry_codes", "Frozen rejects with armadaCode Frozen; an unknown task is TaskNotFound; a vessel without a fitting duty is rejected with NoFittingDuty", ErrorsAsync),
                 Case("push_signed_and_logged", "A webhook gets signed notifications through the address policy, and every attempt is in the delivery log", PushAsync),
                 Case("peer_credential", "A peer's credential reaches the employees of its scope in its own tenant only; its task is recorded as the peer's, in a lineage, and its hourly rate holds", PeerAsync)
@@ -323,6 +324,25 @@ namespace Test.Shared.Suites.A2A
             AssertTrue(decided.StatusCode < 300, "the person approved: " + decided.Message);
             A2ATask done = await world.WaitForAsync(client, accepted.Id, TaskState.Completed).ConfigureAwait(false);
             AssertContains("Done once a person decided.", done.Status.Message!.Parts[0].Text!, "resumed");
+        }
+
+        private static async Task WaitingPeerAsync(A2AWorld world)
+        {
+            Vessel vessel = (await LiveServerSetup.CreateVesselAsync(world.Client, "a2a-peer", LandingModeEnum.None).ConfigureAwait(false)).Vessel;
+            world.Organization.Play(world.Captain.Name, run => new ScriptedCaptainScript().Call("dispatch", Dispatch(vessel.Id)).Say("I proposed the work."));
+            A2APeerRegistration peer = await world.Server.Server!.Components.Peers.RegisterAsync(new AuthContext
+            {
+                IsAuthenticated = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, IsAdmin = true, IsTenantAdmin = true, CredentialKind = CredentialKindEnum.Session
+            }, new A2APeerRequest { Name = "Partner Co", Employees = new List<string> { world.Executive.Id } }).ConfigureAwait(false);
+            A2AClient client = world.Rpc(peer.Credential);
+            A2ATask accepted = (await client.SendMessageAsync(A2AWorld.Ask("Start the work", returnImmediately: true)).ConfigureAwait(false)).Task!;
+            await world.WaitForAsync(client, accepted.Id, TaskState.AuthRequired).ConfigureAwait(false);
+
+            A2ATaskBinding binding = (await world.Db.A2A.ReadBindingAsync(Constants.DefaultTenantId + "/" + world.Executive.Handle, accepted.Id).ConfigureAwait(false))!;
+            InboxItemDetail? item = await world.Client.Inbox.GetItemAsync(binding.ProposalId!).ConfigureAwait(false);
+            AssertEqual("Partner Co", item?.WaitingPeerName, "the person sees who is waiting");
+            List<InboxItem> inbox = (await world.Client.Inbox.GetAsync().ConfigureAwait(false))!;
+            AssertTrue(inbox.Any(i => i.Id == binding.ProposalId), "the request is in Needs You");
         }
 
         private static async Task ErrorsAsync(A2AWorld world)

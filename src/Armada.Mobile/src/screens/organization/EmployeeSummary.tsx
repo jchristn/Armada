@@ -22,6 +22,13 @@ export function teamSize(employeeId: string, employees: readonly Employee[]): nu
   return below.size;
 }
 
+/** Who outside Armada can reach an employee, in a sentence (English, translate with t()). It is changed on the dashboard. */
+export const EXPOSURE_TEXT: Record<string, string> = {
+  None: 'No. Only people and employees in Armada can give it work.',
+  Tenant: 'Yes. Agents with a token of this organization can send it tasks, and so can outside agents given access to it.',
+  Public: 'Yes. Anybody can read its Agent Card. Only agents with a token of this organization, or given access to it, can send it tasks.',
+};
+
 export interface EmployeeSummaryProps {
   employee: Employee;
   /** Everyone the viewer may see, for the hirer and the team. */
@@ -29,7 +36,7 @@ export interface EmployeeSummaryProps {
 }
 
 /**
- * The phone's summary of an employee, above its Overview: who hired it and when, how large its team is, and a Talk
+ * The phone's summary of an employee, above its Overview: who hired it and when, how large its team is, who can reach it from outside, and a Talk
  * action that opens a conversation with it (any employee the person can see, AG-3.13).
  */
 export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
@@ -72,6 +79,7 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
         value={direct === 0 ? t('Nobody reports to this employee.') : `${t('{count, plural, one {# direct report} other {# direct reports}}', { count: direct })}, ${t('{count, plural, one {# employee in its team} other {# employees in its team}}', { count: team })}`}
         testID="employee-summary-team"
       />
+      {employee.exposure && employee.status !== 'Retired' ? <Field label={t('Reachable from outside')} value={t(EXPOSURE_TEXT[employee.exposure] ?? employee.exposure)} testID="employee-summary-exposure" /> : null}
       {employee.status !== 'Retired' ? (
         <ActionBar>
           <Button label={t('Talk')} icon="chatbubbles-outline" style={resourceStyles.action} busy={opening} onPress={() => void talk()} accessibilityHint={t('Open a conversation with {{name}}', { name: employee.name })} testID="employee-talk" />

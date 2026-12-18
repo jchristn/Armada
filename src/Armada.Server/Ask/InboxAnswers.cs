@@ -12,6 +12,7 @@ namespace Armada.Server.Ask
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Peers;
     using Armada.Server.Mcp.Tools;
     using SyslogLogging;
 
@@ -36,6 +37,7 @@ namespace Armada.Server.Ask
         private readonly DatabaseDriver _Database;
         private readonly AskActionService _Actions;
         private readonly AttentionService _Attention;
+        private readonly WaitingPeerReader _WaitingPeers;
 
         #endregion
 
@@ -53,6 +55,7 @@ namespace Armada.Server.Ask
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Actions = actions ?? throw new ArgumentNullException(nameof(actions));
             _Attention = new AttentionService(database, logging);
+            _WaitingPeers = new WaitingPeerReader(database);
         }
 
         #endregion
@@ -75,6 +78,7 @@ namespace Armada.Server.Ask
             if (found.Value.Name != InboxItemKinds.Proposal) return new InboxAnswerResult<InboxItemDetail> { Value = detail };
             detail.Proposal = await _Actions.Decisions.ReadAsync(auth, itemId, token).ConfigureAwait(false);
             detail.Options = InboxKindCatalog.ForProposal(detail.Proposal?.ToolName, detail.Proposal?.StandingAllow != null);
+            if (detail.Proposal != null) detail.WaitingPeerName = await _WaitingPeers.ReadNameAsync(detail.Proposal, token).ConfigureAwait(false);
             return new InboxAnswerResult<InboxItemDetail> { Value = detail };
         }
 

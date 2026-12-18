@@ -178,10 +178,10 @@
     {
       "kind": "route",
       "key": "/employee-templates/:id",
-      "status": "planned",
-      "mobile": "src/app/(app)/(work)/employee-templates/[id].tsx",
+      "status": "not-applicable",
+      "mobile": "",
       "workstream": "AG-3.24",
-      "notes": ""
+      "notes": "a template is read and changed at a desk; the phone hires through requests in Needs You"
     },
     {
       "kind": "route",
@@ -626,10 +626,10 @@
     {
       "kind": "tab",
       "key": "Activity:agent-acts",
-      "status": "planned",
-      "mobile": "/activity?source=agent-acts",
+      "status": "not-applicable",
+      "mobile": "",
       "workstream": "W4.3",
-      "notes": "Agent Acts"
+      "notes": "the audit of every call an employee made is a dashboard table; the phone follows the work through lineages"
     },
     {
       "kind": "tab",
@@ -658,8 +658,8 @@
     {
       "kind": "tab",
       "key": "Activity:lineages",
-      "status": "planned",
-      "mobile": "/activity?source=lineages",
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineagesList.tsx",
       "workstream": "W4.3",
       "notes": "Lineages"
     },
@@ -962,10 +962,10 @@
     {
       "kind": "tab",
       "key": "OrganizationHub:directory",
-      "status": "planned",
-      "mobile": "/organization?tab=directory",
-      "workstream": "AG-1.30",
-      "notes": "Directory"
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "the phone reads the chart and the employees; the directory of Agent Cards is for setting up agents at a desk (AG-4.29)"
     },
     {
       "kind": "tab",
@@ -978,15 +978,15 @@
     {
       "kind": "tab",
       "key": "OrganizationHub:templates",
-      "status": "planned",
-      "mobile": "/organization?tab=templates",
+      "status": "not-applicable",
+      "mobile": "",
       "workstream": "AG-1.30",
-      "notes": "Templates"
+      "notes": "the phone reads the chart and the employees; hiring from a template is done at a desk, and the phone answers the hire request"
     },
     {
       "kind": "tab",
       "key": "ServerHub:access",
-      "status": "planned",
+      "status": "implemented",
       "mobile": "/server?tab=access",
       "workstream": "W4.4",
       "notes": "Access"
@@ -1010,10 +1010,10 @@
     {
       "kind": "tab",
       "key": "ServerHub:guards",
-      "status": "planned",
-      "mobile": "/server?tab=guards",
+      "status": "implemented",
+      "mobile": "src/screens/system/FreezesTab.tsx",
       "workstream": "W4.4",
-      "notes": "Guards"
+      "notes": "Guards: the freezes"
     },
     {
       "kind": "tab",
@@ -1090,10 +1090,10 @@
     {
       "kind": "api",
       "key": "acceptAgentCard",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -1106,10 +1106,10 @@
     {
       "kind": "api",
       "key": "addRemoteEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -1122,10 +1122,10 @@
     {
       "kind": "api",
       "key": "announceRemoteAgent",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "a remote agent announces itself with its peer credential; no person calls it"
     },
     {
       "kind": "api",
@@ -1258,10 +1258,10 @@
     {
       "kind": "api",
       "key": "cancelAgentTask",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-3.25",
-      "notes": "Agent tasks (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "the phone has no task screen: a task that waits for a person is a request in Needs You (AG-4.29)"
     },
     {
       "kind": "api",
@@ -1642,10 +1642,10 @@
     {
       "kind": "api",
       "key": "createSecret",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "the phone lists secrets by name; they are written at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -2002,10 +2002,10 @@
     {
       "kind": "api",
       "key": "deleteSecret",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "the phone lists secrets by name; they are written at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -2210,18 +2210,18 @@
     {
       "kind": "api",
       "key": "enroll",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "W4.4",
-      "notes": "Credentials (admin)"
+      "notes": "the phone signs in with a one-time code through authenticate"
     },
     {
       "kind": "api",
       "key": "enumerateAccountNotices",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "W4.4",
-      "notes": "Account notices (2.0.0)"
+      "notes": "account notices are an administrator outbox read by a mail sender; no client screen shows them"
     },
     {
       "kind": "api",
@@ -2546,10 +2546,10 @@
     {
       "kind": "api",
       "key": "enumeratePeers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -2594,10 +2594,10 @@
     {
       "kind": "api",
       "key": "enumerateSecrets",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/system/VaultTab.tsx",
+      "workstream": "AG-4.29",
+      "notes": "AG-4.29: secrets by name and kind, never a value"
     },
     {
       "kind": "api",
@@ -2706,10 +2706,10 @@
     {
       "kind": "api",
       "key": "exportAgentActs",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-2.40",
-      "notes": "Agent audit (2.0.0)"
+      "notes": "the audit of every call an employee made is a dashboard table; the phone follows the work through lineages"
     },
     {
       "kind": "api",
@@ -2738,10 +2738,10 @@
     {
       "kind": "api",
       "key": "getAgentAct",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-2.40",
-      "notes": "Agent audit (2.0.0)"
+      "notes": "the audit of every call an employee made is a dashboard table; the phone follows the work through lineages"
     },
     {
       "kind": "api",
@@ -3034,10 +3034,10 @@
     {
       "kind": "api",
       "key": "getEmployeeMcpTool",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "offering an employee as an MCP tool is set up at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -3442,18 +3442,18 @@
     {
       "kind": "api",
       "key": "getOutboundAllowedNetworks",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "notes": "the outbound address policy is a server setting changed at a desk"
     },
     {
       "kind": "api",
       "key": "getPeer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI; the peer that waits for an answer is named by getInboxItem (waitingPeerName)"
     },
     {
       "kind": "api",
@@ -3530,10 +3530,10 @@
     {
       "kind": "api",
       "key": "getRemoteEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -3554,10 +3554,10 @@
     {
       "kind": "api",
       "key": "getRevealScope",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "which token may reveal a secret is set at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -3610,10 +3610,10 @@
     {
       "kind": "api",
       "key": "getSecret",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "the phone lists secrets through enumerateSecrets and opens none (AG-4.29)"
     },
     {
       "kind": "api",
@@ -3994,10 +3994,10 @@
     {
       "kind": "api",
       "key": "hireRemoteEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -4074,10 +4074,10 @@
     {
       "kind": "api",
       "key": "listA2ASigningKeys",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "A2A (2.0.0)"
+      "notes": "A2A settings are changed at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -4490,10 +4490,10 @@
     {
       "kind": "api",
       "key": "listSecrets",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "the phone lists secrets through enumerateSecrets and opens none (AG-4.29)"
     },
     {
       "kind": "api",
@@ -4634,10 +4634,10 @@
     {
       "kind": "api",
       "key": "markAccountNoticeSent",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "W4.4",
-      "notes": "Account notices (2.0.0)"
+      "notes": "account notices are an administrator outbox read by a mail sender; no client screen shows them"
     },
     {
       "kind": "api",
@@ -4730,10 +4730,10 @@
     {
       "kind": "api",
       "key": "offerEmployeeMcpTool",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "offering an employee as an MCP tool is set up at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -4850,10 +4850,10 @@
     {
       "kind": "api",
       "key": "previewRetire",
-      "status": "not-applicable",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/useRetireEmployee.tsx",
       "workstream": "AG-3.25",
-      "notes": "the app retires through retireEmployee with a successor; retiring with a preview and a reason is a dashboard, TUI and CLI tree operation"
+      "notes": "what stops with the employee, before it is retired"
     },
     {
       "kind": "api",
@@ -4986,10 +4986,10 @@
     {
       "kind": "api",
       "key": "refreshRemoteAgentCard",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -5010,10 +5010,10 @@
     {
       "kind": "api",
       "key": "registerPeer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -5042,10 +5042,10 @@
     {
       "kind": "api",
       "key": "removePeer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -5138,26 +5138,26 @@
     {
       "kind": "api",
       "key": "restoreEmployee",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.25",
-      "notes": "restoring a retired employee to a place in the tree is a dashboard, TUI and CLI tree operation"
+      "status": "implemented",
+      "mobile": "src/screens/organization/useRestoreEmployee.tsx",
+      "workstream": "AG-4.29",
+      "notes": "Bring back on a retired employee, from its page and its row"
     },
     {
       "kind": "api",
       "key": "retireEmployee",
-      "status": "implemented",
-      "mobile": "useRetireEmployee",
+      "status": "not-applicable",
+      "mobile": "",
       "workstream": "AG-1.30",
-      "notes": "retire, with an optional successor for the direct reports"
+      "notes": "the app retires through retireEmployeeWithReason, after the preview"
     },
     {
       "kind": "api",
       "key": "retireEmployeeWithReason",
-      "status": "not-applicable",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/useRetireEmployee.tsx",
       "workstream": "AG-3.25",
-      "notes": "the app retires through retireEmployee with a successor; retiring with a preview and a reason is a dashboard, TUI and CLI tree operation"
+      "notes": "retire with a successor and a reason"
     },
     {
       "kind": "api",
@@ -5202,10 +5202,10 @@
     {
       "kind": "api",
       "key": "revealSecret",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "a secret is never revealed on a phone (AG-4.29); the API Explorer refuses it too"
     },
     {
       "kind": "api",
@@ -5250,10 +5250,10 @@
     {
       "kind": "api",
       "key": "rotateA2ASigningKey",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "A2A (2.0.0)"
+      "notes": "A2A settings are changed at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -5394,10 +5394,10 @@
     {
       "kind": "api",
       "key": "setEmployeeExposure",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "A2A (2.0.0)"
+      "notes": "the phone shows the exposure in the employee summary; raising it is done at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -5418,18 +5418,18 @@
     {
       "kind": "api",
       "key": "setOutboundAllowedNetworks",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "notes": "the outbound address policy is a server setting changed at a desk"
     },
     {
       "kind": "api",
       "key": "setRevealScope",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "which token may reveal a secret is set at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -5738,10 +5738,10 @@
     {
       "kind": "api",
       "key": "updatePeer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -5810,10 +5810,10 @@
     {
       "kind": "api",
       "key": "updateSecret",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-4.29",
+      "notes": "the phone lists secrets by name; they are written at a desk (AG-4.29)"
     },
     {
       "kind": "api",
@@ -5930,10 +5930,10 @@
     {
       "kind": "api",
       "key": "withdrawEmployeeMcpTool",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "offering an employee as an MCP tool is set up at a desk (AG-4.29)"
     },
     {
       "kind": "api",

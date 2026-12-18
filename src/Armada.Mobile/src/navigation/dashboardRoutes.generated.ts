@@ -12,7 +12,6 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { pattern: "/fleets/:id", dashboard: "/fleets/:id", tab: "work", title: "Fleet", workstream: "W3.2", redirect: null, file: "(app)/(work)/fleets/[id].tsx" },
   { pattern: "/organization", dashboard: "/organization", tab: "work", title: "Organization", workstream: "AG-1.30", redirect: null, file: "(app)/(work)/organization.tsx" },
   { pattern: "/employees/:id", dashboard: "/employees/:id", tab: "work", title: "Employee", workstream: "AG-1.30", redirect: null, file: "(app)/(work)/employees/[id].tsx" },
-  { pattern: "/employee-templates/:id", dashboard: "/employee-templates/:id", tab: "work", title: "Employee Template", workstream: "AG-3.24", redirect: null, file: "(app)/(work)/employee-templates/[id].tsx" },
   { pattern: "/executives/new", dashboard: "/executives/new", tab: "ask", title: "New Executive", workstream: "AG-2.40", redirect: null, file: "(app)/(ask)/executives/new.tsx" },
   { pattern: "/executives", dashboard: "/executives", tab: "ask", title: "Executives", workstream: "AG-2.40", redirect: null, file: "(app)/(ask)/executives/index.tsx" },
   { pattern: "/executives/:executiveId", dashboard: "/executives/:executiveId", tab: "ask", title: "Executive", workstream: "AG-2.40", redirect: null, file: "(app)/(ask)/executives/[executiveId].tsx" },

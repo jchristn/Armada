@@ -9,6 +9,7 @@ import * as api from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import type { DefinitionChange, EmployeeRevision, RetirePreview, RetuneTrial } from 'armada-ai-client/types/models';
 import { permissionName } from '@dashboard/lib/approvals';
+import { fieldLines, fieldText, type ChangedLine } from '@dashboard/lib/definitionDiff';
 import { t, tf } from '../../i18n';
 import { SAY_TEXT } from './organizationText';
 
@@ -24,46 +25,12 @@ export function stateWords(name: string | null | undefined): string {
   return translated === name ? name.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`) : translated;
 }
 
-/** What a field of an employee's definition is called. */
-const FIELD_TEXT: Record<string, string> = {
-  PromptTemplateContent: SAY_TEXT.instructions,
-  PromptTemplateName: SAY_TEXT.promptTemplate,
-  DefaultCaptainId: SAY_TEXT.defaultCaptain,
-  CaptainPriorities: SAY_TEXT.captainPriorities,
-  Ladder: SAY_TEXT.ladder,
-  SelectionStrategy: SAY_TEXT.strategy,
-  PriorityAvailability: SAY_TEXT.availability,
-  PriorityExhaustion: SAY_TEXT.exhaustion,
-  StageBudgetMinutes: SAY_TEXT.stageBudget,
-  OverrunAction: SAY_TEXT.overrun,
-};
-
 /** The field of a definition change in words. */
 export function fieldName(field: string): string {
-  return FIELD_TEXT[field] ? t(FIELD_TEXT[field]) : stateWords(field);
+  return stateWords(fieldText(field));
 }
 
-const linesOf = (text: string | null | undefined): string[] => (text ? text.replace(/\r\n/g, '\n').split('\n') : []);
-
-/**
- * The lines that differ between two texts as diff lines, with one unchanged line before and after them, so a small
- * change in long instructions stays short.
- */
-export function diffLines(before: string | null | undefined, after: string | null | undefined): string[] {
-  const old = linesOf(before);
-  const next = linesOf(after);
-  let start = 0;
-  while (start < old.length && start < next.length && old[start] === next[start]) start += 1;
-  if (start === old.length && start === next.length) return [];
-  let end = 0;
-  while (end < old.length - start && end < next.length - start && old[old.length - 1 - end] === next[next.length - 1 - end]) end += 1;
-  return [
-    ...old.slice(Math.max(0, start - 1), start).map((line) => `  ${line}`),
-    ...old.slice(start, old.length - end).map((line) => `- ${line}`),
-    ...next.slice(start, next.length - end).map((line) => `+ ${line}`),
-    ...old.slice(old.length - end, old.length - end + 1).map((line) => `  ${line}`),
-  ];
-}
+const MARK: Record<ChangedLine['kind'], string> = { same: ' ', removed: '-', added: '+' };
 
 /** A fence longer than any run of backticks in the text, so instructions that hold a code block stay inside it. */
 function fence(lines: string[]): string {
@@ -74,7 +41,7 @@ function fence(lines: string[]): string {
 /** Definition changes as a markdown diff: each field's name, then its old lines with "-" and its new lines with "+". */
 export function changesMarkdown(changes: DefinitionChange[]): string {
   return changes.map((change) => {
-    const lines = diffLines(change.before, change.after);
+    const lines = fieldLines(change).map((line) => `${MARK[line.kind]} ${line.text}`);
     const mark = fence(lines);
     return [`#### ${fieldName(change.field)}`, `${mark}diff`, ...lines, mark].join('\n');
   }).join('\n\n');

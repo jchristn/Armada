@@ -8,9 +8,9 @@ import PersonaRoute from '../app/(app)/(work)/personas/[name]';
 import PersonasRoute from '../app/(app)/(work)/personas/index';
 import { DUTY_EXPLANATION, dutyNames } from '../lib/duties';
 import { employeeCopy, employeePayload, employeeValues, managerChoices } from '../screens/organization/employeeForm';
-import { changedLines, fieldText } from '../screens/organization/definitionDiff';
 import { collapseOrgChart, orgChartGroups, orgChartRows, searchOrgChart, TOP_GROUP } from '../screens/organization/orgChart';
 import { teamSize } from '../screens/organization/EmployeeSummary';
+import { rowActionTarget } from '../test/a11y';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
 jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
@@ -22,7 +22,7 @@ function employee(over: Partial<Employee> = {}): Employee {
     id: 'emp_1', tenantId: 'ten_1', userId: 'usr_1', scope: 'TenantWide', name: 'Architect', title: null, description: 'Designs', promptTemplateName: 'employee.architect',
     duties: ['Plan'], parentEmployeeId: null, ownerUserId: 'usr_1', createdByEmployeeId: null, createdByUserId: null, status: 'Active', shared: false, hasOffice: false,
     captainPriorities: [], ladder: [], selectionStrategy: null, priorityAvailability: 'FallThrough', priorityExhaustion: 'Wait', firstResponseTimeoutMs: null,
-    stageBudgetMinutes: null, overrunAction: null, runtimeKind: 'Captain', exposure: 'Internal', currentRevisionId: 'erv_1', changeNumber: 1,
+    stageBudgetMinutes: null, overrunAction: null, runtimeKind: 'Captain', exposure: 'None', currentRevisionId: 'erv_1', changeNumber: 1,
     isBuiltIn: true, defaultCaptainId: null, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-02T00:00:00Z', ...over,
   };
 }
@@ -219,6 +219,60 @@ describe('Organization > Employees', () => {
     expect(screen.getByTestId('employee-retire-submit')).toBeDisabled();
   });
 
+  it('brings a retired employee back after a confirmation, from its page', async () => {
+    const past = employee({ id: 'emp_3', name: 'Past', status: 'Retired', isBuiltIn: false });
+    api.getEmployee.mockResolvedValue(past);
+    api.getPromptTemplate.mockResolvedValue(TEMPLATE);
+    api.restoreEmployee.mockResolvedValue({ kind: 'Restore', employee: { ...past, status: 'Active' }, authorityRevoked: [], reportsMoved: [], inboxItemsClosed: 0 });
+    await renderW4Routes(ROUTES, '/employees/emp_3');
+    await fireEvent.press(await screen.findByTestId('employee-restore'));
+    expect(screen.getByText('Bring Past back?')).toBeTruthy();
+    expect(screen.getByText(/Permissions that stopped stay stopped/)).toBeTruthy();
+    expect(api.restoreEmployee).not.toHaveBeenCalled();
+    api.getEmployee.mockResolvedValue({ ...past, status: 'Active' });
+    await act(async () => { await fireEvent.press(screen.getByTestId('employee-restore-confirm-confirm')); });
+    expect(api.restoreEmployee).toHaveBeenCalledWith('emp_3');
+    await waitFor(() => expect(screen.queryByTestId('employee-restore')).toBeNull());
+    expect(screen.getByTestId('employee-retire')).toBeTruthy();
+  });
+
+  it('keeps a retired employee retired when the server refuses, from its row in the list', async () => {
+    const past = employee({ id: 'emp_3', name: 'Past', status: 'Retired', isBuiltIn: false });
+    api.getEmployee.mockResolvedValue(past);
+    api.getPromptTemplate.mockResolvedValue(TEMPLATE);
+    api.enumerateEmployees.mockResolvedValue(page([employee(), past]) as never);
+    api.restoreEmployee.mockRejectedValue(new client.ApiError('The plan allows 5 employees.', 403, null));
+    await renderW4Routes(ROUTES, '/organization?tab=employees');
+    await screen.findByTestId('employee-row-Architect');
+    await fireEvent.press(screen.getByTestId('employees-filters'));
+    await fireEvent.press(await screen.findByTestId('employees-filter-status'));
+    await fireEvent.press(await screen.findByTestId('employees-filter-status-option-Retired'));
+    const row = await screen.findByTestId('employee-row-Past-swipe');
+    await fireEvent(rowActionTarget(row, 'restore'), 'accessibilityAction', { nativeEvent: { actionName: 'restore' } });
+    await act(async () => { await fireEvent.press(screen.getByTestId('employee-restore-confirm-confirm')); });
+    expect(api.restoreEmployee).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('employee-row-Past')).toBeTruthy();
+  });
+
+  it('a regular user cannot bring back a tenant-wide employee', async () => {
+    api.getEmployee.mockResolvedValue(employee({ id: 'emp_3', name: 'Past', status: 'Retired', isBuiltIn: false }));
+    api.getPromptTemplate.mockResolvedValue(TEMPLATE);
+    await renderW4Routes(ROUTES, '/employees/emp_3', 'user');
+    await screen.findByTestId('employee-title');
+    expect(screen.queryByTestId('employee-restore')).toBeNull();
+  });
+
+  it.each([
+    ['None', /No\. Only people and employees in Armada/],
+    ['Tenant', /Yes\. Agents with a token of this organization/],
+    ['Public', /Yes\. Anybody can read its Agent Card/],
+  ])('the summary says who can reach an employee exposed to %s', async (exposure, text) => {
+    api.getEmployee.mockResolvedValue(employee({ exposure }));
+    api.getPromptTemplate.mockResolvedValue(TEMPLATE);
+    await renderW4Routes(ROUTES, '/employees/emp_1');
+    await waitFor(() => expect(screen.getByTestId('employee-summary-exposure')).toHaveTextContent(text));
+  });
+
   it('a built-in employee cannot be retired', async () => {
     api.getEmployee.mockResolvedValue(employee());
     await renderW4Routes(ROUTES, '/employees/emp_1');
@@ -373,17 +427,7 @@ describe('addresses of personas', () => {
   });
 });
 
-describe('what changed in a definition', () => {
-  it('shows a late change in long text, with one line around it', () => {
-    const lines = Array.from({ length: 60 }, (_, i) => `Line ${i}`);
-    const after = [...lines];
-    after[50] = 'Reject work without tests.';
-    expect(changedLines(lines.join('\n'), after.join('\r\n')).map((line) => `${line.kind} ${line.text}`)).toEqual(['same Line 49', 'removed Line 50', 'added Reject work without tests.', 'same Line 51']);
-    expect(changedLines('a', 'a')).toEqual([]);
-    expect(changedLines(null, 'a')).toEqual([{ kind: 'added', text: 'a' }]);
-    expect(fieldText({ field: 'PromptTemplateContent' })).toBe('Instructions');
-  });
-});
+describe('what changed in a definition', () => {});
 
 describe('employee form helpers', () => {
   it('offers as manager only employees that are neither below this one nor retired', () => {

@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import catalog from '@armada-i18n/armada.json';
+import { EXPOSURE_TEXT } from '../screens/organization/EmployeeSummary';
+import { SECRET_KIND_TEXT } from '../screens/system/VaultTab';
 import { DUTIES, DUTY_DESCRIPTIONS, DUTY_EXPLANATION, GENERAL_NOTICE } from '../lib/duties';
 
 const LOCALES = ['es', 'zh-Hans', 'zh-Hant', 'yue-Hant', 'ja', 'de', 'fr', 'it'];
@@ -26,6 +28,9 @@ describe('strings of the organization, the duties and the contract check', () =>
       ...literals('screens/organization'), ...literals('contract'), DUTY_EXPLANATION, GENERAL_NOTICE, ...DUTIES.map((duty) => DUTY_DESCRIPTIONS[duty]),
       // AG-3.25: hire and retune requests in Needs You, Refine on a backlog item, the captain hint without planning sessions.
       ...fileLiterals('components/approvals/OrganizationRequestDetails.tsx'),
+      // AG-4.29: who waits for an answer and the vault by name.
+      ...fileLiterals('components/approvals/ProposalCard.tsx'), ...fileLiterals('screens/system/VaultTab.tsx'), ...Object.values(EXPOSURE_TEXT), ...Object.values(SECRET_KIND_TEXT),
+      'A secret or a token is never revealed on a phone. Reveal it in the dashboard.', 'Vault',
       'Refine', 'Open a conversation with the employee that writes specifications, which refines this item and saves its summary, acceptance criteria, non-goals and rollout constraints.',
       'Most missions this captain can run at once. Blank uses the server default on create.',
     ])];

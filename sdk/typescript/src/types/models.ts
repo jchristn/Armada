@@ -4617,6 +4617,8 @@ export interface InboxItemDetail {
   kind: string;
   options: InboxOption[];
   proposal?: Proposal | null;
+  /** Name of the peer whose task waits for this answer, or null when no peer does. */
+  waitingPeerName?: string | null;
 }
 
 export interface InboxAnswerRequest {

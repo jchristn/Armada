@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { getEmployeeTemplate, getHireRequest, previewRetune } from 'armada-ai-client';
 import type { HireRequest, Proposal, RetunePreview } from 'armada-ai-client/types/models';
+import { fieldLines, fieldText } from '@dashboard/lib/definitionDiff';
 import { permissionName } from '@dashboard/lib/approvals';
 import { DESKTOP_EDIT_PATH, hireOf, orderedChanges, organizationRequestKind, retuneOf } from '../../approvals/organizationRequests';
 import { useNames } from '../../approvals/names';
@@ -9,7 +10,6 @@ import { useAuth } from '../../auth/AuthContext';
 import { useLocale } from '../../i18n/LocaleContext';
 import { dutyNames } from '../../lib/duties';
 import { useLoad } from '../../resource/useLoad';
-import { fieldText } from '../../screens/organization/definitionDiff';
 import { ChangedText } from '../resource/ChangedText';
 import { dashboardUrlFor } from '../../navigation/dashboardUrl';
 import { spacing } from '../../theme/typography';
@@ -87,7 +87,7 @@ function RetuneDetails({ proposal }: { proposal: Proposal }) {
             <View style={styles.block} testID={`retune-request-diff-${proposal.id}`}>
               <AppText variant="caption" muted>{t('What would change')}</AppText>
               {orderedChanges(preview.changes).map((change) => (
-                <ChangedText key={change.field} label={t(fieldText(change))} before={change.before} after={change.after} />
+                <ChangedText key={change.field} label={t(fieldText(change.field))} lines={fieldLines(change)} />
               ))}
             </View>
           ) : null}

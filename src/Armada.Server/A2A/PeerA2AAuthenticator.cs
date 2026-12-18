@@ -19,7 +19,7 @@ namespace Armada.Server.A2A
         /// <summary>
         /// The prefix of a peer caller's principal.
         /// </summary>
-        public const string PrincipalPrefix = "peer:";
+        public const string PrincipalPrefix = WaitingPeerReader.PrincipalPrefix;
 
         private const string _Bearer = "Bearer ";
         private readonly PeerService _Peers;

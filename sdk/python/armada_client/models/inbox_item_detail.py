@@ -21,6 +21,7 @@ _WIRE_NAMES = camel_names(
     "Kind",
     "Options",
     "Proposal",
+    "WaitingPeerName",
 )
 
 
@@ -32,12 +33,14 @@ class InboxItemDetail:
         kind (str):
         options (list[InboxOption]):
         proposal (None | Proposal | Unset):
+        waiting_peer_name (None | str | Unset):
     """
 
     id: str
     kind: str
     options: list[InboxOption]
     proposal: None | Proposal | Unset = UNSET
+    waiting_peer_name: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -60,6 +63,12 @@ class InboxItemDetail:
         else:
             proposal = self.proposal
 
+        waiting_peer_name: None | str | Unset
+        if isinstance(self.waiting_peer_name, Unset):
+            waiting_peer_name = UNSET
+        else:
+            waiting_peer_name = self.waiting_peer_name
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -71,6 +80,8 @@ class InboxItemDetail:
         )
         if proposal is not UNSET:
             field_dict["Proposal"] = proposal
+        if waiting_peer_name is not UNSET:
+            field_dict["WaitingPeerName"] = waiting_peer_name
 
         return field_dict
 
@@ -108,11 +119,21 @@ class InboxItemDetail:
 
         proposal = _parse_proposal(d.pop("Proposal", UNSET))
 
+        def _parse_waiting_peer_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        waiting_peer_name = _parse_waiting_peer_name(d.pop("WaitingPeerName", UNSET))
+
         inbox_item_detail = cls(
             id=id,
             kind=kind,
             options=options,
             proposal=proposal,
+            waiting_peer_name=waiting_peer_name,
         )
 
         inbox_item_detail.additional_properties = d

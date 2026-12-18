@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { enumerateEmployeeRevisions, getEmployeeRevision, rollbackEmployee } from 'armada-ai-client';
 import type { Employee, EmployeeRevision, EmployeeRevisionOrigin } from 'armada-ai-client/types/models';
 import type { PrioritySummaryNames } from '@dashboard/lib/employeePriorities';
+import { changedLines } from '@dashboard/lib/definitionDiff';
 import { definitionChanges } from '@dashboard/lib/employees';
 import { ChangedText } from '../../components/resource/ChangedText';
 import { Field, FieldCard, TextBlock } from '../../components/resource/DetailParts';
@@ -146,7 +147,7 @@ function RevisionChanges({ employeeId, revision, names }: { employeeId: string; 
           : before.error ? <AppText color="danger" accessibilityRole="alert">{before.error}</AppText>
             : !before.data ? <AppText muted>{t('Loading...')}</AppText>
               : changes.length === 0 ? <AppText muted>{t('Nothing in the definition differs from the revision before it.')}</AppText>
-                : changes.map((change) => <ChangedText key={change.field} label={t(change.field)} before={change.before} after={change.after} />)}
+                : changes.map((change) => <ChangedText key={change.field} label={t(change.field)} lines={changedLines(change.before, change.after)} />)}
       </View>
     </FieldCard>
   );

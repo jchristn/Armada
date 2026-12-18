@@ -4,7 +4,7 @@ import type { HirePreview, MovePreview, Proposal, RetunePreview } from 'armada-a
 import { employeeSpec } from '../../src/surfaces/organization/employeeSpec';
 import { FormRunner, hireBody, hirePreviewText, moveConfirmation, parseDuties, registerOrgChanges, retuneBody, retuneChanges, retunePreviewText } from '../../src/surfaces/organization/orgChanges';
 import { editedHire, hireRequestMarkdown, requestKind, retuneArguments, retuneRequestMarkdown, reviewRequest } from '../../src/surfaces/organization/orgRequests';
-import { changedBy, changesMarkdown, diffLines, trialTitle } from '../../src/surfaces/organization/organizationSay';
+import { changedBy, changesMarkdown, trialTitle } from '../../src/surfaces/organization/organizationSay';
 import { CHANGE_TEXT } from '../../src/surfaces/organization/organizationText';
 import { employeeItem } from '../../src/surfaces/organization/organizationTree';
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
@@ -87,8 +87,7 @@ describe('organization changes: what is sent and what is said', () => {
 
 describe('the organization in words', () => {
   it('shows only the lines that differ, with a line of context, and keeps a code block inside the diff', () => {
-    assert.deepStrictEqual(diffLines('a\nb\nc\nd', 'a\nb\nX\nd'), ['  b', '- c', '+ X', '  d']);
-    assert.deepStrictEqual(diffLines('same', 'same'), []);
+    assert.strictEqual(changesMarkdown([{ field: 'OverrunAction', class: null, before: 'a\nb\nc\nd', after: 'a\nb\nX\nd' }]), '#### On overrun\n```diff\n  b\n- c\n+ X\n  d\n```');
     assert.strictEqual(changesMarkdown([{ field: 'PromptTemplateContent', class: 'Instructions', before: 'a', after: '```\ncode\n```' }]), '#### Instructions\n````diff\n- a\n+ ```\n+ code\n+ ```\n````');
   });
 

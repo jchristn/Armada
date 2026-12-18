@@ -152,6 +152,7 @@ def title_for(pattern, labels=None):
 DASHBOARD_ONLY_ROUTES = {
     "/*": ("W0.5", "Browser catch-all renders the shared NotFound recovery page; native routers already handle unmatched routes."),
     "/battery": ("W3.2", "Server filesystem pack editing is dashboard-only; native has no pack editor."),
+    "/employee-templates/:id": ("AG-4.29", "A template is read and changed at a desk; the phone hires through requests in Needs You."),
     "/evaluations": ("W3.2", "Model evaluation lists remain dashboard-only; native has no evaluation screen."),
     "/evaluations/:id": ("W3.2", "Model evaluation results remain dashboard-only; native has no evaluation screen."),
 }

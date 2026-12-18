@@ -28,5 +28,10 @@ namespace Armada.Core.Models
         /// The proposal with who may approve it and the authority that would allow it from now on, or null for another kind.
         /// </summary>
         public Proposal? Proposal { get; set; } = null;
+
+        /// <summary>
+        /// Name of the peer whose task waits for this answer, or null when no peer does.
+        /// </summary>
+        public string? WaitingPeerName { get; set; } = null;
     }
 }

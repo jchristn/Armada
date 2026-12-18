@@ -245,16 +245,6 @@ export const SEND_TEXT = keys({
 
 /** Permissions, states, fields, retirements and revisions in words (organizationSay.ts). */
 export const SAY_TEXT = keys({
-  instructions: 'Instructions',
-  promptTemplate: 'Prompt Template',
-  defaultCaptain: 'Default Captain',
-  captainPriorities: 'Captain priorities',
-  ladder: 'Tier-up ladder',
-  strategy: 'Selection strategy',
-  availability: 'When a priority is unavailable',
-  exhaustion: 'When all priorities are unavailable',
-  stageBudget: 'Stage budget (minutes)',
-  overrun: 'On overrun',
   retireQuestion: 'Retire {{name}}',
   retireEffect: '{{name}} takes no new work. Its inbox closes, its permissions stop, and every record stays.',
   openWork: 'Work that is not finished:',

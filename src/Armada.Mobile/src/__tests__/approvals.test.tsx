@@ -257,6 +257,18 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
+  it.each([['Partner Co', true], [null, false]])('marks a proposal with the peer whose task waits for it (%s)', async (waitingPeerName, marked) => {
+    api.getInbox.mockResolvedValue([ASK_ITEM]);
+    api.getInboxItem.mockResolvedValue({
+      ...ASK_ITEM, options: [{ name: 'approve' }, { name: 'deny' }], waitingPeerName,
+      proposal: { id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', argumentsText: '{}', source: 'Captain', status: 'Pending', summaryText: 'Dispatch 1 mission', employeeId: 'emp_1', approvers: [] },
+    } as never);
+    await renderApprovals();
+    await waitFor(() => expect(screen.getByTestId('proposal-approve-prp_1')).toBeTruthy());
+    if (marked) expect(screen.getByTestId('proposal-peer-prp_1')).toHaveTextContent(/Who is waitingPartner Co, an agent from outside/);
+    else expect(screen.queryByTestId('proposal-peer-prp_1')).toBeNull();
+  });
+
   it('a hire request shows who would be hired and under whom, is approved in place, and opens on desktop to edit (AG-3.25)', async () => {
     const hire = { name: 'Engineering Director', title: 'Director', duties: ['Manage'], parentEmployeeId: 'emp_1', templateId: 'etp_director', instructions: 'Lead the engineers.', authority: [{ kind: 'Hire' }] };
     const HIRE_ITEM = item({ kind: 'proposal', title: 'Hire Engineering Director', entityType: 'proposal', entityId: 'prp_h', href: '/conversations/thr_1' });

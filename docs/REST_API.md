@@ -9095,7 +9095,8 @@ One item with its answers. **Permission:** Authenticated; `404` when the item is
 **Response:** `InboxItemDetail`: `Id`, `Kind`, `Options[]` (`Name`, `PersonOnly`, `LendableKind`, `NeedsElevation`,
 `NeedsConfirmation`) and, for a proposal, `Proposal` with `DiffText`, `Approvers` and `StandingAllow`. `StandingAllow` is the
 authority that `approve_and_allow` would create: `EmployeeName`, `Kind`, `KindText`, `Scopes` as narrow as the act, `RevokeHref`
-(where to take it back), and `ApprovedBefore` and `DeniedBefore` (how often this ask was answered).
+(where to take it back), and `ApprovedBefore` and `DeniedBefore` (how often this ask was answered). `WaitingPeerName` is the
+name of the A2A peer whose task waits for the answer, or null.
 
 #### POST /api/v1/inbox/{id}/answer
 
