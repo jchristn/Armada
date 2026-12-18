@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(Case("every_situation_matches_exactly_one_row", "Every status, landing mode, cause, allowance state and stage kind matches exactly one row", () =>
+            cases.Add(Case("every_situation_matches_exactly_one_row", "Every status, landing mode, cause, allowance state, stage kind and admission state matches exactly one row", () =>
             {
                 int keys = 0;
                 foreach (RecoveryTableKey key in AllKeys())
@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.Services
                     keys++;
                 }
                 int expected = RecoveryDecisionTable.Statuses.Count * Enum.GetValues<LandingModeEnum>().Length * Enum.GetValues<RecoveryCauseEnum>().Length
-                    * Enum.GetValues<RecoveryBudgetStateEnum>().Length * Enum.GetValues<RecoveryDutyKindEnum>().Length;
+                    * Enum.GetValues<RecoveryBudgetStateEnum>().Length * Enum.GetValues<RecoveryDutyKindEnum>().Length * Enum.GetValues<RecoveryAdmissionStateEnum>().Length;
                 AssertEqual(expected, keys, "every combination was checked");
             }));
 
@@ -119,6 +119,33 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("frozen_stage_is_held_not_recovered", "A stopped stage a freeze holds is held, whatever the cause and allowance, and spends nothing; a freeze changes nothing else (AG-2.48)", () =>
+            {
+                foreach (RecoveryTableKey key in AllKeys())
+                {
+                    RecoveryTableRow row = RecoveryDecisionTable.Find(key);
+                    bool stoppedByARun = RecoveryDecisionTable.StoppedStatuses.Contains(key.Status) && key.Cause != RecoveryCauseEnum.NoOp;
+                    bool expectHold = stoppedByARun && key.Admission == RecoveryAdmissionStateEnum.Frozen;
+                    AssertEqual(expectHold, row.Action == WorkRecoveryActionEnum.HoldWhileFrozen, key + " is held exactly when a freeze holds a stopped stage");
+                    if (key.Admission == RecoveryAdmissionStateEnum.Frozen && !stoppedByARun)
+                    {
+                        RecoveryTableKey open = new RecoveryTableKey { Status = key.Status, LandingMode = key.LandingMode, Cause = key.Cause, Budget = key.Budget, DutyKind = key.DutyKind };
+                        AssertEqual(RecoveryDecisionTable.Find(open).Name, row.Name, key + " decides as it would without the freeze");
+                    }
+                }
+
+                // Through the owner: a restart with no allowance left holds frozen work instead of failing it, and counts nothing.
+                Armada.Core.Settings.ArmadaSettings settings = new Armada.Core.Settings.ArmadaSettings();
+                UnlandedWorkRecovery recovery = new UnlandedWorkRecovery(settings);
+                Mission mission = new Mission { Status = MissionStatusEnum.InProgress, AdmiralRestartRecoveries = settings.MaxAdmiralRestartRecoveries };
+                AssertEqual(WorkRecoveryActionEnum.Fail, recovery.Decide(mission, RecoveryCauseEnum.AdmiralRestart).Action, "open and exhausted fails");
+                WorkRecoveryVerdict held = recovery.Decide(mission, RecoveryCauseEnum.AdmiralRestart, admission: RecoveryAdmissionStateEnum.Frozen);
+                AssertEqual(WorkRecoveryActionEnum.HoldWhileFrozen, held.Action, "frozen and exhausted is held");
+                AssertEqual("frozen_stage_held", held.Row.Name);
+                AssertEqual(null, held.Reason, "a hold is not a failure");
+                AssertEqual(settings.MaxAdmiralRestartRecoveries, mission.AdmiralRestartRecoveries, "deciding spends nothing");
+            }));
+
             cases.Add(Case("employee_kinds", "Judge reviews; Architect, ProductManager and Recorder plan; every other employee does the work", () =>
             {
                 AssertEqual(RecoveryDutyKindEnum.Review, RecoveryDecisionTable.KindOf(DutyEnum.Judge));
@@ -152,6 +179,7 @@ namespace Test.Shared.Suites.Services
             ["stage_failure_fail"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["host_lost_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),
             ["host_lost_exhausted"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
+            ["frozen_stage_held"] = new ExpectedRow(WorkRecoveryActionEnum.HoldWhileFrozen, "mission.held_by_freeze"),
             ["no_op_not_yet_complete"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["restart_resume_landing"] = new ExpectedRow(WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_resumed"),
             ["restart_requeue_merge_entry"] = new ExpectedRow(WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_requeued"),
@@ -172,7 +200,8 @@ namespace Test.Shared.Suites.Services
                     foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>())
                         foreach (RecoveryBudgetStateEnum budget in Enum.GetValues<RecoveryBudgetStateEnum>())
                             foreach (RecoveryDutyKindEnum kind in Enum.GetValues<RecoveryDutyKindEnum>())
-                                yield return new RecoveryTableKey { Status = status, LandingMode = mode, Cause = cause, Budget = budget, DutyKind = kind };
+                                foreach (RecoveryAdmissionStateEnum admission in Enum.GetValues<RecoveryAdmissionStateEnum>())
+                                    yield return new RecoveryTableKey { Status = status, LandingMode = mode, Cause = cause, Budget = budget, DutyKind = kind, Admission = admission };
         }
 
         private static RecoveryTableKey Key(MissionStatusEnum status, RecoveryCauseEnum cause, RecoveryBudgetStateEnum budget, RecoveryDutyKindEnum kind)

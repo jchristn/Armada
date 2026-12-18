@@ -345,6 +345,15 @@ namespace Armada.Core.Services
             CancellationToken token,
             RecoveryCauseEnum cause = RecoveryCauseEnum.ProcessExit)
         {
+            // The recovery owner decides whether a freeze holds the work (AG-2.48); this site only carries the hold out.
+            FreezeHold? hold = await _Admiral.LandingHolds.FindAsync(mission, token).ConfigureAwait(false);
+            WorkRecoveryVerdict held = _Admiral.WorkRecovery.Decide(mission, cause, admission: AdmissionOf(hold));
+            if (held.Action == WorkRecoveryActionEnum.HoldWhileFrozen)
+            {
+                await HoldFrozenAsync(captain, mission, hold!, held, token).ConfigureAwait(false);
+                return;
+            }
+
             // The caller asked the recovery owner (R17-2.3); carrying the action out counts it against the cause only.
             UnlandedWorkRecovery.Spend(mission, cause);
             Dock? interruptedDock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
@@ -571,6 +580,43 @@ namespace Armada.Core.Services
             if (!retryAfterSeconds.HasValue || retryAfterSeconds.Value <= 0) return backoff;
             TimeSpan stated = TimeSpan.FromSeconds(Math.Min(retryAfterSeconds.Value, RuntimeFailureClassifier.MaxTransientRetryAfterSeconds));
             return stated > backoff ? stated : backoff;
+        }
+
+        internal static RecoveryAdmissionStateEnum AdmissionOf(FreezeHold? hold)
+        {
+            return hold == null ? RecoveryAdmissionStateEnum.Open : RecoveryAdmissionStateEnum.Frozen;
+        }
+
+        // Carries out HoldWhileFrozen, which the recovery owner decided: keep what the work did on its branch, give the dock
+        // and the captain back, and leave the mission Pending, where the dispatcher holds it as Frozen until the freeze is
+        // released. Nothing is spent.
+        internal async Task HoldFrozenAsync(Captain captain, Mission mission, FreezeHold hold, WorkRecoveryVerdict verdict, CancellationToken token)
+        {
+            Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
+            if (dock != null && dock.Active && !String.IsNullOrEmpty(dock.WorktreePath))
+            {
+                try
+                {
+                    await _Missions.CommitDockWorkAsync(mission, captain, dock, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
+                {
+                    _Logging.Warn(_Header + "could not commit frozen mission " + mission.Id + "'s work before giving its dock back: " + ex.Message);
+                }
+            }
+
+            MissionStatusEnum heldFrom = mission.Status;
+            await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
+            await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
+            mission.CaptainId = null;
+            mission.DockId = null;
+            mission.ProcessId = null;
+            mission.StartedUtc = null;
+            if (!await _Admiral.Transitions.TryTransitionAsync(mission, new[] { heldFrom }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false)) return;
+            _Logging.Info(_Header + "mission " + mission.Id + " stopped while freeze " + hold.FreezeId + " holds it; its work stays on branch "
+                + (mission.BranchName ?? "(none)") + " and it waits until the freeze is released (" + verdict.Row.Name + ")");
+            await _Admiral.EmitEventAsync(verdict.Row.EventType!, "Mission held by freeze " + hold.FreezeId + " after it stopped: " + mission.Title,
+                entityType: "mission", entityId: mission.Id, missionId: mission.Id, vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
         }
 
         internal async Task<bool> TryResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay = default, RecoveryCauseEnum? cause = null)

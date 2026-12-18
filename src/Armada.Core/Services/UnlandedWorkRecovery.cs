@@ -118,10 +118,13 @@ namespace Armada.Core.Services
         /// <param name="cause">Why it stopped or lost its landing.</param>
         /// <param name="landingMode">The landing mode that applies to it.</param>
         /// <param name="history">What happened, for the reason (for example "first response over 300 s at 04:28"); optional.</param>
+        /// <param name="admission">Whether a freeze holds the stage. A site that passes <see cref="RecoveryAdmissionStateEnum.Frozen"/>
+        /// carries out <see cref="WorkRecoveryActionEnum.HoldWhileFrozen"/>.</param>
         /// <returns>The verdict.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
         /// <exception cref="InvalidOperationException">Thrown when the mission's status is not one the table covers.</exception>
-        public WorkRecoveryVerdict Decide(Mission mission, RecoveryCauseEnum cause, LandingModeEnum landingMode = LandingModeEnum.MergeAndPush, string? history = null)
+        public WorkRecoveryVerdict Decide(Mission mission, RecoveryCauseEnum cause, LandingModeEnum landingMode = LandingModeEnum.MergeAndPush, string? history = null,
+            RecoveryAdmissionStateEnum admission = RecoveryAdmissionStateEnum.Open)
         {
             ArgumentNullException.ThrowIfNull(mission);
             int used = Used(mission, cause);
@@ -132,7 +135,8 @@ namespace Armada.Core.Services
                 LandingMode = landingMode,
                 Cause = cause,
                 Budget = used < limit ? RecoveryBudgetStateEnum.Within : RecoveryBudgetStateEnum.Exhausted,
-                DutyKind = RecoveryDecisionTable.KindOf(DutyResolver.Of(mission))
+                DutyKind = RecoveryDecisionTable.KindOf(DutyResolver.Of(mission)),
+                Admission = admission
             };
             RecoveryTableRow row = RecoveryDecisionTable.Find(key);
             string? reason = RecoveryDecisionTable.RenderReason(row, cause, used, limit, String.IsNullOrWhiteSpace(history) ? null : ": " + history!.Trim());

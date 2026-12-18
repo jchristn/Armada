@@ -3119,23 +3119,27 @@ executive group starts.
   uses now. `E2E.FirstCredential` holds the rules. Evidence: `E2E.FirstCredential`, `Database.CredentialUpgrade`;
   run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055
   of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
-- [-] **AG-2.7** Elevation. A stored session shows that its person signed in once, and a session the CLI or the TUI
-  keeps on disk can be read by any process on that account, the person's own coding agent among them.
-  `POST /api/v1/account/elevate` issues proof that the person is present. It takes the session with the person's
-  password, or with a secret the client registered at sign-in and keeps where the device releases it only to its
-  user: biometrics on a phone, and the operating system's unlock on a desktop that offers one. The answer is an
-  elevation bound to that session and good for `access.elevationMinutes` after its last use. The Admiral keeps
-  elevations in memory, so a restart ends them, and a client holds one in memory and never writes it to disk.
-  `PersonOnlyActs` marks the acts that need one, as [Authority and autonomy](#authority-and-autonomy) lists them:
-  every person-only act from a session the CLI or the TUI opened, and from any client the Identity row, the Secrets
-  and tokens row, a version approval and "approve, and allow this from now on". A session row records the client
-  that opened it, which is how the first rule is applied. A call without a fresh elevation answers
-  `ElevationRequired`. The CLI asks on the terminal and nowhere else: `--json`, piped input, an argument and an
-  environment variable cannot carry the password, so `armada inbox answer` run by a script or by an agent is refused
-  as a token would be. The TUI asks once and keeps the elevation while it runs. The dashboard and the Harbor app ask
-  in a dialog, and the phone uses its biometric check. Failed attempts are counted and slowed for each account.
-  `E2E.Elevation` holds the rules: refused without one, accepted with one, ended by time, by sign-out and by a
-  restart, bound to its session, and absent from disk after a CLI run. Evidence:
+- [x] **AG-2.7** Elevation. A stored session shows that its person signed in once, and a session the CLI or the TUI
+  keeps on disk can be read by any process on that account, the person's own coding agent among them. `POST
+  /api/v1/account/elevate` issues proof that the person is present. It takes the session with the person's password,
+  or with a secret the client registered at sign-in and keeps where the device releases it only to its user:
+  biometrics on a phone, and the operating system's unlock on a desktop that offers one. The answer is an elevation
+  bound to that session and good for `access.elevationMinutes` after its last use. The Admiral keeps elevations in
+  memory, so a restart ends them, and a client holds one in memory and never writes it to disk. `PersonOnlyActs` marks
+  the acts that need one, as [Authority and autonomy](#authority-and-autonomy) lists them: every person-only act from
+  a session the CLI or the TUI opened, and from any client the Identity row, the Secrets and tokens row, a version
+  approval and "approve, and allow this from now on". A session row records the client that opened it, which is how
+  the first rule is applied. A call without a fresh elevation answers `ElevationRequired`. The CLI asks on the
+  terminal and nowhere else: `--json`, piped input, an argument and an environment variable cannot carry the password,
+  so `armada inbox answer` run by a script or by an agent is refused as a token would be. The TUI asks once and keeps
+  the elevation while it runs. The dashboard and the Harbor app ask in a dialog, and the phone uses its biometric
+  check. Failed attempts are counted and slowed for each account. `E2E.Elevation` holds the rules: refused without
+  one, accepted with one, ended by time, by sign-out and by a restart, bound to its session, and absent from disk
+  after a CLI run. Evidence: `E2E.Elevation` (8 cases, `elevation_secret` among them); mobile `savedCredentials` and
+  `ElevationPrompt` tests. Elevation by the desktop's own unlock moves to AG-9.19 with the Harbor app. Main tree,
+  2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16 skipped),
+  upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code 312, Python 211.
+  Committed locally, not pushed.
 - [x] **AG-2.8** Reveal a token (D9). `POST /api/v1/credentials/{id}/reveal` returns the value of a personal token,
   a harness token or a Harbor credential, and from Phase 4 of a peer's credential. It takes the elevated session of
   a tenant admin (AG-2.7), with a reason. An admin never reveals a credential whose owner outranks them: a tenant
@@ -3171,7 +3175,7 @@ executive group starts.
   `E2E.HarnessTokens` holds the rules. Evidence: `E2E.HarnessTokens`; merged run of 2026-12-17: 4,980 of 5,000 on
   SQLite (14 skipped; 6 failed, fixed and their suites rerun green), 1,081 of 1,097 on PostgreSQL (16 skipped),
   upgrade from 1.7.0 9 of 9 on both. No real harness was run yet; AG-2.47 uses one. Not committed.
-- [-] **AG-2.10** Containment levels, the first two. Armada works out the level of each captain's host from facts it
+- [x] **AG-2.10** Containment levels, the first two. Armada works out the level of each captain's host from facts it
   can check: whether the captain runs on the Admiral's host and OS account, whether the Admiral's data directory and
   credential store are readable by any other account, and whether the host is a Harbor of its own. `armada doctor`
   reports the level, names an employee that holds `Land`, `Hire` or a wider item and shares a Harbor with other
@@ -3180,8 +3184,13 @@ executive group starts.
   preview and every form that grants something state what the level in use protects, in the words of
   [Containment](#containment). The Separate account level needs no new launch mechanism: verify that a Harbor runs
   under a second OS account on the Admiral's machine without a display, fix what prevents it, and write the recipe
-  into `docs/CONTAINMENT.md`, with the routing that gives an executive a Harbor its contributors do not share.
-  AG-8.8 adds the third level. Evidence:
+  into `docs/CONTAINMENT.md`, with the routing that gives an executive a Harbor its contributors do not share. AG-8.8
+  adds the third level. Evidence: `Tui.Executives grant_states_containment`, `E2E.Executives` (CLI `token create`
+  states the level), `HarborInteractiveLaunch login_decides_the_harbor`. A Harbor under a second OS account is checked
+  by reading the launch path and the routing test; running it under a real second account is a step for Joel's
+  machine. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on
+  PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code
+  312, Python 211. Committed locally, not pushed.
 - [x] **AG-2.11** Stored turns. 1.8.0 keeps a running turn in memory (`AskTurnCoordinator._Running`), beside the
   message rows. `turns` (`trn_`) stores it: the employee and revision, the conversation or inbox item it answers,
   the lineage with hop and depth, the run token, the captain, and a state with checked transitions (Queued, Running,
@@ -3193,19 +3202,23 @@ executive group starts.
   Evidence: `Services.TurnRecovery`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed and
   rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade from
   1.7.0 9 of 9 on both. Not committed.
-- [-] **AG-2.12** Offices. A thread becomes a conversation: the five `ask_*` tables are renamed (`conversations`,
-  `conversation_messages`, `conversation_tool_calls`, `proposals`, `tracked_work`), existing rows keep their ids,
-  and each conversation gains `employee_id`, backfilled to the built-in executive. `office_members` lists who may
-  talk to an executive and who may approve for it. A conversation is visible to the person who started it and to the
-  office's members only when shared, so two people who use one executive do not read each other's conversations, and
-  nothing from a private conversation is written to the executive's shared memory. A conversation can be focused on
-  an objective. Work that a member started privately is still work others can see. The desk, the organization
-  section of the executive's prompt, lineage lists and the brief show that work (a mission, a proposal, a freeze)
-  with who asked for it, and never the text of a private conversation. The upgrade gives the built-in executive no
-  owner and no approvers, so it takes no standing order and files no brief until a tenant admin names an owner, and
-  a notice that would go to an owner goes to the tenant's admins. Until then each person approves what is proposed
-  in their own conversations with it, as in 1.8.0, and every migrated conversation stays private to the person who
-  held it. An executive a person creates has one owner, who names its members and which of them approve. Evidence:
+- [x] **AG-2.12** Offices. A thread becomes a conversation: the five `ask_*` tables are renamed (`conversations`,
+  `conversation_messages`, `conversation_tool_calls`, `proposals`, `tracked_work`), existing rows keep their ids, and
+  each conversation gains `employee_id`, backfilled to the built-in executive. `office_members` lists who may talk to
+  an executive and who may approve for it. A conversation is visible to the person who started it and to the office's
+  members only when shared, so two people who use one executive do not read each other's conversations, and nothing
+  from a private conversation is written to the executive's shared memory. A conversation can be focused on an
+  objective. Work that a member started privately is still work others can see. The desk, the organization section of
+  the executive's prompt, lineage lists and the brief show that work (a mission, a proposal, a freeze) with who asked
+  for it, and never the text of a private conversation. The upgrade gives the built-in executive no owner and no
+  approvers, so it takes no standing order and files no brief until a tenant admin names an owner, and a notice that
+  would go to an owner goes to the tenant's admins. Until then each person approves what is proposed in their own
+  conversations with it, as in 1.8.0, and every migrated conversation stays private to the person who held it. An
+  executive a person creates has one owner, who names its members and which of them approve. Evidence:
+  `Services.OfficeService private_work_is_named_not_quoted` on both providers. The desk, briefs and standing orders
+  arrive with AG-5.4 and AG-5.10. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped),
+  1,182 of 1,198 on PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329,
+  mobile 1,670, VS Code 312, Python 211. Committed locally, not pushed.
 - [x] **AG-2.13** Executive turns. The prompt assembly in `AskTurnCoordinator` and `CaptainChatService` becomes
   `ExecutiveTurnBuilder`: the `executive.system` template (the successor to `ask.system`), the executive's
   instructions from its active revision, a generated organization section (its team with duty and status, objectives
@@ -3444,11 +3457,14 @@ executive group starts.
   rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9 of 9 on both;
   dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. The wizard no longer dispatches a mission.
   If a turn cannot start, the wizard says why. Not committed.
-- [-] **AG-2.31** The upgrade as a person meets it. The first sign-in after an upgrade opens a What Changed page,
-  once per person on each client, which stays reachable from Settings. It holds what moved and where (Ask Armada,
-  personas, planning), the grants offered in place of auto-approve (AG-2.14), sign-in for the CLI and the TUI
-  (AG-2.5), Harbors that need updating, and the stored upgrade report of AG-1.7 (names it could not resolve,
-  settings it moved, what it dropped). Evidence:
+- [x] **AG-2.31** The upgrade as a person meets it. The first sign-in after an upgrade opens a What Changed page, once
+  per person on each client, which stays reachable from Settings. It holds what moved and where (Ask Armada, personas,
+  planning), the grants offered in place of auto-approve (AG-2.14), sign-in for the CLI and the TUI (AG-2.5), Harbors
+  that need updating, and the stored upgrade report of AG-1.7 (names it could not resolve, settings it moved, what it
+  dropped). Evidence: `E2E.Executives login_names_what_changed` (CLI), VS Code `whatChanged` unit tests, the dashboard
+  `WhatChanged` case for a page read inside VS Code. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected
+  suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185,
+  dashboard 2,329, mobile 1,670, VS Code 312, Python 211. Committed locally, not pushed.
 - [x] **AG-2.32** Removals in this iteration, each with its line in the removal table. The 24 routes under
   `/api/v1/ask`, the 21 `ask` tools, the eight `ask.*` events, `AskClient` and the `ask.*` settings go, replaced by
   the executive and conversation surface below, and the five `ask_*` tables are renamed with it. Captain chat stays
@@ -3604,13 +3620,17 @@ executive group starts.
   of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. Pairing lives in the Harbor
   app. A password, the first one included, cannot be set through the Proxy. Planning, refinement, context-build and
   probe jobs carry no lineage yet (AG-2.37 wave). Not committed.
-- [-] **AG-2.43** Telemetry. `armada.turns.*`, `armada.authority.decisions.total`, `armada.proposals.*`,
-  `armada.approvals.total` with the route each approval came by, `armada.reveals.total`, `armada.elevations.total`
-  by outcome, `armada.attention.*` for the kinds that exist so far, `armada.freezes.*`, `armada.lineages.*` and
+- [x] **AG-2.43** Telemetry. `armada.turns.*`, `armada.authority.decisions.total`, `armada.proposals.*`,
+  `armada.approvals.total` with the route each approval came by, `armada.reveals.total`, `armada.elevations.total` by
+  outcome, `armada.attention.*` for the kinds that exist so far, `armada.freezes.*`, `armada.lineages.*` and
   `armada.guards.trips.total` for the first guards. A root span per turn, with `TRACEPARENT` set for the captain
   process, and the lineage id in structured log lines. The Prometheus rules file ships in the compose stack for the
-  first time, with a rule for a lineage frozen for more than an hour. First versions of the Attention and
-  escalations and the Guards and freezes Grafana dashboards. Evidence:
+  first time, with a rule for a lineage frozen for more than an hour. First versions of the Attention and escalations
+  and the Guards and freezes Grafana dashboards. Evidence: `Services.ControlTelemetry`
+  (`dashboards_and_rules_query_emitted_series`); `armada.lineages.frozen_longest` drives the frozen-for-an-hour rule
+  for any freeze. Tracing across the Harbor link is AG-9's. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the
+  affected suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both;
+  TypeScript 185, dashboard 2,329, mobile 1,670, VS Code 312, Python 211. Committed locally, not pushed.
 - [x] **AG-2.44** Docs. `docs/EXECUTIVES.md` replaces `docs/ASK_ARMADA_HOME_BASE.md`. New `docs/UNTRUSTED_CONTENT.md`
   and `docs/AUTHORITY.md` (kinds, scopes, the person-only list, elevation, the approvals a person can lend a harness
   token, how a decision is explained), `docs/FREEZES.md` and `docs/LINEAGE.md`. `docs/SECURITY_REVIEW.md` records the
@@ -3685,10 +3705,18 @@ executive group starts.
   making a personal token; the CLI's `ElevationRequired` says where a person can act. Main tree, 2026-12-18: 1,226 of
   1,227 in the affected suites (1 outdated case in `E2E.FirstCredential` updated, 10 of 10), PostgreSQL 72 of 72;
   dashboard 2,328, mobile 1,670, VS Code 310, TypeScript 173. Not committed.
-- [ ] **AG-2.48** Exit. Create a VP of Product from the template with Dispatch on a test fleet and two captains. Ask
-  it to fix an issue: it dispatches with no proposal. Ask it to land on a vessel outside its reach: a proposal
-  arrives on the phone. Freeze it during the voyage and restart the Admiral: the freeze holds. The tests behind R6
-  and R7 that exist so far pass: the fuzz and the person-only suite over this phase's tools. Evidence:
+- [x] **AG-2.48** Exit. Create a VP of Product from the template with Dispatch on a test fleet and two captains. Ask
+  it to fix an issue: it dispatches with no proposal. Ask it to land on a vessel outside its reach: a proposal arrives
+  on the phone. Freeze it during the voyage and restart the Admiral: the freeze holds. The tests behind R6 and R7 that
+  exist so far pass: the fuzz and the person-only suite over this phase's tools. Evidence: `E2E.PhaseTwoExit` on the
+  scripted captain: the VP of Product from the template dispatches inside its reach with no proposal; outside it, a
+  proposal and a push to the registered phone (push simulator; mobile push tests 59 of 59); a freeze during the voyage
+  holds across an in-process restart and across a real stop and start of an Admiral on a throwaway directory. It found
+  that a restart relaunched frozen work; fixed through `UnlandedWorkRecovery` (`RecoveryDecisionTable` row
+  `frozen_stage_held`, action `HoldWhileFrozen`). `E2E.AuthorityFuzz` and `Services.PersonOnly` pass. Main tree,
+  2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16 skipped),
+  upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code 312, Python 211.
+  Committed locally, not pushed.
 
 ## Phase 3: Organization (iteration 3)
 
@@ -3733,17 +3761,26 @@ up. The whole organization can be written to a file and applied to another Admir
   employee still holds: direct reports, open work, standing orders and secret grants. Retiring stops new work,
   closes the inbox with a notice to senders, withdraws the card, moves its direct reports to the retiring employee's
   manager or a named successor, and keeps every record. People can restore a retired employee. Evidence:
-- [ ] **AG-3.4** Assigning work, and the task record. `assign_work` from a manager to a direct report: an objective,
-  a voyage on a pipeline, a single mission, or a question. It creates a task (`agent_tasks`, `tsk_`, with
+- [x] **AG-3.4** Assigning work, and the task record. `assign_work` from a manager to a direct report: an objective, a
+  voyage on a pipeline, a single mission, or a question. It creates a task (`agent_tasks`, `tsk_`, with
   `agent_task_events` for its history), files an inbox item, adds one to the depth, and returns the result to the
-  assigner as a completion notice. Phase 4's A2A binding and Phase 7's consults create the same record, so its
-  states are A2A's from the start (the table in [A2A](#a2a)). Whoever dispatches needs `Dispatch`, so a director
-  with no dispatch authority must ask its manager, and that is visible in the lineage. Evidence:
-- [ ] **AG-3.5** Management turns. An employee with the Manage duty and no office runs a turn when an assignment, a
+  assigner as a completion notice. Phase 4's A2A binding and Phase 7's consults create the same record, so its states
+  are A2A's from the start (the table in [A2A](#a2a)). Whoever dispatches needs `Dispatch`, so a director with no
+  dispatch authority must ask its manager, and that is visible in the lineage. Evidence: `Services.AgentTasks` 9 of 9
+  on SQLite and PostgreSQL; `assign_work` for Question, Objective, Mission and Voyage, `NotDirectReport`, the
+  `DelegationDepth` guard (4). The InputRequired and AuthRequired states are set by Phase 4 (AG-4.10). Main tree,
+  2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16 skipped),
+  upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code 312, Python 211.
+  Committed locally, not pushed.
+- [x] **AG-3.5** Management turns. An employee with the Manage duty and no office runs a turn when an assignment, a
   completion notice or (from Phase 7) an escalation arrives in its inbox, with the management tools its authority
-  allows. A request from an employee below it for an act outside that employee's authority arrives the same way, and
-  a manager that holds `ActForTeam` may take it on. One turn at a time per manager, with everything waiting read
-  together. `DutyCatalog` gains Manage and Converse rows. Evidence:
+  allows. A request from an employee below it for an act outside that employee's authority arrives the same way, and a
+  manager that holds `ActForTeam` may take it on. One turn at a time per manager, with everything waiting read
+  together. `DutyCatalog` gains Manage and Converse rows. Evidence: `Services.DutyCatalog` (Manage and Converse run as
+  turns of their own), `Services.AgentTasks` (management threads). A whole management turn on a real captain runs in
+  AG-3.33. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on
+  PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code
+  312, Python 211. Committed locally, not pushed.
 - [ ] **AG-3.6** Retuning. `retune_employee`, for a manager that holds `Retune`, changes an employee below it in one
   or more classes: Instructions, Skills, Tools, Routing (captain priorities, tier, model), Duties, from Phase 5
   StandingOrder and WakeTuning, and from Phase 6 Envelope. The authority item lists the classes it covers, a count
@@ -3771,33 +3808,48 @@ up. The whole organization can be written to a file and applied to another Admir
   and says so, and a retune a person directed stands unless that person withdraws it. A shadow run is the quicker
   evidence when missions are few. The manager or a person can stop a trial early. Battery packs used to judge a
   retune are approved by people, and an employee is never evaluated on a pack it wrote. Evidence:
-- [ ] **AG-3.8** Skills per employee. `employee_skills` links employees to `skills`, which gain create, update and
-  delete tools (only `enumerate` exists today) and a scope: tenant, subtree or employee. A skill reaches the prompt
-  as it does now through `ProjectProfile.Skills`, plus the employee's own. An executive writes skills for its
-  subtree under the Skills retune class. Evidence:
-- [ ] **AG-3.9** The directory. `find_employees` (by duty, skill, tag or text), `get_agent_card`, `whoami` and
+- [x] **AG-3.8** Skills per employee. `employee_skills` links employees to `skills`, which gain create, update and
+  delete tools (only `enumerate` exists today) and a scope: tenant, subtree or employee. A skill reaches the prompt as
+  it does now through `ProjectProfile.Skills`, plus the employee's own. An executive writes skills for its subtree
+  under the Skills retune class. Evidence: `Services.Directory` `skills_reach`, `skills_refused`,
+  `skills_attach_and_detach`; `E2E.Directory mcp_tools`. The skill's scope is called `Reach`, since `Skill.Scope`
+  exists. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on
+  PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code
+  312, Python 211. Committed locally, not pushed.
+- [x] **AG-3.9** The directory. `find_employees` (by duty, skill, tag or text), `get_agent_card`, `whoami` and
   `get_organization_tree`. An employee reads its chain of managers, its subtree and the shared employees in full. A
-  search by capability covers its whole organization and returns each match with the way to reach it: directly where
-  a line exists, and through the common manager where none does. The generated `{EmployeeDirectory}` prompt section
+  search by capability covers its whole organization and returns each match with the way to reach it: directly where a
+  line exists, and through the common manager where none does. The generated `{EmployeeDirectory}` prompt section
   lists the manager, the direct reports and the employees in the same pipeline, one line each, sized by prompt
   variant, and is added to built-in templates the way `{WorkerEnvelope}` was (`AddWorkerEnvelopePlaceholder`,
   `UpgradeBuiltInWorkerEnvelopeAsync`, `EnsureWorkerEnvelopeSection`). Every duty's template says that the directory
-  exists and when to use it, and so do the descriptions of `find_employees` and `assign_work`, because a captain
-  reads a tool's description more reliably than a paragraph of its prompt. Evidence:
-- [ ] **AG-3.10** Agent Cards as data. Every employee has an Agent Card from the day it is created, and this item
+  exists and when to use it, and so do the descriptions of `find_employees` and `assign_work`, because a captain reads
+  a tool's description more reliably than a paragraph of its prompt. Evidence: `Services.Directory` `directory_reach`,
+  `directory_filters`, `directory_for_people`, `whoami_names_colleagues`, `prompt_section`. Main tree, 2026-12-18:
+  2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16 skipped), upgrade from
+  1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code 312, Python 211. Committed locally,
+  not pushed.
+- [x] **AG-3.10** Agent Cards as data. Every employee has an Agent Card from the day it is created, and this item
   generates one for each employee that already exists. A generator builds it from the active revision: name,
-  description, version (the revision number), a skill per duty and per attached skill with examples, input and
-  output modes, capabilities. Each employee also gets a `handle`, unique in its tenant and kept through a rename,
-  which its card's address, the CLI and any tool named for it use. `employee_card_fields` and `employee_card_skills`
-  hold overrides, which a person or the employee's manager may edit. A lint reports a missing description, a skill
-  with no example and a card over the size limit. The card changes when the revision does, and when the name or the
-  title does, which no revision holds (AG-1.10). Exposure is None for every employee until a person raises it: a
-  signed-in person and an agent of the same tenant can read any card they are allowed to see, and no outside caller
-  can fetch one or send it a task. Evidence:
-- [ ] **AG-3.11** Lines and sharing. `team_connections` joins two subtrees so that their employees may contact each
+  description, version (the revision number), a skill per duty and per attached skill with examples, input and output
+  modes, capabilities. Each employee also gets a `handle`, unique in its tenant and kept through a rename, which its
+  card's address, the CLI and any tool named for it use. `employee_card_fields` and `employee_card_skills` hold
+  overrides, which a person or the employee's manager may edit. A lint reports a missing description, a skill with no
+  example and a card over the size limit. The card changes when the revision does, and when the name or the title
+  does, which no revision holds (AG-1.10). Exposure is None for every employee until a person raises it: a signed-in
+  person and an agent of the same tenant can read any card they are allowed to see, and no outside caller can fetch
+  one or send it a task. Evidence: `Services.Directory` `handles_are_unique_and_kept`, `handle_shape`,
+  `card_is_generated`, `card_overrides`, `card_lint`; the upgrade test. Card skill ids are `duty-{duty}` and
+  `skill-{id}`. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on
+  PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code
+  312, Python 211. Committed locally, not pushed.
+- [x] **AG-3.11** Lines and sharing. `team_connections` joins two subtrees so that their employees may contact each
   other, set by their common manager or by a person across organizations. A shared employee can be given work by any
-  organization: the work is attributed to the borrower's lineage and the employee's manager does not change.
-  Evidence:
+  organization: the work is attributed to the borrower's lineage and the employee's manager does not change. Evidence:
+  `Services.Directory` `shared_and_connected`, `team_connection_rules`; `Client.ContractDirectory team_connections`.
+  Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16
+  skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code 312, Python
+  211. Committed locally, not pushed.
 - [ ] **AG-3.12** Organization manifests. `armada org export` writes YAML: executives, employees, the tree, duties,
   instructions, skill references, routing, card overrides, team connections, standing orders (from Phase 5),
   envelopes (from Phase 6), and authority as requests. Secrets and secret grants are never exported.
@@ -5918,3 +5970,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-17 | AG-0.19 | Joel, 2026-12-18: the item's human parts are not blockers. Closed with what was measured; R1 compares with the 1.7.0 gate report and R11 reports human attention without a 1.x baseline | none needed |
 | 2026-12-17 | AG-2.39 | Merging dash4 and mob4 left the TypeScript client with four functions declared twice and the TUI and VS Code navigation behind the dashboard (Agent Acts, Lineages, Access, Guards); fixed in main. TUI parity marks the executive and conversation routes and the new tabs implemented | client tests as in AG-2.39 |
 | 2026-12-17 | AG-2.12 | Joel, 2026-12-18: the upgrade moves 1.x `ten_system` records to `default` (migration 210, `SystemTenantMoveStep`); collisions are renamed and listed on What Changed. Refusing unknown settings fields is not done: VS Code sends back nine read-only fields and the .NET client always sends `UsageSelectionRevision` | Database.SystemTenantMove; upgrade test 10 of 10 on both |
+| 2026-12-17 | AG-3.10 | Merging directory with the ten_system move: an employee of ten_system whose handle default had could not move. `SystemTenantEmployees.FreeHandlesAsync` gives it the first free handle (only a store with handles needs it; a real 1.x upgrade runs 210 before 218) | Database.SystemTenantMove on both providers |

@@ -36,6 +36,11 @@ anything changes. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to
 5). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict
 captain assignment is never tiered up to another captain.
 
+A stage under a freeze is not recovered while the freeze holds. When its agent stopped (an Admiral restart or an
+interrupted exit), the recovery owner decides HoldWhileFrozen, whatever allowance is left: Armada commits what the agent did to the mission's branch, gives back the dock and the captain, and
+leaves the mission Pending, where the dispatcher shows it as Frozen. Nothing is spent. Releasing the freeze lets it start
+again from that branch.
+
 Upgrading from 1.6.0 starts every counter at 0. 1.6.0 had one shared counter, so a stage that had used its stall
 recoveries could be failed by a single restart; that is gone.
 
@@ -254,7 +259,9 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp), whether the cause's allowance is
 left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryEmployeeKindEnum`: Work; Review is Judge; Planning is
-Architect, Product Manager, Recorder). Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
+Architect, Product Manager, Recorder), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
+Frozen). The rows above `frozen_stage_held` that cover stopped stages apply only when it is Open; every other row
+applies to both. Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
 does not, and when a new mission status is neither in the table nor listed as needing no recovery.
 
 | Row | Statuses | Modes | Cause | Allowance | Kind | Action | Event |
@@ -267,6 +274,7 @@ does not, and when a new mission status is neither in the table nor listed as ne
 | stage_failure_fail | stopped | any | ModelTimeout, ProcessExit | used up | Review, Planning | Fail | mission.failed |
 | host_lost_relaunch | stopped | any | HostLost | left | any | Relaunch | mission.resumed |
 | host_lost_exhausted | stopped | any | HostLost | used up | any | Fail | mission.failed |
+| frozen_stage_held (Frozen only) | stopped | any | AdmiralRestart, ModelTimeout, ProcessExit, HostLost | any | any | HoldWhileFrozen | mission.held_by_freeze |
 | no_op_not_yet_complete | stopped | any | NoOp | any | any | NoAction | |
 | waiting_for_answer | WaitingForApproval | any | any | any | any | NoAction | |
 | restart_resume_landing | WorkProduced | MergeAndPush, LocalMerge, PullRequest | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_resumed |

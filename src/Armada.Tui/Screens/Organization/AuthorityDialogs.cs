@@ -156,12 +156,21 @@ namespace Armada.Tui.Screens.Organization
             string limits = line != null ? AuthorityPreviewText.Limits(_Context.Loc, line) : "";
             string message = name + ": " + _Context.Loc.T(PermissionText.Name(request.Kind!.Value)) + ".\n"
                 + (limits.Length > 0 ? limits + "\n" : "") + _Context.Loc.T("Until") + ": " + until + "\n"
-                + _Context.Loc.T("It does this without asking you from now on.");
+                + _Context.Loc.T("It does this without asking you from now on.") + Containment(preview?.Containment);
             _Context.Confirm("Give this permission?", message, () => ScreenOps.Run(_Context, () => _Context.Client.Authority.GrantAsync(employeeId, request), _ =>
             {
                 ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "The permission was given.");
                 granted?.Invoke();
             }, "The permission could not be given."), "Give");
+        }
+
+        // What the level in use protects, and the advice when the grant should wait for a separate account (AG-2.10).
+        private string Containment(ContainmentStatement? containment)
+        {
+            if (containment == null) return "";
+            string text = "\n\n" + _Context.Loc.T("What protects your computer") + ": " + ServerWords.Say(_Context.Loc, containment.ProtectsKey, null, containment.Protects);
+            if (!String.IsNullOrEmpty(containment.Recommendation)) text += "\n" + ServerWords.Say(_Context.Loc, containment.RecommendationKey, null, containment.Recommendation);
+            return text;
         }
 
         #endregion

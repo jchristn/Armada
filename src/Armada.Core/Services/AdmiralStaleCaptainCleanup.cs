@@ -114,8 +114,11 @@ namespace Armada.Core.Services
                 // R17-2.5: the restart spends only the restart allowance; the recovery owner decides.
                 if (currentMission != null && (currentMission.Status == MissionStatusEnum.InProgress || currentMission.Status == MissionStatusEnum.Assigned))
                 {
-                    WorkRecoveryVerdict verdict = _Admiral.WorkRecovery.Decide(currentMission, RecoveryCauseEnum.AdmiralRestart);
-                    if (verdict.Action == WorkRecoveryActionEnum.Fail)
+                    FreezeHold? hold = await _Admiral.LandingHolds.FindAsync(currentMission, token).ConfigureAwait(false);
+                    WorkRecoveryVerdict verdict = _Admiral.WorkRecovery.Decide(currentMission, RecoveryCauseEnum.AdmiralRestart, admission: AdmiralProcessExitHandler.AdmissionOf(hold));
+                    if (verdict.Action == WorkRecoveryActionEnum.HoldWhileFrozen)
+                        await _Admiral.ProcessExits.HoldFrozenAsync(captain, currentMission, hold!, verdict, token).ConfigureAwait(false);
+                    else if (verdict.Action == WorkRecoveryActionEnum.Fail)
                         await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, currentMission, currentMission.Id, verdict.Reason!, RuntimeFailureKindEnum.Transient, token,
                             step: BlackBoxStepEnum.Interrupted).ConfigureAwait(false);
                     else
@@ -135,7 +138,13 @@ namespace Armada.Core.Services
                 foreach (Mission mission in activeMissions)
                 {
                     MissionStatusEnum interruptedFrom = mission.Status;
-                    WorkRecoveryVerdict restartVerdict = _Admiral.WorkRecovery.Decide(mission, RecoveryCauseEnum.AdmiralRestart);
+                    FreezeHold? held = await _Admiral.LandingHolds.FindAsync(mission, token).ConfigureAwait(false);
+                    WorkRecoveryVerdict restartVerdict = _Admiral.WorkRecovery.Decide(mission, RecoveryCauseEnum.AdmiralRestart, admission: AdmiralProcessExitHandler.AdmissionOf(held));
+                    if (restartVerdict.Action == WorkRecoveryActionEnum.HoldWhileFrozen)
+                    {
+                        await _Admiral.ProcessExits.HoldFrozenAsync(captain.ForMission(mission), mission, held!, restartVerdict, token).ConfigureAwait(false);
+                        continue;
+                    }
                     if (restartVerdict.Action == WorkRecoveryActionEnum.Fail)
                     {
                         await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, mission.Id, restartVerdict.Reason!, RuntimeFailureKindEnum.Transient, token,

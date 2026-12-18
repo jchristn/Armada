@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Admin;
     using Armada.Tui.Screens.Operations;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Theming;
@@ -195,6 +196,24 @@ namespace Test.Shared.Suites.Tui
                     host.Type("fixed").Press("enter");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/freezes/frz_1/release") == 1), "released");
                     AssertEqual("fixed", stub.LastBody<RevealBody>("POST", "/api/v1/freezes/frz_1/release").Reason, "with the reason");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "grant_states_containment", "Giving a permission confirms with what the containment level in use protects, and the advice to wait for more", () =>
+            {
+                StubHttpHandler stub = TuiFixtures.SignedInServer();
+                stub.Json("POST", "/api/v1/employees/emp_1/authority/preview", "{\"Lines\":[{\"Kind\":\"Dispatch\",\"WithoutAsking\":true}],\"NotCovered\":[],"
+                    + "\"Containment\":{\"Level\":\"SharedAccount\",\"Protects\":\"Nothing holds against a captain that goes around Armada.\",\"Reason\":\"No Harbor.\",\"Recommendation\":\"Use a separate account first.\"}}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/", stub))
+                {
+                    FormModal modal = new AuthorityDialogs(host.Tui.Context).Grant("emp_1", "Scout", AuthorityKindEnum.Dispatch, true);
+                    host.Pump();
+                    modal.RunSubmit();
+                    AssertTrue(host.WaitForText("Give this permission?"), "the confirmation\n" + host.Screen());
+                    string frame = host.Screen();
+                    TuiCase.Contains(frame, "What protects your computer", "the level is stated");
+                    TuiCase.Contains(frame, "Nothing holds against a captain", "what it protects");
+                    TuiCase.Contains(frame, "Use a separate account first.", "the advice");
                 }
             }));
 

@@ -42,6 +42,18 @@ describe('WhatChanged', () => {
     await waitFor(() => expect(api.markUpgradeReportSeen).toHaveBeenCalledWith('Dashboard'));
   });
 
+  it('is seen in VS Code, not in the dashboard, when VS Code shows it in a tab', async () => {
+    api.getUpgradeReport.mockResolvedValue({ report: REPORT, show: true, restricted: false, harbors: [] });
+    document.documentElement.setAttribute('data-embed', 'vscode');
+    try {
+      open();
+      await waitFor(() => expect(api.markUpgradeReportSeen).toHaveBeenCalledWith('VSCode'));
+      expect(api.getUpgradeReport).toHaveBeenCalledWith('VSCode');
+    } finally {
+      document.documentElement.removeAttribute('data-embed');
+    }
+  });
+
   it('says nothing changed on a new installation and stores nothing', async () => {
     api.getUpgradeReport.mockResolvedValue({ report: null, show: false, restricted: false, harbors: [] });
     open();

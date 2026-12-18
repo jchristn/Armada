@@ -33,7 +33,8 @@ namespace Test.Shared.Suites.Services
                 Case("owned_office_takes_members", "An owned office takes messages from its owner, members and admins only, also after a member leaves", TestTags.Negative, OwnedAsync),
                 Case("members_rules", "Only the owner or an admin changes members, of their own tenant, and a removed user leaves every office", TestTags.Negative, MembersAsync),
                 Case("notices_without_an_owner", "A notice for an executive without an owner goes to the active admins of the tenant", TestTags.Positive, NoticesAsync),
-                Case("retired_executive", "A retired executive takes no message and no new conversation", TestTags.Negative, RetiredAsync)
+                Case("retired_executive", "A retired executive takes no message and no new conversation", TestTags.Negative, RetiredAsync),
+                Case("private_work_is_named_not_quoted", "Work a member started in a private conversation is in the executive's organization section with who asked, and nothing that was said", TestTags.Positive, PrivateWorkAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Offices and shared conversations (AG-2.12)", cases);
         }
@@ -170,6 +171,26 @@ namespace Test.Shared.Suites.Services
             AssertEqual(409, (await h.Turns.SendMessageAsync(owner, kept.Id, new ConversationMessageSendRequest { Content = "hi" }).ConfigureAwait(false)).StatusCode, "send");
             await AssertThrowsAsync<ArgumentException>(() => h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { EmployeeId = office.Id }), "create").ConfigureAwait(false);
             AssertNotNull(await h.Threads.GetConversationDetailAsync(owner, kept.Id).ConfigureAwait(false), "what was said stays");
+        }
+
+        private static async Task PrivateWorkAsync(AskTestHarness h)
+        {
+            AuthContext owner = await PersonAsync(h, "usr_boss", true).ConfigureAwait(false);
+            AuthContext one = await PersonAsync(h, "usr_one", false).ConfigureAwait(false);
+            Employee office = await OfficeAsync(h, owner, one).ConfigureAwait(false);
+            Conversation mine = await h.Threads.CreateConversationAsync(one, new ConversationCreateRequest { EmployeeId = office.Id, Title = "Quiet plan" }).ConfigureAwait(false);
+            await h.Db.Driver.ConversationMessages.CreateAsync(new ConversationMessage { ConversationId = mine.Id, TenantId = Constants.DefaultTenantId, UserId = one.UserId, ContentText = "the words nobody else reads" }, false).ConfigureAwait(false);
+            LineageContext lineages = new LineageContext(h.Db.Driver, new Armada.Core.Settings.ArmadaSettings(), h.Logging);
+            Lineage lineage = await lineages.OpenAsync(new LineageOpening { TenantId = Constants.DefaultTenantId, RootReference = mine.Id, RootEmployeeId = office.Id, UserIds = new List<string> { one.UserId! } }).ConfigureAwait(false);
+            await h.Db.Driver.Missions.CreateAsync(new Mission("Fix the login page") { TenantId = Constants.DefaultTenantId, UserId = one.UserId, EmployeeId = office.Id, LineageId = lineage.Id }).ConfigureAwait(false);
+            await h.Db.Driver.Missions.CreateAsync(new Mission("Old work") { TenantId = Constants.DefaultTenantId, UserId = one.UserId, EmployeeId = office.Id, LineageId = lineage.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+
+            string section = await OrganizationSection.BuildAsync(h.Db.Driver, office).ConfigureAwait(false);
+            AssertContains("Work under way:", section, "a list of work");
+            AssertContains("Fix the login page", section, "the work is named");
+            AssertContains("asked by usr_one", section, "with who asked");
+            AssertFalse(section.Contains("Old work", StringComparison.Ordinal), "finished work is left out");
+            AssertFalse(section.Contains("nobody else reads", StringComparison.Ordinal) || section.Contains("Quiet plan", StringComparison.Ordinal), "nothing of the conversation itself");
         }
 
         private static async Task<AuthContext> PersonAsync(AskTestHarness h, string userId, bool tenantAdmin)

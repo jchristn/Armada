@@ -11,8 +11,8 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// The part of an executive's prompt that says what it is responsible for: its team, the objectives it owns, the
-    /// proposals that wait for an answer and anything frozen. Work a person started privately is named with who asked for it;
+    /// The part of an executive's prompt that says what it is responsible for: its team, the objectives it owns, the work
+    /// its lineages have under way, the proposals that wait for an answer and anything frozen. Work a person started privately is named with who asked for it;
     /// nothing anyone wrote in a conversation is in it.
     /// </summary>
     public static class OrganizationSection
@@ -58,6 +58,8 @@ namespace Armada.Core.Services
 
             Append(text, "Objectives you own:", await ObjectivesAsync(database, executive, tenantId, token).ConfigureAwait(false), "You own no open objective.");
 
+            Append(text, "Work under way:", await WorkAsync(database, people, executive, tenantId, token).ConfigureAwait(false), "No work of yours is under way.");
+
             List<string> proposals = new List<string>();
             foreach (Proposal proposal in await database.EmployeeInbox.EnumerateOpenProposalsAsync(executive.Id, MaxEntries + 1, token).ConfigureAwait(false))
                 proposals.Add(proposal.Id + ": " + Line(proposal.SummaryText, 200) + " (asked by " + await NameOfAsync(database, people, proposal.UserId, token).ConfigureAwait(false) + ")");
@@ -90,6 +92,32 @@ namespace Armada.Core.Services
                 EnumerationResult<Objective> page = await database.Objectives.EnumeratePageAsync(tenantId, null, new ObjectiveQuery { Owner = owner, MaxResults = 100 }, token).ConfigureAwait(false);
                 foreach (Objective objective in page.Objects.Where(o => o.Status != ObjectiveStatusEnum.Completed && o.Status != ObjectiveStatusEnum.Cancelled))
                     if (seen.Add(objective.Id)) lines.Add(objective.Id + ": " + Line(objective.Title, 160) + ", " + objective.Status);
+            }
+
+            return lines;
+        }
+
+        // Missions of the lineages the executive opened, in any conversation, with the people behind each. Who asked is named;
+        // what they wrote is not, so work started in a private conversation is visible without its text (AG-2.12).
+        private static async Task<List<string>> WorkAsync(DatabaseDriver database, Dictionary<string, string> people, Employee executive, string tenantId, CancellationToken token)
+        {
+            List<string> lines = new List<string>();
+            foreach (LineageStateEnum state in new[] { LineageStateEnum.Open, LineageStateEnum.Frozen })
+            {
+                EnumerationResult<Lineage> page = await database.Lineages.EnumeratePageAsync(new EnumerationQuery { MaxResults = MaxEntries + 1 }, ScopedEnumerationFilter.ForTenant(tenantId),
+                    new LineageCriteria { RootEmployeeId = executive.Id, State = state }, token).ConfigureAwait(false);
+                foreach (Lineage lineage in page.Objects)
+                {
+                    List<string> askers = new List<string>();
+                    foreach (LineagePerson person in lineage.People) askers.Add(await NameOfAsync(database, people, person.UserId, token).ConfigureAwait(false));
+                    string by = askers.Count == 0 ? "nobody on record" : String.Join(", ", askers.Distinct(StringComparer.Ordinal));
+                    foreach (LineageMission mission in await database.Lineages.EnumerateMissionsAsync(lineage.Id, MaxEntries + 1, token).ConfigureAwait(false))
+                    {
+                        if (MissionStateMachine.IsTerminal(mission.Status)) continue;
+                        lines.Add(mission.Id + ": " + Line(mission.Title, 160) + ", " + mission.Status + (state == LineageStateEnum.Frozen ? ", frozen" : String.Empty) + " (asked by " + by + ")");
+                        if (lines.Count > MaxEntries) return lines;
+                    }
+                }
             }
 
             return lines;

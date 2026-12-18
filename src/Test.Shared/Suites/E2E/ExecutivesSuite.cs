@@ -44,7 +44,8 @@ namespace Test.Shared.Suites.E2E
                 Case("cli_reads", "list, show, members, conversations, authority show and audit agents answer in JSON", TestTags.Positive, ReadsAsync),
                 Case("cli_grants_with_password", "authority grant previews in a dry run, is refused to a script, grants after the password and is revoked", TestTags.Positive, GrantAsync),
                 Case("doctor_access_rows", "doctor --json gives the rows about approving tokens, the master key and executive captains, and names removed settings", TestTags.Positive, DoctorAsync),
-                Case("token_create_approve", "token create --approve lends a harness token approvals after the password, and refuses what it cannot lend", TestTags.Positive, TokenApprovesAsync)
+                Case("token_create_approve", "token create --approve lends a harness token approvals after the password, and refuses what it cannot lend", TestTags.Positive, TokenApprovesAsync),
+                Case("login_names_what_changed", "The first sign-in of the CLI after an upgrade names the What Changed page once", TestTags.Positive, WhatChangedAsync)
             });
         }
 
@@ -206,6 +207,26 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(CredentialKindEnum.Harness, token.Kind);
             List<LentApproval> lent = await world.Db.CredentialApprovals.EnumerateAsync(token.Id).ConfigureAwait(false);
             AssertEqual("MissionReview,Proposal", String.Join(",", lent.Select(a => a.Kind.ToString()).OrderBy(k => k, StringComparer.Ordinal)), "lent what was asked");
+            AssertContains("Containment: ", output.ToString(), "what the level in use protects is stated beside the grant");
+        }
+
+        private static async Task WhatChangedAsync(World world)
+        {
+            ArmadaClientOptions options = new ArmadaClientOptions(world.BaseUrl) { Token = world.Session };
+            using ArmadaClient person = new ArmadaClient(options);
+            AssertEqual(0, (await Armada.Helm.Infrastructure.WhatChangedNotice.ReadAsync(person, world.BaseUrl).ConfigureAwait(false)).Count, "never upgraded");
+            await world.Db.UpgradeReports.ChangeAsync(report =>
+            {
+                report.Status = UpgradeReportStatusEnum.Completed;
+                report.ToProductVersion = "2.0.0";
+                report.StartedUtc = DateTime.UtcNow.AddMinutes(-1);
+                report.CompletedUtc = DateTime.UtcNow;
+            }).ConfigureAwait(false);
+            List<string> first = await Armada.Helm.Infrastructure.WhatChangedNotice.ReadAsync(person, world.BaseUrl).ConfigureAwait(false);
+            AssertContains("/dashboard/server?tab=what-changed", String.Join("\n", first), "names the page");
+            AssertContains("2.0.0", first[0], "and the version");
+            AssertEqual(0, (await Armada.Helm.Infrastructure.WhatChangedNotice.ReadAsync(person, world.BaseUrl).ConfigureAwait(false)).Count, "once");
+            AssertTrue((await world.Client.Status.GetUpgradeReportAsync(CredentialClientEnum.Tui).ConfigureAwait(false))!.Report != null, "the page stays readable");
         }
 
         private static object Dispatch(string vesselId)

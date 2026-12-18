@@ -9,7 +9,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// The complete recovery decision table for interrupted and unlanded work (R17-2.2), as data: every situation in
-    /// <see cref="Statuses"/> by every landing mode, cause, allowance state and stage kind matches exactly one row. The
+    /// <see cref="Statuses"/> by every landing mode, cause, allowance state, stage kind and admission state matches exactly one row. The
     /// table decides; the recovery owner (R17-2.3) and the services it calls only carry the action out. See
     /// docs/RECOVERY.md for the sites it replaces.
     /// </summary>
@@ -58,6 +58,8 @@ namespace Armada.Core.Services
         private static readonly RecoveryDutyKindEnum[] _AnyKind = Enum.GetValues<RecoveryDutyKindEnum>();
         private static readonly RecoveryBudgetStateEnum[] _Within = { RecoveryBudgetStateEnum.Within };
         private static readonly RecoveryBudgetStateEnum[] _Exhausted = { RecoveryBudgetStateEnum.Exhausted };
+        private static readonly RecoveryAdmissionStateEnum[] _Open = { RecoveryAdmissionStateEnum.Open };
+        private static readonly RecoveryAdmissionStateEnum[] _Frozen = { RecoveryAdmissionStateEnum.Frozen };
 
         // Built last: it reads every field above (static initializers run in declaration order).
         private static readonly IReadOnlyList<RecoveryTableRow> _Rows = BuildRows();
@@ -156,21 +158,25 @@ namespace Armada.Core.Services
             {
                 // A stage that stopped without a result.
                 new RecoveryTableRow("restart_requeue_unlaunched", new[] { MissionStatusEnum.Assigned }, _AllModes, restart, _Within, _AnyKind,
-                    WorkRecoveryActionEnum.Requeue, "mission.redispatched", null),
+                    WorkRecoveryActionEnum.Requeue, "mission.redispatched", null, _Open),
                 new RecoveryTableRow("restart_relaunch", running, _AllModes, restart, _Within, _AnyKind,
-                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null),
+                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null, _Open),
                 new RecoveryTableRow("restart_exhausted", stopped, _AllModes, restart, _Exhausted, _AnyKind,
-                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
+                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
                 new RecoveryTableRow("stage_failure_relaunch", stopped, _AllModes, stageFailure, _Within, _AnyKind,
-                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null),
+                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null, _Open),
                 new RecoveryTableRow("stage_failure_tier_up", stopped, _AllModes, stageFailure, _Exhausted, work,
-                    WorkRecoveryActionEnum.TierUp, "mission.tiered_up", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
+                    WorkRecoveryActionEnum.TierUp, "mission.tiered_up", "{cause} used up ({used} of {limit}{history}); no stronger captain was available.", _Open),
                 new RecoveryTableRow("stage_failure_fail", stopped, _AllModes, stageFailure, _Exhausted, notWork,
-                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
+                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
                 new RecoveryTableRow("host_lost_relaunch", stopped, _AllModes, hostLost, _Within, _AnyKind,
-                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null),
+                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null, _Open),
                 new RecoveryTableRow("host_lost_exhausted", stopped, _AllModes, hostLost, _Exhausted, _AnyKind,
-                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
+                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
+                // A freeze holds the stage (AG-2.48): whatever stopped it and whatever allowance is left, it does not start again
+                // until a person releases the freeze, and nothing is spent.
+                new RecoveryTableRow("frozen_stage_held", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).ToArray(), _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.HoldWhileFrozen, "mission.held_by_freeze", null, _Frozen),
                 new RecoveryTableRow("no_op_not_yet_complete", stopped, _AllModes, noOp, _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),
 

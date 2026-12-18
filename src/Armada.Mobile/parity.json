@@ -1321,6 +1321,14 @@
     },
     {
       "kind": "api",
+      "key": "connectTeams",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "createBacklogItem",
       "status": "implemented",
       "mobile": "src/screens/objectives",
@@ -2065,6 +2073,14 @@
     },
     {
       "kind": "api",
+      "key": "disconnectTeams",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "discoverRuntimeLogins",
       "status": "not-applicable",
       "mobile": "",
@@ -2174,6 +2190,14 @@
       "mobile": "",
       "workstream": "AG-2.40",
       "notes": "Executives. The audit of every call an employee made is a dashboard table; the phone follows the work through lineages."
+    },
+    {
+      "kind": "api",
+      "key": "enumerateAgentTasks",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",
@@ -2489,6 +2513,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTeamConnections",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "enumerateTrackedWork",
       "status": "implemented",
       "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
@@ -2593,11 +2625,35 @@
     },
     {
       "kind": "api",
+      "key": "findEmployees",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "getAgentAct",
       "status": "planned",
       "mobile": "",
       "workstream": "AG-2.40",
       "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getAgentCard",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "getAgentTask",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",
@@ -2878,6 +2934,14 @@
       "mobile": "",
       "workstream": "AG-1.30",
       "notes": "the History tab opens a revision from the page it already read"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeSkills",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
     },
     {
       "kind": "api",
@@ -3225,86 +3289,6 @@
     },
     {
       "kind": "api",
-      "key": "findEmployees",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "getAgentCard",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "updateAgentCard",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "lintAgentCard",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "getEmployeeSkills",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "setEmployeeSkills",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "connectTeams",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateTeamConnections",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "getTeamConnection",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "disconnectTeams",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
       "key": "getOrganizationTree",
       "status": "implemented",
       "mobile": "OrgChartTab",
@@ -3510,6 +3494,14 @@
       "mobile": "src/screens/system/StorageTab.tsx",
       "workstream": "W4.4",
       "notes": "Administrator storage uses the shared dashboard API client; reads cached results and explicitly requests bounded collection."
+    },
+    {
+      "kind": "api",
+      "key": "getTeamConnection",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
     },
     {
       "kind": "api",
@@ -3854,6 +3846,14 @@
       "mobile": "src/screens/vessels/import",
       "workstream": "W3.1",
       "notes": "Vessel Import"
+    },
+    {
+      "kind": "api",
+      "key": "lintAgentCard",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
     },
     {
       "kind": "api",
@@ -5089,6 +5089,14 @@
     },
     {
       "kind": "api",
+      "key": "setEmployeeSkills",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
@@ -5238,6 +5246,14 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateAgentCard",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
     },
     {
       "kind": "api",

@@ -46,6 +46,13 @@ namespace Armada.Core.Enums
         HoldForPerson,
 
         /// <summary>
+        /// A freeze holds the stopped stage: commit its work to its branch, give back its dock and captain, and leave it
+        /// Pending, where the dispatcher holds it as Frozen until the freeze is released. No allowance is spent.
+        /// </summary>
+        [EnumMember(Value = "HoldWhileFrozen")]
+        HoldWhileFrozen,
+
+        /// <summary>
         /// Fail the mission with a reason that names the cause that ran out.
         /// </summary>
         [EnumMember(Value = "Fail")]

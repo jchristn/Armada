@@ -4,10 +4,10 @@ groups:
   - name: armada-guards
     rules:
       - alert: ArmadaLineageFrozen
-        expr: max by (service) (armada_guards_frozen_lineages) > 0
-        for: 1h
+        expr: max by (service) (armada_lineages_frozen_longest_seconds) > 3600
+        for: 1m
         labels:
           severity: warning
         annotations:
-          summary: "A guard has held at least one lineage for more than an hour"
-          description: "{{ $value }} lineage(s) are frozen by a guard. Nothing of theirs starts until a person releases the freeze, or closes the lineage. See the Armada Guards dashboard and the active freezes in Armada."
+          summary: "A lineage has been frozen for more than an hour"
+          description: "The oldest freeze on a lineage has held for {{ $value | humanizeDuration }}. Nothing of that lineage starts until a person releases the freeze, or closes the lineage. See the Armada Guards dashboard and the active freezes in Armada."

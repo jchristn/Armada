@@ -86,8 +86,31 @@ namespace Armada.Helm.Commands
             if (settings.Json) WriteResponseJson(created);
             else Show(created);
             if (lent.Approvals.Count > 0 && !settings.Json)
-                AnsiConsole.MarkupLine("It may answer for you: " + String.Join(", ", lent.Approvals.Select(a => a.Kind)) + ". Where captains run under the account this token is stored on, they can approve with it too; see docs/CONTAINMENT.md.");
+            {
+                // What the containment level in use protects is stated beside every grant (AG-2.10).
+                ContainmentStatement? level = await ReadContainmentAsync().ConfigureAwait(false);
+                AnsiConsole.MarkupLine("It may answer for you: " + String.Join(", ", lent.Approvals.Select(a => a.Kind)) + ". "
+                    + (level?.Level == ContainmentLevelEnum.SeparateAccount
+                        ? "Captains run under another account, so they cannot read it where it is stored."
+                        : "Where captains run under the account this token is stored on, they can approve with it too; see docs/CONTAINMENT.md."));
+                if (level != null) AnsiConsole.MarkupLine("[dim]Containment: " + Markup.Escape(level.Protects) + (String.IsNullOrEmpty(level.Recommendation) ? "" : " " + Markup.Escape(level.Recommendation)) + "[/]");
+            }
+
             return 0;
+        }
+
+        // The preview of an executive that does not exist states the level and changes nothing. It is advice, so a refusal is no error.
+        private async Task<ContainmentStatement?> ReadContainmentAsync()
+        {
+            try
+            {
+                ExecutivePreview? preview = await PostAsync<ExecutivePreview>("/api/v1/executives/preview", new ExecutiveCreateRequest { StartingPoint = ExecutiveStartingPointEnum.AskFirst }).ConfigureAwait(false);
+                return preview?.Containment;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         internal static void Show(Credential credential)

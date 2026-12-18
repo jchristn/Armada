@@ -43,6 +43,7 @@ import type { InboxItem, WebSocketMessage } from 'armada-ai-client/types/models'
 import { ArmadaEventBus, LiveMode } from './transport/eventBus';
 import { dashboardPageUrl } from './transport/hostClient';
 import { DashboardPages, OPEN_PAGE_COMMAND } from './surfaces/dashboard/dashboardPages';
+import { openWhatChangedOnce } from './surfaces/nav/whatChanged';
 import { setPageOpener } from './surfaces/dashboard/pageRouting';
 import { KIND_ROUTES } from './surfaces/dashboard/routes';
 import { captainPickItem } from './surfaces/ops/captainTargets';
@@ -307,6 +308,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
 
   context.subscriptions.push(connection.onDidChange((state) => {
     if (state.phase === 'connected') {
+      // A person who has not seen what the last upgrade changed is shown it once in VS Code.
+      if (state.identity?.userId) void openWhatChangedOnce((route) => vscode.commands.executeCommand(OPEN_PAGE_COMMAND, route));
       // Display strings in VS Code's language, from the Admiral's catalog (skipped in English).
       const baseUrl = connection.active?.baseUrl;
       if (baseUrl) {

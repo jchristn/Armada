@@ -171,6 +171,14 @@ All notable changes to Armada are documented in this file.
 - **Office members see the executive's lineages.**
 - **A mission's run token carries its lineage**, so a lineage freeze and the limit of the person behind it reach stage
   work. Revealing a run token answers `409 NotRevealable`.
+- **A restart keeps frozen work waiting.** Work a freeze holds is not relaunched after an Admiral restart: its work stays
+  on its branch until the freeze is released.
+- **Managers assign work.** `assign_work` gives a direct report a question, an objective, a mission or a voyage, each a
+  task (`tsk_`) with its history (`armada a2a tasks`); a manager runs turns of its own; a new guard limits how deep work
+  is passed down (4).
+- **Employees find each other.** A directory (`find_employees`, `armada directory search`) says how each employee can
+  be reached; every employee has an Agent Card and a handle; skills reach a tenant, a team or one employee; team
+  connections join two teams.
 - **Conversations and offices.** Ask threads are conversations with an executive. An office has members, and you can share a
   conversation with them. Nobody else sees one you did not share.
 - **Limits for hosted tenants.** A plan can limit employees and executives, and employees' calls have a rate budget of their own.

@@ -76,6 +76,7 @@ namespace Armada.Helm.Commands
 
                 AnsiConsole.MarkupLine("[green]Signed in[/] to " + Markup.Escape(target.Describe()) + " as [bold]" + Markup.Escape(me?.User?.Email ?? request.Email ?? "") + "[/] [dim](session kept in " + Markup.Escape(store) + ")[/]");
                 if (target.IsLocal) await WarnAboutCaptainsAsync(client, cancellationToken).ConfigureAwait(false);
+                await ShowWhatChangedAsync(client, target, cancellationToken).ConfigureAwait(false);
                 return 0;
             }
         }
@@ -133,6 +134,12 @@ namespace Armada.Helm.Commands
             }
 
             return false;
+        }
+
+        private static async Task ShowWhatChangedAsync(ArmadaClient client, AdmiralTarget target, CancellationToken token)
+        {
+            foreach (string line in await WhatChangedNotice.ReadAsync(client, target.BaseUrl, token).ConfigureAwait(false))
+                AnsiConsole.MarkupLine("[gold1]" + Markup.Escape(line) + "[/]");
         }
 
         /// <summary>

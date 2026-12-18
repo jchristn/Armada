@@ -5,7 +5,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// The situation a recovery decision is looked up by (R17-2.2): the mission's status and landing mode, the cause,
-    /// whether that cause's allowance is left, and the kind of stage.
+    /// whether that cause's allowance is left, the kind of stage, and whether a freeze holds it.
     /// </summary>
     public sealed class RecoveryTableKey
     {
@@ -26,6 +26,9 @@ namespace Armada.Core.Models
         /// <summary>The kind of stage.</summary>
         public RecoveryDutyKindEnum DutyKind { get; set; } = RecoveryDutyKindEnum.Work;
 
+        /// <summary>Whether a freeze holds the stage from starting again.</summary>
+        public RecoveryAdmissionStateEnum Admission { get; set; } = RecoveryAdmissionStateEnum.Open;
+
         #endregion
 
         #region Public-Methods
@@ -36,7 +39,7 @@ namespace Armada.Core.Models
         /// <returns>The description.</returns>
         public override string ToString()
         {
-            return Status + "/" + LandingMode + "/" + Cause + "/" + Budget + "/" + DutyKind;
+            return Status + "/" + LandingMode + "/" + Cause + "/" + Budget + "/" + DutyKind + "/" + Admission;
         }
 
         #endregion

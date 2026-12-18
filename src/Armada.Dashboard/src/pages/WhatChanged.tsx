@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiErrorMessage, enumerateEmployees, getUpgradeReport, markUpgradeReportSeen } from 'armada-ai-client';
-import type { Employee, UpgradeReportPage } from 'armada-ai-client/types/models';
+import type { CredentialClient, Employee, UpgradeReportPage } from 'armada-ai-client/types/models';
 import GrantAuthorityDialog from '../components/executives/GrantAuthorityDialog';
 import CopyButton from '../components/shared/CopyButton';
 import { EmptyState, ErrorState, LoadingState } from '../components/shared/StateBlocks';
@@ -11,6 +11,14 @@ import { cliPermissionsHref } from '../lib/navTargets';
 import { approvalAnswer, CONNECT_COMMAND, findingGroups, HARBORS_PATH, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '../lib/whatChanged';
 
 /** What the last upgrade changed for this person: what moved, how to sign in, which Harbors to update, and the stored report. */
+/**
+ * The client the page is shown in, which the Admiral records so that it opens by itself once in each: VS Code shows the
+ * dashboard's page in a tab (`data-embed="vscode"`), and is a client of its own there.
+ */
+function pageClient(): CredentialClient {
+  return document.documentElement.getAttribute('data-embed') === 'vscode' ? 'VSCode' : 'Dashboard';
+}
+
 export default function WhatChanged() {
   const { t, formatDateTime } = useLocale();
   const [page, setPage] = useState<UpgradeReportPage | null>(null);
@@ -23,9 +31,10 @@ export default function WhatChanged() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const next = await getUpgradeReport('Dashboard');
+      const client = pageClient();
+      const next = await getUpgradeReport(client);
       setPage(next);
-      if (next.show) await markUpgradeReportSeen('Dashboard').catch(() => undefined);
+      if (next.show) await markUpgradeReportSeen(client).catch(() => undefined);
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('Failed to load what changed.')));
     }

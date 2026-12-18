@@ -110,6 +110,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(log.Entries.Any(e => e.Name == "armada.guards.frozen_lineages"), "frozen lineages");
                 AssertTrue(log.Entries.Any(e => e.Name == "armada.freezes.active" && e.Tags.Contains("scope=server") && e.Tags.Contains("origin=person")), "zeros are reported");
                 AssertTrue(log.Entries.Any(e => e.Name == "armada.lineages.open" && e.Tags.Contains("root=objective")), "open lineages");
+                AssertTrue(log.Entries.Any(e => e.Name == "armada.lineages.frozen_longest" && e.Tags.Count == 0 && e.Value >= 0), "the age of the oldest lineage freeze");
                 foreach (string kind in new[] { "proposal", "command", "mission_review", "deployment", "model_alert" })
                     AssertTrue(log.Entries.Any(e => e.Name == "armada.attention.open" && e.Tags.Contains("kind=" + kind)), "waiting " + kind);
 
@@ -169,7 +170,7 @@ namespace Test.Shared.Suites.Services
                 List<string> expressions = Regex.Matches(rules, "expr: (.+)").Select(m => m.Groups[1].Value).ToList();
                 AssertTrue(expressions.Count > 0, "a rule");
                 foreach (string expression in expressions) AssertQueries(expression, series, "rules");
-                AssertContains("for: 1h", rules, "a lineage frozen for more than an hour");
+                AssertContains("armada_lineages_frozen_longest_seconds) > 3600", rules, "a lineage frozen for more than an hour");
                 AssertContains("/etc/prometheus/prometheus-rules.yml", File.ReadAllText(Path.Combine(folder, "prometheus.yml")), "Prometheus loads the rules");
                 foreach (string compose in new[] { "compose.yaml", "compose.split.yaml" })
                     AssertContains("./observability/prometheus-rules.yml:/etc/prometheus/prometheus-rules.yml", File.ReadAllText(Path.Combine(folder, "..", compose)), compose + " mounts the rules");

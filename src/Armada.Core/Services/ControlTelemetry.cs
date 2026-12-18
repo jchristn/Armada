@@ -12,7 +12,8 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Gauges of what is open now, on the Armada meter (AG-2.43): <c>armada.attention.open</c>,
-    /// <c>armada.guards.frozen_lineages</c>, <c>armada.freezes.active</c> and <c>armada.lineages.open</c>. The health check
+    /// <c>armada.guards.frozen_lineages</c>, <c>armada.freezes.active</c>, <c>armada.lineages.open</c> and
+    /// <c>armada.lineages.frozen_longest</c>, the age of the oldest freeze on a lineage, which the alert rule reads. The health check
     /// refreshes them at most once per <see cref="OrganizationTelemetry.RefreshInterval"/>, and a scrape never reads the
     /// database. Every label value is reported, zeros included, so nothing keeps an old value. Thread safe.
     /// </summary>
@@ -26,6 +27,7 @@ namespace Armada.Core.Services
         private static readonly ObservableGauge<long> _Frozen = _Meter.CreateObservableGauge<long>("armada.guards.frozen_lineages", ObserveFrozen, null, "Lineages a guard froze and nobody released");
         private static readonly ObservableGauge<long> _Freezes = _Meter.CreateObservableGauge<long>("armada.freezes.active", ObserveFreezes, null, "Freezes in force, by scope and origin");
         private static readonly ObservableGauge<long> _Lineages = _Meter.CreateObservableGauge<long>("armada.lineages.open", ObserveLineages, null, "Lineages that are not closed, by root");
+        private static readonly ObservableGauge<double> _FrozenLongest = _Meter.CreateObservableGauge<double>("armada.lineages.frozen_longest", ObserveFrozenLongest, "s", "How long the oldest freeze on a lineage has held, or 0 when none does");
 
         private readonly DatabaseDriver _Database;
         private readonly SemaphoreSlim _Gate = new SemaphoreSlim(1, 1);
@@ -107,6 +109,15 @@ namespace Armada.Core.Services
             ControlCensus? census = _Census;
             if (census == null) yield break;
             yield return new Measurement<long>(census.Freezes.Where(f => f.PlacedBy == FreezePlacerEnum.Guard && f.Scope == FreezeScopeEnum.Lineage).Select(f => f.ScopeId).Distinct(StringComparer.Ordinal).Count());
+        }
+
+        // Measured at the scrape from the freezes last read, so the age grows between reads of the database.
+        private static IEnumerable<Measurement<double>> ObserveFrozenLongest()
+        {
+            ControlCensus? census = _Census;
+            if (census == null) yield break;
+            DateTime? oldest = census.Freezes.Where(f => f.Scope == FreezeScopeEnum.Lineage).Select(f => (DateTime?)f.CreatedUtc).Min();
+            yield return new Measurement<double>(oldest.HasValue ? Math.Max(0, (DateTime.UtcNow - oldest.Value).TotalSeconds) : 0);
         }
 
         private static IEnumerable<Measurement<long>> ObserveFreezes()
