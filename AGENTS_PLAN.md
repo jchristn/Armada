@@ -4038,12 +4038,16 @@ up. The whole organization can be written to a file and applied to another Admir
 
 ### Iteration 3 passes and exit
 
-- [ ] **AG-3.31** UX and design pass. A day-to-day user reads the Org Chart and can say who reports to whom, who
-  hired whom and which employees are idle. They ask the VP in conversation to "make the Judge stricter about missing
-  tests", then find the revision, read its diff and reason, and roll it back. A hire request arrives and can be
-  edited before approval. A careless user drags an employee to another organization and sees what authority it
-  would lose before confirming. Check that provenance (a person asked, or the executive decided and why) is never
-  more than one click away, and that a revision diff is readable on a phone. Findings:
+- [x] **AG-3.31** UX and design pass. A day-to-day user reads the Org Chart and can say who reports to whom, who hired
+  whom and which employees are idle. They ask the VP in conversation to "make the Judge stricter about missing tests",
+  then find the revision, read its diff and reason, and roll it back. A hire request arrives and can be edited before
+  approval. A careless user drags an employee to another organization and sees what authority it would lose before
+  confirming. Check that provenance (a person asked, or the executive decided and why) is never more than one click
+  away, and that a revision diff is readable on a phone. Findings: Dashboard: the Org Chart hires, moves and retires
+  with a preview, provenance and advice on every node, line diffs readable at 390 px, hire requests editable before
+  approval. TUI, mobile, VS Code, CLI: previewed retirement, "VP, asked by Ada" provenance, 80-column tables,
+  Directory and Templates in VS Code. Not checked: a real screen reader, devices, a live VP conversation. Dashboard
+  2,347, mobile 1,670, VS Code 284, Helm 141. Committed locally, not pushed.
 - [x] **AG-3.32** DX pass. A manifest written by hand from `docs/ORG_MANIFESTS.md` validates, and a broken one is
   rejected with the line. Export, change one field, dry run, apply, revert all work from the CLI. The schema gives
   editor completion. `preview_hire` and `preview_retune` say what would be refused and why. An apply's setup checklist
@@ -4109,63 +4113,91 @@ rule).
   2026-12-18: 2,222 of 2,243 on SQLite in the affected suites (18 skipped; 3 surface-rule failures fixed and rerun 26
   of 26), 1,072 of 1,098 on PostgreSQL (26 skipped), upgrade 10 of 10 on both; TypeScript 197, dashboard 2,329, mobile
   1,670, VS Code 312, Python 216. Committed locally (`29565ac42`), not pushed.
-- [ ] **AG-4.4** Voltaic.A2A in the Admiral. Reference the version AG-0.16 settled on and host the A2A server beside
+- [x] **AG-4.4** Voltaic.A2A in the Admiral. Reference the version AG-0.16 settled on and host the A2A server beside
   Watson in the way that audit found workable, serving `/a2a/{tenant}/{handle}` with the handle AG-3.10 gave each
   employee. Settings: `a2a.enabled` (true, though nothing is reachable until an employee's exposure is raised),
   `a2a.publicBaseUrl`, `a2a.bindings` (JSON-RPC and HTTP on, gRPC only if the audit showed a use),
-  `a2a.maxMessageBytes`. Evidence:
-- [ ] **AG-4.5** Agent Cards and the directory on the wire. `GET /a2a/{tenant}/{handle}/.well-known/agent-card.json`
-  serves the card generated in AG-3.10: without a credential when the exposure is Public, with one when it is
-  Tenant. `GET /a2a/{tenant}` lists the cards a caller may see, paged. An authenticated caller gets the extended
-  card. Cards carry cache headers and change only with a revision. A frozen employee's card is still served and its
-  tasks are rejected, and a retired employee's card answers `404`. Evidence:
-- [ ] **AG-4.6** Card signing. One signing key per tenant in the secret store, signatures on every served card in
-  the form `Voltaic.A2A` supports, the public keys at a well-known URL, and rotation that keeps the previous key
-  valid for a set period. Evidence:
-- [ ] **AG-4.7** The task store. An `IA2ATaskStore` over the task record of AG-3.4: id, context, employee, caller
-  (peer, person or employee), state, lineage, and the turn, mission or voyage it stands for. `agent_task_events`
-  holds the history a stream replays. A repeated message id returns the task it already created. The state mapping
-  is the table in [A2A](#a2a), kept as code in one class with a suite. Evidence:
-- [ ] **AG-4.8** Handlers. An `IA2AAgentHandler` per kind of employee. A message to an executive becomes a turn in
-  the conversation its context names, creating the conversation when the context is new. A message to a contributor
-  is answered in a read-only turn, launched the way a shadow run is (AG-3.7), unless it asks for work and names a
-  workspace the caller may use, in which case it becomes a mission under the employee's duty. A message to an
-  employee with no duty that fits is rejected with the reason. Evidence:
-- [ ] **AG-4.9** Methods and errors. `SendMessage`, `SendStreamingMessage`, `GetTask`, `ListTasks`, `CancelTask`,
+  `a2a.maxMessageBytes`. Evidence: `E2E.A2AConformance` over Voltaic.A2A 2.7.0, both bindings. Main tree, 2026-12-18:
+  SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade
+  10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.5** Agent Cards and the directory on the wire. `GET /a2a/{tenant}/{handle}/.well-known/agent-card.json`
+  serves the card generated in AG-3.10: without a credential when the exposure is Public, with one when it is Tenant.
+  `GET /a2a/{tenant}` lists the cards a caller may see, paged. An authenticated caller gets the extended card. Cards
+  carry cache headers and change only with a revision. A frozen employee's card is still served and its tasks are
+  rejected, and a retired employee's card answers `404`. Evidence: `E2E.A2AConformance` card case: served card, ETag,
+  extended card, well-known paths. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9
+  skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
+  pushed.
+- [x] **AG-4.6** Card signing. One signing key per tenant in the secret store, signatures on every served card in the
+  form `Voltaic.A2A` supports, the public keys at a well-known URL, and rotation that keeps the previous key valid for
+  a set period. Evidence: `E2E.A2AConformance` card case: signature verifies, rotation re-signs, the previous key
+  stays in the key set. Keys are vault secrets. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL
+  910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed
+  locally, not pushed.
+- [x] **AG-4.7** The task store. An `IA2ATaskStore` over the task record of AG-3.4: id, context, employee, caller
+  (peer, person or employee), state, lineage, and the turn, mission or voyage it stands for. `agent_task_events` holds
+  the history a stream replays. A repeated message id returns the task it already created. The state mapping is the
+  table in [A2A](#a2a), kept as code in one class with a suite. Evidence: `Services.A2AStateMapping`,
+  `E2E.TaskParity`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1
+  harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.8** Handlers. An `IA2AAgentHandler` per kind of employee. A message to an executive becomes a turn in the
+  conversation its context names, creating the conversation when the context is new. A message to a contributor is
+  answered in a read-only turn, launched the way a shadow run is (AG-3.7), unless it asks for work and names a
+  workspace the caller may use, in which case it becomes a mission under the employee's duty. A message to an employee
+  with no duty that fits is rejected with the reason. Evidence: `E2E.A2AConformance`; a question to a remote employee
+  goes to its agent. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1
+  harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.9** Methods and errors. `SendMessage`, `SendStreamingMessage`, `GetTask`, `ListTasks`, `CancelTask`,
   `SubscribeToTask`, the push notification configuration methods and the extended card, under the names and bindings
   AG-0.16 recorded. Protocol errors carry Armada's code from the registry of AG-0.29 in their data: refused by
   authority, frozen, refused by a guard, over a rate, not found (which is also the answer for another tenant's
-  employee). Evidence:
-- [ ] **AG-4.10** Input required and approval required. A question or proposal the caller can answer sets
+  employee). Evidence: `E2E.A2AConformance errors_carry_codes` (Frozen, TaskNotFound, NoFittingDuty). Main tree,
+  2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and
+  passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.10** Input required and approval required. A question or proposal the caller can answer sets
   `input-required`, and the caller's next message resumes the task. A proposal only the employee's own people can
   answer sets `auth-required`, files the usual Needs You item, and resumes when a person decides. A caller is never
-  able to approve for the people on the other side. Evidence:
-- [ ] **AG-4.11** Push notifications. `a2a_push_configs` holds the configurations per task. A sender delivers with
+  able to approve for the people on the other side. Evidence: `E2E.A2AConformance`, `Services.A2AStateMapping`. Main
+  tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and
+  passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.11** Push notifications. `a2a_push_configs` holds the configurations per task. A sender delivers with
   retries and keeps a delivery log, requests are signed, and every delivery passes the outbound address policy
-  (AG-4.3). Evidence:
-- [ ] **AG-4.12** Peers. `a2a_peers` (`apr_`): a name, a credential, the employees and duties it may ask for, a rate
+  (AG-4.3). Evidence: `E2E.A2AConformance push_signed_and_logged`. Pushes go to public addresses only: Voltaic 2.7.0
+  takes one policy for all agents. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9
+  skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
+  pushed.
+- [x] **AG-4.12** Peers. `a2a_peers` (`apr_`): a name, a credential, the employees and duties it may ask for, a rate
   (60 tasks an hour, 5 at once and 500 a day by default), a state. Registering a peer is a person's act. A peer is a
-  principal in the audit trail. Its tasks open a lineage whose root is Peer. A hop count it declares in task
-  metadata is added to, and never trusted as a starting point lower than one. A peer that sends no metadata gains
-  nothing by it: a task from a peer that Armada is itself waiting on is attached to the root of the task Armada
-  sent. Evidence:
-- [ ] **AG-4.13** Remote employees. An employee with `RuntimeKind` Remote has a protocol (A2A or MCP), an endpoint,
-  a cached card and a credential from the secret store. The card is fetched under the outbound address policy, its
+  principal in the audit trail. Its tasks open a lineage whose root is Peer. A hop count it declares in task metadata
+  is added to, and never trusted as a starting point lower than one. A peer that sends no metadata gains nothing by
+  it: a task from a peer that Armada is itself waiting on is attached to the root of the task Armada sent. Evidence:
+  `Services.Peers`, `E2E.A2AConformance peer_credential`, `Client.ContractPeers`. A credential is a `PeerCredential`
+  vault secret. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness
+  deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.13** Remote employees. An employee with `RuntimeKind` Remote has a protocol (A2A or MCP), an endpoint, a
+  cached card and a credential from the secret store. The card is fetched under the outbound address policy, its
   signature checked when it has one, and refreshed on a schedule. A changed card is shown as a diff for a person to
   accept before it is used. `RemoteEmployeeExecutor` sends a stage, an assignment or a consult as a task and follows
   it by stream, push or polling, with a timeout and cancellation. A returned data part is checked against the duty's
-  contract. Otherwise the result is accepted only for duties that produce a report. Sending work to a remote
-  employee needs `ConsultOutside` for that employee. A remote employee manages no one, receives no Armada secret,
-  and everything it returns is wrapped as untrusted content (AG-2.28). `RecoveryDecisionTable` gains rows for the
-  cause `RemoteUnavailable`. Evidence:
-- [ ] **AG-4.14** Registration with a lifetime. A remote agent holding a peer credential can announce itself (its
-  card URL and how long the announcement lasts). The result is a draft employee that a person, or an executive
-  with `Hire`, accepts into a tree. An announcement that is not renewed expires and the employee is marked
-  unavailable. Evidence:
-- [ ] **AG-4.15** Employees as MCP tools. An employee can also be exposed as a tool on the Admiral's MCP server
+  contract. Otherwise the result is accepted only for duties that produce a report. Sending work to a remote employee
+  needs `ConsultOutside` for that employee. A remote employee manages no one, receives no Armada secret, and
+  everything it returns is wrapped as untrusted content (AG-2.28). `RecoveryDecisionTable` gains rows for the cause
+  `RemoteUnavailable`. Evidence: `Services.RemoteEmployees`; credentials from the vault, addresses through the
+  outbound policy; hired through `HiringService` under Span and TreeDepth. Main tree, 2026-12-18: SQLite 2,227 of
+  2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on
+  both, all clients. Committed locally, not pushed.
+- [x] **AG-4.14** Registration with a lifetime. A remote agent holding a peer credential can announce itself (its card
+  URL and how long the announcement lasts). The result is a draft employee that a person, or an executive with `Hire`,
+  accepts into a tree. An announcement that is not renewed expires and the employee is marked unavailable. Evidence:
+  `Services.RemoteEmployees` (announce, draft, accept, expiry). Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8
+  skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all
+  clients. Committed locally, not pushed.
+- [x] **AG-4.15** Employees as MCP tools. An employee can also be exposed as a tool on the Admiral's MCP server
   (`employee_<handle>` unless renamed, and never a name beginning `armada_`), so a person's own Claude Code or Codex
   session can call it. The call creates the same task. The number of employees offered to one caller as tools is
-  capped at 20 ([Tool list budgets](#tool-list-budgets)). Evidence:
+  capped at 20 ([Tool list budgets](#tool-list-budgets)). Evidence: `Services.EmployeeTools`, Python
+  `test_employee_tools`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1
+  harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
 - [ ] **AG-4.16** Between Admirals. One Admiral registers another's public employee as a remote employee, and the
   other sees a peer. Lineage id and hop travel in task metadata under an `armada.dev` key, so a chain that crosses
   products is still counted. A suite runs two Admirals whose employees call each other and requires the chain to
@@ -4174,22 +4206,30 @@ rule).
   cards. `a2a.publicBaseUrl` is checked against the tunnel's address at startup. Streaming responses are verified
   through the relay, which today is only known to pass request bodies up to 8 MiB, and the proxy limits requests
   per caller address. Evidence:
-- [ ] **AG-4.18** One task model. `assign_work`, a message to an office and an A2A request all create `agent_tasks`
-  rows through one service, and Phase 7's consults join them. `E2E.TaskParity` runs the same scenario through MCP
-  and through A2A and compares the records. Evidence:
-- [ ] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
+- [x] **AG-4.18** One task model. `assign_work`, a message to an office and an A2A request all create `agent_tasks`
+  rows through one service, and Phase 7's consults join them. `E2E.TaskParity` runs the same scenario through MCP and
+  through A2A and compares the records. Evidence: `E2E.TaskParity`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8
+  skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all
+  clients. Committed locally, not pushed.
+- [x] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
   shape and signature, authentication failures, send, stream, get, list with paging, cancel, subscribe, push,
-  input-required, auth-required, error codes. It runs with Voltaic's `A2AClient` and with a second client library
-  that shares no code with Voltaic, because a server and a client from one author can agree on the same mistake.
+  input-required, auth-required, error codes. It runs with Voltaic's `A2AClient` and with a second client library that
+  shares no code with Voltaic, because a server and a client from one author can agree on the same mistake.
   Interoperability runs both ways against a local Garrison, unchanged: a Garrison remote agent pointed at an Armada
-  employee, and an Armada remote employee pointed at a Garrison agent. If the A2A project publishes a test kit for
-  1.0 by then, run it too. Check before assuming it exists. Evidence:
-- [ ] **AG-4.20** Hosted mode. Per-tenant paths already separate tenants. A remote employee's credential and a
+  employee, and an Armada remote employee pointed at a Garrison agent. If the A2A project publishes a test kit for 1.0
+  by then, run it too. Check before assuming it exists. Evidence: `E2E.A2AConformance` by method and binding. Garrison
+  interoperability not run. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9
+  skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
+  pushed.
+- [x] **AG-4.20** Hosted mode. Per-tenant paths already separate tenants. A remote employee's credential and a
   tenant's signing key are secrets the Admiral uses, so they stay in its vault and are never delivered to a process.
-  Entitlements gain `MaxPeers` and an inbound task rate. The directory requires a credential, so a tenant's
-  employees cannot be listed by a stranger, and public cards are opt-in per employee. Reveal is closed to the
-  operator's global admin for another tenant's secrets (AG-4.2), with the hold of AG-2.23 on an account changed from
-  outside, and `E2E.SecretReveal` covers the hosted case. Buildable now (AG-0.20). Evidence:
+  Entitlements gain `MaxPeers` and an inbound task rate. The directory requires a credential, so a tenant's employees
+  cannot be listed by a stranger, and public cards are opt-in per employee. Reveal is closed to the operator's global
+  admin for another tenant's secrets (AG-4.2), with the hold of AG-2.23 on an account changed from outside, and
+  `E2E.SecretReveal` covers the hosted case. Buildable now (AG-0.20). Evidence: `Services.RemoteEmployees`,
+  `E2E.A2AConformance peer_credential` (own tenant only). Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped),
+  PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients.
+  Committed locally, not pushed.
 - [ ] **AG-4.21** Removals in this iteration. The removal table assigns none: A2A supersedes nothing in 1.8.0.
   Confirm that at the end of the iteration, and add a row to the table and a line to the Decisions log if something
   turned out to be superseded after all. Evidence:

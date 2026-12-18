@@ -15,6 +15,8 @@ namespace Test.Shared.Infrastructure
     /// </summary>
     public static class TestDatabaseProvisioner
     {
+        private const int _ResetAttempts = 5;
+
         #region Public-Members
 
         /// <summary>
@@ -127,7 +129,21 @@ namespace Test.Shared.Infrastructure
                         if (i > 0) list.Append(", ");
                         list.Append('"').Append(tables[i]).Append('"');
                     }
-                    await ExecutePostgresAsync(connectionString, "TRUNCATE " + list + " RESTART IDENTITY CASCADE;", token).ConfigureAwait(false);
+                    // The Admiral of the case before may still be saving (token usage, for one) in the order its work locks rows;
+                    // TRUNCATE locks every table, so PostgreSQL can choose it to end the deadlock. The late write then finishes.
+                    for (int attempt = 1; ; attempt++)
+                    {
+                        try
+                        {
+                            await ExecutePostgresAsync(connectionString, "TRUNCATE " + list + " RESTART IDENTITY CASCADE;", token).ConfigureAwait(false);
+                            break;
+                        }
+                        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.DeadlockDetected && attempt < _ResetAttempts)
+                        {
+                            await Task.Delay(50 * attempt, token).ConfigureAwait(false);
+                        }
+                    }
+
                     break;
                 }
                 default:
