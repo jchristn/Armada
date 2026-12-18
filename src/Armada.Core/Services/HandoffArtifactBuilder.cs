@@ -194,6 +194,8 @@ namespace Armada.Core.Services
             bool inFence = false;
             bool inSection = false;
             bool sectionNonBlocking = false;
+            bool inCase = false;
+            List<HandoffFinding> cases = new List<HandoffFinding>();
             List<string>? block = null;
 
             void Flush()
@@ -201,6 +203,7 @@ namespace Armada.Core.Services
                 if (block == null) return;
                 HandoffFinding? finding = ToFinding(block, blockingVerdict, sectionNonBlocking, findings.Count + 1);
                 if (finding != null) findings.Add(finding);
+                if (finding != null && inCase) cases.Add(finding);
                 block = null;
             }
 
@@ -215,6 +218,7 @@ namespace Armada.Core.Services
                     Flush();
                     string title = heading.Groups["title"].Value.Trim();
                     inSection = _FindingSectionTitle.IsMatch(title);
+                    inCase = inSection && title.StartsWith(JudgeContract.AffectedCaseSection, StringComparison.OrdinalIgnoreCase);
                     sectionNonBlocking = inSection && Regex.IsMatch(title, @"non-?blocking|optional", RegexOptions.IgnoreCase);
                     continue;
                 }
@@ -233,6 +237,15 @@ namespace Armada.Core.Services
             }
 
             Flush();
+            // The affected case repeats the finding that blocks, which must not count twice.
+            List<HandoffFinding> listed = findings.Where(f => !cases.Contains(f) && f.Severity == HandoffFindingSeverityEnum.Blocking).ToList();
+            cases.RemoveAll(c => !listed.Any(f => SamePlace(c, f)));
+            if (cases.Count > 0)
+            {
+                findings.RemoveAll(cases.Contains);
+                for (int i = 0; i < findings.Count; i++) findings[i].Number = i + 1;
+            }
+
             return findings;
         }
 
@@ -414,13 +427,18 @@ namespace Armada.Core.Services
             return references;
         }
 
+        private static bool SamePlace(HandoffFinding affected, HandoffFinding finding)
+        {
+            return affected.File != null && String.Equals(affected.File, finding.File, StringComparison.Ordinal) && (affected.Line == null || finding.Line == null || affected.Line == finding.Line);
+        }
+
         private static List<string> BuildRequiredActions(HandoffArtifact artifact)
         {
             List<string> actions = new List<string>();
-            int blocking = artifact.Findings.Count(f => !f.Resolved && f.Severity == HandoffFindingSeverityEnum.Blocking);
-            int other = artifact.Findings.Count(f => !f.Resolved && f.Severity != HandoffFindingSeverityEnum.Blocking);
+            int blocking = artifact.Findings.Count(f => f.Severity == HandoffFindingSeverityEnum.Blocking);
+            int other = artifact.Findings.Count(f => f.Severity != HandoffFindingSeverityEnum.Blocking);
             if (blocking > 0)
-                actions.Add("Resolve the " + blocking + " blocking finding(s) with a regression test each; report every finding as resolved, superseded (why) or unresolved.");
+                actions.Add("Resolve the " + blocking + " blocking finding(s) with a regression test each; answer every finding: Fixed, Rejected, Deferred or Duplicate.");
             if (other > 0)
                 actions.Add("Check the " + other + " other finding(s); a reproducible violation of an acceptance criterion stays blocking whatever its label.");
             if (String.Equals(artifact.Verdict, "SPEC_CONFLICT", StringComparison.Ordinal))

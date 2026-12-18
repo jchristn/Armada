@@ -116,7 +116,6 @@ namespace Test.Shared.Suites.Services
             HandoffArtifact prior = new HandoffArtifact { MissionId = "msn_worker", EmployeeName = LegacyPersonaDuties.Worker, Verdict = "COMPLETE", Diff = WorkerDiffSample(), Output = new string('o', 20000) };
             prior.RequiredActions.Add("Cover the unknown-code path");
             prior.Findings.Add(new HandoffFinding { Number = 1, Severity = HandoffFindingSeverityEnum.Blocking, File = "tally/orders.py", Summary = "Tax is charged before the discount" });
-            prior.Findings.Add(new HandoffFinding { Number = 2, Severity = HandoffFindingSeverityEnum.NonBlocking, Summary = "Resolved already", Resolved = true });
             HandoffArtifact plan = new HandoffArtifact { MissionId = "msn_arch", EmployeeName = LegacyPersonaDuties.Architect, Verdict = "PLANNED" };
             HandoffReference reference = new HandoffReference
             {
@@ -131,8 +130,7 @@ namespace Test.Shared.Suites.Services
             HandoffRendering rendering = HandoffReferenceRenderer.Render(reference);
             string all = rendering.Combined();
             AssertContains("Cover the unknown-code path", all, "required action kept");
-            AssertContains("Tax is charged before the discount", all, "open finding kept");
-            AssertFalse(all.Contains("Resolved already", StringComparison.Ordinal), "a resolved finding is left out");
+            AssertContains("Tax is charged before the discount", all, "finding kept");
             AssertContains("2 file(s) changed", all, "diff stat");
             AssertContains("- tally/discounts.py (+", all, "changed file listed");
             AssertContains("- tests/test_orders.py", all, "relevant test listed");

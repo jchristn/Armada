@@ -123,11 +123,6 @@ namespace Armada.Core
         public static readonly int MaxLogLinesPerRequest = 5000;
 
         /// <summary>
-        /// Most signals one recent-signals read returns; a larger count is clamped.
-        /// </summary>
-        public static readonly int MaxRecentSignals = 1000;
-
-        /// <summary>
         /// Default maximum number of auto-recovery attempts per captain.
         /// </summary>
         public static readonly int DefaultMaxRecoveryAttempts = 3;
@@ -571,11 +566,6 @@ namespace Armada.Core
         public static readonly string DockIdPrefix = "dck_";
 
         /// <summary>
-        /// Signal ID prefix.
-        /// </summary>
-        public static readonly string SignalIdPrefix = "sig_";
-
-        /// <summary>
         /// Agent runtime ID prefix.
         /// </summary>
         public static readonly string AgentRuntimeIdPrefix = "art_";
@@ -835,6 +825,16 @@ namespace Armada.Core
         /// ID prefix for trials and shadow runs of a revision.
         /// </summary>
         public static readonly string RetuneTrialIdPrefix = "trl_";
+
+        /// <summary>
+        /// Finding ID prefix.
+        /// </summary>
+        public static readonly string FindingIdPrefix = "fnd_";
+
+        /// <summary>
+        /// Finding history step ID prefix.
+        /// </summary>
+        public static readonly string FindingEventIdPrefix = "fne_";
 
         /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.

@@ -327,7 +327,6 @@ namespace Test.Shared.Suites.Tui
             routes.Add(new TuiFocusRoute("/api-explorer/put%3A%2Fapi%2Fv1%2Fmissions%2F%7Bid%7D", 160, 50, TuiApiExplorerSuite.Stub));
             routes.Add(new TuiFocusRoute("/events/evt_1", 140, 40, TuiEventsJobsSuite.Stub));
             routes.Add(new TuiFocusRoute("/server?tab=server", 160, 50, TuiServerSettingsSuite.Stub));
-            routes.Add(new TuiFocusRoute("/signals/sig_1", 140, 40, TuiSignalsSuite.Stub));
             routes.Add(new TuiFocusRoute("/activity?source=tokens", 160, 44, TuiTokenUsageSuite.Stub));
             routes.Add(new TuiFocusRoute("/requests/req_1", 160, 50, TuiRequestHistorySuite.Stub));
             routes.Add(new TuiFocusRoute("/setup", 140, 50, TuiSetupWizardSuite.PopulatedServer));

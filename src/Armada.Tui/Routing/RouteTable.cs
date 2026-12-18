@@ -77,7 +77,6 @@ namespace Armada.Tui.Routing
                 new HubTab("history", "All Activity", "ActivityScreen", "W7.1"),
                 new HubTab("requests", "API Requests", "RequestHistoryScreen", "W7.2"),
                 new HubTab("events", "Events", "EventsScreen", "W7.3"),
-                new HubTab("signals", "Signals", "SignalsScreen", "W7.4"),
                 new HubTab("agent-acts", "Agent Acts", "AgentActsScreen", "AG-2.38"),
                 new HubTab("lineages", "Lineages", "LineagesScreen", "AG-2.38"),
                 new HubTab("usage-limits", "Account Limits", "UsageLimitsScreen", "AC6"),
@@ -150,9 +149,7 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/voyages/create", "Create Voyage", "VoyageCreateScreen", "W3.9"));
             r.Add(Screen("/voyages/:id", "Voyage", "VoyageScreen", "W3.9"));
             r.Add(Hub("/activity", "Activity", activity));
-            r.Add(Redirect("/signals", "/activity?source=signals"));
             r.Add(Redirect("/history", "/activity?source=history"));
-            r.Add(Screen("/signals/:id", "Signal", "SignalScreen", "W7.4"));
             r.Add(Redirect("/events", "/activity?source=events"));
             r.Add(Redirect("/lineages", TabLinks.LineagesPath));
             r.Add(Screen("/lineages/:id", "Lineage", "LineageScreen", "AG-2.38"));

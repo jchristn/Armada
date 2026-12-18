@@ -464,6 +464,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_employee_template import EnumerationResultOfEmployeeTemplate
     from .enumeration_result_of_employee_template_library_entry import EnumerationResultOfEmployeeTemplateLibraryEntry
     from .enumeration_result_of_failure_cause_rule import EnumerationResultOfFailureCauseRule
+    from .enumeration_result_of_finding import EnumerationResultOfFinding
     from .enumeration_result_of_fleet import EnumerationResultOfFleet
     from .enumeration_result_of_fleet_action import EnumerationResultOfFleetAction
     from .enumeration_result_of_fleet_action_run import EnumerationResultOfFleetActionRun
@@ -511,7 +512,6 @@ if TYPE_CHECKING:
     from .enumeration_result_of_runbook_execution import EnumerationResultOfRunbookExecution
     from .enumeration_result_of_runtime_login import EnumerationResultOfRuntimeLogin
     from .enumeration_result_of_secret import EnumerationResultOfSecret
-    from .enumeration_result_of_signal import EnumerationResultOfSignal
     from .enumeration_result_of_skill import EnumerationResultOfSkill
     from .enumeration_result_of_stage_outcome import EnumerationResultOfStageOutcome
     from .enumeration_result_of_storage_host_report import EnumerationResultOfStorageHostReport
@@ -554,6 +554,17 @@ if TYPE_CHECKING:
     from .failure_cause_rule_match import FailureCauseRuleMatch
     from .failure_cause_rule_match_input import FailureCauseRuleMatchInput
     from .failure_cause_source_enum import FailureCauseSourceEnum
+    from .finding import Finding
+    from .finding_act_enum import FindingActEnum
+    from .finding_detail import FindingDetail
+    from .finding_dispose_request import FindingDisposeRequest
+    from .finding_disposition_enum import FindingDispositionEnum
+    from .finding_enumerate_request import FindingEnumerateRequest
+    from .finding_event import FindingEvent
+    from .finding_state_enum import FindingStateEnum
+    from .finding_subject_kind_enum import FindingSubjectKindEnum
+    from .finding_verification_enum import FindingVerificationEnum
+    from .finding_verify_request import FindingVerifyRequest
     from .first_response_observation import FirstResponseObservation
     from .fleet import Fleet
     from .fleet_action import FleetAction
@@ -624,7 +635,6 @@ if TYPE_CHECKING:
     from .get_reveals_order import GetRevealsOrder
     from .get_runtime_logins_order import GetRuntimeLoginsOrder
     from .get_secrets_order import GetSecretsOrder
-    from .get_signals_order import GetSignalsOrder
     from .get_tenants_order import GetTenantsOrder
     from .get_usage_latest_status import GetUsageLatestStatus
     from .get_usage_missions_status import GetUsageMissionsStatus
@@ -946,6 +956,10 @@ if TYPE_CHECKING:
     from .post_events_enumerate_order import PostEventsEnumerateOrder
     from .post_executives_enumerate_duty import PostExecutivesEnumerateDuty
     from .post_executives_enumerate_order import PostExecutivesEnumerateOrder
+    from .post_findings_enumerate_disposition import PostFindingsEnumerateDisposition
+    from .post_findings_enumerate_order import PostFindingsEnumerateOrder
+    from .post_findings_enumerate_severity import PostFindingsEnumerateSeverity
+    from .post_findings_enumerate_subject_kind import PostFindingsEnumerateSubjectKind
     from .post_fleet_action_runs_enumerate_order import PostFleetActionRunsEnumerateOrder
     from .post_fleet_actions_enumerate_order import PostFleetActionsEnumerateOrder
     from .post_fleets_enumerate_order import PostFleetsEnumerateOrder
@@ -1000,7 +1014,6 @@ if TYPE_CHECKING:
     from .post_runtime_logins_enumerate_runtime import PostRuntimeLoginsEnumerateRuntime
     from .post_runtime_logins_enumerate_sort_by import PostRuntimeLoginsEnumerateSortBy
     from .post_secrets_enumerate_order import PostSecretsEnumerateOrder
-    from .post_signals_enumerate_order import PostSignalsEnumerateOrder
     from .post_team_connections_enumerate_order import PostTeamConnectionsEnumerateOrder
     from .post_tenants_enumerate_order import PostTenantsEnumerateOrder
     from .post_trials_enumerate_kind import PostTrialsEnumerateKind
@@ -1172,9 +1185,6 @@ if TYPE_CHECKING:
     from .server_reset_result import ServerResetResult
     from .server_settings import ServerSettings
     from .settings_update_request import SettingsUpdateRequest
-    from .signal import Signal
-    from .signal_input import SignalInput
-    from .signal_type_enum import SignalTypeEnum
     from .skill import Skill
     from .skill_input import SkillInput
     from .skill_query import SkillQuery
@@ -1183,6 +1193,7 @@ if TYPE_CHECKING:
     from .stage_check_reason_enum import StageCheckReasonEnum
     from .stage_check_result import StageCheckResult
     from .stage_check_status_enum import StageCheckStatusEnum
+    from .stage_disposition import StageDisposition
     from .stage_disposition_enum import StageDispositionEnum
     from .stage_duration_observation import StageDurationObservation
     from .stage_employee_source_enum import StageEmployeeSourceEnum
@@ -1204,6 +1215,7 @@ if TYPE_CHECKING:
     from .stage_submission_kind_enum import StageSubmissionKindEnum
     from .stage_submission_source_enum import StageSubmissionSourceEnum
     from .stage_verdict_submission import StageVerdictSubmission
+    from .stage_verification import StageVerification
     from .standing_allow_preview import StandingAllowPreview
     from .status_transition_request import StatusTransitionRequest
     from .storage_database import StorageDatabase
@@ -1885,6 +1897,7 @@ _MODULES = {
     "EnumerationResultOfEmployeeTemplate": ".enumeration_result_of_employee_template",
     "EnumerationResultOfEmployeeTemplateLibraryEntry": ".enumeration_result_of_employee_template_library_entry",
     "EnumerationResultOfFailureCauseRule": ".enumeration_result_of_failure_cause_rule",
+    "EnumerationResultOfFinding": ".enumeration_result_of_finding",
     "EnumerationResultOfFleet": ".enumeration_result_of_fleet",
     "EnumerationResultOfFleetAction": ".enumeration_result_of_fleet_action",
     "EnumerationResultOfFleetActionRun": ".enumeration_result_of_fleet_action_run",
@@ -1932,7 +1945,6 @@ _MODULES = {
     "EnumerationResultOfRunbookExecution": ".enumeration_result_of_runbook_execution",
     "EnumerationResultOfRuntimeLogin": ".enumeration_result_of_runtime_login",
     "EnumerationResultOfSecret": ".enumeration_result_of_secret",
-    "EnumerationResultOfSignal": ".enumeration_result_of_signal",
     "EnumerationResultOfSkill": ".enumeration_result_of_skill",
     "EnumerationResultOfStageOutcome": ".enumeration_result_of_stage_outcome",
     "EnumerationResultOfStorageHostReport": ".enumeration_result_of_storage_host_report",
@@ -1975,6 +1987,17 @@ _MODULES = {
     "FailureCauseRuleMatch": ".failure_cause_rule_match",
     "FailureCauseRuleMatchInput": ".failure_cause_rule_match_input",
     "FailureCauseSourceEnum": ".failure_cause_source_enum",
+    "Finding": ".finding",
+    "FindingActEnum": ".finding_act_enum",
+    "FindingDetail": ".finding_detail",
+    "FindingDisposeRequest": ".finding_dispose_request",
+    "FindingDispositionEnum": ".finding_disposition_enum",
+    "FindingEnumerateRequest": ".finding_enumerate_request",
+    "FindingEvent": ".finding_event",
+    "FindingStateEnum": ".finding_state_enum",
+    "FindingSubjectKindEnum": ".finding_subject_kind_enum",
+    "FindingVerificationEnum": ".finding_verification_enum",
+    "FindingVerifyRequest": ".finding_verify_request",
     "FirstResponseObservation": ".first_response_observation",
     "Fleet": ".fleet",
     "FleetAction": ".fleet_action",
@@ -2045,7 +2068,6 @@ _MODULES = {
     "GetRevealsOrder": ".get_reveals_order",
     "GetRuntimeLoginsOrder": ".get_runtime_logins_order",
     "GetSecretsOrder": ".get_secrets_order",
-    "GetSignalsOrder": ".get_signals_order",
     "GetTenantsOrder": ".get_tenants_order",
     "GetUsageLatestStatus": ".get_usage_latest_status",
     "GetUsageMissionsStatus": ".get_usage_missions_status",
@@ -2365,6 +2387,10 @@ _MODULES = {
     "PostEventsEnumerateOrder": ".post_events_enumerate_order",
     "PostExecutivesEnumerateDuty": ".post_executives_enumerate_duty",
     "PostExecutivesEnumerateOrder": ".post_executives_enumerate_order",
+    "PostFindingsEnumerateDisposition": ".post_findings_enumerate_disposition",
+    "PostFindingsEnumerateOrder": ".post_findings_enumerate_order",
+    "PostFindingsEnumerateSeverity": ".post_findings_enumerate_severity",
+    "PostFindingsEnumerateSubjectKind": ".post_findings_enumerate_subject_kind",
     "PostFleetActionRunsEnumerateOrder": ".post_fleet_action_runs_enumerate_order",
     "PostFleetActionsEnumerateOrder": ".post_fleet_actions_enumerate_order",
     "PostFleetsEnumerateOrder": ".post_fleets_enumerate_order",
@@ -2413,7 +2439,6 @@ _MODULES = {
     "PostRuntimeLoginsEnumerateRuntime": ".post_runtime_logins_enumerate_runtime",
     "PostRuntimeLoginsEnumerateSortBy": ".post_runtime_logins_enumerate_sort_by",
     "PostSecretsEnumerateOrder": ".post_secrets_enumerate_order",
-    "PostSignalsEnumerateOrder": ".post_signals_enumerate_order",
     "PostTeamConnectionsEnumerateOrder": ".post_team_connections_enumerate_order",
     "PostTenantsEnumerateOrder": ".post_tenants_enumerate_order",
     "PostTrialsEnumerateKind": ".post_trials_enumerate_kind",
@@ -2583,9 +2608,6 @@ _MODULES = {
     "ServerResetResult": ".server_reset_result",
     "ServerSettings": ".server_settings",
     "SettingsUpdateRequest": ".settings_update_request",
-    "Signal": ".signal",
-    "SignalInput": ".signal_input",
-    "SignalTypeEnum": ".signal_type_enum",
     "Skill": ".skill",
     "SkillInput": ".skill_input",
     "SkillQuery": ".skill_query",
@@ -2594,6 +2616,7 @@ _MODULES = {
     "StageCheckReasonEnum": ".stage_check_reason_enum",
     "StageCheckResult": ".stage_check_result",
     "StageCheckStatusEnum": ".stage_check_status_enum",
+    "StageDisposition": ".stage_disposition",
     "StageDispositionEnum": ".stage_disposition_enum",
     "StageDurationObservation": ".stage_duration_observation",
     "StageEmployeeSourceEnum": ".stage_employee_source_enum",
@@ -2615,6 +2638,7 @@ _MODULES = {
     "StageSubmissionKindEnum": ".stage_submission_kind_enum",
     "StageSubmissionSourceEnum": ".stage_submission_source_enum",
     "StageVerdictSubmission": ".stage_verdict_submission",
+    "StageVerification": ".stage_verification",
     "StandingAllowPreview": ".standing_allow_preview",
     "StatusTransitionRequest": ".status_transition_request",
     "StorageDatabase": ".storage_database",
@@ -3297,6 +3321,7 @@ __all__ = (
     "EnumerationResultOfEmployeeTemplate",
     "EnumerationResultOfEmployeeTemplateLibraryEntry",
     "EnumerationResultOfFailureCauseRule",
+    "EnumerationResultOfFinding",
     "EnumerationResultOfFleet",
     "EnumerationResultOfFleetAction",
     "EnumerationResultOfFleetActionRun",
@@ -3344,7 +3369,6 @@ __all__ = (
     "EnumerationResultOfRunbookExecution",
     "EnumerationResultOfRuntimeLogin",
     "EnumerationResultOfSecret",
-    "EnumerationResultOfSignal",
     "EnumerationResultOfSkill",
     "EnumerationResultOfStageOutcome",
     "EnumerationResultOfStorageHostReport",
@@ -3387,6 +3411,17 @@ __all__ = (
     "FailureCauseRuleMatch",
     "FailureCauseRuleMatchInput",
     "FailureCauseSourceEnum",
+    "Finding",
+    "FindingActEnum",
+    "FindingDetail",
+    "FindingDisposeRequest",
+    "FindingDispositionEnum",
+    "FindingEnumerateRequest",
+    "FindingEvent",
+    "FindingStateEnum",
+    "FindingSubjectKindEnum",
+    "FindingVerificationEnum",
+    "FindingVerifyRequest",
     "FirstResponseObservation",
     "Fleet",
     "FleetAction",
@@ -3457,7 +3492,6 @@ __all__ = (
     "GetRevealsOrder",
     "GetRuntimeLoginsOrder",
     "GetSecretsOrder",
-    "GetSignalsOrder",
     "GetTenantsOrder",
     "GetUsageLatestStatus",
     "GetUsageMissionsStatus",
@@ -3777,6 +3811,10 @@ __all__ = (
     "PostEventsEnumerateOrder",
     "PostExecutivesEnumerateDuty",
     "PostExecutivesEnumerateOrder",
+    "PostFindingsEnumerateDisposition",
+    "PostFindingsEnumerateOrder",
+    "PostFindingsEnumerateSeverity",
+    "PostFindingsEnumerateSubjectKind",
     "PostFleetActionRunsEnumerateOrder",
     "PostFleetActionsEnumerateOrder",
     "PostFleetsEnumerateOrder",
@@ -3825,7 +3863,6 @@ __all__ = (
     "PostRuntimeLoginsEnumerateRuntime",
     "PostRuntimeLoginsEnumerateSortBy",
     "PostSecretsEnumerateOrder",
-    "PostSignalsEnumerateOrder",
     "PostTeamConnectionsEnumerateOrder",
     "PostTenantsEnumerateOrder",
     "PostTrialsEnumerateKind",
@@ -3995,9 +4032,6 @@ __all__ = (
     "ServerResetResult",
     "ServerSettings",
     "SettingsUpdateRequest",
-    "Signal",
-    "SignalInput",
-    "SignalTypeEnum",
     "Skill",
     "SkillInput",
     "SkillQuery",
@@ -4006,6 +4040,7 @@ __all__ = (
     "StageCheckReasonEnum",
     "StageCheckResult",
     "StageCheckStatusEnum",
+    "StageDisposition",
     "StageDispositionEnum",
     "StageDurationObservation",
     "StageEmployeeSourceEnum",
@@ -4027,6 +4062,7 @@ __all__ = (
     "StageSubmissionKindEnum",
     "StageSubmissionSourceEnum",
     "StageVerdictSubmission",
+    "StageVerification",
     "StandingAllowPreview",
     "StatusTransitionRequest",
     "StorageDatabase",

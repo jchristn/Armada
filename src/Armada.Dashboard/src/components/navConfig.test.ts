@@ -40,7 +40,7 @@ describe('navConfig', () => {
     expect(byKey.system).toEqual(['/api-explorer', '/server']);
     const operations = navSections.find((s) => s.key === 'operations')!;
     // Old Activity and Delivery child routes still highlight the section that now hosts them.
-    for (const route of ['/activity', '/jobs', '/events', '/signals', '/requests', '/history', '/planning', '/blackbox']) {
+    for (const route of ['/activity', '/jobs', '/events', '/requests', '/history', '/planning', '/blackbox']) {
       expect(operations.matchers).toContain(route);
     }
     expect(navSections.find((s) => s.key === 'fleet')!.matchers).toEqual(expect.arrayContaining(['/delivery', '/deployments', '/checks']));
@@ -76,7 +76,7 @@ describe('navConfig', () => {
   it('no longer surfaces the folded-away pages as nav items', () => {
     const removed = [
       '/notifications', '/docks', '/doctor', '/fleets', '/workspace',
-      '/history', '/requests', '/events', '/signals',
+      '/history', '/requests', '/events',
       '/workflow-profiles', '/project-profiles', '/skills', '/employees',
       '/pipelines', '/prompt-templates', '/playbooks',
       '/voyages', '/merge-queue', '/backlog',

@@ -297,8 +297,8 @@ namespace Test.Shared.Suites.Upgrade
             BaselinePersona preferred = await SendAsync<BaselinePersona>(api, HttpMethod.Put, "/api/v1/personas/" + _Seed.CustomPersonaName,
                 new { DefaultCaptainId = captain.Id }).ConfigureAwait(false);
             _Seed.CustomPersonaDefaultCaptainId = preferred.DefaultCaptainId;
-            Signal nudge = await SendAsync<Signal>(api, HttpMethod.Post, "/api/v1/signals", new { Type = "Nudge", Payload = "upgrade nudge", ToCaptainId = captain.Id }).ConfigureAwait(false);
-            Signal mail = await SendAsync<Signal>(api, HttpMethod.Post, "/api/v1/signals", new { Type = "Mail", Payload = "upgrade mail" }).ConfigureAwait(false);
+            BaselineSignal nudge = await SendAsync<BaselineSignal>(api, HttpMethod.Post, "/api/v1/signals", new { Type = "Nudge", Payload = "upgrade nudge", ToCaptainId = captain.Id }).ConfigureAwait(false);
+            BaselineSignal mail = await SendAsync<BaselineSignal>(api, HttpMethod.Post, "/api/v1/signals", new { Type = "Mail", Payload = "upgrade mail" }).ConfigureAwait(false);
             _Seed.SignalIds = new List<string> { nudge.Id, mail.Id };
 
             // Inputs of the runtime login and routing features.
@@ -575,7 +575,8 @@ namespace Test.Shared.Suites.Upgrade
 
                 foreach (string signalId in _Seed.SignalIds)
                 {
-                    AssertNotNull(await db.Signals.ReadAsync(signalId, ct).ConfigureAwait(false), "signal " + signalId);
+                    ArmadaEvent? carried = await db.Events.ReadAsync("evt_" + signalId, ct).ConfigureAwait(false);
+                    AssertEqual("signal.sent", carried?.EventType, "signal " + signalId + " became an event");
                 }
 
                 Objective? objective = await db.Objectives.ReadAsync(_Seed.ObjectiveId, ct).ConfigureAwait(false);
@@ -825,10 +826,10 @@ namespace Test.Shared.Suites.Upgrade
             foreach (string column in new[] { "voyages.captain_overrides_json:", "voyages.auto_push:", "voyages.auto_create_pull_requests:", "vessels.auto_approve:", "conversations.auto_approve:", "personas.", "persona_captain_priorities.", "persona_escalation_rungs.", "captains.allowed_personas:", "captains.preferred_persona:" })
                 AssertFalse(schema.Any(line => line.StartsWith(column, StringComparison.Ordinal)), column + " is dropped");
             // AG-3.17 drops the planning and refinement tables and columns the baseline has (1.7.0 kept planning sessions in
-            // SQLite only, so PostgreSQL reports fewer); the other drops are the eleven of the 2.0 move.
+            // SQLite only, so PostgreSQL reports fewer); the other drops are the eleven of the 2.0 move and, with AG-7.18, the signals table.
             string[] planningDrops = new[] { "table planning_session_messages", "table planning_sessions", "table objective_refinement_messages", "table objective_refinement_sessions", "column voyages.source_planning_session_id", "column voyages.source_planning_message_id", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" };
-            AssertEqual(11, report.Detail.Dropped.Count(d => !planningDrops.Contains(d)), "dropped: " + string.Join(", ", report.Detail.Dropped));
-            foreach (string required in new[] { "table objective_refinement_messages", "table objective_refinement_sessions", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" })
+            AssertEqual(12, report.Detail.Dropped.Count(d => !planningDrops.Contains(d)), "dropped: " + string.Join(", ", report.Detail.Dropped));
+            foreach (string required in new[] { "table objective_refinement_messages", "table objective_refinement_sessions", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json", "table signals" })
                 AssertTrue(report.Detail.Dropped.Contains(required), required + " is reported dropped");
             foreach (string table in new[] { "planning_sessions.", "planning_session_messages.", "objective_refinement_sessions.", "objective_refinement_messages." })
                 AssertFalse(schema.Any(line => line.StartsWith(table, StringComparison.Ordinal)), table + " is dropped");
@@ -840,7 +841,7 @@ namespace Test.Shared.Suites.Upgrade
             using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, QuietLogging());
 
             // Nothing that the API key created is left in ten_system: only the system identity itself.
-            foreach (string table in new[] { "fleets", "vessels", "captains", "missions", "voyages", "merge_entries", "signals", "events", "request_history", "employees", "employee_revisions", "pipelines", "prompt_templates", "conversations", "runtime_logins", "usage_snapshots", "stage_outcomes" })
+            foreach (string table in new[] { "fleets", "vessels", "captains", "missions", "voyages", "merge_entries", "events", "request_history", "employees", "employee_revisions", "pipelines", "prompt_templates", "conversations", "runtime_logins", "usage_snapshots", "stage_outcomes" })
                 AssertEqual("0", (await isolated.QueryStringsAsync("SELECT COUNT(*) FROM " + table + " WHERE tenant_id = '" + Constants.SystemTenantId + "'", ct).ConfigureAwait(false))[0], table + " left in ten_system");
             AssertEqual(Constants.SystemUserId, string.Join(",", await isolated.QueryStringsAsync("SELECT id FROM users WHERE tenant_id = '" + Constants.SystemTenantId + "'", ct).ConfigureAwait(false)), "system@armada stays");
             AssertNotNull(await db.Tenants.ReadAsync(Constants.SystemTenantId, ct).ConfigureAwait(false), "and so does its tenant");

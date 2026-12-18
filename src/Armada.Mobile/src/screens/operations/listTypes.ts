@@ -1,5 +1,5 @@
 /**
- * Props shared by the Operations list components (missions, voyages, merge queue, docks, signals, events). A list
+ * Props shared by the Operations list components (missions, voyages, merge queue, docks, events). A list
  * reports the row the user opened through `onSelect`; the hosting screen decides whether that pushes the item's
  * route (phones) or shows it in the split view's detail pane (tablets), see useSplitSelection.
  */

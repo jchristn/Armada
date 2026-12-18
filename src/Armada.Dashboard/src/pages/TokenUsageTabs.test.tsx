@@ -5,7 +5,6 @@ import Activity from './Activity';
 vi.mock('./History', () => ({ default: () => <div>History</div> }));
 vi.mock('./RequestHistory', () => ({ default: () => null }));
 vi.mock('./Events', () => ({ default: () => null }));
-vi.mock('./Signals', () => ({ default: () => null }));
 import { getTokenUsage, getUsageLatest, getUsageMissions, getUsageSeries, listCaptains, listHarbors, listRuntimeLogins } from 'armada-ai-client';
 import type { UsageSeriesPoint, UsageSeriesResult } from 'armada-ai-client/types/models';
 

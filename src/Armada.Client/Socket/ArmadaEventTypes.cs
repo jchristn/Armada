@@ -55,6 +55,10 @@ namespace Armada.Client.Socket
         /// <summary>task.changed: an agent task was made or changed state (id, kind, state, employeeId, callerEmployeeId, lineageId).</summary>
         public const string TaskChanged = "task.changed";
 
+        /// <summary>finding.changed: a finding was raised, answered or checked (id, state, subjectKind, severity, disposition,
+        /// authorEmployeeId, addresseeEmployeeId, lineageId, voyageId, missionId).</summary>
+        public const string FindingChanged = "finding.changed";
+
         /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
         /// with it. One of the server reaches only the global administrators.</summary>
         public const string FreezeChanged = "freeze.changed";

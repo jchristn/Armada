@@ -813,6 +813,18 @@ namespace Armada.Helm
                 a2a.AddCommand<AgentTasksCommand>("tasks")
                     .WithDescription("List agent tasks, or show one with its history");
             });
+            config.AddBranch("finding", finding =>
+            {
+                finding.SetDescription("What employees found wrong with each other's work");
+                finding.AddCommand<FindingListCommand>("list")
+                    .WithDescription("List findings that are not closed; --all lists closed ones too");
+                finding.AddCommand<FindingShowCommand>("show")
+                    .WithDescription("Show a finding with its history");
+                finding.AddCommand<FindingDisposeCommand>("dispose")
+                    .WithDescription("Answer a finding: Fixed, Rejected, Deferred or Duplicate");
+                finding.AddCommand<FindingVerifyCommand>("verify")
+                    .WithDescription("Agree with the answer to a finding, or reopen it with --reopen");
+            });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");
             config.AddBranch("trial", trial =>

@@ -124,63 +124,6 @@ namespace Test.Shared.Suites.Models
                 AssertEqual(CaptainStateEnum.Stopping, deserialized);
             }));
 
-            // SignalTypeEnum
-            cases.Add(Case("signal_type_assignment_serializes_as_string", "SignalTypeEnum Assignment serializes as string", TestTags.Positive, () =>
-            {
-                string json = JsonSerializer.Serialize(SignalTypeEnum.Assignment);
-                AssertEqual("\"Assignment\"", json);
-                SignalTypeEnum deserialized = JsonSerializer.Deserialize<SignalTypeEnum>(json);
-                AssertEqual(SignalTypeEnum.Assignment, deserialized);
-            }));
-
-            cases.Add(Case("signal_type_progress_serializes_as_string", "SignalTypeEnum Progress serializes as string", TestTags.Positive, () =>
-            {
-                string json = JsonSerializer.Serialize(SignalTypeEnum.Progress);
-                AssertEqual("\"Progress\"", json);
-                SignalTypeEnum deserialized = JsonSerializer.Deserialize<SignalTypeEnum>(json);
-                AssertEqual(SignalTypeEnum.Progress, deserialized);
-            }));
-
-            cases.Add(Case("signal_type_completion_serializes_as_string", "SignalTypeEnum Completion serializes as string", TestTags.Positive, () =>
-            {
-                string json = JsonSerializer.Serialize(SignalTypeEnum.Completion);
-                AssertEqual("\"Completion\"", json);
-                SignalTypeEnum deserialized = JsonSerializer.Deserialize<SignalTypeEnum>(json);
-                AssertEqual(SignalTypeEnum.Completion, deserialized);
-            }));
-
-            cases.Add(Case("signal_type_error_serializes_as_string", "SignalTypeEnum Error serializes as string", TestTags.Positive, () =>
-            {
-                string json = JsonSerializer.Serialize(SignalTypeEnum.Error);
-                AssertEqual("\"Error\"", json);
-                SignalTypeEnum deserialized = JsonSerializer.Deserialize<SignalTypeEnum>(json);
-                AssertEqual(SignalTypeEnum.Error, deserialized);
-            }));
-
-            cases.Add(Case("signal_type_heartbeat_serializes_as_string", "SignalTypeEnum Heartbeat serializes as string", TestTags.Positive, () =>
-            {
-                string json = JsonSerializer.Serialize(SignalTypeEnum.Heartbeat);
-                AssertEqual("\"Heartbeat\"", json);
-                SignalTypeEnum deserialized = JsonSerializer.Deserialize<SignalTypeEnum>(json);
-                AssertEqual(SignalTypeEnum.Heartbeat, deserialized);
-            }));
-
-            cases.Add(Case("signal_type_nudge_serializes_as_string", "SignalTypeEnum Nudge serializes as string", TestTags.Positive, () =>
-            {
-                string json = JsonSerializer.Serialize(SignalTypeEnum.Nudge);
-                AssertEqual("\"Nudge\"", json);
-                SignalTypeEnum deserialized = JsonSerializer.Deserialize<SignalTypeEnum>(json);
-                AssertEqual(SignalTypeEnum.Nudge, deserialized);
-            }));
-
-            cases.Add(Case("signal_type_mail_serializes_as_string", "SignalTypeEnum Mail serializes as string", TestTags.Positive, () =>
-            {
-                string json = JsonSerializer.Serialize(SignalTypeEnum.Mail);
-                AssertEqual("\"Mail\"", json);
-                SignalTypeEnum deserialized = JsonSerializer.Deserialize<SignalTypeEnum>(json);
-                AssertEqual(SignalTypeEnum.Mail, deserialized);
-            }));
-
             // AgentRuntimeEnum
             cases.Add(Case("agent_runtime_claude_code_serializes_as_string", "AgentRuntimeEnum ClaudeCode serializes as string", TestTags.Positive, () =>
             {

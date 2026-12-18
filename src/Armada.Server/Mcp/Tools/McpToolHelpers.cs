@@ -177,7 +177,7 @@ namespace Armada.Server.Mcp.Tools
         public static async Task<Dictionary<string, long>> GetRecordCountsAsync(string databasePath)
         {
             Dictionary<string, long> counts = new Dictionary<string, long>();
-            string[] tables = new[] { "fleets", "vessels", "captains", "missions", "voyages", "docks", "signals", "events", "merge_entries" };
+            string[] tables = new[] { "fleets", "vessels", "captains", "missions", "voyages", "docks", "events", "merge_entries" };
 
             string connStr = "Data Source=" + databasePath;
             using (SqliteConnection conn = new SqliteConnection(connStr))

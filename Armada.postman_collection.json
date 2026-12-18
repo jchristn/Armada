@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "armada-api-collection",
         "name": "Armada API",
-        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. For bearer token auth, set `bearerToken` to a personal token (`armada token create`). There is no default token\n3. For session token auth, use the Authenticate request and set `sessionToken` from the response\n4. Creating, rotating or revealing a token needs an elevated session: call POST /api/v1/account/elevate, then send the secret it returns as `X-Armada-Elevation`\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
+        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. For bearer token auth, set `bearerToken` to a personal token (`armada token create`). There is no default token\n3. For session token auth, use the Authenticate request and set `sessionToken` from the response\n4. Creating, rotating or revealing a token needs an elevated session: call POST /api/v1/account/elevate, then send the secret it returns as `X-Armada-Elevation`\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -77,7 +77,7 @@
             "type": "string"
         },
         {
-            "key": "signalId",
+            "key": "findingId",
             "value": "",
             "type": "string"
         },
@@ -2429,14 +2429,14 @@
                                 "status"
                             ]
                         },
-                        "description": "Returns aggregate status including captain counts, mission breakdown by status, active voyages with progress, recent signals, and remote tunnel state."
+                        "description": "Returns aggregate status including captain counts, mission breakdown by status, active voyages with progress, recent events, and remote tunnel state."
                     },
                     "response": [
                         {
                             "name": "System Status",
                             "status": "OK",
                             "code": 200,
-                            "body": "{\n  \"TotalCaptains\": 3,\n  \"IdleCaptains\": 1,\n  \"WorkingCaptains\": 2,\n  \"StalledCaptains\": 0,\n  \"ActiveVoyages\": 1,\n  \"MissionsByStatus\": {\n    \"Pending\": 2,\n    \"InProgress\": 2,\n    \"Complete\": 5\n  },\n  \"Voyages\": [],\n  \"RecentSignals\": [],\n  \"RemoteTunnel\": {\n    \"Enabled\": false,\n    \"State\": \"Disabled\",\n    \"TunnelUrl\": null,\n    \"InstanceId\": \"armada-1f2e3d4c5b6a\",\n    \"LastError\": null,\n    \"ReconnectAttempts\": 0,\n    \"LatencyMs\": null,\n    \"CapabilityManifest\": {\n      \"ProtocolVersion\": \"2026-04-03\",\n      \"ArmadaVersion\": \"2.0.0\",\n      \"Features\": [\n        \"remoteControl.handshake\",\n        \"remoteControl.heartbeat\",\n        \"status.health\",\n        \"status.snapshot\",\n        \"settings.remoteControl\"\n      ]\n    }\n  },\n  \"TimestampUtc\": \"2026-03-07T12:00:00Z\"\n}"
+                            "body": "{\n  \"TotalCaptains\": 3,\n  \"IdleCaptains\": 1,\n  \"WorkingCaptains\": 2,\n  \"StalledCaptains\": 0,\n  \"ActiveVoyages\": 1,\n  \"MissionsByStatus\": {\n    \"Pending\": 2,\n    \"InProgress\": 2,\n    \"Complete\": 5\n  },\n  \"Voyages\": [],\n  \"RecentEvents\": [],\n  \"RemoteTunnel\": {\n    \"Enabled\": false,\n    \"State\": \"Disabled\",\n    \"TunnelUrl\": null,\n    \"InstanceId\": \"armada-1f2e3d4c5b6a\",\n    \"LastError\": null,\n    \"ReconnectAttempts\": 0,\n    \"LatencyMs\": null,\n    \"CapabilityManifest\": {\n      \"ProtocolVersion\": \"2026-04-03\",\n      \"ArmadaVersion\": \"2.0.0\",\n      \"Features\": [\n        \"remoteControl.handshake\",\n        \"remoteControl.heartbeat\",\n        \"status.health\",\n        \"status.snapshot\",\n        \"settings.remoteControl\"\n      ]\n    }\n  },\n  \"TimestampUtc\": \"2026-03-07T12:00:00Z\"\n}"
                         }
                     ]
                 },
@@ -9449,72 +9449,10 @@
             ]
         },
         {
-            "name": "Signals",
+            "name": "Findings",
             "item": [
                 {
-                    "name": "List Signals",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals?maxResults=100",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "signals"
-                            ],
-                            "query": [
-                                {
-                                    "key": "maxResults",
-                                    "value": "100",
-                                    "description": "Most results to return (1-1000)"
-                                },
-                                {
-                                    "key": "order",
-                                    "value": "CreatedDescending",
-                                    "description": "CreatedAscending or CreatedDescending",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "signalType",
-                                    "value": "",
-                                    "description": "Filter: Assignment, Progress, Completion, Error, Heartbeat, Nudge, Mail",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "toCaptainId",
-                                    "value": "",
-                                    "description": "Filter by recipient captain ID",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "unreadOnly",
-                                    "value": "true",
-                                    "description": "Return only unread signals",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "createdAfter",
-                                    "value": "",
-                                    "description": "ISO 8601 datetime filter",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "createdBefore",
-                                    "value": "",
-                                    "description": "ISO 8601 datetime filter",
-                                    "disabled": true
-                                }
-                            ]
-                        },
-                        "description": "Returns signals with pagination. Supports filtering by signalType, toCaptainId, and unreadOnly."
-                    }
-                },
-                {
-                    "name": "Enumerate Signals",
+                    "name": "1. Enumerate Open Findings",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -9523,175 +9461,223 @@
                                 "value": "application/json"
                             }
                         ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 50,\n  \"SignalType\": null,\n  \"ToCaptainId\": null,\n  \"UnreadOnly\": null\n}"
-                        },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/findings/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
+                                "findings",
                                 "enumerate"
                             ]
                         },
-                        "description": "Paginated enumeration of signals with optional filtering and sorting via JSON body."
-                    }
-                },
-                {
-                    "name": "Send Signal",
+                        "description": "The findings nobody has answered, newest first. Saves findingId. Filter by Status (the state), SubjectKind, Severity, Disposition, EmployeeId, LineageId, VoyageId, MissionId, VesselId and UnsettledOnly.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Open\"\n}"
+                        }
+                    },
                     "event": [
                         {
                             "listen": "test",
                             "script": {
+                                "type": "text/javascript",
                                 "exec": [
-                                    "if (pm.response.code === 201) {",
-                                    "    var json = pm.response.json();",
-                                    "    pm.collectionVariables.set('signalId', json.Id);",
-                                    "}"
-                                ],
-                                "type": "text/javascript"
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0]) pm.collectionVariables.set('findingId', body.Objects[0].Id);"
+                                ]
                             }
-                        }
-                    ],
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Type\": \"Mail\",\n  \"Payload\": \"Please check the test results and fix any failures.\",\n  \"ToCaptainId\": \"{{captainId}}\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "signals"
-                            ]
-                        },
-                        "description": "Sends a new signal (message). Type options: Assignment, Progress, Completion, Error, Heartbeat, Nudge, Mail. Auto-saves the ID to the signalId collection variable."
-                    },
-                    "response": [
-                        {
-                            "name": "Created",
-                            "status": "Created",
-                            "code": 201,
-                            "body": "{\n  \"Id\": \"sig_abc123\",\n  \"FromCaptainId\": null,\n  \"ToCaptainId\": \"cpt_abc123\",\n  \"Type\": \"Mail\",\n  \"Payload\": \"Please check the test results and fix any failures.\",\n  \"Read\": false,\n  \"CreatedUtc\": \"2026-03-07T12:00:00Z\"\n}"
                         }
                     ]
                 },
                 {
-                    "name": "Batch Delete Signals",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Ids\": [\"sig_abc123\", \"sig_def456\"]\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/delete/multiple",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "signals",
-                                "delete",
-                                "multiple"
-                            ]
-                        },
-                        "description": "Batch soft-delete multiple signals by marking them as read."
-                    },
-                    "response": [
-                        {
-                            "name": "Batch Deleted",
-                            "status": "OK",
-                            "code": 200,
-                            "body": "{\n  \"Status\": \"deleted\",\n  \"Deleted\": 2,\n  \"Skipped\": []\n}"
-                        }
-                    ]
-                },
-                {
-                    "name": "Get Signal",
+                    "name": "2. Get Finding",
                     "request": {
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/{{signalId}}",
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
-                                "{{signalId}}"
+                                "findings",
+                                "{{findingId}}"
                             ]
                         },
-                        "description": "Returns a single signal by ID."
+                        "description": "The finding and its history, oldest step first."
                     }
                 },
                 {
-                    "name": "Mark Signal Read",
+                    "name": "3. Answer It",
                     "request": {
-                        "method": "PUT",
-                        "header": [],
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/{{signalId}}/read",
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/dispose",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
-                                "{{signalId}}",
-                                "read"
+                                "findings",
+                                "{{findingId}}",
+                                "dispose"
                             ]
                         },
-                        "description": "Marks a single signal as read."
-                    }
+                        "description": "Answers the finding with the commit that fixes it. Rejected, Deferred and Duplicate need a Reason instead; a Deferred one moves to the backlog.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Disposition\": \"Fixed\",\n    \"CommitHash\": \"4f2c9d1\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Answered', () => pm.expect(pm.response.json().State).to.eql('Answered'));"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
-                    "name": "Delete Signal",
+                    "name": "4. Reopen It",
                     "request": {
-                        "method": "DELETE",
-                        "header": [],
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/{{signalId}}",
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/reopen",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
-                                "{{signalId}}"
+                                "findings",
+                                "{{findingId}}",
+                                "reopen"
                             ]
                         },
-                        "description": "Deletes a single signal by ID."
-                    }
+                        "description": "Its author checked the answer and it does not hold. Reopening a rejected or deferred finding makes it Disputed instead, and a manager decides.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Evidence\": \"The empty list still throws at that commit.\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Reopened', () => pm.expect(pm.response.json().State).to.eql('Reopened'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "5. Fix It",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/dispose",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "findings",
+                                "{{findingId}}",
+                                "dispose"
+                            ]
+                        },
+                        "description": "Answers the finding again, now with the commit that fixes it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Disposition\": \"Fixed\",\n    \"CommitHash\": \"9a1b7e3\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Answered', () => pm.expect(pm.response.json().State).to.eql('Answered'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "6. Verify It",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/verify",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "findings",
+                                "{{findingId}}",
+                                "verify"
+                            ]
+                        },
+                        "description": "Its author agrees with the answer, which closes the finding.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Evidence\": \"Ran the scenario again and it holds.\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Closed', () => pm.expect(pm.response.json().State).to.eql('Closed'));"
+                                ]
+                            }
+                        }
+                    ]
                 }
-            ]
+            ],
+            "description": "Findings (2.0.0): a defect one employee raises about another's work, followed from open to closed. Run the requests in order. Findings are filed by reviews and by the MCP tool file_finding, so the first request takes one that is open. See docs/REST_API.md#findings."
         },
         {
             "name": "Events",
@@ -18363,7 +18349,7 @@
                             "mode": "raw",
                             "raw": "{\n  \"BatchId\": \"screenshot-activity-demo\",\n  \"Days\": 42,\n  \"Density\": 3,\n  \"Entropy\": 1.3,\n  \"Seed\": 42,\n  \"ToUtc\": \"2026-10-14T01:00:00Z\"\n}"
                         },
-                        "description": "Global admin only. Use a current fixed UTC window and preserve the profile for replay. Generates terminal screenshot missions, API requests, events, read signals, and disabled Harbor metrics without dispatch/inference. See docs/SYNTHETIC_ACTIVITY.md."
+                        "description": "Global admin only. Use a current fixed UTC window and preserve the profile for replay. Generates terminal screenshot missions, API requests, events, and disabled Harbor metrics without dispatch/inference. See docs/SYNTHETIC_ACTIVITY.md."
                     }
                 }
             ]

@@ -14,9 +14,9 @@ namespace Test.Shared.Suites.Database
 
     /// <summary>
     /// Descriptors covering enumeration behavior across every persisted entity (fleets, vessels,
-    /// missions, voyages, captains, signals, events, docks): pagination page boundaries, ascending
+    /// missions, voyages, captains, events, docks): pagination page boundaries, ascending
     /// and descending created-date ordering, created-before/after date-range filtering, and
-    /// entity-specific filters (fleet, vessel, captain, voyage, mission, status/state, signal type,
+    /// entity-specific filters (fleet, vessel, captain, voyage, mission, status/state, event type,
     /// unread-only, event type) both alone and combined. The suite is predominantly positive; the
     /// negative cases assert that empty stores, pages beyond the last page, and filters that match
     /// nothing all yield empty result sets with correct totals.
@@ -938,215 +938,6 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
-            // Signal Enumeration Tests
-
-            cases.Add(CaseAsync("signal_enumerate_pagination_returns_correct_pages", "Signal enumerate pagination returns correct pages", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    for (int i = 0; i < 15; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, null, false, BaseTime.AddMinutes(i)));
-
-                    EnumerationQuery query = new EnumerationQuery();
-                    query.MaxResults = 5;
-                    query.Order = EnumerationOrderEnum.CreatedAscending;
-                    EnumerationResult<Signal> page1 = await db.Signals.EnumerateAsync(query);
-
-                    AssertEqual(5, page1.Objects.Count);
-                    AssertEqual(15, page1.TotalRecords);
-
-                    query.Skip = 5;
-                    EnumerationResult<Signal> page2 = await db.Signals.EnumerateAsync(query);
-                    AssertEqual(5, page2.Objects.Count);
-
-                    query.Skip = 10;
-                    EnumerationResult<Signal> page3 = await db.Signals.EnumerateAsync(query);
-                    AssertEqual(5, page3.Objects.Count);
-
-                    query.Skip = 15;
-                    EnumerationResult<Signal> page4 = await db.Signals.EnumerateAsync(query);
-                    AssertEqual(0, page4.Objects.Count);
-                    AssertEqual(15, page4.TotalRecords);
-
-                    HashSet<string> allIds = new HashSet<string>();
-                    foreach (Signal s in page1.Objects) allIds.Add(s.Id);
-                    foreach (Signal s in page2.Objects) allIds.Add(s.Id);
-                    foreach (Signal s in page3.Objects) allIds.Add(s.Id);
-                    AssertEqual(15, allIds.Count);
-                }
-            }));
-
-            cases.Add(CaseAsync("signal_enumerate_to_captain_id_filter_returns_only_matching", "Signal enumerate ToCaptainId filter returns only matching", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    Captain captainA = await db.Captains.CreateAsync(CreateCaptain("CaptainA", CaptainStateEnum.Idle, BaseTime));
-                    Captain captainB = await db.Captains.CreateAsync(CreateCaptain("CaptainB", CaptainStateEnum.Idle, BaseTime.AddMinutes(1)));
-
-                    for (int i = 0; i < 5; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Assignment, captainA.Id, false, BaseTime.AddMinutes(i)));
-                    for (int i = 0; i < 3; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Assignment, captainB.Id, false, BaseTime.AddMinutes(10 + i)));
-                    for (int i = 0; i < 2; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Assignment, null, false, BaseTime.AddMinutes(20 + i)));
-
-                    EnumerationQuery query = new EnumerationQuery();
-                    query.ToCaptainId = captainA.Id;
-                    EnumerationResult<Signal> result = await db.Signals.EnumerateAsync(query);
-
-                    AssertEqual(5, result.TotalRecords);
-                    foreach (Signal s in result.Objects)
-                        AssertEqual(captainA.Id, s.ToCaptainId);
-                }
-            }));
-
-            cases.Add(CaseAsync("signal_enumerate_signal_type_filter_returns_only_matching", "Signal enumerate SignalType filter returns only matching", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    for (int i = 0; i < 4; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Assignment, null, false, BaseTime.AddMinutes(i)));
-                    for (int i = 0; i < 3; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Progress, null, false, BaseTime.AddMinutes(10 + i)));
-                    for (int i = 0; i < 2; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Error, null, false, BaseTime.AddMinutes(20 + i)));
-                    await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Heartbeat, null, false, BaseTime.AddMinutes(30)));
-
-                    EnumerationQuery queryAssignment = new EnumerationQuery();
-                    queryAssignment.SignalType = "Assignment";
-                    EnumerationResult<Signal> assignmentResult = await db.Signals.EnumerateAsync(queryAssignment);
-                    AssertEqual(4, assignmentResult.TotalRecords);
-                    foreach (Signal s in assignmentResult.Objects)
-                        AssertEqual(SignalTypeEnum.Assignment, s.Type);
-
-                    EnumerationQuery queryProgress = new EnumerationQuery();
-                    queryProgress.SignalType = "Progress";
-                    EnumerationResult<Signal> progressResult = await db.Signals.EnumerateAsync(queryProgress);
-                    AssertEqual(3, progressResult.TotalRecords);
-
-                    EnumerationQuery queryError = new EnumerationQuery();
-                    queryError.SignalType = "Error";
-                    EnumerationResult<Signal> errorResult = await db.Signals.EnumerateAsync(queryError);
-                    AssertEqual(2, errorResult.TotalRecords);
-
-                    EnumerationQuery queryHeartbeat = new EnumerationQuery();
-                    queryHeartbeat.SignalType = "Heartbeat";
-                    EnumerationResult<Signal> heartbeatResult = await db.Signals.EnumerateAsync(queryHeartbeat);
-                    AssertEqual(1, heartbeatResult.TotalRecords);
-                }
-            }));
-
-            cases.Add(CaseAsync("signal_enumerate_unread_only_filter_returns_only_unread", "Signal enumerate unread only filter returns only unread", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    for (int i = 0; i < 5; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, null, false, BaseTime.AddMinutes(i)));
-                    for (int i = 0; i < 3; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, null, true, BaseTime.AddMinutes(10 + i)));
-
-                    EnumerationQuery queryUnread = new EnumerationQuery();
-                    queryUnread.UnreadOnly = true;
-                    EnumerationResult<Signal> unreadResult = await db.Signals.EnumerateAsync(queryUnread);
-                    AssertEqual(5, unreadResult.TotalRecords);
-                    foreach (Signal s in unreadResult.Objects)
-                        AssertFalse(s.Read);
-
-                    EnumerationQuery queryAll = new EnumerationQuery();
-                    EnumerationResult<Signal> allResult = await db.Signals.EnumerateAsync(queryAll);
-                    AssertEqual(8, allResult.TotalRecords);
-
-                    EnumerationQuery queryNotUnread = new EnumerationQuery();
-                    queryNotUnread.UnreadOnly = false;
-                    EnumerationResult<Signal> notUnreadResult = await db.Signals.EnumerateAsync(queryNotUnread);
-                    AssertEqual(8, notUnreadResult.TotalRecords);
-                }
-            }));
-
-            cases.Add(CaseAsync("signal_enumerate_ordering_works_correctly", "Signal enumerate ordering works correctly", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    Signal oldest = await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, null, false, BaseTime));
-                    Signal middle = await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, null, false, BaseTime.AddHours(1)));
-                    Signal newest = await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, null, false, BaseTime.AddHours(2)));
-
-                    EnumerationQuery queryDesc = new EnumerationQuery();
-                    queryDesc.Order = EnumerationOrderEnum.CreatedDescending;
-                    EnumerationResult<Signal> descResult = await db.Signals.EnumerateAsync(queryDesc);
-
-                    AssertEqual(newest.Id, descResult.Objects[0].Id);
-                    AssertEqual(oldest.Id, descResult.Objects[2].Id);
-
-                    EnumerationQuery queryAsc = new EnumerationQuery();
-                    queryAsc.Order = EnumerationOrderEnum.CreatedAscending;
-                    EnumerationResult<Signal> ascResult = await db.Signals.EnumerateAsync(queryAsc);
-
-                    AssertEqual(oldest.Id, ascResult.Objects[0].Id);
-                    AssertEqual(newest.Id, ascResult.Objects[2].Id);
-                }
-            }));
-
-            cases.Add(CaseAsync("signal_enumerate_date_filtering_works_correctly", "Signal enumerate date filtering works correctly", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    Signal old = await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, null, false, BaseTime));
-                    Signal mid = await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Mail, null, false, BaseTime.AddHours(2)));
-                    Signal recent = await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Error, null, false, BaseTime.AddHours(4)));
-
-                    EnumerationQuery query = new EnumerationQuery();
-                    query.CreatedAfter = BaseTime.AddHours(1);
-                    query.CreatedBefore = BaseTime.AddHours(3);
-                    EnumerationResult<Signal> result = await db.Signals.EnumerateAsync(query);
-
-                    AssertEqual(1, result.TotalRecords);
-                    AssertEqual(mid.Id, result.Objects[0].Id);
-                }
-            }));
-
-            cases.Add(CaseAsync("signal_enumerate_combined_filters_work_correctly", "Signal enumerate combined filters work correctly", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    Captain captain = await db.Captains.CreateAsync(CreateCaptain("FilterCaptain", CaptainStateEnum.Idle, BaseTime));
-
-                    for (int i = 0; i < 3; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Assignment, captain.Id, false, BaseTime.AddMinutes(i)));
-                    for (int i = 0; i < 2; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Assignment, captain.Id, true, BaseTime.AddMinutes(10 + i)));
-                    for (int i = 0; i < 4; i++)
-                        await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Progress, captain.Id, false, BaseTime.AddMinutes(20 + i)));
-
-                    EnumerationQuery query = new EnumerationQuery();
-                    query.ToCaptainId = captain.Id;
-                    query.SignalType = "Assignment";
-                    query.UnreadOnly = true;
-                    EnumerationResult<Signal> result = await db.Signals.EnumerateAsync(query);
-
-                    AssertEqual(3, result.TotalRecords);
-                    foreach (Signal s in result.Objects)
-                    {
-                        AssertEqual(captain.Id, s.ToCaptainId);
-                        AssertEqual(SignalTypeEnum.Assignment, s.Type);
-                        AssertFalse(s.Read);
-                    }
-                }
-            }));
 
             // Event Enumeration Tests
 
@@ -1664,10 +1455,6 @@ namespace Test.Shared.Suites.Database
                     AssertEqual(0, docks.TotalRecords);
                     AssertEqual(0, docks.Objects.Count);
 
-                    EnumerationResult<Signal> signals = await db.Signals.EnumerateAsync(query);
-                    AssertEqual(0, signals.TotalRecords);
-                    AssertEqual(0, signals.Objects.Count);
-
                     EnumerationResult<ArmadaEvent> events = await db.Events.EnumerateAsync(query);
                     AssertEqual(0, events.TotalRecords);
                     AssertEqual(0, events.Objects.Count);
@@ -1686,7 +1473,6 @@ namespace Test.Shared.Suites.Database
                     Voyage voyage = await db.Voyages.CreateAsync(CreateVoyage("TestVoyage", VoyageStatusEnum.Open, BaseTime));
                     Mission mission = await db.Missions.CreateAsync(CreateMission("TestMission", MissionStatusEnum.Pending, vessel.Id, captain.Id, voyage.Id, BaseTime));
                     await db.Docks.CreateAsync(CreateDock(vessel.Id, captain.Id, BaseTime));
-                    await db.Signals.CreateAsync(CreateSignal(SignalTypeEnum.Nudge, captain.Id, false, BaseTime));
                     await db.Events.CreateAsync(CreateEvent("test.event", captain.Id, mission.Id, vessel.Id, voyage.Id, BaseTime));
 
                     EnumerationQuery vesselQuery = new EnumerationQuery();
@@ -1706,12 +1492,6 @@ namespace Test.Shared.Suites.Database
                     EnumerationResult<Captain> captainResult = await db.Captains.EnumerateAsync(captainQuery);
                     AssertEqual(0, captainResult.TotalRecords);
                     AssertEqual(0, captainResult.Objects.Count);
-
-                    EnumerationQuery signalQuery = new EnumerationQuery();
-                    signalQuery.ToCaptainId = "cpt_nonexistent";
-                    EnumerationResult<Signal> signalResult = await db.Signals.EnumerateAsync(signalQuery);
-                    AssertEqual(0, signalResult.TotalRecords);
-                    AssertEqual(0, signalResult.Objects.Count);
 
                     EnumerationQuery eventQuery = new EnumerationQuery();
                     eventQuery.EventType = "nonexistent.type";
@@ -1876,15 +1656,6 @@ namespace Test.Shared.Suites.Database
             voyage.Status = status;
             voyage.CreatedUtc = createdUtc;
             return voyage;
-        }
-
-        private static Signal CreateSignal(SignalTypeEnum type, string? toCaptainId, bool read, DateTime createdUtc)
-        {
-            Signal signal = new Signal(type, "{\"test\":true}");
-            signal.ToCaptainId = toCaptainId;
-            signal.Read = read;
-            signal.CreatedUtc = createdUtc;
-            return signal;
         }
 
         private static ArmadaEvent CreateEvent(string eventType, string? captainId, string? missionId, string? vesselId, string? voyageId, DateTime createdUtc)

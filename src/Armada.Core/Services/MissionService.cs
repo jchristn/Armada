@@ -165,6 +165,16 @@ namespace Armada.Core.Services
         /// </summary>
         public LineageContext Lineages => _Context.Lineages;
 
+        /// <summary>
+        /// Findings: raised, answered and checked.
+        /// </summary>
+        public FindingService Findings => _Context.Findings;
+
+        /// <summary>
+        /// Changes plans that are in progress.
+        /// </summary>
+        public PlanAmendmentService PlanAmendments => _Context.PlanAmendments;
+
         #endregion
 
         #region Private-Members
@@ -291,6 +301,8 @@ namespace Armada.Core.Services
             _Context.LocalFiles = new LocalDockFileSystem();
             _Context.Logging = _Logging;
             _Context.Lineages = new LineageContext(_Database, _Settings, _Logging);
+            _Context.PlanAmendments = new PlanAmendmentService(_Context);
+            _Context.Findings = new FindingService(_Database, _Logging) { Amendments = _Context.PlanAmendments };
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;
             _Context.Settings = _Settings;

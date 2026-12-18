@@ -136,12 +136,12 @@ namespace Test.Shared.Suites.Services
 
                 EscalationService before = new EscalationService(CreateLogging(), testDb.Driver, settings);
                 await before.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "first").ConfigureAwait(false);
-                AssertEqual(1, await CountSignalsAsync(testDb).ConfigureAwait(false), "the rule fires");
+                AssertEqual(1, await CountFiredAsync(testDb).ConfigureAwait(false), "the rule fires");
 
                 EscalationService after = new EscalationService(CreateLogging(), testDb.Driver, settings);
                 await after.LoadRecoveryStateAsync().ConfigureAwait(false);
                 await after.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "after the restart").ConfigureAwait(false);
-                AssertEqual(1, await CountSignalsAsync(testDb).ConfigureAwait(false), "the cooldown survives the restart");
+                AssertEqual(1, await CountFiredAsync(testDb).ConfigureAwait(false), "the cooldown survives the restart");
 
                 // The previous run fired the rule six minutes ago, past its five-minute cooldown.
                 await new RecoveryStateStore(testDb.Driver).SaveAsync(RecoveryStateKinds.EscalationCooldown, EscalationTriggerEnum.PoolExhausted + ":pool",
@@ -149,7 +149,7 @@ namespace Test.Shared.Suites.Services
                 EscalationService later = new EscalationService(CreateLogging(), testDb.Driver, settings);
                 await later.LoadRecoveryStateAsync().ConfigureAwait(false);
                 await later.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "cooldown over").ConfigureAwait(false);
-                AssertEqual(2, await CountSignalsAsync(testDb).ConfigureAwait(false), "a cooldown that ended while stopped does not hold the rule");
+                AssertEqual(2, await CountFiredAsync(testDb).ConfigureAwait(false), "a cooldown that ended while stopped does not hold the rule");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Recovery State", cases: cases);
@@ -165,10 +165,10 @@ namespace Test.Shared.Suites.Services
             return new AdmiralService(logging, testDb.Driver, settings, captains, missions, new VoyageService(logging, testDb.Driver), docks);
         }
 
-        private static async Task<int> CountSignalsAsync(TestDatabase testDb)
+        private static async Task<int> CountFiredAsync(TestDatabase testDb)
         {
-            List<Signal> signals = await testDb.Driver.Signals.EnumerateRecentAsync(100).ConfigureAwait(false);
-            return signals.Count;
+            List<ArmadaEvent> fired = await testDb.Driver.Events.EnumerateByTypeAsync("escalation.fired", 100).ConfigureAwait(false);
+            return fired.Count;
         }
 
         private static async Task<Vessel> CreateVesselAsync(TestDatabase testDb)

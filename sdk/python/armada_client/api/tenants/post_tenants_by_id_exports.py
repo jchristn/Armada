@@ -53,9 +53,9 @@ def sync(
     """Start a tenant data export
 
      Starts writing the tenant's data to a zip (users without password hashes, credentials without
-    tokens, fleets, vessels, captains, Harbors, voyages, missions, signals, events, employees,
-    pipelines, entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a
-    time. Kept 7 days after it completes. Global admins, or tenant admins of the tenant.
+    tokens, fleets, vessels, captains, Harbors, voyages, missions, events, employees, pipelines,
+    entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a time. Kept 7
+    days after it completes. Global admins, or tenant admins of the tenant.
 
     Args:
         id (str): Tenant ID (ten_ prefix)
@@ -83,9 +83,9 @@ async def asyncio(
     """Start a tenant data export
 
      Starts writing the tenant's data to a zip (users without password hashes, credentials without
-    tokens, fleets, vessels, captains, Harbors, voyages, missions, signals, events, employees,
-    pipelines, entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a
-    time. Kept 7 days after it completes. Global admins, or tenant admins of the tenant.
+    tokens, fleets, vessels, captains, Harbors, voyages, missions, events, employees, pipelines,
+    entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a time. Kept 7
+    days after it completes. Global admins, or tenant admins of the tenant.
 
     Args:
         id (str): Tenant ID (ten_ prefix)

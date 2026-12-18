@@ -10,9 +10,9 @@ from attrs import field as _attrs_field
 from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
+    from ..models.armada_event import ArmadaEvent
     from ..models.armada_status_missions_by_status import ArmadaStatusMissionsByStatus
     from ..models.remote_tunnel_status import RemoteTunnelStatus
-    from ..models.signal import Signal
 
 
 T = TypeVar("T", bound="ArmadaStatus")
@@ -28,7 +28,7 @@ _WIRE_NAMES = camel_names(
     "OpenVoyages",
     "MemoryPressureDeferrals",
     "MissionsByStatus",
-    "RecentSignals",
+    "RecentEvents",
     "TimestampUtc",
     "RemoteTunnel",
 )
@@ -48,7 +48,7 @@ class ArmadaStatus:
         open_voyages (int):
         memory_pressure_deferrals (int):
         missions_by_status (ArmadaStatusMissionsByStatus):
-        recent_signals (list[Signal]):
+        recent_events (list[ArmadaEvent]):
         timestamp_utc (datetime.datetime):
         remote_tunnel (RemoteTunnelStatus):
     """
@@ -63,7 +63,7 @@ class ArmadaStatus:
     open_voyages: int
     memory_pressure_deferrals: int
     missions_by_status: ArmadaStatusMissionsByStatus
-    recent_signals: list[Signal]
+    recent_events: list[ArmadaEvent]
     timestamp_utc: datetime.datetime
     remote_tunnel: RemoteTunnelStatus
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -89,10 +89,10 @@ class ArmadaStatus:
 
         missions_by_status = self.missions_by_status.to_dict()
 
-        recent_signals = []
-        for recent_signals_item_data in self.recent_signals:
-            recent_signals_item = recent_signals_item_data.to_dict()
-            recent_signals.append(recent_signals_item)
+        recent_events = []
+        for recent_events_item_data in self.recent_events:
+            recent_events_item = recent_events_item_data.to_dict()
+            recent_events.append(recent_events_item)
 
         timestamp_utc = utc_text(self.timestamp_utc)
 
@@ -112,7 +112,7 @@ class ArmadaStatus:
                 "OpenVoyages": open_voyages,
                 "MemoryPressureDeferrals": memory_pressure_deferrals,
                 "MissionsByStatus": missions_by_status,
-                "RecentSignals": recent_signals,
+                "RecentEvents": recent_events,
                 "TimestampUtc": timestamp_utc,
                 "RemoteTunnel": remote_tunnel,
             }
@@ -122,9 +122,9 @@ class ArmadaStatus:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.armada_event import ArmadaEvent  # noqa: PLC0415
         from ..models.armada_status_missions_by_status import ArmadaStatusMissionsByStatus  # noqa: PLC0415
         from ..models.remote_tunnel_status import RemoteTunnelStatus  # noqa: PLC0415
-        from ..models.signal import Signal  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         total_captains = d.pop("TotalCaptains")
@@ -147,12 +147,12 @@ class ArmadaStatus:
 
         missions_by_status = ArmadaStatusMissionsByStatus.from_dict(d.pop("MissionsByStatus"))
 
-        recent_signals = []
-        _recent_signals = d.pop("RecentSignals")
-        for recent_signals_item_data in _recent_signals:
-            recent_signals_item = Signal.from_dict(recent_signals_item_data)
+        recent_events = []
+        _recent_events = d.pop("RecentEvents")
+        for recent_events_item_data in _recent_events:
+            recent_events_item = ArmadaEvent.from_dict(recent_events_item_data)
 
-            recent_signals.append(recent_signals_item)
+            recent_events.append(recent_events_item)
 
         timestamp_utc = datetime.datetime.fromisoformat(d.pop("TimestampUtc"))
 
@@ -169,7 +169,7 @@ class ArmadaStatus:
             open_voyages=open_voyages,
             memory_pressure_deferrals=memory_pressure_deferrals,
             missions_by_status=missions_by_status,
-            recent_signals=recent_signals,
+            recent_events=recent_events,
             timestamp_utc=timestamp_utc,
             remote_tunnel=remote_tunnel,
         )

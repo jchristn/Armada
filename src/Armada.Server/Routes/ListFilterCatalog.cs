@@ -129,7 +129,6 @@ namespace Armada.Server.Routes
                 Pair("/voyages", query, With(_Owner, _Dates, "status")),
                 Post("/voyages/progress/enumerate", query, With(_Dates, "status", "?includeBlockers")),
                 Pair("/merge-queue", query, With(_Owner, _Dates, "status", "vesselId", "missionId")),
-                Pair("/signals", query, With(_Owner, _Dates, "signalType", "toCaptainId", "unreadOnly")),
                 Pair("/events", query, With(_Owner, _Dates, "@eventType", "type=eventType", "captainId", "missionId", "vesselId", "voyageId", "limit=maxResults")),
 
                 // Employees, executives, conversations and authority
@@ -151,6 +150,7 @@ namespace Armada.Server.Routes
                 Post("/inbox/enumerate", query),
                 Post("/lineages/enumerate", typeof(LineageEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Post("/agent-tasks/enumerate", typeof(AgentTaskEnumerateRequest), With(new string[] { "*", "status", "voyageId", "missionId" }, _Dates)),
+                Post("/findings/enumerate", typeof(FindingEnumerateRequest), With(new string[] { "*", "status", "voyageId", "missionId", "vesselId" }, _Dates)),
                 Post("/freezes/enumerate", typeof(FreezeEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Get("/directory", typeof(DirectorySearchRequest), "*"),
                 Post("/team-connections/enumerate", typeof(TeamConnectionEnumerateRequest), With(new string[] { "*" }, _Dates)),

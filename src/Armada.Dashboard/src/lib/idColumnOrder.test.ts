@@ -52,7 +52,7 @@ describe('ID column order', () => {
   });
 
   it('tables without a name column keep the ID first', () => {
-    for (const file of ['pages/Docks.tsx', 'pages/Signals.tsx', 'pages/Events.tsx', 'pages/MergeQueue.tsx', 'components/vessels/import/ImportHistory.tsx']) {
+    for (const file of ['pages/Docks.tsx', 'pages/Events.tsx', 'pages/MergeQueue.tsx', 'components/vessels/import/ImportHistory.tsx']) {
       expect(columnKeys(file)[0]).toBe('id');
     }
   });

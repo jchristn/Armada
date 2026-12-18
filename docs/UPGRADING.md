@@ -552,6 +552,29 @@ and the columns `voyages.source_planning_session_id`, `voyages.source_planning_m
 The `armada backlog` commands keep their names and call the objective routes. The SDK methods that went are listed in
 [SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md).
 
+#### Signals are events and findings
+
+Signals are gone. What Armada itself wrote as a signal is an event, and a defect that one employee finds in another's work is a
+finding ([REST_API.md](REST_API.md#findings)) that must be answered.
+
+Migration 255 carries every stored signal of type `Assignment`, `Progress`, `Mail` and `Nudge` over as an event with the id
+`evt_` followed by the signal's id, with its time, tenant, owner and captain. The read mark and the sender of a message between
+two captains are not kept. `Completion` and `Error` signals repeated an event that is already there, and `Heartbeat` said
+nothing, so they are not copied; the backup holds them. The table `signals` is dropped at the end.
+
+| 1.x | 2.0.0 |
+|---|---|
+| `GET` and `POST /api/v1/signals/...` | `/api/v1/events/...` to read; `POST /api/v1/messages` to tell an employee something. The old routes answer `410` |
+| MCP `send_signal`, `delete_signals`; `enumerate` with `signals`, `signalType`, `toCaptainId`, `unreadOnly`, `includeMessage` | `send_message`; `delete_events`; `enumerate` with `events` and `eventType` |
+| WebSocket `list_signals`, `send_signal` | `list_events`, `send_message` |
+| `RecentSignals` in the status answer | `RecentEvents` |
+| Signals of type `Assignment`, `Progress` | Events `mission.assigned`, `captain.progress` |
+| `/signals`, `/signals/{id}`, `/activity?source=signals` | `/activity?source=events` |
+| `signals.json` in a tenant export | Nothing; the events of the tenant are in `events.json` |
+
+A review that asks for changes now files its findings as records, and the rework must answer each one. A handoff artifact
+written before the upgrade still reads (`SchemaVersion` 1, no `FindingId`).
+
 #### Unknown list filters are refused
 
 A list request that sends a filter its list does not take now answers `400` with `UnknownFilter` where 1.x ignored it, for
@@ -948,7 +971,7 @@ Long-running installs accumulate conversations, job records, and import history.
 | `jobRetentionDays` | 30 | 0 to 3650 | Delete finished background jobs (Succeeded, Failed, Cancelled) older than this. The newest finished job of each kind and name per tenant is kept, because schedules such as vessel health measure from it. Harbor metrics (Harbor job records, link samples, and link events) follow the same retention. |
 | `importBatchRetentionDays` | 90 | 0 to 3650 | Delete finished vessel import batches (Completed, CompletedWithFailures, Failed) with their items and fleet recommendations. Imported vessels are not affected; batches still categorizing are kept. |
 
-Other data has its own controls. Fleet action runs (and their captured output) follow `fleetActions.runRetentionDays` (default 30). Request history follows `requestHistoryRetentionDays` (default 30). Completed voyages and missions, ended turns, old signals, and old events follow `dataRetentionDays` (default 30) on every database provider; expiry keeps anything a remaining record points at (see [Retention](OPERATIONS.md#retention)). Vessel health findings need no retention: each evaluation replaces the previous findings for a vessel instead of adding history. Black box entries are not touched by any of these; they follow `blackBox.retention` and their own garbage collector (see [Black box retention and storage](OPERATIONS.md#black-box-retention-and-storage)).
+Other data has its own controls. Fleet action runs (and their captured output) follow `fleetActions.runRetentionDays` (default 30). Request history follows `requestHistoryRetentionDays` (default 30). Completed voyages and missions, ended turns, and old events follow `dataRetentionDays` (default 30) on every database provider; expiry keeps anything a remaining record points at (see [Retention](OPERATIONS.md#retention)). Vessel health findings need no retention: each evaluation replaces the previous findings for a vessel instead of adding history. Black box entries are not touched by any of these; they follow `blackBox.retention` and their own garbage collector (see [Black box retention and storage](OPERATIONS.md#black-box-retention-and-storage)).
 
 ## Testing an upgrade
 

@@ -42,6 +42,11 @@ namespace Armada.Core.Enums
         Freeze,
 
         /// <summary>A lineage.</summary>
-        Lineage
+        Lineage,
+
+        /// <summary>
+        /// A finding (fnd_).
+        /// </summary>
+        Finding
     }
 }

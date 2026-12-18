@@ -20,7 +20,6 @@ const RuntimeLoginDetail = lazy(() => import('./pages/RuntimeLoginDetail'));
 const MissionDetail = lazy(() => import('./pages/MissionDetail'));
 const VoyageDetail = lazy(() => import('./pages/VoyageDetail'));
 const VoyageCreate = lazy(() => import('./pages/VoyageCreate'));
-const SignalDetail = lazy(() => import('./pages/SignalDetail'));
 const EventDetail = lazy(() => import('./pages/EventDetail'));
 const DockDetail = lazy(() => import('./pages/DockDetail'));
 const MergeQueueDetail = lazy(() => import('./pages/MergeQueueDetail'));
@@ -109,8 +108,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="voyages/:id" element={<VoyageDetail />} />
 
         <Route path="activity" element={<Activity />} />
-        <Route path="signals" element={<LegacyPageRedirect to="/activity?source=signals" />} />
-        <Route path="signals/:id" element={<SignalDetail />} />
+        <Route path="signals" element={<LegacyPageRedirect to="/activity?source=events" />} />
+        <Route path="signals/:id" element={<LegacyPageRedirect to="/activity?source=events" />} />
 
         <Route path="events/:id" element={<EventDetail />} />
 

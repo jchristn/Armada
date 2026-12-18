@@ -454,9 +454,7 @@ namespace Armada.Core.Services
 
                         await _Database.Missions.TryUpdateRuntimeContextAsync(mission.Id, captain.Id, processId,
                             captain.LastHeartbeatUtc, captain.RecoveryAttempts, token).ConfigureAwait(false);
-                        Signal signal = new Signal(SignalTypeEnum.Assignment, "Auto-recovery attempt " + captain.RecoveryAttempts + " for mission: " + mission.Title);
-                        signal.ToCaptainId = captain.Id;
-                        await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
+                        await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.RecoveryAttempted, "Recovery attempt " + captain.RecoveryAttempts + " of " + _Settings.MaxRecoveryAttempts + ": " + mission.Title, mission, captain.Id, token).ConfigureAwait(false);
 
                         _Logging.Info(_Header + "recovered captain " + captain.Id + " with process " + processId);
                     }
@@ -780,6 +778,7 @@ namespace Armada.Core.Services
                     BlackBoxSiteFacts.ApplyException(context, exception);
                     context.Note = "Auto-recovery attempt " + captain.RecoveryAttempts + " of " + _Settings.MaxRecoveryAttempts + " could not continue.";
                 }, token).ConfigureAwait(false);
+                await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.Failed, "Mission failed: " + mission.Title + " (" + reason + ")", mission, captain.Id, token).ConfigureAwait(false);
             }
 
             // Failed stall recovery must retain edits, including when the replacement launch throws.
@@ -802,13 +801,6 @@ namespace Armada.Core.Services
             captain.State = CaptainStateEnum.Idle;
             captain.LastUpdateUtc = DateTime.UtcNow;
             await _Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
-
-            if (mission != null)
-            {
-                Signal signal = new Signal(SignalTypeEnum.Error, "Mission " + mission.Id + " failed during auto-recovery: " + reason);
-                signal.FromCaptainId = captain.Id;
-                await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
-            }
         }
 
         #endregion

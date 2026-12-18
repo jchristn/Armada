@@ -74,6 +74,9 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/organization/manifest/apply");
             Stores("POST /api/v1/organization/manifest/applies/{id}/revert");
             Stores("POST /api/v1/lineages/{id}/close");
+            Stores("POST /api/v1/findings/{id}/dispose");
+            Stores("POST /api/v1/findings/{id}/verify");
+            Stores("POST /api/v1/findings/{id}/reopen");
             Stores("POST /api/v1/employees/{id}/authority");
             Stores("POST /api/v1/employees/{id}/retune");
             Stores("POST /api/v1/employees/{id}/trials");
@@ -144,7 +147,6 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/releases/{id}/refresh");
             Stores("POST /api/v1/runbooks");
             Stores("POST /api/v1/runbooks/{id}/executions");
-            Stores("POST /api/v1/signals");
             Stores("POST /api/v1/skills");
             Stores("POST /api/v1/team-connections");
             None("POST /api/v1/server/stop", "It stops or replaces the Admiral, which could then not answer a repeat.");
@@ -240,7 +242,6 @@ namespace Armada.Core.Authorization
             Stores("cancel_voyage");
             Stores("repair_dock");
             Stores("unstick_dock");
-            Stores("send_signal");
             Stores("enqueue_merge");
             Stores("cancel_merge");
             Stores("process_merge_entry");
@@ -279,6 +280,10 @@ namespace Armada.Core.Authorization
             Stores("act_for_team");
             Stores("request_authority");
             Stores("assign_work");
+            Stores("file_finding");
+            Stores("dispose_finding");
+            Stores("verify_finding");
+            Stores("armada_amend_plan");
             Stores("deny_deployment");
             None("stop_server", "It stops or replaces the Admiral, which could then not answer a repeat.");
         }

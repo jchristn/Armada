@@ -232,6 +232,20 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
 Freezes" and "Armada Organization" show these series.
 
+### Findings and reviews
+
+Added in 2.0.0. No id, name or text is ever a label.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_findings_total` | counter | `severity`, `target` | Findings raised. `target` is what they are about, such as `change` or `plan` |
+| `armada_findings_dispositions_total` | counter | `disposition`, `verification` | Answers, counted with `verification` `pending` when they are given and again with `verified` or `reopened` when the author checks them |
+| `armada_findings_time_to_disposition_seconds` | histogram | `disposition`, `verification` | Time from a finding being raised to its first answer |
+| `armada_review_rounds` | histogram | none | Review rounds a piece of work took until it passed |
+
+A reviewer's precision is not a metric. Each finding stores `Upheld`: true when its addressee fixed or deferred it, or when a
+dispute over it was decided for its author. Precision is the upheld findings over the findings raised.
+
 ### One trace per turn
 
 A turn has a root span, `armada.turn`, from the moment it is queued until it ends. It carries `armada.turn.id`,

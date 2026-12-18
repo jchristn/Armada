@@ -102,7 +102,7 @@ namespace Armada.Core.Database
         /// <summary>
         /// Tables whose rows <see cref="CountRowsAsync"/> may count, each with a tenant_id and created_utc column.
         /// </summary>
-        internal static readonly string[] CountableTables = new[] { "users", "captains", "harbors", "vessels", "fleets", "missions", "voyages", "credentials", "signals", "events", "docks", "merge_entries", "employees", "pipelines" };
+        internal static readonly string[] CountableTables = new[] { "users", "captains", "harbors", "vessels", "fleets", "missions", "voyages", "credentials", "events", "docks", "merge_entries", "employees", "pipelines" };
 
         /// <summary>
         /// Token usage columns <see cref="SumTokenUsageAsync"/> may sum.

@@ -9,7 +9,7 @@ namespace Armada.Tui.Screens.Operations
     using TUIKit.Input;
 
     /// <summary>
-    /// A short list of lines, some of which act on <c>Enter</c> or a click (alert banners with View, recent signals,
+    /// A short list of lines, some of which act on <c>Enter</c> or a click (alert banners with View, recent events,
     /// linked records). <c>Up</c>/<c>Down</c> move between lines; focusable only when some line has an action.
     /// Not thread-safe.
     /// </summary>

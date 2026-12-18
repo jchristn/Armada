@@ -168,6 +168,12 @@ namespace Armada.Core.Enums
         /// <summary>
         /// The vendor allowance of every captain that could run it is used up until it resets.
         /// </summary>
-        AllowanceExhausted
+        AllowanceExhausted,
+
+        /// <summary>
+        /// A blocking finding says that the plan the mission builds from is wrong (2.0.0). It starts when the finding is
+        /// answered: the planner changed the plan, or rejected the finding.
+        /// </summary>
+        AwaitingAmendment
     }
 }

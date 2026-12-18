@@ -288,14 +288,12 @@ namespace Armada.Server.WebSocket
             list.Add(Call("CLI permissions", "update_cli_permission_rule", "PUT", "/cli-permissions/rules/{id}"));
             list.Add(Call("CLI permissions", "delete_cli_permission_rule", "DELETE", "/cli-permissions/rules/{id}"));
 
-            // Signals and events
-            list.Add(List("Signals and events", "list_signals", "/signals/enumerate"));
-            list.Add(Call("Signals and events", "send_signal", "POST", "/signals"));
-            list.Add(List("Signals and events", "list_events", "/events/enumerate"));
-            list.Add(Call("Signals and events", "get_event", "GET", "/events/{id}"));
-            list.Add(Call("Signals and events", "delete_event", "DELETE", "/events/{id}"));
-            list.Add(Call("Signals and events", "delete_events", "POST", "/events/delete/multiple"));
-            list.Add(List("Signals and events", "list_history", "/history/enumerate"));
+            // Events and history
+            list.Add(List("Events and history", "list_events", "/events/enumerate"));
+            list.Add(Call("Events and history", "get_event", "GET", "/events/{id}"));
+            list.Add(Call("Events and history", "delete_event", "DELETE", "/events/{id}"));
+            list.Add(Call("Events and history", "delete_events", "POST", "/events/delete/multiple"));
+            list.Add(List("Events and history", "list_history", "/history/enumerate"));
 
             // Docks
             list.Add(List("Docks", "list_docks", "/docks/enumerate"));
@@ -413,6 +411,12 @@ namespace Armada.Server.WebSocket
 
             // Agent tasks
             list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
+
+            // Findings
+            list.Add(Call("Findings", "get_finding", "GET", "/findings/{id}"));
+            list.Add(Call("Findings", "dispose_finding", "POST", "/findings/{id}/dispose"));
+            list.Add(Call("Findings", "verify_finding", "POST", "/findings/{id}/verify"));
+            list.Add(Call("Findings", "reopen_finding", "POST", "/findings/{id}/reopen"));
             list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
@@ -684,7 +688,6 @@ namespace Armada.Server.WebSocket
                 Type("missions", "/missions/enumerate", "mission"),
                 Type("voyages", "/voyages/enumerate", "voyage"),
                 Type("docks", "/docks/enumerate", "dock"),
-                Type("signals", "/signals/enumerate", "signal"),
                 Type("events", "/events/enumerate", "event"),
                 Type("merge_queue", "/merge-queue/enumerate", "mergequeue", "merge_entries"),
                 Type("objectives", "/objectives/enumerate", "objective"),
@@ -711,6 +714,7 @@ namespace Armada.Server.WebSocket
                 Type("proposals", "/conversations/{id}/proposals/enumerate", "proposal"),
                 Type("lineages", "/lineages/enumerate", "lineage"),
                 Type("agent_tasks", "/agent-tasks/enumerate", "agent_task"),
+                Type("findings", "/findings/enumerate", "finding"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
                 Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),
                 Type("trials", "/trials/enumerate", "trial"),

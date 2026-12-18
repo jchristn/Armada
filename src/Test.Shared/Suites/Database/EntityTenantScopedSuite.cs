@@ -14,7 +14,7 @@ namespace Test.Shared.Suites.Database
 
     /// <summary>
     /// Descriptors verifying tenant-scoped overloads (ReadAsync, DeleteAsync, EnumerateAsync)
-    /// enforce tenant isolation across Fleet (exhaustive), Vessel, Mission, and Signal.
+    /// enforce tenant isolation across Fleet (exhaustive), Vessel, and Mission.
     /// Positive cases confirm same-tenant reads, deletes, and correctly counted enumerations;
     /// negative cases confirm cross-tenant reads return null and cross-tenant deletes are no-ops.
     /// </summary>
@@ -325,54 +325,6 @@ namespace Test.Shared.Suites.Database
 
                     List<Mission> t2Missions = await db.Missions.EnumerateAsync(t2);
                     AssertEqual(1, t2Missions.Count);
-                }
-            }));
-
-            // -- Signal --
-
-            cases.Add(CaseAsync("signal_read_wrong_tenant_returns_null", "Signal ReadAsync(tenantId, id) returns null for wrong tenant", TestTags.Negative, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    TenantPairResult tenants = await CreateTwoTenantsAsync(db);
-                    string t1 = tenants.TenantA;
-                    string t2 = tenants.TenantB;
-
-                    Signal signal = new Signal(SignalTypeEnum.Assignment, "{\"data\":1}");
-                    signal.TenantId = t1;
-                    await db.Signals.CreateAsync(signal);
-
-                    AssertNotNull(await db.Signals.ReadAsync(t1, signal.Id));
-                    AssertNull(await db.Signals.ReadAsync(t2, signal.Id));
-                }
-            }));
-
-            cases.Add(CaseAsync("signal_enumerate_returns_correct_count", "Signal EnumerateAsync(tenantId) returns correct count", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    TenantPairResult tenants = await CreateTwoTenantsAsync(db);
-                    string t1 = tenants.TenantA;
-                    string t2 = tenants.TenantB;
-
-                    Signal s1 = new Signal(SignalTypeEnum.Nudge) { TenantId = t1 };
-                    Signal s2 = new Signal(SignalTypeEnum.Heartbeat) { TenantId = t1 };
-                    Signal s3 = new Signal(SignalTypeEnum.Error) { TenantId = t2 };
-                    await db.Signals.CreateAsync(s1);
-                    await db.Signals.CreateAsync(s2);
-                    await db.Signals.CreateAsync(s3);
-
-                    List<Signal> t1Signals = await db.Signals.EnumerateAsync(t1);
-                    AssertEqual(2, t1Signals.Count);
-                    foreach (Signal s in t1Signals)
-                    {
-                        AssertEqual(t1, s.TenantId, "All enumerated signals should belong to t1");
-                    }
-
-                    List<Signal> t2Signals = await db.Signals.EnumerateAsync(t2);
-                    AssertEqual(1, t2Signals.Count);
                 }
             }));
 

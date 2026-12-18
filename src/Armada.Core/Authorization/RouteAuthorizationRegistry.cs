@@ -463,6 +463,13 @@ namespace Armada.Core.Authorization
             // AgentTaskRoutes: AgentTaskService decides who may see a task.
             Add("POST", "/api/v1/agent-tasks/enumerate", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/agent-tasks/{id}", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
+            // FindingRoutes: FindingService decides who may see a finding, answer it and check the answer.
+            Add("POST", "/api/v1/findings/enumerate", "Finding", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/findings/{id}", "Finding", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/findings/{id}/dispose", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/findings/{id}/verify", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/findings/{id}/reopen", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/lineages/{id}/close", "Lineage", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // ExecutiveRoutes: OfficeService holds a caller to the executives they may talk to, and changes of an office to its owner and admins.
@@ -597,13 +604,6 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/runtimes/mux/endpoints/{name}", "Runtime", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // SignalRoutes
-            Add("GET", "/api/v1/signals", "Signal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/signals/enumerate", "Signal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/signals", "Signal", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
-            Add("GET", "/api/v1/signals/{id}", "Signal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("PUT", "/api/v1/signals/{id}/read", "Signal", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
-            Add("DELETE", "/api/v1/signals/{id}", "Signal", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/signals/delete/multiple", "Signal", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
             // SkillRoutes
             Add("GET", "/api/v1/skills", "Skill", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

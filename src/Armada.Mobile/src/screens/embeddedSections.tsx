@@ -24,7 +24,7 @@ export interface EmbeddedHub {
 
 /**
  * Placeholder hubs that already serve some of their sections. None remain: the Captains hub (W3.2) embeds the Docks
- * list in its Docks tab, and the Activity hub (W4.3) embeds the Events and Signals lists. Kept so a later list built
+ * list in its Docks tab, and the Activity hub (W4.3) embeds the Events list. Kept so a later list built
  * ahead of its hub can be served the same way.
  */
 export const EMBEDDED_SECTIONS: Record<string, EmbeddedHub> = {};

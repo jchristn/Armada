@@ -90,7 +90,6 @@ namespace Armada.Core.Database.Sqlite
             Objectives = new ObjectiveMethods(this, _Settings, _Logging);
             Jobs = new JobMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
-            Signals = new SignalMethods(this, _Settings, _Logging);
             Events = new EventMethods(this, _Settings, _Logging);
             RequestHistory = new RequestHistoryMethods(this, _Settings, _Logging);
             MergeEntries = new MergeEntryMethods(this, _Settings, _Logging);
@@ -111,6 +110,7 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            Findings = new FindingMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -218,7 +218,6 @@ namespace Armada.Core.Database.Sqlite
             Objectives = new ObjectiveMethods(this, _Settings, _Logging);
             Jobs = new JobMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
-            Signals = new SignalMethods(this, _Settings, _Logging);
             Events = new EventMethods(this, _Settings, _Logging);
             RequestHistory = new RequestHistoryMethods(this, _Settings, _Logging);
             MergeEntries = new MergeEntryMethods(this, _Settings, _Logging);
@@ -239,6 +238,7 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            Findings = new FindingMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -1064,26 +1064,6 @@ namespace Armada.Core.Database.Sqlite
             try { dock.RepositoryPath = NullableString(reader["repository_path"]); } catch { }
             try { dock.CheckoutPath = NullableString(reader["checkout_path"]); } catch { }
             return dock;
-        }
-
-        /// <summary>
-        /// Convert a SqliteDataReader row to a Signal model.
-        /// </summary>
-        /// <param name="reader">Data reader positioned on a row.</param>
-        /// <returns>Signal instance.</returns>
-        internal static Signal SignalFromReader(SqliteDataReader reader)
-        {
-            Signal signal = new Signal();
-            signal.Id = reader["id"].ToString()!;
-            signal.TenantId = NullableString(reader["tenant_id"]);
-            signal.UserId = NullableString(reader["user_id"]);
-            signal.FromCaptainId = NullableString(reader["from_captain_id"]);
-            signal.ToCaptainId = NullableString(reader["to_captain_id"]);
-            signal.Type = Enum.Parse<SignalTypeEnum>(reader["type"].ToString()!);
-            signal.Payload = NullableString(reader["payload"]);
-            signal.Read = Convert.ToInt64(reader["read"]) == 1;
-            signal.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
-            return signal;
         }
 
         /// <summary>

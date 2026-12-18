@@ -33,11 +33,10 @@ export interface DashboardStatusData {
   openVoyages?: number;
   memoryPressureDeferrals?: number;
   missionsByStatus: Record<string, number>;
-  recentSignals: Array<{
+  recentEvents: Array<{
     id: string;
-    type: string;
-    payload?: string;
-    message?: string;
+    eventType: string;
+    message: string;
     createdUtc: string;
   }>;
 }

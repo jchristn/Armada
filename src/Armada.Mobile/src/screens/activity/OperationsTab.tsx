@@ -3,8 +3,8 @@ import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import type { OperationsDetailProps, OperationsListProps } from '../operations/listTypes';
 
 /**
- * An Activity source served by W2's Operations list and detail (Events, Signals): phones push the item's own route
- * (/events/:id, /signals/:id); tablets show the detail beside the list.
+ * An Activity source served by W2's Operations list and detail (Events, Lineages): phones push the item's own route
+ * (/events/:id); tablets show the detail beside the list.
  */
 export function OperationsTab({ List, Detail, route }: {
   List: ComponentType<OperationsListProps>;

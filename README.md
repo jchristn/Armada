@@ -396,7 +396,7 @@ flowchart TD
     create["Create voyage and missions<br/>one mission per task per stage: Pending"]
     assign["Assign a captain<br/>preferred captain, employee, tier, Harbor routing"]
     dock["Provision dock<br/>git worktree on the mission branch"]
-    work["Captain works: InProgress<br/>logs, signals, heartbeat"]
+    work["Captain works: InProgress<br/>logs, progress, heartbeat"]
     stall["Stall recovery<br/>repair dock and relaunch,<br/>up to MaxRecoveryAttempts"]
     produced["WorkProduced"]
     gate{"Stage has a<br/>review gate?"}
@@ -478,7 +478,7 @@ Armada recovers from these kinds of trouble without you:
 | **Mission** | Task | One atomic unit of work, assigned to one captain, targeting one vessel. |
 | **Voyage** | Batch | A group of related missions dispatched together. |
 | **Dock** | Worktree | The git worktree provisioned for a mission so its work stays isolated on its own branch. A dock lives on one host's filesystem. |
-| **Signal** | Message | A message between the Admiral and captains for progress and coordination. |
+| **Finding** | Feedback | A defect one employee raises about another's work. Its addressee answers, and its author checks the answer. |
 | **Employee** | Role | A named role (Worker, Architect, TestEngineer, Judge, and others) with its own prompt template. |
 | **Pipeline** | Workflow | An ordered sequence of employee stages, set per fleet or vessel and overridable per dispatch. |
 | **Prompt Template** | Instructions | A user-editable template; every prompt Armada sends is template-driven with `{Placeholder}` parameters. |
@@ -764,13 +764,13 @@ The app is not yet in the App Store or Google Play; install a build from whoever
 
 ## Activity and Monitoring
 
-Mission history on the dashboard shows completed and failed work over time. Activity gathers the cross-entity timeline, API requests, events, signals, and model usage. Background task outcomes appear in Events; failures also emit error signals and the latest actionable failure appears in Needs You. Harbor Charts show jobs, concurrency, launch speed, link health, and tokens for one host.
+Mission history on the dashboard shows completed and failed work over time. Activity gathers the cross-entity timeline, API requests, events, and model usage. Background task outcomes appear in Events; failures also emit error signals and the latest actionable failure appears in Needs You. Harbor Charts show jobs, concurrency, launch speed, link health, and tokens for one host.
 
 Token calendars supplement the existing monitoring charts in dashboard/mobile Activity → Token Usage and Harbor Charts. The TUI Token Usage tab shows daily activity; `u` opens the navigable calendar. See [token heatmaps and screenshot data](archive/TOKEN_USAGE_HEATMAP.md).
 
 ### Synthetic Activity for Screenshots
 
-Populate mission, API, event, signal, and Harbor activity charts with the [C# synthetic activity generator](docs/SYNTHETIC_ACTIVITY.md), using configurable database/API targets, density, entropy, seed, and history windows.
+Populate mission, API, event, and Harbor activity charts with the [C# synthetic activity generator](docs/SYNTHETIC_ACTIVITY.md), using configurable database/API targets, density, entropy, seed, and history windows.
 
 ## Screenshots
 
@@ -1213,7 +1213,7 @@ curl -H "$AUTH" $API/captains            # List captains
 curl $API/status/health                  # Health check (no auth required)
 ```
 
-Full CRUD is available for fleets, vessels, missions, voyages, captains, signals, events, playbooks, prompt templates, employees, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers Ask Armada threads, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
+Full CRUD is available for fleets, vessels, missions, voyages, captains, events, playbooks, prompt templates, employees, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers Ask Armada threads, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
 
 See [docs/REST_API.md](docs/REST_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/DELIVERY_OPERATIONS.md](docs/DELIVERY_OPERATIONS.md) for the delivery workflow, and [docs/TELEMETRY.md](docs/TELEMETRY.md) for metrics and dashboards.
 
@@ -1337,7 +1337,7 @@ erDiagram
     MISSION }o--o| MISSION : "depends on"
 ```
 
-ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `emp_` (employee), `dck_` (dock), `sig_` (signal), `mrg_` (merge entry), `evt_` (event), `hbr_` (Harbor), `ath_` (Ask thread), `usr_`, `ten_`, and `crd_`. Each mission carries the employee of its stage and depends on the previous stage's mission.
+ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `emp_` (employee), `dck_` (dock), `fnd_` (finding), `mrg_` (merge entry), `evt_` (event), `hbr_` (Harbor), `ath_` (Ask thread), `usr_`, `ten_`, and `crd_`. Each mission carries the employee of its stage and depends on the previous stage's mission.
 
 ### Technology Stack
 

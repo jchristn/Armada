@@ -48,7 +48,10 @@ namespace Armada.Core.Services
             Rule("POST", "/api/v1/employees/{id}/restore", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
             // Placing a freeze has no item yet; the freeze itself records who placed it, when and why.
             Rule("POST", "/api/v1/freezes/{id}/release", "id", "unfreeze", "freezeId", AttentionItemKindEnum.Freeze, AttentionActEnum.Released),
-            Rule("POST", "/api/v1/lineages/{id}/close", "id", null, null, AttentionItemKindEnum.Lineage, AttentionActEnum.Closed)
+            Rule("POST", "/api/v1/lineages/{id}/close", "id", null, null, AttentionItemKindEnum.Lineage, AttentionActEnum.Closed),
+            Rule("POST", "/api/v1/findings/{id}/dispose", "id", "dispose_finding", "findingId", AttentionItemKindEnum.Finding, AttentionActEnum.Edited),
+            Rule("POST", "/api/v1/findings/{id}/verify", "id", "verify_finding", "findingId", AttentionItemKindEnum.Finding, AttentionActEnum.Approved),
+            Rule("POST", "/api/v1/findings/{id}/reopen", "id", null, null, AttentionItemKindEnum.Finding, AttentionActEnum.Rejected)
         };
 
         #endregion

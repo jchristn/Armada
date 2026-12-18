@@ -56,12 +56,11 @@ export function dashboardHubs(): NavHub[] {
       pages: tabs('/missions', 'tab', [['missions', 'Missions', 'tasklist'], ['voyages', 'Voyages', 'rocket'], ['merge-queue', 'Merge Queue', 'git-merge'], ['blackbox', 'Black Box', 'debug-alt', 'Failure records: where, how and why each mission or voyage failed, and how to recover']]),
     },
     {
-      key: 'activity', label: 'Activity', icon: 'pulse', section: 'Operations', route: '/activity', tooltip: 'Everything that happened, API requests, events, signals, token and captain usage, concurrency',
+      key: 'activity', label: 'Activity', icon: 'pulse', section: 'Operations', route: '/activity', tooltip: 'Everything that happened, API requests, events, token and captain usage, concurrency',
       pages: tabs('/activity', 'source', [
         ['history', 'All Activity', 'timeline-open', 'Everything that happened, newest first, over a time range'],
         ['requests', 'API Requests', 'history', 'Requests over time (chart) and every request with its status, timing and caller'],
         ['events', 'Events', 'zap'],
-        ['signals', 'Signals', 'mail'],
         ['tokens', 'Token Usage', 'graph', 'Token usage heatmap and charts by captain, model and Harbor'],
         ['usage-overview', 'Captain Usage', 'dashboard', 'Captain usage windows, allowances and charts'],
         ['concurrency', 'Concurrency', 'layers', 'Wait time by cause, slot usage and percentiles'],

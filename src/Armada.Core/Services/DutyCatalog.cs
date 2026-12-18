@@ -39,7 +39,7 @@ namespace Armada.Core.Services
                 PromptTemplateName = "employee.architect",
                 FallbackPrompt = "You are an Armada architect agent. Analyze the codebase and decompose the objective into bounded, independently verifiable slices. Use parent only where a slice needs another's code, and give slices that can run at the same time disjoint ownedPaths.",
                 OutputContract = StageSubmissionKindEnum.Plan,
-                ToolScope = Tools(StageSubmissionKindEnum.Plan, "voyage_status"),
+                ToolScope = Tools(StageSubmissionKindEnum.Plan, "voyage_status", "armada_amend_plan"),
                 RecoveryKind = RecoveryDutyKindEnum.Planning,
                 EndsWithCompletionLine = false
             },

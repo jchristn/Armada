@@ -13,7 +13,7 @@ namespace Armada.Tui.Screens.Kit
 
     /// <summary>
     /// A dialog hosting a <see cref="FormView"/>: the create and edit modals of the dashboard (users, credentials,
-    /// tenants, Send Signal, path prompts). <c>Ctrl+S</c> or the primary button validates and submits; the submit
+    /// tenants, path prompts). <c>Ctrl+S</c> or the primary button validates and submits; the submit
     /// callback runs off the UI loop and returns an English error to show inline, or null to close with
     /// <c>true</c>. <c>Esc</c> closes with <c>false</c>. Not thread-safe.
     /// </summary>

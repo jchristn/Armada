@@ -1020,6 +1020,7 @@ namespace Armada.Server
             };
 
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
+            FindingWiring.Apply(_Components, missionService.Findings);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();

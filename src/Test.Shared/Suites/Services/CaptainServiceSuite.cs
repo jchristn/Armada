@@ -156,6 +156,9 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(updatedCaptain, "Captain should still exist");
                     AssertEqual(MissionStatusEnum.Failed, updatedMission!.Status, "Mission should be failed when recovery relaunch fails");
                     AssertContains("synthetic relaunch failure", updatedMission.FailureReason ?? String.Empty);
+                    ArmadaEvent failed = (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Failed, 10).ConfigureAwait(false)).Single();
+                    AssertEqual(mission.Id, failed.MissionId, "the event names the mission");
+                    AssertContains("synthetic relaunch failure", failed.Message, "and says why");
                     AssertEqual(MissionFailureKindEnum.StallRecoveryExhausted, updatedMission.FailureKind, "failure kind is recorded where the failure happens");
                     AssertEqual(CaptainStateEnum.Idle, updatedCaptain!.State, "Captain should return to Idle after failed recovery");
                     AssertNull(updatedCaptain.ActiveMissionIds.SingleOrDefault(), "Captain current mission should be cleared");

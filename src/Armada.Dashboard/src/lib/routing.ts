@@ -19,7 +19,6 @@ const ENTITY_TYPE_ROUTES: Record<string, (id: string) => string> = {
   runtimelogin: (id) => `/captains/logins/${encodeURIComponent(id)}`,
   mission: (id) => `/missions/${id}`,
   voyage: (id) => `/voyages/${id}`,
-  signal: (id) => `/signals/${id}`,
   event: (id) => `/events/${id}`,
   dock: (id) => `/docks/${id}`,
   mergeentry: (id) => `/merge-queue/${id}`,

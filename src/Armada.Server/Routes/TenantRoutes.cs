@@ -571,8 +571,6 @@ namespace Armada.Server.Routes
 
         private async Task DeleteUserCascadeAsync(string tenantId, string userId)
         {
-            foreach (Signal signal in (await _database.Signals.EnumerateAsync(tenantId).ConfigureAwait(false)).Where(x => x.UserId == userId))
-                await _database.Signals.DeleteAsync(tenantId, signal.Id).ConfigureAwait(false);
             foreach (ArmadaEvent evt in (await _database.Events.EnumerateAsync(tenantId).ConfigureAwait(false)).Where(x => x.UserId == userId))
                 await _database.Events.DeleteAsync(tenantId, evt.Id).ConfigureAwait(false);
             foreach (MergeEntry entry in (await _database.MergeEntries.EnumerateAsync(tenantId).ConfigureAwait(false)).Where(x => x.UserId == userId))

@@ -4444,6 +4444,109 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/findings/enumerate",
+      "auth": "Authenticated",
+      "resource": "Finding:Read",
+      "requestType": "FindingEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Finding>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Findings"
+      ],
+      "summary": "Enumerate findings",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/findings/{id}",
+      "auth": "Authenticated",
+      "resource": "Finding:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "FindingDetail",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Findings"
+      ],
+      "summary": "Get a finding",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/findings/{id}/dispose",
+      "auth": "Authenticated",
+      "resource": "Finding:Update",
+      "requestType": "FindingDisposeRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "Finding",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Findings"
+      ],
+      "summary": "Answer a finding",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/findings/{id}/reopen",
+      "auth": "Authenticated",
+      "resource": "Finding:Update",
+      "requestType": "FindingVerifyRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "Finding",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Findings"
+      ],
+      "summary": "Object to the answer to a finding",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/findings/{id}/verify",
+      "auth": "Authenticated",
+      "resource": "Finding:Update",
+      "requestType": "FindingVerifyRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "Finding",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Findings"
+      ],
+      "summary": "Agree with the answer to a finding",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/fleet-action-runs/enumerate",
       "auth": "Authenticated",
       "resource": "FleetActionRun:Read",
@@ -9254,122 +9357,6 @@
     },
     {
       "method": "GET",
-      "route": "/api/v1/signals",
-      "auth": "Authenticated",
-      "resource": "Signal:Read",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<Signal>"
-      },
-      "tags": [
-        "Signals"
-      ],
-      "summary": "List recent signals",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/signals",
-      "auth": "TenantAdmin",
-      "resource": "Signal:Create",
-      "requestType": "Signal",
-      "requestRequired": true,
-      "responses": {
-        "201": "Signal"
-      },
-      "tags": [
-        "Signals"
-      ],
-      "summary": "Send a signal",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/signals/delete/multiple",
-      "auth": "TenantAdmin",
-      "resource": "Signal:Delete",
-      "requestType": "DeleteMultipleRequest",
-      "requestRequired": true,
-      "responses": {
-        "200": "DeleteMultipleResult",
-        "400": ""
-      },
-      "tags": [
-        "Signals"
-      ],
-      "summary": "Batch delete multiple signals",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/signals/enumerate",
-      "auth": "Authenticated",
-      "resource": "Signal:Read",
-      "requestType": "EnumerationQuery",
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<Signal>"
-      },
-      "tags": [
-        "Signals"
-      ],
-      "summary": "Enumerate signals",
-      "experimental": false
-    },
-    {
-      "method": "DELETE",
-      "route": "/api/v1/signals/{id}",
-      "auth": "TenantAdmin",
-      "resource": "Signal:Delete",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "204": "",
-        "404": ""
-      },
-      "tags": [
-        "Signals"
-      ],
-      "summary": "Delete a signal",
-      "experimental": false
-    },
-    {
-      "method": "GET",
-      "route": "/api/v1/signals/{id}",
-      "auth": "Authenticated",
-      "resource": "Signal:Read",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "Signal",
-        "404": ""
-      },
-      "tags": [
-        "Signals"
-      ],
-      "summary": "Get a signal",
-      "experimental": false
-    },
-    {
-      "method": "PUT",
-      "route": "/api/v1/signals/{id}/read",
-      "auth": "TenantAdmin",
-      "resource": "Signal:Update",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "Signal",
-        "404": ""
-      },
-      "tags": [
-        "Signals"
-      ],
-      "summary": "Mark a signal as read",
-      "experimental": false
-    },
-    {
-      "method": "GET",
       "route": "/api/v1/skills",
       "auth": "Authenticated",
       "resource": "Skill:Read",
@@ -12412,6 +12399,35 @@
       "experimental": false
     },
     {
+      "name": "armada_amend_plan",
+      "auth": "Authenticated",
+      "resource": "Finding:Execute",
+      "arguments": [
+        {
+          "name": "changes",
+          "type": "array<object>",
+          "required": true
+        },
+        {
+          "name": "findingId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Change slices of your plan that have not started, to answer the finding this run was started for. Give only what changes. It answers the finding as Fixed, and the slices that waited go on. When the plan is right as it is, reject the finding with dispose_finding instead. Only the planner's run for that finding may call it.",
+      "experimental": false
+    },
+    {
       "name": "armada_submit_plan",
       "auth": "Authenticated",
       "resource": "Mission:Update",
@@ -12446,6 +12462,11 @@
       "resource": "Mission:Update",
       "arguments": [
         {
+          "name": "dispositions",
+          "type": "array<object>",
+          "required": false
+        },
+        {
           "name": "evidence",
           "type": "object",
           "required": false
@@ -12469,6 +12490,11 @@
           "name": "summary",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "verifications",
+          "type": "array<object>",
+          "required": false
         }
       ],
       "description": "Submit your stage result (complete, or blocked for a verifier), the report sections your contract lists, structured findings and the evidence you checked. Only the captain of the mission may call it. The submission is checked at once; on errors nothing is stored and the errors are returned so you can fix them and call again. The last accepted submission is your result and replaces any marker lines in your reply.",
@@ -12518,6 +12544,11 @@
           "name": "verdict",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "verifications",
+          "type": "array<object>",
+          "required": false
         }
       ],
       "description": "Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. Only the Judge of the mission may call it. The submission is checked at once; on errors nothing is stored and the errors are returned so you can fix them and call again. The last accepted submission is your result and replaces any marker lines in your reply.",
@@ -14828,20 +14859,6 @@
       "experimental": false
     },
     {
-      "name": "delete_signals",
-      "auth": "TenantAdmin",
-      "resource": "Signal:Delete",
-      "arguments": [
-        {
-          "name": "ids",
-          "type": "array<string>",
-          "required": true
-        }
-      ],
-      "description": "Soft-delete multiple signals by marking them as read. Returns a summary of deleted and skipped entries.",
-      "experimental": false
-    },
-    {
       "name": "delete_skill",
       "auth": "Authenticated",
       "resource": "Employee:Delete",
@@ -15144,6 +15161,50 @@
       "experimental": false
     },
     {
+      "name": "dispose_finding",
+      "auth": "Authenticated",
+      "resource": "Finding:Update",
+      "arguments": [
+        {
+          "name": "commitHash",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "disposition",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "duplicateOfFindingId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "findingId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "objectiveId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Answer a finding that is addressed to you: Fixed (with commitHash for a change), Rejected (with reason), Deferred (with reason; it goes to the backlog as an objective) or Duplicate (with reason and duplicateOfFindingId). Its author checks the answer. You may defer a non-blocking finding alone; rejecting or deferring a blocking one stands only if its author agrees. A plan is fixed with armada_amend_plan.",
+      "experimental": false
+    },
+    {
       "name": "draft_failure_cause_rule",
       "auth": "Authenticated",
       "resource": "StageOutcome:Read",
@@ -15326,11 +15387,6 @@
           "required": false
         },
         {
-          "name": "includeMessage",
-          "type": "boolean",
-          "required": false
-        },
-        {
           "name": "includeNotes",
           "type": "boolean",
           "required": false
@@ -15456,13 +15512,13 @@
           "required": false
         },
         {
-          "name": "sharedWithMe",
-          "type": "boolean",
+          "name": "severity",
+          "type": "string",
           "required": false
         },
         {
-          "name": "signalType",
-          "type": "string",
+          "name": "sharedWithMe",
+          "type": "boolean",
           "required": false
         },
         {
@@ -15486,23 +15542,18 @@
           "required": false
         },
         {
-          "name": "tenantId",
+          "name": "subjectKind",
           "type": "string",
           "required": false
         },
         {
-          "name": "toCaptainId",
+          "name": "tenantId",
           "type": "string",
           "required": false
         },
         {
           "name": "turnId",
           "type": "string",
-          "required": false
-        },
-        {
-          "name": "unreadOnly",
-          "type": "boolean",
           "required": false
         },
         {
@@ -15521,7 +15572,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, agent_audit, agent_tasks, findings, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -15694,6 +15745,70 @@
         }
       ],
       "description": "Write the employees you may see, or the subtree below one, as an organization manifest (YAML): executives, employees, managers, duties, instructions, routing by captain and login name, and authority as requests. Never writes secrets, secret grants, people or ids.",
+      "experimental": false
+    },
+    {
+      "name": "file_finding",
+      "auth": "Authenticated",
+      "resource": "Finding:Create",
+      "arguments": [
+        {
+          "name": "artifactId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "evidence",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "file",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "line",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "missionId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "requiredFix",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "scenario",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "slice",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "subjectKind",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Raise a finding: something is wrong with what you work from. Say what it is about: Plan (the plan or a slice of it), Specification (the requirements), Instructions (your own), Report, Change (another mission's work) or Release. It goes to whoever made it, who must answer. A Blocking finding about a plan holds the slices that build on it until the planner has answered. Reviewers report defects in the work they review in their verdict or result instead. Returns the finding (fnd_).",
       "experimental": false
     },
     {
@@ -20519,30 +20634,6 @@
       "experimental": false
     },
     {
-      "name": "send_signal",
-      "auth": "TenantAdmin",
-      "resource": "Signal:Execute",
-      "arguments": [
-        {
-          "name": "captainId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "message",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Send a signal/message to a captain",
-      "experimental": false
-    },
-    {
       "name": "set_captain_cli_permission_policy",
       "auth": "TenantAdmin",
       "resource": "Captain:Update",
@@ -20755,7 +20846,7 @@
       "auth": "Authenticated",
       "resource": "Status:Read",
       "arguments": [],
-      "description": "Get aggregate status of active work in Armada: captain counts by state, mission counts by status, active voyage counts (ActiveVoyages, InProgressVoyages, OpenVoyages), and the 10 most recent signals. Page through the active voyages with progress with list_voyage_progress. A global administrator sees every tenant; any other caller sees only its own tenant.",
+      "description": "Get aggregate status of active work in Armada: captain counts by state, mission counts by status, active voyage counts (ActiveVoyages, InProgressVoyages, OpenVoyages), and the 10 most recent events. Page through the active voyages with progress with list_voyage_progress. A global administrator sees every tenant; any other caller sees only its own tenant.",
       "experimental": false
     },
     {
@@ -22864,6 +22955,35 @@
       "experimental": false
     },
     {
+      "name": "verify_finding",
+      "auth": "Authenticated",
+      "resource": "Finding:Update",
+      "arguments": [
+        {
+          "name": "evidence",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "findingId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "result",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Check the answer to a finding you raised: Verified when you agree, which closes it, or Reopened with evidence when you do not. Reopening a rejected finding, or a blocking one that was deferred, makes it a dispute that a manager decides.",
+      "experimental": false
+    },
+    {
       "name": "verify_runtime_login",
       "auth": "TenantAdmin",
       "resource": "RuntimeLogin:Execute",
@@ -23166,6 +23286,7 @@
       "disconnect_teams",
       "discover_runtime_logins",
       "discover_vessels",
+      "dispose_finding",
       "draft_failure_cause_rule",
       "drain_runtime_login",
       "duplicate_model_endpoint",
@@ -23228,6 +23349,7 @@
       "get_event",
       "get_executive",
       "get_failure_cause_rule",
+      "get_finding",
       "get_fleet",
       "get_fleet_action",
       "get_fleet_action_run_target",
@@ -23389,7 +23511,6 @@
       "list_runtime_login_captains",
       "list_runtime_logins",
       "list_secrets",
-      "list_signals",
       "list_stage_outcomes",
       "list_storage_hosts",
       "list_tenant_exports",
@@ -23455,6 +23576,7 @@
       "release_captain",
       "remove_office_member",
       "rename_workspace_entry",
+      "reopen_finding",
       "reorder_objectives",
       "repair_dock",
       "reset_prompt_template",
@@ -23492,7 +23614,6 @@
       "search_blackbox",
       "search_workspace",
       "send_conversation_message",
-      "send_signal",
       "set_captain_cli_permission_policy",
       "set_employee_cli_permission_policy",
       "set_employee_skills",
@@ -23567,6 +23688,7 @@
       "validate_project_profile",
       "validate_workflow_profile",
       "verify_deployment",
+      "verify_finding",
       "verify_runtime_login",
       "vessel_concurrency",
       "vessel_health",
@@ -23710,6 +23832,7 @@
       "disconnect_teams": "DELETE /api/v1/team-connections/{id}",
       "discover_runtime_logins": "GET /api/v1/runtime-logins/discover",
       "discover_vessels": "POST /api/v1/vessels/import/discover",
+      "dispose_finding": "POST /api/v1/findings/{id}/dispose",
       "draft_failure_cause_rule": "POST /api/v1/stage-outcomes/{id}/rule",
       "drain_runtime_login": "POST /api/v1/runtime-logins/{id}/drain",
       "duplicate_model_endpoint": "POST /api/v1/model-endpoints/{id}/duplicate",
@@ -23771,6 +23894,7 @@
       "get_event": "GET /api/v1/events/{id}",
       "get_executive": "GET /api/v1/executives/{id}",
       "get_failure_cause_rule": "GET /api/v1/failure-cause-rules/{id}",
+      "get_finding": "GET /api/v1/findings/{id}",
       "get_fleet": "GET /api/v1/fleets/{id}",
       "get_fleet_action": "GET /api/v1/fleet-actions/{id}",
       "get_fleet_action_run_target": "GET /api/v1/fleet-action-runs/{id}/targets/{targetId}",
@@ -23932,7 +24056,6 @@
       "list_runtime_login_captains": "POST /api/v1/runtime-logins/{id}/captains/enumerate",
       "list_runtime_logins": "POST /api/v1/runtime-logins/enumerate",
       "list_secrets": "POST /api/v1/secrets/enumerate",
-      "list_signals": "POST /api/v1/signals/enumerate",
       "list_stage_outcomes": "POST /api/v1/stage-outcomes/enumerate",
       "list_storage_hosts": "POST /api/v1/storage/hosts/enumerate",
       "list_tenant_exports": "POST /api/v1/tenants/{id}/exports/enumerate",
@@ -23998,6 +24121,7 @@
       "release_captain": "POST /api/v1/captains/{id}/unquarantine",
       "remove_office_member": "DELETE /api/v1/executives/{id}/members/{userId}",
       "rename_workspace_entry": "POST /api/v1/workspace/vessels/{vesselId}/rename",
+      "reopen_finding": "POST /api/v1/findings/{id}/reopen",
       "reorder_objectives": "POST /api/v1/objectives/reorder",
       "repair_dock": "POST /api/v1/docks/{id}/repair",
       "reset_prompt_template": "POST /api/v1/prompt-templates/{name}/reset",
@@ -24034,7 +24158,6 @@
       "search_blackbox": "POST /api/v1/blackbox/search",
       "search_workspace": "GET /api/v1/workspace/vessels/{vesselId}/search",
       "send_conversation_message": "POST /api/v1/conversations/{id}/messages",
-      "send_signal": "POST /api/v1/signals",
       "set_captain_cli_permission_policy": "PUT /api/v1/captains/{id}/cli-permission-policy",
       "set_employee_cli_permission_policy": "PUT /api/v1/employees/{id}/cli-permission-policy",
       "set_employee_skills": "PUT /api/v1/employees/{id}/skills",
@@ -24109,6 +24232,7 @@
       "validate_project_profile": "POST /api/v1/project-profiles/validate",
       "validate_workflow_profile": "POST /api/v1/workflow-profiles/validate",
       "verify_deployment": "POST /api/v1/deployments/{id}/verify",
+      "verify_finding": "POST /api/v1/findings/{id}/verify",
       "verify_runtime_login": "POST /api/v1/runtime-logins/{id}/verify",
       "vessel_concurrency": "GET /api/v1/vessels/{id}/concurrency",
       "vessel_health": "GET /api/v1/vessels/{id}/health",
@@ -24662,6 +24786,25 @@
         "generic": true
       },
       {
+        "type": "finding.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "state",
+          "subjectKind",
+          "severity",
+          "disposition",
+          "authorEmployeeId",
+          "addresseeEmployeeId",
+          "lineageId",
+          "voyageId",
+          "missionId"
+        ],
+        "generic": false
+      },
+      {
         "type": "fleet.batch_deleted",
         "scope": "tenant",
         "hasMessage": true,
@@ -25175,21 +25318,6 @@
           "createdUtc"
         ],
         "generic": false
-      },
-      {
-        "type": "signal.batch_deleted",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "entityType",
-          "entityId",
-          "captainId",
-          "missionId",
-          "vesselId",
-          "voyageId"
-        ],
-        "generic": true
       },
       {
         "type": "status.snapshot",
@@ -34082,6 +34210,406 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "finding dispose",
+      "description": "Answer a finding: Fixed, Rejected, Deferred or Duplicate",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "disposition",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "FindingDispositionEnum",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "finding",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "commit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duplicate-of",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "objective",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "finding list",
+      "description": "List findings that are not closed; --all lists closed ones too",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "all",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "mission",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "voyage",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "finding show",
+      "description": "Show a finding with its history",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "finding",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "finding verify",
+      "description": "Agree with the answer to a finding, or reopen it with --reopen",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "finding",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "evidence",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reopen",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {

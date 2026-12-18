@@ -223,7 +223,6 @@ namespace Armada.Core.Services
                     await AddAsync(zip, manifest, "harbors.json", await _Database.Harbors.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "voyages.json", await _Database.Voyages.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "missions.json", await _Database.Missions.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
-                    await AddAsync(zip, manifest, "signals.json", await _Database.Signals.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "events.json", await _Database.Events.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
                     List<Employee> employees = await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenantId)).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "employees.json", employees).ConfigureAwait(false);

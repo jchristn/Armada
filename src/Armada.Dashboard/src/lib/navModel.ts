@@ -52,14 +52,14 @@ export const navModelSections: NavModelSection[] = [
     label: 'OPERATIONS',
     matchers: [
       '/inbox', '/dispatch', '/fleet-actions', '/planning', '/backlog', '/objectives', '/voyages', '/missions', '/merge-queue',
-      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox', '/lineages',
+      '/activity', '/history', '/requests', '/events', '/jobs', '/blackbox', '/lineages',
     ],
     items: [
       { to: '/inbox', label: 'Needs You', tooltip: 'Reviews, failures, and stalls awaiting your attention', icon: 'needsYou' },
       { to: '/dispatch', label: 'Dispatch', tooltip: 'Send work to vessels, and capture and order backlog on the Backlog tab', icon: 'dispatch' },
       { to: '/fleet-actions', label: 'Fleet Actions', tooltip: 'Run a command or mission across many vessels and watch each run', icon: 'fleetActions' },
       { to: '/missions', label: 'Missions', tooltip: 'Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs', icon: 'missions' },
-      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, signals, history, usage, what employees did on their own, and lineages.', icon: 'activity' },
+      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, history, usage, what employees did on their own, and lineages.', icon: 'activity' },
     ],
   },
   {

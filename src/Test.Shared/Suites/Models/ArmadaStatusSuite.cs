@@ -39,8 +39,8 @@ namespace Test.Shared.Suites.Models
                 AssertEqual(0, status.MissionsByStatus.Count);
                 AssertEqual(0, status.InProgressVoyages);
                 AssertEqual(0, status.OpenVoyages);
-                AssertNotNull(status.RecentSignals);
-                AssertEqual(0, status.RecentSignals.Count);
+                AssertNotNull(status.RecentEvents);
+                AssertEqual(0, status.RecentEvents.Count);
                 AssertTrue(status.TimestampUtc <= DateTime.UtcNow);
                 AssertNotNull(status.RemoteTunnel);
                 AssertEqual(RemoteTunnelStateEnum.Disabled, status.RemoteTunnel.State);
@@ -64,16 +64,16 @@ namespace Test.Shared.Suites.Models
 
             cases.Add(Case("status_bounds_are_declared", "ArmadaStatus declares the bounds of its server-produced lists", TestTags.Positive, () =>
             {
-                AssertEqual(ArmadaStatus.RecentSignalCount, Armada.Core.Services.CollectionBounds.BoundOf(typeof(ArmadaStatus).GetProperty("RecentSignals")!)!.Limit);
+                AssertEqual(ArmadaStatus.RecentEventCount, Armada.Core.Services.CollectionBounds.BoundOf(typeof(ArmadaStatus).GetProperty("RecentEvents")!)!.Limit);
                 AssertTrue(Enum.GetValues(typeof(MissionStatusEnum)).Length <= VoyageProgress.MaxStatusEntries, "MissionStatusEnum fits the declared status-dictionary bound");
             }));
 
-            cases.Add(Case("recentsignals_null_setter_resets_to_empty", "ArmadaStatus RecentSignals null setter resets to empty", TestTags.Negative, () =>
+            cases.Add(Case("recentevents_null_setter_resets_to_empty", "ArmadaStatus RecentEvents null setter resets to empty", TestTags.Negative, () =>
             {
                 ArmadaStatus status = new ArmadaStatus();
-                status.RecentSignals = null!;
-                AssertNotNull(status.RecentSignals);
-                AssertEqual(0, status.RecentSignals.Count);
+                status.RecentEvents = null!;
+                AssertNotNull(status.RecentEvents);
+                AssertEqual(0, status.RecentEvents.Count);
             }));
 
             cases.Add(Case("remotetunnel_null_setter_resets_to_default", "ArmadaStatus RemoteTunnel null setter resets to default", TestTags.Negative, () =>

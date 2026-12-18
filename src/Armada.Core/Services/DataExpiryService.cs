@@ -14,7 +14,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Background service that purges old finished data on every database provider (SQLite and
-    /// PostgreSQL): terminal missions and finished voyages, finished merge entries, read signals, events (keeping the newest
+    /// PostgreSQL): terminal missions and finished voyages, finished merge entries, events (keeping the newest
     /// objective snapshot of each objective) and inactive docks older than the retention period, with the stage outcomes,
     /// handoff artifacts, wait intervals and playbook snapshots of the missions it removes.
     /// <para>
@@ -50,7 +50,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// When set, expire only this tenant's merge entries, missions, voyages, signals, events and docks (2.0.0: a
+        /// When set, expire only this tenant's merge entries, missions, voyages, events and docks (2.0.0: a
         /// tenant whose entitlements give a shorter <c>RetentionDays</c> than the server's gets an extra pass of its
         /// own). Null expires every tenant's.
         /// </summary>
@@ -157,15 +157,6 @@ namespace Armada.Core.Services
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM handoff_artifacts WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM mission_captain_exclusions WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM mission_size_probes WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
-
-                totalDeleted += await ExecuteAsync(conn,
-                    "DELETE FROM signals WHERE " + _Dialect.Quote("read") + " = @read AND created_utc < @cutoff" + TenantScope() + ";",
-                    cmd =>
-                    {
-                        _Dialect.AddFlag(cmd, "@read", "signals", "read", true);
-                        _Dialect.AddTimestamp(cmd, "@cutoff", "signals", "created_utc", cutoff);
-                        AddTenantScope(cmd);
-                    }, token).ConfigureAwait(false);
 
                 totalDeleted += await PurgeEventsAsync(conn, cutoff, token).ConfigureAwait(false);
                 totalDeleted += await PurgeDocksAsync(conn, cutoff, keep, token).ConfigureAwait(false);

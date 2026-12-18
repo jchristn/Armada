@@ -877,7 +877,7 @@ namespace Armada.Core.Settings
         };
 
         /// <summary>
-        /// Data retention period in days for completed voyages, missions, signals, and events.
+        /// Data retention period in days for completed voyages, missions, and events.
         /// Records older than this are purged by the background expiry task.
         /// Set to 0 to disable automatic expiry. Must be >= 0.
         /// </summary>

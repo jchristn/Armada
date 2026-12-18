@@ -523,10 +523,10 @@ namespace Armada.Server.Mcp.Tools
                         return (object)McpToolError.Conflict(ex.Message);
                     }
 
-                    Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + missionId + " restarted");
-                    signal.TenantId = mission.TenantId;
-                    signal.UserId = mission.UserId;
-                    await database.Signals.CreateAsync(signal).ConfigureAwait(false);
+                    await database.Events.CreateAsync(new ArmadaEvent("mission.restarted", "Mission " + missionId + " restarted")
+                    {
+                        TenantId = mission.TenantId, UserId = mission.UserId, EntityType = "mission", EntityId = missionId, MissionId = missionId, VesselId = mission.VesselId, VoyageId = mission.VoyageId
+                    }).ConfigureAwait(false);
 
                     return (object)mission;
                 });
@@ -610,12 +610,6 @@ namespace Armada.Server.Mcp.Tools
                     if (!await admiral.Transitions.TryTransitionAsync(mission, manual).ConfigureAwait(false))
                         return (object)McpToolError.Conflict("Mission " + missionId + " changed to " + mission.Status + " before the transition was recorded");
                     await BlackBoxOperatorCapture.RecordTransitionAsync(blackBox, mission, statusBefore, "MCP").ConfigureAwait(false);
-
-                    Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + missionId + " transitioned to " + newStatus);
-                    signal.TenantId = mission.TenantId;
-                    signal.UserId = mission.UserId;
-                    if (!String.IsNullOrEmpty(mission.CaptainId)) signal.FromCaptainId = mission.CaptainId;
-                    await database.Signals.CreateAsync(signal).ConfigureAwait(false);
 
                     return (object)mission;
                 });

@@ -857,10 +857,6 @@ namespace Armada.Server.Routes
                         "mission", id, mission.CaptainId, id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);
                 }
 
-                Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + id + " transitioned to " + newStatus);
-                if (!String.IsNullOrEmpty(mission.CaptainId)) signal.FromCaptainId = mission.CaptainId;
-                await _database.Signals.CreateAsync(signal).ConfigureAwait(false);
-
                 // Broadcast specific mission change for dashboard toast notifications
                 if (_webSocketHub != null)
                 {
@@ -903,8 +899,6 @@ namespace Armada.Server.Routes
                 try
                 {
                     Mission mission = await _missionService.ApproveReviewAsync(id, ctx.UserId, body.Comment, body.Conditional).ConfigureAwait(false);
-                    Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + id + " review approved");
-                    await _database.Signals.CreateAsync(signal).ConfigureAwait(false);
                     await _emitEvent("mission.review_approved", "Mission " + id + " review approved",
                         "mission", id, mission.CaptainId, id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);
                     _webSocketHub?.BroadcastMissionChange(mission, mission.Status.ToString());
@@ -953,8 +947,6 @@ namespace Armada.Server.Routes
                 try
                 {
                     Mission mission = await _missionService.DenyReviewAsync(id, ctx.UserId, body.Comment, denyAction).ConfigureAwait(false);
-                    Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + id + " review denied");
-                    await _database.Signals.CreateAsync(signal).ConfigureAwait(false);
                     await _emitEvent("mission.review_denied", "Mission " + id + " review denied",
                         "mission", id, mission.CaptainId, id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);
                     _webSocketHub?.BroadcastMissionChange(mission, mission.Status.ToString());
@@ -1170,9 +1162,6 @@ namespace Armada.Server.Routes
                 catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
                 await new DispatchTermsService(_database, _settings).SettleRestartAsync(ctx, mission, body?.RequestedCaptainId).ConfigureAwait(false);
                 mission = await _missionService.RestartAsync(mission, body?.Title, body?.Description).ConfigureAwait(false);
-
-                Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + id + " restarted");
-                await _database.Signals.CreateAsync(signal).ConfigureAwait(false);
 
                 await _emitEvent("mission.restarted", "Mission " + id + " restarted",
                     "mission", id, null, id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);

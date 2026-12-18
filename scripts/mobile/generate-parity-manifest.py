@@ -43,7 +43,7 @@ AREA_WORKSTREAMS = {
     "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "W1.1", "Captain chat": "W1.1", "Executives": "AG-2.40",
     "CLI tool permissions": "W1.2", "Needs-you inbox": "W1.3",
     "Status / Health": "W2.1", "Missions": "W2.2", "Generic entity lookup": "W2.2", "Voyages": "W2.3",
-    "Merge Queue": "W2.4", "Docks": "W2.4", "Signals": "W2.4", "Events": "W2.4",
+    "Merge Queue": "W2.4", "Docks": "W2.4", "Events": "W2.4",
     "Vessels": "W3.1", "Vessel Health": "W3.1", "Vessel Import": "W3.1", "Vessel History": "W3.1", "Workspace": "W3.1",
     "Workspace terminal": "W3.1", "Workspace diff (review)": "W3.1",
     "Fleets": "W3.2", "Captains": "W3.2", "Fleet Actions": "W3.2", "Runtime logins (1.6.0)": "W3.2",

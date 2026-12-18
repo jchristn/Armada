@@ -2903,21 +2903,13 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(MissionFailureKindEnum.JudgeRejected, reloadedJudge.FailureKind, "failure kind is recorded where the failure happens");
                     AssertEqual(0, landingCalls, "Judge failure must not invoke landing");
 
-                    List<Signal> signals = await testDb.Driver.Signals.EnumerateRecentAsync(10).ConfigureAwait(false);
-                    AssertFalse(
-                        signals.Any(s => s.Type == SignalTypeEnum.Completion && s.Payload == "Work produced: " + judge.Title),
-                        "Failed judge review should not emit a completion signal");
-                    AssertTrue(
-                        signals.Any(s => s.Type == SignalTypeEnum.Error && (s.Payload ?? String.Empty).Contains("Judge verdict: NEEDS_REVISION")),
-                        "Failed judge review should emit an error signal with the failure reason");
-
                     List<ArmadaEvent> events = await testDb.Driver.Events.EnumerateRecentAsync(10).ConfigureAwait(false);
                     AssertFalse(
                         events.Any(e => e.EventType == "mission.work_produced" && e.MissionId == judge.Id),
                         "Failed judge review should not emit a mission.work_produced event");
                     AssertTrue(
-                        events.Any(e => e.EventType == "mission.failed" && e.MissionId == judge.Id),
-                        "Failed judge review should emit a mission.failed event");
+                        events.Any(e => e.EventType == "mission.failed" && e.MissionId == judge.Id && (e.Message + e.Payload).Contains("Judge verdict: NEEDS_REVISION")),
+                        "Failed judge review should emit a mission.failed event with the failure reason");
                 }
             }));
 
@@ -3810,8 +3802,8 @@ namespace Test.Shared.Suites.Services
                     AssertFalse(await missionService.TryAssignAsync(reloadedMission, vessel).ConfigureAwait(false), "Terminal configuration failure is not dispatched again.");
                     AssertEqual(MissionStatusEnum.Cancelled, (await testDb.Driver.Missions.ReadAsync(dependent.Id).ConfigureAwait(false))!.Status);
                     AssertEqual(VoyageStatusEnum.Failed, (await testDb.Driver.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!.Status);
-                    List<Signal> signals = await testDb.Driver.Signals.EnumerateAsync(workerMission.TenantId, workerMission.UserId).ConfigureAwait(false);
-                    Signal owned = signals.Single(x => x.Payload != null && x.Payload.Contains("Configuration > Endpoints"));
+                    List<ArmadaEvent> failures = await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Failed, 10).ConfigureAwait(false);
+                    ArmadaEvent owned = failures.Single(x => x.Message.Contains("Configuration > Endpoints"));
                     AssertEqual(workerMission.TenantId, owned.TenantId);
                     AssertEqual(workerMission.UserId, owned.UserId);
                     AssertNull(reloadedMission.CaptainId, "Mission should clear the captain after launch failure");

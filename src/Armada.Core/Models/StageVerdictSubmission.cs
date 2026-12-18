@@ -65,6 +65,14 @@ namespace Armada.Core.Models
         public List<StageFinding> Findings { get; set; } = new List<StageFinding>();
 
         /// <summary>
+        /// For the findings you raised earlier that your instructions list: whether the answer holds.
+        /// </summary>
+        [JsonPropertyName("verifications")]
+        [Description("For the findings you raised earlier that your instructions list: whether the answer holds.")]
+        [CollectionBound(StageVerdictSubmission.MaxFindings, Reason = "StageSubmissionValidator rejects more")]
+        public List<StageVerification> Verifications { get; set; } = new List<StageVerification>();
+
+        /// <summary>
         /// The criterion that cannot be satisfied as written and the evidence, required for SPEC_CONFLICT.
         /// </summary>
         [JsonPropertyName("specConflict")]

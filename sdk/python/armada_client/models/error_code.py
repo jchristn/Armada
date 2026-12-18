@@ -5,6 +5,7 @@ class ErrorCode(OpenStrEnum):
     ACCOUNT_HELD = "AccountHeld"
     ALLOWANCE_EXHAUSTED = "AllowanceExhausted"
     AUTHORITY_REQUIRED = "AuthorityRequired"
+    AWAITING_AMENDMENT = "AwaitingAmendment"
     AWAITING_DISPATCH = "AwaitingDispatch"
     AWAITING_LANDING = "AwaitingLanding"
     BACKING_OFF = "BackingOff"

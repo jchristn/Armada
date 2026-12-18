@@ -694,6 +694,7 @@ export type MissionAssignmentBlockerReason =
   | 'ParentNotFinished'
   | 'SliceParallelLimit'
   | 'SliceOverlap'
+  | 'AwaitingAmendment'
   | 'NoCaptainInAllowedSet'
   | 'LoginSignedOut'
   | 'AllowanceExhausted';
@@ -2766,17 +2767,6 @@ export interface MergeEntry {
   completedUtc: string | null;
 }
 
-export interface Signal {
-  id: string;
-  tenantId: string | null;
-  fromCaptainId: string | null;
-  toCaptainId: string | null;
-  type: string;
-  payload: string | null;
-  read: boolean;
-  createdUtc: string;
-}
-
 export interface Dock {
   id: string;
   tenantId: string | null;
@@ -3240,12 +3230,6 @@ export interface TransitionRequest {
   status: string;
 }
 
-export interface SendSignalRequest {
-  toCaptainId?: string;
-  type: string;
-  payload?: string;
-}
-
 export type CaptainSelectionStrategy = 'FirstAvailable' | 'MostRemainingAllowance' | 'MostUsedAllowance' | 'Fastest';
 export interface UsageSelectionSettings {
   mode: 'Disabled' | 'Observe' | 'Enforce';
@@ -3658,7 +3642,7 @@ export interface StageSpeedReport {
   computedUtc: string;
 }
 
-export type EntityType = 'fleets' | 'vessels' | 'captains' | 'missions' | 'voyages' | 'signals' | 'events' | 'docks' | 'merge-queue' | 'employees' | 'prompt-templates' | 'pipelines' | 'playbooks' | 'releases' | 'environments' | 'deployments' | 'incidents' | 'runbooks';
+export type EntityType = 'fleets' | 'vessels' | 'captains' | 'missions' | 'voyages' | 'events' | 'docks' | 'merge-queue' | 'employees' | 'prompt-templates' | 'pipelines' | 'playbooks' | 'releases' | 'environments' | 'deployments' | 'incidents' | 'runbooks';
 
 export type HarborConnectionStatus = 'Unknown' | 'Connected' | 'Degraded' | 'Disconnected';
 
@@ -6996,6 +6980,132 @@ export interface AgentTaskQuery extends PageParams {
   voyageId?: string | null;
   missionId?: string | null;
   objectiveId?: string | null;
+}
+
+/* Findings (AG-7.1): what one employee found wrong with the work of another. */
+
+/** Open and Reopened wait for the addressee, Answered for the author, Disputed for somebody who decides. */
+export type FindingState = 'Open' | 'Answered' | 'Reopened' | 'Disputed' | 'Closed';
+
+export type FindingSubjectKind = 'Change' | 'Plan' | 'Specification' | 'Instructions' | 'Report' | 'Release';
+
+export type FindingSeverity = 'Blocking' | 'NonBlocking';
+
+export type FindingDisposition = 'Fixed' | 'Rejected' | 'Deferred' | 'Duplicate';
+
+export type FindingVerification = 'Verified' | 'Reopened';
+
+export type FindingAct = 'Filed' | 'Disposed' | 'Verified' | 'Reopened' | 'Decided' | 'AmendmentStarted' | 'AmendmentRefused';
+
+/** One finding. */
+export interface Finding {
+  /** fnd_... */
+  id: string;
+  tenantId: string | null;
+  state: FindingState;
+  subjectKind: FindingSubjectKind;
+  severity: FindingSeverity;
+  /** The situation, what it breaks, and the expected and actual behavior. */
+  scenario: string;
+  requiredFix: string | null;
+  evidence: string | null;
+  file: string | null;
+  line: number | null;
+  /** The mission that made what the finding is about. */
+  subjectMissionId: string | null;
+  /** For a plan: the slice, counted from 1. */
+  subjectSlice: number | null;
+  subjectArtifactId: string | null;
+  authorEmployeeId: string | null;
+  authorEmployeeName: string | null;
+  authorMissionId: string | null;
+  authorUserId: string | null;
+  addresseeEmployeeId: string | null;
+  addresseeEmployeeName: string | null;
+  /** The person who must answer, when no employee made the subject. */
+  addresseeUserId: string | null;
+  voyageId: string | null;
+  vesselId: string | null;
+  disposition: FindingDisposition | null;
+  dispositionReason: string | null;
+  commitHash: string | null;
+  /** For Deferred: the objective that holds it. */
+  deferredObjectiveId: string | null;
+  duplicateOfFindingId: string | null;
+  disposedMissionId: string | null;
+  disposedUtc: string | null;
+  verification: FindingVerification | null;
+  verificationEvidence: string | null;
+  verifiedUtc: string | null;
+  disputeUpheld: boolean | null;
+  /** Whether the finding turned out right, or null while that is open. */
+  upheld: boolean | null;
+  /** For a plan: the planner's run that answers it. */
+  amendmentMissionId: string | null;
+  revisionId: string | null;
+  executiveId: string | null;
+  lineageId: string | null;
+  objectiveId: string | null;
+  duty: string | null;
+  triggerKind: string | null;
+  loginId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  closedUtc: string | null;
+}
+
+/** One step in the history of a finding. */
+export interface FindingEvent {
+  /** fne_... */
+  id: string;
+  findingId: string;
+  act: FindingAct;
+  state: FindingState;
+  disposition: FindingDisposition | null;
+  text: string | null;
+  actorEmployeeId: string | null;
+  actorUserId: string | null;
+  missionId: string | null;
+  createdUtc: string;
+}
+
+/** A finding and its history, oldest step first. */
+export interface FindingDetail {
+  finding: Finding;
+  events: FindingEvent[];
+}
+
+export interface FindingQuery extends PageParams {
+  /** Keep only findings in this state. */
+  status?: FindingState | null;
+  /** Leave out the closed ones. */
+  unsettledOnly?: boolean;
+  subjectKind?: FindingSubjectKind | null;
+  severity?: FindingSeverity | null;
+  /** Findings this employee raised or must answer. */
+  employeeId?: string | null;
+  lineageId?: string | null;
+  voyageId?: string | null;
+  missionId?: string | null;
+  vesselId?: string | null;
+}
+
+/** The answer to a finding. */
+export interface FindingDisposeRequest {
+  disposition: FindingDisposition;
+  /** Required unless it is fixed. */
+  reason?: string | null;
+  /** For Fixed on a change: the commit. */
+  commitHash?: string | null;
+  /** For Deferred: an objective that already holds it. Left out, one is created. */
+  objectiveId?: string | null;
+  /** For Duplicate: the finding that says the same. */
+  duplicateOfFindingId?: string | null;
+}
+
+/** What was checked about an answer. Required when reopening. */
+export interface FindingVerifyRequest {
+  evidence?: string | null;
 }
 
 /** What to hold. `scopeId` is an employee or a lineage; the scopes Tenant and Server take none. */

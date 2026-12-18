@@ -15,7 +15,6 @@ import { parseDockGitAnchors } from './dockAnchors';
 import { formatEventPayload } from './eventPayload';
 import { buildEnqueueMergeRequest, emptyEnqueueMergeForm } from './mergeQueueForm';
 import { formatInputProvider, readinessLabel, readinessTone } from './readiness';
-import { SIGNAL_TYPES, buildSendSignalRequest, formatSignalPayload, signalListFilters } from './signals';
 import type { VesselReadinessResult } from 'armada-ai-client/types/models';
 
 const pipeline = {
@@ -92,26 +91,6 @@ describe('dispatchRequest', () => {
     expect(parseDispatchPriority('42')).toBe(42);
     expect(parseDispatchPriority('')).toBe(100);
     expect(parseDispatchPriority('0')).toBe(100);
-  });
-});
-
-describe('signals', () => {
-  it('builds list filters', () => {
-    expect(signalListFilters({ type: '', toCaptainId: '', unreadOnly: false, userId: '' })).toEqual({});
-    expect(signalListFilters({ type: 'Mail', toCaptainId: 'cpt_1', unreadOnly: true, userId: 'usr_1' }))
-      .toEqual({ signalType: 'Mail', toCaptainId: 'cpt_1', unreadOnly: 'true', userId: 'usr_1' });
-  });
-
-  it('builds the send request', () => {
-    expect(buildSendSignalRequest({ type: '', payload: '', toCaptainId: '' })).toEqual({ type: 'Nudge', payload: undefined, toCaptainId: undefined });
-    expect(buildSendSignalRequest({ type: 'Mail', payload: 'hi', toCaptainId: 'cpt_1' })).toEqual({ type: 'Mail', payload: 'hi', toCaptainId: 'cpt_1' });
-    expect(SIGNAL_TYPES[0]).toBe('Nudge');
-  });
-
-  it('formats payloads', () => {
-    expect(formatSignalPayload(null, '(empty)')).toEqual({ isJson: false, formatted: '(empty)' });
-    expect(formatSignalPayload('{"a":1}', '')).toEqual({ isJson: true, formatted: '{\n  "a": 1\n}' });
-    expect(formatSignalPayload('plain', '')).toEqual({ isJson: false, formatted: 'plain' });
   });
 });
 

@@ -111,7 +111,7 @@ const ROUTE_PATTERNS: RegExp[] = [
   '/', '/dispatch', '/backlog/:id', '/objectives/:id', '/fleets/:id', '/vessels', '/vessels/import', '/vessels/health',
   '/vessels/:id', '/vessels/:id/onboarding', '/vessels/:id/history', '/workspace/:id', '/workspace/:id/:panel',
   '/captains', '/captains/logins', '/captains/logins/:id', '/captains/:id', '/evaluations', '/evaluations/:id', '/model-profiles/:id', '/missions', '/missions/:id', '/voyages/create',
-  '/voyages/:id', '/activity', '/signals/:id', '/events/:id', '/docks/:id', '/merge-queue/:id', '/configuration',
+  '/voyages/:id', '/activity', '/events/:id', '/docks/:id', '/merge-queue/:id', '/configuration',
   '/organization', '/employees/:id', '/pipelines/:id', '/prompt-templates/create', '/prompt-templates/:id', '/playbooks/:id',
   '/workflow-profiles/:id', '/project-profiles/:id', '/skills/:id', '/inbox', '/blackbox/:id', '/delivery',
   '/fleet-actions', '/fleet-actions/runs/:id', '/checks/:id', '/environments/:id', '/deployments/:id', '/releases/new',

@@ -928,10 +928,9 @@ namespace Armada.Core.Services
             status.ActiveVoyages = status.InProgressVoyages + status.OpenVoyages;
             status.MemoryPressureDeferrals = System.Threading.Interlocked.Read(ref _MemoryPressureDeferrals);
 
-            // Recent signals
-            status.RecentSignals = scoped
-                ? await _Database.Signals.EnumerateRecentAsync(tenantId!, ArmadaStatus.RecentSignalCount, token).ConfigureAwait(false)
-                : await _Database.Signals.EnumerateRecentAsync(ArmadaStatus.RecentSignalCount, token).ConfigureAwait(false);
+            status.RecentEvents = scoped
+                ? await _Database.Events.EnumerateRecentAsync(tenantId!, ArmadaStatus.RecentEventCount, token).ConfigureAwait(false)
+                : await _Database.Events.EnumerateRecentAsync(ArmadaStatus.RecentEventCount, token).ConfigureAwait(false);
 
             if (_RemoteTunnel != null)
             {

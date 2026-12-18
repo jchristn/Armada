@@ -23,8 +23,6 @@ namespace Armada.Tui.Screens
             screens.Register("RequestHistoryScreen", (m, c) => new RequestHistoryScreen(m, c));
             screens.Register("EventsScreen", (m, c) => new EventsScreen(m, c));
             screens.Register("EventScreen", (m, c) => new EventScreen(m, c));
-            screens.Register("SignalsScreen", (m, c) => new SignalsScreen(m, c));
-            screens.Register("SignalScreen", (m, c) => new SignalScreen(m, c));
             screens.Register("UsageLimitsScreen", (m, c) => new UsageLimitsScreen(m, c));
             screens.Register("TokenUsageScreen", (m, c) => new TokenUsageScreen(m, c));
             screens.Register("ApiExplorerScreen", (m, c) => new ApiExplorerScreen(m, c));
